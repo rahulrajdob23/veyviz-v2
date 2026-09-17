@@ -1,0 +1,9 @@
+{
+  "actionId": "action-resolve-1",
+  "caseId": "case-781",
+  "expectedVersion": 3,
+  "action": "resolve",
+  "reasonCode": "reviewed_no_further_action",
+  "note": "Recording reviewed and visitor verified through normal procedure.",
+  "attachmentIds": []
+}

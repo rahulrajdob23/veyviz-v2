@@ -1,0 +1,521 @@
+[
+  {
+    "key": "E01",
+    "title": "Keep every original camera finding unchanged",
+    "source": "R1",
+    "priority": "P0 — locked source event, as grouped in the integration handoff opening priority table.",
+    "owner": "Alerts engineering; Topology for ownership/applied-rule lookup; evidence and notification owners share the save boundary.",
+    "pack_path": "packs/E01_keep-every-original-camera-finding-unchanged.md",
+    "prompt_path": "prompts/E01_keep-every-original-camera-finding-unchanged_PROMPT.md",
+    "decisions": [
+      "DEC-01",
+      "DEC-02",
+      "DEC-03",
+      "DEC-11",
+      "DEC-16"
+    ],
+    "deps": [
+      "E02: common event identity and unchanged-content comparison",
+      "E05: validated evidence association/receipt",
+      "E08: saved-alert notification work",
+      "E11: access, retention and deletion policy",
+      "E12: existing-reader and rollback gates"
+    ],
+    "tasks": 7,
+    "verification_cases": 6
+  },
+  {
+    "key": "E02",
+    "title": "Recognize the same event across services, retries and out-of-order messages",
+    "source": "R2",
+    "priority": "P0 — source-event retry protection; broader replay/migration proof is also grouped as P1 in the same document.",
+    "owner": "Alerts engineering and Topology; Security approves sender scope; vendor supplies event/review fixtures.",
+    "pack_path": "packs/E02_recognize-the-same-event-across-services-retries-and-out-of-order-messages.md",
+    "prompt_path": "prompts/E02_recognize-the-same-event-across-services-retries-and-out-of-order-messages_PROMPT.md",
+    "decisions": [
+      "DEC-01",
+      "DEC-02",
+      "DEC-04",
+      "DEC-05",
+      "DEC-13"
+    ],
+    "deps": [
+      "E01: permanent original identity/receipt",
+      "E03: review intake",
+      "E06: canonical camera/applied revision",
+      "E11: approved sender/access rules",
+      "E12: supplier replay proof"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "E03",
+    "title": "Add a qualified picture review inside the original alert",
+    "source": "R3",
+    "priority": "P0 — picture review intake and alert detail section, explicitly listed in the opening table.",
+    "owner": "Alerts engineering and Web/mobile; Security and Product approve safe wording/qualification; vendor supplies review results.",
+    "pack_path": "packs/E03_add-a-qualified-picture-review-inside-the-original-alert.md",
+    "prompt_path": "prompts/E03_add-a-qualified-picture-review-inside-the-original-alert_PROMPT.md",
+    "decisions": [
+      "DEC-01",
+      "DEC-04",
+      "DEC-05",
+      "DEC-06",
+      "DEC-07",
+      "DEC-08"
+    ],
+    "deps": [
+      "E01 and E02: original identity and safe association",
+      "E05: authorized selected evidence",
+      "E10: shared screen-state integration",
+      "E11: qualification/access/privacy",
+      "E09: saved review outcome consumption"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "E04",
+    "title": "Track one continuing incident and every staff action",
+    "source": "R4",
+    "priority": "P0 — safe alert lifecycle and notification link, grouped in the opening table.",
+    "owner": "Alerts engineering; Web/mobile for actions/history; Product approves incident grouping and state meaning.",
+    "pack_path": "packs/E04_track-one-continuing-incident-and-every-staff-action.md",
+    "prompt_path": "prompts/E04_track-one-continuing-incident-and-every-staff-action_PROMPT.md",
+    "decisions": [
+      "DEC-09",
+      "DEC-10",
+      "DEC-13"
+    ],
+    "deps": [
+      "E01/E02: source identities and safe replay",
+      "E08: incident-to-notification linkage",
+      "E10/E11: UI permissions/history access",
+      "D07: consistent severity contract when incident uses graded values"
+    ],
+    "tasks": 7,
+    "verification_cases": 6
+  },
+  {
+    "key": "E05",
+    "title": "Keep evidence private, correctly linked and explainable after expiry",
+    "source": "R5",
+    "priority": "P1 — evidence lifecycle, explicitly grouped in the opening table.",
+    "owner": "Evidence/Alerts engineering with Security, Operations and AI vendor; Web/mobile owns presentation.",
+    "pack_path": "packs/E05_keep-evidence-private-correctly-linked-and-explainable-after-expiry.md",
+    "prompt_path": "prompts/E05_keep-evidence-private-correctly-linked-and-explainable-after-expiry_PROMPT.md",
+    "decisions": [
+      "DEC-03",
+      "DEC-11",
+      "DEC-12",
+      "DEC-16"
+    ],
+    "deps": [
+      "E01: base event and combined link/save",
+      "E02: event/camera identity",
+      "E11: retention/hold/privacy/deletion authority",
+      "E12: vendor masking and delete-after-receipt proof"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "E06",
+    "title": "Show requested camera settings separately from the settings actually running",
+    "source": "R6",
+    "priority": "P1 — applied setup, explicitly grouped in the opening table.",
+    "owner": "Topology engineering; vendor supplies apply receipts; Web/mobile for Camera AI Setup.",
+    "pack_path": "packs/E06_show-requested-camera-settings-separately-from-the-settings-actually-running.md",
+    "prompt_path": "prompts/E06_show-requested-camera-settings-separately-from-the-settings-actually-running_PROMPT.md",
+    "decisions": [
+      "DEC-13",
+      "DEC-14"
+    ],
+    "deps": [
+      "E02/E11: canonical camera and authorized publisher",
+      "E07: event lineage and schedule independence",
+      "E10: shared screen state",
+      "E12: controlled activation and rollback"
+    ],
+    "tasks": 7,
+    "verification_cases": 7
+  },
+  {
+    "key": "E07",
+    "title": "Keep valid observations and show complete, incomplete and stale information honestly",
+    "source": "R7",
+    "priority": "P1 — health history and analytics quality; the source also identifies a current schedule-discard defect without a separate per-defect priority.",
+    "owner": "Analytics engineering; Topology supplies expected scope/configuration; Operations and vendor supply health evidence.",
+    "pack_path": "packs/E07_keep-valid-observations-and-show-complete-incomplete-and-stale-information-honestly.md",
+    "prompt_path": "prompts/E07_keep-valid-observations-and-show-complete-incomplete-and-stale-information-honestly_PROMPT.md",
+    "decisions": [
+      "DEC-14",
+      "DEC-15",
+      "DEC-17",
+      "DEC-18",
+      "DEC-19"
+    ],
+    "deps": [
+      "D01–D04: measurement meaning, date, exact crossings and consumer contract",
+      "D08: durable ingestion under restart/load",
+      "E02/E06: identity/applied setup",
+      "E10/E11: prepared screens and access",
+      "E09/D05: report owner-read interface"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "E08",
+    "title": "Make every notification traceable to a saved alert",
+    "source": "R8",
+    "priority": "P0 — safe notification link, explicitly grouped in the opening table.",
+    "owner": "Alerts engineering; Operations controls provider use during tests; vendor external paths must use saved-alert creation.",
+    "pack_path": "packs/E08_make-every-notification-traceable-to-a-saved-alert.md",
+    "prompt_path": "prompts/E08_make-every-notification-traceable-to-a-saved-alert_PROMPT.md",
+    "decisions": [
+      "DEC-03",
+      "DEC-09",
+      "DEC-16"
+    ],
+    "deps": [
+      "E01/E02: saved alert and replay identity",
+      "E04: incident/customer-action distinction",
+      "D07: validated severity values",
+      "E10/E11: safe delivery read and access",
+      "E12: notification-safe release fixtures"
+    ],
+    "tasks": 7,
+    "verification_cases": 7
+  },
+  {
+    "key": "E09",
+    "title": "Write reports only from one checked and frozen set of Veyviz facts",
+    "source": "R9",
+    "priority": "P0 — report fact snapshot and source check, explicitly listed in the opening table.",
+    "owner": "Analytics supplies owned facts/coverage; Reports owns report snapshot/writer/display; Alerts, evidence and review owners provide authorized inputs.",
+    "pack_path": "packs/E09_write-reports-only-from-one-checked-and-frozen-set-of-veyviz-facts.md",
+    "prompt_path": "prompts/E09_write-reports-only-from-one-checked-and-frozen-set-of-veyviz-facts_PROMPT.md",
+    "decisions": [
+      "DEC-17",
+      "DEC-20",
+      "DEC-21",
+      "DEC-22",
+      "DEC-23"
+    ],
+    "deps": [
+      "D05: owner-read report sources and no-data behavior",
+      "E07/D01–D04: correct metrics/coverage/window",
+      "E01/E03/E05: original findings, saved review outcomes, evidence",
+      "E11: report retention and scope",
+      "E10: report quality UI"
+    ],
+    "tasks": 9,
+    "verification_cases": 8
+  },
+  {
+    "key": "E10",
+    "title": "Give every customer screen an honest known, missing or unavailable state",
+    "source": "R10",
+    "priority": "Cross-cutting UI requirement; no separate per-R10 rank is stated. Preserve the opening P0 ranking for source/review/lifecycle/report work and P1 for setup/health/evidence work.",
+    "owner": "Web/mobile engineering; each owner service supplies safe prepared answers; Product approves state wording and permissions.",
+    "pack_path": "packs/E10_give-every-customer-screen-an-honest-known-missing-or-unavailable-state.md",
+    "prompt_path": "prompts/E10_give-every-customer-screen-an-honest-known-missing-or-unavailable-state_PROMPT.md",
+    "decisions": [
+      "DEC-06",
+      "DEC-09",
+      "DEC-13",
+      "DEC-17",
+      "DEC-20",
+      "DEC-24",
+      "DEC-25"
+    ],
+    "deps": [
+      "E01–E09: safe owner responses and workflow facts",
+      "E11: role/customer/evidence checks",
+      "D01–D05/D09: exact metric and answer labels"
+    ],
+    "tasks": 9,
+    "verification_cases": 8
+  },
+  {
+    "key": "E11",
+    "title": "Protect ownership, evidence access, privacy, retention and deletion",
+    "source": "R11",
+    "priority": "Cross-cutting mandatory safety; the source gives no standalone R11 rank. Treat it as a gate for each affected P0/P1 feature, not permission to postpone customer isolation.",
+    "owner": "Security/privacy with all persistent-service owners, Operations and vendor; Product approves retention and identity boundaries.",
+    "pack_path": "packs/E11_protect-ownership-evidence-access-privacy-retention-and-deletion.md",
+    "prompt_path": "prompts/E11_protect-ownership-evidence-access-privacy-retention-and-deletion_PROMPT.md",
+    "decisions": [
+      "DEC-11",
+      "DEC-12",
+      "DEC-16",
+      "DEC-19",
+      "DEC-25",
+      "DEC-26"
+    ],
+    "deps": [
+      "D06: one actual persistent-data registry and deletion participants",
+      "E02: machine/publisher/camera binding",
+      "E05: evidence receipt/deletion",
+      "E10: safe refusal screens",
+      "E12: supplier/QA/sign-off evidence"
+    ],
+    "tasks": 9,
+    "verification_cases": 7
+  },
+  {
+    "key": "E12",
+    "title": "Move safely from the current product and collect independent supplier and release proof",
+    "source": "R12",
+    "priority": "P1 — migration, replay, wrong-customer and outage tests, explicitly listed in the opening table.",
+    "owner": "QA and Operations with Product, AI vendor, Alerts, Topology, Analytics, Reports, Web/mobile and Security sign-off.",
+    "pack_path": "packs/E12_move-safely-from-the-current-product-and-collect-independent-supplier-and-release-proof.md",
+    "prompt_path": "prompts/E12_move-safely-from-the-current-product-and-collect-independent-supplier-and-release-proof_PROMPT.md",
+    "decisions": [
+      "DEC-01",
+      "DEC-03",
+      "DEC-11",
+      "DEC-15",
+      "DEC-16",
+      "DEC-18",
+      "DEC-19",
+      "DEC-20",
+      "DEC-23",
+      "DEC-25",
+      "DEC-26",
+      "DEC-27",
+      "DEC-28"
+    ],
+    "deps": [
+      "All owner-selected feature packs for their respective enablement",
+      "D06 before migration/deletion relies on registry",
+      "E11 before destructive or identity-sensitive operations",
+      "Vendor fixtures/source evidence for appliance guarantees"
+    ],
+    "tasks": 11,
+    "verification_cases": 10
+  },
+  {
+    "key": "D01",
+    "title": "Separate area counts, crossings and whole-mall estimates",
+    "source": "P0-1",
+    "priority": "P0 — source-defined risk of materially false operational numbers or reports.",
+    "owner": "Analytics service and API Gateway analytics route owners; Topology declares the complete exterior boundary set.",
+    "pack_path": "packs/D01_separate-area-counts-crossings-and-whole-mall-estimates.md",
+    "prompt_path": "prompts/D01_separate-area-counts-crossings-and-whole-mall-estimates_PROMPT.md",
+    "decisions": [
+      "DEC-15",
+      "DEC-17",
+      "DEC-18",
+      "DEC-27"
+    ],
+    "deps": [
+      "Product/Topology approval of boundary set and opening baseline",
+      "D02: time policy",
+      "D03: exact crossings",
+      "D04: named consumers/read migration",
+      "E07: coverage",
+      "D05/D09: consistent reports and answers"
+    ],
+    "tasks": 8,
+    "verification_cases": 6
+  },
+  {
+    "key": "D02",
+    "title": "Keep live people counts when the reporting day changes",
+    "source": "P0-2",
+    "priority": "P0 — source-defined risk of materially false operational numbers or reports.",
+    "owner": "Analytics; tenancy/Topology supplies authoritative timezone; Reports consumes the same business-date definition.",
+    "pack_path": "packs/D02_keep-live-people-counts-when-the-reporting-day-changes.md",
+    "prompt_path": "prompts/D02_keep-live-people-counts-when-the-reporting-day-changes_PROMPT.md",
+    "decisions": [
+      "DEC-15",
+      "DEC-17",
+      "DEC-18",
+      "DEC-27",
+      "DEC-28"
+    ],
+    "deps": [
+      "D01: measurement/baseline meaning",
+      "D03: exact rollup input",
+      "E07: freshness state",
+      "D04/D05: shared date consumers",
+      "E12: approved old-reset retirement/cutover"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "D03",
+    "title": "Retain and count every accepted entry and exit exactly once",
+    "source": "P0-3",
+    "priority": "P0 — source-defined historical-count correctness risk.",
+    "owner": "Analytics; device/ingest owner supplies stable source event identity.",
+    "pack_path": "packs/D03_retain-and-count-every-accepted-entry-and-exit-exactly-once.md",
+    "prompt_path": "prompts/D03_retain-and-count-every-accepted-entry-and-exit-exactly-once_PROMPT.md",
+    "decisions": [
+      "DEC-01",
+      "DEC-18",
+      "DEC-19",
+      "DEC-27"
+    ],
+    "deps": [
+      "D01: delta meaning and measurement contract",
+      "D02: business period",
+      "D08: safe batch/consumer implementation",
+      "D04/D05: consumers",
+      "E02: shared source identity when reused",
+      "E12: cutover/legacy-history notice"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "D04",
+    "title": "Make every analytics screen use the correct metric, method and location",
+    "source": "P0-4",
+    "priority": "P0 — source-defined risk of contradictory or inflated numbers.",
+    "owner": "Analytics contract owner, API Gateway, web/mobile analytics consumers and Reports.",
+    "pack_path": "packs/D04_make-every-analytics-screen-use-the-correct-metric-method-and-location.md",
+    "prompt_path": "prompts/D04_make-every-analytics-screen-use-the-correct-metric-method-and-location_PROMPT.md",
+    "decisions": [
+      "DEC-15",
+      "DEC-17",
+      "DEC-18",
+      "DEC-24",
+      "DEC-27"
+    ],
+    "deps": [
+      "D01: shared metric contract and boundary/baseline policy",
+      "D02: consistent date range",
+      "D03: exact events",
+      "E07: quality",
+      "D05/E10: report and UI consumers",
+      "E12: complete consumer audit"
+    ],
+    "tasks": 7,
+    "verification_cases": 7
+  },
+  {
+    "key": "D05",
+    "title": "Make reports use authoritative facts instead of empty internal copies",
+    "source": "P0-5",
+    "priority": "P0 — source-defined risk of false retained business reports.",
+    "owner": "Reports owner, with Analytics, Alerts, Recordings and Topology providing read contracts.",
+    "pack_path": "packs/D05_make-reports-use-authoritative-facts-instead-of-empty-internal-copies.md",
+    "prompt_path": "prompts/D05_make-reports-use-authoritative-facts-instead-of-empty-internal-copies_PROMPT.md",
+    "decisions": [
+      "DEC-16",
+      "DEC-17",
+      "DEC-18",
+      "DEC-19",
+      "DEC-20",
+      "DEC-21",
+      "DEC-27"
+    ],
+    "deps": [
+      "D01–D04: correct metrics/time/history/query meaning",
+      "E07: coverage/health facts",
+      "E01/E03/E05: event/review/evidence owners",
+      "E09: frozen writing package",
+      "D06: actual ownership inventory",
+      "E12: safe retirement"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "D06",
+    "title": "Make the data ownership register agree with every running service",
+    "source": "P1-6",
+    "priority": "P1 — source-defined risk to enterprise operation, audit, migration and scale.",
+    "owner": "Platform architecture/data governance; every persistent-service owner is accountable for its registry row.",
+    "pack_path": "packs/D06_make-the-data-ownership-register-agree-with-every-running-service.md",
+    "prompt_path": "prompts/D06_make-the-data-ownership-register-agree-with-every-running-service_PROMPT.md",
+    "decisions": [
+      "DEC-16",
+      "DEC-19",
+      "DEC-26"
+    ],
+    "deps": [
+      "Engineering leadership Legal/provider and canonical-registry decision",
+      "All persistent-service owner declarations",
+      "E11: retention/classification/deletion responsibilities",
+      "E12: migration/deletion approval"
+    ],
+    "tasks": 8,
+    "verification_cases": 6
+  },
+  {
+    "key": "D07",
+    "title": "Store and validate the right units for alert thresholds everywhere",
+    "source": "P1-7",
+    "priority": "P1 — source-defined enterprise/audit/migration safety risk.",
+    "owner": "Alerts and Topology/rule configuration owners; all seed/migration/internal-write paths must be enumerated.",
+    "pack_path": "packs/D07_store-and-validate-the-right-units-for-alert-thresholds-everywhere.md",
+    "prompt_path": "prompts/D07_store-and-validate-the-right-units-for-alert-thresholds-everywhere_PROMPT.md",
+    "decisions": [
+      "DEC-10",
+      "DEC-27"
+    ],
+    "deps": [
+      "Approved metric dictionary (D01) and profile definition",
+      "E04/E08: rule/alert evaluation and delivery consumers",
+      "E10: proper UI controls",
+      "E12: row migration and client/write-path cutover"
+    ],
+    "tasks": 7,
+    "verification_cases": 7
+  },
+  {
+    "key": "D08",
+    "title": "Preserve exact results through restarts, multiple workers and heavy traffic",
+    "source": "P1-8",
+    "priority": "P1 — source-defined risk to enterprise operation and scale.",
+    "owner": "Analytics platform; engineering leadership agrees camera/event/tenant/freshness targets.",
+    "pack_path": "packs/D08_preserve-exact-results-through-restarts-multiple-workers-and-heavy-traffic.md",
+    "prompt_path": "prompts/D08_preserve-exact-results-through-restarts-multiple-workers-and-heavy-traffic_PROMPT.md",
+    "decisions": [
+      "DEC-01",
+      "DEC-19",
+      "DEC-26",
+      "DEC-28"
+    ],
+    "deps": [
+      "D03: immutable exact ledger and replay identity",
+      "D02: global-reset retirement",
+      "D01/E07: fact/quality meaning",
+      "E11: safe customer separation",
+      "E12: authorized stress/restart environment"
+    ],
+    "tasks": 8,
+    "verification_cases": 7
+  },
+  {
+    "key": "D09",
+    "title": "Answer business questions from verified facts instead of model guesses",
+    "source": "P2-9",
+    "priority": "P2 — source-defined blocker to safe automation and dependable lightweight-LLM retrieval.",
+    "owner": "AI/retrieval platform consuming owner-approved Analytics, Alerts and Reports contracts.",
+    "pack_path": "packs/D09_answer-business-questions-from-verified-facts-instead-of-model-guesses.md",
+    "prompt_path": "prompts/D09_answer-business-questions-from-verified-facts-instead-of-model-guesses_PROMPT.md",
+    "decisions": [
+      "DEC-15",
+      "DEC-17",
+      "DEC-18",
+      "DEC-23",
+      "DEC-26"
+    ],
+    "deps": [
+      "D01/D02/D04: typed meanings, time, exact responses",
+      "D03: exact crossing facts",
+      "E07: coverage/freshness",
+      "D05/E09: owned report facts where used",
+      "E11: authorization/minimal logging"
+    ],
+    "tasks": 9,
+    "verification_cases": 8
+  }
+]

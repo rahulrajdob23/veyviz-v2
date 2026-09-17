@@ -8,7 +8,27 @@ export type RedisPublisherBridgeRejectReason =
   | 'unknown_publisher'
   | 'publisher_revoked'
   | 'unsupported_stream'
+  | 'key_schema_mismatch'
+  | 'stream_has_no_consumer'
   | 'invalid_payload_shape';
+
+/**
+ * Pack 08 G12: `img:stream` is in `REDIS_PUBLISHER_ALLOWED_STREAMS` and the bridge forwards
+ * it to the topology Redis, but no service reads it — the topology occupancy consumer that
+ * once did was removed, and a repo-wide search for the name finds only env samples, docs,
+ * the shared allow-list and this service's own tests. Forwarding into a void is worse than
+ * refusing, because the vendor sees success and the operator sees nothing. Accepting it is
+ * therefore off unless someone turns it on, and a rejection is recorded per message.
+ */
+const CONSUMERLESS_STREAM = 'img:stream';
+
+/**
+ * `v1` is the pre-WI-1 key shape `tenant:<tenantId>:<stream>`, where the publisher is
+ * whichever name the message claimed in `publisher_username`.
+ * `v2` is `tenant:<tenantId>:publisher:<username>:<stream>`, where the publisher is the
+ * Redis ACL user that owns the key prefix, so Redis itself refuses a forged attribution.
+ */
+export type RedisPublisherKeySchema = 'v1' | 'v2';
 
 export type RegisteredRedisPublisher = {
   publisherId: string;
@@ -16,6 +36,16 @@ export type RegisteredRedisPublisher = {
   username: string;
   status: RedisPublisherStatus;
   allowedStreams: RedisPublisherAllowedStream[];
+  /** Absent means v1: a publisher registered before WI-1 has not been cut over yet. */
+  keySchema?: RedisPublisherKeySchema;
+};
+
+/** A v2 message that still carried a `publisher_username` naming somebody else. */
+export type IgnoredPublisherClaim = {
+  publisherId: string;
+  tenantId: string;
+  keyPublisherUsername: string;
+  claimedPublisherUsername: string;
 };
 
 export type BridgeInputMessage = {
@@ -36,7 +66,16 @@ export type BridgeForwardedEvent = {
 
 export type BridgeDeadLetter = {
   reason: RedisPublisherBridgeRejectReason;
+  /**
+   * Provenance, so it is the authenticated identity: for a v2 key the username the key prefix
+   * is ACL-scoped to, for v1 the claim, because v1 has no other identity to offer.
+   */
   publisherUsername: string;
+  /**
+   * v2 only, and only when the payload claimed a different name. Kept because a vendor
+   * repeatedly naming somebody else is worth seeing, named `untrusted` because it is input.
+   */
+  claimedPublisherUsernameUntrusted?: string;
   publisherId?: string;
   tenantId?: string;
   payloadTenantId?: string;
@@ -62,15 +101,46 @@ export type RedisPublisherBridgeOptions = {
   publishers: RegisteredRedisPublisher[];
   forward: (event: BridgeForwardedEvent) => Promise<void>;
   deadLetter: (entry: BridgeDeadLetter) => Promise<void>;
+  onIgnoredPublisherClaim?: (claim: IgnoredPublisherClaim) => void;
+  /** Default false. Only turn this on once a service actually reads `img:stream`. */
+  acceptImgStream?: boolean;
 };
 
 const TENANT_STREAM_PREFIX = 'tenant:';
+const PUBLISHER_KEY_SEGMENT = 'publisher:';
 const TENANT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
+const PUBLISHER_USERNAME_PATTERN = /^redis_[a-z0-9_]{1,96}$/;
 
-function parseTenantStreamKey(streamKey: string): {
+export type ParsedTenantStreamKey = {
   tenantId: string;
   internalStream: RedisPublisherAllowedStream;
-} | null {
+  keySchema: RedisPublisherKeySchema;
+  /** Only v2 keys carry publisher identity; v1 leaves it to the payload. */
+  publisherUsername?: string;
+};
+
+/**
+ * Absent `keySchema` is v1, so a registry from a lifecycle that predates WI-1 keeps working.
+ * Anything else present throws instead of falling back: a v2 publisher whose schema arrives
+ * misspelled would otherwise be read as v1, and v1 takes publisher identity from the payload
+ * rather than the key — the exact downgrade WI-1 exists to remove. `parsePublisherRegistry`
+ * already refuses such a value at ingress; this keeps the exported helper fail-closed for any
+ * caller that does not come through it.
+ */
+export function keySchemaOf(publisher: {
+  keySchema?: RedisPublisherKeySchema | null;
+}): RedisPublisherKeySchema {
+  const { keySchema } = publisher;
+  if (keySchema === undefined || keySchema === null) {
+    return 'v1';
+  }
+  if (keySchema !== 'v1' && keySchema !== 'v2') {
+    throw new Error(`unsupported publisher keySchema ${String(keySchema)}`);
+  }
+  return keySchema;
+}
+
+export function parseTenantStreamKey(streamKey: string): ParsedTenantStreamKey | null {
   if (!streamKey.startsWith(TENANT_STREAM_PREFIX)) {
     return null;
   }
@@ -82,12 +152,33 @@ function parseTenantStreamKey(streamKey: string): {
   }
 
   const tenantId = remainder.slice(0, separatorIndex);
-  const internalStream = remainder.slice(separatorIndex + 1) as RedisPublisherAllowedStream;
-  if (!TENANT_ID_PATTERN.test(tenantId) || !internalStream) {
+  if (!TENANT_ID_PATTERN.test(tenantId)) {
     return null;
   }
 
-  return { tenantId, internalStream };
+  let rest = remainder.slice(separatorIndex + 1);
+  let publisherUsername: string | undefined;
+  if (rest.startsWith(PUBLISHER_KEY_SEGMENT)) {
+    const afterPublisher = rest.slice(PUBLISHER_KEY_SEGMENT.length);
+    const usernameEnd = afterPublisher.indexOf(':');
+    if (usernameEnd <= 0) {
+      return null;
+    }
+    publisherUsername = afterPublisher.slice(0, usernameEnd);
+    if (!PUBLISHER_USERNAME_PATTERN.test(publisherUsername)) {
+      return null;
+    }
+    rest = afterPublisher.slice(usernameEnd + 1);
+  }
+
+  const internalStream = rest as RedisPublisherAllowedStream;
+  if (!internalStream) {
+    return null;
+  }
+
+  return publisherUsername
+    ? { tenantId, internalStream, keySchema: 'v2', publisherUsername }
+    : { tenantId, internalStream, keySchema: 'v1' };
 }
 
 function parseFieldMap(fields: string[]): Record<string, string> | null {
@@ -138,7 +229,13 @@ export class RedisPublisherBridge {
   }
 
   async processMessage(message: BridgeInputMessage): Promise<BridgeProcessResult> {
-    const publisher = this.publishersByUsername.get(message.publisherUsername);
+    const parsedStream = parseTenantStreamKey(message.streamKey);
+    // v2 takes the publisher from the key prefix, which only that ACL user may write to.
+    // v1 has nowhere else to look, so it still trusts the claimed username.
+    const publisher =
+      parsedStream?.keySchema === 'v2'
+        ? this.publishersByUsername.get(parsedStream.publisherUsername ?? '')
+        : this.publishersByUsername.get(message.publisherUsername);
     if (!publisher) {
       return this.reject(message, 'unknown_publisher');
     }
@@ -150,12 +247,23 @@ export class RedisPublisherBridge {
       });
     }
 
-    const parsedStream = parseTenantStreamKey(message.streamKey);
     if (!parsedStream) {
       return this.reject(message, 'raw_stream_denied', {
         publisherId: publisher.publisherId,
         tenantId: publisher.tenantId,
       });
+    }
+
+    if (parsedStream.keySchema !== keySchemaOf(publisher)) {
+      return this.reject(message, 'key_schema_mismatch', {
+        publisherId: publisher.publisherId,
+        tenantId: publisher.tenantId,
+        internalStream: parsedStream.internalStream,
+      });
+    }
+
+    if (parsedStream.keySchema === 'v2') {
+      this.reportIgnoredPublisherClaim(message, publisher, parsedStream);
     }
 
     if (parsedStream.tenantId !== publisher.tenantId) {
@@ -168,6 +276,14 @@ export class RedisPublisherBridge {
 
     if (!publisher.allowedStreams.includes(parsedStream.internalStream)) {
       return this.reject(message, 'unsupported_stream', {
+        publisherId: publisher.publisherId,
+        tenantId: parsedStream.tenantId,
+        internalStream: parsedStream.internalStream,
+      });
+    }
+
+    if (parsedStream.internalStream === CONSUMERLESS_STREAM && !this.options.acceptImgStream) {
+      return this.reject(message, 'stream_has_no_consumer', {
         publisherId: publisher.publisherId,
         tenantId: parsedStream.tenantId,
         internalStream: parsedStream.internalStream,
@@ -213,14 +329,57 @@ export class RedisPublisherBridge {
     return { accepted: true, internalStream: parsedStream.internalStream };
   }
 
+  /**
+   * Under v2 the payload's `publisher_username` is ignored input. It is still worth one
+   * signal when a vendor keeps sending somebody else's name, so the operator can tell an
+   * integration bug from an attempted forgery. De-duplication is the caller's job.
+   */
+  private reportIgnoredPublisherClaim(
+    message: BridgeInputMessage,
+    publisher: RegisteredRedisPublisher,
+    parsedStream: ParsedTenantStreamKey,
+  ): void {
+    const claimed = message.publisherUsername?.trim();
+    if (!claimed || claimed === publisher.username) {
+      return;
+    }
+    this.options.onIgnoredPublisherClaim?.({
+      publisherId: publisher.publisherId,
+      tenantId: publisher.tenantId,
+      keyPublisherUsername: parsedStream.publisherUsername ?? publisher.username,
+      claimedPublisherUsername: claimed,
+    });
+  }
+
+  /**
+   * The dead-letter stream is audit data, so its `publisher_username` has to be an identity
+   * somebody was actually authenticated as. Under v2 that is the key prefix — Redis ACL lets
+   * only its owner write there — and the payload's claim is ignored input, so recording the
+   * claim as provenance would let a v2 key owner file invalid events under a rival's name.
+   * The claim is still kept, under a name that says it is untrusted.
+   *
+   * Re-parsed rather than threaded through nine call sites: `parseTenantStreamKey` is pure,
+   * and this is the rejection path, not the forwarding path.
+   *
+   * v1 is unchanged and must stay unchanged: a v1 key carries no publisher segment, so the
+   * claimed username is the only identity that exists. Recording nothing would lose the one
+   * clue the operator has about who sent it.
+   */
   private async reject(
     message: BridgeInputMessage,
     reason: RedisPublisherBridgeRejectReason,
     context: Partial<BridgeDeadLetter> = {},
   ): Promise<BridgeProcessResult> {
+    const parsedStream = parseTenantStreamKey(message.streamKey);
+    const keyPublisherUsername =
+      parsedStream?.keySchema === 'v2' ? parsedStream.publisherUsername : undefined;
+    const claimed = message.publisherUsername;
     const entry: BridgeDeadLetter = {
       reason,
-      publisherUsername: message.publisherUsername,
+      publisherUsername: keyPublisherUsername ?? claimed,
+      ...(keyPublisherUsername && claimed && claimed !== keyPublisherUsername
+        ? { claimedPublisherUsernameUntrusted: claimed }
+        : {}),
       sourceStreamKey: message.streamKey,
       sourceMessageId: message.messageId,
       fields: message.fields,

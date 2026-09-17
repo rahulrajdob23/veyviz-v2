@@ -1,3 +1,11 @@
+> **SUPERSEDED — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer the target: the viewer discovering ICE servers ad hoc from Google's public STUN with
+> coturn as a fallback. Decided end state — STUN, TURN and TURNS all answer on the single fixed
+> regional address behind `turn.<env>`, and the route a viewer took is one of seven named values.
+> **Not shipped yet:** `deploy/helm/veyviz-hub/values.yaml:1175` still defaults `stun-uris-overlay:
+stun:stun.l.google.com:19302`, overridden by neither environment. Do not implement from this plan.
+
 # Web and Mobile Direct Video Path Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

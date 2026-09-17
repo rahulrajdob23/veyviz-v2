@@ -1,5 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import type { TenantPurgeResult } from '@veyviz/contracts';
 import type { ForensicsPublicProjection } from './forensics-owner.facade';
 import { ForensicsDomainService } from './forensics.service';
 
@@ -26,5 +27,12 @@ export class ForensicsDomainController {
     @Payload() payload: Parameters<ForensicsDomainService['ingestCallback']>[0],
   ): Promise<{ data: ForensicsPublicProjection }> {
     return this.forensicsService.ingestCallback(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.tenant.purge' })
+  purgeTenant(
+    @Payload() payload: Parameters<ForensicsDomainService['purgeTenant']>[0],
+  ): Promise<TenantPurgeResult> {
+    return this.forensicsService.purgeTenant(payload);
   }
 }

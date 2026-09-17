@@ -25,7 +25,7 @@
  */
 
 import * as React from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { isRtlLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ContextPanelType } from '@/lib/shell-context';
@@ -144,6 +144,7 @@ interface ContextPanelProps {
  */
 export function ContextPanel({ routeContext, className }: ContextPanelProps) {
   const locale = useLocale();
+  const t = useTranslations('shell.contextPanel');
   const { content, title } = usePanelContent();
   const isRtl = isRtlLocale(locale);
 
@@ -151,7 +152,7 @@ export function ContextPanel({ routeContext, className }: ContextPanelProps) {
 
   return (
     <aside
-      aria-label={`${title} panel`}
+      aria-label={t('regionLabel', { title })}
       className={cn(
         'border-border bg-card/40 sticky top-0 hidden h-screen w-[280px] flex-shrink-0 flex-col overflow-hidden 2xl:flex',
         isRtl ? 'border-r' : 'border-l',
@@ -169,11 +170,12 @@ export function ContextPanel({ routeContext, className }: ContextPanelProps) {
  * Mobile Sheet content — rendered inside TopBar's right Sheet.
  */
 export function ContextPanelSheetContent() {
+  const t = useTranslations('shell.contextPanel');
   const { content, title } = usePanelContent();
   if (!content) {
     return (
       <div className="text-muted-foreground flex h-full items-center justify-center p-6 text-sm">
-        No options for this page.
+        {t('empty')}
       </div>
     );
   }

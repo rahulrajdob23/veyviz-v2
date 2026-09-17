@@ -91,6 +91,10 @@ locals {
       username = "svc_runtime_config"
       database = "veyviz_runtime_config"
     }
+    tenancy = {
+      username = "svc_tenancy"
+      database = "veyviz_tenancy"
+    }
     topology = {
       username = "svc_topology"
       database = "veyviz_prod_topology"
@@ -197,6 +201,11 @@ locals {
     "${local.secret_prefix}-forensics-service-jwt-secret",
     "${local.secret_prefix}-integrations-webhook-signing-secret",
     "${local.secret_prefix}-iam-internal-service-token",
+    "${local.secret_prefix}-iam-keycloak-smtp-hash-key",
+    # Authorizes iam.operator-realm.bootstrap. 48 random chars from random_password.runtime_secret
+    # (well over the 32 bytes the command's HMAC needs), read by iam-service alone. Until this
+    # secret has a version the command refuses on every cell, which is the intended state.
+    "${local.secret_prefix}-iam-operator-bootstrap-secret",
     "${local.secret_prefix}-keycloak-admin-password",
     "${local.secret_prefix}-keycloak-api-client-secret",
     "${local.secret_prefix}-keycloak-bridge-client-secret",
@@ -330,6 +339,7 @@ locals {
     "${local.secret_prefix}-forensics-service-jwt-secrets"          = random_password.runtime_secret["${local.secret_prefix}-forensics-service-jwt-secret"].result
     "${local.secret_prefix}-keycloak-admin-username"                = "admin"
     "${local.secret_prefix}-keycloak-smtp-password"                 = "disabled"
+    "${local.secret_prefix}-tenancy-operator-assertion-secrets"     = "primary=${random_password.tenancy_operator_assertion_signing_key[0].result}"
     "${local.secret_prefix}-topology-service-client-ca-cert"        = tls_self_signed_cert.service_client_ca[0].cert_pem
     "${local.secret_prefix}-topology-service-client-ca-private-key" = tls_private_key.service_client_ca[0].private_key_pem
   } : {}
@@ -594,6 +604,13 @@ resource "random_password" "policy_audit_db" {
 
 resource "random_password" "runtime_secret" {
   for_each = local.manage_secret_material ? local.random_runtime_secret_names : toset([])
+
+  length  = 48
+  special = false
+}
+
+resource "random_password" "tenancy_operator_assertion_signing_key" {
+  count = local.manage_secret_material ? 1 : 0
 
   length  = 48
   special = false

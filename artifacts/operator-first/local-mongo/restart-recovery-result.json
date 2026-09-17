@@ -1,0 +1,36 @@
+{
+  "command": "node artifacts/operator-first/local-mongo/restart-recovery-proof.cjs",
+  "sourceSha": "6a965e8278591f53155a5ae280f3c8db3b07146d",
+  "sourceFileSha256": "7fdb9ddd0d9e1be342fab74597eb71c3f66b3cdef8c1a63a9f65ff3d2f44ae37",
+  "format": "operator-first.exact-crossing.v2",
+  "fixtureSha256": "652e7a6f4ef95323ce804d33208f42c9b761a661a4ac9ad70222c2e4ae7fb652",
+  "databaseName": "operator_first_exact_test_74c694b5359a48c09562cec23159d4b4",
+  "uri": "mongodb://127.0.0.1:51888/?replicaSet=operatorFirstLocalProof",
+  "startedAt": "2026-09-05T17:28:54.757Z",
+  "limitation": "Single-member loopback process crash/restart; not replica failover, load capacity, provider or retention proof",
+  "beforeRestart": {
+    "acceptedEvents": 500,
+    "entryCrossings": 500,
+    "exitCrossings": 0
+  },
+  "afterRestartBeforeReplay": {
+    "acceptedEvents": 500,
+    "entryCrossings": 500,
+    "exitCrossings": 0
+  },
+  "afterFullDelivery": {
+    "acceptedEvents": 950,
+    "entryCrossings": 600,
+    "exitCrossings": 350
+  },
+  "afterWholeReplay": {
+    "acceptedEvents": 950,
+    "entryCrossings": 600,
+    "exitCrossings": 350
+  },
+  "crossTenantReadAndWrite": "DENIED",
+  "originalReceiptPreserved": true,
+  "status": "PASS",
+  "testDatabaseDropped": true,
+  "finishedAt": "2026-09-05T17:29:02.193Z"
+}

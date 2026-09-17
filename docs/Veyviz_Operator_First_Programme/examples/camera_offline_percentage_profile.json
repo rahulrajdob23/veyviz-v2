@@ -1,0 +1,31 @@
+{
+  "kind": "value_bands",
+  "signalKey": "camera.offline_ratio",
+  "unit": "percent",
+  "bands": [
+    {
+      "fromInclusive": 0,
+      "toExclusive": 10,
+      "severity": "low"
+    },
+    {
+      "fromInclusive": 10,
+      "toExclusive": 50,
+      "severity": "medium"
+    },
+    {
+      "fromInclusive": 50,
+      "toExclusive": 90,
+      "severity": "high"
+    },
+    {
+      "fromInclusive": 90,
+      "toExclusive": null,
+      "severity": "critical"
+    }
+  ],
+  "fallback": {
+    "kind": "fixed",
+    "severity": "low"
+  }
+}

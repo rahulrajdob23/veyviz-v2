@@ -16,7 +16,11 @@ function streamInternalName(stream) {
   if (!stream.startsWith(prefix)) return stream;
   const remainder = stream.slice(prefix.length);
   const separatorIndex = remainder.indexOf(':');
-  return separatorIndex < 0 ? stream : remainder.slice(separatorIndex + 1);
+  if (separatorIndex < 0) return stream;
+  const afterTenant = remainder.slice(separatorIndex + 1);
+  // Mirrors the bridge: a v2 key carries `publisher:<username>:` before the internal stream.
+  const v2 = /^publisher:redis_[a-z0-9_]+:(.+)$/u.exec(afterTenant);
+  return v2 ? v2[1] : afterTenant;
 }
 
 function extractXaddFields(args) {
@@ -79,7 +83,10 @@ class FakeGatewayRedis extends FakeRedis {
         stream,
         'source_message_id',
         id,
-        ...fields.filter((field, index) => !(field === 'publisher_username' || fields[index - 1] === 'publisher_username')),
+        ...fields.filter(
+          (field, index) =>
+            !(field === 'publisher_username' || fields[index - 1] === 'publisher_username'),
+        ),
       ]);
     } else {
       this.deadLetterRedis.addEntry(`tenant:${this.tenantId}:redis-publisher:dead-letter`, [
@@ -251,7 +258,10 @@ test('Redis publisher live canary accepts an arbitrary tenant matrix', async () 
   );
   assert.equal(result.dashboardProofTokens.tenantOne.tenantId, 'tenant-one');
   assert.equal(result.dashboardProofTokens.tenantTwo.tenantId, 'tenant-two');
-  assert.equal(result.evidenceFile.additionalTenantCanaries['tenant-one-valid-footfall-write'].status, 'passed');
+  assert.equal(
+    result.evidenceFile.additionalTenantCanaries['tenant-one-valid-footfall-write'].status,
+    'passed',
+  );
   assert.doesNotMatch(JSON.stringify(result), /kgf-studio|pukalakkatt-builders/u);
 });
 
@@ -289,4 +299,158 @@ test('Redis publisher live canary requires explicit live run or injected clients
     result.failed.map((check) => check.name).join('\n'),
     /VEYVIZ_REDIS_PUBLISHER_KGF_URL configured/u,
   );
+});
+
+function v2TenantMatrix() {
+  return [
+    {
+      key: 'tenantOne',
+      label: 'Tenant One',
+      tenantId: 'tenant-one',
+      redisUrlEnv: 'VEYVIZ_REDIS_PUBLISHER_TENANT_ONE_URL',
+      gatewayClientKey: 'tenantOneGateway',
+      stream: 'analytics:footfall',
+      internalStream: 'analytics:footfall',
+      validCanaryId: 'tenant-one-valid-footfall-write',
+      keySchema: 'v2',
+      payload: { kind: 'footfall_data', canary: true, data: [{ line_id: 'main', count: 2 }] },
+    },
+    {
+      key: 'tenantTwo',
+      label: 'Tenant Two',
+      tenantId: 'tenant-two',
+      redisUrlEnv: 'VEYVIZ_REDIS_PUBLISHER_TENANT_TWO_URL',
+      gatewayClientKey: 'tenantTwoGateway',
+      stream: 'img:stream',
+      internalStream: 'img:stream',
+      validCanaryId: 'tenant-two-valid-occupancy-write',
+      keySchema: 'v2',
+      payload: { kind: 'occupancy_data', canary: true, data: [{ name: 'atrium', occupancy: 7 }] },
+    },
+  ];
+}
+
+const v2Env = {
+  VEYVIZ_REDIS_PUBLISHER_TENANT_ONE_URL:
+    'rediss://redis_tenant_one_writer:super-secret-password@example.test:6379/0',
+  VEYVIZ_REDIS_PUBLISHER_TENANT_TWO_URL:
+    'rediss://redis_tenant_two_writer:super-secret-password@example.test:6379/0',
+};
+
+test('Redis publisher live canary writes publisher-scoped keys for a v2 tenant', async () => {
+  const internalRedis = new FakeRedis();
+  const deadLetterRedis = new FakeRedis();
+  const clients = {
+    internalRedis,
+    deadLetterRedis,
+    tenantOneGateway: new FakeGatewayRedis({
+      tenantId: 'tenant-one',
+      wrongTenantId: 'tenant-two',
+      internalRedis,
+      deadLetterRedis,
+    }),
+    tenantTwoGateway: new FakeGatewayRedis({
+      tenantId: 'tenant-two',
+      wrongTenantId: 'tenant-one',
+      internalRedis,
+      deadLetterRedis,
+    }),
+  };
+
+  const result = await runRedisPublisherLiveCanary({
+    clients,
+    env: v2Env,
+    tenantMatrix: v2TenantMatrix(),
+    runId: 'v2-run',
+    pollTimeoutMs: 5,
+    pollIntervalMs: 1,
+    dashboardEvidenceRef: 'OPS-1234',
+    externalLoadProofEvidenceRef: 'OPS-5678',
+  });
+
+  assert.equal(result.ok, true);
+  // A v1 key here is what the ACL of a v2 publisher denies, so it must not appear at all.
+  const written = [...clients.tenantOneGateway.streams.keys()];
+  assert.ok(
+    written.includes('tenant:tenant-one:publisher:redis_tenant_one_writer:analytics:footfall'),
+    'expected publisher-scoped v2 key, saw ' + JSON.stringify(written),
+  );
+  assert.equal(written.includes('tenant:tenant-one:analytics:footfall'), false);
+});
+
+test('Redis publisher live canary keeps v1 keys when the tenant matrix says v1', async () => {
+  const internalRedis = new FakeRedis();
+  const deadLetterRedis = new FakeRedis();
+  const clients = {
+    internalRedis,
+    deadLetterRedis,
+    tenantOneGateway: new FakeGatewayRedis({
+      tenantId: 'tenant-one',
+      wrongTenantId: 'tenant-two',
+      internalRedis,
+      deadLetterRedis,
+    }),
+    tenantTwoGateway: new FakeGatewayRedis({
+      tenantId: 'tenant-two',
+      wrongTenantId: 'tenant-one',
+      internalRedis,
+      deadLetterRedis,
+    }),
+  };
+  const matrix = v2TenantMatrix().map((tenant) => ({ ...tenant, keySchema: undefined }));
+
+  const result = await runRedisPublisherLiveCanary({
+    clients,
+    env: v2Env,
+    tenantMatrix: matrix,
+    runId: 'v1-run',
+    pollTimeoutMs: 5,
+    pollIntervalMs: 1,
+    dashboardEvidenceRef: 'OPS-1234',
+    externalLoadProofEvidenceRef: 'OPS-5678',
+  });
+
+  assert.equal(result.ok, true);
+  assert.ok(
+    [...clients.tenantOneGateway.streams.keys()].includes('tenant:tenant-one:analytics:footfall'),
+  );
+});
+
+test('Redis publisher live canary fails closed on an unknown tenant matrix keySchema', async () => {
+  const matrix = v2TenantMatrix();
+  matrix[0].keySchema = 'v22';
+
+  const result = await runRedisPublisherLiveCanary({
+    env: v2Env,
+    tenantMatrix: matrix,
+    runId: 'bad-schema-run',
+  });
+
+  assert.equal(result.ok, false);
+  assert.match(
+    result.failed.map((check) => check.detail).join('\n'),
+    /keySchema must be v1 or v2/u,
+  );
+});
+
+test('Redis publisher live canary fails closed on a blank tenant matrix keySchema', async () => {
+  // The test above proves an absent keySchema runs as v1. Blank is not absent: it is a
+  // matrix entry someone filled in and lost, and coercing it to v1 would have the canary
+  // write and record the wrong key shape for that tenant.
+  for (const keySchema of ['', '   ']) {
+    const matrix = v2TenantMatrix();
+    matrix[0].keySchema = keySchema;
+
+    const result = await runRedisPublisherLiveCanary({
+      env: v2Env,
+      tenantMatrix: matrix,
+      runId: 'blank-schema-run',
+    });
+
+    assert.equal(result.ok, false);
+    assert.match(
+      result.failed.map((check) => check.detail).join('\n'),
+      /keySchema must be v1 or v2, received <blank>/u,
+    );
+  }
 });

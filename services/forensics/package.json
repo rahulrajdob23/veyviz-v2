@@ -8,6 +8,7 @@
     "dist"
   ],
   "scripts": {
+    "prebuild": "pnpm --filter @veyviz/contracts run build && pnpm --filter @veyviz/shared run build",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
@@ -27,6 +28,7 @@
     "@nestjs/config": "^3.3.0",
     "@nestjs/core": "^10.4.5",
     "@nestjs/microservices": "^10.4.5",
+    "@veyviz/contracts": "workspace:*",
     "@veyviz/shared": "workspace:*",
     "ioredis": "^5.4.1",
     "jose": "^5.9.6",

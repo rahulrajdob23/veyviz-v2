@@ -1,0 +1,6 @@
+{
+  "scope": "DOCUMENT/PACKAGE/SCHEMA CHECKS ONLY \u2014 NOT Veyviz runtime, model accuracy or deployment certification",
+  "checks": 113,
+  "passed": 113,
+  "failed": []
+}

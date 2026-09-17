@@ -183,9 +183,22 @@ spec:
                 return steps;
               }
 
+              // A collection nobody has written to yet does not exist, and MongoDB
+              // answers listIndexes on it with NamespaceNotFound. On a greenfield
+              // install that is every collection, so it must read as "no indexes
+              // yet", not as a failure.
+              //
+              // The assignment below is load-bearing. mongosh rewrites shell calls
+              // into awaited ones, but `return collection.getIndexes()` is a tail
+              // return: the promise leaves this function unawaited and is settled in
+              // the CALLER, outside this try, so the catch never runs and the
+              // rejection kills the whole pre-upgrade hook. Binding the result first
+              // puts the await inside the try, where it belongs. Proven against
+              // mongosh in mongo:7 - do not "simplify" this back to a direct return.
               function liveIndexesOf(collection) {
                 try {
-                  return collection.getIndexes();
+                  const indexes = collection.getIndexes();
+                  return indexes;
                 } catch (error) {
                   if (error && (error.codeName === 'NamespaceNotFound' || error.code === 26)) {
                     return [];

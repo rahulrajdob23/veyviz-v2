@@ -45,8 +45,8 @@ test('vendor evidence pack creates the corrected return and live evidence files'
     );
 
     assert.match(returnChecklist, /Tenant ID: kgf-studio/);
-    assert.match(returnChecklist, /https:\/\/app\.veyviz\.com/);
-    assert.match(returnChecklist, /https:\/\/ingest\.veyviz\.com/);
+    assert.match(returnChecklist, /https:\/\/hub\.veyviz\.com/);
+    assert.match(returnChecklist, /https:\/\/hubingest\.veyviz\.com/);
     assert.match(returnChecklist, /urn:veyviz:service-client:kgf-studio:<clientId>/);
     assert.equal(evidenceJson.liveCanaryEvidence.vendorKgfContract, '');
     assert.equal(evidenceJson.liveCanaryEvidence.serviceClientBootstrap, '');
@@ -85,8 +85,8 @@ test('vendor evidence pack creates the corrected return and live evidence files'
     assert.match(bible, /check:vendor-integration:webhook-live-canary/);
     assert.match(bible, /VEYVIZ_VENDOR_WEBHOOK_SIGNING_SECRET/);
     assert.match(bible, /kgf-studio/);
-    assert.match(bible, /https:\/\/app\.veyviz\.com/);
-    assert.match(bible, /https:\/\/ingest\.veyviz\.com/);
+    assert.match(bible, /https:\/\/hub\.veyviz\.com/);
+    assert.match(bible, /https:\/\/hubingest\.veyviz\.com/);
     assert.match(bible, /FORENSICS_CALLBACK_CLIENT_ID/);
     assert.match(bible, /pending-forensics-processor/);
     assert.match(bible, /exact service-client id/);
@@ -134,7 +134,7 @@ test('vendor evidence pack can include a correction review for a returned file',
 
     assert.match(review, /VERDICT: REJECTED/);
     assert.match(review, /Use tenant id `kgf-studio`/);
-    assert.match(review, /https:\/\/ingest\.veyviz\.com/);
+    assert.match(review, /https:\/\/hubingest\.veyviz\.com/);
     assert.match(readme, /vendor-return-review\.md/);
     assert.doesNotMatch(review, SECRET_LOOKING_PATTERN);
   } finally {

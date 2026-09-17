@@ -1,8 +1,114 @@
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
 import fs from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import yaml from 'js-yaml';
 
-const read = (path) => fs.readFileSync(path, 'utf8');
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const read = (path) => fs.readFileSync(resolve(repositoryRoot, path), 'utf8');
+
+/**
+ * Renders the chart and returns its documents. It renders — it never accepts one.
+ *
+ * An earlier revision of this helper carried a `VEYVIZ_STAGING_HELM_MANIFEST_STDIN=1` escape hatch
+ * that read the manifest from stdin, added so the gate could run in a sandbox that cannot spawn
+ * `helm`. It is removed, because it reintroduced the exact defect this whole test exists to close:
+ * a gate whose facts come from something its own caller supplies rather than from the artifact
+ * under test. That shape has shipped in this repo once already — the public-IP invariant validator
+ * read an inventory the caller wrote, so omitting the offending entry reported all clear, and a
+ * reviewer built ten violations that passed it (`delivery/03`, the second 2026-08-08 rule).
+ *
+ * If `helm` is missing the assertion below fails loudly, which is the correct outcome: an
+ * environment that cannot render the chart cannot verify the chart, and saying so is worth more
+ * than a green tick earned from a manifest somebody handed in.
+ */
+function renderStagingRuntime() {
+  const args = [
+    'template',
+    'secret-access-boundary',
+    'deploy/helm/veyviz-hub',
+    '--namespace',
+    'veyviz-staging',
+    '-f',
+    'deploy/helm/veyviz-hub/values.yaml',
+    '-f',
+    'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+  ];
+  let result;
+  for (const executable of process.platform === 'win32' ? ['helm.exe', 'helm'] : ['helm']) {
+    result = childProcess.spawnSync(executable, args, {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (result.error?.code !== 'ENOENT') break;
+  }
+  assert.equal(
+    result?.status,
+    0,
+    result?.stderr || result?.stdout || result?.error?.message || 'helm template failed',
+  );
+  return yaml.loadAll(result.stdout).filter(Boolean);
+}
+
+function podSpec(document) {
+  if (document.kind === 'CronJob') return document.spec?.jobTemplate?.spec?.template?.spec;
+  if (['DaemonSet', 'Deployment', 'Job', 'StatefulSet'].includes(document.kind)) {
+    return document.spec?.template?.spec;
+  }
+  return undefined;
+}
+
+function mountedSecretPairs(documents) {
+  const providers = new Map(
+    documents
+      .filter((document) => document.kind === 'SecretProviderClass')
+      .map((document) => [document.metadata?.name, document]),
+  );
+  const mountsByWorkload = new Map();
+
+  for (const document of documents) {
+    const spec = podSpec(document);
+    const providerNames = (spec?.volumes ?? [])
+      .filter((volume) =>
+        ['secrets-store-gke.csi.k8s.io', 'secrets-store.csi.k8s.io'].includes(volume.csi?.driver),
+      )
+      .map((volume) => volume.csi?.volumeAttributes?.secretProviderClass)
+      .filter(Boolean);
+    if (!providerNames.length) continue;
+
+    const workload = spec.serviceAccountName;
+    assert.ok(
+      workload,
+      `${document.kind}/${document.metadata?.name} mounts CSI secrets without a serviceAccountName`,
+    );
+    const secrets = mountsByWorkload.get(workload) ?? new Set();
+    mountsByWorkload.set(workload, secrets);
+
+    for (const providerName of providerNames) {
+      const provider = providers.get(providerName);
+      assert.ok(
+        provider,
+        `${document.kind}/${document.metadata?.name} references missing SecretProviderClass ${providerName}`,
+      );
+      const entries = yaml.load(String(provider.spec?.parameters?.secrets ?? '')) ?? [];
+      assert.ok(Array.isArray(entries), `${providerName} parameters.secrets must be a YAML list`);
+      for (const entry of entries) {
+        const resourceName = String(entry?.resourceName ?? '');
+        const match = resourceName.match(/\/secrets\/([^/]+)\/versions\//u);
+        assert.ok(
+          match,
+          `${providerName} has an invalid Secret Manager resourceName: ${resourceName}`,
+        );
+        secrets.add(match[1]);
+      }
+    }
+  }
+
+  return mountsByWorkload;
+}
 
 const owners = [
   {
@@ -260,7 +366,13 @@ test('Terraform creates generated owner secrets with exact access and preserves 
     ],
     [
       'signaling-live-control-internal-service-token',
-      ['signaling', 'api-gateway-core', 'device-identity-service', 'iam-service'],
+      [
+        'runtime-config-controller',
+        'signaling',
+        'api-gateway-core',
+        'device-identity-service',
+        'iam-service',
+      ],
     ],
     ['iam-live-reader-security-signing-secret', ['iam-service', 'signaling']],
     [
@@ -291,6 +403,26 @@ test('Terraform creates generated owner secrets with exact access and preserves 
       new RegExp(`operator_owned_runtime_secret_names[\\s\\S]*${operatorSecret}`, 'u'),
     );
   }
+});
+
+test('staging CSI mounts have matching Terraform secretAccessor grants', () => {
+  const tfvarsPath = 'deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json';
+  const tfvars = JSON.parse(read(tfvarsPath));
+  const mountsByWorkload = mountedSecretPairs(renderStagingRuntime());
+  assert.ok(mountsByWorkload.size > 0, 'staging render must contain CSI-mounted workloads');
+
+  for (const [workload, secrets] of mountsByWorkload) {
+    for (const secret of secrets) {
+      const readers = tfvars.secret_access_bindings?.[secret] ?? [];
+      assert.ok(
+        readers.includes(workload),
+        `${tfvarsPath}: ${workload} mounts ${secret}, but secret_access_bindings does not grant ${workload}`,
+      );
+    }
+  }
+
+  // Deliberately assert mount -> grant only. An unmounted grant is weaker over-provisioning and
+  // belongs in a least-privilege audit; it cannot cause the FailedMount outage guarded here.
 });
 
 test('owner cutover reconciles runtime Mongo users before owner workloads start', () => {

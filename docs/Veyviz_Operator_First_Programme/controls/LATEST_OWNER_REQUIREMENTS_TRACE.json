@@ -1,0 +1,266 @@
+[
+  {
+    "id": "U01",
+    "owner_requirement": "P0 fixed; do not restart ingest repair",
+    "implementation_reference": "00_START_HERE.md",
+    "packs": "SET-01;REL-01",
+    "ui_or_test": "Ordinary regression smoke only",
+    "acceptance": "P0 remains closed unless an actual new regression occurs"
+  },
+  {
+    "id": "U02",
+    "owner_requirement": "Attached ZIP first; no dropped source instructions",
+    "implementation_reference": "controls/SOURCE_JOB_TEST_TRACE.csv",
+    "packs": "FIX-E01..FIX-E12;FIX-D01..FIX-D09",
+    "ui_or_test": "R1A-R1D source jobs/cases",
+    "acceptance": "Original 21 packs,169 jobs,149 cases preserved and individually dispositioned"
+  },
+  {
+    "id": "U03",
+    "owner_requirement": "Reuse Drawing under admin/tools",
+    "implementation_reference": "01_MASTER_PRODUCT_AND_IMPLEMENTATION.md \u00a71,5,6",
+    "packs": "CFG-02",
+    "ui_or_test": "S16,S17,S18,S23-S28",
+    "acceptance": "Existing page/canvas reused; no duplicate geometry authority"
+  },
+  {
+    "id": "U04",
+    "owner_requirement": "Actual form controls not natural-language authoring",
+    "implementation_reference": "ui/maps/rule-editor.json",
+    "packs": "CFG-02;RUL-01",
+    "ui_or_test": "Queue controls: count gt10,hold120seconds,clear30seconds",
+    "acceptance": "Roundtrip saved numeric typed condition and form; readable sentence output only"
+  },
+  {
+    "id": "U05",
+    "owner_requirement": "How saved rules are applied",
+    "implementation_reference": "01_MASTER_PRODUCT_AND_IMPLEMENTATION.md \u00a76",
+    "packs": "CFG-02;CFG-03;RUL-01",
+    "ui_or_test": "Requested/AI applied/Rule active/Delivery configured",
+    "acceptance": "Concurrent saves conflict; provider and evaluator acknowledge required revision"
+  },
+  {
+    "id": "U06",
+    "owner_requirement": "Practical feature suitability qualification",
+    "implementation_reference": "packs/CFG-03.md",
+    "packs": "CFG-03",
+    "ui_or_test": "S15,S20-S22",
+    "acceptance": "Record each actual check and certified limit; UNKNOWN cannot become ready"
+  },
+  {
+    "id": "U07",
+    "owner_requirement": "Defined Camera Role categories and supplies",
+    "implementation_reference": "contracts/CAMERA_ROLE_REGISTRY.json",
+    "packs": "CFG-01;ADM-01",
+    "ui_or_test": "S13,S80",
+    "acceptance": "14 role profiles with feature refs/scope recommendations/checks; custom roles supported"
+  },
+  {
+    "id": "U08",
+    "owner_requirement": "Linux/Windows Connector health and MQTT",
+    "implementation_reference": "packs/HLT-01.md",
+    "packs": "HLT-01",
+    "ui_or_test": "S12,S45;R5",
+    "acceptance": "Separate agent heartbeat,frame health,AI input/output health and receipt liveness; real OS proofs"
+  },
+  {
+    "id": "U09",
+    "owner_requirement": "Continuous incident recognition not timestamp guessing",
+    "implementation_reference": "packs/RUL-01.md",
+    "packs": "RUL-01;FIX-E04",
+    "ui_or_test": "S37,S38",
+    "acceptance": "Covered measurements or explicit provider episode; one-shot source stays one-shot"
+  },
+  {
+    "id": "U10",
+    "owner_requirement": "Nothing versus unavailable",
+    "implementation_reference": "01_MASTER_PRODUCT_AND_IMPLEMENTATION.md \u00a712,16",
+    "packs": "HLT-01;RUL-01;DSH-01",
+    "ui_or_test": "Dashboard health;rule absent-state negatives",
+    "acceptance": "Missing AI despite live Connector marks unknown; no false empty/cleared"
+  },
+  {
+    "id": "U11",
+    "owner_requirement": "Typed severity with percentages/confidence and direct classes",
+    "implementation_reference": "contracts/core-contracts.json",
+    "packs": "FIX-D07;ALT-01",
+    "ui_or_test": "S29-S31",
+    "acceptance": "Fixed/number/confidence/state methods; missing confidence fallback not fabricated"
+  },
+  {
+    "id": "U12",
+    "owner_requirement": "Existing Operational and Suspicious Taxonomy",
+    "implementation_reference": "packs/ALT-01.md",
+    "packs": "ALT-01",
+    "ui_or_test": "S29,S30",
+    "acceptance": "Reuse current type keys/categories/custom types; current seeds and legacy migration"
+  },
+  {
+    "id": "U13",
+    "owner_requirement": "Existing registered WhatsApp/email settings reused",
+    "implementation_reference": "packs/ALT-02.md",
+    "packs": "ALT-02",
+    "ui_or_test": "S32-S36",
+    "acceptance": "Contacts not duplicated; same eligible recipient decision; honest delivery status"
+  },
+  {
+    "id": "U14",
+    "owner_requirement": "Acknowledgement/assignment/resolution records",
+    "implementation_reference": "contracts/core-contracts.json",
+    "packs": "FIX-E04;ALT-03",
+    "ui_or_test": "S38,S40",
+    "acceptance": "Append-only action/transition with actor,version,reason; condition and workflow independent"
+  },
+  {
+    "id": "U15",
+    "owner_requirement": "Efficient useful history; do not lose crossings",
+    "implementation_reference": "packs/DAT-01.md",
+    "packs": "FIX-D03;FIX-D08;DAT-01",
+    "ui_or_test": "R1A;R3;reference simulations",
+    "acceptance": "950 unique source fixture records; gap-aware states; no unsupported percentile reconstruction"
+  },
+  {
+    "id": "U16",
+    "owner_requirement": "Exact DB/query routing from user input to result",
+    "implementation_reference": "reference_code/structured_person_search.sql",
+    "packs": "SRH-01;SRH-02",
+    "ui_or_test": "S46-S51",
+    "acceptance": "Existing Forensics PostgreSQL; owner APIs for other data; parameterized bounded query"
+  },
+  {
+    "id": "U17",
+    "owner_requirement": "Base alert now, later descriptions and Picture Review",
+    "implementation_reference": "03_AI_AND_CONNECTOR_HANDOVER.md",
+    "packs": "FIX-E01;FIX-E02;FIX-E03;SRH-01",
+    "ui_or_test": "S38,S40,S50",
+    "acceptance": "FullbaseRef exact linkage; no base overwrite/realert/automatic staffresolution"
+  },
+  {
+    "id": "U18",
+    "owner_requirement": "Representative evidence cost/custody",
+    "implementation_reference": "01_MASTER_PRODUCT_AND_IMPLEMENTATION.md \u00a710,16,17",
+    "packs": "FIX-E05;SRH-01",
+    "ui_or_test": "S43,S44",
+    "acceptance": "Verified Veyviz evidence custody; bounded bestcrop; no per-frame image uploads"
+  },
+  {
+    "id": "U19",
+    "owner_requirement": "All search types; tools to correct owner without SQL model",
+    "implementation_reference": "packs/SRH-02.md",
+    "packs": "SRH-02",
+    "ui_or_test": "S46-S51,S55-S59",
+    "acceptance": "Tracks/events/recordings/metrics/story allowlisted tools; permissions injected by backend"
+  },
+  {
+    "id": "U20",
+    "owner_requirement": "Complete story retrieval with no fabricated missing stages",
+    "implementation_reference": "01_MASTER_PRODUCT_AND_IMPLEMENTATION.md \u00a718",
+    "packs": "FIX-E02;SRH-02;INT-02",
+    "ui_or_test": "S38,S50,S64",
+    "acceptance": "Immutable event,review,evidence,actions,delivery; absent stages explicitly not available"
+  },
+  {
+    "id": "U21",
+    "owner_requirement": "Access controls at every stage",
+    "implementation_reference": "controls/RBAC_MATRIX.csv",
+    "packs": "SET-01;all packs",
+    "ui_or_test": "Every API/control/eventstream/media/export",
+    "acceptance": "Tenant entitlement+userpermission+objectscope; worker identities; revocation and cached data"
+  },
+  {
+    "id": "U22",
+    "owner_requirement": "Viable Business Meaning/EDA frontend to backend",
+    "implementation_reference": "packs/INT-01.md",
+    "packs": "FIX-D05;FIX-D09;INT-01;INT-02",
+    "ui_or_test": "S55-S67",
+    "acceptance": "Owner facts and coverage; bounded asynchronous runs; advisory only; stored action lifecycle"
+  },
+  {
+    "id": "U23",
+    "owner_requirement": "Capability-adaptive home dashboard in product terms",
+    "implementation_reference": "ui/maps/dashboard.json",
+    "packs": "DSH-01;DSH-02",
+    "ui_or_test": "S04",
+    "acceptance": "Existing shell; permitted modules from operator grants; no mall slots for home; clickthrough map"
+  },
+  {
+    "id": "U24",
+    "owner_requirement": "Image generation first then element map then image-to-code",
+    "implementation_reference": "ui/IMAGE_GENERATION_AND_CODE_GATE.md",
+    "packs": "All UI packs",
+    "ui_or_test": "94screen briefs;per-release approval",
+    "acceptance": "Actual images+hash+map+approval+verified skill required before UI coding; none claimed generated here"
+  },
+  {
+    "id": "U25",
+    "owner_requirement": "Timezone detected/suggested then site authority confirmed",
+    "implementation_reference": "01_MASTER_PRODUCT_AND_IMPLEMENTATION.md \u00a722",
+    "packs": "ADM-01;DSH-02;CFG-02",
+    "ui_or_test": "S03,S16;DST tests",
+    "acceptance": "IANA site timezone versioned; browser cannot silently alter remote site; explicit search preview"
+  },
+  {
+    "id": "U26",
+    "owner_requirement": "Operator console first; customer payment last",
+    "implementation_reference": "packs/ADM-01.md",
+    "packs": "ADM-01;PAY-01 held",
+    "ui_or_test": "S70,S78,S85-S88",
+    "acceptance": "Use existing tenantfeatures/inventory; usercheckout remainsheld; lifecycle safeguards retained"
+  },
+  {
+    "id": "U27",
+    "owner_requirement": "All packages end-to-end including optional ones",
+    "implementation_reference": "controls/FEATURE_LIFECYCLE_MATRIX.csv",
+    "packs": "FEAT-01;ADV-01;ADV-02",
+    "ui_or_test": "65 feature records;94screenmap",
+    "acceptance": "Operator grant through readiness/setup/results/evidence/retire mapped per feature"
+  },
+  {
+    "id": "U28",
+    "owner_requirement": "Exact new priority release order",
+    "implementation_reference": "controls/RELEASES.json",
+    "packs": "SET-01;REL-01",
+    "ui_or_test": "R1A-R1D ->R2->R3->R4-R7;R8held",
+    "acceptance": "No later customer release before prior gates; independent preparations allowed"
+  },
+  {
+    "id": "U29",
+    "owner_requirement": "Parallel worktrees avoid real code/resource conflicts",
+    "implementation_reference": "controls/RESOURCE_OWNERSHIP.json",
+    "packs": "SET-01;all lanes",
+    "ui_or_test": "ownership check + merge-result proof",
+    "acceptance": "Exclusive service/path/schema/i18n/migration/deploy leases; no shared writable workingdirectory"
+  },
+  {
+    "id": "U30",
+    "owner_requirement": "Steady staging rollout with mock and manual tests",
+    "implementation_reference": "verification/MANUAL_STAGING_CHECKLIST.md",
+    "packs": "REL-01;QA-01",
+    "ui_or_test": "Every release",
+    "acceptance": "Actual human manual signoff separate from Playwright; state SOURCE/MOCK/LIVE/MANUAL explicit"
+  },
+  {
+    "id": "U31",
+    "owner_requirement": "Do not repeat speculative known facts",
+    "implementation_reference": "source_evidence/VERIFIED_BASELINE.json",
+    "packs": "SET-01",
+    "ui_or_test": "Current sourceSHA/route mapping",
+    "acceptance": "Pinned observed source; target proposed IDs; run-time UNKNOWN until measured"
+  },
+  {
+    "id": "U32",
+    "owner_requirement": "Crossing-derived estimate vs direct occupancy consistency",
+    "implementation_reference": "packs/FIX-D01.md",
+    "packs": "FIX-D01;FIX-D02;DSH-01",
+    "ui_or_test": "Analytics/Reports/Dashboard",
+    "acceptance": "Different metric names and baseline/boundary prerequisites; no sum of overlapping camera counts"
+  },
+  {
+    "id": "U33",
+    "owner_requirement": "No new database/model cost for speculative expansion",
+    "implementation_reference": "packs/BEN-01.md",
+    "packs": "BEN-01 held;ADV-02 optional",
+    "ui_or_test": "Optionalgate",
+    "acceptance": "Initial Mongo+PostgreSQL; no 3-year parallel DB; provider embeddings optional"
+  }
+]

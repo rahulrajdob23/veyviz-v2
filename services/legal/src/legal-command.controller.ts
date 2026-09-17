@@ -69,6 +69,14 @@ export class LegalCommandController {
       limit: numberQuery(payload.query, 'limit'),
     });
   }
+
+  // `tenantId` here is the tenant SLUG (see `TenantPurgeRequest`), matching the field every other
+  // handler on this controller already reads `tenantId` as. `purgeId` is advisory and unused.
+  @MessagePattern({ cmd: 'legal.tenant.purge' })
+  async legalTenantPurge(@Payload() payload: LegalCommandMessage) {
+    requireInternalServiceToken(payload);
+    return this.legalService.purgeTenant(payload.tenantId ?? '');
+  }
 }
 
 function stringQuery(query: Record<string, unknown> | undefined, key: string) {

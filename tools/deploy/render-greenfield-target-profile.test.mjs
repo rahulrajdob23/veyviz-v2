@@ -17,6 +17,7 @@ import {
 const target = {
   projectId: 'customer-vision-prod',
   region: 'us-central1',
+  networkProfile: 'fixed-four-ip-private-cost-cell',
   baseDomain: 'vision.example.org',
   managedZone: 'vision-prod',
   operatorIamMember: 'group:platform@example.org',
@@ -178,17 +179,20 @@ test('validation rejects an artifact changed after rendering', async () => {
   });
 });
 
-test('renders the day-one zonal single-node cluster shape', async () => {
+test('renders the fixed-four-IP private zonal baseline cluster shape', async () => {
   await temporary(async (directory) => {
     const profile = await renderGreenfieldTargetProfile({
       config: target,
       outputDirectory: directory,
     });
     const tfvars = JSON.parse(await readFile(join(directory, profile.tfvarsPath), 'utf8'));
+    const helm = yaml.load(await readFile(join(directory, profile.productValuesPath), 'utf8'));
     assert.equal(profile.zone, 'us-central1-a');
     assert.equal(tfvars.cluster_location, 'us-central1-a');
-    assert.equal(tfvars.enable_private_nodes, false);
-    assert.equal(tfvars.create_cloud_nat, false);
+    assert.equal(tfvars.network_profile, 'fixed-four-ip-private-cost-cell');
+    assert.equal(tfvars.enable_private_nodes, true);
+    assert.equal(tfvars.create_cloud_nat, true);
+    assert.equal(tfvars.create_turn_static_ip, false);
     assert.deepEqual(Object.keys(tfvars.node_pools), ['app-e2']);
     const pool = tfvars.node_pools['app-e2'];
     assert.equal(pool.machine_type, 'e2-standard-2');
@@ -198,6 +202,13 @@ test('renders the day-one zonal single-node cluster shape', async () => {
     assert.equal(pool.max_node_count, 3);
     assert.equal(pool.total_min_node_count, undefined);
     assert.equal(pool.total_max_node_count, undefined);
+    assert.deepEqual(
+      {
+        minDomains: helm.availability.criticalWorkloads.minDomains,
+        topologyKey: helm.availability.criticalWorkloads.topologyKey,
+      },
+      { minDomains: 1, topologyKey: 'topology.kubernetes.io/zone' },
+    );
   });
 });
 
@@ -220,7 +231,7 @@ test('honours an explicit target zone and rejects one outside the region', async
   );
 });
 
-test('validation rejects a re-hashed profile that restores the regional two-pool shape', async () => {
+test('validation rejects a re-hashed profile that restores public nodes and no NAT', async () => {
   await temporary(async (directory) => {
     const profile = await renderGreenfieldTargetProfile({
       config: target,
@@ -228,18 +239,8 @@ test('validation rejects a re-hashed profile that restores the regional two-pool
     });
     const tfvarsPath = join(directory, profile.tfvarsPath);
     const tfvars = JSON.parse(await readFile(tfvarsPath, 'utf8'));
-    tfvars.node_pools['app-e2'] = {
-      ...tfvars.node_pools['app-e2'],
-      machine_type: 'e2-standard-4',
-      node_locations: ['us-central1-a', 'us-central1-b'],
-      min_node_count: undefined,
-      max_node_count: undefined,
-      total_min_node_count: 1,
-      total_max_node_count: 6,
-    };
-    tfvars.node_pools['rollout-e2'] = { machine_type: 'e2-standard-2' };
-    tfvars.enable_private_nodes = true;
-    tfvars.create_cloud_nat = true;
+    tfvars.enable_private_nodes = false;
+    tfvars.create_cloud_nat = false;
     const source = JSON.stringify(tfvars, null, 2) + '\n';
     await writeFile(tfvarsPath, source, 'utf8');
     const descriptorPath = join(directory, 'target-profile.json');
@@ -248,7 +249,7 @@ test('validation rejects a re-hashed profile that restores the regional two-pool
     await writeFile(descriptorPath, JSON.stringify(descriptor, null, 2) + '\n', 'utf8');
     await assert.rejects(
       validateGreenfieldTargetProfile(descriptorPath),
-      /public nodes with no Cloud NAT/u,
+      /private nodes with Cloud NAT/u,
     );
   });
 });
@@ -261,17 +262,64 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '.
 const BASE_FILES = [
   'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
   'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml',
+  // The renderer reads mongodb.storageSize out of the chart defaults so the
+  // Terraform disk size cannot drift from the claim bound to it, so the sandbox
+  // needs the real file rather than a stub that would only agree with itself.
+  'deploy/helm/veyviz-hub/values.yaml',
 ];
 const environmentInput = {
   environment: 'staging',
   gcpProjectId: 'veyviz-staging',
   region: 'asia-south1',
-  zone: 'asia-south1-a',
+  zone: 'asia-south1-b',
+  networkProfile: 'fixed-four-ip-private-cost-cell',
   hubDomain: 'staging.veyviz.com',
   ingestDomain: 'ingest-staging.veyviz.com',
   displayName: 'Veyviz Staging',
   tailnetDomain: 'tail4507f4.ts.net',
+  zonalCluster: true,
+  spotSurgePool: true,
 };
+
+test('staging tenant runtime advertises both browser and strict-mTLS ingest domains', async () => {
+  const { files } = await renderEnvironmentProfile(environmentInput);
+  const helm = yaml.load(files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml']);
+
+  assert.deepEqual(helm.tenant.domains, {
+    hub: 'staging.veyviz.com',
+    ingest: 'ingest-staging.veyviz.com',
+  });
+});
+
+test('cost counter-measurement states billing facts without ceiling guarantees', async () => {
+  const source = await readFile(
+    resolve(repositoryRoot, 'tools/deploy/render-greenfield-target-profile.mjs'),
+    'utf8',
+  );
+  const start = source.indexOf('// Fixed-four-IP cost counter-measurement');
+  const end = source.indexOf('const DAY_ONE_MACHINE_TYPES', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const comment = source.slice(start, end);
+
+  for (const fact of [
+    '$584/month',
+    '$110.77/month',
+    '2,476 GiB',
+    '$21.82',
+    '$18.19',
+    '$40.01/month',
+    '$24.76/month',
+    '$7.20/month',
+    'no resource name and no labels',
+    'only VPC flow logs can attribute it',
+    'at most about $79/month net',
+    'does not reach $200',
+  ]) {
+    assert.match(comment, new RegExp(fact.replaceAll('$', '\\$'), 'u'));
+  }
+  assert.doesNotMatch(comment, /no-alert ceiling|bounded network slice|leaves at least/iu);
+});
 
 async function environmentSandbox() {
   const root = await mkdtemp(resolve(tmpdir(), 'veyviz-env-profile-'));
@@ -293,7 +341,6 @@ test('an environment is the production profile with its own names', async () => 
   const tfvars = JSON.parse(
     files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
   );
-
   assert.equal(tfvars.cluster_name, 'veyviz-staging-gke-asia-south1');
   assert.equal(tfvars.network_name, 'veyviz-staging-vpc');
   assert.equal(tfvars.subnet_name, 'veyviz-staging-gke-subnet');
@@ -358,33 +405,62 @@ test('email stays off until the environment brings its own sender identity', asy
 
   const withIdentity = await renderEnvironmentProfile({
     ...environmentInput,
-    smtpUser: 'staging-login@smtp.example.net',
     smtpFromAddress: 'staging-alerts@example.net',
   });
   const on = withIdentity.files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
   assert.match(on, /^ {2}alerts-email-enabled: 'true'$/mu);
   assert.match(on, /^ {2}report-email-enabled: 'true'$/mu);
-  assert.match(on, /^ {2}alerts-smtp-user: staging-login@smtp\.example\.net$/mu);
   assert.match(on, /^ {2}smtp-from-address: staging-alerts@example\.net$/mu);
+  // The From address turns email ON and still leaves the relay LOGIN empty. The login is
+  // a credential, it is supplied per run from the operator's private config, and a real
+  // one committed here would be a credential in Git.
+  assert.match(on, /^ {2}alerts-smtp-user: ''$/mu);
 
-  // Half an identity switches the channel on and then throws on every delivery.
+  // smtpUser used to live in this file and held the From address, which is why the
+  // rendered SMTP_USER could not authenticate. Supplying it now is refused by name.
   assert.throws(
-    () => normalizeEnvironmentInput({ ...environmentInput, smtpFromAddress: 'a@example.net' }),
-    /must be supplied together or not at all/u,
+    () => normalizeEnvironmentInput({ ...environmentInput, smtpUser: 'a@example.net' }),
+    /relay ACCOUNT LOGIN/u,
   );
 });
 
-test('an environment keeps the production cluster, SQL and Redis shape', async () => {
+test('an environment may supply a tenancy plan catalogue without changing the base profile', async () => {
+  const tenancyPlanCatalogue = [{ planId: 'starter', catalogueRevision: 1 }];
+  const { files } = await renderEnvironmentProfile({
+    ...environmentInput,
+    tenancyPlanCatalogue,
+  });
+  const rendered = yaml.load(
+    files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'],
+  );
+  const base = yaml.load(await readFile(resolve(repositoryRoot, BASE_FILES[1]), 'utf8'));
+
+  assert.deepEqual(
+    JSON.parse(rendered.runtimePlaceholders['tenancy-plan-catalogue']),
+    tenancyPlanCatalogue,
+  );
+  assert.equal(base.runtimePlaceholders['tenancy-plan-catalogue'], undefined);
+  assert.throws(
+    () => normalizeEnvironmentInput({ ...environmentInput, tenancyPlanCatalogue: '{}' }),
+    /tenancyPlanCatalogue must be an array/u,
+  );
+});
+
+test('an environment applies the fixed-four-IP private cost-cell shape', async () => {
   const { files } = await renderEnvironmentProfile(environmentInput);
   const tfvars = JSON.parse(
     files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
   );
+  const helm = yaml.load(files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml']);
   const base = JSON.parse(await readFile(resolve(repositoryRoot, BASE_FILES[0]), 'utf8'));
 
-  // Same machines, same pools, same zones as veyviz-product: this is not a
-  // cheaper cut-down cell, it is the production shape on another project.
-  assert.deepEqual(tfvars.node_pools, base.node_pools);
-  assert.equal(tfvars.cluster_location, undefined, 'regional cluster, like production');
+  assert.equal(tfvars.network_profile, 'fixed-four-ip-private-cost-cell');
+  assert.equal(tfvars.cluster_location, 'asia-south1-b');
+  assert.deepEqual(tfvars.node_pools['app-e2'].node_locations, ['asia-south1-b']);
+  assert.equal(tfvars.node_pools['app-e2'].total_min_node_count, 1);
+  assert.equal(tfvars.node_pools['rollout-e2'].spot, true);
+  assert.equal(tfvars.node_pools['rollout-e2'].total_min_node_count, 0);
+  assert.deepEqual(tfvars.node_pools['rollout-e2'].node_locations, ['asia-south1-b']);
   assert.equal(tfvars.cloud_sql_instance_topology, base.cloud_sql_instance_topology);
   assert.equal(tfvars.cloud_sql_tier, base.cloud_sql_tier);
   assert.equal(tfvars.cloud_sql_availability_type, base.cloud_sql_availability_type);
@@ -393,14 +469,36 @@ test('an environment keeps the production cluster, SQL and Redis shape', async (
   assert.equal(tfvars.mongo_mode, base.mongo_mode);
 
   // NEG zones follow the pools rather than the single input zone.
-  assert.deepEqual(tfvars.edge_backend_neg_zones, ['asia-south1-a', 'asia-south1-b']);
+  assert.deepEqual(tfvars.edge_backend_neg_zones, ['asia-south1-b']);
 
-  // The two things a copy must not inherit: undeletable resources, and a Cloud
-  // NAT gateway measured at ~$251/month.
+  // Destroyable staging keeps no retained data and replaces the TURN-only fifth
+  // address with the shared media output consumed by Pack B.
   assert.equal(tfvars.cluster_deletion_protection, false);
   assert.equal(tfvars.cloud_sql_deletion_protection, false);
-  assert.equal(tfvars.enable_private_nodes, false);
-  assert.equal(tfvars.create_cloud_nat, false);
+  assert.equal(tfvars.enable_private_nodes, true);
+  assert.equal(tfvars.create_cloud_nat, true);
+  assert.equal(tfvars.create_turn_static_ip, false);
+  assert.equal(helm.availability.criticalWorkloads.minDomains, 1);
+  assert.equal(helm.availability.criticalWorkloads.topologyKey, 'topology.kubernetes.io/zone');
+});
+
+test('a zonal environment derives one critical-workload topology domain', async () => {
+  const { files } = await renderEnvironmentProfile({
+    ...environmentInput,
+    zone: 'asia-south1-b',
+    zonalCluster: true,
+  });
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+  const helm = yaml.load(files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml']);
+
+  assert.equal(tfvars.cluster_location, 'asia-south1-b');
+  assert.deepEqual(
+    [...new Set(Object.values(tfvars.node_pools).flatMap((pool) => pool.node_locations))],
+    ['asia-south1-b'],
+  );
+  assert.equal(helm.availability.criticalWorkloads.minDomains, 1);
 });
 
 test('an environment gets its own tailnet identity instead of production tags', async () => {
@@ -537,4 +635,89 @@ test('validation rejects bootstrap semantics even when an artifact hash is recom
       /project bootstrap project_id disagrees/u,
     );
   });
+});
+
+test('a rendered environment runs the tenancy control plane; production does not', async () => {
+  const { files } = await renderEnvironmentProfile(environmentInput);
+  const helm = files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+
+  // Production stays off while the release verdict is NOT_READY; the copied
+  // environment is where tenancy is actually exercised.
+  const base = await readFile(resolve(repositoryRoot, BASE_FILES[1]), 'utf8');
+  assert.match(base, /^tenancy:\n {2}enabled: false$/mu);
+  assert.match(helm, /^tenancy:\n {2}enabled: true$/mu);
+
+  // The image, the Mongo bootstrap user and the workload identity travel with it,
+  // or the switch turns on a Deployment that cannot pull, connect or authenticate.
+  const values = yaml.load(helm);
+  assert.equal(
+    values.images['tenancy-service'].repository,
+    'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service',
+  );
+  assert.deepEqual(
+    values.mongodb.userReconcile.users.find((user) => user.name === 'tenancy'),
+    {
+      name: 'tenancy',
+      secretSuffix: 'mongodb-bootstrap-tenancy-uri',
+      secretPath: 'TENANCY_URI',
+    },
+  );
+  assert.ok(values.workloadIdentity.deriveGoogleServiceAccounts.includes('tenancy-service'));
+
+  assert.ok(tfvars.workload_service_accounts.includes('tenancy-service'));
+  for (const suffix of ['tenancy-mongo-uri', 'mongodb-bootstrap-tenancy-uri']) {
+    assert.ok(
+      tfvars.secret_names.includes(`veyviz-staging-premium-cell-${suffix}`),
+      `${suffix} must be declared for the rendered environment`,
+    );
+  }
+  assert.deepEqual(tfvars.secret_access_bindings['veyviz-staging-premium-cell-tenancy-mongo-uri'], [
+    'tenancy-service',
+    'mongodb',
+  ]);
+  assert.deepEqual(
+    tfvars.secret_access_bindings['veyviz-staging-premium-cell-mongodb-bootstrap-tenancy-uri'],
+    ['mongodb'],
+  );
+  assert.deepEqual(
+    tfvars.secret_access_bindings['veyviz-staging-premium-cell-iam-keycloak-smtp-hash-key'],
+    ['iam-service'],
+  );
+});
+
+test('the Terraform data disk is at least as large as the claim the chart binds to it', async () => {
+  // Both numbers are read out of the real artifacts and compared. Restating the
+  // expected size here would only agree with whichever side was written second --
+  // and that is exactly how they drifted: the chart went to 150Gi for the 90-day
+  // retention window while the Terraform variable stayed at its module default of
+  // 50, leaving a 150Gi claim bound to a 50GB disk. Nothing fails at deploy time.
+  // It fails when WiredTiger runs out of space and aborts, and every service loses
+  // its database at once because there is one volume and no secondary.
+  const { files } = await renderEnvironmentProfile({
+    environment: 'staging',
+    gcpProjectId: 'veyviz-staging',
+    region: 'asia-south1',
+    zone: 'asia-south1-b',
+    hubDomain: 'staging.veyviz.com',
+    ingestDomain: 'ingest-staging.veyviz.com',
+    displayName: 'Veyviz Staging',
+    tailnetDomain: 'tail4507f4.ts.net',
+  });
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+
+  const chartValues = yaml.load(
+    await readFile(resolve(repositoryRoot, 'deploy/helm/veyviz-hub/values.yaml'), 'utf8'),
+  );
+  const claim = /^(\d+)Gi$/u.exec(String(chartValues.mongodb.storageSize));
+  assert.ok(claim, 'mongodb.storageSize must be a whole number of Gi for this comparison to hold');
+
+  assert.ok(
+    tfvars.mongodb_data_disk_size_gb >= Number(claim[1]),
+    `the chart binds a ${claim[1]}Gi claim to a ${tfvars.mongodb_data_disk_size_gb}GB Terraform disk`,
+  );
 });

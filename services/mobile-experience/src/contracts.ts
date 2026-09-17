@@ -144,6 +144,15 @@ export const mobileNotificationIngestRequestSchema = z
     event: MobileNotificationSourceEventSchema,
   })
   .strict();
+// `mobile-experience.tenant.purge` (tenancy's purge driver, not the mobile app) — no `principal`,
+// matching `TenantPurgeRequest` on the wire plus the `internalToken` the RPC port always adds.
+export const mobileTenantPurgeRequestSchema = z
+  .object({
+    internalToken: z.string().min(1).max(8_192),
+    tenantId: boundedString,
+    purgeId: boundedString,
+  })
+  .strict();
 export const mobileNotificationsListRequestSchema = z
   .object({ ...requestBaseShape, query: MobileV1NotificationListQuerySchema })
   .strict();

@@ -1,10 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import {
   LPR_READ_SERVICE_PATH,
   describeLprReadTenantScopeFailure,
 } from './lpr-read-tenant-scope.mjs';
+import { findAiIntegrationTenantScopeIssues } from './ai-integration-tenant-scope.mjs';
+// NOTE, because it changes when this gate can run: this import makes the file depend on
+// `typescript`, so it no longer runs on a checkout with no `node_modules`. See the header of
+// `tenancy-guard-provenance.mjs` for why that property was given up.
+import { findTenancyGuardCoverageIssues } from './tenancy-guard-provenance.mjs';
 
 const root = process.cwd();
 const issues = [];
@@ -656,13 +661,48 @@ requireContains(
 );
 requireContains(
   'services/redis-publisher-lifecycle/src/services/redis-publisher-access.service.ts',
-  'tenant:${this.requireTenant(tenantId)}:${stream}',
-  'Redis publisher ACLs must grant tenant-scoped stream keys only',
+  'tenant:${tenantId}:${stream}',
+  'Redis publisher v1 ACLs must grant tenant-scoped stream keys only',
+);
+requireContains(
+  'services/redis-publisher-lifecycle/src/services/redis-publisher-access.service.ts',
+  'tenant:${tenantId}:publisher:${username}:${stream}',
+  'Redis publisher v2 ACLs must grant publisher-scoped stream keys inside the tenant',
 );
 requireContains(
   'services/redis-publisher-lifecycle/src/services/redis-publisher-access.service.spec.ts',
   '~tenant:demo:img:stream',
-  'Redis publisher ACL tests must prove stream grants are tenant-scoped',
+  'Redis publisher ACL tests must prove v1 stream grants are tenant-scoped',
+);
+requireContains(
+  'services/redis-publisher-lifecycle/src/services/redis-publisher-access.service.spec.ts',
+  '~tenant:demo:publisher:redis_demo_vendor_ai_writer:img:stream',
+  'Redis publisher ACL tests must prove v2 stream grants are scoped to one publisher',
+);
+requireContains(
+  'services/redis-publisher-bridge/src/redis-publisher-bridge.ts',
+  "this.publishersByUsername.get(parsedStream.publisherUsername ?? '')",
+  'the bridge must take v2 publisher identity from the stream key, not from the payload',
+);
+requireContains(
+  'services/redis-publisher-bridge/src/redis-publisher-bridge.spec.ts',
+  'attributes a v2 message to the publisher that owns the key prefix, not the claimed username',
+  'bridge tests must prove a forged publisher_username cannot re-attribute a v2 message',
+);
+requireContains(
+  'services/redis-publisher-bridge/src/redis-publisher-acl-sync.ts',
+  'if (keyOwner && keyOwner !== username)',
+  'the ACL validator must refuse a line granting one user another publisher key prefix',
+);
+requireContains(
+  'services/redis-publisher-bridge/src/redis-publisher-acl-sync.spec.ts',
+  '~tenant:demo:publisher:redis_b:img:stream',
+  'ACL tests must prove user redis_a cannot be granted redis_b publisher key prefix',
+);
+requireContains(
+  'services/redis-publisher-bridge/src/redis-publisher-acl-sync.ts',
+  "return ['ACL', 'SETUSER', username, 'reset', state, passwordHash, ...keyRules, ...commandRules];",
+  'ACL reconciliation must reset each managed user in the same command that rebuilds it, so a v1 to v2 cutover cannot leave the old grant live',
 );
 requireContains(
   'services/analytics/src/services/analytics.service.spec.ts',
@@ -1353,19 +1393,27 @@ requireContains(
   'report aggregate recording reads must be tenant-qualified',
 );
 
+// Forensics rules: every span is tempered to stop at the method's closing brace
+// (`\n  }`) so a clause cannot be satisfied from a sibling method under repo
+// formatting — the pre-2026-08-05 greedy [\s\S]* spans passed startSearch by
+// bleeding into bindVerifiedContext's own body, pinning nothing (fail-open,
+// RCA class 3). The temper is lexical, not an AST boundary: deliberately
+// crafted code (clause inside a nested arrow or template literal) can still
+// slip it — full closure is the AST-gate rewrite tracked in
+// logs/2026-08-05-l10-tenant-isolation-gate-repair.md.
 requireContains(
   'services/forensics/src/domains/forensics/forensics.service.ts',
-  /async startSearch\(payload: StartSearchMessage\)[\s\S]*expectedPurpose: 'forensics\.searches\.start'[\s\S]*const tenantId = this\.requireTenant\(payload\)/,
+  /async startSearch\(\s*payload: StartSearchMessage,?\s*\)(?:(?!\n  \})[\s\S])*expectedPurpose: 'forensics\.searches\.start'(?:(?!\n  \})[\s\S])*const \{ tenantId, principal \} = this\.bindVerifiedContext\(payload, claims\)/,
   'forensics search start must authenticate purpose and tenant',
 );
 requireContains(
   'services/forensics/src/domains/forensics/forensics.service.ts',
-  /async getSearch\(payload: SearchLookupMessage\)[\s\S]*expectedPurpose: 'forensics\.searches\.get'[\s\S]*this\.store\.getSearch\(tenantId, searchId\)/,
+  /async getSearch\(\s*payload: SearchLookupMessage,?\s*\)(?:(?!\n  \})[\s\S])*expectedPurpose: 'forensics\.searches\.get'(?:(?!\n  \})[\s\S])*const \{ tenantId, principal \} = this\.bindVerifiedContext\(payload, claims\)(?:(?!\n  \})[\s\S])*this\.store\.getSearch\(tenantId, searchId\)/,
   'forensics search reads must use authenticated tenant',
 );
 requireContains(
   'services/forensics/src/domains/forensics/forensics.service.ts',
-  /async ingestCallback\(payload: CallbackMessage\)[\s\S]*expectedPurpose: 'forensics\.callbacks\.ingest'[\s\S]*this\.store\.getSearch\(tenantId, body\.searchId\)/,
+  /async ingestCallback\(\s*payload: CallbackMessage,?\s*\)(?:(?!\n  \})[\s\S])*expectedPurpose: 'forensics\.callbacks\.ingest'(?:(?!\n  \})[\s\S])*const \{ tenantId, principal \} = this\.bindVerifiedContext\(payload, claims\)(?:(?!\n  \})[\s\S])*this\.store\.getSearch\(tenantId, body\.searchId\)/,
   'forensics callbacks must load searches by authenticated tenant',
 );
 requireContains(
@@ -1531,6 +1579,570 @@ requireNotContains(
   'deploy/k8s/base/live-video/mediamtx/workload.yaml',
   /cloud\.google\.com\/neg|type: LoadBalancer/,
   'MediaMTX must not be exposed through GKE NEG or LoadBalancer',
+);
+
+// Tenancy is the platform control plane: one store holds every tenant, and every command on it
+// is platform-scope. An unguarded handler or a raw provisioning payload here is a cross-tenant
+// breach, not a service-local bug, so the structure is pinned rather than reviewed by eye.
+//
+// Codex round 2: this used to pin `tenancy-command.controller.ts` by name, so the
+// `tenancy.tenant.create` WI-3 will add could land in a NEW controller file with no guard and
+// pass. The scan is over every `.ts` under `services/tenancy/src`.
+//
+// Codex round 7: the guard half of that scan LEFT THIS FILE. It is now
+// `tools/security/tenancy-guard-provenance.mjs`, which decides guard provenance with the
+// TypeScript checker instead of with string matching, and `tenancy-command.controller.spec.ts`
+// calls the same module rather than carrying a hand-copy of it. Five rounds produced five ways to
+// satisfy the string rule with a guard that verifies nothing — the fifth being
+// `const TenantScopedCommandGuard = class { canActivate() { return true; } }` in a nested scope,
+// which the round-6 named-class refusal could not see. That module's header is the record of all
+// five and of what the replacement costs.
+issues.push(...findTenancyGuardCoverageIssues({ root }));
+
+// ---------------------------------------------------------------------------------------------
+// A deliberately small TypeScript reader, used by the tenant-operation field allowlist below:
+// which class encloses a decorator, and which fields a class body declares.
+//
+// IT NO LONGER DECIDES GUARD PROVENANCE — that moved to the checker (see above). What is left is
+// the `@Prop` field allowlist on `tenant-operation.model.ts`, one file with no imports to follow
+// and no identifier to resolve, where "which names does this class body declare" is the whole
+// question and a lexer answers it exactly.
+//
+// Codex round 3: the previous versions parsed raw lines and attributed each declaration to the
+// NEAREST PRECEDING `class` keyword, so a block-commented decoy class captured everything after
+// it. Comment and literal bodies are blanked in place instead, and every boundary is found by
+// brace/paren balance rather than by proximity.
+// ---------------------------------------------------------------------------------------------
+
+// THREAT MODEL of the reader below, written down once so the next round does not re-litigate it.
+//
+// It defends against ACCIDENTAL regression and CASUAL mistakes in ONE file: a decoy class left
+// inside a block comment, a brace inside a string, a regex character class full of braces. It is
+// not a TypeScript parser. That was a real limit while it also decided guard provenance — the
+// question there was "which declaration does this identifier bind to", which no lexer can answer,
+// and five rounds of bypasses proved it; that question now goes to the checker in
+// `tenancy-guard-provenance.mjs`. The question LEFT here is "which names does this class body
+// declare in `tenant-operation.model.ts`", which is lexical, has no imports to follow and no
+// identifier to resolve, so a lexer answers it exactly.
+//
+// The backstop for a determined committer is unchanged and is not this file: `PlatformCommandGuard`
+// refuses a non-platform caller on the wire, and `tenant.model.spec.ts` asserts the COMPILED schema
+// paths mongo actually sees. This gate's job is to name the offending line at gate time.
+
+/**
+ * `/` opens a regex literal only where a value may start, never after one has ended. The decision
+ * is made on the previous significant TOKEN, not the previous character: `return /[{]/` is a regex
+ * and `count / 2` is a division, and both are preceded by a letter.
+ */
+const REGEX_AFTER_KEYWORD = new Set([
+  'return',
+  'typeof',
+  'instanceof',
+  'in',
+  'of',
+  'new',
+  'delete',
+  'void',
+  'throw',
+  'case',
+  'do',
+  'else',
+  'yield',
+  'await',
+]);
+const REGEX_AFTER_PUNCTUATION = new Set([
+  '',
+  '(',
+  ',',
+  '=',
+  ':',
+  '[',
+  '!',
+  '&',
+  '|',
+  '?',
+  '{',
+  '}',
+  ';',
+  '+',
+  '-',
+  '*',
+  '%',
+  '<',
+  // NOT '>' alone: after a generic close or comparison (`Box<number> / scale(...)`) a `/` is
+  // division, and reading it as a regex swallowed a real `{` and ended the class early - a false
+  // RED on legitimate code (Codex round 5). The arrow `=>` is tracked as its own two-char token
+  // below and DOES permit a regex (`x => /re/.test(x)`).
+  '=>',
+  '~',
+  '^',
+]);
+const IDENTIFIER_START = /[A-Za-z_$]/;
+const IDENTIFIER_PART = /[\w$]/;
+
+function regexMayFollow(token) {
+  return IDENTIFIER_START.test(token)
+    ? REGEX_AFTER_KEYWORD.has(token)
+    : REGEX_AFTER_PUNCTUATION.has(token);
+}
+
+/**
+ * Two views of one file, code unit for code unit the same length so an offset found in either is
+ * valid in both. `code` blanks comment bodies. `structure` additionally blanks string, template
+ * and regex bodies, so a brace or paren inside a literal cannot move a class or decorator
+ * boundary.
+ *
+ * Indexing is by UTF-16 code unit throughout - `source[i]` and `source.split('')`. `[...source]`
+ * iterates CODE POINTS, so a single astral character anywhere in the file (one emoji in one
+ * string) made every blank after it land a position early and left real braces visible.
+ */
+function blankLiterals(source) {
+  const code = source.split('');
+  const structure = source.split('');
+  const blankBoth = (index) => {
+    if (source[index] !== '\n') {
+      code[index] = ' ';
+      structure[index] = ' ';
+    }
+  };
+  const blankStructure = (index) => {
+    if (source[index] !== '\n') structure[index] = ' ';
+  };
+  const blankEscape = (index) => {
+    blankStructure(index);
+    if (index + 1 < source.length) blankStructure(index + 1);
+  };
+
+  let previousToken = '';
+
+  /**
+   * A `'` or `"` literal cannot span a line, so an unterminated one - the shape a quote inside an
+   * unrecognised regex would produce - resets at the newline instead of eating the rest of the
+   * file. Returns the index of whichever ended it.
+   */
+  function scanQuoted(open, quote) {
+    let index = open + 1;
+    for (; index < source.length; index += 1) {
+      const char = source[index];
+      if (char === '\\') {
+        blankEscape(index);
+        index += 1;
+        continue;
+      }
+      if (char === quote || char === '\n') return index;
+      blankStructure(index);
+    }
+    return index;
+  }
+
+  /** A regex literal body, character-class aware. Cannot span a line either. */
+  function scanRegex(open) {
+    let inClass = false;
+    let index = open + 1;
+    for (; index < source.length; index += 1) {
+      const char = source[index];
+      if (char === '\\') {
+        blankEscape(index);
+        index += 1;
+        continue;
+      }
+      if (char === '\n') return index;
+      if (char === '[') inClass = true;
+      else if (char === ']') inClass = false;
+      else if (char === '/' && !inClass) return index;
+      blankStructure(index);
+    }
+    return index;
+  }
+
+  /**
+   * A template literal, `${}` aware. Inside an interpolation you are back in CODE - where a
+   * backtick opens another template, to any depth - so the interpolation is handed back to
+   * `scanCode`. Its braces are left visible because an interpolation's braces are balanced; only
+   * the literal text between them is blanked. Returns the index of the closing backtick.
+   */
+  function scanTemplate(open) {
+    let index = open + 1;
+    for (; index < source.length; index += 1) {
+      const char = source[index];
+      if (char === '\\') {
+        blankEscape(index);
+        index += 1;
+        continue;
+      }
+      if (char === '`') return index;
+      if (char === '$' && source[index + 1] === '{') {
+        index = scanCode(index + 2, true);
+        continue;
+      }
+      blankStructure(index);
+    }
+    return index;
+  }
+
+  /**
+   * Code from `from`. With `untilCloseBrace` set, stops at the `}` closing the `${` we are inside
+   * and returns its index; otherwise it runs to the end of the source.
+   */
+  function scanCode(from, untilCloseBrace) {
+    let depth = 0;
+    let index = from;
+    for (; index < source.length; index += 1) {
+      const char = source[index];
+      const next = source[index + 1];
+
+      if (char === '/' && next === '/') {
+        while (index < source.length && source[index] !== '\n') blankBoth(index++);
+        continue;
+      }
+      if (char === '/' && next === '*') {
+        const end = source.indexOf('*/', index + 2);
+        const stop = end === -1 ? source.length : end + 2;
+        for (; index < stop; index += 1) blankBoth(index);
+        index -= 1;
+        continue;
+      }
+      if (char === "'" || char === '"') {
+        index = scanQuoted(index, char);
+        previousToken = char;
+        continue;
+      }
+      if (char === '`') {
+        index = scanTemplate(index);
+        previousToken = '`';
+        continue;
+      }
+      if (char === '/' && regexMayFollow(previousToken)) {
+        index = scanRegex(index);
+        previousToken = '/';
+        continue;
+      }
+      if (IDENTIFIER_START.test(char)) {
+        let end = index + 1;
+        while (end < source.length && IDENTIFIER_PART.test(source[end])) end += 1;
+        previousToken = source.slice(index, end);
+        index = end - 1;
+        continue;
+      }
+      if (char === '{') depth += 1;
+      else if (char === '}') {
+        if (untilCloseBrace && depth === 0) return index;
+        depth -= 1;
+      }
+      if (!/\s/.test(char)) {
+        // `=>` is one token: the arrow permits a following regex, a bare `>` (generic close,
+        // comparison) does not.
+        previousToken = char === '>' && previousToken === '=' ? '=>' : char;
+      }
+    }
+    return index;
+  }
+
+  scanCode(0, false);
+  return { code: code.join(''), structure: structure.join('') };
+}
+
+/** Index of the delimiter closing the one at `openIndex`, or -1. */
+function balancedEnd(text, openIndex, open, close) {
+  let depth = 0;
+  for (let index = openIndex; index < text.length; index += 1) {
+    if (text[index] === open) depth += 1;
+    else if (text[index] === close) {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+const CLASS_DECLARATION =
+  /\b(?:(?:export|default|abstract|declare)\s+)*class\s+([A-Za-z_$][\w$]*)/g;
+
+/**
+ * Every class body in one file, found by brace balance over the literal-blanked view.
+ *
+ * Codex round 8, LOW: this used to ALSO scan decorators and attribute each one to the class it
+ * preceded, and return that attribution. Nothing read it. The attribution existed to decide guard
+ * provenance, that question moved to the TypeScript checker in round 7 (see
+ * `tenancy-guard-provenance.mjs`), and the code was left behind — where the next reader would
+ * reasonably take it for enforced behaviour and reason about a rule that is not running. It is
+ * deleted rather than commented, and the ONE thing it still contributed, an `unbalanced
+ * @Decorator( ... )` report, is covered where it is actually consumed: `stripLeadingDecorators`
+ * returns `null` on an unbalanced decorator inside a class body, and its caller reports it.
+ *
+ * The sole consumer is the `@Prop` field allowlist on `tenant-operation.model.ts`, which asks only
+ * "which names does this class body declare".
+ */
+function readClasses(path, source) {
+  const { code, structure } = blankLiterals(source);
+  const problems = [];
+
+  const classes = [];
+  for (const match of structure.matchAll(CLASS_DECLARATION)) {
+    const index = match.index ?? 0;
+    const brace = structure.indexOf('{', index + match[0].length);
+    const close = brace === -1 ? -1 : balancedEnd(structure, brace, '{', '}');
+    if (close === -1) {
+      problems.push(`${path}: could not read the body of class ${match[1]}`);
+      continue;
+    }
+    classes.push({ name: match[1], body: code.slice(brace + 1, close) });
+  }
+
+  return { classes, problems };
+}
+
+requireContains(
+  'services/tenancy/src/platform-command.guard.ts',
+  /requireInternalServiceToken\([\s\S]*?requirePlatformScope\(/,
+  'the tenancy controller guard must check the internal token before the platform scope',
+);
+// The same pin on the OTHER accepted class-level guard, which had none. These two pins are what
+// the provenance check CANNOT replace: it proves the decorator resolves to the class declared in
+// this file, and that class's body could still be emptied with every other gate green. Provenance
+// answers "is this the real guard"; these answer "does the real guard still check anything".
+requireContains(
+  'services/tenancy/src/tenant-scoped-command.guard.ts',
+  /requireInternalServiceToken\([\s\S]*?refusePlatformScope\(/,
+  'the tenant-scoped controller guard must check the internal token before refusing platform scope',
+);
+requireContains(
+  'services/tenancy/src/tenancy.service.ts',
+  "platformScopeRequired: 'tenancy_platform_scope_required'",
+  'tenancy must keep a stable platform-scope refusal code that callers branch on',
+);
+requireContains(
+  'services/tenancy/src/config/mongo.module.ts',
+  "export const TENANCY_DATABASE = 'veyviz_tenancy'",
+  'tenancy must name veyviz_tenancy as the only database it is the authority for',
+);
+requireContains(
+  'services/tenancy/src/config/mongo.module.ts',
+  /authority\.dbName !== TENANCY_DATABASE/,
+  'tenancy must refuse to start against any database but its own authority',
+);
+requireContains(
+  'services/tenancy/src/models/tenant.model.ts',
+  /match: TENANT_ID_PATTERN/,
+  'tenant aggregate id must be validated as a UUID before it becomes canonical identity',
+);
+requireContains(
+  'services/tenancy/src/models/tenant.model.ts',
+  /match: TENANT_SLUG_PATTERN/,
+  'tenant slug must be validated to a DNS/realm-safe form before it becomes a realm string',
+);
+requireContains(
+  'services/tenancy/src/models/tenant-operation.model.ts',
+  /TenantOperationSchema\.index\(\s*\{\s*tenantId:\s*1,\s*operationType:\s*1,\s*idempotencyKey:\s*1\s*\}[\s\S]*unique:\s*true/,
+  'tenant operations must be keyed uniquely per tenant, not globally by idempotency key',
+);
+// A field allowlist, not a keyword blocklist: the cross-tenant operation store may carry only
+// the reviewed WI-3 timeline fields. A new property - a provisioning payload, a credential, a
+// copy of tenant data - turns this red and has to be argued for here.
+//
+// Codex round 2: the previous version was one line-shaped regex keyed on a two-space indent and a
+// bare identifier, so `public provisioningPayload!: unknown`, `readonly provisioningPayload: X`,
+// `'provisioning-payload': X` and a second declaration on an already-matched line all slipped
+// past it. Class bodies are now parsed: decorators are removed by balanced parens, declarations
+// are split on `;`, and every property name found - modifier-prefixed, quoted or computed - has
+// to be on the list. A fragment this parser cannot read is reported rather than skipped.
+//
+// Codex round 3: source text is the WEAKER of the two layers and is no longer the only one. A
+// valid semicolonless declaration hides the field on the next line from the `;` split (and
+// `// prettier-ignore` keeps that form through formatting), so the authority is now the RUNTIME
+// schema - `tenant.model.spec.ts` asserts `Object.keys(TenantOperationSchema.paths)` against this
+// same reviewed list, which is what Mongo actually sees and is immune to source formatting. This
+// source scan stays because it names the offending field at gate time rather than at test time.
+const TENANT_OPERATION_FIELDS = new Set([
+  'schemaVersion',
+  'operationId',
+  'tenantId',
+  'idempotencyKey',
+  'operationType',
+  // A one-way digest of the create request's identity-bearing fields, not the fields. It is what
+  // makes "same idempotency key" checkable instead of merely asserted by the caller; the values
+  // are not recoverable from it, which is why it may live in the cross-tenant store.
+  'requestFingerprint',
+  'desiredRevision',
+  'state',
+  'currentStep',
+  'stepResults',
+  'attemptCount',
+  'nextAttemptAt',
+  'failureCode',
+  'failureDetailSafe',
+  'compensationState',
+  'claimOwner',
+  'claimExpiresAt',
+  'actorId',
+  // The retry audit, argued for here as this list requires. `retriedBy` is a platform OPERATOR's
+  // subject claim, taken from a verified operator assertion and never from a payload — the same
+  // provenance and the same privacy class as `actorId`, which has been on this list since WI-3. It
+  // is added BESIDE `actorId` rather than reusing it because overwriting `actorId` on a retry would
+  // erase the only durable record of who authorised the operation in the first place. `retryCount`
+  // is an integer and `retriedAt` is a timestamp: no payload, no credential, no customer data.
+  'retriedBy',
+  'retriedAt',
+  'retryCount',
+  // The operator's own sentence about the re-drive. Same class as `reason` one line down, which this
+  // list has always carried: a bounded free-text OPERATOR string, never a customer's words. It is a
+  // separate field because overwriting `reason` on a retry would erase why the operation was opened.
+  'retryReason',
+  // The acceptance audit for a verification that could not be completed, argued for here as this list
+  // requires. `verificationAcceptedBy` is a platform OPERATOR's subject claim out of a verified
+  // assertion — the same provenance as `actorId` and `retriedBy` — `...At` is a timestamp, and
+  // `...Reason` is that operator's own bounded sentence. No payload, no credential, no customer data.
+  'verificationAcceptedBy',
+  'verificationAcceptedAt',
+  'verificationAcceptedReason',
+  'reason',
+  'traceId',
+  'evidenceRefs',
+  'step',
+  'startedAt',
+  'completedAt',
+  'detailSafe',
+]);
+
+const PROPERTY_DECLARATION =
+  /^(?:(?:public|private|protected|readonly|static|declare|override|abstract|accessor)\s+)*(\[[^\]]*\]|'[^']*'|"[^"]*"|`[^`]*`|[A-Za-z_$][\w$]*|\d+)\s*[!?]?\s*[:=]/;
+
+/** Strips `@Decorator(...)` prefixes, counting parens, so a decorator argument cannot hide a field. */
+function stripLeadingDecorators(fragment) {
+  let text = fragment.trim();
+  while (text.startsWith('@')) {
+    const open = text.indexOf('(');
+    const firstBreak = text.search(/\s/);
+    if (open === -1 || (firstBreak !== -1 && firstBreak < open)) {
+      // Bare decorator, e.g. `@Injectable`.
+      text = firstBreak === -1 ? '' : text.slice(firstBreak).trim();
+      continue;
+    }
+    let depth = 0;
+    let index = open;
+    for (; index < text.length; index += 1) {
+      if (text[index] === '(') depth += 1;
+      else if (text[index] === ')') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    if (index >= text.length) return null;
+    text = text.slice(index + 1).trim();
+  }
+  return text;
+}
+
+function checkTenantOperationFieldAllowlist() {
+  const path = 'services/tenancy/src/models/tenant-operation.model.ts';
+  const { classes, problems } = readClasses(path, read(path));
+  issues.push(...problems);
+
+  const classesSeen = new Set();
+  const fieldsSeen = new Set();
+  for (const declared of classes) {
+    classesSeen.add(declared.name);
+    for (const rawFragment of declared.body.split(';')) {
+      const fragment = stripLeadingDecorators(rawFragment);
+      if (fragment === null) {
+        issues.push(`${path}: unbalanced decorator near ${rawFragment.trim().slice(0, 40)}`);
+        continue;
+      }
+      if (!fragment) continue;
+      const match = PROPERTY_DECLARATION.exec(fragment);
+      if (!match) {
+        issues.push(`${path}: unparsed class member '${fragment.slice(0, 60)}'`);
+        continue;
+      }
+      const name = match[1].replace(/^['"`]|['"`]$/g, '');
+      fieldsSeen.add(name);
+      if (!TENANT_OPERATION_FIELDS.has(name)) {
+        issues.push(
+          `${path}: the cross-tenant operation store gained a field outside the reviewed WI-3 allowlist: ${name}`,
+        );
+      }
+    }
+  }
+
+  // Liveness, not a count: a parser that silently found nothing would report a clean allowlist
+  // for an empty scan. Both entity classes have to have been reached, with a field from each.
+  for (const declared of ['TenantOperationStepResultEntity', 'TenantOperationEntity']) {
+    if (!classesSeen.has(declared)) issues.push(`${path}: never parsed class ${declared}`);
+  }
+  for (const field of ['detailSafe', 'tenantId', 'stepResults', 'claimOwner']) {
+    if (!fieldsSeen.has(field)) issues.push(`${path}: never parsed the ${field} field`);
+  }
+}
+
+checkTenantOperationFieldAllowlist();
+// `Schema.add({ ... })` puts a path on the collection without ever appearing in a class body, so
+// it bypasses the scan above entirely. The channel is refused outright rather than parsed: every
+// field on the cross-tenant operation store is declared as a `@Prop` on the reviewed entity, and
+// a field that needs adding at runtime needs arguing for here first. Deliberately ANY `.add(` in
+// this file rather than one keyed to the two schema names, because a cast - which is what it
+// takes to get past mongoose's own typing - can spell the receiver however it likes.
+requireNotContains(
+  'services/tenancy/src/models/tenant-operation.model.ts',
+  /\.\s*add\s*\(/,
+  'the operation store must not gain paths through Schema.add() - declare them as reviewed @Props',
+);
+// `Schema.discriminator(...)` is the same channel by another name: the child's paths land in the
+// SAME collection under the same model, and the parent schema's `paths` never mentions them - so
+// both the source allowlist above and the runtime paths assertion in `tenant.model.spec.ts` stay
+// green while the cross-tenant store grows fields nobody reviewed. Refused outright, spelled the
+// same way as the `.add(` refusal and for the same reason: a cast can name the receiver anything.
+requireNotContains(
+  'services/tenancy/src/models/tenant-operation.model.ts',
+  /\.\s*discriminator\s*\(/,
+  'the operation store must not gain paths through Schema.discriminator() - declare them as reviewed @Props',
+);
+
+// --- Pack 07 WI-1: the AiIntegration aggregate (L4) -------------------------------------------
+//
+// Unlike `tenants` and `tenant_operations`, `ai_integrations` holds tenant BUSINESS data: which
+// cameras a customer bought AI for, and which vendor identity is engaged for them. So the rule for
+// this file is the strong one - every single round trip to the store is tenant-scoped.
+//
+// The rule PARSES the module rather than counting strings in one named file. The first version of
+// this block compared `.exec()` occurrences against raw-text occurrences of
+// `requireCustomerTenant(tenantId)`; an adversarial review defeated it by adding an unscoped query
+// plus that same string in a COMMENT, which moved both counts together and kept the gate green. It
+// was also blind to a query with no `.exec()`, to an aggregate pipeline, and to any new file in the
+// directory. A threshold rule where a structural one is possible is the class-3 offense, committed
+// inside the gate meant to prevent it. See `ai-integration-tenant-scope.mjs`, which is covered by
+// its own mutation tests in `ai-integration-tenant-scope.test.mjs`.
+const AI_INTEGRATION_SERVICE =
+  'services/tenancy/src/modules/ai-integration/ai-integration.service.ts';
+const AI_INTEGRATION_DIR = 'services/tenancy/src/modules/ai-integration';
+{
+  const directory = resolve(root, AI_INTEGRATION_DIR);
+  const sources = new Map();
+  if (existsSync(directory)) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      if (!entry.name.endsWith('.ts') || entry.name.endsWith('.spec.ts')) continue;
+      sources.set(
+        `${AI_INTEGRATION_DIR}/${entry.name}`,
+        read(`${AI_INTEGRATION_DIR}/${entry.name}`),
+      );
+    }
+  }
+  issues.push(...findAiIntegrationTenantScopeIssues(sources));
+}
+requireContains(
+  AI_INTEGRATION_SERVICE,
+  'requireCustomerTenant(input?.tenantId)',
+  'the AI integration create path must resolve its tenant through requireCustomerTenant',
+);
+requireContains(
+  AI_INTEGRATION_SERVICE,
+  /value === PLATFORM_TENANT_ID/,
+  'the reserved platform scope must never be usable as an AI integration tenant',
+);
+requireNotContains(
+  'services/tenancy/src/modules/ai-integration/ai-integration.model.ts',
+  /\.\s*(add|discriminator)\s*\(/,
+  'the AI integration store must not gain paths through Schema.add()/discriminator() - declare them as reviewed @Props',
 );
 
 if (issues.length) {

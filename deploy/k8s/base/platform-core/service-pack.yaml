@@ -69,6 +69,17 @@ spec:
           port: 3000
         - name: tcp
           port: 7001
+    - name: tenancy-service
+      kind: Deployment
+      serviceAccountRef: tenancy-service
+      securitySurface: control-plane-http
+      secretDeliveryRefs:
+        - tenancy-service-secret-manager-placeholder
+      connectivitySurfaces:
+        - internal-control-plane
+      ports:
+        - name: tcp
+          port: 7015
     - name: keycloak
       kind: Deployment
       serviceAccountRef: keycloak
@@ -109,6 +120,11 @@ spec:
       bindingRef: operations-ledger-mongodb
       bindingKind: db-endpoint-placeholder
       state: external-reference
+    - id: tenancy-mongo
+      source: environment-profile
+      bindingRef: tenancy-mongodb
+      bindingKind: db-endpoint-placeholder
+      state: external-reference
   deployBindingRefs:
     configSecretBindingProfile: platform-core-config-secret-bindings
     configRefs:
@@ -117,6 +133,7 @@ spec:
       - topology-service-config
       - device-identity-config
       - operations-ledger-config
+      - tenancy-config
       - keycloak-config
     serviceAccounts:
       - web
@@ -124,6 +141,7 @@ spec:
       - topology-service
       - device-identity-service
       - operations-ledger-service
+      - tenancy-service
       - keycloak
     workloadIdentityProfile: phase-1-gke-wif
     secretDelivery:
@@ -133,6 +151,7 @@ spec:
         - topology-service-secret-manager-placeholder
         - device-identity-service-secret-manager-placeholder
         - operations-ledger-service-secret-manager-placeholder
+        - tenancy-service-secret-manager-placeholder
       externalSecrets:
         - keycloak-secret-sync-placeholder
     dbEndpointPlaceholders:
@@ -141,6 +160,7 @@ spec:
       - topology-redis
       - device-identity-postgres
       - operations-ledger-mongodb
+      - tenancy-mongodb
   tenantDedicatedResources:
     - service-account
     - non-secret-config
@@ -157,6 +177,7 @@ spec:
       - topology-service
       - device-identity-service
       - operations-ledger-service
+      - tenancy-service
       - keycloak
     secretDelivery:
       - web-secret-manager-placeholder
@@ -164,6 +185,7 @@ spec:
       - topology-service-secret-manager-placeholder
       - device-identity-service-secret-manager-placeholder
       - operations-ledger-service-secret-manager-placeholder
+      - tenancy-service-secret-manager-placeholder
       - keycloak-secret-sync-placeholder
     istioSurfaces:
       - control-plane-http

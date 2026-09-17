@@ -32,7 +32,9 @@ describe('TopologyDomainService retained responsibilities', () => {
       dependency('cameraCalibrationFrames') as any,
       dependency('cameraCalibrationReadiness') as any,
       dependency('aiRuleCriteria') as any,
+      dependency('drawingRevisions') as any,
       dependency('runtimeConfigRefresh') as any,
+      dependency('tenantPurgeService') as any,
     );
   }
 
@@ -184,5 +186,27 @@ describe('TopologyDomainService retained responsibilities', () => {
     await expect(service.featuresList({ tenantId: 'tenant-a' })).rejects.toThrow(
       'invalid internal token',
     );
+  });
+
+  it('delegates topology.tenant.purge to the purge service, guarded by the internal token', async () => {
+    const tenantPurgeService = {
+      purgeTenant: jest.fn().mockResolvedValue({ ok: true, deleted: { agents: 3 } }),
+    };
+    const service = build({ tenantPurgeService });
+
+    const result = await service.tenantPurge({ ...envelope, purgeId: 'purge-1' });
+
+    expect(tenantPurgeService.purgeTenant).toHaveBeenCalledWith('tenant-a');
+    expect(result).toEqual({ ok: true, deleted: { agents: 3 } });
+  });
+
+  it('refuses topology.tenant.purge without the internal service token', async () => {
+    const tenantPurgeService = { purgeTenant: jest.fn() };
+    const service = build({ tenantPurgeService });
+
+    await expect(service.tenantPurge({ tenantId: 'tenant-a', purgeId: 'purge-1' })).rejects.toThrow(
+      'invalid internal token',
+    );
+    expect(tenantPurgeService.purgeTenant).not.toHaveBeenCalled();
   });
 });

@@ -35,4 +35,107 @@ describe('RecordingsDomainService', () => {
     });
     expect(recordings.getThumbnailMetadata).toHaveBeenCalledWith('rec-1', 'kgf-studio', ['cam-1']);
   });
+
+  describe('purgeTenant (recordings.tenant.purge)', () => {
+    it('refuses a call with no valid internal token, before touching the store', async () => {
+      const recordings = { purgeTenant: jest.fn() };
+      const service = new RecordingsDomainService(recordings as never);
+
+      await expect(
+        service.purgeTenant({ internalToken: 'wrong', tenantId: 'kgf-studio', purgeId: 'op-1' }),
+      ).rejects.toThrow();
+      expect(recordings.purgeTenant).not.toHaveBeenCalled();
+    });
+
+    // COVERAGE PROOF: the reply's `deleted` map covers exactly
+    // TENANT_PURGE_OWNED_COLLECTIONS['recordings.tenant.purge'] = ['recordings'] — one key, and it
+    // is present even when the count is zero, so `readPurgeResult` in services/tenancy never
+    // refuses this reply as vacuous.
+    it('reports ok:true with a deleted.recordings count, covering the owned collection', async () => {
+      const recordings = {
+        purgeTenant: jest.fn().mockResolvedValue({ deleted: 7, complete: true }),
+      };
+      const service = new RecordingsDomainService(recordings as never);
+
+      const result = await service.purgeTenant({
+        internalToken,
+        tenantId: 'kgf-studio',
+        purgeId: 'op-1',
+      });
+
+      expect(recordings.purgeTenant).toHaveBeenCalledWith('kgf-studio');
+      expect(result).toEqual({ ok: true, deleted: { recordings: 7 } });
+    });
+
+    // A PARTIAL RUN IS NOT `ok`. This owner pages its work because every row points at a GCS
+    // object, and a large tenant does not fit in the driver's 30 s. `ok` means "nothing of this
+    // tenant's remains here" and the driver advances the entire fan-out on it, so answering ok
+    // mid-way is a customer's video surviving a deletion the console called complete. Retryable is
+    // honest and cheap: the rows the run did delete are gone, so the next attempt starts smaller.
+    // MUTATION PROOF: ignore `complete` and always answer ok, and this goes red.
+    it('answers a retryable refusal, never ok, when the run left rows behind', async () => {
+      const recordings = {
+        purgeTenant: jest.fn().mockResolvedValue({ deleted: 250, complete: false }),
+      };
+      const service = new RecordingsDomainService(recordings as never);
+
+      const result = await service.purgeTenant({
+        internalToken,
+        tenantId: 'kgf-studio',
+        purgeId: 'op-1b',
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        reason: 'recordings_purge_incomplete',
+        retryable: true,
+      });
+    });
+
+    // IDEMPOTENCY PROOF: a second call against a tenant with nothing left reports ok with a zero
+    // count, never a failure — the same rule `readPurgeResult` documents for every owner.
+    it('is idempotent: a re-drive with nothing left still answers ok with a legitimate zero', async () => {
+      const recordings = {
+        purgeTenant: jest.fn().mockResolvedValue({ deleted: 0, complete: true }),
+      };
+      const service = new RecordingsDomainService(recordings as never);
+
+      const result = await service.purgeTenant({
+        internalToken,
+        tenantId: 'kgf-studio',
+        purgeId: 'op-2',
+      });
+
+      expect(result).toEqual({ ok: true, deleted: { recordings: 0 } });
+    });
+
+    it('answers a retryable ok:false, never a thrown error, when the store is unavailable', async () => {
+      const recordings = {
+        purgeTenant: jest.fn().mockRejectedValue(new Error('mongo connection closed')),
+      };
+      const service = new RecordingsDomainService(recordings as never);
+
+      const result = await service.purgeTenant({
+        internalToken,
+        tenantId: 'kgf-studio',
+        purgeId: 'op-3',
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        reason: 'recordings_purge_store_unavailable',
+        retryable: true,
+      });
+    });
+
+    it('requires tenantId before calling the store', async () => {
+      const recordings = { purgeTenant: jest.fn() };
+      const service = new RecordingsDomainService(recordings as never);
+
+      await expect(
+        service.purgeTenant({ internalToken, tenantId: '', purgeId: 'op-4' }),
+      ).rejects.toThrow('tenantId is required');
+      expect(recordings.purgeTenant).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -1,0 +1,23 @@
+action,permissionMapping,status,actor,scope,serverCheck
+dashboard.view,dashboard.snapshots.read / dashboard.history.read / dashboard.events.read,OBSERVED_IN_SOURCE,customer viewer,permitted tenant/site/cameras,API module composition filters before aggregate; no absent capability card
+alert.view,alerts.alerts.read,OBSERVED_IN_SOURCE,customer viewer/operator,permitted alerts/cameras,source/review/media projections deny other tenant
+taxonomy.configure,alerts.types.configure,OBSERVED_IN_SOURCE,delegated customer admin,own tenant types and policies,server denies other tenant refs; no category additions
+camera.view_live,camera.streams.read,OBSERVED_IN_SOURCE,customer viewer/operator,permitted cameras,stream ticket path bound
+recording.read,recording.files.read,OBSERVED_IN_SOURCE,customer viewer/investigator,permitted recordings and retained period,proxy access checked on every media request
+search.execute,forensics.searches.execute,OBSERVED_IN_SOURCE,investigator/delegated customer,authorized cameras and indexed period,query compiler injects access; counts/candidates no leaks
+drawing.configure,RESOLVE existing topology polygons / AI-rule permissions,RESOLVE_AT_EXECUTION,customer admin/installer,granted camera setup scope,reuse current drawing effective-access guard plus server policy
+incident.acknowledge,REGISTER_OR_MAP action permission,TARGET_NOT_REGISTERED,authorized responder,assigned/permitted case,expected version and actor enforced
+incident.assign,REGISTER_OR_MAP action permission,TARGET_NOT_REGISTERED,lead/admin,permitted case/team,target assignee tenant and view entitlement checked
+incident.resolve,REGISTER_OR_MAP action permission,TARGET_NOT_REGISTERED,authorized responder,permitted case,bounded reason and version required
+incident.reopen,REGISTER_OR_MAP action permission,TARGET_NOT_REGISTERED,lead/admin,permitted case,record reason; no deletion original resolution
+evidence.export,REGISTER_OR_MAP export permission,TARGET_NOT_REGISTERED,investigator,permitted artifacts/retention/hold,separate from read permission; download rechecked
+site.timezone.configure,REGISTER_OR_MAP topology site write,TARGET_NOT_REGISTERED,site admin/platform operator,permitted site,browser detection not authority
+feature.grant,RESOLVE platform console grant permission,RESOLVE_AT_EXECUTION,platform operator,selected tenant/camera allowance,customer cannot self grant; no payment
+provider.certify,REGISTER_OR_MAP platform action,TARGET_NOT_REGISTERED,platform operator,provider model/recipe/cell,"supplier may report test, cannot approve itself"
+finding.view,REGISTER_OR_MAP analytics/intelligence read,TARGET_NOT_REGISTERED,manager,permitted fact scope,prior summaries and facts filtered separately
+finding.record_action,REGISTER_OR_MAP intelligence action,TARGET_NOT_REGISTERED,authorized manager,permitted finding,immutable actions and actor attribution
+rule_suggestion.apply,RESOLVE normal rule write,RESOLVE_AT_EXECUTION,authorized admin,permitted rule,"human command only, expected base revision"
+report.run,RESOLVE current Reports execute permission,RESOLVE_AT_EXECUTION,authorized manager,permitted site/time,"bounded ownerfact query, no cross-database credential"
+report.approve,REGISTER_OR_MAP report approval,TARGET_NOT_REGISTERED,authorized approver,permitted report,approval only eligible generated facts/version
+review.callback,REGISTER target service-client purpose,TARGET_NOT_REGISTERED,qualified machine identity,its tenant/approved reviewer and base image,no human impersonation or final case mutation
+track.ingest,REGISTER target service-client purpose,TARGET_NOT_REGISTERED,qualified AI publisher,its tenant/camera/config,stable track revisions; no metadata backdoor

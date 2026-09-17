@@ -21,6 +21,25 @@ type LegalAcceptanceContextValue = LegalAcceptanceState & {
 
 const LegalAcceptanceContext = React.createContext<LegalAcceptanceContextValue | null>(null);
 
+/**
+ * True for a session signed in against the platform operator realm.
+ *
+ * LEGAL-001: staff are not customers. The three active legal documents are CUSTOMER end-user terms
+ * and must not be seeded onto the operator realm, so an operator has no acceptance rows and never
+ * will — and `PlatformRealmGuard` refuses `/api/legal/me` for that realm anyway, because a platform
+ * operator has no business calling a customer API. The console therefore does not ask.
+ *
+ * The ONE definition, imported by `AppShell` rather than restated there: two notions of who an
+ * operator is, able to disagree, is the defect class this repository keeps finding. The flag itself
+ * is stamped server-side in the NextAuth session callback, where `PLATFORM_OPERATOR_REALM` is
+ * readable; `=== true` because it arrives as JSON and nothing else may read as an operator.
+ */
+export function isOperatorSession(
+  session: { isPlatformOperator?: boolean } | null | undefined,
+): boolean {
+  return session?.isPlatformOperator === true;
+}
+
 function formatLegalError(error: unknown): string {
   if (error instanceof Error && error.message.trim()) {
     return error.message;
@@ -30,6 +49,7 @@ function formatLegalError(error: unknown): string {
 
 export function LegalAcceptanceProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status: sessionStatus } = useSession();
+  const operatorSession = isOperatorSession(session);
   const requestIdRef = React.useRef(0);
   const logoutInProgressRef = React.useRef(false);
   const recoverySession = React.useMemo(
@@ -60,6 +80,16 @@ export function LegalAcceptanceProvider({ children }: { children: React.ReactNod
       return;
     }
 
+    // Above the read, not around its result: an operator is never asked. The state left behind is
+    // also what `AppShell`'s existing expression already reads as "nothing to gate on", so its
+    // exemption and this one fail closed together instead of one silently carrying the other.
+    if (operatorSession) {
+      requestIdRef.current += 1;
+      logoutInProgressRef.current = false;
+      setState({ status: null, loading: false, error: null });
+      return;
+    }
+
     const requestId = ++requestIdRef.current;
     setState((current) => ({ ...current, loading: true, error: null }));
     try {
@@ -82,7 +112,7 @@ export function LegalAcceptanceProvider({ children }: { children: React.ReactNod
       }
       setState({ status: null, loading: false, error: formatLegalError(error) });
     }
-  }, [recoverySession, sessionStatus]);
+  }, [operatorSession, recoverySession, sessionStatus]);
 
   React.useEffect(() => {
     void syncStatus();

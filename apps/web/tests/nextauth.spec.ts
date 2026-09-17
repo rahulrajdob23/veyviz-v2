@@ -6,6 +6,12 @@ const mockRotateAuthSession = jest.fn();
 const mockRecordAuthSessionEvent = jest.fn();
 const mockNextAuth = jest.fn();
 const mockConsumeWebRateLimit = jest.fn();
+const mockIsTenantSuspended = jest.fn().mockResolvedValue(false);
+const mockAdmitRealmFromCatalog = jest.fn().mockResolvedValue('unavailable');
+
+jest.mock('@/lib/auth/catalog-realm-admission', () => ({
+  admitRealmFromCatalog: (...args: unknown[]) => mockAdmitRealmFromCatalog(...args),
+}));
 
 jest.mock('next-auth', () => ({
   __esModule: true,
@@ -19,6 +25,10 @@ jest.mock('@/lib/auth/session-store', () => ({
 
 jest.mock('@/lib/auth/session-history-events', () => ({
   recordAuthSessionEvent: (...args: unknown[]) => mockRecordAuthSessionEvent(...args),
+}));
+
+jest.mock('@/lib/auth/tenant-suspension', () => ({
+  isTenantSuspended: (...args: unknown[]) => mockIsTenantSuspended(...args),
 }));
 
 jest.mock('next-auth/providers/keycloak', () => {
@@ -50,6 +60,7 @@ describe('nextauth auth session rotation', () => {
     mockRecordAuthSessionEvent.mockReset();
     mockNextAuth.mockReset();
     mockConsumeWebRateLimit.mockReset();
+    mockIsTenantSuspended.mockReset().mockResolvedValue(false);
     mockConsumeWebRateLimit.mockResolvedValue({
       allowed: true,
       remaining: 9,
@@ -352,6 +363,58 @@ describe('nextauth auth session rotation', () => {
     ).rejects.toThrow('OIDC ID token audience validation failed');
   });
 
+  /**
+   * Pack 06 WI-1, and this is the ONLY place a browser sign-in can be stopped: the edge routes
+   * `/api/auth` to this app and `/keycloak` to Keycloak, so the api-gateway is not in this path and
+   * none of its guards run. Keycloak has already issued a valid token by the time this callback
+   * sees it — it knows nothing about tenant lifecycle.
+   */
+  async function signInWith(idToken?: string) {
+    mockRotateAuthSession.mockResolvedValue('rotated-session-handle');
+    const options = buildOptions({ query: {}, cookies: {} } as never);
+    const jwtCallback = options.callbacks?.jwt;
+    if (!jwtCallback) throw new Error('jwt callback missing');
+
+    return jwtCallback({
+      token: {} as never,
+      account: {
+        access_token: buildJwt({
+          realm_access: { roles: ['admin'] },
+          preferred_username: 'alice',
+          email: 'alice@example.com',
+          sub: 'alice-subject',
+        }),
+        refresh_token: 'refresh-token',
+        ...(idToken ? { id_token: idToken } : {}),
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+      } as never,
+      profile: { preferred_username: 'alice' } as never,
+    } as never);
+  }
+
+  it('refuses a browser sign-in for an operator-suspended customer', async () => {
+    mockIsTenantSuspended.mockResolvedValue(true);
+
+    await expect(signInWith()).rejects.toThrow('tenant_suspended');
+    // No session was minted for them.
+    expect(mockRotateAuthSession).not.toHaveBeenCalled();
+  });
+
+  it('asks about the access token Keycloak just issued, not about anything else', async () => {
+    mockIsTenantSuspended.mockResolvedValue(false);
+
+    await signInWith();
+
+    expect(mockIsTenantSuspended).toHaveBeenCalledTimes(1);
+    expect(String(mockIsTenantSuspended.mock.calls[0][0])).toMatch(/^header\./);
+    expect(mockRotateAuthSession).toHaveBeenCalled();
+  });
+
+  it('signs an unsuspended customer in exactly as before', async () => {
+    mockIsTenantSuspended.mockResolvedValue(false);
+    await expect(signInWith()).resolves.toBeDefined();
+  });
+
   it('returns 429 with Retry-After before NextAuth handles an abusive auth request', async () => {
     mockConsumeWebRateLimit.mockResolvedValueOnce({
       allowed: false,
@@ -416,5 +479,197 @@ describe('nextauth auth session rotation', () => {
     );
     expect(mockNextAuth).toHaveBeenCalledTimes(1);
     expect(res.status).not.toHaveBeenCalledWith(429);
+  });
+
+  /**
+   * THE SIGN-IN DOOR, WHICH USED TO SUBSTITUTE SILENTLY.
+   *
+   * A request naming a realm the deploy does not list resolved to the cell's static tenant, so once
+   * discovery started naming published realms the administrator was told their workspace had been
+   * found and was then sent to KGF Studio's Keycloak with their own address as `login_hint`. It is
+   * also why `/en/login?tenant=<slug>` never worked: the direct URL goes through this same fence.
+   */
+  describe('the workspace realm a sign-in is for', () => {
+    function driver(
+      query: Record<string, unknown>,
+      cookies: Record<string, string> = {},
+      headers: Record<string, string> = {},
+    ) {
+      return {
+        req: {
+          method: 'POST',
+          query,
+          cookies,
+          headers: {
+            'x-forwarded-for': '203.0.113.44',
+            'user-agent': 'rate-limit-test',
+            ...headers,
+          },
+          socket: { remoteAddress: '10.0.0.1' },
+        },
+        res: {
+          setHeader: jest.fn(),
+          status: jest.fn().mockReturnThis(),
+          json: jest.fn().mockReturnThis(),
+          redirect: jest.fn().mockReturnThis(),
+        },
+      };
+    }
+
+    /** What a browser sends when it submits the login screen's form. */
+    const NAVIGATION = {
+      'sec-fetch-dest': 'document',
+      'sec-fetch-mode': 'navigate',
+      accept: 'text/html,application/xhtml+xml',
+    };
+
+    beforeEach(() => {
+      mockAdmitRealmFromCatalog.mockReset().mockResolvedValue('unavailable');
+      process.env.KEYCLOAK_ALLOWED_TENANTS = 'tenant-a,sparemate';
+    });
+
+    afterEach(() => {
+      delete process.env.KEYCLOAK_ALLOWED_TENANTS;
+    });
+
+    it('signs a catalog-only realm in against ITS OWN realm', async () => {
+      mockAdmitRealmFromCatalog.mockResolvedValue('admitted');
+      const { req, res } = driver({ tenant: 'test' });
+
+      await auth(req as never, res as never);
+
+      expect(mockAdmitRealmFromCatalog).toHaveBeenCalledWith('test');
+      expect(res.status).not.toHaveBeenCalled();
+      // The whole finding in one assertion: the issuer names `test`, not the static tenant.
+      const options = mockNextAuth.mock.calls[0][2];
+      expect(options.providers[0].issuer).toContain('/realms/test');
+      expect(options.providers[0].issuer).not.toContain('tenant-a');
+    });
+
+    it('refuses rather than substituting when the platform does not admit the realm', async () => {
+      mockAdmitRealmFromCatalog.mockResolvedValue('absent');
+      const { req, res } = driver({ tenant: 'somebody-elses-idea' });
+
+      await auth(req as never, res as never);
+
+      expect(mockNextAuth).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: 'unknown_workspace' }),
+      );
+    });
+
+    it('refuses with 503 when the catalog could not be read — could not check is not no', async () => {
+      mockAdmitRealmFromCatalog.mockResolvedValue('unavailable');
+      const { req, res } = driver({ tenant: 'test' });
+
+      await auth(req as never, res as never);
+
+      // Fail closed. Falling back here is the defect verbatim: an unreadable control plane would
+      // send an unproven realm to the static tenant's Keycloak.
+      expect(mockNextAuth).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(503);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: 'workspace_lookup_unavailable' }),
+      );
+    });
+
+    it('asks nobody, and refuses nobody, for a realm the deploy already lists', async () => {
+      const { req, res } = driver({ tenant: 'sparemate' });
+
+      await auth(req as never, res as never);
+
+      // The ordinary request must not grow a network call. This is every request on a statically
+      // configured cell, and every session poll once the realm is admitted.
+      expect(mockAdmitRealmFromCatalog).not.toHaveBeenCalled();
+      expect(res.status).not.toHaveBeenCalled();
+      expect(mockNextAuth.mock.calls[0][2].providers[0].issuer).toContain('/realms/sparemate');
+    });
+
+    it('asks nobody when the request names no realm at all', async () => {
+      const { req, res } = driver({});
+
+      await auth(req as never, res as never);
+
+      expect(mockAdmitRealmFromCatalog).not.toHaveBeenCalled();
+      expect(res.status).not.toHaveBeenCalled();
+      expect(mockNextAuth.mock.calls[0][2].providers[0].issuer).toContain('/realms/tenant-a');
+    });
+
+    /**
+     * A CORRECT REFUSAL RENDERED AS A STACK TRACE IS STILL A BROKEN SCREEN.
+     *
+     * The login screen builds a real `<form>` and submits it, so the browser NAVIGATES to this
+     * route: answering `{"error":"unknown_workspace"}` painted raw JSON over the whole window with
+     * no control on it and no way back. The refusal is unchanged — it is delivered to the screen
+     * that has a sentence for it instead.
+     */
+    describe('how the refusal reaches the person', () => {
+      it.each([
+        ['absent' as const, 'unknown_workspace'],
+        ['unavailable' as const, 'workspace_lookup_unavailable'],
+      ])('sends a navigating browser to the login screen for %s', async (verdict, error) => {
+        mockAdmitRealmFromCatalog.mockResolvedValue(verdict);
+        const { req, res } = driver({ tenant: 'test' }, {}, NAVIGATION);
+
+        await auth(req as never, res as never);
+
+        // 303: the form arrived by POST and the login screen is a GET. The key is the one
+        // `auth.login.errorMessages` carries, in both locales.
+        expect(res.redirect).toHaveBeenCalledWith(303, `/en/login?error=${error}`);
+        expect(res.json).not.toHaveBeenCalled();
+        expect(mockNextAuth).not.toHaveBeenCalled();
+      });
+
+      it('answers in the language the sign-in was started from', async () => {
+        mockAdmitRealmFromCatalog.mockResolvedValue('absent');
+        const { req, res } = driver(
+          { tenant: 'test' },
+          {},
+          {
+            ...NAVIGATION,
+            referer: 'https://staging.veyviz.com/ar/login?tenant=test',
+          },
+        );
+
+        await auth(req as never, res as never);
+
+        expect(res.redirect).toHaveBeenCalledWith(303, '/ar/login?error=unknown_workspace');
+      });
+
+      it('still answers JSON to the callers that parse it', async () => {
+        mockAdmitRealmFromCatalog.mockResolvedValue('absent');
+        const { req, res } = driver(
+          { tenant: 'test' },
+          {},
+          {
+            'sec-fetch-dest': 'empty',
+            accept: 'application/json',
+          },
+        );
+
+        await auth(req as never, res as never);
+
+        // The session poll and the CSRF fetch reach this same handler. A redirect would deliver an
+        // HTML page to `response.json()`, so the browser's fix must not become their bug.
+        expect(res.redirect).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(404);
+        expect(res.json).toHaveBeenCalledWith(
+          expect.objectContaining({ error: 'unknown_workspace' }),
+        );
+      });
+    });
+
+    it('fences the cookie too, not only the query string', async () => {
+      mockAdmitRealmFromCatalog.mockResolvedValue('absent');
+      const { req, res } = driver({}, { vv_tenant: 'test' });
+
+      await auth(req as never, res as never);
+
+      // An administrator returning with a session cookie must not be quietly moved to another
+      // workspace on their second request either.
+      expect(mockAdmitRealmFromCatalog).toHaveBeenCalledWith('test');
+      expect(res.status).toHaveBeenCalledWith(404);
+    });
   });
 });

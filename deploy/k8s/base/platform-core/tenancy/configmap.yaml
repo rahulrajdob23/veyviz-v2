@@ -1,0 +1,134 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tenancy-config
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: managed-mongodb-endpoint
+    db.veyviz.com/endpoint-refs: tenancy-mongodb
+data:
+  CONFIG_PROFILE: platform-core
+  TENANCY_HOST: '0.0.0.0'
+  TENANCY_SERVICE_PORT: '7015'
+  # Stable deployment identity recorded by reserve-placement. Changing this after
+  # tenants are placed makes their placement diverge and is refused by tenancy.
+  TENANCY_CELL_ID: <tenancy-cell-id>
+  TENANCY_PLAN_CATALOGUE: <tenancy-plan-catalogue>
+  # services/tenancy/src/config/mongo.module.ts refuses to boot on any other
+  # database: tenancy is the sole authority for veyviz_tenancy and cross-database
+  # access is denied. Overlay-fillable so a cell can rename it, never to a
+  # database another owner holds.
+  TENANCY_MONGO_DB: <tenancy-mongodb-database>
+  # Tenancy provisions a tenant's realm, clients and roles through IAM over internal
+  # RPC. services/tenancy/src/iam-identity-provisioner.ts:84-85 reads both keys and
+  # defaults to iam-service:7013; declaring them here keeps the address a cell-editable
+  # value rather than a literal compiled into the image, matching api-gateway-core,
+  # device-identity and mobile-experience. Without the token bound alongside them,
+  # readIamToken() at :469-489 throws and identity provisioning fails closed.
+  IAM_SERVICE_HOST: iam-service
+  IAM_SERVICE_PORT: '7013'
+  # WHERE EVERY OWNER SERVICE LIVES, FOR THE TENANT PURGE FAN-OUT.
+  #
+  # `services/tenancy/src/purge/rpc-purge.port.ts` `purgeTargetEnvKeys()` DERIVES these key names
+  # from the command rather than tabulating against it: `alerts.tenant.purge` reads
+  # `ALERTS_SERVICE_HOST`/`_PORT`, `device-identity.tenant.purge` reads
+  # `DEVICE_IDENTITY_SERVICE_HOST`/`_PORT`. So the key name is not a choice made here -- it is the
+  # command's owner upper-snake-cased, and a key spelled any other way is a key nothing reads.
+  #
+  # THERE IS NO DEFAULT HOST AND NO DEFAULT PORT, deliberately, and that is what makes an omission
+  # from this block safe rather than silent: an unset pair raises `TenantPurgeTargetUnconfiguredError`
+  # and the step PARKS in front of an operator. A guessed host would be a purge command sent
+  # somewhere nobody chose; a guessed port is a connection refused that reads as an outage.
+  #
+  # THE PORT IS NOT UNIFORMLY 7001, so it is resolved per owner rather than assumed.
+  # `legal-service`'s Service publishes 7001 and forwards to container port 7007 -- the CALLER's
+  # value is the Service port, which is 7001. `device-identity-service` listens on 7012 (it is
+  # absent below for a different reason; see the block after WATCHLIST). A purge aimed at the wrong
+  # number is a dropped connection that the driver reports as `unreachable` and retries until the
+  # operation's attempt budget is gone.
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  LEGAL_SERVICE_HOST: legal-service
+  LEGAL_SERVICE_PORT: '7001'
+  LPR_SERVICE_HOST: lpr-service
+  LPR_SERVICE_PORT: '7001'
+  MOBILE_EXPERIENCE_SERVICE_HOST: mobile-experience-service
+  MOBILE_EXPERIENCE_SERVICE_PORT: '7001'
+  OPERATIONS_LEDGER_SERVICE_HOST: operations-ledger-service
+  OPERATIONS_LEDGER_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  REPORTS_SERVICE_HOST: reports-service
+  REPORTS_SERVICE_PORT: '7001'
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_HOST: watchlist-service
+  WATCHLIST_SERVICE_PORT: '7001'
+  # `DEVICE_IDENTITY_SERVICE_HOST`/`_PORT` AND `FORENSICS_SERVICE_HOST`/`_PORT` ARE ABSENT ON
+  # PURPOSE. THE PACKET ARRIVES AT BOTH; THE OWNER REFUSES IT, AND A REFUSAL HERE IS NOT A PARK.
+  #
+  # `rpc-purge.port.ts` `tokenEnvKeys()` has exactly two answers: `iam` sends
+  # `IAM_INTERNAL_SERVICE_TOKEN`, every other command sends the shared `INTERNAL_SERVICE_TOKEN`.
+  # Neither of these two owners accepts that credential.
+  #
+  #   * `services/device-identity/src/auth/internal-auth.ts` reads ONLY
+  #     `DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN[_FILE]` -- a separately generated secret
+  #     (`deploy/terraform/modules/tenant-cell/main.tf` holds it as its own `random_password`).
+  #     The tenancy Deployment mounts the shared token and IAM's, and nothing else.
+  #   * `services/forensics/src/domains/internal-auth.ts` delegates to `requireInternalServiceJwt`
+  #     -- a SIGNED JWT, issuer `veyviz-api-gateway`, audience `veyviz-forensics-service`, with a
+  #     `purpose` claim and a verified principal. Tenancy has no minter and no signing key.
+  #
+  # WHY ABSENCE IS SAFER THAN AN ADDRESS. With the address set, the send succeeds, the owner throws
+  # `invalid internal service token`, and the driver's taxonomy reads that as `unreachable` --
+  # RETRYABLE. `device-identity.tenant.purge` is TENANT_PURGE_COMMANDS[2], so the walk would stop
+  # there having already completed alerts and analytics: two owners' data destroyed, the attempt
+  # budget burned to nothing, and the tenant terminal in PURGING with no console action that
+  # re-drives it (`LIFECYCLE_ACTION_FROM_STATES.purge` admits DELETION_REQUESTED and FROZEN only).
+  # Unset, `purgeTargetEnvKeys` raises `TenantPurgeTargetUnconfiguredError` BEFORE the send -- a
+  # `CONFIGURATION_BLOCKED_CODES` member, so the step PARKS: no attempt spent, re-driven every 30 s,
+  # and cleared automatically by the deploy that later supplies the token or the minter. Nothing is
+  # destroyed on the far side of a park, and a parked purge is resumable.
+  #
+  # RE-ADDING EITHER PAIR IS THE FIX ONLY ONCE THE CREDENTIAL EXISTS, and it is a bigger change than
+  # this file: `tokenEnvKeys()` needs a third case plus the dedicated token mounted on the tenancy
+  # pod, `tools/deploy/owner-internal-token-boundaries.test.mjs` pins the authorized caller list for
+  # both tokens, and forensics additionally needs a JWT minter in tenancy. Until then
+  # `tools/deploy/helm-runtime-chart.test.mjs` asserts both pairs stay unset, so a well-meant edit
+  # here fails the deploy rather than a customer's deletion.
+  #
+  # `RUNTIME_CONFIG_SERVICE_HOST`/`_PORT` ARE ABSENT BECAUSE THERE IS NO LONGER A COMMAND THAT WOULD
+  # READ THEM, AND THAT IS THE 2026-08-18 DECISION RATHER THAN AN OMISSION. This block used to
+  # explain why the pair was deliberately unset while `runtime-config.tenant.purge` was still in
+  # `TENANT_PURGE_COMMANDS`: `services/runtime-config-controller` is a plain Kubernetes controller,
+  # not a Nest microservice -- it registers zero `@MessagePattern`, opens no internal-RPC listener,
+  # and the one Service it publishes (`runtime-config-controller`, port 4012) is HTTP. Pointing this
+  # pair at 4012 would aim a Nest TCP frame at an HTTP server: the socket OPENS, so the driver would
+  # read the failure as `unreachable` -- retryable -- and burn the whole operation's attempt budget
+  # before parking anyway.
+  #
+  # LEAVING IT UNSET PARKED THE WALK AT THAT OWNER FOREVER, WHICH IS NOT A RESUMABLE PARK. Unlike
+  # device-identity and forensics above -- which have listeners and are waiting on a credential a
+  # deploy can supply -- nothing any deploy could do would make that command answerable. A tenant
+  # deletion therefore could not reach `DELETED` at all.
+  #
+  # The command is gone. `runtime-config` declares `tenantPurgeDelegatedTo: 'topology'` in
+  # `libs/data-authority/src/database-authority.ts`, its three real per-tenant collections are folded
+  # into `topology.tenant.purge`'s declared set, and topology empties that store over the internal
+  # HTTP door it already speaks -- it already holds `RUNTIME_CONFIG_INTERNAL_TOKEN` and is already
+  # admitted on 4012. The pair below stays unset, and `tools/deploy/helm-runtime-chart.test.mjs`
+  # still asserts it: an address here would now be read by nothing at all.
+  # The verify step probes the tenant's own realm discovery document here. Without this
+  # key no customer can ever go live: createHttpTenantVerificationPort returns undefined,
+  # runTenantVerification answers could-not-check, and the step parks forever. The value
+  # is the same in-cluster address every internal caller reads as KEYCLOAK_BASE_URL, on
+  # purpose: probing a different identity surface that happens to answer 200 would report
+  # a tenant verified on the strength of a stranger's realm list. The /keycloak path
+  # prefix is load-bearing.
+  TENANCY_VERIFICATION_BASE_URL: http://keycloak:8080/keycloak
+  PHASE1_DURABLE_AUTHORITY: managed-mongodb
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

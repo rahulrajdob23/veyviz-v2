@@ -13,7 +13,7 @@ test('plan mode emits placeholder command templates for all buildable internal i
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /PASS image publish command generation/);
-  assert.match(result.stdout, /buildable internal images: 15/);
+  assert.match(result.stdout, /buildable internal images: 19/);
   assert.match(result.stdout, /artifacts\/image-release\/<timestamp>/);
   assert.match(result.stdout, /docker build/);
   assert.match(result.stdout, /docker tag/);

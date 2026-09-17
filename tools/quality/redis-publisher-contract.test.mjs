@@ -25,20 +25,23 @@ const bridgeRuntimeRegistryClient = readFileSync(bridgeRuntimeRegistryClientPath
 const internalCommandCatalog = readFileSync(internalCommandCatalogPath, 'utf8');
 
 test('Redis publisher ACL source grants tenant-prefixed keys only', () => {
-  assert.match(publisherOwner, /tenant:\$\{this\.requireTenant\(tenantId\)\}:\$\{stream\}/);
-  assert.match(publisherOwner, /~\$\{this\.toTenantScopedStream\(row\.tenantId, stream\)\}/);
+  assert.match(publisherOwner, /tenant:\$\{tenantId\}:\$\{stream\}/);
+  assert.match(publisherOwner, /tenant:\$\{tenantId\}:publisher:\$\{username\}:\$\{stream\}/);
+  assert.match(publisherOwner, /~\$\{this\.toPublisherStreamKey\(row, stream\)\}/);
   assert.doesNotMatch(publisherOwner, /`~\$\{stream\}`/);
 });
 
 test('web handoff teaches tenant-scoped Redis publisher streams only', () => {
   assert.match(webHandoff, /Allowed tenant-scoped streams/);
   assert.match(webHandoff, /tenant:\$\{tenantId\}:\$\{stream\}/);
+  assert.match(webHandoff, /tenant:\$\{tenantId\}:publisher:\$\{handoff\.username\}:\$\{stream\}/);
   assert.match(
     webHandoff,
     /Do not write to raw shared streams such as analytics:lnpr or img:stream/,
   );
   assert.match(webHandoff, /Every XADD must include publisher_username/);
   assert.match(webHandoff, /"publisher_username": "\$\{handoff\.username\}"/);
+  assert.match(webHandoff, /A publisher_username field in the payload is ignored/);
   assert.doesNotMatch(webHandoff, /Allowed streams: \$\{handoff\.allowedStreams\.join/);
 });
 

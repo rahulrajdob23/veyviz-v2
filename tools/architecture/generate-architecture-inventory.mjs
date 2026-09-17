@@ -11,6 +11,9 @@ const defaultOutDir = path.join(defaultRepoRoot, 'artifacts', 'architecture', 'l
 
 const IGNORED_DIRS = new Set([
   '.git',
+  // Gitignored (.gitignore:166) and permission-denied on this host, so scandir throws EPERM and
+  // takes the whole generator with it. Nothing in it is source.
+  '.gstack',
   '.next',
   '.pnpm-store',
   '.terraform',

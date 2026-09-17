@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "target-1",
+  "source": {
+    "publisherId": "test-ai-1",
+    "producerGeneration": "run-7",
+    "contractVersion": "track-1",
+    "eventFamily": "person.track",
+    "eventId": "track42-r1"
+  },
+  "registryId": "test-front-door",
+  "trackSegmentId": "track-42",
+  "trackRevision": 1,
+  "eventType": "completed",
+  "startedAt": "2026-09-04T17:12:00Z",
+  "endedAt": "2026-09-04T17:12:24Z",
+  "upperColors": [
+    {
+      "status": "observed",
+      "value": "red",
+      "confidence": 0.91
+    }
+  ],
+  "accessories": [
+    {
+      "category": "bag",
+      "type": {
+        "status": "observed",
+        "value": "backpack",
+        "confidence": 0.86
+      },
+      "colors": [
+        {
+          "status": "observed",
+          "value": "black",
+          "confidence": 0.81
+        }
+      ]
+    }
+  ],
+  "activityTags": [
+    "walking"
+  ],
+  "baseRefs": [
+    {
+      "source": {
+        "publisherId": "test-ai-1",
+        "producerGeneration": "run-7",
+        "contractVersion": "source-1",
+        "eventFamily": "camera.finding",
+        "eventId": "781"
+      },
+      "registryId": "test-front-door"
+    }
+  ],
+  "evidence": [
+    {
+      "artifactId": "evidence-781",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "configurationRevisionId": "cfg-17",
+  "modelVersion": "person-stack-4",
+  "quality": "good"
+}

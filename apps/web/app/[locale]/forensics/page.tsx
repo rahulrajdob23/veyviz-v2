@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo } from 'react';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
@@ -13,13 +14,11 @@ import {
   WATCHLIST_READ_ACCESS,
   hasAccess,
 } from '@/lib/access-control';
-import {
-  getFirstAllowedTopLevelRoute,
-  getFirstEnabledTopLevelRoute,
-} from '@/lib/menu-config';
+import { getFirstAllowedTopLevelRoute, getFirstEnabledTopLevelRoute } from '@/lib/menu-config';
 import { useRouter } from '@/i18n/navigation';
 
 export default function ForensicsPage() {
+  const t = useTranslations('forensics.page');
   const router = useRouter();
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
@@ -30,15 +29,12 @@ export default function ForensicsPage() {
     menuConfig.forensicsFeatures.watchlistManagement &&
     hasAccess(access, WATCHLIST_MANAGEMENT_ACCESS);
   const canExecuteSearch =
-    menuConfig.forensicsFeatures.search &&
-    hasAccess(access, FORENSICS_SEARCH_ACCESS);
+    menuConfig.forensicsFeatures.search && hasAccess(access, FORENSICS_SEARCH_ACCESS);
   const tenantFeaturesEnabled =
-    menuConfig.forensicsFeatures.search ||
-    menuConfig.forensicsFeatures.watchlistManagement;
+    menuConfig.forensicsFeatures.search || menuConfig.forensicsFeatures.watchlistManagement;
   const redirectRoute = useMemo(
     () =>
-      getFirstAllowedTopLevelRoute(menuConfig, access) ??
-      getFirstEnabledTopLevelRoute(menuConfig),
+      getFirstAllowedTopLevelRoute(menuConfig, access) ?? getFirstEnabledTopLevelRoute(menuConfig),
     [access, menuConfig],
   );
 
@@ -46,8 +42,7 @@ export default function ForensicsPage() {
     if (accessLoading) {
       return;
     }
-    const hasFeatureAccess =
-      watchlistReadable || canManageWatchlist || canExecuteSearch;
+    const hasFeatureAccess = watchlistReadable || canManageWatchlist || canExecuteSearch;
     if ((!tenantFeaturesEnabled || !hasFeatureAccess) && redirectRoute) {
       router.replace(redirectRoute);
     }
@@ -68,10 +63,7 @@ export default function ForensicsPage() {
   if (!tenantFeaturesEnabled && !redirectRoute) {
     return (
       <MenuRouteGate menuId="forensics">
-        <AccessDeniedState
-          title="Forensics is disabled for this tenant"
-          message="This tenant configuration does not expose any Forensics features."
-        />
+        <AccessDeniedState title={t('notEnabled.title')} message={t('notEnabled.message')} />
       </MenuRouteGate>
     );
   }
@@ -79,10 +71,7 @@ export default function ForensicsPage() {
   if (!watchlistReadable && !redirectRoute) {
     return (
       <MenuRouteGate menuId="forensics">
-        <AccessDeniedState
-          title="Forensics access denied"
-          message="Your account needs watchlist visibility to use the Forensics workspace."
-        />
+        <AccessDeniedState title={t('accessDenied.title')} message={t('accessDenied.message')} />
       </MenuRouteGate>
     );
   }

@@ -27,6 +27,7 @@ const workspaceByImage = new Map([
   ['reports-service', 'services/reports'],
   ['runtime-config-controller', 'services/runtime-config-controller'],
   ['signaling', 'services/signaling'],
+  ['tenancy-service', 'services/tenancy'],
   ['topology-service', 'services/topology'],
   ['watchlist-service', 'services/watchlist'],
   ['web', 'apps/web'],

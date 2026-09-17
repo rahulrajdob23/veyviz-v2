@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -13,7 +14,8 @@ type CopyButtonProps = {
   disabled?: boolean;
 };
 
-export function CopyButton({ text, label = 'Copy', className, disabled = false }: CopyButtonProps) {
+export function CopyButton({ text, label, className, disabled = false }: CopyButtonProps) {
+  const t = useTranslations('common.copyButton');
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = React.useCallback(async () => {
@@ -24,16 +26,16 @@ export function CopyButton({ text, label = 'Copy', className, disabled = false }
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      toast({ title: 'Temporary link copied to clipboard' });
+      toast({ title: t('copiedToast') });
       setTimeout(() => setCopied(false), 2000);
     } catch (error) {
       console.error('[CopyButton] Failed to copy text', error);
       toast({
-        title: 'Unable to copy link',
+        title: t('failedToast'),
         variant: 'destructive',
       });
     }
-  }, [text, disabled]);
+  }, [text, disabled, t]);
 
   return (
     <Button
@@ -49,7 +51,7 @@ export function CopyButton({ text, label = 'Copy', className, disabled = false }
       ) : (
         <Copy className="h-4 w-4" aria-hidden />
       )}
-      {copied ? 'Copied' : label}
+      {copied ? t('copied') : (label ?? t('label'))}
     </Button>
   );
 }

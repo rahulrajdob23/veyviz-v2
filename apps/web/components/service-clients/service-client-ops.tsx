@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import {
   ArrowLeft,
   ExternalLink,
@@ -190,6 +190,33 @@ function isScopedBundle(permissionModel: string) {
   return permissionModel === 'scoped_runtime_bundle_v2';
 }
 
+/**
+ * The shared ops fetch helper falls back to `Request failed (503)` when a service answers with no
+ * wording of its own. A bare status code tells an operator nothing, so those two shapes are said in
+ * plain words instead; anything else is the upstream's own sentence, which is worth keeping
+ * verbatim on this integrator surface because it names the actual refusal.
+ */
+function describeRequestFailure(cause: unknown, copy: { generic: string; signedOut: string }) {
+  const raw = cause instanceof Error ? cause.message.trim() : '';
+  const bareStatus = /^Request failed \((\d{3})\)$/.exec(raw);
+  if (bareStatus) {
+    return bareStatus[1] === '401' || bareStatus[1] === '403' ? copy.signedOut : copy.generic;
+  }
+  return raw || copy.generic;
+}
+
+/** Renders a stored instant as a readable date and time, never as the raw stored value. */
+function formatMoment(
+  format: ReturnType<typeof useFormatter>,
+  value: string | null | undefined,
+  fallback: string,
+) {
+  if (!value) return fallback;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return format.dateTime(parsed, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
   const t = useTranslations('settings.serviceClients');
   const { status } = useSession();
@@ -278,7 +305,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
         ]);
         const normalizedDetail = normalizeServiceClientDetail(detailPayload);
         if (!normalizedDetail) {
-          throw new Error('Service-client detail was empty');
+          throw new Error(t('errors.detailEmpty'));
         }
         setWebhookPolicy(normalizeWebhookPolicy(policyPayload));
         normalizedDetail.certificates = normalizeServiceClientCertificates(certificatesPayload);
@@ -298,11 +325,16 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
         setServiceClients(normalizeServiceClientCollection(payload));
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Failed to load service-clients');
+      setError(
+        describeRequestFailure(loadError, {
+          generic: t('errors.loadFailed'),
+          signedOut: t('errors.signedOut'),
+        }),
+      );
     } finally {
       setLoading(false);
     }
-  }, [clientId, isDetail]);
+  }, [clientId, isDetail, t]);
 
   React.useEffect(() => {
     if (status !== 'authenticated' || accessLoading) {
@@ -320,7 +352,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       <div className="grid min-h-[40vh] place-items-center">
         <div className="text-muted-foreground flex items-center gap-3 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading access...
+          {t('access.checking')}
         </div>
       </div>
     );
@@ -329,9 +361,9 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
   if (status !== 'authenticated') {
     return (
       <AccessDeniedState
-        title="Sign in required"
-        message="Use your Hub session to manage service-client onboarding."
-        actionLabel="Go to login"
+        title={t('access.signInTitle')}
+        message={t('access.signInMessage')}
+        actionLabel={t('access.signInAction')}
         actionHref="/login"
       />
     );
@@ -340,9 +372,9 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
   if (!canManage) {
     return (
       <AccessDeniedState
-        title="Access denied"
-        message="Your account does not have permission to manage service-client onboarding."
-        actionLabel="Return to dashboard"
+        title={t('access.deniedTitle')}
+        message={t('access.deniedMessage')}
+        actionLabel={t('access.deniedAction')}
         actionHref="/"
       />
     );
@@ -353,13 +385,14 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       <div className="grid min-h-[40vh] place-items-center">
         <div className="text-muted-foreground flex items-center gap-3 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading service-client onboarding...
+          {t('access.loading')}
         </div>
       </div>
     );
   }
 
   const currentClient = detail;
+  const failureCopy = { generic: t('errors.generic'), signedOut: t('errors.signedOut') };
 
   const openCreateDialog = () => {
     setEditorMode('create');
@@ -396,14 +429,14 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
         },
       });
       toast({
-        title: editorMode === 'edit' ? 'Service-client updated' : 'Service-client registered',
+        title: editorMode === 'edit' ? t('toasts.updated') : t('toasts.registered'),
       });
       setEditorOpen(false);
       await load();
     } catch (submitError) {
       toast({
-        title: 'Unable to save service-client',
-        description: submitError instanceof Error ? submitError.message : 'Request failed',
+        title: t('toasts.saveFailed'),
+        description: describeRequestFailure(submitError, failureCopy),
         variant: 'destructive',
       });
     } finally {
@@ -427,17 +460,17 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       });
       const bundle = normalizeBootstrapBundle(payload);
       if (!bundle) {
-        throw new Error('Bootstrap response did not include a bundle');
+        throw new Error(t('errors.bundleMissing'));
       }
       setBootstrapResult(bundle);
       toast({
-        title: 'Bootstrap bundle issued',
-        description: 'Copy the token once and hand it to the runtime operator.',
+        title: t('toasts.bootstrapIssued'),
+        description: t('toasts.bootstrapIssuedDescription'),
       });
     } catch (issueError) {
       toast({
-        title: 'Unable to issue bootstrap token',
-        description: issueError instanceof Error ? issueError.message : 'Request failed',
+        title: t('toasts.bootstrapFailed'),
+        description: describeRequestFailure(issueError, failureCopy),
         variant: 'destructive',
       });
     } finally {
@@ -450,12 +483,12 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       await requestJson(`/web-api/service-clients/${client.clientId}/revoke-active-certificate`, {
         method: 'POST',
       });
-      toast({ title: 'Active certificate revoked' });
+      toast({ title: t('toasts.certificateRevoked') });
       await load();
     } catch (revokeError) {
       toast({
-        title: 'Unable to revoke active certificate',
-        description: revokeError instanceof Error ? revokeError.message : 'Request failed',
+        title: t('toasts.certificateRevokeFailed'),
+        description: describeRequestFailure(revokeError, failureCopy),
         variant: 'destructive',
       });
     }
@@ -484,12 +517,12 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
           'Content-Type': 'application/json',
         },
       });
-      toast({ title: 'Watchlist sync saved' });
+      toast({ title: t('toasts.watchlistSaved') });
       await load();
     } catch (saveError) {
       toast({
-        title: 'Unable to save watchlist sync',
-        description: saveError instanceof Error ? saveError.message : 'Request failed',
+        title: t('toasts.watchlistSaveFailed'),
+        description: describeRequestFailure(saveError, failureCopy),
         variant: 'destructive',
       });
     } finally {
@@ -520,15 +553,12 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
           'Content-Type': 'application/json',
         },
       });
-      // i18n-check-ignore -- technical operator action label.
-      toast({ title: 'Topology sync saved' });
+      toast({ title: t('toasts.topologySaved') });
       await load();
     } catch (saveError) {
       toast({
-        // i18n-check-ignore -- technical operator action label.
-        title: 'Unable to save topology sync',
-        // i18n-check-ignore -- standard technical fallback used in this operator surface.
-        description: saveError instanceof Error ? saveError.message : 'Request failed',
+        title: t('toasts.topologySaveFailed'),
+        description: describeRequestFailure(saveError, failureCopy),
         variant: 'destructive',
       });
     } finally {
@@ -565,7 +595,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
     } catch (saveError) {
       toast({
         title: t('toasts.forensicsSaveFailed'),
-        description: saveError instanceof Error ? saveError.message : t('toasts.requestFailed'),
+        description: describeRequestFailure(saveError, failureCopy),
         variant: 'destructive',
       });
     } finally {
@@ -813,6 +843,7 @@ function ServiceClientTable({
   onRevokeActiveCertificate: (client: ServiceClientSummary) => void;
 }) {
   const t = useTranslations('settings.serviceClients');
+  const format = useFormatter();
   return (
     <Card className="border-border/70 overflow-hidden">
       <div className="overflow-x-auto">
@@ -865,11 +896,17 @@ function ServiceClientTable({
                     >
                       {client.certificateSummary?.status
                         ? formatOnboardingState(client.certificateSummary.status)
-                        : t('common.unavailable')}
+                        : t('table.noCertificate')}
                     </div>
                     <div className="text-muted-foreground text-xs">
                       {client.certificateSummary?.validUntil
-                        ? t('table.expires', { date: client.certificateSummary.validUntil })
+                        ? t('table.expires', {
+                            date: formatMoment(
+                              format,
+                              client.certificateSummary.validUntil,
+                              t('common.unavailable'),
+                            ),
+                          })
                         : t('table.noExpiry')}
                     </div>
                   </td>
@@ -884,7 +921,7 @@ function ServiceClientTable({
                     </div>
                   </td>
                   <td className="px-4 py-4 align-top">
-                    <div>{client.updatedAt ?? t('common.unavailable')}</div>
+                    <div>{formatMoment(format, client.updatedAt, t('common.unavailable'))}</div>
                     <div className="text-muted-foreground text-xs">{t('table.registryUpdate')}</div>
                   </td>
                   <td className="px-4 py-4 text-right align-top">
@@ -1000,6 +1037,7 @@ function ServiceClientDetailTabs({
   onRevokeActiveCertificate: (client: ServiceClientDetail) => void;
 }) {
   const t = useTranslations('settings.serviceClients');
+  const format = useFormatter();
   return (
     <Tabs defaultValue="overview" className="space-y-4">
       <TabsList className="bg-card/60 h-auto w-full justify-start gap-2 overflow-x-auto p-1">
@@ -1088,7 +1126,7 @@ function ServiceClientDetailTabs({
             />
             <InfoField
               label={t('fields.lastBootstrapIssued')}
-              value={client.lastBootstrapIssuedAt ?? t('states.notIssuedYet')}
+              value={formatMoment(format, client.lastBootstrapIssuedAt, t('states.notIssuedYet'))}
             />
             <InfoField
               label={t('fields.permissionModel')}
@@ -1186,7 +1224,7 @@ function ServiceClientDetailTabs({
           <CardContent className="grid gap-4 text-sm md:grid-cols-2">
             <InfoField
               label={t('fields.createdAt')}
-              value={client.createdAt ?? t('common.unavailable')}
+              value={formatMoment(format, client.createdAt, t('common.unavailable'))}
             />
             <InfoField
               label={t('fields.createdBy')}
@@ -1194,7 +1232,7 @@ function ServiceClientDetailTabs({
             />
             <InfoField
               label={t('fields.updatedAt')}
-              value={client.updatedAt ?? t('common.unavailable')}
+              value={formatMoment(format, client.updatedAt, t('common.unavailable'))}
             />
             <InfoField
               label={t('fields.updatedBy')}
@@ -1224,6 +1262,7 @@ function DeliveryStatus({
   sync?: ServiceClientIntegrationSync | ServiceClientWatchlistSync | null;
 }) {
   const t = useTranslations('settings.serviceClients');
+  const format = useFormatter();
   return (
     <div className="border-border/70 bg-muted/10 rounded-lg border p-4 text-sm">
       <div className="font-medium">{title}</div>
@@ -1232,11 +1271,13 @@ function DeliveryStatus({
       </div>
       <div className="text-muted-foreground mt-2 break-all text-xs">
         {t('delivery.lastDelivery', {
-          value: sync?.lastDeliveredAt ?? t('delivery.noDeliveryRecorded'),
+          value: formatMoment(format, sync?.lastDeliveredAt, t('delivery.noDeliveryRecorded')),
         })}
       </div>
       {sync?.lastError ? (
-        <div className="text-destructive mt-2 text-xs">{sync.lastError}</div>
+        <div className="text-destructive mt-2 text-xs">
+          {t('delivery.lastFailure', { reason: sync.lastError })}
+        </div>
       ) : null}
     </div>
   );
@@ -1266,7 +1307,6 @@ function WebhookPolicyCard({
         ))}
       </div>
     ) : (
-      // i18n-check-ignore -- technical operator status fallback.
       <span className="text-muted-foreground text-xs">{t('policy.noAllowedBase')}</span>
     );
 
@@ -1332,65 +1372,52 @@ function WebhookPolicyCard({
         {value}
       </Badge>
     ) : (
-      // i18n-check-ignore -- technical operator status fallback.
-      <span className="text-muted-foreground text-xs">Not rendered</span>
+      <span className="text-muted-foreground text-xs">{t('policy.notSet')}</span>
     );
 
   return (
     <Card className="border-border/70">
       <CardHeader>
-        {/* i18n-check-ignore -- technical integration policy heading. */}
-        <CardTitle>Webhook policy</CardTitle>
-        <CardDescription>
-          {/* i18n-check-ignore -- technical Settings copy for Helm-owned policy. */}
-          Helm controls the safety allowlist. Service-client detail pages configure the exact
-          watchlist or topology webhook URL inside that allowlist.
-        </CardDescription>
+        <CardTitle>{t('policy.title')}</CardTitle>
+        <CardDescription>{t('policy.description')}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 lg:grid-cols-4">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            {/* i18n-check-ignore -- technical allowlist label. */}
-            <div className="text-sm font-medium">Dispatcher allowlist</div>
+            <div className="text-sm font-medium">{t('policy.dispatcherAllowlist')}</div>
             {renderStatus(policy?.dispatcherAllowlistConfigured)}
           </div>
           {renderUrls(policy?.integrationAllowedWebhookBaseUrls)}
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            {/* i18n-check-ignore -- technical allowlist label. */}
-            <div className="text-sm font-medium">Watchlist allowlist</div>
+            <div className="text-sm font-medium">{t('policy.watchlistAllowlist')}</div>
             {renderStatus(policy?.watchlistAllowlistConfigured)}
           </div>
           {renderUrls(policy?.watchlistAllowedWebhookBaseUrls)}
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            {/* i18n-check-ignore -- technical allowlist label. */}
-            <div className="text-sm font-medium">Topology allowlist</div>
+            <div className="text-sm font-medium">{t('policy.topologyAllowlist')}</div>
             {renderStatus(policy?.topologyAllowlistConfigured)}
           </div>
           {renderUrls(policy?.topologyAllowedWebhookBaseUrls)}
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            {/* i18n-check-ignore -- technical forensics processor label. */}
-            <div className="text-sm font-medium">Forensics processor</div>
+            <div className="text-sm font-medium">{t('policy.forensicsProcessor')}</div>
             {renderStatus(policy?.forensicsProcessorConfigured)}
           </div>
           <div className="space-y-1">
-            {/* i18n-check-ignore -- technical forensics processor status copy. */}
-            <div className="text-muted-foreground text-xs">Processor allowlist</div>
+            <div className="text-muted-foreground text-xs">{t('policy.processorAllowlist')}</div>
             {renderUrls(policy?.forensicsAllowedProcessorBaseUrls)}
           </div>
           <div className="space-y-1">
-            {/* i18n-check-ignore -- technical forensics processor status copy. */}
-            <div className="text-muted-foreground text-xs">Processor endpoint</div>
+            <div className="text-muted-foreground text-xs">{t('policy.processorAddress')}</div>
             {renderTechnicalValue(policy?.forensicsProcessorBaseUrl)}
           </div>
           <div className="space-y-1">
-            {/* i18n-check-ignore -- technical forensics callback status copy. */}
-            <div className="text-muted-foreground text-xs">Callback endpoint</div>
+            <div className="text-muted-foreground text-xs">{t('policy.callbackAddress')}</div>
             {renderTechnicalValue(
               policy?.forensicsProcessorCallbackBaseUrl && policy?.forensicsCallbackRouteRef
                 ? `${policy.forensicsProcessorCallbackBaseUrl}${policy.forensicsCallbackRouteRef}`
@@ -1430,15 +1457,17 @@ function toneClass(status?: string) {
 }
 
 function CertificateRow({ certificate }: { certificate: ServiceClientCertificate }) {
+  const t = useTranslations('settings.serviceClients');
+  const format = useFormatter();
   return (
     <div className="border-border/60 bg-muted/10 rounded-xl border p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-sm font-semibold">
-            {certificate.serialNumber ?? certificate.serial ?? 'Certificate'}
+            {certificate.serialNumber ?? certificate.serial ?? t('certificates.untitled')}
           </div>
           <div className="text-muted-foreground break-all text-xs">
-            {certificate.fingerprint ?? 'No fingerprint returned'}
+            {certificate.fingerprint ?? t('certificates.noFingerprint')}
           </div>
         </div>
         <Badge variant={certificate.status === 'active' ? 'default' : 'outline'}>
@@ -1447,20 +1476,20 @@ function CertificateRow({ certificate }: { certificate: ServiceClientCertificate
       </div>
       <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
         <div>
-          <span className="text-muted-foreground text-xs">Valid from</span>
-          <div>{certificate.validFrom ?? 'Unavailable'}</div>
+          <span className="text-muted-foreground text-xs">{t('certificates.validFrom')}</span>
+          <div>{formatMoment(format, certificate.validFrom, t('common.unavailable'))}</div>
         </div>
         <div>
-          <span className="text-muted-foreground text-xs">Valid until</span>
-          <div>{certificate.validUntil ?? 'Unavailable'}</div>
+          <span className="text-muted-foreground text-xs">{t('certificates.validUntil')}</span>
+          <div>{formatMoment(format, certificate.validUntil, t('common.unavailable'))}</div>
         </div>
         <div>
-          <span className="text-muted-foreground text-xs">Issuer</span>
-          <div>{certificate.issuer ?? 'Unavailable'}</div>
+          <span className="text-muted-foreground text-xs">{t('certificates.issuer')}</span>
+          <div>{certificate.issuer ?? t('common.unavailable')}</div>
         </div>
         <div>
-          <span className="text-muted-foreground text-xs">Revoked at</span>
-          <div>{certificate.revokedAt ?? 'Not revoked'}</div>
+          <span className="text-muted-foreground text-xs">{t('certificates.revokedAt')}</span>
+          <div>{formatMoment(format, certificate.revokedAt, t('certificates.notRevoked'))}</div>
         </div>
       </div>
     </div>
@@ -1484,17 +1513,18 @@ function ClientFormDialog({
   onSubmit: () => Promise<void>;
   saving: boolean;
 }) {
+  const t = useTranslations('settings.serviceClients');
   const isEdit = mode === 'edit';
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden !duration-0 data-[state=closed]:!animate-none data-[state=open]:!animate-none sm:max-w-4xl">
         <DialogHeader className="shrink-0 pr-8">
-          <DialogTitle>{isEdit ? 'Edit service-client' : 'Register service-client'}</DialogTitle>
+          <DialogTitle>{isEdit ? t('editor.editTitle') : t('editor.createTitle')}</DialogTitle>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
           <div className="grid gap-4 pb-1 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="clientId">Client ID</Label>
+              <Label htmlFor="clientId">{t('editor.clientIdLabel')}</Label>
               <Input
                 id="clientId"
                 value={form.clientId}
@@ -1504,67 +1534,67 @@ function ClientFormDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="displayName">Display name</Label>
+              <Label htmlFor="displayName">{t('editor.displayNameLabel')}</Label>
               <Input
                 id="displayName"
                 value={form.displayName}
                 onChange={(event) => onChange({ ...form, displayName: event.target.value })}
-                placeholder="Vendor Face AI Prod"
+                placeholder={t('editor.displayNamePlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="vendor">Vendor</Label>
+              <Label htmlFor="vendor">{t('fields.vendor')}</Label>
               <Input
                 id="vendor"
                 value={form.vendor}
                 onChange={(event) => onChange({ ...form, vendor: event.target.value })}
-                placeholder="Vendor name"
+                placeholder={t('editor.vendorPlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="owner">Owner</Label>
+              <Label htmlFor="owner">{t('fields.owner')}</Label>
               <Input
                 id="owner"
                 value={form.owner}
                 onChange={(event) => onChange({ ...form, owner: event.target.value })}
-                placeholder="Security operations"
+                placeholder={t('editor.ownerPlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="contactEmail">Contact email</Label>
+              <Label htmlFor="contactEmail">{t('fields.contactEmail')}</Label>
               <Input
                 id="contactEmail"
                 type="email"
                 value={form.contactEmail}
                 onChange={(event) => onChange({ ...form, contactEmail: event.target.value })}
-                placeholder="ops@example.com"
+                placeholder={t('editor.contactEmailPlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="environment">Environment</Label>
+              <Label htmlFor="environment">{t('fields.environment')}</Label>
               <Select
                 value={form.environment}
                 onValueChange={(value) => onChange({ ...form, environment: value })}
               >
                 <SelectTrigger id="environment">
-                  <SelectValue placeholder="Select environment" />
+                  <SelectValue placeholder={t('editor.environmentPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="dev">dev</SelectItem>
-                  <SelectItem value="staging">staging</SelectItem>
-                  <SelectItem value="prod">prod</SelectItem>
-                  <SelectItem value="other">other</SelectItem>
+                  <SelectItem value="dev">{t('editor.environmentDev')}</SelectItem>
+                  <SelectItem value="staging">{t('editor.environmentStaging')}</SelectItem>
+                  <SelectItem value="prod">{t('editor.environmentLive')}</SelectItem>
+                  <SelectItem value="other">{t('editor.environmentOther')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="permissionModel">Runtime bundle</Label>
+              <Label htmlFor="permissionModel">{t('editor.permissionModelLabel')}</Label>
               <Select
                 value={form.permissionModel}
                 onValueChange={(value) => onChange({ ...form, permissionModel: value })}
               >
                 <SelectTrigger id="permissionModel">
-                  <SelectValue placeholder="Select runtime bundle" />
+                  <SelectValue placeholder={t('editor.permissionModelPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS.map((option) => (
@@ -1574,28 +1604,22 @@ function ClientFormDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-muted-foreground text-xs">
-                New clients default to scoped_runtime_bundle_v2. Legacy clients stay explicit until
-                you migrate them.
-              </p>
+              <p className="text-muted-foreground text-xs">{t('editor.permissionModelHint')}</p>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="description">Purpose / description</Label>
+              <Label htmlFor="description">{t('editor.descriptionLabel')}</Label>
               <Textarea
                 id="description"
                 value={form.description}
                 onChange={(event) => onChange({ ...form, description: event.target.value })}
-                placeholder="Watchlist sync, alerts ingest, forensics callbacks, or LNPR runtime."
+                placeholder={t('editor.descriptionPlaceholder')}
                 rows={3}
               />
             </div>
             <div className="space-y-3 sm:col-span-2">
               <div>
-                <Label>Requested capabilities</Label>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  Each checkbox grants a runtime capability. self_cert_rotation stays off unless you
-                  explicitly opt in.
-                </p>
+                <Label>{t('editor.capabilitiesLabel')}</Label>
+                <p className="text-muted-foreground mt-1 text-xs">{t('editor.capabilitiesHint')}</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {SERVICE_CLIENT_PURPOSE_OPTIONS.map((option) => (
@@ -1631,17 +1655,17 @@ function ClientFormDialog({
               </div>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="adminStatus">Admin status</Label>
+              <Label htmlFor="adminStatus">{t('fields.adminStatus')}</Label>
               <Select
                 value={form.adminStatus}
                 onValueChange={(value) => onChange({ ...form, adminStatus: value })}
               >
                 <SelectTrigger id="adminStatus">
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue placeholder={t('editor.adminStatusPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="bootstrap_blocked">Bootstrap blocked</SelectItem>
+                  <SelectItem value="active">{t('states.active')}</SelectItem>
+                  <SelectItem value="bootstrap_blocked">{t('states.bootstrapBlocked')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1649,11 +1673,8 @@ function ClientFormDialog({
               <div className="border-border/60 bg-muted/10 rounded-xl border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="text-sm font-medium">Effective permission preview</div>
-                    <div className="text-muted-foreground text-xs">
-                      Scoped bundle shows the selected capabilities. Legacy bundle shows the broad
-                      back-compat model.
-                    </div>
+                    <div className="text-sm font-medium">{t('preview.title')}</div>
+                    <div className="text-muted-foreground text-xs">{t('preview.description')}</div>
                   </div>
                   <Badge variant={permissionModelVariant(form.permissionModel)}>
                     {formatPermissionModelLabel(form.permissionModel)}
@@ -1661,19 +1682,18 @@ function ClientFormDialog({
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <div className="text-muted-foreground text-xs">Capabilities enforced</div>
+                    <div className="text-muted-foreground text-xs">{t('preview.limitedLabel')}</div>
                     <div className="text-sm">
-                      {isScopedBundle(form.permissionModel) ? 'Yes' : 'No, legacy bundle'}
+                      {isScopedBundle(form.permissionModel)
+                        ? t('preview.limitedYes')
+                        : t('preview.limitedNoLegacy')}
                     </div>
                   </div>
                   <div>
                     <div className="text-muted-foreground text-xs">
-                      Effective runtime permissions
+                      {t('preview.permissionsLabel')}
                     </div>
-                    {renderPills(
-                      resolveFormEffectivePermissions(form),
-                      'No permissions selected yet',
-                    )}
+                    {renderPills(resolveFormEffectivePermissions(form), t('preview.noneSelected'))}
                   </div>
                 </div>
               </div>
@@ -1682,10 +1702,14 @@ function ClientFormDialog({
         </div>
         <DialogFooter className="border-border/60 shrink-0 border-t pt-4">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('actions.cancel')}
           </Button>
           <Button type="button" onClick={onSubmit} disabled={saving}>
-            {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Register client'}
+            {saving
+              ? t('actions.saving')
+              : isEdit
+                ? t('actions.saveChanges')
+                : t('actions.addClient')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1712,6 +1736,8 @@ function BootstrapDialog({
   onIssue: () => Promise<void>;
   issuing: boolean;
 }) {
+  const t = useTranslations('settings.serviceClients');
+  const format = useFormatter();
   const downloadBundle = () => {
     if (!bundle || typeof window === 'undefined') return;
     downloadTextFile(
@@ -1725,20 +1751,21 @@ function BootstrapDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{bundle ? 'Bootstrap bundle' : 'Issue bootstrap token'}</DialogTitle>
+          <DialogTitle>
+            {bundle ? t('bootstrap.resultTitle') : t('bootstrap.issueTitle')}
+          </DialogTitle>
         </DialogHeader>
         {!bundle ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200">
-              Share only with the external operator performing enrollment. The bundle contains a
-              one-time bootstrap token.
+              {t('bootstrap.shareWarning')}
             </div>
             <div className="border-border/60 bg-muted/10 rounded-xl border p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="text-sm font-medium">Effective permission preview</div>
+                  <div className="text-sm font-medium">{t('preview.title')}</div>
                   <div className="text-muted-foreground text-xs">
-                    This is the runtime surface that the bootstrap token will support.
+                    {t('bootstrap.previewDescription')}
                   </div>
                 </div>
                 {client ? (
@@ -1749,26 +1776,28 @@ function BootstrapDialog({
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="text-muted-foreground text-xs">Capabilities enforced</div>
+                  <div className="text-muted-foreground text-xs">{t('preview.limitedLabel')}</div>
                   <div className="text-sm">
                     {client
                       ? client.permissionModel === 'scoped_runtime_bundle_v2'
-                        ? 'Yes'
-                        : 'No, legacy bundle'
-                      : 'No client selected'}
+                        ? t('preview.limitedYes')
+                        : t('preview.limitedNoLegacy')
+                      : t('bootstrap.noClientSelected')}
                   </div>
                 </div>
                 <div>
-                  <div className="text-muted-foreground text-xs">Effective runtime permissions</div>
+                  <div className="text-muted-foreground text-xs">
+                    {t('preview.permissionsLabel')}
+                  </div>
                   {renderPills(
                     client ? resolveServiceClientEffectiveRuntimePermissions(client) : [],
-                    'No permissions returned',
+                    t('preview.noneReturned'),
                   )}
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ttlMinutes">TTL minutes</Label>
+              <Label htmlFor="ttlMinutes">{t('bootstrap.expiryMinutesLabel')}</Label>
               <Input
                 id="ttlMinutes"
                 type="number"
@@ -1784,13 +1813,12 @@ function BootstrapDialog({
         ) : (
           <div className="space-y-4">
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-200">
-              Copy the token once and send it to the runtime operator. The bundle will not be shown
-              again after this dialog closes.
+              {t('bootstrap.copyOnceNotice')}
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Label>Bootstrap token</Label>
-                <CopyButton text={bundle.bootstrapToken} label="Copy token" />
+                <Label>{t('bootstrap.codeLabel')}</Label>
+                <CopyButton text={bundle.bootstrapToken} label={t('bootstrap.copyCode')} />
               </div>
               <pre className="border-border/60 bg-muted/20 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-lg border p-3 text-xs">
                 {bundle.bootstrapToken}
@@ -1798,8 +1826,11 @@ function BootstrapDialog({
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Label>CA bundle</Label>
-                <CopyButton text={bundle.caCertificatePem} label="Copy CA bundle" />
+                <Label>{t('bootstrap.trustCertificateLabel')}</Label>
+                <CopyButton
+                  text={bundle.caCertificatePem}
+                  label={t('bootstrap.copyTrustCertificate')}
+                />
               </div>
               <pre className="border-border/60 bg-muted/20 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-lg border p-3 text-xs">
                 {bundle.caCertificatePem}
@@ -1807,20 +1838,24 @@ function BootstrapDialog({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="border-border/60 bg-muted/10 rounded-xl border p-3">
-                <div className="text-muted-foreground text-xs">Bootstrap endpoint</div>
+                <div className="text-muted-foreground text-xs">{t('bootstrap.enrolAddress')}</div>
                 <div className="break-all text-sm">{bundle.bootstrapEndpoint}</div>
               </div>
               <div className="border-border/60 bg-muted/10 rounded-xl border p-3">
-                <div className="text-muted-foreground text-xs">Rotate endpoint</div>
+                <div className="text-muted-foreground text-xs">{t('bootstrap.renewAddress')}</div>
                 <div className="break-all text-sm">{bundle.rotateEndpoint}</div>
               </div>
               <div className="border-border/60 bg-muted/10 rounded-xl border p-3">
-                <div className="text-muted-foreground text-xs">Fingerprint</div>
+                <div className="text-muted-foreground text-xs">
+                  {t('bootstrap.certificateCheckValue')}
+                </div>
                 <div className="break-all text-sm">{bundle.caCertificateFingerprint}</div>
               </div>
               <div className="border-border/60 bg-muted/10 rounded-xl border p-3">
-                <div className="text-muted-foreground text-xs">Expires at</div>
-                <div className="break-all text-sm">{bundle.expiresAt}</div>
+                <div className="text-muted-foreground text-xs">{t('bootstrap.codeExpires')}</div>
+                <div className="break-all text-sm">
+                  {formatMoment(format, bundle.expiresAt, t('common.unavailable'))}
+                </div>
               </div>
             </div>
           </div>
@@ -1829,19 +1864,19 @@ function BootstrapDialog({
           {bundle ? (
             <>
               <Button type="button" variant="outline" onClick={downloadBundle}>
-                Download bundle
+                {t('bootstrap.download')}
               </Button>
               <Button type="button" onClick={() => onOpenChange(false)}>
-                Close
+                {t('actions.close')}
               </Button>
             </>
           ) : (
             <>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t('actions.cancel')}
               </Button>
               <Button type="button" onClick={onIssue} disabled={issuing}>
-                {issuing ? 'Issuing...' : 'Issue token'}
+                {issuing ? t('bootstrap.creating') : t('bootstrap.create')}
               </Button>
             </>
           )}

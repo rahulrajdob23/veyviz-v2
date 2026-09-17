@@ -54,6 +54,7 @@ import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import {
   ALERT_NOTIFICATION_ROUTING_ACCESS,
   IAM_NAV_ACCESS,
+  REPORTS_NAV_ACCESS,
   LEGAL_ACCEPTANCE_AUDIT_ACCESS,
   SERVICE_CLIENT_MANAGE_ACCESS,
   SETTINGS_NAV_ACCESS,
@@ -281,6 +282,10 @@ function AuthorizedSettingsPage({
   const canManageRedisPublisherAccess = canManageRedisPublishers(access, session?.roles);
   const canViewLegalAcceptanceAudit = hasAccess(access, LEGAL_ACCEPTANCE_AUDIT_ACCESS);
   const canOpenIamWorkspace = hasAccess(access, IAM_NAV_ACCESS);
+  // Both conditions, exactly as the sidebar entry used to apply them: the module must be sold to
+  // this customer AND the person must hold the permission.
+  const canOpenReportsWorkspace =
+    menuConfig.topLevel.reports && hasAccess(access, REPORTS_NAV_ACCESS);
 
   useEffect(() => {
     let cancelled = false;
@@ -422,6 +427,31 @@ function AuthorizedSettingsPage({
               </div>
             </div>
             <ShieldCheck className="text-muted-foreground group-hover:text-primary h-4 w-4 transition-colors" />
+          </Link>
+        ) : null}
+
+        {/* REPORTS LIVES HERE, NOT IN THE SIDEBAR. The owner's call: the page runs a report and
+            chooses who receives it on a schedule, which is configuration rather than a workspace.
+            Gated on BOTH the Reports module's menu visibility and its permission matcher, so a
+            customer who has not bought Reports does not see this card -- the same two conditions
+            that used to hide the sidebar entry, kept intact by moving them here with it. */}
+        {canOpenReportsWorkspace ? (
+          <Link
+            href={'/reports' as Route}
+            className="border-border/70 bg-card hover:bg-muted/40 group flex items-center gap-4 rounded-xl border p-5 shadow-sm transition-colors"
+          >
+            <span className="bg-muted/60 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg">
+              <FileText className="text-muted-foreground h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="group-hover:text-primary text-sm font-semibold transition-colors">
+                {tPage('reportsCardTitle')}
+              </div>
+              <div className="text-muted-foreground mt-0.5 text-xs">
+                {tPage('reportsCardDescription')}
+              </div>
+            </div>
+            <FileText className="text-muted-foreground group-hover:text-primary h-4 w-4 transition-colors" />
           </Link>
         ) : null}
 

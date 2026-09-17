@@ -54,7 +54,12 @@ autoscaling:
       memoryAverageUtilization: 80
       cpuAverageValue: ''
       memoryAverageValue: ''
-    workloads: {}
+    workloads:
+      # HA profiles enable HPA and inherit two coturn replicas. Cost-cell
+      # profiles override this to one while keeping the same workload contract.
+      turn:
+        minReplicas: 2
+        maxReplicas: 3
   vpa:
     enabled: false
     defaults:
@@ -92,6 +97,40 @@ operationsLedger:
   enabled: true
   rolloutNonce: ''
 
+# Tenant-provisioning control plane (services/tenancy). Default OFF everywhere:
+# nothing in the product calls it yet and production is NOT_READY. Rendered
+# environments switch it on -- see tools/deploy/render-greenfield-target-profile.mjs.
+tenancy:
+  enabled: false
+  rolloutNonce: ''
+  # Which kid the API Gateway signs operator assertions with. `primary` is the kid
+  # Terraform seeds into <secret-prefix>-tenancy-operator-assertion-secrets
+  # (deploy/terraform/modules/tenant-cell/main.tf:338, "primary=<generated>").
+  #
+  # Changing this is the switchover step of a key rotation. It renders as an inline
+  # env entry on the gateway pod template, so the change rolls the gateway on its own
+  # — no apiGateway.rolloutNonce needed for THAT step. Delivering the ring itself does
+  # need nonces: neither side picks a new Secret Manager version up while running.
+  # Leaving this EMPTY is not neutral: the signer then falls back to the first entry
+  # of the ring, which this chart cannot see. Full procedure, five steps:
+  # "Rotating the operator-assertion key ring" in
+  # docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md.
+  operatorAssertionActiveKid: primary
+
+# Third-party integration hub (services/integration-hub): payment-provider adapters,
+# provider webhook intake and the money ledger (pack 12 / pack 13). OFF everywhere,
+# including every rendered environment -- the service is an empty RPC owner today and
+# no billing code calls it. This switch exists so pack 13 has somewhere to deploy to
+# when it lands, not because anything runs yet.
+#
+# Turning it on needs three things this chart cannot supply, and each one fails closed
+# rather than silently: the Cloud Build image (cloudbuild.images.yaml has no
+# integration-hub step), the Terraform Mongo authority
+# <secret-prefix>-integration-hub-mongo-uri, and an internal-http-pki rotation on any
+# cell whose PKI Secret predates integration-hub-service being listed below.
+integrationHub:
+  enabled: false
+
 # Public half of api-gateway's RTSP_PUBLISH_JWT_PRIVATE_KEY (derive with
 # `openssl rsa -in <private.pem> -pubout`). When set, device-identity ships it to
 # connectors on enrolment/rotation so they can verify hub-minted direct-read
@@ -100,6 +139,39 @@ operationsLedger:
 # nothing else; no code can detect a substitution.
 streamTicket:
   publicKeyPem: ''
+
+# Keycloak realm a Veyviz operator (us, not a customer) signs in to. apps/web reads
+# it as PLATFORM_OPERATOR_REALM to decide whether /platform exists at all, and
+# api-gateway's PlatformRealmGuard reads the same variable name.
+#
+# EMPTY EVERYWHERE BY DEFAULT AND IT MUST STAY EMPTY UNTIL AN OPERATOR REALM EXISTS.
+# isPlatformOperatorTenant() (apps/web/lib/platform/operator-portal.ts) admits any
+# session whose realm string-equals this value, and the only realm staging and
+# production carry today is the customer realm kgf-studio — setting it to that would
+# hand every customer admin a console listing every other tenant. Empty means no
+# ConfigMap is rendered, the env var stays absent, platformOperatorRealm() returns
+# null and /platform answers a real Next 404 for everyone: fail closed.
+platformOperator:
+  realm: ''
+
+# Stands the operator realm up (iam.operator-realm.bootstrap), as a one-shot Job in the iam image.
+#
+# OFF EVERYWHERE, INCLUDING THE CELL PROFILES. Creating a Veyviz operator is an authorised act, not
+# something a routine upgrade performs on its way past — so this is switched on deliberately, for
+# one deploy, with the administrator's address supplied in the same change, and switched off again.
+# `adminEmail` empty means the Job refuses with operator_bootstrap_admin_email_unconfigured rather
+# than inventing an address, so enabling it without naming a human provisions nothing.
+#
+# Safe to leave on: the command is a converge, and a settled realm reports every resource
+# `unchanged` and writes nothing. Re-running is in fact REQUIRED once — the operator's permissions
+# are bound on the first run after the human sets their password.
+operatorRealmBootstrap:
+  enabled: false
+  adminEmail: ''
+  # Lands on the audit row. Defaults to adminEmail so the record names a human either way.
+  actorId: ''
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
 
 apiGateway:
   rolloutNonce: ''
@@ -161,6 +233,7 @@ images:
   reports-service: {}
   runtime-config-controller: {}
   signaling: {}
+  tenancy-service: {}
   topology-service: {}
   vernemq: {}
   watchlist-service: {}
@@ -210,6 +283,21 @@ machineIngress:
     # Google service account and its secret-accessor bindings are Terraform
     # objects, not chart objects.
     serviceAccountName: mediamtx
+  turnTcpProxy:
+    # Cost cells can keep TURN TCP on the existing machine-ingress TCP
+    # forwarding rule. HAProxy performs TCP passthrough to coturn, so TURN's
+    # time-limited credential validation and TURNS certificate remain owned by
+    # coturn. The separate TURN UDP load balancer is unchanged.
+    enabled: false
+    # Keep the standalone TURN TCP Service while HAProxy ownership is disabled.
+    # The canonical Runtime deploy temporarily sets this false before moving an
+    # existing public listener to HAProxy. That intermediate Helm revision leaves
+    # neither Service owning the VIP/port pair, which lets Dataplane V2 release the
+    # old frontend before the final revision claims it under machine ingress.
+    standaloneServiceEnabled: true
+    # Runtime supplies its run id here. The value is metadata-only, but changing it
+    # makes GKE Dataplane V2 reconsider the Service after an ownership migration.
+    reconcileNonce: ''
   publicLb:
     # Named ports published on the external load balancer. Only mutually
     # authenticated ports may appear here: "rtsps" is verified by HAProxy above,
@@ -220,13 +308,12 @@ machineIngress:
     ports:
       - rtsps
       - mqtts
-    # Empty means an ephemeral regional address. Set it to a reserved static
-    # address when connectors are pinned to an IP rather than to DNS; the
-    # reservation itself is a Terraform object, this only consumes it.
-    loadBalancerIP: ''
+    # Pack A owns the regional address. Runtime generation replaces this
+    # sentinel with the exported resource name; no IP literal is accepted.
     # Extra annotations for the LoadBalancer Service (for example
     # cloud.google.com/l4-rbs: "enabled").
-    annotations: {}
+    annotations:
+      networking.gke.io/load-balancer-ip-addresses: TERRAFORM_OUTPUT_REQUIRED
   tailscale:
     enabled: false
     namespace: veyviz-machine-ingress
@@ -541,6 +628,7 @@ internalHttpPki:
     - redis-publisher-gateway
     - redis-publisher-lifecycle-service
     - reports-service
+    - tenancy-service
     - topology-service
     - watchlist-service
 
@@ -561,6 +649,38 @@ mongodb:
     # in this namespace after SCRAM authentication is enforced.
     mode: clients
   replicas: 1
+  # 150Gi, set by the owner ("KEEP IT 150GB") under RETENTION-001, which keeps measurement history
+  # 90 days. The arithmetic, derived twice independently: ~0.008 GiB per camera per day, so 90 days
+  # is ~0.7 GiB per camera. 50Gi fits about 46 cameras at a realistic WiredTiger ceiling; 100Gi is
+  # NOT enough at the 100-camera gate; 150Gi is.
+  #
+  # THIS IS ONE DISK FOR EVERY SERVICE'S DATABASE, `replicas: 1`, no secondary. If it fills,
+  # WiredTiger fails its checkpoint and mongod aborts -- so it is not "analytics degrades", it is
+  # nobody signs in, the camera list empties and alerts stop being recorded.
+  #
+  # GROWING IT IS NOT A HELM-ONLY CHANGE, AND RAISING THIS NUMBER ALONE ROLLS THE CELL BACK.
+  # This value renders three things: the Terraform disk size (derived by the profile renderer and
+  # pinned by a test, so those two cannot drift), the PersistentVolume capacity, and the
+  # StatefulSet volumeClaimTemplates request. The third is IMMUTABLE -- the API server refuses the
+  # field, and with --rollback-on-failure that refusal reverts the whole release rather than one
+  # object. Measured against the live API server, not reasoned about.
+  # The full order is in docs/operations/mongodb-volume-growth.md. Follow it.
+  #
+  # 50Gi IS THE CORRECT SIZE FOR THIS CELL AND IS NOT A HOLD, A COMPROMISE, OR A DEFERRAL.
+  # DO NOT RAISE IT HERE, AND DO NOT ASK FOR A QUOTA INCREASE TO MAKE A LARGER NUMBER FIT.
+  #
+  # RETENTION-001's 150Gi is derived from the pack-14 R7 gate: 100 cameras at 1 fps for 90 days.
+  # It is the size for a cell running that load. This cell is not running that load -- measured
+  # 2026-08-21, the volume was at 579MB of 49GB, which is 2%. Applying a 100-camera figure to a
+  # cell with a handful of cameras is how an SSD_TOTAL_GB quota wall gets manufactured out of
+  # nothing, and when it was manufactured here it aborted the whole Foundation apply and stopped
+  # the machine-ingress certificate in the same run -- a volume nobody needed was the reason a
+  # connector could not establish it was talking to us.
+  #
+  # The size follows the LOAD, not the retention decision. Raise it when this cell's own
+  # measured usage says to, and size it from that measurement. The five-step growth order is in
+  # docs/operations/mongodb-volume-growth.md; the Terraform disk follows this number
+  # automatically, so there is exactly one number to change when the day comes.
   storageSize: 50Gi
   storageClassName: standard-rwo
   # Bind the StatefulSet to a Terraform-created, named persistent disk
@@ -1052,6 +1172,7 @@ runtimePlaceholders:
   lpr-service-tls-enabled: 'true'
   mobile-experience-service-tls-enabled: 'true'
   operations-ledger-service-tls-enabled: 'true'
+  tenancy-service-tls-enabled: 'true'
   operations-ledger-authority-enabled: 'false'
   recordings-service-tls-enabled: 'true'
   reports-service-tls-enabled: 'true'
@@ -1089,6 +1210,7 @@ runtimePlaceholders:
   device-identity-postgres-user: veyviz_device_identity_app
   device-identity-postgres-ssl-mode: disable
   operations-ledger-mongodb-database: veyviz_operations_ledger
+  tenancy-mongodb-database: veyviz_tenancy
   operations-ledger-mongodb-tls-mode: disabled
   topology-redis-host: 10.193.92.92
   topology-redis-port: '6379'
@@ -1161,13 +1283,13 @@ runtimePlaceholders:
   smtp-port: '587'
   smtp-secure: 'false'
   smtp-from-address: reports@veyviz.com
-  stun-uris-overlay: stun:stun.l.google.com:19302
-  turn-uris-overlay: turn:34.14.194.77:3478?transport=udp,turn:34.14.194.77:3478?transport=tcp
+  stun-uris-overlay: stun:turn.veyviz.com:3478
+  turn-uris-overlay: turn:turn.veyviz.com:3478?transport=udp,turn:turn.veyviz.com:3478?transport=tcp,turns:turn.veyviz.com:5349?transport=tcp
   turn-user-overlay: veyviz-turn
   turn-realm-overlay: veyviz.com
-  turn-static-ip-name-overlay-only: veyviz-veyviz-prod-turn-ip
-  turn-external-ip-overlay-only: 34.14.194.77
-  mediamtx-webrtc-turn-url-overlay: turn:34.14.194.77:3478?transport=tcp
+  turn-static-ip-name-overlay-only: TERRAFORM_OUTPUT_REQUIRED
+  turn-external-ip-overlay-only: TERRAFORM_OUTPUT_REQUIRED
+  mediamtx-webrtc-turn-url-overlay: turn:turn.veyviz-product.svc.cluster.local:3478?transport=tcp
   keycloak-cloudsql-connection-name: surveillance-demo-490508:asia-south1:veyviz-veyviz-prod-keycloak-pg
   keycloak-postgres-host: 127.0.0.1
   keycloak-postgres-port: '5432'
@@ -1224,6 +1346,7 @@ workloadIdentity:
     - redis-publisher-lifecycle-service
     - runtime-config-controller
     - signaling
+    - tenancy-service
     - topology-service
     - turn
     - vernemq

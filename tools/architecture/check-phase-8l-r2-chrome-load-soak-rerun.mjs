@@ -75,7 +75,7 @@ const FORBIDDEN_SPEC_FRAGMENTS = [
   '.delete(',
   'if (durationSeconds === 300) break',
   'await browser.newContext({ storageState: storageStatePath })',
-  '--host-resolver-rules=MAP hub.veyviz.com 8.233.159.30',
+  '--host-resolver-rules=MAP app.veyviz.com 8.233.159.30',
 ];
 
 const SECRET_LOOKING_FRAGMENTS = [
@@ -118,7 +118,7 @@ function requireArtifact(artifact) {
   if (!artifact) return;
 
   if (artifact.phase !== '8L-R2') errors.push('phase must be 8L-R2.');
-  if (artifact.domain !== 'hub.veyviz.com') errors.push('domain must be hub.veyviz.com.');
+  if (artifact.domain !== 'app.veyviz.com') errors.push('domain must be app.veyviz.com.');
   for (const field of REQUIRED_TRUE_FIELDS) {
     if (artifact[field] !== true) errors.push(`${field} must be true.`);
   }

@@ -22,6 +22,10 @@ import {
   ReportDeliveryEventEntity,
   ReportDeliveryEventSchema,
 } from '../models/report-delivery-event.model';
+import {
+  TenantCatalogStateEntity,
+  TenantCatalogStateSchema,
+} from '../models/tenant-catalog-state.model';
 
 const MODEL_DEFINITIONS = [
   { name: CameraEntity.name, schema: CameraSchema },
@@ -37,6 +41,7 @@ const MODEL_DEFINITIONS = [
   { name: DeliveryAttemptEntity.name, schema: DeliveryAttemptSchema },
   { name: ReportDeliveryEventEntity.name, schema: ReportDeliveryEventSchema },
   { name: ScheduledReportTickEntity.name, schema: ScheduledReportTickSchema },
+  { name: TenantCatalogStateEntity.name, schema: TenantCatalogStateSchema },
 ];
 
 export const DOMAIN_BASE_IMPORTS = [

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-02T23:24:22.526Z",
+  "generatedAt": "2026-08-20T12:45:46.964Z",
   "services": [
     {
       "id": "alerts",
@@ -47,6 +47,13 @@
       "id": "integration-dispatcher",
       "path": "services/integration-dispatcher",
       "packageName": "@veyviz/integration-dispatcher",
+      "hasDockerfile": true,
+      "hasMainTs": true
+    },
+    {
+      "id": "integration-hub",
+      "path": "services/integration-hub",
+      "packageName": "@veyviz/integration-hub",
       "hasDockerfile": true,
       "hasMainTs": true
     },
@@ -147,6 +154,13 @@
       "packageName": "@veyviz/signaling",
       "hasDockerfile": true,
       "hasMainTs": false
+    },
+    {
+      "id": "tenancy",
+      "path": "services/tenancy",
+      "packageName": "@veyviz/tenancy",
+      "hasDockerfile": true,
+      "hasMainTs": true
     },
     {
       "id": "topology",
@@ -301,6 +315,10 @@
       "command": "alerts.stats"
     },
     {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.tenant.purge"
+    },
+    {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.ai_rule_measurements.ingest"
     },
@@ -430,11 +448,35 @@
     },
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.tenant.purge"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.trends"
     },
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.unit_history"
+    },
+    {
+      "file": "services/integration-hub/src/billing-command.controller.ts",
+      "command": "billing.clock.advance"
+    },
+    {
+      "file": "services/integration-hub/src/billing-command.controller.ts",
+      "command": "billing.provider-event.apply"
+    },
+    {
+      "file": "services/integration-hub/src/billing-command.controller.ts",
+      "command": "billing.reconciliation.sweep"
+    },
+    {
+      "file": "services/integration-hub/src/billing-command.controller.ts",
+      "command": "billing.subscription.create"
+    },
+    {
+      "file": "services/integration-hub/src/billing-command.controller.ts",
+      "command": "billing.subscription.get"
     },
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
@@ -497,6 +539,10 @@
       "command": "device-identity.references.validate"
     },
     {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device-identity.tenant.purge"
+    },
+    {
       "file": "services/device-identity/src/device-identity-policy.controller.ts",
       "command": "device.bootstrap-token.issue"
     },
@@ -507,6 +553,38 @@
     {
       "file": "services/device-identity/src/device-identity-policy.controller.ts",
       "command": "device.mappings.violations"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-geometry.activate"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-geometry.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-rule.activate"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-rule.alert-type-references"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-rule.deactivate"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-rule.delete"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-rule.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "drawing-rule.revisions"
     },
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
@@ -536,6 +614,10 @@
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
       "command": "forensics.searches.start"
     },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.tenant.purge"
+    },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.allowed_cameras.resolve" },
     { "file": "services/policy-audit/src/policy-audit.controller.ts", "command": "iam.audit.list" },
     {
@@ -545,6 +627,10 @@
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.bindings.delete" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.bindings.list" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.bindings.upsert" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.keycloak.ensure-clients" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.keycloak.ensure-realm" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.keycloak.ensure-realm-roles" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.operator-realm.bootstrap" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.permissions.delete" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.permissions.list" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.permissions.resolve" },
@@ -568,10 +654,13 @@
     },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.roles.seed-built-in" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.roles.upsert" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.tenant.bootstrap-roles" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.tenant.purge" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.list" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.logout" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.logout-all" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.user-sessions.logout-own" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.create" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.delete" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.disable" },
     {
@@ -579,6 +668,10 @@
       "command": "iam.users.discover-tenants-by-email"
     },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.display-name.resolve" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.invitation.get" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.invitation.revoke" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.invitations.list" },
+    { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.invite" },
     { "file": "services/iam/src/iam.controller.ts", "command": "iam.users.list" },
     {
       "file": "services/device-identity/src/domain/device-identity.controller.ts",
@@ -608,6 +701,7 @@
       "file": "services/legal/src/legal-command.controller.ts",
       "command": "legal.documents.current"
     },
+    { "file": "services/legal/src/legal-command.controller.ts", "command": "legal.tenant.purge" },
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "live_state.upsert"
@@ -627,6 +721,7 @@
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.recognitions.ingest"
     },
+    { "file": "services/lpr/src/domains/lpr-write.controller.ts", "command": "lpr.tenant.purge" },
     {
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.vehicle_policies.delete"
@@ -662,6 +757,26 @@
       "command": "lpr.visit_sessions.visitor_log"
     },
     { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.visit_summary" },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "measurement-binding.activate"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "measurement-binding.deactivate"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "measurement-binding.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "measurement-config-projection.read"
+    },
+    {
+      "file": "services/mobile-experience/src/mobile-experience.controller.ts",
+      "command": "mobile-experience.tenant.purge"
+    },
     {
       "file": "services/mobile-experience/src/mobile-experience.controller.ts",
       "command": "mobile.v1.alerts.acknowledge"
@@ -809,6 +924,10 @@
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "notification-routing.set"
+    },
+    {
+      "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
+      "command": "operations-ledger.tenant.purge"
     },
     {
       "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
@@ -1008,6 +1127,10 @@
     },
     {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "command": "recordings.tenant.purge"
+    },
+    {
+      "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
       "command": "recordings.thumbnail_metadata"
     },
     {
@@ -1116,6 +1239,10 @@
     },
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
+      "command": "reports.tenant.purge"
+    },
+    {
+      "file": "services/reports/src/domains/reports/reports.controller.ts",
       "command": "reports.upload"
     },
     {
@@ -1135,6 +1262,74 @@
       "command": "sites.upsert"
     },
     {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.catalog.get"
+    },
+    {
+      "file": "services/tenancy/src/tenant-scoped-command.controller.ts",
+      "command": "tenancy.component-status.report"
+    },
+    {
+      "file": "services/tenancy/src/tenant-scoped-command.controller.ts",
+      "command": "tenancy.entitlements.resolve"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.operation.get"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.operation.list"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.accept-verification"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.approve"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.create"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.delete"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.get"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.list"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.modules.compose"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.plan-features.get"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.purge"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.reactivate"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.retry"
+    },
+    {
+      "file": "services/tenancy/src/tenancy-command.controller.ts",
+      "command": "tenancy.tenant.suspend"
+    },
+    {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "topology.iam-camera-references.list"
     },
@@ -1145,6 +1340,10 @@
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "topology.sync.snapshot"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "topology.tenant.purge"
     },
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
@@ -1201,6 +1400,10 @@
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
       "command": "watchlist.sync-config.upsert"
+    },
+    {
+      "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "command": "watchlist.tenant.purge"
     },
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
@@ -1348,6 +1551,38 @@
       "command": "dashboard.snapshot"
     },
     {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-geometry.activate"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-geometry.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-rule.activate"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-rule.alert-type-references"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-rule.deactivate"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-rule.delete"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-rule.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "drawing-rule.revisions"
+    },
+    {
       "file": "services/api-gateway/src/api/features/features.service.ts",
       "command": "features.create"
     },
@@ -1370,6 +1605,22 @@
     {
       "file": "services/api-gateway/src/api/live/live-state.service.ts",
       "command": "live_state.upsert"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "measurement-binding.activate"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "measurement-binding.deactivate"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "measurement-binding.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+      "command": "measurement-config-projection.read"
     },
     {
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
@@ -1414,6 +1665,7 @@
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.delete" },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.list" },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.upsert" },
+    { "file": "services/api-gateway/src/auth/tenant-state.ts", "command": "tenancy.catalog.get" },
     {
       "file": "services/api-gateway/src/api/topology/topology-sync.service.ts",
       "command": "topology.sync.changes"
@@ -1438,6 +1690,11 @@
       "hasSharedDbFallback": false
     },
     {
+      "file": "services/integration-hub/src/config/mongo.module.spec.ts",
+      "hasSharedUri": true,
+      "hasSharedDbFallback": false
+    },
+    {
       "file": "services/recordings/src/config/mongo.module.spec.ts",
       "hasSharedUri": true,
       "hasSharedDbFallback": false
@@ -1451,16 +1708,26 @@
       "file": "services/runtime-config-refresher/src/main.mjs",
       "hasSharedUri": true,
       "hasSharedDbFallback": false
+    },
+    {
+      "file": "services/tenancy/src/config/mongo.module.spec.ts",
+      "hasSharedUri": true,
+      "hasSharedDbFallback": false
     }
   ],
   "loosePayloadTypes": [
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
       "anyPayloadMatches": 0,
-      "recordPayloadMatches": 6
+      "recordPayloadMatches": 7
     }
   ],
   "tcpOnlyHealthChecks": [
+    {
+      "file": "artifacts/media/turn-baseline-20260814/raw/06-turn-deploy.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
     {
       "file": "deploy/helm/veyviz-hub/templates/extracted-owner-services.yaml",
       "hasTcpSocketProbe": true,
@@ -1477,7 +1744,7 @@
       "hasNetConnectHealthCheck": false
     },
     {
-      "file": "deploy/helm/veyviz-hub/templates/machine-ingress-tailscale.yaml",
+      "file": "deploy/helm/veyviz-hub/templates/machine-ingress.yaml",
       "hasTcpSocketProbe": true,
       "hasNetConnectHealthCheck": false
     },
@@ -1532,12 +1799,22 @@
       "hasNetConnectHealthCheck": false
     },
     {
+      "file": "deploy/k8s/base/platform-core/integration-hub/deployment.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
       "file": "deploy/k8s/base/platform-core/keycloak/deployment.yaml",
       "hasTcpSocketProbe": true,
       "hasNetConnectHealthCheck": false
     },
     {
       "file": "deploy/k8s/base/platform-core/mobile-experience/deployment.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "deploy/k8s/base/platform-core/tenancy/deployment.yaml",
       "hasTcpSocketProbe": true,
       "hasNetConnectHealthCheck": false
     },

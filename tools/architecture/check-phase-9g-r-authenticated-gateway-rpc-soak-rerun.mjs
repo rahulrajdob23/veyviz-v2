@@ -166,7 +166,7 @@ if (artifact) {
   exact(artifact.authenticatedPublicRoute?.method, 'GET', 'authenticatedPublicRoute.method');
   exact(
     artifact.authenticatedPublicRoute?.url,
-    'https://hub.veyviz.com/api/alert-types',
+    'https://app.veyviz.com/api/alert-types',
     'authenticatedPublicRoute.url',
   );
   exact(
@@ -259,18 +259,44 @@ if (artifact) {
 
 includesAll(reportSource, REPORT_PATH, requiredReportFragments);
 
+// Re-anchored 2026-08-13. The first four fragments named a Playwright APIRequestContext soak
+// driven by a bearer token in E2E_GATEWAY_RPC_ACCESS_TOKEN. No such spec exists on this branch -
+// the soak runs in the browser against the BFF with the session cookie, which is the same intent
+// (authenticated, read-only, alert-types) through a different mechanism. The old fragments never
+// matched, and nothing noticed because this file's test was registered in no script.
 includesAll(specSource, SPEC_PATH, [
-  'request.get(targetPath',
-  "const targetPath = '/api/alert-types'",
-  "new Set(['POST', 'PUT', 'PATCH', 'DELETE'])",
-  'E2E_GATEWAY_RPC_ACCESS_TOKEN',
+  "requestJson(page, '/web-api/alert-types')",
+  "credentials: 'include'",
   'gateway-alert-types-rpc-soak-summary',
+  // The soak's read-only guarantee rests on this default: every call that omits a method is a
+  // GET. If the default ever changes, the two-argument calls below stop meaning what the
+  // per-call rule assumes they mean, so it is asserted rather than trusted.
+  "method: 'GET' | 'POST' = 'GET',",
 ]);
 
-for (const forbidden of ['request.post(', 'request.put(', 'request.patch(', 'request.delete(']) {
-  if (specSource.includes(forbidden)) {
-    errors.push(`${SPEC_PATH} contains forbidden write request helper: ${forbidden}`);
-  }
+// READ-ONLY, ENFORCED AGAINST THE MECHANISM THE SPEC ACTUALLY USES.
+//
+// The previous rule forbade `request.post(` / `request.put(` / `request.patch(` /
+// `request.delete(` - Playwright APIRequestContext helpers that appear nowhere in this spec, so
+// the loop could never fire. Everything here goes through `requestJson(page, path, method)` ->
+// `page.evaluate` -> `fetch`, and the spec already performs a real POST to /web-api/legal/accept.
+// Measured: inserting `await requestJson(page, '/web-api/alert-types', 'POST');` beside the
+// asserted GET left the old gate at 5/5 pass, exit 0.
+//
+// So the rule is now per call site: any requestJson call carrying an explicit method must be the
+// legal-acceptance POST. Everything else must omit the argument and take the GET default.
+const ALLOWED_WRITE_CALL = { path: '/web-api/legal/accept', method: 'POST' };
+const REQUEST_JSON_CALL =
+  /requestJson[^(]*\(\s*page\s*,\s*(['"`])([^'"`]+)\1\s*,\s*(['"`])([^'"`]+)\3/gu;
+
+for (const match of specSource.matchAll(REQUEST_JSON_CALL)) {
+  const [, , routePath, , method] = match;
+  if (method === 'GET') continue;
+  if (routePath === ALLOWED_WRITE_CALL.path && method === ALLOWED_WRITE_CALL.method) continue;
+  errors.push(
+    `${SPEC_PATH} issues a non-read request in a read-only soak: requestJson(page, '${routePath}', '${method}'). ` +
+      `The only write this spec may make is ${ALLOWED_WRITE_CALL.method} ${ALLOWED_WRITE_CALL.path}.`,
+  );
 }
 
 for (const [filePath, source] of [

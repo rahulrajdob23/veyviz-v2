@@ -42,6 +42,38 @@ export const SERVICE_CLIENT_IDENTITY_COMMANDS = {
   webhookPolicyGet: 'service-client.webhook-policy.get',
 } as const;
 
+/**
+ * The service-client capability purposes device-identity recognises (contract request l4-1 §4).
+ *
+ * NAMES ONLY, on purpose. The purpose -> permission mapping stays private to
+ * `services/device-identity/src/domain/device-identity-authority.service.ts`
+ * (`SERVICE_CLIENT_CAPABILITY_PERMISSIONS`): device-identity is the authority on what a purpose
+ * GRANTS, and publishing the grant here would invite a second service to reason about
+ * permissions it does not own.
+ *
+ * What is published is the vocabulary, because two lanes were about to keep two copies of it.
+ * Tenancy validates `capabilityPack` entries by shape and lets device-identity refuse an unknown
+ * purpose at service-client creation time (the same validity-not-existence split L1 made for
+ * `planId`). A hand-copied second list drifts the first time device-identity adds a purpose, and
+ * it drifts in the worst direction: an integration refused for naming a purpose that exists.
+ *
+ * `tools/contracts/tenancy-contract-set.test.mjs` pins this list equal to the keys of that
+ * private map, so adding a purpose in one place and not the other is red at contract time.
+ */
+export const SERVICE_CLIENT_CAPABILITY_PURPOSES = [
+  'alerts_ingest',
+  'recordings_ingest',
+  'lpr_recognitions_ingest',
+  'watchlist_sync',
+  'topology_sync',
+  'calibration_readiness',
+  'ai_rule_measurements_ingest',
+  'forensics_callbacks',
+  'self_cert_rotation',
+] as const;
+
+export type ServiceClientCapabilityPurpose = (typeof SERVICE_CLIENT_CAPABILITY_PURPOSES)[number];
+
 export const DEVICE_IDENTITY_ALL_COMMANDS = [
   ...Object.values(DEVICE_IDENTITY_COMMANDS),
   ...Object.values(SERVICE_CLIENT_IDENTITY_COMMANDS),

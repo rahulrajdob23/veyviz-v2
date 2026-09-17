@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "review": "Independent product/data review of exact crossing ledger core",
+  "baseSha": "e6ce62ba74049fd95c5c02698659fc79a745d06b",
+  "sourceSha": "d4082276f2af3362a8e49b32c60cf17a800d8863",
+  "inspectionRoot": "E:/vw/integration/.worktrees/operator-r1a-audit-data",
+  "artifactRoot": "E:/vw/integration/.worktrees/operator-r1a-audit-rest",
+  "verdict": "REQUEST_CHANGES_IDENTITY",
+  "scope": "Six-file unregistered owner-core delta. Source semantics, fixture/test and validation-report inspection only; no service/module/worker/route activation or concurrent DB testing.",
+  "findings": [
+    {
+      "id": "ANALYTICS-PRODUCT-01",
+      "priority": "P1",
+      "gate": "CORE_IDENTITY_BEFORE_INTEGRATION",
+      "status": "SOURCE_INSPECTED_NOT_EXECUTED",
+      "title": "Changed camera or boundary escapes the same-source conflict gate",
+      "trigger": "Accept a crossing, then submit the same tenant/publisher/producerGeneration/contractVersion/eventFamily/sourceEventId with a changed camera or boundary, using an authenticated access snapshot that authorizes the changed assignment.",
+      "observed": "Camera and boundary participate in ledgerId, so the second body has a new _id and inserts as another accepted event. The content comparison runs only on duplicate _id and never detects this altered assignment. An existing isolation fixture explicitly accepts the same event under another camera.",
+      "customerImpact": "A replay/remapping error can create two accepted versions of one supplier event, inflate totals across authorized assignments, and avoid the required visible content conflict. Correct read scoping does not repair duplicate acceptance.",
+      "correction": "Use the tenant-scoped full shared source tuple (publisherId, producerGeneration, contractVersion, eventFamily, sourceEventId) for dedupe, with a pinned internal serialization/version prefix. Include cameraId and boundaryId with observation/deltas in immutable canonical content. Matching authorized assignment changes then conflict and preserve the original receipt/content. The owner adapter must route conflicts to the specified quarantine/Operations path; do not silently update or discard.",
+      "requiredFocusedCases": [
+        "Same full tuple with changed camera and matching authorized access returns content_conflict; one record and original receipt remain.",
+        "Same full tuple with changed boundary and matching authorized access returns content_conflict; totals do not grow.",
+        "Unchanged tuple/body replays; body-forged assignment remains forbidden before persistence.",
+        "Different authorized tenant/publisher/generation/sourceEventId remains independent; use a distinct source identity for the existing unrelated-camera scope fixture."
+      ],
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 206,
+          "detail": "Hash identity includes both cameraId and boundaryId."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 264,
+          "detail": "Content mismatch detection occurs only after duplicate-key readback."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 391,
+          "detail": "Scope fixture accepts original event again with changed cameraId and delta."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-E02.md",
+          "line": 186,
+          "detail": "E02-V05 requires changed camera/content under the same event identity to preserve original, quarantine and expose conflict."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/controls/DECISION_DISPOSITION.md",
+          "line": 13,
+          "detail": "Full source identity is tenant-authorized publisher, producer generation, contract version, event family and source event ID."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 143,
+          "detail": "Boundary-local uniqueness is an example or approved equivalent, not an override of the full shared identity/conflict contract."
+        }
+      ],
+      "sourceTension": "D03 suggests tenant/boundary/sourceEventId as an example; E02 and DEC-01/02 require full shared identity and changed-camera conflict. Freeze one cross-language identity contract rather than letting this core silently choose a broader key. If a supplier truly issues boundary-local IDs, an explicit approved adapter namespace is needed; do not infer that capability from this fixture."
+    }
+  ],
+  "retainedStrengths": [
+    {
+      "detail": "One immutable insert is the acceptance boundary; no separately updated live counter/rollup can double count on a partial second write. Atomic _id uniqueness is built in; query-index creation is explicit.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 189,
+          "detail": "Separate index operation."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 240,
+          "detail": "Majority+journal insert and acknowledged result."
+        }
+      ]
+    },
+    {
+      "detail": "Duplicate replay returns the original receipt only after primary/majority readback and content match. Ambiguous/failed persistence returns retryable unavailable with no acceptance receipt or raw DB error text.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 247,
+          "detail": "Unavailable path and majority replay read."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 355,
+          "detail": "Ambiguous write and failed readback fixtures inspected."
+        }
+      ]
+    },
+    {
+      "detail": "Writer authority comes from a separate adapter snapshot and exact assignment checks; readers authorize tenant plus camera/boundary pairs at each call, preventing the independent-list Cartesian-product error.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 402,
+          "detail": "Writer identity/assignment/version comparison."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 416,
+          "detail": "Reader authorized pair subset."
+        }
+      ]
+    },
+    {
+      "detail": "Nonnegative safe deltas are stored as BSON int64, summed as Decimal128 and refused when returned totals would be unsafe. Pure accepted-ledger totals are distinct from occupancy or coverage claims.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 236,
+          "detail": "Long storage."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 319,
+          "detail": "Bounded exact accepted-row totals."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/README.md",
+          "line": 19,
+          "detail": "Empty accepted-ledger zero is explicitly not provider-complete or empty-building proof."
+        }
+      ]
+    },
+    {
+      "detail": "Scope/range-bound cursor and observation/id ordering are explicit. README correctly limits it to ordered pagination, not frozen export/report completeness under new late insertions.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 300,
+          "detail": "Observation/id sort and bounded page."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/README.md",
+          "line": 17,
+          "detail": "Late insertion/snapshot limitation stated."
+        }
+      ]
+    }
+  ],
+  "activationGates": [
+    {
+      "gate": "PROVIDER_CONTRACT_AND_CURRENT_AUTHORITY",
+      "detail": "Canonical tuple/fingerprint cross-language fixtures, stable source IDs/exact deltas, current assignment/generation authority and visible conflict quarantine remain required. Caller-supplied trusted snapshots alone are not distributed generation fencing."
+    },
+    {
+      "gate": "DATA_OWNER_AND_LIFECYCLE",
+      "detail": "Register operator_first_exact_crossings with actual Analytics owner, indexes, retention/holds/query expiry, purge and migration proof before customer writes. No TTL is installed; that is a gate, not an infinite-retention policy. Preserve Analytics binding veyviz_prod_analytics; fromConnection's expected name must come from independently verified owner binding rather than merely echoing the connected database."
+    },
+    {
+      "gate": "QUALITY_AND_BASELINE",
+      "detail": "Zero accepted rows is an honest internal ledger result, but public adapters must combine expected-source coverage/freshness/complete-through and approved baseline before presenting known crossings or mall estimate. Never map silence to an empty building."
+    },
+    {
+      "gate": "SITE_TIME_AND_CONSUMERS",
+      "detail": "UTC ranges must come from the confirmed versioned site policy. Source immutable facts do not yet prove common hourly/daily/live/report/export totals, retained 230/87 rollover or a safe reset cutover."
+    },
+    {
+      "gate": "DURABILITY_AND_CAPACITY",
+      "detail": "Collection-double replay tests and a fresh core object do not prove restart/failover of actual Mongo or workers. Real Mongo, replica recovery, bounded ingest/bulk/back-pressure/pending recovery, fair-share measurement and provider receipts remain separate gates. Data agent owns current DB testing."
+    },
+    {
+      "gate": "CUSTOMER_ROLLOUT",
+      "detail": "No endpoint or screen is changed. No image/manual/staging result or D03/D08/R1A completion is claimed; no legacy reset/reader retirement is authorized by the core."
+    }
+  ],
+  "verification": {
+    "committedEvidence": {
+      "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/VALIDATION.json",
+      "line": 1,
+      "detail": "Commit reports 42 collection-double tests passed, one actual Mongo test skipped, and 1000 deliveries/950 IDs/600 entries/350 exits with unchanged whole replay."
+    },
+    "status": "COMMITTED_TEST_REPORT_INSPECTED_NOT_RERUN",
+    "testsInspected": [
+      "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+      "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.mongo.spec.ts"
+    ],
+    "reviewerExecuted": "Read-only source/diff inspection and JSON/reference checks only; no unit/build/Mongo/heavy tests.",
+    "assessment": "The source fixture proves the reported input arithmetic only under the current identity scheme. It does not exercise the changed-assignment duplicate above. D03 hourly rollup/consumer reconciliation and D08 real replica/worker failover, throughput/fairness and backlog bounds remain unproved.",
+    "mongoTestBoundary": "Opt-in suite requires loopback URI, overrides DB name to a unique test namespace and drops that namespace only. Its listed scenarios do not include replica kill/restart. No newer real-Mongo result is assumed from another agent's active work."
+  }
+}

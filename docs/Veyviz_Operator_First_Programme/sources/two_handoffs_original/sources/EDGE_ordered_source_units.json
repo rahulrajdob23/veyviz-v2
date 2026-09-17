@@ -1,0 +1,5537 @@
+[
+  {
+    "id": "EDGE-P0001",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Title",
+    "text": "Veyviz Edge AI Integration Engineering Handoff",
+    "xml_path": "word/document.xml/body/p[1]"
+  },
+  {
+    "id": "EDGE-P0002",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Subtitle",
+    "text": "Required Veyviz changes from the Edge AI Product API UI Ownership and Data Contract",
+    "xml_path": "word/document.xml/body/p[2]"
+  },
+  {
+    "id": "EDGE-P0003",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Purpose",
+    "xml_path": "word/document.xml/body/p[3]"
+  },
+  {
+    "id": "EDGE-P0004",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Turn the external Edge AI contract into buildable Veyviz requirements. This handoff separates what works today, what Veyviz must change, what the AI vendor must prove, and what Veyviz must refuse.",
+    "xml_path": "word/document.xml/body/p[4]"
+  },
+  {
+    "id": "EDGE-P0005",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Decision",
+    "xml_path": "word/document.xml/body/p[5]"
+  },
+  {
+    "id": "EDGE-P0006",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Keep the current AI alert and evidence upload path. Build the missing Veyviz records, review flow, report fact flow, screens, safety checks, and rollout tests around it. Do not copy the vendor's proposed database layout or accept local AI experiments as customer truth.",
+    "xml_path": "word/document.xml/body/p[6]"
+  },
+  {
+    "id": "EDGE-P0007",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Status",
+    "xml_path": "word/document.xml/body/p[7]"
+  },
+  {
+    "id": "EDGE-P0008",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering handoff only. No deployment, cloud change, or vendor activation is authorised by this document.",
+    "xml_path": "word/document.xml/body/p[8]"
+  },
+  {
+    "id": "EDGE-P0009",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "What engineering should build",
+    "xml_path": "word/document.xml/body/p[9]"
+  },
+  {
+    "id": "EDGE-T01-R01",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Priority",
+      "Build",
+      "Why"
+    ],
+    "text": "Priority | Build | Why",
+    "xml_path": "word/document.xml/body/table[1]/row[1]"
+  },
+  {
+    "id": "EDGE-T01-R02",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "P0",
+      "Locked source event and retry protection",
+      "One real camera finding must create one Veyviz event even when many AI services retry asynchronously."
+    ],
+    "text": "P0 | Locked source event and retry protection | One real camera finding must create one Veyviz event even when many AI services retry asynchronously.",
+    "xml_path": "word/document.xml/body/table[1]/row[2]"
+  },
+  {
+    "id": "EDGE-T01-R03",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "P0",
+      "Picture review intake and alert detail section",
+      "Veyviz currently cannot accept, save, or show a picture-review result separately from the base alert."
+    ],
+    "text": "P0 | Picture review intake and alert detail section | Veyviz currently cannot accept, save, or show a picture-review result separately from the base alert.",
+    "xml_path": "word/document.xml/body/table[1]/row[3]"
+  },
+  {
+    "id": "EDGE-T01-R04",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "P0",
+      "Report fact snapshot and source check",
+      "Writing AI must receive checked Veyviz facts, not query cameras or write unsupported claims."
+    ],
+    "text": "P0 | Report fact snapshot and source check | Writing AI must receive checked Veyviz facts, not query cameras or write unsupported claims.",
+    "xml_path": "word/document.xml/body/table[1]/row[4]"
+  },
+  {
+    "id": "EDGE-T01-R05",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "P0",
+      "Safe alert lifecycle and notification link",
+      "Every customer message must point to a saved alert and every action must be visible later."
+    ],
+    "text": "P0 | Safe alert lifecycle and notification link | Every customer message must point to a saved alert and every action must be visible later.",
+    "xml_path": "word/document.xml/body/table[1]/row[5]"
+  },
+  {
+    "id": "EDGE-T01-R06",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "P1",
+      "Applied setup, health history, analytics quality, evidence lifecycle",
+      "Customer needs to know whether AI is configured, working, complete, and safe to trust."
+    ],
+    "text": "P1 | Applied setup, health history, analytics quality, evidence lifecycle | Customer needs to know whether AI is configured, working, complete, and safe to trust.",
+    "xml_path": "word/document.xml/body/table[1]/row[6]"
+  },
+  {
+    "id": "EDGE-T01-R07",
+    "section": "What engineering should build",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "P1",
+      "Migration, replay, wrong-customer, and outage tests",
+      "The contract requires proof before more cameras or publishers are enabled."
+    ],
+    "text": "P1 | Migration, replay, wrong-customer, and outage tests | The contract requires proof before more cameras or publishers are enabled.",
+    "xml_path": "word/document.xml/body/table[1]/row[7]"
+  },
+  {
+    "id": "EDGE-P0011",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "Contents",
+    "xml_path": "word/document.xml/body/p[11]"
+  },
+  {
+    "id": "EDGE-P0012",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Product story and direct answers",
+    "xml_path": "word/document.xml/body/p[12]"
+  },
+  {
+    "id": "EDGE-P0013",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Current Veyviz position",
+    "xml_path": "word/document.xml/body/p[13]"
+  },
+  {
+    "id": "EDGE-P0014",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Engineering requirements",
+    "xml_path": "word/document.xml/body/p[14]"
+  },
+  {
+    "id": "EDGE-P0015",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Large enterprise association rules",
+    "xml_path": "word/document.xml/body/p[15]"
+  },
+  {
+    "id": "EDGE-P0016",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Report-writing flow",
+    "xml_path": "word/document.xml/body/p[16]"
+  },
+  {
+    "id": "EDGE-P0017",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Screen requirements",
+    "xml_path": "word/document.xml/body/p[17]"
+  },
+  {
+    "id": "EDGE-P0018",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "External AI input contracts",
+    "xml_path": "word/document.xml/body/p[18]"
+  },
+  {
+    "id": "EDGE-P0019",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Pseudocode",
+    "xml_path": "word/document.xml/body/p[19]"
+  },
+  {
+    "id": "EDGE-P0020",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Security retention failure and migration requirements",
+    "xml_path": "word/document.xml/body/p[20]"
+  },
+  {
+    "id": "EDGE-P0021",
+    "section": "Contents",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "List Number",
+    "text": "Contract traceability and engineering checklist",
+    "xml_path": "word/document.xml/body/p[21]"
+  },
+  {
+    "id": "EDGE-P0023",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "1 Product story and direct answers",
+    "xml_path": "word/document.xml/body/p[23]"
+  },
+  {
+    "id": "EDGE-P0024",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "The contract describes three moments in one customer journey.",
+    "xml_path": "word/document.xml/body/p[24]"
+  },
+  {
+    "id": "EDGE-T02-R01",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Moment",
+      "Question answered",
+      "When",
+      "Where customer looks"
+    ],
+    "text": "Moment | Question answered | When | Where customer looks",
+    "xml_path": "word/document.xml/body/table[2]/row[1]"
+  },
+  {
+    "id": "EDGE-T02-R02",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Immediate alert",
+      "Did something important happen?",
+      "Seconds",
+      "Alerts tab and WhatsApp or email"
+    ],
+    "text": "Immediate alert | Did something important happen? | Seconds | Alerts tab and WhatsApp or email",
+    "xml_path": "word/document.xml/body/table[2]/row[2]"
+  },
+  {
+    "id": "EDGE-T02-R03",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Picture review",
+      "Does this selected image support the alert?",
+      "Seconds after alert",
+      "Inside the same alert detail"
+    ],
+    "text": "Picture review | Does this selected image support the alert? | Seconds after alert | Inside the same alert detail",
+    "xml_path": "word/document.xml/body/table[2]/row[3]"
+  },
+  {
+    "id": "EDGE-T02-R04",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Report",
+      "What happened across a time period and how complete is the data?",
+      "Hourly daily weekly or manual request",
+      "Reports tab and report email"
+    ],
+    "text": "Report | What happened across a time period and how complete is the data? | Hourly daily weekly or manual request | Reports tab and report email",
+    "xml_path": "word/document.xml/body/table[2]/row[4]"
+  },
+  {
+    "id": "EDGE-P0026",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Picture-review AI looks at one image from one alert. Report-writing AI looks at a saved Veyviz fact package for many alerts, cameras, and health records. The report writer never sends immediate alerts. The picture reviewer never becomes the long-term report source.",
+    "xml_path": "word/document.xml/body/p[26]"
+  },
+  {
+    "id": "EDGE-P0027",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Camera 4 detects possible fall at 10:02",
+    "xml_path": "word/document.xml/body/p[27]"
+  },
+  {
+    "id": "EDGE-P0028",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |",
+    "xml_path": "word/document.xml/body/p[28]"
+  },
+  {
+    "id": "EDGE-P0029",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        v",
+    "xml_path": "word/document.xml/body/p[29]"
+  },
+  {
+    "id": "EDGE-P0030",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Veyviz saves Event 781 and creates alert now",
+    "xml_path": "word/document.xml/body/p[30]"
+  },
+  {
+    "id": "EDGE-P0031",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |",
+    "xml_path": "word/document.xml/body/p[31]"
+  },
+  {
+    "id": "EDGE-P0032",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        +--> sends WhatsApp or email now",
+    "xml_path": "word/document.xml/body/p[32]"
+  },
+  {
+    "id": "EDGE-P0033",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |",
+    "xml_path": "word/document.xml/body/p[33]"
+  },
+  {
+    "id": "EDGE-P0034",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        +--> picture-review AI returns result for Event 781",
+    "xml_path": "word/document.xml/body/p[34]"
+  },
+  {
+    "id": "EDGE-P0035",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |       Veyviz adds it inside same alert",
+    "xml_path": "word/document.xml/body/p[35]"
+  },
+  {
+    "id": "EDGE-P0036",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |",
+    "xml_path": "word/document.xml/body/p[36]"
+  },
+  {
+    "id": "EDGE-P0037",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        v",
+    "xml_path": "word/document.xml/body/p[37]"
+  },
+  {
+    "id": "EDGE-P0038",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "At 18:00 Veyviz collects accepted Event 781 plus all other saved facts",
+    "xml_path": "word/document.xml/body/p[38]"
+  },
+  {
+    "id": "EDGE-P0039",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |",
+    "xml_path": "word/document.xml/body/p[39]"
+  },
+  {
+    "id": "EDGE-P0040",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        v",
+    "xml_path": "word/document.xml/body/p[40]"
+  },
+  {
+    "id": "EDGE-P0041",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Veyviz sends a limited fact package to report-writing AI",
+    "xml_path": "word/document.xml/body/p[41]"
+  },
+  {
+    "id": "EDGE-P0042",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |",
+    "xml_path": "word/document.xml/body/p[42]"
+  },
+  {
+    "id": "EDGE-P0043",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        v",
+    "xml_path": "word/document.xml/body/p[43]"
+  },
+  {
+    "id": "EDGE-P0044",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Veyviz checks returned summary against the same fact package",
+    "xml_path": "word/document.xml/body/p[44]"
+  },
+  {
+    "id": "EDGE-P0045",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        |",
+    "xml_path": "word/document.xml/body/p[45]"
+  },
+  {
+    "id": "EDGE-P0046",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        v",
+    "xml_path": "word/document.xml/body/p[46]"
+  },
+  {
+    "id": "EDGE-P0047",
+    "section": "1 Product story and direct answers",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Customer opens Daily Report",
+    "xml_path": "word/document.xml/body/p[47]"
+  },
+  {
+    "id": "EDGE-P0048",
+    "section": "1 Product story and direct answers",
+    "subsection": "Direct answers",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "Direct answers",
+    "xml_path": "word/document.xml/body/p[48]"
+  },
+  {
+    "id": "EDGE-T03-R01",
+    "section": "1 Product story and direct answers",
+    "subsection": "Direct answers",
+    "kind": "table_row",
+    "cells": [
+      "Question",
+      "Answer"
+    ],
+    "text": "Question | Answer",
+    "xml_path": "word/document.xml/body/table[3]/row[1]"
+  },
+  {
+    "id": "EDGE-T03-R02",
+    "section": "1 Product story and direct answers",
+    "subsection": "Direct answers",
+    "kind": "table_row",
+    "cells": [
+      "Does Veyviz already accept picture-review AI results?",
+      "No. Current alert intake can carry generic extra information, but Veyviz has no defined picture-review result, separate saved review, or screen section."
+    ],
+    "text": "Does Veyviz already accept picture-review AI results? | No. Current alert intake can carry generic extra information, but Veyviz has no defined picture-review result, separate saved review, or screen section.",
+    "xml_path": "word/document.xml/body/table[3]/row[2]"
+  },
+  {
+    "id": "EDGE-T03-R03",
+    "section": "1 Product story and direct answers",
+    "subsection": "Direct answers",
+    "kind": "table_row",
+    "cells": [
+      "Does Veyviz already send trusted report facts to writing AI?",
+      "Partly. Current report code can send calculated values to an optional writing provider. It does not yet create the contract-required fixed fact package and source check. Current report sources also have a known empty-data problem."
+    ],
+    "text": "Does Veyviz already send trusted report facts to writing AI? | Partly. Current report code can send calculated values to an optional writing provider. It does not yet create the contract-required fixed fact package and source check. Current report sources also have a known empty-data problem.",
+    "xml_path": "word/document.xml/body/table[3]/row[3]"
+  },
+  {
+    "id": "EDGE-T03-R04",
+    "section": "1 Product story and direct answers",
+    "subsection": "Direct answers",
+    "kind": "table_row",
+    "cells": [
+      "Does AI service keep every event?",
+      "No under the contract. AI keeps only a small temporary retry list and limited local audit. Veyviz keeps long-term customer history."
+    ],
+    "text": "Does AI service keep every event? | No under the contract. AI keeps only a small temporary retry list and limited local audit. Veyviz keeps long-term customer history.",
+    "xml_path": "word/document.xml/body/table[3]/row[4]"
+  },
+  {
+    "id": "EDGE-T03-R05",
+    "section": "1 Product story and direct answers",
+    "subsection": "Direct answers",
+    "kind": "table_row",
+    "cells": [
+      "Can VLM replace camera AI alert?",
+      "No. Base safety alert remains when picture review rejects, times out, or is unavailable."
+    ],
+    "text": "Can VLM replace camera AI alert? | No. Base safety alert remains when picture review rejects, times out, or is unavailable.",
+    "xml_path": "word/document.xml/body/table[3]/row[5]"
+  },
+  {
+    "id": "EDGE-T03-R06",
+    "section": "1 Product story and direct answers",
+    "subsection": "Direct answers",
+    "kind": "table_row",
+    "cells": [
+      "Can writing AI create alert or message customer?",
+      "No. It may write a report summary from saved facts only."
+    ],
+    "text": "Can writing AI create alert or message customer? | No. It may write a report summary from saved facts only.",
+    "xml_path": "word/document.xml/body/table[3]/row[6]"
+  },
+  {
+    "id": "EDGE-P0050",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "2 Current Veyviz position",
+    "xml_path": "word/document.xml/body/p[50]"
+  },
+  {
+    "id": "EDGE-T04-R01",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Area",
+      "Current Veyviz position",
+      "Contract gap"
+    ],
+    "text": "Area | Current Veyviz position | Contract gap",
+    "xml_path": "word/document.xml/body/table[4]/row[1]"
+  },
+  {
+    "id": "EDGE-T04-R02",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Base alert and evidence",
+      "Secure alert upload permission, media upload, and alert intake exist.",
+      "Needs immutable source event, digest conflict handling, evidence lifecycle, and full replay outcome."
+    ],
+    "text": "Base alert and evidence | Secure alert upload permission, media upload, and alert intake exist. | Needs immutable source event, digest conflict handling, evidence lifecycle, and full replay outcome.",
+    "xml_path": "word/document.xml/body/table[4]/row[2]"
+  },
+  {
+    "id": "EDGE-T04-R03",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Alert storage and screen",
+      "Alert record, dedupe key, acknowledgement, alerts list, detail panel, evidence preview, and notification delivery view exist.",
+      "No full transition history, incident grouping, source event view, or picture-review section."
+    ],
+    "text": "Alert storage and screen | Alert record, dedupe key, acknowledgement, alerts list, detail panel, evidence preview, and notification delivery view exist. | No full transition history, incident grouping, source event view, or picture-review section.",
+    "xml_path": "word/document.xml/body/table[4]/row[3]"
+  },
+  {
+    "id": "EDGE-T04-R04",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Picture review",
+      "No VLM implementation found in Veyviz services, web app, or shared contracts.",
+      "Entire customer-safe review lane is missing."
+    ],
+    "text": "Picture review | No VLM implementation found in Veyviz services, web app, or shared contracts. | Entire customer-safe review lane is missing.",
+    "xml_path": "word/document.xml/body/table[4]/row[4]"
+  },
+  {
+    "id": "EDGE-T04-R05",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Reports and writing AI",
+      "Optional writing provider exists and report text is inserted into generated report.",
+      "Default off. No source-fact seal or check. Report source collections have no writers, so values can be false zero."
+    ],
+    "text": "Reports and writing AI | Optional writing provider exists and report text is inserted into generated report. | Default off. No source-fact seal or check. Report source collections have no writers, so values can be false zero.",
+    "xml_path": "word/document.xml/body/table[4]/row[5]"
+  },
+  {
+    "id": "EDGE-T04-R06",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Configuration",
+      "Drawing and AI rule setup exists. Some newer revision routes exist.",
+      "Customer flow does not show desired versus actually applied setup. Current schedule validation can discard measurements."
+    ],
+    "text": "Configuration | Drawing and AI rule setup exists. Some newer revision routes exist. | Customer flow does not show desired versus actually applied setup. Current schedule validation can discard measurements.",
+    "xml_path": "word/document.xml/body/table[4]/row[6]"
+  },
+  {
+    "id": "EDGE-T04-R07",
+    "section": "2 Current Veyviz position",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Health and analytics",
+      "Heartbeats and narrow perimeter analytics exist.",
+      "No complete AI estate view, health history, completeness watermarks, or broad event record."
+    ],
+    "text": "Health and analytics | Heartbeats and narrow perimeter analytics exist. | No complete AI estate view, health history, completeness watermarks, or broad event record.",
+    "xml_path": "word/document.xml/body/table[4]/row[7]"
+  },
+  {
+    "id": "EDGE-P0052",
+    "section": "3 Engineering requirements",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "3 Engineering requirements",
+    "xml_path": "word/document.xml/body/p[52]"
+  },
+  {
+    "id": "EDGE-P0053",
+    "section": "3 Engineering requirements",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Requirements below are Veyviz work. The external AI vendor must supply matching contracts, test fixtures, and failure proof. \"Must\" means required before enabling that lane for customers.",
+    "xml_path": "word/document.xml/body/p[53]"
+  },
+  {
+    "id": "EDGE-P0054",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R1 Permanent source event for every accepted AI finding",
+    "xml_path": "word/document.xml/body/p[54]"
+  },
+  {
+    "id": "EDGE-P0055",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[55]"
+  },
+  {
+    "id": "EDGE-P0056",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Give every accepted AI finding a permanent Veyviz case file. The first statement from AI remains unchanged. Team actions and later AI reviews attach to it.",
+    "xml_path": "word/document.xml/body/p[56]"
+  },
+  {
+    "id": "EDGE-P0057",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[57]"
+  },
+  {
+    "id": "EDGE-P0058",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Event 781 says \"possible fall, Camera 4, Aisle B, 10:02.\" Ravi acknowledges at 10:04. Ravi's action is added to history; Event 781 remains unchanged.",
+    "xml_path": "word/document.xml/body/p[58]"
+  },
+  {
+    "id": "EDGE-P0059",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[59]"
+  },
+  {
+    "id": "EDGE-P0060",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Alerts tab. Clicking an alert opens a detail panel with \"What camera AI found\" above \"What your team did.\"",
+    "xml_path": "word/document.xml/body/p[60]"
+  },
+  {
+    "id": "EDGE-P0061",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[61]"
+  },
+  {
+    "id": "EDGE-T05-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[5]/row[1]"
+  },
+  {
+    "id": "EDGE-T05-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "event number",
+      "Public number supplied by AI and used in every retry and link"
+    ],
+    "text": "event number | Public number supplied by AI and used in every retry and link",
+    "xml_path": "word/document.xml/body/table[5]/row[2]"
+  },
+  {
+    "id": "EDGE-T05-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "publisher",
+      "Which approved AI service sent it"
+    ],
+    "text": "publisher | Which approved AI service sent it",
+    "xml_path": "word/document.xml/body/table[5]/row[3]"
+  },
+  {
+    "id": "EDGE-T05-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "customer and camera",
+      "Who owns it and where it happened"
+    ],
+    "text": "customer and camera | Who owns it and where it happened",
+    "xml_path": "word/document.xml/body/table[5]/row[4]"
+  },
+  {
+    "id": "EDGE-T05-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "event time and received time",
+      "When camera saw it and when Veyviz received it"
+    ],
+    "text": "event time and received time | When camera saw it and when Veyviz received it",
+    "xml_path": "word/document.xml/body/table[5]/row[5]"
+  },
+  {
+    "id": "EDGE-T05-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "original finding",
+      "Original type, severity suggestion, rule, values, and safe source description"
+    ],
+    "text": "original finding | Original type, severity suggestion, rule, values, and safe source description",
+    "xml_path": "word/document.xml/body/table[5]/row[6]"
+  },
+  {
+    "id": "EDGE-T05-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "lineage",
+      "Camera setup, area, rule, and model versions active at event time"
+    ],
+    "text": "lineage | Camera setup, area, rule, and model versions active at event time",
+    "xml_path": "word/document.xml/body/table[5]/row[7]"
+  },
+  {
+    "id": "EDGE-T05-R08",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "table_row",
+    "cells": [
+      "body seal",
+      "Fingerprints exact incoming content so changed retry is detected"
+    ],
+    "text": "body seal | Fingerprints exact incoming content so changed retry is detected",
+    "xml_path": "word/document.xml/body/table[5]/row[8]"
+  },
+  {
+    "id": "EDGE-P0063",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[63]"
+  },
+  {
+    "id": "EDGE-P0064",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Create one source-event record separate from the customer alert record. Never update source-event content after acceptance. Store later changes as new action or review records. Preserve the current public alert route while it writes this record.",
+    "xml_path": "word/document.xml/body/p[64]"
+  },
+  {
+    "id": "EDGE-P0065",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[65]"
+  },
+  {
+    "id": "EDGE-P0066",
+    "section": "3 Engineering requirements",
+    "subsection": "R1 Permanent source event for every accepted AI finding",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current input accepts an alert plus generic metadata. Current alert storage keeps a generic payload, one status, and optional acknowledgement. No separate permanent source-event record exists.",
+    "xml_path": "word/document.xml/body/p[66]"
+  },
+  {
+    "id": "EDGE-P0067",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R2 One event once across many cameras and AI services",
+    "xml_path": "word/document.xml/body/p[67]"
+  },
+  {
+    "id": "EDGE-P0068",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[68]"
+  },
+  {
+    "id": "EDGE-P0069",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Large sites need a matching rule. Veyviz must know which exact camera finding every later message belongs to. Never match by camera name or time alone.",
+    "xml_path": "word/document.xml/body/p[69]"
+  },
+  {
+    "id": "EDGE-P0070",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[70]"
+  },
+  {
+    "id": "EDGE-P0071",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Mall has 800 cameras and three AI services. Detection service sends Event 781 for Camera C4. Picture-review service sends Review 92 for Event 781. Event 781 is retried twice. Veyviz creates one alert and attaches Review 92 to it.",
+    "xml_path": "word/document.xml/body/p[71]"
+  },
+  {
+    "id": "EDGE-P0072",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[72]"
+  },
+  {
+    "id": "EDGE-P0073",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Customer sees one alert for Camera C4. Customer never sees duplicate alerts because network retries occurred.",
+    "xml_path": "word/document.xml/body/p[73]"
+  },
+  {
+    "id": "EDGE-P0074",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[74]"
+  },
+  {
+    "id": "EDGE-T06-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[6]/row[1]"
+  },
+  {
+    "id": "EDGE-T06-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "customer identity",
+      "Taken from approved machine identity, not trusted from message body"
+    ],
+    "text": "customer identity | Taken from approved machine identity, not trusted from message body",
+    "xml_path": "word/document.xml/body/table[6]/row[2]"
+  },
+  {
+    "id": "EDGE-T06-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "publisher identity",
+      "Exact AI service that sent message"
+    ],
+    "text": "publisher identity | Exact AI service that sent message",
+    "xml_path": "word/document.xml/body/table[6]/row[3]"
+  },
+  {
+    "id": "EDGE-T06-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "event family",
+      "Base alert, measurement, review, health, report fact, or setup receipt"
+    ],
+    "text": "event family | Base alert, measurement, review, health, report fact, or setup receipt",
+    "xml_path": "word/document.xml/body/table[6]/row[4]"
+  },
+  {
+    "id": "EDGE-T06-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "source event number",
+      "AI's unique number within that publisher"
+    ],
+    "text": "source event number | AI's unique number within that publisher",
+    "xml_path": "word/document.xml/body/table[6]/row[5]"
+  },
+  {
+    "id": "EDGE-T06-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "body seal",
+      "Exact contents of that event"
+    ],
+    "text": "body seal | Exact contents of that event",
+    "xml_path": "word/document.xml/body/table[6]/row[6]"
+  },
+  {
+    "id": "EDGE-T06-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "base event number",
+      "Required on a later picture-review result"
+    ],
+    "text": "base event number | Required on a later picture-review result",
+    "xml_path": "word/document.xml/body/table[6]/row[7]"
+  },
+  {
+    "id": "EDGE-T06-R08",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "review number",
+      "Unique number for a specific review attempt"
+    ],
+    "text": "review number | Unique number for a specific review attempt",
+    "xml_path": "word/document.xml/body/table[6]/row[8]"
+  },
+  {
+    "id": "EDGE-T06-R09",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "table_row",
+    "cells": [
+      "canonical camera ID",
+      "Veyviz camera record; client camera names are only labels"
+    ],
+    "text": "canonical camera ID | Veyviz camera record; client camera names are only labels",
+    "xml_path": "word/document.xml/body/table[6]/row[9]"
+  },
+  {
+    "id": "EDGE-P0076",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[76]"
+  },
+  {
+    "id": "EDGE-P0077",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Use a compound match: customer plus publisher plus contract version plus event family plus source event number. For review, require base event number and verify same customer, camera, site, and permitted publisher. Do not join on timestamp. Store review arriving before base event in a bounded waiting state or return a retryable \"base event not received yet\" response; quarantine it after deadline. A review with different customer or camera is rejected.",
+    "xml_path": "word/document.xml/body/p[77]"
+  },
+  {
+    "id": "EDGE-P0078",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[78]"
+  },
+  {
+    "id": "EDGE-P0079",
+    "section": "3 Engineering requirements",
+    "subsection": "R2 One event once across many cameras and AI services",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current alert dedupe uses tenant and dedupe key. Contract requires broader event identity and changed-body conflict handling across AI publishers and event families.",
+    "xml_path": "word/document.xml/body/p[79]"
+  },
+  {
+    "id": "EDGE-P0080",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R3 Picture review intake and storage",
+    "xml_path": "word/document.xml/body/p[80]"
+  },
+  {
+    "id": "EDGE-P0081",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[81]"
+  },
+  {
+    "id": "EDGE-P0082",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Picture-review AI is a second opinion about one selected alert image. It must be attached to base event. It does not create an alert by itself.",
+    "xml_path": "word/document.xml/body/p[82]"
+  },
+  {
+    "id": "EDGE-P0083",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[83]"
+  },
+  {
+    "id": "EDGE-P0084",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Base Event 781 creates a fall alert at 10:02:00. Picture-review result at 10:02:04 says \"confirmed, person appears on floor.\" If it times out, alert stays open.",
+    "xml_path": "word/document.xml/body/p[84]"
+  },
+  {
+    "id": "EDGE-P0085",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[85]"
+  },
+  {
+    "id": "EDGE-P0086",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Alerts tab, same alert detail. Add a \"Picture review\" block below original camera finding and above team actions.",
+    "xml_path": "word/document.xml/body/p[86]"
+  },
+  {
+    "id": "EDGE-P0087",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[87]"
+  },
+  {
+    "id": "EDGE-T07-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[7]/row[1]"
+  },
+  {
+    "id": "EDGE-T07-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "base event number",
+      "Which accepted event was reviewed"
+    ],
+    "text": "base event number | Which accepted event was reviewed",
+    "xml_path": "word/document.xml/body/table[7]/row[2]"
+  },
+  {
+    "id": "EDGE-T07-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "review number",
+      "Unique review attempt"
+    ],
+    "text": "review number | Unique review attempt",
+    "xml_path": "word/document.xml/body/table[7]/row[3]"
+  },
+  {
+    "id": "EDGE-T07-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "result",
+      "Confirmed, rejected, timed out, unavailable, local advisory, or missing"
+    ],
+    "text": "result | Confirmed, rejected, timed out, unavailable, local advisory, or missing",
+    "xml_path": "word/document.xml/body/table[7]/row[4]"
+  },
+  {
+    "id": "EDGE-T07-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "safe description",
+      "Short approved customer text only"
+    ],
+    "text": "safe description | Short approved customer text only",
+    "xml_path": "word/document.xml/body/table[7]/row[5]"
+  },
+  {
+    "id": "EDGE-T07-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "certainty",
+      "Model estimate; label as certainty, never accuracy"
+    ],
+    "text": "certainty | Model estimate; label as certainty, never accuracy",
+    "xml_path": "word/document.xml/body/table[7]/row[6]"
+  },
+  {
+    "id": "EDGE-T07-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "review model and prompt version",
+      "Which approved reviewer generated result"
+    ],
+    "text": "review model and prompt version | Which approved reviewer generated result",
+    "xml_path": "word/document.xml/body/table[7]/row[7]"
+  },
+  {
+    "id": "EDGE-T07-R08",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "finished time and delay",
+      "When review completed and how long it took"
+    ],
+    "text": "finished time and delay | When review completed and how long it took",
+    "xml_path": "word/document.xml/body/table[7]/row[8]"
+  },
+  {
+    "id": "EDGE-T07-R09",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "table_row",
+    "cells": [
+      "qualification state",
+      "Whether this output may appear in customer view"
+    ],
+    "text": "qualification state | Whether this output may appear in customer view",
+    "xml_path": "word/document.xml/body/table[7]/row[9]"
+  },
+  {
+    "id": "EDGE-P0089",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[89]"
+  },
+  {
+    "id": "EDGE-P0090",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Add a new dedicated AI review intake route. Route name is a Veyviz proposal, not fixed by contract: POST /ingest-api/api/ai/vlm-reviews. Validate base association before save. Save review separately. Base alert must never wait for review. Reject review text that is unbounded, raw, or unsafe. Do not accept a review only as generic alert metadata.",
+    "xml_path": "word/document.xml/body/p[90]"
+  },
+  {
+    "id": "EDGE-P0091",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[91]"
+  },
+  {
+    "id": "EDGE-P0092",
+    "section": "3 Engineering requirements",
+    "subsection": "R3 Picture review intake and storage",
+    "kind": "paragraph",
+    "style": "",
+    "text": "No VLM implementation exists in Veyviz source. Current generic alert metadata could technically carry fields, but Veyviz does not understand, validate, separate, or display them.",
+    "xml_path": "word/document.xml/body/p[92]"
+  },
+  {
+    "id": "EDGE-P0093",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R4 Alert lifecycle and incident grouping",
+    "xml_path": "word/document.xml/body/p[93]"
+  },
+  {
+    "id": "EDGE-P0094",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[94]"
+  },
+  {
+    "id": "EDGE-P0095",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "One camera event creates an alert. Repeated related alerts can form one incident. Customer actions become visible history.",
+    "xml_path": "word/document.xml/body/p[95]"
+  },
+  {
+    "id": "EDGE-P0096",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[96]"
+  },
+  {
+    "id": "EDGE-P0097",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Camera C4 sends 11 queue breaches in 15 minutes. Customer sees 11 source events linked to one \"Checkout 3 queue incident,\" not 11 WhatsApp messages.",
+    "xml_path": "word/document.xml/body/p[97]"
+  },
+  {
+    "id": "EDGE-P0098",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[98]"
+  },
+  {
+    "id": "EDGE-P0099",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Alerts tab lists current alerts. Incident detail groups related alerts. Alert detail shows Open, Acknowledged, Resolved, Suppressed, or Reopened and full action history.",
+    "xml_path": "word/document.xml/body/p[99]"
+  },
+  {
+    "id": "EDGE-P0100",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[100]"
+  },
+  {
+    "id": "EDGE-T08-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[8]/row[1]"
+  },
+  {
+    "id": "EDGE-T08-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "table_row",
+    "cells": [
+      "alert number",
+      "Customer-facing alert"
+    ],
+    "text": "alert number | Customer-facing alert",
+    "xml_path": "word/document.xml/body/table[8]/row[2]"
+  },
+  {
+    "id": "EDGE-T08-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "table_row",
+    "cells": [
+      "source event links",
+      "All AI findings behind alert or incident"
+    ],
+    "text": "source event links | All AI findings behind alert or incident",
+    "xml_path": "word/document.xml/body/table[8]/row[3]"
+  },
+  {
+    "id": "EDGE-T08-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "table_row",
+    "cells": [
+      "incident number",
+      "Groups related alerts when business rule says one real-world problem"
+    ],
+    "text": "incident number | Groups related alerts when business rule says one real-world problem",
+    "xml_path": "word/document.xml/body/table[8]/row[4]"
+  },
+  {
+    "id": "EDGE-T08-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "table_row",
+    "cells": [
+      "state changes",
+      "From, to, actor, time, reason, note"
+    ],
+    "text": "state changes | From, to, actor, time, reason, note",
+    "xml_path": "word/document.xml/body/table[8]/row[5]"
+  },
+  {
+    "id": "EDGE-T08-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "table_row",
+    "cells": [
+      "version number",
+      "Stops two managers silently overwriting each other"
+    ],
+    "text": "version number | Stops two managers silently overwriting each other",
+    "xml_path": "word/document.xml/body/table[8]/row[6]"
+  },
+  {
+    "id": "EDGE-P0102",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[102]"
+  },
+  {
+    "id": "EDGE-P0103",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Add append-only lifecycle history and incident engine. Keep single-row alert summary for fast list view. Require expected version for user action. Do not create an incident from every sample. Fix existing rule path so repeated samples do not become uncontrolled independent alerts.",
+    "xml_path": "word/document.xml/body/p[103]"
+  },
+  {
+    "id": "EDGE-P0104",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[104]"
+  },
+  {
+    "id": "EDGE-P0105",
+    "section": "3 Engineering requirements",
+    "subsection": "R4 Alert lifecycle and incident grouping",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current alert record has one status and acknowledgement. Full resolve, suppress, reopen, assignment, incident, and versioned history are not complete.",
+    "xml_path": "word/document.xml/body/p[105]"
+  },
+  {
+    "id": "EDGE-P0106",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R5 Evidence ownership and customer access",
+    "xml_path": "word/document.xml/body/p[106]"
+  },
+  {
+    "id": "EDGE-P0107",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[107]"
+  },
+  {
+    "id": "EDGE-P0108",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Veyviz owns proof image after AI uploads it. AI keeps local blurred copy only until Veyviz confirms receipt. Customer receives temporary viewing access after permission check.",
+    "xml_path": "word/document.xml/body/p[108]"
+  },
+  {
+    "id": "EDGE-P0109",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[109]"
+  },
+  {
+    "id": "EDGE-P0110",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Event 781 has 24 KB blurred JPEG. Veyviz stores where it is, its size, its seal, its privacy level, and when it expires. At 10:30 Ravi opens it from Alert detail.",
+    "xml_path": "word/document.xml/body/p[110]"
+  },
+  {
+    "id": "EDGE-P0111",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[111]"
+  },
+  {
+    "id": "EDGE-P0112",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Alert detail shows evidence preview, \"Evidence unavailable,\" or \"Evidence deleted under retention policy.\" It never shows storage links.",
+    "xml_path": "word/document.xml/body/p[112]"
+  },
+  {
+    "id": "EDGE-P0113",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[113]"
+  },
+  {
+    "id": "EDGE-T09-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[9]/row[1]"
+  },
+  {
+    "id": "EDGE-T09-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "artifact number",
+      "Veyviz evidence identity"
+    ],
+    "text": "artifact number | Veyviz evidence identity",
+    "xml_path": "word/document.xml/body/table[9]/row[2]"
+  },
+  {
+    "id": "EDGE-T09-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "base event number",
+      "Which finding it proves"
+    ],
+    "text": "base event number | Which finding it proves",
+    "xml_path": "word/document.xml/body/table[9]/row[3]"
+  },
+  {
+    "id": "EDGE-T09-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "storage location",
+      "Internal object location only"
+    ],
+    "text": "storage location | Internal object location only",
+    "xml_path": "word/document.xml/body/table[9]/row[4]"
+  },
+  {
+    "id": "EDGE-T09-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "content type and size",
+      "Expected JPEG or video and file size"
+    ],
+    "text": "content type and size | Expected JPEG or video and file size",
+    "xml_path": "word/document.xml/body/table[9]/row[5]"
+  },
+  {
+    "id": "EDGE-T09-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "file seal",
+      "Detects changed file"
+    ],
+    "text": "file seal | Detects changed file",
+    "xml_path": "word/document.xml/body/table[9]/row[6]"
+  },
+  {
+    "id": "EDGE-T09-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "capture time",
+      "When image was captured"
+    ],
+    "text": "capture time | When image was captured",
+    "xml_path": "word/document.xml/body/table[9]/row[7]"
+  },
+  {
+    "id": "EDGE-T09-R08",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "privacy state",
+      "Blurred and allowed for this alert"
+    ],
+    "text": "privacy state | Blurred and allowed for this alert",
+    "xml_path": "word/document.xml/body/table[9]/row[8]"
+  },
+  {
+    "id": "EDGE-T09-R09",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "table_row",
+    "cells": [
+      "availability and deletion state",
+      "Available, expired, quarantined, deleted, or object error"
+    ],
+    "text": "availability and deletion state | Available, expired, quarantined, deleted, or object error",
+    "xml_path": "word/document.xml/body/table[9]/row[9]"
+  },
+  {
+    "id": "EDGE-P0115",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[115]"
+  },
+  {
+    "id": "EDGE-P0116",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Preserve current upload-permission then upload then alert route. Add evidence record and receipt. Do not persist public or signed links. Add orphan cleanup when image upload succeeds but alert save fails. Keep alert when proof later disappears.",
+    "xml_path": "word/document.xml/body/p[116]"
+  },
+  {
+    "id": "EDGE-P0117",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[117]"
+  },
+  {
+    "id": "EDGE-P0118",
+    "section": "3 Engineering requirements",
+    "subsection": "R5 Evidence ownership and customer access",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current Veyviz has controlled media upload and proxy display. Alert record stores bucket/object information, but full evidence lifecycle and contract metadata are incomplete.",
+    "xml_path": "word/document.xml/body/p[118]"
+  },
+  {
+    "id": "EDGE-P0119",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R6 Desired versus applied camera setup",
+    "xml_path": "word/document.xml/body/p[119]"
+  },
+  {
+    "id": "EDGE-P0120",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[120]"
+  },
+  {
+    "id": "EDGE-P0121",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "A customer clicking Save does not prove AI box uses new setup. Veyviz must show what customer asked for and what AI box actually runs.",
+    "xml_path": "word/document.xml/body/p[121]"
+  },
+  {
+    "id": "EDGE-P0122",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[122]"
+  },
+  {
+    "id": "EDGE-P0123",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Customer changes queue limit from 8 to 12. Veyviz shows \"Requested 12.\" AI box keeps running 8 because new area shape is invalid. Customer sees \"Not applied. Camera still uses previous setup.\"",
+    "xml_path": "word/document.xml/body/p[123]"
+  },
+  {
+    "id": "EDGE-P0124",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[124]"
+  },
+  {
+    "id": "EDGE-P0125",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Cameras and Sites, then Camera AI Setup. Add clear status: Pending, Delivering, Applying, Applied, Rejected, Drifted, Stale, Superseded.",
+    "xml_path": "word/document.xml/body/p[125]"
+  },
+  {
+    "id": "EDGE-P0126",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[126]"
+  },
+  {
+    "id": "EDGE-T10-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[10]/row[1]"
+  },
+  {
+    "id": "EDGE-T10-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "table_row",
+    "cells": [
+      "requested revision",
+      "Customer-approved setting"
+    ],
+    "text": "requested revision | Customer-approved setting",
+    "xml_path": "word/document.xml/body/table[10]/row[2]"
+  },
+  {
+    "id": "EDGE-T10-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "table_row",
+    "cells": [
+      "applied revision",
+      "Setting AI box confirms it runs"
+    ],
+    "text": "applied revision | Setting AI box confirms it runs",
+    "xml_path": "word/document.xml/body/table[10]/row[3]"
+  },
+  {
+    "id": "EDGE-T10-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "table_row",
+    "cells": [
+      "apply state",
+      "Current result"
+    ],
+    "text": "apply state | Current result",
+    "xml_path": "word/document.xml/body/table[10]/row[4]"
+  },
+  {
+    "id": "EDGE-T10-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "table_row",
+    "cells": [
+      "reason code",
+      "Short safe rejection reason"
+    ],
+    "text": "reason code | Short safe rejection reason",
+    "xml_path": "word/document.xml/body/table[10]/row[5]"
+  },
+  {
+    "id": "EDGE-T10-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "table_row",
+    "cells": [
+      "received time",
+      "When AI box confirmed result"
+    ],
+    "text": "received time | When AI box confirmed result",
+    "xml_path": "word/document.xml/body/table[10]/row[6]"
+  },
+  {
+    "id": "EDGE-T10-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "table_row",
+    "cells": [
+      "previous good revision",
+      "Fallback setup still running"
+    ],
+    "text": "previous good revision | Fallback setup still running",
+    "xml_path": "word/document.xml/body/table[10]/row[7]"
+  },
+  {
+    "id": "EDGE-P0128",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[128]"
+  },
+  {
+    "id": "EDGE-P0129",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Add setup-apply receipt intake and customer read model. Preserve prior working setup on rejection. Treat target-map changes as controlled restart until live reload is separately proved.",
+    "xml_path": "word/document.xml/body/p[129]"
+  },
+  {
+    "id": "EDGE-P0130",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[130]"
+  },
+  {
+    "id": "EDGE-P0131",
+    "section": "3 Engineering requirements",
+    "subsection": "R6 Desired versus applied camera setup",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current Veyviz has setup and drawing work, but customer path does not fully show requested versus applied state. Current measurement schedule handling can discard events and must be corrected.",
+    "xml_path": "word/document.xml/body/p[131]"
+  },
+  {
+    "id": "EDGE-P0132",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R7 Measurements analytics and health truth",
+    "xml_path": "word/document.xml/body/p[132]"
+  },
+  {
+    "id": "EDGE-P0133",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[133]"
+  },
+  {
+    "id": "EDGE-P0134",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Veyviz must keep valid observations even when an alert rule is inactive. Rules decide whether customer gets alert; they do not erase what camera reported. Veyviz must show missing data honestly.",
+    "xml_path": "word/document.xml/body/p[134]"
+  },
+  {
+    "id": "EDGE-P0135",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[135]"
+  },
+  {
+    "id": "EDGE-P0136",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Camera reports occupancy 6 at 10:00 while queue alert schedule is off. Veyviz stores occupancy 6. It does not send queue alert. At 10:15 Camera 8 stops reporting. Daily report says 7 of 8 cameras reported, not zero occupancy for Camera 8.",
+    "xml_path": "word/document.xml/body/p[136]"
+  },
+  {
+    "id": "EDGE-P0137",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[137]"
+  },
+  {
+    "id": "EDGE-P0138",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Analytics shows coverage, incomplete, provisional, stale, offline, no active rule, empty but complete, and permission denied as separate messages. Operations shows AI health and delivery backlog.",
+    "xml_path": "word/document.xml/body/p[138]"
+  },
+  {
+    "id": "EDGE-P0139",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[139]"
+  },
+  {
+    "id": "EDGE-T11-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[11]/row[1]"
+  },
+  {
+    "id": "EDGE-T11-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "table_row",
+    "cells": [
+      "measurement event",
+      "One reported count, queue depth, dwell, activity, or safety value"
+    ],
+    "text": "measurement event | One reported count, queue depth, dwell, activity, or safety value",
+    "xml_path": "word/document.xml/body/table[11]/row[2]"
+  },
+  {
+    "id": "EDGE-T11-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "table_row",
+    "cells": [
+      "coverage",
+      "Expected cameras and reporting cameras"
+    ],
+    "text": "coverage | Expected cameras and reporting cameras",
+    "xml_path": "word/document.xml/body/table[11]/row[3]"
+  },
+  {
+    "id": "EDGE-T11-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "table_row",
+    "cells": [
+      "complete through time",
+      "Latest point at which data is complete"
+    ],
+    "text": "complete through time | Latest point at which data is complete",
+    "xml_path": "word/document.xml/body/table[11]/row[4]"
+  },
+  {
+    "id": "EDGE-T11-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "table_row",
+    "cells": [
+      "quality state",
+      "Complete, incomplete, provisional, stale, or offline"
+    ],
+    "text": "quality state | Complete, incomplete, provisional, stale, or offline",
+    "xml_path": "word/document.xml/body/table[11]/row[5]"
+  },
+  {
+    "id": "EDGE-T11-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "table_row",
+    "cells": [
+      "health sample",
+      "AI box resource and readiness information"
+    ],
+    "text": "health sample | AI box resource and readiness information",
+    "xml_path": "word/document.xml/body/table[11]/row[6]"
+  },
+  {
+    "id": "EDGE-T11-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "table_row",
+    "cells": [
+      "operational incident",
+      "Backlog, heat, storage, restart, or configuration failure"
+    ],
+    "text": "operational incident | Backlog, heat, storage, restart, or configuration failure",
+    "xml_path": "word/document.xml/body/table[11]/row[7]"
+  },
+  {
+    "id": "EDGE-P0141",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[141]"
+  },
+  {
+    "id": "EDGE-P0142",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Build validated measurement, health-sample, and hourly-fact intake only through versioned contracts. Store raw accepted facts plus current state and rollups. Do not convert missing values to zero. Veyviz decides stale/offline from missed reports; AI box cannot declare itself offline.",
+    "xml_path": "word/document.xml/body/p[142]"
+  },
+  {
+    "id": "EDGE-P0143",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[143]"
+  },
+  {
+    "id": "EDGE-P0144",
+    "section": "3 Engineering requirements",
+    "subsection": "R7 Measurements analytics and health truth",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current Veyviz has narrow perimeter analytics and heartbeat data. Known issue: gateway schedule validation can discard a measurement before analytics stores it. Full quality/read model is absent.",
+    "xml_path": "word/document.xml/body/p[144]"
+  },
+  {
+    "id": "EDGE-P0145",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R8 Safe alert messages",
+    "xml_path": "word/document.xml/body/p[145]"
+  },
+  {
+    "id": "EDGE-P0146",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[146]"
+  },
+  {
+    "id": "EDGE-P0147",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Customer message must be created from a saved alert. It must never be a free message from AI or a message for an alert that does not exist.",
+    "xml_path": "word/document.xml/body/p[147]"
+  },
+  {
+    "id": "EDGE-P0148",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[148]"
+  },
+  {
+    "id": "EDGE-P0149",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Event 781 saves successfully. Veyviz creates delivery job for high-severity Safety recipients. WhatsApp succeeds for two people and email retries for one person. Alert detail shows delivery result.",
+    "xml_path": "word/document.xml/body/p[149]"
+  },
+  {
+    "id": "EDGE-P0150",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[150]"
+  },
+  {
+    "id": "EDGE-P0151",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Alert detail shows \"Delivered,\" \"Retrying,\" \"Failed,\" or \"No recipient configured.\" It does not pretend message was sent.",
+    "xml_path": "word/document.xml/body/p[151]"
+  },
+  {
+    "id": "EDGE-P0152",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[152]"
+  },
+  {
+    "id": "EDGE-T12-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[12]/row[1]"
+  },
+  {
+    "id": "EDGE-T12-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "table_row",
+    "cells": [
+      "alert number",
+      "Which saved alert generated message"
+    ],
+    "text": "alert number | Which saved alert generated message",
+    "xml_path": "word/document.xml/body/table[12]/row[2]"
+  },
+  {
+    "id": "EDGE-T12-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "table_row",
+    "cells": [
+      "recipient group and channel",
+      "Who receives WhatsApp or email"
+    ],
+    "text": "recipient group and channel | Who receives WhatsApp or email",
+    "xml_path": "word/document.xml/body/table[12]/row[3]"
+  },
+  {
+    "id": "EDGE-T12-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "table_row",
+    "cells": [
+      "delivery job",
+      "One requested send"
+    ],
+    "text": "delivery job | One requested send",
+    "xml_path": "word/document.xml/body/table[12]/row[4]"
+  },
+  {
+    "id": "EDGE-T12-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "table_row",
+    "cells": [
+      "delivery outcome",
+      "Accepted, retrying, failed, delivered, read"
+    ],
+    "text": "delivery outcome | Accepted, retrying, failed, delivered, read",
+    "xml_path": "word/document.xml/body/table[12]/row[5]"
+  },
+  {
+    "id": "EDGE-T12-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "table_row",
+    "cells": [
+      "correlation number",
+      "Links provider callback to Veyviz alert"
+    ],
+    "text": "correlation number | Links provider callback to Veyviz alert",
+    "xml_path": "word/document.xml/body/table[12]/row[6]"
+  },
+  {
+    "id": "EDGE-P0154",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[154]"
+  },
+  {
+    "id": "EDGE-P0155",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Create notification work in same durable save boundary as alert. Fix callers that invoke notification without stored alert. Dedupe per alert, recipient, and channel.",
+    "xml_path": "word/document.xml/body/p[155]"
+  },
+  {
+    "id": "EDGE-P0156",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[156]"
+  },
+  {
+    "id": "EDGE-P0157",
+    "section": "3 Engineering requirements",
+    "subsection": "R8 Safe alert messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current compliant alert creation has delivery workflow. Known bypass alerts.notify can send without saving alert and must be removed from external AI paths.",
+    "xml_path": "word/document.xml/body/p[157]"
+  },
+  {
+    "id": "EDGE-P0158",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R9 Report fact snapshot and report-writing AI",
+    "xml_path": "word/document.xml/body/p[158]"
+  },
+  {
+    "id": "EDGE-P0159",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[159]"
+  },
+  {
+    "id": "EDGE-P0160",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Report-writing AI receives a limited package that Veyviz has already calculated and frozen for one report. It never asks Veyviz for arbitrary data and never reads cameras directly.",
+    "xml_path": "word/document.xml/body/p[160]"
+  },
+  {
+    "id": "EDGE-P0161",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[161]"
+  },
+  {
+    "id": "EDGE-P0162",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "At 18:00 Veyviz builds Daily Warehouse Report 441. It freezes: 8 expected cameras, 7 reporting, Camera 8 missing, 4 fall alerts, 3 picture reviews confirmed, 1 unavailable. It sends only this package to writing AI. Writing AI returns two sentences. Veyviz checks they belong to Report 441 package before showing them.",
+    "xml_path": "word/document.xml/body/p[162]"
+  },
+  {
+    "id": "EDGE-P0163",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[163]"
+  },
+  {
+    "id": "EDGE-P0164",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Reports tab. Report top section shows summary and \"Data incomplete: 1 of 8 cameras did not report.\" If fact check fails, show \"Summary unavailable. Source data changed or could not be verified.\"",
+    "xml_path": "word/document.xml/body/p[164]"
+  },
+  {
+    "id": "EDGE-P0165",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[165]"
+  },
+  {
+    "id": "EDGE-T13-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[13]/row[1]"
+  },
+  {
+    "id": "EDGE-T13-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "report number",
+      "One report run"
+    ],
+    "text": "report number | One report run",
+    "xml_path": "word/document.xml/body/table[13]/row[2]"
+  },
+  {
+    "id": "EDGE-T13-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "report window and filters",
+      "Time and selected site/cameras"
+    ],
+    "text": "report window and filters | Time and selected site/cameras",
+    "xml_path": "word/document.xml/body/table[13]/row[3]"
+  },
+  {
+    "id": "EDGE-T13-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "fact package",
+      "Exact approved counts, alert IDs, coverage, quality, and limitations"
+    ],
+    "text": "fact package | Exact approved counts, alert IDs, coverage, quality, and limitations",
+    "xml_path": "word/document.xml/body/table[13]/row[4]"
+  },
+  {
+    "id": "EDGE-T13-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "fact seal",
+      "Fingerprints the exact package sent to writer"
+    ],
+    "text": "fact seal | Fingerprints the exact package sent to writer",
+    "xml_path": "word/document.xml/body/table[13]/row[5]"
+  },
+  {
+    "id": "EDGE-T13-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "writer output",
+      "Returned short summary"
+    ],
+    "text": "writer output | Returned short summary",
+    "xml_path": "word/document.xml/body/table[13]/row[6]"
+  },
+  {
+    "id": "EDGE-T13-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "writer and version",
+      "Who generated text"
+    ],
+    "text": "writer and version | Who generated text",
+    "xml_path": "word/document.xml/body/table[13]/row[7]"
+  },
+  {
+    "id": "EDGE-T13-R08",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "writer returned seal",
+      "Must equal fact package seal"
+    ],
+    "text": "writer returned seal | Must equal fact package seal",
+    "xml_path": "word/document.xml/body/table[13]/row[8]"
+  },
+  {
+    "id": "EDGE-T13-R09",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "table_row",
+    "cells": [
+      "validation outcome",
+      "Passed, failed, incomplete, or hidden"
+    ],
+    "text": "validation outcome | Passed, failed, incomplete, or hidden",
+    "xml_path": "word/document.xml/body/table[13]/row[9]"
+  },
+  {
+    "id": "EDGE-P0167",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[167]"
+  },
+  {
+    "id": "EDGE-P0168",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Replace current report-writer input with a report fact snapshot built from authoritative Veyviz alerts, analytics, health, and evidence records. Send this snapshot outward; writing provider cannot query Veyviz stores. Require returned fact seal. If missing data, source mismatch, or no facts, suppress writer text and show quality state. AI hourly narrative input may be accepted only as advisory until it carries matching fact seal and Veyviz independently validates facts.",
+    "xml_path": "word/document.xml/body/p[168]"
+  },
+  {
+    "id": "EDGE-P0169",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[169]"
+  },
+  {
+    "id": "EDGE-P0170",
+    "section": "3 Engineering requirements",
+    "subsection": "R9 Report fact snapshot and report-writing AI",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current Reports code can call optional writing provider with calculated values. It is default-off. It checks nonempty output and language, not fact seal. Reports currently reads own copies with no writers, so current numbers can be false zero.",
+    "xml_path": "word/document.xml/body/p[170]"
+  },
+  {
+    "id": "EDGE-P0171",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R10 Customer screens and quality messages",
+    "xml_path": "word/document.xml/body/p[171]"
+  },
+  {
+    "id": "EDGE-P0172",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[172]"
+  },
+  {
+    "id": "EDGE-P0173",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Customer must understand what is known, unknown, late, missing, or unavailable. Blank and zero are not sufficient.",
+    "xml_path": "word/document.xml/body/p[173]"
+  },
+  {
+    "id": "EDGE-P0174",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[174]"
+  },
+  {
+    "id": "EDGE-P0175",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "One camera is offline. Dashboard must say \"1 of 8 cameras missing.\" It must not show \"0 people\" and make customer believe site was empty.",
+    "xml_path": "word/document.xml/body/p[175]"
+  },
+  {
+    "id": "EDGE-P0176",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[176]"
+  },
+  {
+    "id": "EDGE-P0177",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Add AI Estate status to Cameras and Sites. Add picture-review and lifecycle blocks to Alert detail. Add coverage and source-check blocks to Analytics and Reports.",
+    "xml_path": "word/document.xml/body/p[177]"
+  },
+  {
+    "id": "EDGE-P0178",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[178]"
+  },
+  {
+    "id": "EDGE-T14-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[14]/row[1]"
+  },
+  {
+    "id": "EDGE-T14-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "table_row",
+    "cells": [
+      "screen state",
+      "Loading, complete empty, no rule, provisional, incomplete, stale, offline, denied, evidence unavailable, unsupported, or error"
+    ],
+    "text": "screen state | Loading, complete empty, no rule, provisional, incomplete, stale, offline, denied, evidence unavailable, unsupported, or error",
+    "xml_path": "word/document.xml/body/table[14]/row[2]"
+  },
+  {
+    "id": "EDGE-T14-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "table_row",
+    "cells": [
+      "limitation text",
+      "Safe plain explanation for customer"
+    ],
+    "text": "limitation text | Safe plain explanation for customer",
+    "xml_path": "word/document.xml/body/table[14]/row[3]"
+  },
+  {
+    "id": "EDGE-T14-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "table_row",
+    "cells": [
+      "last known time",
+      "When Veyviz last received source data"
+    ],
+    "text": "last known time | When Veyviz last received source data",
+    "xml_path": "word/document.xml/body/table[14]/row[4]"
+  },
+  {
+    "id": "EDGE-T14-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "table_row",
+    "cells": [
+      "coverage counts",
+      "Expected versus reporting cameras"
+    ],
+    "text": "coverage counts | Expected versus reporting cameras",
+    "xml_path": "word/document.xml/body/table[14]/row[5]"
+  },
+  {
+    "id": "EDGE-P0180",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[180]"
+  },
+  {
+    "id": "EDGE-P0181",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Implement all mandatory screen states from contract. Do not dump raw AI metadata as fallback. Use product read models so customer screens read safe prepared answers only.",
+    "xml_path": "word/document.xml/body/p[181]"
+  },
+  {
+    "id": "EDGE-P0182",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[182]"
+  },
+  {
+    "id": "EDGE-P0183",
+    "section": "3 Engineering requirements",
+    "subsection": "R10 Customer screens and quality messages",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current Alerts detail has generic summary/evidence. Analytics and dashboard have some unknown handling. Contract-wide quality states and AI estate screen do not exist.",
+    "xml_path": "word/document.xml/body/p[183]"
+  },
+  {
+    "id": "EDGE-P0184",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R11 Tenant safety privacy retention and deletion",
+    "xml_path": "word/document.xml/body/p[184]"
+  },
+  {
+    "id": "EDGE-P0185",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[185]"
+  },
+  {
+    "id": "EDGE-P0186",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Every AI message must be accepted only for its assigned customer and cameras. Evidence access must be checked when customer opens it. Long-term retention belongs to Veyviz, not AI box.",
+    "xml_path": "word/document.xml/body/p[186]"
+  },
+  {
+    "id": "EDGE-P0187",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[187]"
+  },
+  {
+    "id": "EDGE-P0188",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "AI service assigned to Customer A tries to send an alert for Customer B Camera 9. Veyviz rejects it. A manager without evidence access opens alert. Veyviz refuses image.",
+    "xml_path": "word/document.xml/body/p[188]"
+  },
+  {
+    "id": "EDGE-P0189",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[189]"
+  },
+  {
+    "id": "EDGE-P0190",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Customer sees safe refusal or \"Evidence unavailable.\" Customer never sees keys, storage paths, raw prompts, raw AI replies, or another customer's data.",
+    "xml_path": "word/document.xml/body/p[190]"
+  },
+  {
+    "id": "EDGE-P0191",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[191]"
+  },
+  {
+    "id": "EDGE-T15-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[15]/row[1]"
+  },
+  {
+    "id": "EDGE-T15-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "table_row",
+    "cells": [
+      "machine identity",
+      "Approved AI sender"
+    ],
+    "text": "machine identity | Approved AI sender",
+    "xml_path": "word/document.xml/body/table[15]/row[2]"
+  },
+  {
+    "id": "EDGE-T15-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "table_row",
+    "cells": [
+      "customer and camera scope",
+      "Allowed ownership boundary"
+    ],
+    "text": "customer and camera scope | Allowed ownership boundary",
+    "xml_path": "word/document.xml/body/table[15]/row[3]"
+  },
+  {
+    "id": "EDGE-T15-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "table_row",
+    "cells": [
+      "privacy classification",
+      "Blurred image and restricted identity category"
+    ],
+    "text": "privacy classification | Blurred image and restricted identity category",
+    "xml_path": "word/document.xml/body/table[15]/row[4]"
+  },
+  {
+    "id": "EDGE-T15-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "table_row",
+    "cells": [
+      "retention policy",
+      "How long evidence/facts may stay"
+    ],
+    "text": "retention policy | How long evidence/facts may stay",
+    "xml_path": "word/document.xml/body/table[15]/row[5]"
+  },
+  {
+    "id": "EDGE-T15-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "table_row",
+    "cells": [
+      "legal hold",
+      "Deletion pause when required"
+    ],
+    "text": "legal hold | Deletion pause when required",
+    "xml_path": "word/document.xml/body/table[15]/row[6]"
+  },
+  {
+    "id": "EDGE-T15-R07",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "table_row",
+    "cells": [
+      "deletion outcome",
+      "What Veyviz removed and when"
+    ],
+    "text": "deletion outcome | What Veyviz removed and when",
+    "xml_path": "word/document.xml/body/table[15]/row[7]"
+  },
+  {
+    "id": "EDGE-P0193",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[193]"
+  },
+  {
+    "id": "EDGE-P0194",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Keep user sign-in and AI machine identity separate. Derive customer from approved machine identity. Apply tenant checks in every read/write. Keep identity-sensitive Watchlist work separate from anonymous analytics. Enforce evidence authorization at viewing time. Add retention worker, legal hold handling, deletion record, and orphan-media cleanup.",
+    "xml_path": "word/document.xml/body/p[194]"
+  },
+  {
+    "id": "EDGE-P0195",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[195]"
+  },
+  {
+    "id": "EDGE-P0196",
+    "section": "3 Engineering requirements",
+    "subsection": "R11 Tenant safety privacy retention and deletion",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current machine ingest guard and media proxy establish direction. Contract-required broad event, review, retention, and evidence lifecycle enforcement still needs work.",
+    "xml_path": "word/document.xml/body/p[196]"
+  },
+  {
+    "id": "EDGE-P0197",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "R12 Migration acceptance and vendor proof",
+    "xml_path": "word/document.xml/body/p[197]"
+  },
+  {
+    "id": "EDGE-P0198",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What this means",
+    "xml_path": "word/document.xml/body/p[198]"
+  },
+  {
+    "id": "EDGE-P0199",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Do not replace current path overnight. Add safe records first, compare results, test one camera, then expand.",
+    "xml_path": "word/document.xml/body/p[199]"
+  },
+  {
+    "id": "EDGE-P0200",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Example",
+    "xml_path": "word/document.xml/body/p[200]"
+  },
+  {
+    "id": "EDGE-P0201",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "For Camera C4, force Veyviz outage, restart AI box, retry Event 781, upload proof before final alert, send duplicate Event 781, send changed Event 781, and send wrong-camera review. Expected result: one alert, one authorized proof, no cross-customer leak.",
+    "xml_path": "word/document.xml/body/p[201]"
+  },
+  {
+    "id": "EDGE-P0202",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What customer sees",
+    "xml_path": "word/document.xml/body/p[202]"
+  },
+  {
+    "id": "EDGE-P0203",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Customer sees one alert, clear evidence status, clear setup status, and no duplicate message during test.",
+    "xml_path": "word/document.xml/body/p[203]"
+  },
+  {
+    "id": "EDGE-P0204",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "What Veyviz keeps",
+    "xml_path": "word/document.xml/body/p[204]"
+  },
+  {
+    "id": "EDGE-T16-R01",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "table_row",
+    "cells": [
+      "Item",
+      "Meaning"
+    ],
+    "text": "Item | Meaning",
+    "xml_path": "word/document.xml/body/table[16]/row[1]"
+  },
+  {
+    "id": "EDGE-T16-R02",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "table_row",
+    "cells": [
+      "test event number",
+      "Same fixed test event across retry"
+    ],
+    "text": "test event number | Same fixed test event across retry",
+    "xml_path": "word/document.xml/body/table[16]/row[2]"
+  },
+  {
+    "id": "EDGE-T16-R03",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "table_row",
+    "cells": [
+      "expected outcome",
+      "One accepted alert and one evidence item"
+    ],
+    "text": "expected outcome | One accepted alert and one evidence item",
+    "xml_path": "word/document.xml/body/table[16]/row[3]"
+  },
+  {
+    "id": "EDGE-T16-R04",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "table_row",
+    "cells": [
+      "request references",
+      "Veyviz receipt references for troubleshooting"
+    ],
+    "text": "request references | Veyviz receipt references for troubleshooting",
+    "xml_path": "word/document.xml/body/table[16]/row[4]"
+  },
+  {
+    "id": "EDGE-T16-R05",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "table_row",
+    "cells": [
+      "quarantine result",
+      "Why malformed or conflicting event was isolated"
+    ],
+    "text": "quarantine result | Why malformed or conflicting event was isolated",
+    "xml_path": "word/document.xml/body/table[16]/row[5]"
+  },
+  {
+    "id": "EDGE-T16-R06",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "table_row",
+    "cells": [
+      "rollback marker",
+      "Previous route and configuration version"
+    ],
+    "text": "rollback marker | Previous route and configuration version",
+    "xml_path": "word/document.xml/body/table[16]/row[6]"
+  },
+  {
+    "id": "EDGE-P0206",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Engineering requirement",
+    "xml_path": "word/document.xml/body/p[206]"
+  },
+  {
+    "id": "EDGE-P0207",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Use expand, dual write, read migration, one-camera canary, cohort cutover, then cleanup. One publisher per customer/camera/rule. Preserve old public fields/routes until consumer audit passes. Require vendor outbox, masking, retry, delete-after-receipt, and corruption-recovery proof.",
+    "xml_path": "word/document.xml/body/p[207]"
+  },
+  {
+    "id": "EDGE-P0208",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current proof",
+    "xml_path": "word/document.xml/body/p[208]"
+  },
+  {
+    "id": "EDGE-P0209",
+    "section": "3 Engineering requirements",
+    "subsection": "R12 Migration acceptance and vendor proof",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Contract requires these gates. Existing current N100 route must be preserved while new records and screens are introduced.",
+    "xml_path": "word/document.xml/body/p[209]"
+  },
+  {
+    "id": "EDGE-P0211",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "4 Large enterprise association rules",
+    "xml_path": "word/document.xml/body/p[211]"
+  },
+  {
+    "id": "EDGE-P0212",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "This section answers how Veyviz associates asynchronous messages from many cameras and many AI services. The association must be deterministic even when messages arrive late, twice, or out of order.",
+    "xml_path": "word/document.xml/body/p[212]"
+  },
+  {
+    "id": "EDGE-T17-R01",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Situation",
+      "Required association rule",
+      "Example"
+    ],
+    "text": "Situation | Required association rule | Example",
+    "xml_path": "word/document.xml/body/table[17]/row[1]"
+  },
+  {
+    "id": "EDGE-T17-R02",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Base alert",
+      "Match by customer from machine identity, sender identity, contract version, event family, and sender event number.",
+      "Detection service A sends base event DET-A-781 for Camera C4."
+    ],
+    "text": "Base alert | Match by customer from machine identity, sender identity, contract version, event family, and sender event number. | Detection service A sends base event DET-A-781 for Camera C4.",
+    "xml_path": "word/document.xml/body/table[17]/row[2]"
+  },
+  {
+    "id": "EDGE-T17-R03",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Exact retry",
+      "Same match key and same body seal returns original receipt. No second alert.",
+      "DET-A-781 arrives again after timeout."
+    ],
+    "text": "Exact retry | Same match key and same body seal returns original receipt. No second alert. | DET-A-781 arrives again after timeout.",
+    "xml_path": "word/document.xml/body/table[17]/row[3]"
+  },
+  {
+    "id": "EDGE-T17-R04",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Changed retry",
+      "Same match key and changed body seal is conflict. Quarantine and alert Operations.",
+      "DET-A-781 changes from Camera C4 to C5."
+    ],
+    "text": "Changed retry | Same match key and changed body seal is conflict. Quarantine and alert Operations. | DET-A-781 changes from Camera C4 to C5.",
+    "xml_path": "word/document.xml/body/table[17]/row[4]"
+  },
+  {
+    "id": "EDGE-T17-R05",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Picture review",
+      "Match using base event key plus review number. Verify customer, camera, site, and allowed reviewer.",
+      "Review service B sends REV-B-92 for DET-A-781."
+    ],
+    "text": "Picture review | Match using base event key plus review number. Verify customer, camera, site, and allowed reviewer. | Review service B sends REV-B-92 for DET-A-781.",
+    "xml_path": "word/document.xml/body/table[17]/row[5]"
+  },
+  {
+    "id": "EDGE-T17-R06",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Review before base",
+      "Hold briefly in pending-review state or return retryable \"base not yet received.\" Never attach to guessed alert.",
+      "REV-B-92 reaches Veyviz 2 seconds before DET-A-781."
+    ],
+    "text": "Review before base | Hold briefly in pending-review state or return retryable \"base not yet received.\" Never attach to guessed alert. | REV-B-92 reaches Veyviz 2 seconds before DET-A-781.",
+    "xml_path": "word/document.xml/body/table[17]/row[6]"
+  },
+  {
+    "id": "EDGE-T17-R07",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Different camera",
+      "Reject. A review for C5 cannot attach to C4 event.",
+      "REV-B-92 claims base DET-A-781 but camera C5."
+    ],
+    "text": "Different camera | Reject. A review for C5 cannot attach to C4 event. | REV-B-92 claims base DET-A-781 but camera C5.",
+    "xml_path": "word/document.xml/body/table[17]/row[7]"
+  },
+  {
+    "id": "EDGE-T17-R08",
+    "section": "4 Large enterprise association rules",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Two base services",
+      "One customer/camera/rule has one authoritative base publisher. Other service must use different event family or be disabled.",
+      "Detection service A and generic measurement service cannot both create same fall alert."
+    ],
+    "text": "Two base services | One customer/camera/rule has one authoritative base publisher. Other service must use different event family or be disabled. | Detection service A and generic measurement service cannot both create same fall alert.",
+    "xml_path": "word/document.xml/body/table[17]/row[8]"
+  },
+  {
+    "id": "EDGE-P0214",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "Required association fields",
+    "xml_path": "word/document.xml/body/p[214]"
+  },
+  {
+    "id": "EDGE-T18-R01",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Field",
+      "Why engineering needs it"
+    ],
+    "text": "Field | Why engineering needs it",
+    "xml_path": "word/document.xml/body/table[18]/row[1]"
+  },
+  {
+    "id": "EDGE-T18-R02",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Customer identity from machine pass",
+      "Stops sender claiming another customer in message."
+    ],
+    "text": "Customer identity from machine pass | Stops sender claiming another customer in message.",
+    "xml_path": "word/document.xml/body/table[18]/row[2]"
+  },
+  {
+    "id": "EDGE-T18-R03",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Publisher identity",
+      "Separates Detection Service A from Picture Review Service B."
+    ],
+    "text": "Publisher identity | Separates Detection Service A from Picture Review Service B.",
+    "xml_path": "word/document.xml/body/table[18]/row[3]"
+  },
+  {
+    "id": "EDGE-T18-R04",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Contract version",
+      "Allows safe future message changes."
+    ],
+    "text": "Contract version | Allows safe future message changes.",
+    "xml_path": "word/document.xml/body/table[18]/row[4]"
+  },
+  {
+    "id": "EDGE-T18-R05",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Event family",
+      "Separates base alert, review, health, measurement, setup result, and report fact."
+    ],
+    "text": "Event family | Separates base alert, review, health, measurement, setup result, and report fact.",
+    "xml_path": "word/document.xml/body/table[18]/row[5]"
+  },
+  {
+    "id": "EDGE-T18-R06",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Source event number",
+      "Makes exact retries safe."
+    ],
+    "text": "Source event number | Makes exact retries safe.",
+    "xml_path": "word/document.xml/body/table[18]/row[6]"
+  },
+  {
+    "id": "EDGE-T18-R07",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Body seal",
+      "Finds same event number with changed content."
+    ],
+    "text": "Body seal | Finds same event number with changed content.",
+    "xml_path": "word/document.xml/body/table[18]/row[7]"
+  },
+  {
+    "id": "EDGE-T18-R08",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Canonical camera ID",
+      "Matches Veyviz inventory, not local camera label."
+    ],
+    "text": "Canonical camera ID | Matches Veyviz inventory, not local camera label.",
+    "xml_path": "word/document.xml/body/table[18]/row[8]"
+  },
+  {
+    "id": "EDGE-T18-R09",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Base event reference",
+      "Links asynchronous picture review to correct finding."
+    ],
+    "text": "Base event reference | Links asynchronous picture review to correct finding.",
+    "xml_path": "word/document.xml/body/table[18]/row[9]"
+  },
+  {
+    "id": "EDGE-T18-R10",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Review number",
+      "Allows retry of one review without duplicate review record."
+    ],
+    "text": "Review number | Allows retry of one review without duplicate review record.",
+    "xml_path": "word/document.xml/body/table[18]/row[10]"
+  },
+  {
+    "id": "EDGE-T18-R11",
+    "section": "4 Large enterprise association rules",
+    "subsection": "Required association fields",
+    "kind": "table_row",
+    "cells": [
+      "Configuration lineage",
+      "Explains which rule and setup created result."
+    ],
+    "text": "Configuration lineage | Explains which rule and setup created result.",
+    "xml_path": "word/document.xml/body/table[18]/row[11]"
+  },
+  {
+    "id": "EDGE-P0216",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "5 External AI input contracts",
+    "xml_path": "word/document.xml/body/p[216]"
+  },
+  {
+    "id": "EDGE-P0217",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Current alert upload route remains. Names below marked \"proposed\" are Veyviz naming choices; contract requires their behaviour, not literal route spelling.",
+    "xml_path": "word/document.xml/body/p[217]"
+  },
+  {
+    "id": "EDGE-T19-R01",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Input",
+      "Status",
+      "What sender does",
+      "What Veyviz does"
+    ],
+    "text": "Input | Status | What sender does | What Veyviz does",
+    "xml_path": "word/document.xml/body/table[19]/row[1]"
+  },
+  {
+    "id": "EDGE-T19-R02",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Alert media upload permission",
+      "Keep",
+      "Asks permission for one blurred evidence file.",
+      "Checks sender/camera; issues short-lived upload permission."
+    ],
+    "text": "Alert media upload permission | Keep | Asks permission for one blurred evidence file. | Checks sender/camera; issues short-lived upload permission.",
+    "xml_path": "word/document.xml/body/table[19]/row[2]"
+  },
+  {
+    "id": "EDGE-T19-R03",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Alert evidence upload",
+      "Keep",
+      "Uploads approved image/video bytes.",
+      "Records upload receipt and evidence metadata."
+    ],
+    "text": "Alert evidence upload | Keep | Uploads approved image/video bytes. | Records upload receipt and evidence metadata.",
+    "xml_path": "word/document.xml/body/table[19]/row[3]"
+  },
+  {
+    "id": "EDGE-T19-R04",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Base alert",
+      "Keep and expand",
+      "Sends immutable event and evidence reference.",
+      "Validates; saves source event, alert, evidence link, and delivery work."
+    ],
+    "text": "Base alert | Keep and expand | Sends immutable event and evidence reference. | Validates; saves source event, alert, evidence link, and delivery work.",
+    "xml_path": "word/document.xml/body/table[19]/row[4]"
+  },
+  {
+    "id": "EDGE-T19-R05",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Picture review result",
+      "Add proposed route",
+      "Sends base event reference, review number, result, safe description, certainty, and model lineage.",
+      "Validates association; saves separate review; exposes safe UI result."
+    ],
+    "text": "Picture review result | Add proposed route | Sends base event reference, review number, result, safe description, certainty, and model lineage. | Validates association; saves separate review; exposes safe UI result.",
+    "xml_path": "word/document.xml/body/table[19]/row[5]"
+  },
+  {
+    "id": "EDGE-T19-R06",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Measurement",
+      "Add after versioned contract",
+      "Sends occupancy/queue/dwell etc.",
+      "Saves facts even when alert schedule inactive; derives rollups."
+    ],
+    "text": "Measurement | Add after versioned contract | Sends occupancy/queue/dwell etc. | Saves facts even when alert schedule inactive; derives rollups.",
+    "xml_path": "word/document.xml/body/table[19]/row[6]"
+  },
+  {
+    "id": "EDGE-T19-R07",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Health sample",
+      "Add after versioned contract",
+      "Sends cleaned resource/readiness state.",
+      "Builds health history and stale/offline state."
+    ],
+    "text": "Health sample | Add after versioned contract | Sends cleaned resource/readiness state. | Builds health history and stale/offline state.",
+    "xml_path": "word/document.xml/body/table[19]/row[7]"
+  },
+  {
+    "id": "EDGE-T19-R08",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Setup apply receipt",
+      "Add",
+      "Says which requested setup is applied or rejected.",
+      "Shows desired versus applied state."
+    ],
+    "text": "Setup apply receipt | Add | Says which requested setup is applied or rejected. | Shows desired versus applied state.",
+    "xml_path": "word/document.xml/body/table[19]/row[8]"
+  },
+  {
+    "id": "EDGE-T19-R09",
+    "section": "5 External AI input contracts",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Hourly fact package",
+      "Add only after contract",
+      "Sends verified hourly facts; no customer narrative authority.",
+      "Validates and stores facts before report use."
+    ],
+    "text": "Hourly fact package | Add only after contract | Sends verified hourly facts; no customer narrative authority. | Validates and stores facts before report use.",
+    "xml_path": "word/document.xml/body/table[19]/row[9]"
+  },
+  {
+    "id": "EDGE-P0219",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "6 Report-writing flow",
+    "xml_path": "word/document.xml/body/p[219]"
+  },
+  {
+    "id": "EDGE-P0220",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Veyviz must push a narrow fact package to report-writing AI. Report-writing AI must not pull arbitrary data, connect to Veyviz internal stores, or see raw camera video.",
+    "xml_path": "word/document.xml/body/p[220]"
+  },
+  {
+    "id": "EDGE-P0221",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Trigger: scheduled report or manager presses Generate Report",
+    "xml_path": "word/document.xml/body/p[221]"
+  },
+  {
+    "id": "EDGE-P0222",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    1. Veyviz selects report window and customer scope.",
+    "xml_path": "word/document.xml/body/p[222]"
+  },
+  {
+    "id": "EDGE-P0223",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    2. Veyviz reads accepted alert, measurement, review, health, and coverage facts.",
+    "xml_path": "word/document.xml/body/p[223]"
+  },
+  {
+    "id": "EDGE-P0224",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    3. Veyviz freezes a report fact package and computes its fact seal.",
+    "xml_path": "word/document.xml/body/p[224]"
+  },
+  {
+    "id": "EDGE-P0225",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    4. Veyviz sends only that package to the writing provider.",
+    "xml_path": "word/document.xml/body/p[225]"
+  },
+  {
+    "id": "EDGE-P0226",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    5. Provider returns short summary plus echoed fact seal.",
+    "xml_path": "word/document.xml/body/p[226]"
+  },
+  {
+    "id": "EDGE-P0227",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    6. Veyviz compares returned seal with saved fact seal.",
+    "xml_path": "word/document.xml/body/p[227]"
+  },
+  {
+    "id": "EDGE-P0228",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    7. Match: save and display summary. No match: hide summary and show data issue.",
+    "xml_path": "word/document.xml/body/p[228]"
+  },
+  {
+    "id": "EDGE-T20-R01",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Question",
+      "Required answer"
+    ],
+    "text": "Question | Required answer",
+    "xml_path": "word/document.xml/body/table[20]/row[1]"
+  },
+  {
+    "id": "EDGE-T20-R02",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Does writing AI receive data from Veyviz?",
+      "Yes. Veyviz pushes one fixed report fact package to it at report time."
+    ],
+    "text": "Does writing AI receive data from Veyviz? | Yes. Veyviz pushes one fixed report fact package to it at report time.",
+    "xml_path": "word/document.xml/body/table[20]/row[2]"
+  },
+  {
+    "id": "EDGE-T20-R03",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Does writing AI ask Veyviz for database access?",
+      "No. It receives no direct data access and no ability to search customer history."
+    ],
+    "text": "Does writing AI ask Veyviz for database access? | No. It receives no direct data access and no ability to search customer history.",
+    "xml_path": "word/document.xml/body/table[20]/row[3]"
+  },
+  {
+    "id": "EDGE-T20-R04",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Does it use immediate notification data?",
+      "No. Immediate messages are sent from saved alert. Report writer uses later saved history."
+    ],
+    "text": "Does it use immediate notification data? | No. Immediate messages are sent from saved alert. Report writer uses later saved history.",
+    "xml_path": "word/document.xml/body/table[20]/row[4]"
+  },
+  {
+    "id": "EDGE-T20-R05",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Can picture-review result appear in report?",
+      "Yes as saved fact, for example \"3 confirmed and 1 unavailable.\" It is never raw review text."
+    ],
+    "text": "Can picture-review result appear in report? | Yes as saved fact, for example \"3 confirmed and 1 unavailable.\" It is never raw review text.",
+    "xml_path": "word/document.xml/body/table[20]/row[5]"
+  },
+  {
+    "id": "EDGE-T20-R06",
+    "section": "6 Report-writing flow",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Can AI box send report text directly?",
+      "No customer authority. AI box may later send verified hourly facts under a separate contract; Veyviz validates them before report use."
+    ],
+    "text": "Can AI box send report text directly? | No customer authority. AI box may later send verified hourly facts under a separate contract; Veyviz validates them before report use.",
+    "xml_path": "word/document.xml/body/table[20]/row[6]"
+  },
+  {
+    "id": "EDGE-P0230",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "7 Required screen descriptions",
+    "xml_path": "word/document.xml/body/p[230]"
+  },
+  {
+    "id": "EDGE-T21-R01",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Screen",
+      "Required change",
+      "Customer wording example"
+    ],
+    "text": "Screen | Required change | Customer wording example",
+    "xml_path": "word/document.xml/body/table[21]/row[1]"
+  },
+  {
+    "id": "EDGE-T21-R02",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Alerts list",
+      "One row per customer alert, not per retry. Show evidence and review state badges.",
+      "Possible fall | Camera 4 | Open | Picture review confirmed"
+    ],
+    "text": "Alerts list | One row per customer alert, not per retry. Show evidence and review state badges. | Possible fall | Camera 4 | Open | Picture review confirmed",
+    "xml_path": "word/document.xml/body/table[21]/row[2]"
+  },
+  {
+    "id": "EDGE-T21-R03",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Alert detail",
+      "Add four ordered blocks: original AI finding, picture review, evidence, team action history.",
+      "What camera AI found / Picture review / Evidence / Activity history"
+    ],
+    "text": "Alert detail | Add four ordered blocks: original AI finding, picture review, evidence, team action history. | What camera AI found / Picture review / Evidence / Activity history",
+    "xml_path": "word/document.xml/body/table[21]/row[3]"
+  },
+  {
+    "id": "EDGE-T21-R04",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Incident detail",
+      "Group related alerts and source events. Show one current incident state and linked alert count.",
+      "Checkout 3 queue incident | 11 related observations"
+    ],
+    "text": "Incident detail | Group related alerts and source events. Show one current incident state and linked alert count. | Checkout 3 queue incident | 11 related observations",
+    "xml_path": "word/document.xml/body/table[21]/row[4]"
+  },
+  {
+    "id": "EDGE-T21-R05",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Camera AI Setup",
+      "Show requested versus actually applied configuration and rejection/drift.",
+      "Requested version 12. Camera runs version 11. Update rejected."
+    ],
+    "text": "Camera AI Setup | Show requested versus actually applied configuration and rejection/drift. | Requested version 12. Camera runs version 11. Update rejected.",
+    "xml_path": "word/document.xml/body/table[21]/row[5]"
+  },
+  {
+    "id": "EDGE-T21-R06",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Cameras and Sites",
+      "Add estate health rollup and per-camera readiness.",
+      "7 of 8 cameras reporting. Camera 8 stale for 18 minutes."
+    ],
+    "text": "Cameras and Sites | Add estate health rollup and per-camera readiness. | 7 of 8 cameras reporting. Camera 8 stale for 18 minutes.",
+    "xml_path": "word/document.xml/body/table[21]/row[6]"
+  },
+  {
+    "id": "EDGE-T21-R07",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Analytics",
+      "Show coverage and limitation before totals. Distinguish empty complete from missing data.",
+      "Occupancy unavailable. One expected camera did not report."
+    ],
+    "text": "Analytics | Show coverage and limitation before totals. Distinguish empty complete from missing data. | Occupancy unavailable. One expected camera did not report.",
+    "xml_path": "word/document.xml/body/table[21]/row[7]"
+  },
+  {
+    "id": "EDGE-T21-R08",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Reports",
+      "Add source check and coverage summary. Hide writer text when source fact check fails.",
+      "Daily summary unavailable because source data changed."
+    ],
+    "text": "Reports | Add source check and coverage summary. Hide writer text when source fact check fails. | Daily summary unavailable because source data changed.",
+    "xml_path": "word/document.xml/body/table[21]/row[8]"
+  },
+  {
+    "id": "EDGE-T21-R09",
+    "section": "7 Required screen descriptions",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Operations",
+      "Show delivery backlog, quarantined messages, storage/heat/restart, and configuration drift.",
+      "Critical: Camera 4 alert delivery queue is full."
+    ],
+    "text": "Operations | Show delivery backlog, quarantined messages, storage/heat/restart, and configuration drift. | Critical: Camera 4 alert delivery queue is full.",
+    "xml_path": "word/document.xml/body/table[21]/row[9]"
+  },
+  {
+    "id": "EDGE-P0232",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "8 Pseudocode for engineering",
+    "xml_path": "word/document.xml/body/p[232]"
+  },
+  {
+    "id": "EDGE-P0233",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "Base alert intake",
+    "xml_path": "word/document.xml/body/p[233]"
+  },
+  {
+    "id": "EDGE-P0234",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "receiveBaseAlert(machinePass, alert):",
+    "xml_path": "word/document.xml/body/p[234]"
+  },
+  {
+    "id": "EDGE-P0235",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    sender = verifyMachinePass(machinePass)",
+    "xml_path": "word/document.xml/body/p[235]"
+  },
+  {
+    "id": "EDGE-P0236",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    customer = sender.customer",
+    "xml_path": "word/document.xml/body/p[236]"
+  },
+  {
+    "id": "EDGE-P0237",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    requireSenderMayUseCamera(sender, alert.camera)",
+    "xml_path": "word/document.xml/body/p[237]"
+  },
+  {
+    "id": "EDGE-P0238",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    requireKnownCamera(customer, alert.camera)",
+    "xml_path": "word/document.xml/body/p[238]"
+  },
+  {
+    "id": "EDGE-P0239",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    requireKnownAppliedRule(alert.ruleVersion)",
+    "xml_path": "word/document.xml/body/p[239]"
+  },
+  {
+    "id": "EDGE-P0241",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    key = [customer, sender.id, alert.contractVersion, \"base-alert\", alert.eventNumber]",
+    "xml_path": "word/document.xml/body/p[241]"
+  },
+  {
+    "id": "EDGE-P0242",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    seal = fingerprint(alert.immutableBody)",
+    "xml_path": "word/document.xml/body/p[242]"
+  },
+  {
+    "id": "EDGE-P0244",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    existing = findSourceEvent(key)",
+    "xml_path": "word/document.xml/body/p[244]"
+  },
+  {
+    "id": "EDGE-P0245",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    if existing and existing.seal == seal:",
+    "xml_path": "word/document.xml/body/p[245]"
+  },
+  {
+    "id": "EDGE-P0246",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        return existing.originalReceipt",
+    "xml_path": "word/document.xml/body/p[246]"
+  },
+  {
+    "id": "EDGE-P0247",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    if existing and existing.seal != seal:",
+    "xml_path": "word/document.xml/body/p[247]"
+  },
+  {
+    "id": "EDGE-P0248",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        quarantine(alert, \"same event number changed\")",
+    "xml_path": "word/document.xml/body/p[248]"
+  },
+  {
+    "id": "EDGE-P0249",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        return conflict",
+    "xml_path": "word/document.xml/body/p[249]"
+  },
+  {
+    "id": "EDGE-P0251",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    inOneSave:",
+    "xml_path": "word/document.xml/body/p[251]"
+  },
+  {
+    "id": "EDGE-P0252",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        sourceEvent = saveLockedSourceEvent(key, seal, alert)",
+    "xml_path": "word/document.xml/body/p[252]"
+  },
+  {
+    "id": "EDGE-P0253",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        evidence = linkValidatedEvidence(alert.evidence)",
+    "xml_path": "word/document.xml/body/p[253]"
+  },
+  {
+    "id": "EDGE-P0254",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        customerAlert = createAlertFrom(sourceEvent, evidence)",
+    "xml_path": "word/document.xml/body/p[254]"
+  },
+  {
+    "id": "EDGE-P0255",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        createNotificationWork(customerAlert)",
+    "xml_path": "word/document.xml/body/p[255]"
+  },
+  {
+    "id": "EDGE-P0257",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Base alert intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    return accepted(sourceEvent, customerAlert)",
+    "xml_path": "word/document.xml/body/p[257]"
+  },
+  {
+    "id": "EDGE-P0258",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "Picture review intake",
+    "xml_path": "word/document.xml/body/p[258]"
+  },
+  {
+    "id": "EDGE-P0259",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "receivePictureReview(machinePass, review):",
+    "xml_path": "word/document.xml/body/p[259]"
+  },
+  {
+    "id": "EDGE-P0260",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    sender = verifyMachinePass(machinePass)",
+    "xml_path": "word/document.xml/body/p[260]"
+  },
+  {
+    "id": "EDGE-P0261",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    customer = sender.customer",
+    "xml_path": "word/document.xml/body/p[261]"
+  },
+  {
+    "id": "EDGE-P0262",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    requireAllowedReviewSender(sender)",
+    "xml_path": "word/document.xml/body/p[262]"
+  },
+  {
+    "id": "EDGE-P0264",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    base = findSourceEvent(customer, review.baseEventNumber)",
+    "xml_path": "word/document.xml/body/p[264]"
+  },
+  {
+    "id": "EDGE-P0265",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    if base is missing:",
+    "xml_path": "word/document.xml/body/p[265]"
+  },
+  {
+    "id": "EDGE-P0266",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        savePendingReviewForShortWindow(review)",
+    "xml_path": "word/document.xml/body/p[266]"
+  },
+  {
+    "id": "EDGE-P0267",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        return retryLater(\"base event not received\")",
+    "xml_path": "word/document.xml/body/p[267]"
+  },
+  {
+    "id": "EDGE-P0269",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    requireSameCamera(base, review.camera)",
+    "xml_path": "word/document.xml/body/p[269]"
+  },
+  {
+    "id": "EDGE-P0270",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    requireSameSite(base, review.site)",
+    "xml_path": "word/document.xml/body/p[270]"
+  },
+  {
+    "id": "EDGE-P0271",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    requireSafeShortDescription(review.description)",
+    "xml_path": "word/document.xml/body/p[271]"
+  },
+  {
+    "id": "EDGE-P0273",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    reviewKey = [customer, sender.id, \"picture-review\", review.reviewNumber]",
+    "xml_path": "word/document.xml/body/p[273]"
+  },
+  {
+    "id": "EDGE-P0274",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    saveOneReviewOnly(reviewKey, base.id, review)",
+    "xml_path": "word/document.xml/body/p[274]"
+  },
+  {
+    "id": "EDGE-P0275",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Picture review intake",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    return accepted",
+    "xml_path": "word/document.xml/body/p[275]"
+  },
+  {
+    "id": "EDGE-P0276",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "Report-writing flow",
+    "xml_path": "word/document.xml/body/p[276]"
+  },
+  {
+    "id": "EDGE-P0277",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "buildAndWriteReport(customer, scope, period):",
+    "xml_path": "word/document.xml/body/p[277]"
+  },
+  {
+    "id": "EDGE-P0278",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    facts = collectAcceptedVeyvizFacts(customer, scope, period)",
+    "xml_path": "word/document.xml/body/p[278]"
+  },
+  {
+    "id": "EDGE-P0279",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    quality = calculateCoverageAndCompleteness(facts)",
+    "xml_path": "word/document.xml/body/p[279]"
+  },
+  {
+    "id": "EDGE-P0280",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    snapshot = saveFrozenReportFactPackage(facts, quality)",
+    "xml_path": "word/document.xml/body/p[280]"
+  },
+  {
+    "id": "EDGE-P0282",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    if snapshot.hasNoFacts or quality.isUnsafeToDescribe:",
+    "xml_path": "word/document.xml/body/p[282]"
+  },
+  {
+    "id": "EDGE-P0283",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        return showReportWithoutWriterText(snapshot)",
+    "xml_path": "word/document.xml/body/p[283]"
+  },
+  {
+    "id": "EDGE-P0285",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    response = askWritingProvider({",
+    "xml_path": "word/document.xml/body/p[285]"
+  },
+  {
+    "id": "EDGE-P0286",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        reportNumber: snapshot.reportNumber,",
+    "xml_path": "word/document.xml/body/p[286]"
+  },
+  {
+    "id": "EDGE-P0287",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        factSeal: snapshot.factSeal,",
+    "xml_path": "word/document.xml/body/p[287]"
+  },
+  {
+    "id": "EDGE-P0288",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        facts: snapshot.safeFactsOnly",
+    "xml_path": "word/document.xml/body/p[288]"
+  },
+  {
+    "id": "EDGE-P0289",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    })",
+    "xml_path": "word/document.xml/body/p[289]"
+  },
+  {
+    "id": "EDGE-P0291",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    if response.factSeal != snapshot.factSeal:",
+    "xml_path": "word/document.xml/body/p[291]"
+  },
+  {
+    "id": "EDGE-P0292",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        saveWriterFailure(snapshot, \"source facts do not match\")",
+    "xml_path": "word/document.xml/body/p[292]"
+  },
+  {
+    "id": "EDGE-P0293",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "        return showReportWithoutWriterText(snapshot)",
+    "xml_path": "word/document.xml/body/p[293]"
+  },
+  {
+    "id": "EDGE-P0295",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    saveValidatedWriterSummary(snapshot, response.text)",
+    "xml_path": "word/document.xml/body/p[295]"
+  },
+  {
+    "id": "EDGE-P0296",
+    "section": "8 Pseudocode for engineering",
+    "subsection": "Report-writing flow",
+    "kind": "paragraph",
+    "style": "",
+    "text": "    return showReport(snapshot)",
+    "xml_path": "word/document.xml/body/p[296]"
+  },
+  {
+    "id": "EDGE-P0297",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "9 Security privacy retention failure and migration",
+    "xml_path": "word/document.xml/body/p[297]"
+  },
+  {
+    "id": "EDGE-T22-R01",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Area",
+      "Engineering requirement"
+    ],
+    "text": "Area | Engineering requirement",
+    "xml_path": "word/document.xml/body/table[22]/row[1]"
+  },
+  {
+    "id": "EDGE-T22-R02",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Machine sender identity",
+      "AI identity and human customer login remain separate. Customer scope comes from approved machine identity, never message body."
+    ],
+    "text": "Machine sender identity | AI identity and human customer login remain separate. Customer scope comes from approved machine identity, never message body.",
+    "xml_path": "word/document.xml/body/table[22]/row[2]"
+  },
+  {
+    "id": "EDGE-T22-R03",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Customer isolation",
+      "Every incoming event, review, evidence read, report, and cursor read checks customer and camera scope."
+    ],
+    "text": "Customer isolation | Every incoming event, review, evidence read, report, and cursor read checks customer and camera scope.",
+    "xml_path": "word/document.xml/body/table[22]/row[3]"
+  },
+  {
+    "id": "EDGE-T22-R04",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Privacy",
+      "Accept only blurred evidence when contract says blurred. Keep raw prompts, raw AI replies, face/ReID data, employee scoring, attendance, and identity journeys out of anonymous analytics."
+    ],
+    "text": "Privacy | Accept only blurred evidence when contract says blurred. Keep raw prompts, raw AI replies, face/ReID data, employee scoring, attendance, and identity journeys out of anonymous analytics.",
+    "xml_path": "word/document.xml/body/table[22]/row[4]"
+  },
+  {
+    "id": "EDGE-T22-R05",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Evidence",
+      "Authorize at view time. Store object identity and file seal; never permanent public link."
+    ],
+    "text": "Evidence | Authorize at view time. Store object identity and file seal; never permanent public link.",
+    "xml_path": "word/document.xml/body/table[22]/row[5]"
+  },
+  {
+    "id": "EDGE-T22-R06",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Retention",
+      "AI deletes local evidence after Veyviz receipt. Veyviz applies customer policy, legal hold, deletion record, and orphan cleanup."
+    ],
+    "text": "Retention | AI deletes local evidence after Veyviz receipt. Veyviz applies customer policy, legal hold, deletion record, and orphan cleanup.",
+    "xml_path": "word/document.xml/body/table[22]/row[6]"
+  },
+  {
+    "id": "EDGE-T22-R07",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Network outage",
+      "AI retries immutable event. Veyviz accepts exact retry once."
+    ],
+    "text": "Network outage | AI retries immutable event. Veyviz accepts exact retry once.",
+    "xml_path": "word/document.xml/body/table[22]/row[7]"
+  },
+  {
+    "id": "EDGE-T22-R08",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Changed retry",
+      "Veyviz quarantines same event number with changed body."
+    ],
+    "text": "Changed retry | Veyviz quarantines same event number with changed body.",
+    "xml_path": "word/document.xml/body/table[22]/row[8]"
+  },
+  {
+    "id": "EDGE-T22-R09",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Missing proof",
+      "Keep alert. Show Evidence unavailable. Do not attach unrelated newer image."
+    ],
+    "text": "Missing proof | Keep alert. Show Evidence unavailable. Do not attach unrelated newer image.",
+    "xml_path": "word/document.xml/body/table[22]/row[9]"
+  },
+  {
+    "id": "EDGE-T22-R10",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Review failure",
+      "Keep base safety alert. Show review unavailable or timed out."
+    ],
+    "text": "Review failure | Keep base safety alert. Show review unavailable or timed out.",
+    "xml_path": "word/document.xml/body/table[22]/row[10]"
+  },
+  {
+    "id": "EDGE-T22-R11",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Configuration rejection",
+      "Keep prior working setup. Show desired versus applied drift."
+    ],
+    "text": "Configuration rejection | Keep prior working setup. Show desired versus applied drift.",
+    "xml_path": "word/document.xml/body/table[22]/row[11]"
+  },
+  {
+    "id": "EDGE-T22-R12",
+    "section": "9 Security privacy retention failure and migration",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Migration",
+      "Expand records first, dual write, compare, one-camera canary, cohort cutover, cleanup only after consumer audit."
+    ],
+    "text": "Migration | Expand records first, dual write, compare, one-camera canary, cohort cutover, cleanup only after consumer audit.",
+    "xml_path": "word/document.xml/body/table[22]/row[12]"
+  },
+  {
+    "id": "EDGE-P0299",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "10 What Veyviz must refuse or remove",
+    "xml_path": "word/document.xml/body/p[299]"
+  },
+  {
+    "id": "EDGE-T23-R01",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Contract item",
+      "Veyviz position"
+    ],
+    "text": "Contract item | Veyviz position",
+    "xml_path": "word/document.xml/body/table[23]/row[1]"
+  },
+  {
+    "id": "EDGE-T23-R02",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Vendor single PostgreSQL layout",
+      "Refuse literal implementation. Preserve safety semantics using Veyviz service ownership and approved data stores."
+    ],
+    "text": "Vendor single PostgreSQL layout | Refuse literal implementation. Preserve safety semantics using Veyviz service ownership and approved data stores.",
+    "xml_path": "word/document.xml/body/table[23]/row[2]"
+  },
+  {
+    "id": "EDGE-T23-R03",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Direct customer UI to AI box or raw storage",
+      "Refuse. All customer access stays through Veyviz."
+    ],
+    "text": "Direct customer UI to AI box or raw storage | Refuse. All customer access stays through Veyviz.",
+    "xml_path": "word/document.xml/body/table[23]/row[3]"
+  },
+  {
+    "id": "EDGE-T23-R04",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Continuous raw video in AI event history",
+      "Refuse."
+    ],
+    "text": "Continuous raw video in AI event history | Refuse.",
+    "xml_path": "word/document.xml/body/table[23]/row[4]"
+  },
+  {
+    "id": "EDGE-T23-R05",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Local snapshot AI as customer truth",
+      "Refuse until separate approved contract and qualification."
+    ],
+    "text": "Local snapshot AI as customer truth | Refuse until separate approved contract and qualification.",
+    "xml_path": "word/document.xml/body/table[23]/row[5]"
+  },
+  {
+    "id": "EDGE-T23-R06",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Office observer employee activity or productivity",
+      "Refuse. Keep disabled and local advisory only."
+    ],
+    "text": "Office observer employee activity or productivity | Refuse. Keep disabled and local advisory only.",
+    "xml_path": "word/document.xml/body/table[23]/row[6]"
+  },
+  {
+    "id": "EDGE-T23-R07",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Persistent ReID identity in anonymous analytics",
+      "Refuse. Watchlist/LPR remain separate governed features."
+    ],
+    "text": "Persistent ReID identity in anonymous analytics | Refuse. Watchlist/LPR remain separate governed features.",
+    "xml_path": "word/document.xml/body/table[23]/row[7]"
+  },
+  {
+    "id": "EDGE-T23-R08",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Dynamic arbitrary model upload from customer UI",
+      "Refuse."
+    ],
+    "text": "Dynamic arbitrary model upload from customer UI | Refuse.",
+    "xml_path": "word/document.xml/body/table[23]/row[8]"
+  },
+  {
+    "id": "EDGE-T23-R09",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Two authoritative base alert publishers for same camera/rule",
+      "Refuse."
+    ],
+    "text": "Two authoritative base alert publishers for same camera/rule | Refuse.",
+    "xml_path": "word/document.xml/body/table[23]/row[9]"
+  },
+  {
+    "id": "EDGE-T23-R10",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Raw metadata fallback in UI",
+      "Remove. Show safe prepared summary or unavailable state."
+    ],
+    "text": "Raw metadata fallback in UI | Remove. Show safe prepared summary or unavailable state.",
+    "xml_path": "word/document.xml/body/table[23]/row[10]"
+  },
+  {
+    "id": "EDGE-T23-R11",
+    "section": "10 What Veyviz must refuse or remove",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Notification without persisted alert",
+      "Remove from external AI path."
+    ],
+    "text": "Notification without persisted alert | Remove from external AI path.",
+    "xml_path": "word/document.xml/body/table[23]/row[11]"
+  },
+  {
+    "id": "EDGE-P0301",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "11 Contract traceability",
+    "xml_path": "word/document.xml/body/p[301]"
+  },
+  {
+    "id": "EDGE-P0302",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Every contract section is accounted for below. \"Vendor proof\" means Veyviz source does not contain edge implementation and acceptance depends on supplied evidence.",
+    "xml_path": "word/document.xml/body/p[302]"
+  },
+  {
+    "id": "EDGE-T24-R01",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Contract part",
+      "Meaning for Veyviz",
+      "Requirement or disposition"
+    ],
+    "text": "Contract part | Meaning for Veyviz | Requirement or disposition",
+    "xml_path": "word/document.xml/body/table[24]/row[1]"
+  },
+  {
+    "id": "EDGE-T24-R02",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Action summary",
+      "Build source event, review, health, evidence, read models, migration",
+      "R1 to R12"
+    ],
+    "text": "Action summary | Build source event, review, health, evidence, read models, migration | R1 to R12",
+    "xml_path": "word/document.xml/body/table[24]/row[2]"
+  },
+  {
+    "id": "EDGE-T24-R03",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "1 Authority levels",
+      "Keep deployed alert lane; version broader/future lanes",
+      "Keep and stage"
+    ],
+    "text": "1 Authority levels | Keep deployed alert lane; version broader/future lanes | Keep and stage",
+    "xml_path": "word/document.xml/body/table[24]/row[3]"
+  },
+  {
+    "id": "EDGE-T24-R04",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "2 System boundary",
+      "Customer UI uses Veyviz only",
+      "Keep"
+    ],
+    "text": "2 System boundary | Customer UI uses Veyviz only | Keep",
+    "xml_path": "word/document.xml/body/table[24]/row[4]"
+  },
+  {
+    "id": "EDGE-T24-R05",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "3 Ownership matrix",
+      "AI runs inference; Veyviz owns customer truth",
+      "Keep"
+    ],
+    "text": "3 Ownership matrix | AI runs inference; Veyviz owns customer truth | Keep",
+    "xml_path": "word/document.xml/body/table[24]/row[5]"
+  },
+  {
+    "id": "EDGE-T24-R06",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.1 Durable edge assets",
+      "Edge retains release/model/current config/credentials only",
+      "Vendor proof"
+    ],
+    "text": "4.1 Durable edge assets | Edge retains release/model/current config/credentials only | Vendor proof",
+    "xml_path": "word/document.xml/body/table[24]/row[6]"
+  },
+  {
+    "id": "EDGE-T24-R07",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.2 Edge layout",
+      "Vendor appliance layout and bounded folders",
+      "Vendor proof"
+    ],
+    "text": "4.2 Edge layout | Vendor appliance layout and bounded folders | Vendor proof",
+    "xml_path": "word/document.xml/body/table[24]/row[7]"
+  },
+  {
+    "id": "EDGE-T24-R08",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.3 Volatile state",
+      "Frames/tracks/ReID temporary only",
+      "Vendor proof and R11"
+    ],
+    "text": "4.3 Volatile state | Frames/tracks/ReID temporary only | Vendor proof and R11",
+    "xml_path": "word/document.xml/body/table[24]/row[8]"
+  },
+  {
+    "id": "EDGE-T24-R09",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.4 Alert outbox",
+      "Durable retry, body unchanged, quarantine, no eviction",
+      "Vendor proof and R1 R12"
+    ],
+    "text": "4.4 Alert outbox | Durable retry, body unchanged, quarantine, no eviction | Vendor proof and R1 R12",
+    "xml_path": "word/document.xml/body/table[24]/row[9]"
+  },
+  {
+    "id": "EDGE-T24-R10",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.5 Evidence",
+      "Blurred bounded proof, delete local after receipt",
+      "R5 and vendor proof"
+    ],
+    "text": "4.5 Evidence | Blurred bounded proof, delete local after receipt | R5 and vendor proof",
+    "xml_path": "word/document.xml/body/table[24]/row[10]"
+  },
+  {
+    "id": "EDGE-T24-R11",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.6 VLM and advisory",
+      "Qualified review separate; local advisory excluded",
+      "R3 R10 R11"
+    ],
+    "text": "4.6 VLM and advisory | Qualified review separate; local advisory excluded | R3 R10 R11",
+    "xml_path": "word/document.xml/body/table[24]/row[11]"
+  },
+  {
+    "id": "EDGE-T24-R12",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.7 Health reports logs",
+      "Clean bounded edge samples and hourly facts",
+      "R7 vendor proof"
+    ],
+    "text": "4.7 Health reports logs | Clean bounded edge samples and hourly facts | R7 vendor proof",
+    "xml_path": "word/document.xml/body/table[24]/row[12]"
+  },
+  {
+    "id": "EDGE-T24-R13",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.8 Secrets",
+      "Restricted files, no logs/report exposure",
+      "R11 vendor proof"
+    ],
+    "text": "4.8 Secrets | Restricted files, no logs/report exposure | R11 vendor proof",
+    "xml_path": "word/document.xml/body/table[24]/row[13]"
+  },
+  {
+    "id": "EDGE-T24-R14",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.9 Prohibited edge data",
+      "No raw media, persistent identity, business state, unlimited history",
+      "R11"
+    ],
+    "text": "4.9 Prohibited edge data | No raw media, persistent identity, business state, unlimited history | R11",
+    "xml_path": "word/document.xml/body/table[24]/row[14]"
+  },
+  {
+    "id": "EDGE-T24-R15",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "4.10 Restart replacement",
+      "Preserve outbox/config; reset volatile state",
+      "R12 vendor proof"
+    ],
+    "text": "4.10 Restart replacement | Preserve outbox/config; reset volatile state | R12 vendor proof",
+    "xml_path": "word/document.xml/body/table[24]/row[15]"
+  },
+  {
+    "id": "EDGE-T24-R16",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5 Product permanent record",
+      "Veyviz long-term truth",
+      "R1 to R11"
+    ],
+    "text": "5 Product permanent record | Veyviz long-term truth | R1 to R11",
+    "xml_path": "word/document.xml/body/table[24]/row[16]"
+  },
+  {
+    "id": "EDGE-T24-R17",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.1 Store separation",
+      "Preserve semantic ownership; reject literal vendor store plan",
+      "R1 R11"
+    ],
+    "text": "5.1 Store separation | Preserve semantic ownership; reject literal vendor store plan | R1 R11",
+    "xml_path": "word/document.xml/body/table[24]/row[17]"
+  },
+  {
+    "id": "EDGE-T24-R18",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.2 Registry configuration",
+      "Canonical camera and desired/applied revisions",
+      "R2 R6"
+    ],
+    "text": "5.2 Registry configuration | Canonical camera and desired/applied revisions | R2 R6",
+    "xml_path": "word/document.xml/body/table[24]/row[18]"
+  },
+  {
+    "id": "EDGE-T24-R19",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.3 Ingest identity",
+      "Immutable event identity and changed-body conflict",
+      "R1 R2"
+    ],
+    "text": "5.3 Ingest identity | Immutable event identity and changed-body conflict | R1 R2",
+    "xml_path": "word/document.xml/body/table[24]/row[19]"
+  },
+  {
+    "id": "EDGE-T24-R20",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.4 Analytics current state",
+      "Fact history, current state, freshness",
+      "R7"
+    ],
+    "text": "5.4 Analytics current state | Fact history, current state, freshness | R7",
+    "xml_path": "word/document.xml/body/table[24]/row[20]"
+  },
+  {
+    "id": "EDGE-T24-R21",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.5 Alerts incidents VLM",
+      "Separate source event, review, lifecycle, incident",
+      "R1 R3 R4"
+    ],
+    "text": "5.5 Alerts incidents VLM | Separate source event, review, lifecycle, incident | R1 R3 R4",
+    "xml_path": "word/document.xml/body/table[24]/row[21]"
+  },
+  {
+    "id": "EDGE-T24-R22",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.6 Media LPR Forensics",
+      "Evidence record and governed domain links",
+      "R5 R11"
+    ],
+    "text": "5.6 Media LPR Forensics | Evidence record and governed domain links | R5 R11",
+    "xml_path": "word/document.xml/body/table[24]/row[22]"
+  },
+  {
+    "id": "EDGE-T24-R23",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.7 Health",
+      "Veyviz detects stale/offline and operational incident",
+      "R7"
+    ],
+    "text": "5.7 Health | Veyviz detects stale/offline and operational incident | R7",
+    "xml_path": "word/document.xml/body/table[24]/row[23]"
+  },
+  {
+    "id": "EDGE-T24-R24",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "5.8 Partitioning indexes",
+      "Typed searchable fields and bounded extensions",
+      "Engineering design"
+    ],
+    "text": "5.8 Partitioning indexes | Typed searchable fields and bounded extensions | Engineering design",
+    "xml_path": "word/document.xml/body/table[24]/row[24]"
+  },
+  {
+    "id": "EDGE-T24-R25",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "6.1 Current alert lane",
+      "Keep upload permission upload alert sequence",
+      "R5"
+    ],
+    "text": "6.1 Current alert lane | Keep upload permission upload alert sequence | R5",
+    "xml_path": "word/document.xml/body/table[24]/row[25]"
+  },
+  {
+    "id": "EDGE-T24-R26",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "6.2 Broader routes",
+      "Version and enable one publisher at a time",
+      "R12"
+    ],
+    "text": "6.2 Broader routes | Version and enable one publisher at a time | R12",
+    "xml_path": "word/document.xml/body/table[24]/row[26]"
+  },
+  {
+    "id": "EDGE-T24-R27",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "6.3 Required endpoints",
+      "Add review, health, setup receipt, measurement/fact lanes",
+      "R3 R6 R7 R9"
+    ],
+    "text": "6.3 Required endpoints | Add review, health, setup receipt, measurement/fact lanes | R3 R6 R7 R9",
+    "xml_path": "word/document.xml/body/table[24]/row[27]"
+  },
+  {
+    "id": "EDGE-T24-R28",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "6.4 Ingest transaction",
+      "Validate save once notify after save",
+      "R1 R8"
+    ],
+    "text": "6.4 Ingest transaction | Validate save once notify after save | R1 R8",
+    "xml_path": "word/document.xml/body/table[24]/row[28]"
+  },
+  {
+    "id": "EDGE-T24-R29",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "6.5 and 6.6 examples",
+      "Use as fixtures, not active contract",
+      "R12"
+    ],
+    "text": "6.5 and 6.6 examples | Use as fixtures, not active contract | R12",
+    "xml_path": "word/document.xml/body/table[24]/row[29]"
+  },
+  {
+    "id": "EDGE-T24-R30",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "7 UI APIs",
+      "Prepared customer-safe answers for operations alerts analytics reports evidence config",
+      "R10"
+    ],
+    "text": "7 UI APIs | Prepared customer-safe answers for operations alerts analytics reports evidence config | R10",
+    "xml_path": "word/document.xml/body/table[24]/row[30]"
+  },
+  {
+    "id": "EDGE-T24-R31",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "7.5 Quality",
+      "Coverage completeness lineage limitation not false zero",
+      "R7 R9 R10"
+    ],
+    "text": "7.5 Quality | Coverage completeness lineage limitation not false zero | R7 R9 R10",
+    "xml_path": "word/document.xml/body/table[24]/row[31]"
+  },
+  {
+    "id": "EDGE-T24-R32",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "7.6 Pagination errors",
+      "Stable feeds safe errors and request references",
+      "Engineering design"
+    ],
+    "text": "7.6 Pagination errors | Stable feeds safe errors and request references | Engineering design",
+    "xml_path": "word/document.xml/body/table[24]/row[32]"
+  },
+  {
+    "id": "EDGE-T24-R33",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "8 Screens",
+      "Estate camera alert incident analytics reports operations",
+      "R3 R4 R6 R7 R9 R10"
+    ],
+    "text": "8 Screens | Estate camera alert incident analytics reports operations | R3 R4 R6 R7 R9 R10",
+    "xml_path": "word/document.xml/body/table[24]/row[33]"
+  },
+  {
+    "id": "EDGE-T24-R34",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "8.1 States",
+      "Loading empty no rule incomplete stale offline denied evidence unavailable unsupported error",
+      "R10"
+    ],
+    "text": "8.1 States | Loading empty no rule incomplete stale offline denied evidence unavailable unsupported error | R10",
+    "xml_path": "word/document.xml/body/table[24]/row[34]"
+  },
+  {
+    "id": "EDGE-T24-R35",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "8.2 VLM display",
+      "Review shown separately and safely",
+      "R3"
+    ],
+    "text": "8.2 VLM display | Review shown separately and safely | R3",
+    "xml_path": "word/document.xml/body/table[24]/row[35]"
+  },
+  {
+    "id": "EDGE-T24-R36",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "8.3 Analytics limits",
+      "No employee scoring or identity journey",
+      "R11"
+    ],
+    "text": "8.3 Analytics limits | No employee scoring or identity journey | R11",
+    "xml_path": "word/document.xml/body/table[24]/row[36]"
+  },
+  {
+    "id": "EDGE-T24-R37",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "9 Security tenancy privacy",
+      "Machine scope, customer isolation, safe media access, audit",
+      "R11"
+    ],
+    "text": "9 Security tenancy privacy | Machine scope, customer isolation, safe media access, audit | R11",
+    "xml_path": "word/document.xml/body/table[24]/row[37]"
+  },
+  {
+    "id": "EDGE-T24-R38",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "10 Retention deletion",
+      "Veyviz policy legal hold deletion record; edge bounded local data",
+      "R5 R11"
+    ],
+    "text": "10 Retention deletion | Veyviz policy legal hold deletion record; edge bounded local data | R5 R11",
+    "xml_path": "word/document.xml/body/table[24]/row[38]"
+  },
+  {
+    "id": "EDGE-T24-R39",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "11 Failure contract",
+      "Retry conflict missing proof review failure setup failure outbox failure",
+      "R1 R3 R5 R6 R7 R12"
+    ],
+    "text": "11 Failure contract | Retry conflict missing proof review failure setup failure outbox failure | R1 R3 R5 R6 R7 R12",
+    "xml_path": "word/document.xml/body/table[24]/row[39]"
+  },
+  {
+    "id": "EDGE-T24-R40",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "12 Migration",
+      "Expand dual write read migration canary cohort cleanup",
+      "R12"
+    ],
+    "text": "12 Migration | Expand dual write read migration canary cohort cleanup | R12",
+    "xml_path": "word/document.xml/body/table[24]/row[40]"
+  },
+  {
+    "id": "EDGE-T24-R41",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "13 Definition of Done",
+      "Required test matrix and joint proof",
+      "R12"
+    ],
+    "text": "13 Definition of Done | Required test matrix and joint proof | R12",
+    "xml_path": "word/document.xml/body/table[24]/row[41]"
+  },
+  {
+    "id": "EDGE-T24-R42",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "14 Non-goals",
+      "Refuse unsafe/direct/unqualified/duplicate-publisher work",
+      "Section 10"
+    ],
+    "text": "14 Non-goals | Refuse unsafe/direct/unqualified/duplicate-publisher work | Section 10",
+    "xml_path": "word/document.xml/body/table[24]/row[42]"
+  },
+  {
+    "id": "EDGE-T24-R43",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "15 Sign-off",
+      "AI Product API UI QA Security Operations sign-off",
+      "Section 12"
+    ],
+    "text": "15 Sign-off | AI Product API UI QA Security Operations sign-off | Section 12",
+    "xml_path": "word/document.xml/body/table[24]/row[43]"
+  },
+  {
+    "id": "EDGE-T24-R44",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Appendix A fields",
+      "Map into source event review evidence and fact package",
+      "R1 R2 R3 R9"
+    ],
+    "text": "Appendix A fields | Map into source event review evidence and fact package | R1 R2 R3 R9",
+    "xml_path": "word/document.xml/body/table[24]/row[44]"
+  },
+  {
+    "id": "EDGE-T24-R45",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Appendix B read models",
+      "Create customer-safe screen answers",
+      "R10"
+    ],
+    "text": "Appendix B read models | Create customer-safe screen answers | R10",
+    "xml_path": "word/document.xml/body/table[24]/row[45]"
+  },
+  {
+    "id": "EDGE-T24-R46",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Appendix C decisions",
+      "Freeze before cutover",
+      "Section 12"
+    ],
+    "text": "Appendix C decisions | Freeze before cutover | Section 12",
+    "xml_path": "word/document.xml/body/table[24]/row[46]"
+  },
+  {
+    "id": "EDGE-T24-R47",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Appendix D references",
+      "Edge source unavailable in Veyviz workspace",
+      "Vendor proof"
+    ],
+    "text": "Appendix D references | Edge source unavailable in Veyviz workspace | Vendor proof",
+    "xml_path": "word/document.xml/body/table[24]/row[47]"
+  },
+  {
+    "id": "EDGE-T24-R48",
+    "section": "11 Contract traceability",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Appendix E acknowledgement",
+      "Track owner release risk and evidence",
+      "Section 12"
+    ],
+    "text": "Appendix E acknowledgement | Track owner release risk and evidence | Section 12",
+    "xml_path": "word/document.xml/body/table[24]/row[48]"
+  },
+  {
+    "id": "EDGE-P0304",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "12 Owners decisions tests and sign-off",
+    "xml_path": "word/document.xml/body/p[304]"
+  },
+  {
+    "id": "EDGE-T25-R01",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Owner",
+      "Must decide or deliver"
+    ],
+    "text": "Owner | Must decide or deliver",
+    "xml_path": "word/document.xml/body/table[25]/row[1]"
+  },
+  {
+    "id": "EDGE-T25-R02",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Product owner",
+      "Approve customer meaning of review results, severity, incident grouping, report wording, retention, and identity boundaries."
+    ],
+    "text": "Product owner | Approve customer meaning of review results, severity, incident grouping, report wording, retention, and identity boundaries.",
+    "xml_path": "word/document.xml/body/table[25]/row[2]"
+  },
+  {
+    "id": "EDGE-T25-R03",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Alerts engineering",
+      "R1 R2 R3 R4 R8. Base events, reviews, lifecycle, incidents, notifications."
+    ],
+    "text": "Alerts engineering | R1 R2 R3 R4 R8. Base events, reviews, lifecycle, incidents, notifications.",
+    "xml_path": "word/document.xml/body/table[25]/row[3]"
+  },
+  {
+    "id": "EDGE-T25-R04",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Topology engineering",
+      "R2 R6. Canonical camera identity and requested/applied configuration."
+    ],
+    "text": "Topology engineering | R2 R6. Canonical camera identity and requested/applied configuration.",
+    "xml_path": "word/document.xml/body/table[25]/row[4]"
+  },
+  {
+    "id": "EDGE-T25-R05",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Analytics engineering",
+      "R7 R9. Measurements, coverage, health facts, report fact package."
+    ],
+    "text": "Analytics engineering | R7 R9. Measurements, coverage, health facts, report fact package.",
+    "xml_path": "word/document.xml/body/table[25]/row[5]"
+  },
+  {
+    "id": "EDGE-T25-R06",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Reports engineering",
+      "R9 R10. Fact-sealed report writer flow and customer quality display."
+    ],
+    "text": "Reports engineering | R9 R10. Fact-sealed report writer flow and customer quality display.",
+    "xml_path": "word/document.xml/body/table[25]/row[6]"
+  },
+  {
+    "id": "EDGE-T25-R07",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Web/mobile engineering",
+      "R3 R4 R6 R7 R9 R10. Screens and safe states."
+    ],
+    "text": "Web/mobile engineering | R3 R4 R6 R7 R9 R10. Screens and safe states.",
+    "xml_path": "word/document.xml/body/table[25]/row[7]"
+  },
+  {
+    "id": "EDGE-T25-R08",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Security and privacy",
+      "R11. Machine identity, evidence access, retention, Watchlist separation."
+    ],
+    "text": "Security and privacy | R11. Machine identity, evidence access, retention, Watchlist separation.",
+    "xml_path": "word/document.xml/body/table[25]/row[8]"
+  },
+  {
+    "id": "EDGE-T25-R09",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "AI vendor",
+      "Outbox/retry/masking/delete/restart proof, event/review fixtures, source ownership, health and setup receipts."
+    ],
+    "text": "AI vendor | Outbox/retry/masking/delete/restart proof, event/review fixtures, source ownership, health and setup receipts.",
+    "xml_path": "word/document.xml/body/table[25]/row[9]"
+  },
+  {
+    "id": "EDGE-T25-R10",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "QA",
+      "R12. Customer isolation, duplicates, replay, wrong camera, outage, review ordering, report fact mismatch."
+    ],
+    "text": "QA | R12. Customer isolation, duplicates, replay, wrong camera, outage, review ordering, report fact mismatch.",
+    "xml_path": "word/document.xml/body/table[25]/row[10]"
+  },
+  {
+    "id": "EDGE-T25-R11",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "",
+    "kind": "table_row",
+    "cells": [
+      "Operations",
+      "Quarantine, backlog, health, certificate rotation, orphan cleanup, rollback runbooks."
+    ],
+    "text": "Operations | Quarantine, backlog, health, certificate rotation, orphan cleanup, rollback runbooks.",
+    "xml_path": "word/document.xml/body/table[25]/row[11]"
+  },
+  {
+    "id": "EDGE-P0306",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "paragraph",
+    "style": "Heading 2",
+    "text": "Required acceptance scenarios",
+    "xml_path": "word/document.xml/body/p[306]"
+  },
+  {
+    "id": "EDGE-T26-R01",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Scenario",
+      "Pass condition"
+    ],
+    "text": "Scenario | Pass condition",
+    "xml_path": "word/document.xml/body/table[26]/row[1]"
+  },
+  {
+    "id": "EDGE-T26-R02",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Exact base retry",
+      "One source event, one alert, one message decision."
+    ],
+    "text": "Exact base retry | One source event, one alert, one message decision.",
+    "xml_path": "word/document.xml/body/table[26]/row[2]"
+  },
+  {
+    "id": "EDGE-T26-R03",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Changed base retry",
+      "Conflict and quarantine; no mutation."
+    ],
+    "text": "Changed base retry | Conflict and quarantine; no mutation.",
+    "xml_path": "word/document.xml/body/table[26]/row[3]"
+  },
+  {
+    "id": "EDGE-T26-R04",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Review arrives late",
+      "Attaches to correct base event and displays separately."
+    ],
+    "text": "Review arrives late | Attaches to correct base event and displays separately.",
+    "xml_path": "word/document.xml/body/table[26]/row[4]"
+  },
+  {
+    "id": "EDGE-T26-R05",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Review arrives early",
+      "Bounded pending/retry; never attaches to guessed alert."
+    ],
+    "text": "Review arrives early | Bounded pending/retry; never attaches to guessed alert.",
+    "xml_path": "word/document.xml/body/table[26]/row[5]"
+  },
+  {
+    "id": "EDGE-T26-R06",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Wrong customer/camera review",
+      "Denied and recorded safely."
+    ],
+    "text": "Wrong customer/camera review | Denied and recorded safely.",
+    "xml_path": "word/document.xml/body/table[26]/row[6]"
+  },
+  {
+    "id": "EDGE-T26-R07",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "VLM timeout",
+      "Base safety alert remains; UI says review unavailable."
+    ],
+    "text": "VLM timeout | Base safety alert remains; UI says review unavailable.",
+    "xml_path": "word/document.xml/body/table[26]/row[7]"
+  },
+  {
+    "id": "EDGE-T26-R08",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Evidence upload before final alert failure",
+      "No leak; retry/cleanup controlled."
+    ],
+    "text": "Evidence upload before final alert failure | No leak; retry/cleanup controlled.",
+    "xml_path": "word/document.xml/body/table[26]/row[8]"
+  },
+  {
+    "id": "EDGE-T26-R09",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "One camera missing",
+      "Analytics/report says incomplete, never zero."
+    ],
+    "text": "One camera missing | Analytics/report says incomplete, never zero.",
+    "xml_path": "word/document.xml/body/table[26]/row[9]"
+  },
+  {
+    "id": "EDGE-T26-R10",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Report fact mismatch",
+      "Writer summary hidden; report says source mismatch."
+    ],
+    "text": "Report fact mismatch | Writer summary hidden; report says source mismatch.",
+    "xml_path": "word/document.xml/body/table[26]/row[10]"
+  },
+  {
+    "id": "EDGE-T26-R11",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Config apply rejected",
+      "Old working setup continues; customer sees drift."
+    ],
+    "text": "Config apply rejected | Old working setup continues; customer sees drift.",
+    "xml_path": "word/document.xml/body/table[26]/row[11]"
+  },
+  {
+    "id": "EDGE-T26-R12",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Outbox restart",
+      "Same immutable event later accepted once."
+    ],
+    "text": "Outbox restart | Same immutable event later accepted once.",
+    "xml_path": "word/document.xml/body/table[26]/row[12]"
+  },
+  {
+    "id": "EDGE-T26-R13",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Cross-customer read",
+      "Denied for alert, evidence, report, and review."
+    ],
+    "text": "Cross-customer read | Denied for alert, evidence, report, and review.",
+    "xml_path": "word/document.xml/body/table[26]/row[13]"
+  },
+  {
+    "id": "EDGE-P0308",
+    "section": "Final engineering instruction",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "Heading 1",
+    "text": "Final engineering instruction",
+    "xml_path": "word/document.xml/body/p[308]"
+  },
+  {
+    "id": "EDGE-P0309",
+    "section": "Final engineering instruction",
+    "subsection": "",
+    "kind": "paragraph",
+    "style": "",
+    "text": "Do not implement the vendor document as one new database or one large AI service. Build Veyviz-owned customer records and screens around the current alert path. The AI service sends bounded facts. Veyviz decides customer meaning, stores history, controls evidence, explains quality, and writes reports from checked Veyviz facts.",
+    "xml_path": "word/document.xml/body/p[309]"
+  }
+]

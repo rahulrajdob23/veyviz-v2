@@ -26,7 +26,7 @@ tenant:
 
 runtimeBundle:
   profile: cost-cell
-  sourceOverlay: deploy/k8s/overlays/env/prod
+  sourceOverlay: deploy/k8s/overlays/env/cost-cell
 
 terraform:
   namePrefix: veyviz
@@ -63,6 +63,32 @@ forensics:
 operationsLedger:
   enabled: true
   rolloutNonce: ''
+
+# Tenant-provisioning control plane (services/tenancy). Production keeps this off:
+# the release verdict is NOT_READY and nothing in the shipped product calls tenancy
+# yet. Rendered environments switch it on -- see
+# tools/deploy/render-greenfield-target-profile.mjs.
+tenancy:
+  enabled: false
+  rolloutNonce: ''
+
+# The Keycloak realm a Veyviz OPERATOR signs in to. Not a customer realm, and it must
+# never become one: isPlatformOperatorTenant() and PlatformRealmGuard both admit any
+# session whose realm string-equals this value, so pointing it at kgf-studio would make
+# every customer admin of that realm a Veyviz operator over every other tenant.
+#
+# Set here in the base profile rather than per environment because the operator realm is
+# one product-wide name, not a per-cell one -- every rendered cell must agree on it or an
+# operator's token is verified against the wrong issuer. The chart DEFAULT in values.yaml
+# stays empty, so a consumer with no profile is still fail-closed.
+#
+# Setting the name does not by itself let anybody in. The realm does not exist in Keycloak
+# until iam.operator-realm.bootstrap is invoked (docs/operations/operator-realm-bootstrap.md),
+# and nobody can sign in to a realm that is not there. What it does do is switch on the three
+# readers -- web (/platform exists), api-gateway (PlatformRealmGuard admits) and iam
+# (platform.* keys may be granted to this tenant and no other).
+platformOperator:
+  realm: veyviz-operators
 
 apiGateway:
   rolloutNonce: ''
@@ -346,6 +372,13 @@ mongodb:
       memory: 2Gi
   userReconcile:
     enabled: true
+    # How many of the users below are SERVICE AUTHORITIES (an entry with no `roles:` key, which
+    # owns exactly one database and must be denied every other one). The Mongo authority proof
+    # Job compares this against what it actually proved at runtime, so a profile that silently
+    # loses an authority fails the upgrade instead of quietly stopping that service's isolation
+    # proof. Keep it in step with the list: tools/deploy/mongodb-authority-count.test.mjs fails
+    # if it drifts.
+    expectedAuthorities: 15
     users:
       - name: analytics
         secretSuffix: mongodb-bootstrap-analytics-uri
@@ -383,6 +416,9 @@ mongodb:
       - name: runtime-config
         secretSuffix: mongodb-bootstrap-runtime-config-uri
         secretPath: RUNTIME_CONFIG_URI
+      - name: tenancy
+        secretSuffix: mongodb-bootstrap-tenancy-uri
+        secretPath: TENANCY_URI
       - name: topology
         secretSuffix: mongodb-bootstrap-topology-uri
         secretPath: TOPOLOGY_URI
@@ -675,6 +711,9 @@ images:
   signaling:
     repository: asia-south1-docker.pkg.dev/veyviz-product/veyviz/signaling
     digest: ''
+  tenancy-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-product/veyviz/tenancy-service
+    digest: ''
   topology-service:
     repository: asia-south1-docker.pkg.dev/veyviz-product/veyviz/topology-service
     digest: ''
@@ -695,13 +734,14 @@ runtimePlaceholders:
   gcs-project-id: veyviz-product
   env: prod
   cell-or-tier: premium-cell
+  tenancy-cell-id: veyviz-product-asia-south1
   version: latest
   namespace: veyviz-product
   browser-origin-list: https://hub.veyviz.com
   public-https-browser-origins-overlay: https://hub.veyviz.com
   hub-domain-overlay: hub.veyviz.com
   tenant-realm-overlay: kgf-studio
-  turn-static-ip-name-overlay-only: veyviz-veyviz-product-turn-ip
+  turn-static-ip-name-overlay-only: TERRAFORM_OUTPUT_REQUIRED
   turn-external-ip-overlay-only: TERRAFORM_OUTPUT_REQUIRED
   turn-uris-overlay: TERRAFORM_OUTPUT_REQUIRED
   mediamtx-webrtc-turn-url-overlay: TERRAFORM_OUTPUT_REQUIRED
@@ -997,6 +1037,7 @@ operationsLedgerSeed:
                 maxOccupancy: 25
 
 keycloakBootstrap:
+  preserveExistingPasswords: true
   adminUsername: kgf-studio-admin@veyviz.com
   viewerUsername: kgf-studio-user@veyviz.com
   lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com
@@ -1111,6 +1152,7 @@ workloadIdentity:
     - redis-publisher-lifecycle-migration
     - runtime-config-controller
     - signaling
+    - tenancy-service
     - topology-service
     - turn
     - vernemq

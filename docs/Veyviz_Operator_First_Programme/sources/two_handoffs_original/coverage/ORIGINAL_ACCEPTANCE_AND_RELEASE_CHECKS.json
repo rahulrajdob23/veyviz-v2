@@ -1,0 +1,1315 @@
+[
+  {
+    "id": "EDGE-T26-R02",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Exact base retry",
+      "One source event, one alert, one message decision."
+    ],
+    "text": "Exact base retry | One source event, one alert, one message decision.",
+    "xml_path": "word/document.xml/body/table[26]/row[2]",
+    "pack_owners": [
+      "E01",
+      "E02",
+      "E08",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R03",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Changed base retry",
+      "Conflict and quarantine; no mutation."
+    ],
+    "text": "Changed base retry | Conflict and quarantine; no mutation.",
+    "xml_path": "word/document.xml/body/table[26]/row[3]",
+    "pack_owners": [
+      "E01",
+      "E02",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R04",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Review arrives late",
+      "Attaches to correct base event and displays separately."
+    ],
+    "text": "Review arrives late | Attaches to correct base event and displays separately.",
+    "xml_path": "word/document.xml/body/table[26]/row[4]",
+    "pack_owners": [
+      "E03",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R05",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Review arrives early",
+      "Bounded pending/retry; never attaches to guessed alert."
+    ],
+    "text": "Review arrives early | Bounded pending/retry; never attaches to guessed alert.",
+    "xml_path": "word/document.xml/body/table[26]/row[5]",
+    "pack_owners": [
+      "E02",
+      "E03",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R06",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Wrong customer/camera review",
+      "Denied and recorded safely."
+    ],
+    "text": "Wrong customer/camera review | Denied and recorded safely.",
+    "xml_path": "word/document.xml/body/table[26]/row[6]",
+    "pack_owners": [
+      "E02",
+      "E03",
+      "E11",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R07",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "VLM timeout",
+      "Base safety alert remains; UI says review unavailable."
+    ],
+    "text": "VLM timeout | Base safety alert remains; UI says review unavailable.",
+    "xml_path": "word/document.xml/body/table[26]/row[7]",
+    "pack_owners": [
+      "E03",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R08",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Evidence upload before final alert failure",
+      "No leak; retry/cleanup controlled."
+    ],
+    "text": "Evidence upload before final alert failure | No leak; retry/cleanup controlled.",
+    "xml_path": "word/document.xml/body/table[26]/row[8]",
+    "pack_owners": [
+      "E05",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R09",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "One camera missing",
+      "Analytics/report says incomplete, never zero."
+    ],
+    "text": "One camera missing | Analytics/report says incomplete, never zero.",
+    "xml_path": "word/document.xml/body/table[26]/row[9]",
+    "pack_owners": [
+      "E07",
+      "E10",
+      "D05",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R10",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Report fact mismatch",
+      "Writer summary hidden; report says source mismatch."
+    ],
+    "text": "Report fact mismatch | Writer summary hidden; report says source mismatch.",
+    "xml_path": "word/document.xml/body/table[26]/row[10]",
+    "pack_owners": [
+      "E09",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R11",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Config apply rejected",
+      "Old working setup continues; customer sees drift."
+    ],
+    "text": "Config apply rejected | Old working setup continues; customer sees drift.",
+    "xml_path": "word/document.xml/body/table[26]/row[11]",
+    "pack_owners": [
+      "E06",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R12",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Outbox restart",
+      "Same immutable event later accepted once."
+    ],
+    "text": "Outbox restart | Same immutable event later accepted once.",
+    "xml_path": "word/document.xml/body/table[26]/row[12]",
+    "pack_owners": [
+      "E01",
+      "E02",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "EDGE-T26-R13",
+    "section": "12 Owners decisions tests and sign-off",
+    "subsection": "Required acceptance scenarios",
+    "kind": "table_row",
+    "cells": [
+      "Cross-customer read",
+      "Denied for alert, evidence, report, and review."
+    ],
+    "text": "Cross-customer read | Denied for alert, evidence, report, and review.",
+    "xml_path": "word/document.xml/body/table[26]/row[13]",
+    "pack_owners": [
+      "E11",
+      "E12"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0115",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 115,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D01"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0117",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 117,
+    "text": "- Feed `in=3`, `out=1` into a configured mall boundary with prior totals `1242/1014`.",
+    "pack_owners": [
+      "D01"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0118",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 118,
+    "text": "- The new response must contain `entry_crossings=3`, `exit_crossings=1`, and `mall_occupancy_estimate=230`; none of those values may appear under the same field.",
+    "pack_owners": [
+      "D01"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0119",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 119,
+    "text": "- A direct Food Court reading of `87` must return `area_people_count=87`, scope label `Food Court`, and calculation `direct_reading`.",
+    "pack_owners": [
+      "D01"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0120",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 120,
+    "text": "- Contract tests must reject a response without `metric`, `unit`, `calculation`, `scope`, and `observedAt`.",
+    "pack_owners": [
+      "D01"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0122",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 122,
+    "text": "**Owner:** Analytics service and API Gateway analytics route owners. **Dependencies:** topology configuration must declare which boundaries form a complete exterior set.",
+    "pack_owners": [
+      "D01"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0124",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 124,
+    "text": "---",
+    "pack_owners": [
+      "D01"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0169",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 169,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D02"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0171",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 171,
+    "text": "- With a tenant timezone of `Asia/Kolkata`, a business-day rollover changes daily totals but leaves direct area count and mall balance unchanged.",
+    "pack_owners": [
+      "D02"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0172",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 172,
+    "text": "- The same test in a second timezone proves tenants do not reset together accidentally.",
+    "pack_owners": [
+      "D02"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0173",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 173,
+    "text": "- The UI displays `Updated` and an `unknown/stale` state rather than zero when a direct camera has not sent a reading.",
+    "pack_owners": [
+      "D02"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0174",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 174,
+    "text": "- The total, peak, trend, and report for one business date use the identical start/end range.",
+    "pack_owners": [
+      "D02"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0176",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 176,
+    "text": "**Owner:** Analytics. **Dependencies:** tenancy/topology must supply an authoritative timezone; reporting must consume the same business-date definition.",
+    "pack_owners": [
+      "D02"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0178",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 178,
+    "text": "---",
+    "pack_owners": [
+      "D02"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0225",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 225,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D03"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0227",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 227,
+    "text": "- Send 1,000 deltas inside a five-second window, including duplicate delivery of 50 source event IDs. The durable ledger must contain 950 accepted unique events and the hourly rollup must equal their exact sums.",
+    "pack_owners": [
+      "D03"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0228",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 228,
+    "text": "- Retry the entire batch; totals must not change.",
+    "pack_owners": [
+      "D03"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0229",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 229,
+    "text": "- Compare real-time totals, hourly rollup, report totals, and export totals: all must agree for the cutover period.",
+    "pack_owners": [
+      "D03"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0231",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 231,
+    "text": "**Owner:** Analytics. **Dependencies:** device/ingest contract must always provide a stable source event ID or an explicitly documented idempotency key.",
+    "pack_owners": [
+      "D03"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0233",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 233,
+    "text": "---",
+    "pack_owners": [
+      "D03"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0291",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 291,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D04"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0293",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 293,
+    "text": "- An unconfigured mall has `mall_occupancy_estimate: unknown`, not a sum of corridor/store crossings.",
+    "pack_owners": [
+      "D04"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0294",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 294,
+    "text": "- A configured complete mall boundary gives balance 230 for totals 1,245/1,015.",
+    "pack_owners": [
+      "D04"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0295",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 295,
+    "text": "- Two overlapping direct area cameras may appear as two named values but must not appear in a whole-mall total without an explicit coverage configuration.",
+    "pack_owners": [
+      "D04"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0296",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 296,
+    "text": "- Every screen and report can show the metric name, method, scope, unit, quality state, and update time.",
+    "pack_owners": [
+      "D04"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0298",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 298,
+    "text": "**Owner:** Analytics contract owner, API Gateway, web/mobile analytics consumers, Reports.",
+    "pack_owners": [
+      "D04"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0300",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 300,
+    "text": "---",
+    "pack_owners": [
+      "D04"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0345",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 345,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D05"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0347",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 347,
+    "text": "- A report for a tenant with no eligible data reads `Not available`, never `0` and never `100%`.",
+    "pack_owners": [
+      "D05"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0348",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 348,
+    "text": "- A report with Analytics-provided area count 87 and exact crossings 1,245/1,015 displays their distinct metric labels and methods.",
+    "pack_owners": [
+      "D05"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0349",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 349,
+    "text": "- A tenant-negative test proves Reports cannot obtain another tenant’s snapshot.",
+    "pack_owners": [
+      "D05"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0350",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 350,
+    "text": "- A report run records source contract versions and timestamps so a later audit can reproduce its inputs.",
+    "pack_owners": [
+      "D05"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0352",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 352,
+    "text": "**Owner:** Reports service owner, with Analytics, Alerts, Recordings, and Topology owners supplying read contracts.",
+    "pack_owners": [
+      "D05"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0354",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 354,
+    "text": "---",
+    "pack_owners": [
+      "D05"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0402",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 402,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D06"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0404",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 404,
+    "text": "- CI compares all service database modules to the canonical registry and fails on additions, omissions, provider mismatch, or database-name mismatch.",
+    "pack_owners": [
+      "D06"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0405",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 405,
+    "text": "- A deployment manifest test proves each service receives only its own credential reference.",
+    "pack_owners": [
+      "D06"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0406",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 406,
+    "text": "- A tenant purge dry-run produces one complete participant list from the same registry and records an outcome per participant.",
+    "pack_owners": [
+      "D06"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0408",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 408,
+    "text": "**Owner:** Platform architecture / data governance, with every persistent-service owner accountable for their row.",
+    "pack_owners": [
+      "D06"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0410",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 410,
+    "text": "---",
+    "pack_owners": [
+      "D06"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0464",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 464,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D07"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0466",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 466,
+    "text": "- A dwell rule accepts 300 seconds and displays `5 minutes`.",
+    "pack_owners": [
+      "D07"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0467",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 467,
+    "text": "- A camera availability rule accepts only 0–100 percent.",
+    "pack_owners": [
+      "D07"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0468",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 468,
+    "text": "- A direct/seed write with a string, inverted bands, unknown unit, or invalid value is rejected by the domain service.",
+    "pack_owners": [
+      "D07"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0469",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 469,
+    "text": "- The alert evaluator, settings UI, API, seed jobs, and audit payload all use the same contract version.",
+    "pack_owners": [
+      "D07"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0471",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 471,
+    "text": "**Owner:** Alerts and topology/rule configuration owners. **Dependencies:** all seed and internal-write code paths must be enumerated before cutover.",
+    "pack_owners": [
+      "D07"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0473",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 473,
+    "text": "---",
+    "pack_owners": [
+      "D07"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0516",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 516,
+    "text": "### Acceptance checks",
+    "pack_owners": [
+      "D08"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0518",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 518,
+    "text": "- Restart the analytics service mid-burst. Exact accepted crossing totals before/after restart remain equal to the source-event ledger.",
+    "pack_owners": [
+      "D08"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0519",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 519,
+    "text": "- Run two consumer replicas in a controlled partitioning test; each source event is accepted exactly once.",
+    "pack_owners": [
+      "D08"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0520",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 520,
+    "text": "- Load test the agreed enterprise camera/event profile and publish p95 ingest delay, database write time, tenant fairness, and dashboard freshness.",
+    "pack_owners": [
+      "D08"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0521",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 521,
+    "text": "- A single tenant surge must not delay another tenant’s measurement updates beyond the agreed SLO.",
+    "pack_owners": [
+      "D08"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0523",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 523,
+    "text": "**Owner:** Analytics platform. **Dependencies:** capacity targets must be agreed before implementation; no hard-coded “small estate” assumptions remain in the critical path.",
+    "pack_owners": [
+      "D08"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0525",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 525,
+    "text": "---",
+    "pack_owners": [
+      "D08"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0586",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 586,
+    "text": "### Trade-off and acceptance checks",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0588",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 588,
+    "text": "| Choice | Benefit | Cost / guardrail |",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0589",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 589,
+    "text": "| --- | --- | --- |",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0590",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 590,
+    "text": "| Lightweight LLM + typed fact tool | Low latency/cost; consistent summaries | Cannot perform unconstrained database reasoning; deterministic code owns calculations |",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0591",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 591,
+    "text": "| Larger model over raw data | More flexible wording | Still cannot repair ambiguous data; higher cost and higher hallucination/privacy risk |",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0592",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 592,
+    "text": "| No LLM for numeric answers | Maximum correctness | Less conversational; use templates for common questions |",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0594",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 594,
+    "text": "- A test suite asks 100 variants of “people in mall,” “Food Court count,” “today’s entries,” and “dwell threshold.” Every numeric answer matches the typed fact view exactly.",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0595",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 595,
+    "text": "- Cross-tenant and unauthorized-scope prompts return no facts.",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0596",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 596,
+    "text": "- A stale direct reading yields “not available/freshness issue,” never a confident count.",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0597",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 597,
+    "text": "- Evaluation tracks factual accuracy, unsupported-number rate, p95 answer latency, cost per answer, and abstention correctness—not only answer fluency.",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0599",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 599,
+    "text": "**Owner:** AI/retrieval platform, consuming owner-approved Analytics/Alerts/Reports fact contracts. **Non-negotiable:** an LLM is never the source of truth for a metric.",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0601",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 601,
+    "text": "---",
+    "pack_owners": [
+      "D09"
+    ],
+    "allocation_type": "source acceptance",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0634",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 634,
+    "text": "## Release gates",
+    "pack_owners": [
+      "E12"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0636",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 636,
+    "text": "A change must not be considered ready until all of these are true:",
+    "pack_owners": [
+      "E12"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0638",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 638,
+    "text": "- Metric contract tests prove unit, scope, calculation method, timezone, and quality state for every returned measurement.",
+    "pack_owners": [
+      "E12",
+      "D01"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0639",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 639,
+    "text": "- Event idempotency and restart tests prove exact crossing totals survive retry, restart, and replica failover.",
+    "pack_owners": [
+      "E12",
+      "D03",
+      "D08"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0640",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 640,
+    "text": "- Day-boundary tests prove live counts do not become zero merely because the reporting day changes.",
+    "pack_owners": [
+      "E12",
+      "D02",
+      "D05"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0641",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 641,
+    "text": "- Report test proves missing inputs render unavailable, never false zero/100%.",
+    "pack_owners": [
+      "E12",
+      "D05"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0642",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 642,
+    "text": "- Database registry CI proves every persistent service has one declared authority that matches runtime configuration.",
+    "pack_owners": [
+      "E12",
+      "D06"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0643",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 643,
+    "text": "- Tenant-negative tests prove no fact, report snapshot, or retrieval answer crosses authorization boundaries.",
+    "pack_owners": [
+      "E12",
+      "D05",
+      "E11"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0644",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 644,
+    "text": "- Load tests meet the agreed tenant-fairness and freshness SLOs at the intended camera/event volume.",
+    "pack_owners": [
+      "E12",
+      "E11",
+      "D08"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  },
+  {
+    "id": "DATA-L0645",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 645,
+    "text": "- Lightweight-LLM evaluation proves every number comes from a cited typed fact, or the answer abstains.",
+    "pack_owners": [
+      "E12",
+      "D09"
+    ],
+    "allocation_type": "source release gate",
+    "implementation_status": "NOT_EXECUTED",
+    "evidence": []
+  }
+]

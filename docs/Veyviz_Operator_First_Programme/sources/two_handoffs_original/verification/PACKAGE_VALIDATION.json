@@ -1,0 +1,742 @@
+{
+  "scope": "Package/source preservation and structural/fixture checks only. NOT Veyviz code/runtime/model/vendor certification.",
+  "pass": true,
+  "checks": 146,
+  "failed": [],
+  "source_units": 975,
+  "primary_packs": 21,
+  "implementation_jobs": 169,
+  "operationalized_verification_cases": 149,
+  "details": [
+    {
+      "check": "original bytes: Veyviz_Edge_AI_Integration_Engineering_Handoff_v1.0.docx",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "original bytes: enterprise-data-corrections-handoff-20260904.md",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "source ID uniqueness",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "every nonempty source unit allocated exactly once as a map row",
+      "pass": true,
+      "detail": "975 original units; 975 mapped rows"
+    },
+    {
+      "check": "21 primary requirements present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all mapped units keep original wording",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all units have valid pack owner",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no fabricated implementation completion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "original DATA lines preserved",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all original text nodes: word/document.xml",
+      "pass": true,
+      "detail": "875 text nodes including footer when present"
+    },
+    {
+      "check": "all original text nodes: word/footer1.xml",
+      "pass": true,
+      "detail": "1 text nodes including footer when present"
+    },
+    {
+      "check": "readable Word units contain all body text in original order",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E01 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E01 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E01 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E01 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E01 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E01 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E02 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E02 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E02 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E02 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E02 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E02 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E03 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E03 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E03 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E03 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E03 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E03 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E04 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E04 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E04 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E04 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E04 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E04 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E05 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E05 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E05 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E05 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E05 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E05 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E06 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E06 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E06 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E06 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E06 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E06 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E07 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E07 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E07 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E07 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E07 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E07 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E08 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E08 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E08 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E08 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E08 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E08 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E09 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E09 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E09 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E09 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E09 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E09 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E10 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E10 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E10 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E10 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E10 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E10 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E11 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E11 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E11 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E11 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E11 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E11 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E12 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E12 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E12 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E12 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E12 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "E12 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D01 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D01 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D01 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D01 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D01 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D01 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D02 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D02 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D02 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D02 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D02 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D02 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D03 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D03 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D03 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D03 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D03 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D03 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D04 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D04 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D04 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D04 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D04 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D04 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D05 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D05 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D05 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D05 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D05 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D05 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D06 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D06 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D06 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D06 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D06 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D06 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D07 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D07 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D07 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D07 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D07 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D07 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D08 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D08 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D08 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D08 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D08 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D08 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D09 has complete ordered pack sections",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D09 prompt embeds full pack",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D09 primary original heading/reference retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D09 mapped clauses included",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D09 source task/test count",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "D09 prompt retains no-deploy scope",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "crossing fixture1000/950/50",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "crossing exact fixture sums",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "fixture replay unchanged",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "100 distinct numeric question fixtures",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all questions use fixed factual expected value",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "all28 decisions preserved",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "owner selection is not auto-execution",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "single offline reader exists",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

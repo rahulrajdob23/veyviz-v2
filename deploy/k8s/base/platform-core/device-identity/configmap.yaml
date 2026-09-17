@@ -30,8 +30,8 @@ data:
   FORENSICS_PROCESSOR_BASE_URL: <forensics-processor-base-url>
   FORENSICS_PROCESSOR_CALLBACK_BASE_URL: <forensics-processor-callback-base-url>
   FORENSICS_PROCESSOR_ENABLED: <forensics-processor-enabled>
-  INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api
-  INGEST_BOOTSTRAP_BASE: https://hubingest.veyviz.com/ingest-bootstrap
+  INGEST_API_BASE: <tenant-ingest-api-base>
+  INGEST_BOOTSTRAP_BASE: <tenant-ingest-bootstrap-base>
   INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <integration-sync-allowed-webhook-base-urls>
   SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT: https://<hub-domain-overlay>/api/service-clients/bootstrap-cert
   TOPOLOGY_SERVICE_HOST: topology-service

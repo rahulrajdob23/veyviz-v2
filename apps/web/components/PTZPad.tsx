@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useEffect, useRef, useState } from 'react';
 
 type Props = {
@@ -19,6 +20,7 @@ export default function PTZPad({
   cooldownMs = Number(process.env.NEXT_PUBLIC_PTZ_COOLDOWN_MS || 300),
   onSent,
 }: Props) {
+  const t = useTranslations('ptzPad');
   const [cooling, setCooling] = useState(false);
   const timer = useRef<NodeJS.Timeout | null>(null);
 
@@ -68,6 +70,7 @@ export default function PTZPad({
   return (
     <div className={className || 'grid w-full max-w-[12rem] grid-cols-3 gap-2 text-sm'}>
       <button
+        aria-label={t('directions.up')}
         className={btn}
         disabled={cooling}
         onMouseDown={() => handleStart('up')}
@@ -81,6 +84,7 @@ export default function PTZPad({
       </button>
       <div />
       <button
+        aria-label={t('directions.zoomIn')}
         className={btn}
         disabled={cooling}
         onMouseDown={() => handleStart('zoom_in')}
@@ -93,6 +97,7 @@ export default function PTZPad({
         ＋
       </button>
       <button
+        aria-label={t('directions.left')}
         className={btn}
         disabled={cooling}
         onMouseDown={() => handleStart('left')}
@@ -105,9 +110,10 @@ export default function PTZPad({
         ◀
       </button>
       <button className={`${btn} opacity-50`} disabled type="button">
-        PTZ
+        {t('centreLabel')}
       </button>
       <button
+        aria-label={t('directions.right')}
         className={btn}
         disabled={cooling}
         onMouseDown={() => handleStart('right')}
@@ -120,6 +126,7 @@ export default function PTZPad({
         ▶
       </button>
       <button
+        aria-label={t('directions.down')}
         className={btn}
         disabled={cooling}
         onMouseDown={() => handleStart('down')}
@@ -133,6 +140,7 @@ export default function PTZPad({
       </button>
       <div />
       <button
+        aria-label={t('directions.zoomOut')}
         className={btn}
         disabled={cooling}
         onMouseDown={() => handleStart('zoom_out')}
@@ -145,7 +153,7 @@ export default function PTZPad({
         －
       </button>
       {cooling && (
-        <div className="text-muted-foreground col-span-3 text-center text-xs">cooldown active</div>
+        <div className="text-muted-foreground col-span-3 text-center text-xs">{t('cooldown')}</div>
       )}
     </div>
   );

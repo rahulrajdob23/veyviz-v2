@@ -23,7 +23,9 @@ function listMongoModules(path) {
 test('reports Mongo module delegates to the shared service-owned authority resolver', () => {
   const source = readRequiredSource(reportsMongoModulePath);
 
-  assert.match(source, /from\s+'@veyviz\/shared'/);
+  // The deep path is deliberate: the `@veyviz/shared` barrel is `export *` CommonJS
+  // and costs ~14 MB RSS per process (measured; see the comment in the module itself).
+  assert.match(source, /from\s+'@veyviz\/shared\/dist\/config\/service-mongo'/);
   assert.match(source, /resolveServiceMongoAuthority/);
   assert.match(source, /export function resolveReportsMongoConnectionOptions/);
   assert.match(source, /serviceName:\s*'Reports'/);

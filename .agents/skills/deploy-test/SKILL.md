@@ -1,6 +1,6 @@
 ---
 name: deploy-test
-description: Deploy, release, roll out, smoke-test, or validate Veyviz on the local VM profile or the current approved GKE production environment, including native mobile artifact delivery. Use for any request to deploy, ship, release, smoke-test a rollout, or prove production behavior.
+description: Deploy, release, roll out, smoke-test, or validate Veyviz on the local VM profile or the sole approved GKE staging environment, including native mobile artifact delivery. Use for any request to deploy, ship, release, smoke-test a rollout, or prove staging behavior.
 ---
 
 # Deploy And Prove Veyviz
@@ -34,23 +34,23 @@ skill. Do not rely on an environment remembered from an older task.
 - Image-only rollouts still require Terraform init/validate/plan to prove that
   no infrastructure apply is needed.
 
-## Current Production Target
+## Current Staging Target
 
-- Project: `veyviz-product`
+- Project: `veyviz-staging`
 - Region: `asia-south1`
-- Cluster: `veyviz-product-gke-asia-south1`
-- Namespace and Helm release: `veyviz-product`
-- Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-product.hcl`
+- Cluster: `veyviz-staging-gke-asia-south1`
+- Namespace and Helm release: `veyviz-staging`
+- Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-staging.hcl`
 - Terraform inputs:
-  `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`
+  `deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json`
 - Helm values:
-  `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
-- Registry: `asia-south1-docker.pkg.dev/veyviz-product/veyviz`
+  `deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml`
+- Registry: `asia-south1-docker.pkg.dev/veyviz-staging/veyviz`
 
-Reject `vevyiz-tenants`, `surveillance-demo-490508`, and `veyviz-phase-3` as
-rollout targets unless the current project decision explicitly changes first.
+Reject every other project as a rollout target. The local Docker profile is a
+verification mirror, not a deployment target.
 
-## Production Workflow
+## Staging Workflow
 
 1. Confirm the exact branch and pushed commit. Require no tracked or staged
    changes. Review unrelated untracked files and ensure `.gcloudignore`
@@ -61,17 +61,17 @@ rollout targets unless the current project decision explicitly changes first.
 3. Run focused tests/builds, configuration validation, `git diff --check`, and
    scoped secret/signed-URL scans.
 4. Build only affected images with their repository
-   `cloudbuild.<service>.yaml` files. Pass the production registry, immutable
+   `cloudbuild.<service>.yaml` files. Pass the staging registry, immutable
    source tag, release service account, source revision, and configuration
    digest explicitly where supported. Record Cloud Build IDs and Artifact
-   Registry digests. Never build or push production images locally.
-5. Initialize and validate Terraform against the production backend and input
+   Registry digests. Never build or push staging images locally.
+5. Initialize and validate Terraform against the staging backend and input
    file. Save and review the plan outside Git. Apply only when the reviewed
    plan contains an authorized infrastructure change.
 6. Generate a values overlay containing only the new image digests and any
    reviewed runtime configuration. Run Helm lint, template, and server dry-run.
 7. Run atomic, waited Helm upgrade/install with the explicit release,
-   namespace, base values, production values, runtime overlays, and digest
+   namespace, base values, staging values, runtime overlays, and digest
    overlay. Do not use direct Kubernetes mutation.
 8. Wait for convergence and verify the deployed digests, dependency contract,
    affected API/UI behavior, tenant-negative behavior, and cleanup/rollback
@@ -83,16 +83,17 @@ rollout targets unless the current project decision explicitly changes first.
 10. Update the current hard-gate evidence with separate `source-fixed`,
     `test-proven`, `deployed`, `runtime-proven`, and `UI/API-proven` states.
 
-Use `tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1` for full staged
-environment work. For an established image-only release, keep the same Cloud
+Use `tools/deploy/invoke-veyviz-staging-deploy.ps1` for every live rollout; it
+pins the sole target and wraps the historical orchestrator. For an established
+image-only release, keep the same Cloud
 Build, Terraform validation, digest overlay, and Helm rules while limiting the
 build set to affected services.
 
 ## Guardrails
 
-- Production mutations use Cloud Build, Terraform, and Helm only.
+- Staging mutations use Cloud Build, Terraform, and Helm only.
 - Never use VM transfer, Docker Compose, local image push, `kubectl apply`,
-  `edit`, `patch`, or `delete` for production.
+  `edit`, `patch`, or `delete` for staging.
 - Do not mutate DNS, traffic, Secret Manager payloads, databases, backups, or
   restore state unless the user explicitly authorizes that separate action.
 - Do not print credentials, tokens, Redis URLs, signed URLs, private keys, or

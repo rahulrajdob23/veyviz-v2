@@ -54,15 +54,21 @@ function createFakeRedis() {
     async xadd(stream, ...args) {
       const fields = fieldsToMap(args.slice(args.indexOf('*') + 1));
       if (this.url.includes('external')) {
-        const match = String(stream).match(/^tenant:([^:]+):(.+)$/u);
+        const match = String(stream).match(
+          /^tenant:([^:]+):(?:publisher:(redis_[a-z0-9_]+):)?(.+)$/u,
+        );
         if (!match) {
           const error = new Error('NOPERM raw stream denied');
           error.command = { name: 'xadd' };
           throw error;
         }
-        const [, streamTenant, internalStream] = match;
+        const [, streamTenant, keyOwner, internalStream] = match;
         if (streamTenant !== 'tenant-one') {
           throw new Error('NOPERM wrong tenant denied');
+        }
+        // A v2 grant only covers the writer's own publisher prefix.
+        if (keyOwner && keyOwner !== 'redis_tenant_one_writer') {
+          throw new Error('NOPERM foreign publisher prefix denied');
         }
         const sourceMessageId = `${state.nextId++}-0`;
         const meta = JSON.parse(fields.meta || '{}');
@@ -128,12 +134,142 @@ test('single-tenant external proof writes tenant streams and verifies bridge res
 
     assert.equal(result.ok, true);
     assert.equal(result.writes.length, 5);
-    assert.equal(result.denials.every((item) => item.denied), true);
+    assert.equal(
+      result.denials.every((item) => item.denied),
+      true,
+    );
     assert.equal(result.internalForwarding.length, 5);
-    assert.equal(result.internalForwarding.every((item) => item.forwarded), true);
+    assert.equal(
+      result.internalForwarding.every((item) => item.forwarded),
+      true,
+    );
     assert.equal(result.deadLetter.reason, 'payload_tenant_mismatch');
     assert.equal(result.tlsServername, 'redis.tailnet.test');
     assert.equal(JSON.stringify(result).includes('secret'), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('single-tenant external proof writes the publisher-scoped keys a v2 ACL grants', async () => {
+  const { dir, file } = tempCaFile();
+  try {
+    const result = await runRedisPublisherSingleTenantExternalProof({
+      runLive: true,
+      runId: 'proof-run-v2',
+      tenantId: 'tenant-one',
+      wrongTenantId: 'tenant-two',
+      publisherId: 'tenant-one-ai',
+      expectedHost: 'redis.tailnet.test',
+      expectedPort: '16379',
+      expectedUsername: 'redis_tenant_one_writer',
+      keySchema: 'v2',
+      env: {
+        VEYVIZ_REDIS_PUBLISHER_EXTERNAL_URL:
+          'rediss://redis_tenant_one_writer:secret@redis.tailnet.test:16379/0?kind=external',
+        VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE: file,
+        VEYVIZ_REDIS_PUBLISHER_INTERNAL_REDIS_URL: 'redis://internal',
+        VEYVIZ_REDIS_PUBLISHER_DEAD_LETTER_REDIS_URL: 'redis://dead',
+      },
+      ClientCtor: createFakeRedis(),
+      pollTimeoutMs: 100,
+      pollIntervalMs: 1,
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(result.target.keySchema, 'v2');
+    // The v1 key is exactly what this publisher's ACL denies, so it must never be written.
+    assert.equal(
+      result.writes.every((write) =>
+        write.externalStream.startsWith('tenant:tenant-one:publisher:redis_tenant_one_writer:'),
+      ),
+      true,
+    );
+    assert.equal(
+      result.internalForwarding.every((item) => item.forwarded),
+      true,
+    );
+    assert.equal(result.deadLetter.reason, 'payload_tenant_mismatch');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('single-tenant external proof fails closed on an unknown key schema', async () => {
+  const { dir, file } = tempCaFile();
+  try {
+    const result = await runRedisPublisherSingleTenantExternalProof({
+      runLive: true,
+      runId: 'proof-run-bad-schema',
+      tenantId: 'tenant-one',
+      wrongTenantId: 'tenant-two',
+      publisherId: 'tenant-one-ai',
+      expectedHost: 'redis.tailnet.test',
+      expectedPort: '16379',
+      expectedUsername: 'redis_tenant_one_writer',
+      keySchema: 'v22',
+      env: {
+        VEYVIZ_REDIS_PUBLISHER_EXTERNAL_URL:
+          'rediss://redis_tenant_one_writer:secret@redis.tailnet.test:16379/0?kind=external',
+        VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE: file,
+      },
+      ClientCtor: createFakeRedis(),
+    });
+
+    assert.equal(result.ok, false);
+    assert.deepEqual(
+      result.failed.map((check) => check.name),
+      ['key schema is v1 or v2'],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('single-tenant external proof fails closed on a blank key schema, unlike an absent one', async () => {
+  const { dir, file } = tempCaFile();
+  const run = (overrides) =>
+    runRedisPublisherSingleTenantExternalProof({
+      runLive: true,
+      runId: 'proof-run-blank-schema',
+      tenantId: 'tenant-one',
+      wrongTenantId: 'tenant-two',
+      publisherId: 'tenant-one-ai',
+      expectedHost: 'redis.tailnet.test',
+      expectedPort: '16379',
+      expectedUsername: 'redis_tenant_one_writer',
+      env: {
+        VEYVIZ_REDIS_PUBLISHER_EXTERNAL_URL:
+          'rediss://redis_tenant_one_writer:secret@redis.tailnet.test:16379/0?kind=external',
+        VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE: file,
+        VEYVIZ_REDIS_PUBLISHER_INTERNAL_REDIS_URL: 'redis://internal',
+        VEYVIZ_REDIS_PUBLISHER_DEAD_LETTER_REDIS_URL: 'redis://dead',
+      },
+      ClientCtor: createFakeRedis(),
+      pollTimeoutMs: 100,
+      pollIntervalMs: 1,
+      ...overrides,
+    });
+
+  try {
+    // Blank is an operator who passed `--key-schema` and lost the value. Coerced to v1 it
+    // would write v1 keys and stamp the evidence v1 for a publisher that may be v2.
+    for (const keySchema of ['', '   ']) {
+      const blank = await run({ keySchema });
+      assert.equal(blank.ok, false);
+      assert.deepEqual(
+        blank.failed.map((check) => check.name),
+        ['key schema is v1 or v2'],
+      );
+    }
+
+    // Absent is a pre-WI-1 publisher and stays v1 by definition.
+    const absent = await run({});
+    assert.equal(absent.target.keySchema, 'v1');
+    assert.equal(
+      absent.failed.some((check) => check.name === 'key schema is v1 or v2'),
+      false,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

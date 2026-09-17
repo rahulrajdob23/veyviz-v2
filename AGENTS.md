@@ -64,16 +64,24 @@ Operator-global, outside this repo:
 - Primary guide: [`docs/local-end-to-end-product-test-runbook.md`](./docs/local-end-to-end-product-test-runbook.md)
 - One-command verification: `pnpm run release:docker:verify`
 
-### GKE production profile
+### THE ONLY DEPLOYMENT TARGET: `veyviz-staging`
 
-- Project: `veyviz-product`
-- Cluster: `veyviz-product-gke-asia-south1`
-- Namespace and Helm release: `veyviz-product`
-- Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-product.hcl`
-- Terraform inputs: `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`
-- Helm values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
-- Docker Compose and the historical GCP VM are local/legacy mirrors, not production authority.
-- `vevyiz-tenants`, `surveillance-demo-490508`, and `veyviz-phase-3` are not approved production targets.
+**There is no production. Do not use the word.**
+
+- Project: `veyviz-staging`
+- Cluster: `veyviz-staging-gke-asia-south1`
+- Namespace and Helm release: `veyviz-staging`
+- Terraform inputs: `deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json`
+- Helm values: `deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml`
+- Hostnames: `staging.veyviz.com`, `ingest-staging.veyviz.com`
+- Deploy entry point: [`tools/deploy/invoke-veyviz-staging-deploy.ps1`](./tools/deploy/invoke-veyviz-staging-deploy.ps1)
+- Docker Compose and the historical GCP VM are local/legacy mirrors, not a deploy target.
+- `vevyiz-tenants`, `surveillance-demo-490508`, `veyviz-phase-3` and `veyviz-product` are **not**
+  deploy targets and must not appear in a report. `veyviz-product` in particular is an unbuilt
+  config file — no cluster, no service, no data, and the operator credential cannot even list it.
+  Name it only if a change to a genuinely shared file
+  (`deploy/terraform/modules/gke-foundation`, `deploy/helm/veyviz-hub/templates/**`) alters its
+  rendered output, and then describe it as a rendered-output diff, never as an environment.
 
 ## Canonical Commands
 
@@ -82,38 +90,38 @@ Operator-global, outside this repo:
 1. Run focused tests for the changed area.
 2. Run `pnpm run release:docker:verify`.
 
-### Production rollout
+### Staging rollout
 
 1. Build affected images with Cloud Build and capture Artifact Registry digests.
-2. Validate/plan Terraform against the approved `veyviz-product` backend and inputs.
-3. Deploy the digest-pinned chart with Helm to namespace `veyviz-product`.
-4. Do not use VM file transfer, Compose restart, local Docker push, or direct Kubernetes mutation for production.
+2. Validate/plan Terraform against the `veyviz-staging` backend and inputs.
+3. Deploy the digest-pinned chart with Helm to namespace `veyviz-staging`.
+4. Do not use VM file transfer, Compose restart, local Docker push, or direct Kubernetes mutation.
 
-### Production post-deploy verification
+### Staging post-deploy verification
 
 1. Runtime and edge smoke:
    - `node tools/quality/runtime-slo-security-check.mjs`
-2. Live auth entry check:
+2. Auth entry check:
    - `pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium`
-3. Live protected-route matrix:
+3. Protected-route matrix:
    - `pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium`
 
-Required environment for live verification:
+Required environment for staging verification:
 
 - `E2E_WEB_NO_SERVER=1`
-- `E2E_WEB_BASE_URL=https://hub.veyviz.com`
+- `E2E_WEB_BASE_URL=https://staging.veyviz.com`
 - `E2E_IGNORE_HTTPS_ERRORS=1`
 - `E2E_DEFAULT_TENANT=demo`
-- `RUNTIME_BASE_URL=https://hub.veyviz.com`
-- `RUNTIME_GATEWAY_HEALTH_URL=https://hub.veyviz.com/api/healthz`
-- `RUNTIME_LOGIN_URL=https://hub.veyviz.com/login`
+- `RUNTIME_BASE_URL=https://staging.veyviz.com`
+- `RUNTIME_GATEWAY_HEALTH_URL=https://staging.veyviz.com/api/healthz`
+- `RUNTIME_LOGIN_URL=https://staging.veyviz.com/login`
 - Admin and viewer test credentials must come from the operator environment, not from the repo.
 
 ## Guardrails
 
-- Human authentication (Keycloak sessions at `app.veyviz.com`) and machine authentication (mTLS certificates at `ingest.veyviz.com`) are separate systems. Never let a machine identity act as a user, or a user credential stand in for a device or service-client certificate.
-- Default to local verification when the user says `test`, `validate`, or `smoke` without explicitly asking for a live deployment.
-- Treat production deployment as high impact. Do not change DNS, traffic, Secret Manager payloads, or production provisioning unless the user explicitly asks.
+- Human authentication (Keycloak sessions) and machine authentication (mTLS certificates at the ingest host) are separate systems. Never let a machine identity act as a user, or a user credential stand in for a device or service-client certificate.
+- Default to local verification when the user says `test`, `validate`, or `smoke` without explicitly asking for a deployment.
+- Do not change DNS, traffic, or Secret Manager payloads unless the user explicitly asks.
 - Do not run destructive Docker cleanup, backup restore, or data backfill commands unless the user explicitly asks.
 - Wait for deployment convergence after Helm rollouts. If auth checks fail immediately after restart, inspect for transient Keycloak/web startup races and rerun once the stack is healthy.
 - Report the exact services restarted, the URLs checked, the verification commands run, and any residual gaps.

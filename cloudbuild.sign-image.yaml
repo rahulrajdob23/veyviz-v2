@@ -268,9 +268,17 @@ steps:
       - gs://${_EVIDENCE_BUCKET}/${_EVIDENCE_PREFIX}/image-sbom.cdx.json
       - --if-generation-match=0
 
+  # Serialised behind export-release-evidence, not run alongside it. All three
+  # evidence uploads used to fan out from cosign-attest-provenance at once; one
+  # run had export-vulnerability-evidence die on
+  # "You do not currently have an active account selected" while its two siblings,
+  # same image and same second, uploaded fine. That is three gcloud processes
+  # asking the metadata server for a token simultaneously, not a permissions
+  # fault. Chaining them costs a few seconds and removes the race outright, and it
+  # keeps the create-only exact-object upload contract these steps are gated on.
   - id: export-provenance-evidence
     name: ${_CLOUD_SDK_IMAGE}
-    waitFor: ['cosign-attest-provenance']
+    waitFor: ['export-release-evidence']
     entrypoint: gcloud
     args:
       - storage
@@ -281,7 +289,7 @@ steps:
 
   - id: export-vulnerability-evidence
     name: ${_CLOUD_SDK_IMAGE}
-    waitFor: ['cosign-attest-provenance']
+    waitFor: ['export-provenance-evidence']
     entrypoint: gcloud
     args:
       - storage

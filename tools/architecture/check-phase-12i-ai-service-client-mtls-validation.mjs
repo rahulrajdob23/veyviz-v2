@@ -242,7 +242,7 @@ if (artifact) {
     'deployed',
     'qaRuntimePatchHelmReleaseStatus',
   );
-  requireValue(artifact.publicIngestDomain, 'hubingest.veyviz.com', 'publicIngestDomain');
+  requireValue(artifact.publicIngestDomain, 'ingest.veyviz.com', 'publicIngestDomain');
   requireValue(
     artifact.publicIngestDomainResolvedIp,
     '34.128.157.9',
@@ -318,7 +318,7 @@ if (artifact) {
     'syntheticExternalAiHarnessAcceptance',
   );
 
-  requireTableRow(artifact.missingItemClassification, 'hubingest.veyviz.com public ownership', {
+  requireTableRow(artifact.missingItemClassification, 'ingest.veyviz.com public ownership', {
     missingFromLiveVeyvizQa: false,
     missingFromHelmRender: false,
     missingFromTerraformSource: false,
@@ -358,7 +358,7 @@ if (artifact) {
   requireArrayIncludes(
     artifact.blockers,
     [
-      '12I runtime app-path proof is complete: hubingest.veyviz.com DNS, QA global forwarding rule/LB, mTLS policy, Kubernetes backend, API Gateway runtime env, synthetic tenant A app JSON acceptance, LPR read-model materialization/UI visibility, tenant B negative isolation, no-client-cert rejection, and audit/metrics/trace evidence are recorded without secrets or raw payload commits.',
+      '12I runtime app-path proof is complete: ingest.veyviz.com DNS, QA global forwarding rule/LB, mTLS policy, Kubernetes backend, API Gateway runtime env, synthetic tenant A app JSON acceptance, LPR read-model materialization/UI visibility, tenant B negative isolation, no-client-cert rejection, and audit/metrics/trace evidence are recorded without secrets or raw payload commits.',
       '12I remains not a final production gate by itself because 12N Terraform import/apply reconciliation, 12K runtime dispatch/replay/projection closure, 12L observability closure, 12M regression, and 12Z final gate remain open.',
     ],
     'blockers',
@@ -372,7 +372,7 @@ requireStringIncludes(
     '# Phase 12I AI / Service-Client / mTLS Validation',
     '12I runtime proof is complete.',
     'Final readiness is still blocked',
-    'hubingest.veyviz.com',
+    'ingest.veyviz.com',
     '34.128.157.9',
     'Helm release `veyviz-qa` revision 67',
     'Helm release `veyviz-qa-runtime-patch` revision 9',

@@ -1,0 +1,297 @@
+[
+  {
+    "name": "alerts-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:603df5b675413a989cb468713e0665f51f0278a82183620c04c73fb38e9a805d"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "analytics-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:d83f8500a3eed256dd647a15bd907c69ad2a2501e7f2a518ebe2d3e724e64278"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "api-gateway-alerts",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:a0358fdc7a242417c717a9bce76d1142ae816c7fd79614c39026f575d48665e9"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "api-gateway-core",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:a0358fdc7a242417c717a9bce76d1142ae816c7fd79614c39026f575d48665e9"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "clamav",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:386cb2795bad3afc742636b2812b76c4250c4a11c80e9b6742fed74dacfb2635"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "device-identity-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:2c9848f62f19d5c9e142fd58a9d4ade7d88c921706fac45da708cf9ce096a239"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "forensics-dependency-facade",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:bf6823b1b6ede144d25f8b7f9e430ef4a9920141f62d0f676d4d87e56fdbc069"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "forensics-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:bf6823b1b6ede144d25f8b7f9e430ef4a9920141f62d0f676d4d87e56fdbc069"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "iam-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:2d0097fe1a71c089f0629c1a6ab541d39321a7c0635b4875b8506beb8e482e84",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:f784c679704f0879125232c56c262a0d9a8dde8ee50a4403d3a11462e16433b7"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "integration-dispatcher",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/integration-dispatcher@sha256:00bda7f05b65944645875e9d9d83ebf53bdc183e8a8cca18b15da0f99415e903"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "keycloak",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:878ba790685464f75d114c9dcebaf076b4cdc48ab4f62b4268398d1b7e1d5c8d"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "legal-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2aad4232f96793d37411fd3b93125ea0f559adc2edb8676b3d7fd2cace16f5d3"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "live-transcoder",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/live-transcoder@sha256:547501fb6f330669001544ac80ce3ff8615d25f4199d4de981413b6f4ae375e0"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "lpr-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:ee289633a4e71b13063e3e7555af8c7d47f82bf8c22c7f1dfe2909d00e7422b5"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "machine-ingress-tcp-gateway",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:f784c679704f0879125232c56c262a0d9a8dde8ee50a4403d3a11462e16433b7"
+    ],
+    "ready": 2,
+    "replicas": 2,
+    "sourceEnv": []
+  },
+  {
+    "name": "mediamtx",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mediamtx@sha256:dabf100a445c397c0dc1199591a3f41e806d219939774b40ed7f27443895d342"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "mobile-experience-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@sha256:93d9fb4a408b08fac260c0991dd8e5284bab69a839933705b09a91fc78efc86c"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "mqtt-bridge",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mqtt-bridge@sha256:43fdf78a12c1ea91517e8986219b5e647580c4590ea00ca5be3d9dbd5720e0dd"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "operations-ledger-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@sha256:cf68d9f0abcd3bec19a7afe5f7b3ae8c1f84cde89390c2913429237948d3ba5b"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "policy-audit-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/policy-audit-service@sha256:2282bb903a8893a62efc85e39f86bc3bb838b55d37959513e4d1f6821a991c4d"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "recordings-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:ee58417cec899226e53ecfe7c146ee7ba3eb7a0faee9bfbf82119cec054aa51b"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "redis-publisher-bridge",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:cc651b8338da8e07df25cf0b9e58dd4dcffbb8bd3cf074e70c1b26d82c8c16b1"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "redis-publisher-lifecycle-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-lifecycle-service@sha256:e710e5bd498e1469408f41574286044932bfb944703f8c92a8d3c555df5ebed5"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "reports-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:20fae797de52134424495a53b482099b78398c5a08f0bc14f7863dde5a410d0f"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "runtime-config-controller",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:db468a05b02bb68e0e6caa75fb14c94fad80c5193ff5d964547c393f956571f5"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": [
+      {
+        "name": "RUNTIME_CONFIG_CONTROLLER_VERSION",
+        "value": "runtime-config-controller-scaffold"
+      },
+      {
+        "name": "LIVE_TRANSCODER_SOURCE_PATH_TEMPLATE",
+        "value": "tenants/{tenantId}/agents/{agentId}/{cameraId}/hd_source"
+      },
+      {
+        "name": "LIVE_TRANSCODER_SD_H264_SOURCE_PATH_TEMPLATE",
+        "value": "tenants/{tenantId}/agents/{agentId}/{cameraId}/sd"
+      }
+    ]
+  },
+  {
+    "name": "signaling",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling@sha256:7f76238efe4f41d9e42d0325a1a3206cd34ebee7fe6fdde486471c91f693e190"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "tenancy-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:fdb959d1a0af7690651e178972229e09dde3ba3240dd6578e83e9dfdccb05cea"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "topology-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:5a3e5dff336cf6553589deddf2de49da84de5d74229a7016694949844bfd5638",
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:f784c679704f0879125232c56c262a0d9a8dde8ee50a4403d3a11462e16433b7"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "turn",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:0d2550a1c0d3d28660b08b8cef0b6f02fcefe4f438bb4eaf66b76eb06d8ca709"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "watchlist-service",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:d8b569388bc4c473b806e542a8d7a7c9eb02fa5689fea2db8aa4d51a6db1aa11"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  },
+  {
+    "name": "web",
+    "images": [
+      "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:dffd949be123b4b47c0b726e11449c3cef04f1c79fb3d1f92f58f194268c6636"
+    ],
+    "ready": 1,
+    "replicas": 1,
+    "sourceEnv": []
+  }
+]

@@ -1,0 +1,9 @@
+PASS src/operator-first/exact-crossing-ledger.mongo.spec.ts (6.144 s)
+PASS src/operator-first/exact-crossing-ledger.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       53 passed, 53 total
+Snapshots:   0 total
+Time:        7.174 s, estimated 15 s
+Ran all test suites within paths "src/operator-first/exact-crossing-ledger.spec.ts", "src/operator-first/exact-crossing-ledger.mongo.spec.ts".
+Test results written to: ..\..\artifacts\operator-first\local-mongo\final-jest-result.json

@@ -1,0 +1,174 @@
+{
+  "browser_errors": [],
+  "checks": [
+    {
+      "pack": "E01",
+      "title": "Keep every original camera finding unchanged",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E02",
+      "title": "Recognize the same event across services, retries and out-of-order messages",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E03",
+      "title": "Add a qualified picture review inside the original alert",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E04",
+      "title": "Track one continuing incident and every staff action",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E05",
+      "title": "Keep evidence private, correctly linked and explainable after expiry",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E06",
+      "title": "Show requested camera settings separately from the settings actually running",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E07",
+      "title": "Keep valid observations and show complete, incomplete and stale information honestly",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E08",
+      "title": "Make every notification traceable to a saved alert",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E09",
+      "title": "Write reports only from one checked and frozen set of Veyviz facts",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E10",
+      "title": "Give every customer screen an honest known, missing or unavailable state",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E11",
+      "title": "Protect ownership, evidence access, privacy, retention and deletion",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "E12",
+      "title": "Move safely from the current product and collect independent supplier and release proof",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D01",
+      "title": "Separate area counts, crossings and whole-mall estimates",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D02",
+      "title": "Keep live people counts when the reporting day changes",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D03",
+      "title": "Retain and count every accepted entry and exit exactly once",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D04",
+      "title": "Make every analytics screen use the correct metric, method and location",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D05",
+      "title": "Make reports use authoritative facts instead of empty internal copies",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D06",
+      "title": "Make the data ownership register agree with every running service",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D07",
+      "title": "Store and validate the right units for alert thresholds everywhere",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D08",
+      "title": "Preserve exact results through restarts, multiple workers and heavy traffic",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "pack": "D09",
+      "title": "Answer business questions from verified facts instead of model guesses",
+      "sections": 13,
+      "source_folds": 2,
+      "body_overflow": false
+    },
+    {
+      "prompt_opens": true,
+      "prompt_chars": 25445,
+      "contains_main": true
+    },
+    {
+      "search_results": [
+        "Keep live people counts when the reporting day changes\nOriginal P0-2 \u00b7 Pack D02",
+        "Retain and count every accepted entry and exit exactly once\nOriginal P0-3 \u00b7 Pack D03"
+      ]
+    },
+    {
+      "D01_pre_count": 3,
+      "D01_no_bad_outer_fence": true
+    },
+    {
+      "mobile_no_body_overflow": true
+    },
+    {
+      "dependency_table_no_body_overflow": true
+    }
+  ],
+  "scope": "Offline HTML reader navigation/rendering only, using embedded document content; not the Veyviz UI or a deployed application."
+}

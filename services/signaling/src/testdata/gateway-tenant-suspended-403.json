@@ -1,0 +1,8 @@
+{
+  "type": "https://httpstatuses.com/403",
+  "title": "problem.title.forbidden",
+  "status": 403,
+  "detail": "This workspace is suspended. Contact your Veyviz operator.",
+  "instance": "/api/iam/me",
+  "code": "tenant_suspended"
+}

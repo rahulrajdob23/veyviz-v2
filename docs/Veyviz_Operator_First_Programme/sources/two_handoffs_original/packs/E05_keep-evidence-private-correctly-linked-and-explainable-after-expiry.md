@@ -1,0 +1,373 @@
+# Keep evidence private, correctly linked and explainable after expiry
+
+
+## 1. What this work means
+
+Veyviz owns proof image after AI uploads it. AI keeps local blurred copy only until Veyviz confirms receipt. Customer receives temporary viewing access after permission check.
+
+**Intended scope of this pack:** Preserve upload permission → file upload → base alert. Add lifecycle metadata/receipts, orphan cleanup and view-time authorization. Do not persist public/signed viewing links.
+
+## 2. Concrete product example
+
+Event 781 has 24 KB blurred JPEG. Veyviz stores where it is, its size, its seal, its privacy level, and when it expires. At 10:30 Ravi opens it from Alert detail.
+
+## 3. What the customer sees
+
+Alert detail shows evidence preview, "Evidence unavailable," or "Evidence deleted under retention policy." It never shows storage links.
+
+These are source-described current risks or required customer behavior, not a claim that this package changed the running application.
+
+## 4. What is stored and what the fields mean
+
+| Item | Meaning |
+| --- | --- |
+| artifact number | Veyviz evidence identity |
+| base event number | Which finding it proves |
+| storage location | Internal object location only |
+| content type and size | Expected JPEG or video and file size |
+| file seal | Detects changed file |
+| capture time | When image was captured |
+| privacy state | Blurred and allowed for this alert |
+| availability and deletion state | Available, expired, quarantined, deleted, or object error |
+
+
+Preserve the original field/record intent. Current shapes shown by the source are evidence of the starting point, not permission to reuse ambiguous structures as the target.
+
+## 5. Exact source requirement and proof
+
+The following is the complete original requirement section. For the Word source, paragraph/table-row text is preserved with source IDs; the unmodified original preserves formatting. For the Markdown source, the full original line range is included. These are source statements and proposed contracts, not newly verified code.
+
+<details><summary>Read the complete original requirement</summary>
+
+~~~~text
+[EDGE-P0106]
+R5 Evidence ownership and customer access
+
+[EDGE-P0107]
+What this means
+
+[EDGE-P0108]
+Veyviz owns proof image after AI uploads it. AI keeps local blurred copy only until Veyviz confirms receipt. Customer receives temporary viewing access after permission check.
+
+[EDGE-P0109]
+Example
+
+[EDGE-P0110]
+Event 781 has 24 KB blurred JPEG. Veyviz stores where it is, its size, its seal, its privacy level, and when it expires. At 10:30 Ravi opens it from Alert detail.
+
+[EDGE-P0111]
+What customer sees
+
+[EDGE-P0112]
+Alert detail shows evidence preview, "Evidence unavailable," or "Evidence deleted under retention policy." It never shows storage links.
+
+[EDGE-P0113]
+What Veyviz keeps
+
+[EDGE-T09-R01]
+Item | Meaning
+
+[EDGE-T09-R02]
+artifact number | Veyviz evidence identity
+
+[EDGE-T09-R03]
+base event number | Which finding it proves
+
+[EDGE-T09-R04]
+storage location | Internal object location only
+
+[EDGE-T09-R05]
+content type and size | Expected JPEG or video and file size
+
+[EDGE-T09-R06]
+file seal | Detects changed file
+
+[EDGE-T09-R07]
+capture time | When image was captured
+
+[EDGE-T09-R08]
+privacy state | Blurred and allowed for this alert
+
+[EDGE-T09-R09]
+availability and deletion state | Available, expired, quarantined, deleted, or object error
+
+[EDGE-P0115]
+Engineering requirement
+
+[EDGE-P0116]
+Preserve current upload-permission then upload then alert route. Add evidence record and receipt. Do not persist public or signed links. Add orphan cleanup when image upload succeeds but alert save fails. Keep alert when proof later disappears.
+
+[EDGE-P0117]
+Current proof
+
+[EDGE-P0118]
+Current Veyviz has controlled media upload and proxy display. Alert record stores bucket/object information, but full evidence lifecycle and contract metadata are incomplete.
+~~~~
+
+</details>
+
+## 6. Source priority, responsibility and delivery boundary
+
+**Pack reference:** E05. **Original requirement:** R5. Numbering follows the source organization, not execution order.
+
+**Source priority:** P1 — evidence lifecycle, explicitly grouped in the opening table.
+
+**Responsible team:** Evidence/Alerts engineering with Security, Operations and AI vendor; Web/mobile owns presentation.
+
+**Status:** Execution instructions prepared. No implementation, runtime verification, deployment or vendor activation has been performed by preparing these packs.
+
+**Before editing:** Trace existing permission generation, upload restrictions, bucket/object references, proxy display and retry failure handling. Locate media ownership/retention and any orphan cleanup. Confirm how Veyviz knows a file was received before allowing the vendor to delete its temporary copy.
+
+## 7. Detailed implementation jobs
+
+The jobs below are an author-derived operational breakdown of the source—not extra product requirements. The original requirements and assigned source clauses remain mandatory.
+
+### E05-T01. Define evidence ownership record
+
+- [ ] Retain artifact identity, base-event link, internal storage location, content type/size, file fingerprint, capture time, privacy status and availability/deletion status. Use actual service ownership; do not copy the vendor’s single-store layout.
+
+### E05-T02. Verify and receipt the upload
+
+- [ ] Preserve restricted short-lived upload permission for one allowed file, validate the authorized customer/camera and approved type/size/integrity, and issue a receipt with unambiguous received state. Record missing size/fingerprint/receipt limits as decisions.
+
+### E05-T03. Link only the correct proof
+
+- [ ] Bind the uploaded file to the accepted original finding. Do not substitute an unrelated newer image. Handle the interval where upload succeeds but final alert save fails as a controlled retry/cleanup condition.
+
+### E05-T04. Authorize every view
+
+- [ ] Keep evidence accessible only through Veyviz permission checks. Store object identity, not permanent public links or expiring signed links in event history. No raw storage path is returned as customer copy.
+
+### E05-T05. Implement availability states
+
+- [ ] Represent available, expired, quarantined, deleted and object error as the source requires. Keep the alert and show Evidence unavailable or Evidence deleted under retention policy when proof disappears.
+
+### E05-T06. Clean unattached files safely
+
+- [ ] Add retry-aware orphan cleanup coordinated with the approved grace/hold policy. Record what was removed and why; do not delete files still belonging to accepted events, pending valid retries or legal holds.
+
+### E05-T07. Complete the edge deletion handshake
+
+- [ ] Require supplier proof that the temporary blurred local copy is deleted after the approved Veyviz receipt, not merely after a connection attempt. Keep source-event history in Veyviz; do not assume vendor proof is present.
+
+### E05-T08. Connect retention and privacy
+
+- [ ] Apply customer retention, privacy classification, holds and deletion outcomes through E11. Test masked evidence where required and include the upload-before-alert failure in release verification.
+
+## 8. Verification cases and expected outcomes
+
+Source acceptance wording remains in the original section and source annex. These executable cases operationalize it and make failure behavior testable; extra fixture details are labeled as test choices, not business defaults.
+
+| Case | Test | Expected outcome |
+| --- | --- | --- |
+| E05-V01 | Source image | Upload Event 781’s 24 KB blurred JPEG, accept/link it and let authorized Ravi view it at 10:30. Retained metadata matches file and event. |
+| E05-V02 | View permissions | Wrong customer or viewer without evidence permission cannot obtain bytes or storage/signed links. |
+| E05-V03 | Upload/save gap | Upload succeeds, alert save fails. Retry/cleanup remains controlled, with no leak, unintended file substitution or endless unattached media. |
+| E05-V04 | Missing/expired proof | Expire/delete/remove the object in approved tests. Alert remains; correct availability wording appears. |
+| E05-V05 | Integrity | Changed file or unexpected type/size is handled as the approved integrity failure, not silently accepted as the original evidence. |
+| E05-V06 | Vendor deletion | Provider shows retained local copy before receipt and deletion after receipt; outage/retry does not prematurely erase undelivered proof. |
+| E05-V07 | Hold | An active approved deletion hold prevents policy expiry from destroying retained proof; releasing the hold follows the chosen audited policy. |
+
+
+## 9. Decisions that must not be guessed
+
+### DEC-03 — One durable acceptance across actual Veyviz data owners
+
+**Source gap/tension:** The handoff requires one durable save for source/alert/evidence link/notification work and separately rejects copying a vendor single-database layout.
+
+**Decision required:** Approve the actual owner/transaction boundary after repository inspection. Do not claim multiple independent writes are atomic. Block acceptance enablement until the chosen mechanism and failure proof meet both requirements.
+
+**Source:** EDGE R1,R5,R8 and §8/§10
+
+**Status:** Not decided by this package.
+
+### DEC-11 — Retention, legal holds and deletion records
+
+**Source gap/tension:** Neither handoff supplies retention durations, legal-hold lifecycle or exact audit-retention rules for every data class.
+
+**Decision required:** Choose policies for raw crossings, direct samples, rollups, source events, reviews, evidence, report snapshots and audit; approve hold authorization/release and orphan grace. No infinite retention or 48-hour receipt rule is imported from the ZIP.
+
+**Source:** EDGE R5,R11,§9; DATA leadership decision3
+
+**Status:** Not decided by this package.
+
+### DEC-12 — Evidence integrity and local-delete receipt semantics
+
+**Source gap/tension:** Evidence type/size/fingerprint and receipt-based local deletion are required, but exact size limits, integrity algorithm, receipt durability point and cleanup timing are unspecified.
+
+**Decision required:** Agree upload-validation contract and the receipt that permits local deletion. Preserve retryable pending proof and legal holds; never delete at HTTP-connect success alone.
+
+**Source:** EDGE R5,§5,§9
+
+**Status:** Not decided by this package.
+
+### DEC-16 — Canonical ownership, Legal provider and actual service interfaces
+
+**Source gap/tension:** DATA names Legal provider conflict and missing IAM/Integration Hub rows; the final provider decision and full runtime inventory must be measured/approved.
+
+**Decision required:** Choose canonical registry/provider decision and actual snapshot/acceptance owners. Do not migrate Legal data or update secrets merely to make a checker pass.
+
+**Source:** DATA P1-6,Leadership2; EDGE final instruction
+
+**Status:** Not decided by this package.
+
+
+## 10. Dependencies and safe parallel work
+
+**Required for integrated completion or customer enablement, not an imposed work sequence:**
+
+- E01: base event and combined link/save
+- E02: event/camera identity
+- E11: retention/hold/privacy/deletion authority
+- E12: vendor masking and delete-after-receipt proof
+
+**Parallel work:** Can prepare independently of report writing. Evidence fields and receipt semantics are shared with E01/E03/E11; one owner controls storage migrations and cleanup rules.
+
+## 11. Deliverables and handback
+
+- [ ] Evidence model, receipt and availability contract
+- [ ] Authorized view integration
+- [ ] Retry-aware orphan cleanup
+- [ ] Retention/hold hooks and deletion record
+- [ ] Edge receipt/deletion proof requirements and tests
+
+Supply actual file paths/revision, source clauses addressed, migration effects, test command/environment/results, unrun cases, vendor dependencies and safe evidence. Document code completion separately from authorized runtime proof.
+
+## 12. Compatibility, rollback and permission limits
+
+Preserve current upload/view routes during transition. Rollback must not expose media or erase receipt/deletion evidence. Deletion, orphan cleanup and restoration require explicit approved operation scopes.
+
+No deployment, cloud change, vendor activation, live notification, destructive data job or customer cutover is authorized by this pack. Follow the shared execution controls and owner approval.
+
+## 13. Additional exact source clauses assigned to this pack
+
+This annex carries the source’s cross-cutting input, screen, safety, failure, traceability, delivery and sign-off obligations into this pack; it is not a pointer that silently drops them.
+
+<details><summary>Read the assigned source clauses</summary>
+
+~~~~text
+[EDGE-T01-R06]
+P1 | Applied setup, health history, analytics quality, evidence lifecycle | Customer needs to know whether AI is configured, working, complete, and safe to trust.
+
+[EDGE-T04-R02]
+Base alert and evidence | Secure alert upload permission, media upload, and alert intake exist. | Needs immutable source event, digest conflict handling, evidence lifecycle, and full replay outcome.
+
+[EDGE-T19-R02]
+Alert media upload permission | Keep | Asks permission for one blurred evidence file. | Checks sender/camera; issues short-lived upload permission.
+
+[EDGE-T19-R03]
+Alert evidence upload | Keep | Uploads approved image/video bytes. | Records upload receipt and evidence metadata.
+
+[EDGE-T19-R04]
+Base alert | Keep and expand | Sends immutable event and evidence reference. | Validates; saves source event, alert, evidence link, and delivery work.
+
+[EDGE-T21-R02]
+Alerts list | One row per customer alert, not per retry. Show evidence and review state badges. | Possible fall | Camera 4 | Open | Picture review confirmed
+
+[EDGE-T21-R03]
+Alert detail | Add four ordered blocks: original AI finding, picture review, evidence, team action history. | What camera AI found / Picture review / Evidence / Activity history
+
+[EDGE-P0233]
+Base alert intake
+
+[EDGE-P0234]
+receiveBaseAlert(machinePass, alert):
+
+[EDGE-P0235]
+    sender = verifyMachinePass(machinePass)
+
+[EDGE-P0236]
+    customer = sender.customer
+
+[EDGE-P0237]
+    requireSenderMayUseCamera(sender, alert.camera)
+
+[EDGE-P0238]
+    requireKnownCamera(customer, alert.camera)
+
+[EDGE-P0239]
+    requireKnownAppliedRule(alert.ruleVersion)
+
+[EDGE-P0241]
+    key = [customer, sender.id, alert.contractVersion, "base-alert", alert.eventNumber]
+
+[EDGE-P0242]
+    seal = fingerprint(alert.immutableBody)
+
+[EDGE-P0244]
+    existing = findSourceEvent(key)
+
+[EDGE-P0245]
+    if existing and existing.seal == seal:
+
+[EDGE-P0246]
+        return existing.originalReceipt
+
+[EDGE-P0247]
+    if existing and existing.seal != seal:
+
+[EDGE-P0248]
+        quarantine(alert, "same event number changed")
+
+[EDGE-P0249]
+        return conflict
+
+[EDGE-P0251]
+    inOneSave:
+
+[EDGE-P0252]
+        sourceEvent = saveLockedSourceEvent(key, seal, alert)
+
+[EDGE-P0253]
+        evidence = linkValidatedEvidence(alert.evidence)
+
+[EDGE-P0254]
+        customerAlert = createAlertFrom(sourceEvent, evidence)
+
+[EDGE-P0255]
+        createNotificationWork(customerAlert)
+
+[EDGE-P0257]
+    return accepted(sourceEvent, customerAlert)
+
+[EDGE-T22-R05]
+Evidence | Authorize at view time. Store object identity and file seal; never permanent public link.
+
+[EDGE-T22-R06]
+Retention | AI deletes local evidence after Veyviz receipt. Veyviz applies customer policy, legal hold, deletion record, and orphan cleanup.
+
+[EDGE-T22-R09]
+Missing proof | Keep alert. Show Evidence unavailable. Do not attach unrelated newer image.
+
+[EDGE-T24-R02]
+Action summary | Build source event, review, health, evidence, read models, migration | R1 to R12
+
+[EDGE-T24-R10]
+4.5 Evidence | Blurred bounded proof, delete local after receipt | R5 and vendor proof
+
+[EDGE-T24-R16]
+5 Product permanent record | Veyviz long-term truth | R1 to R11
+
+[EDGE-T24-R22]
+5.6 Media LPR Forensics | Evidence record and governed domain links | R5 R11
+
+[EDGE-T24-R25]
+6.1 Current alert lane | Keep upload permission upload alert sequence | R5
+
+[EDGE-T24-R38]
+10 Retention deletion | Veyviz policy legal hold deletion record; edge bounded local data | R5 R11
+
+[EDGE-T24-R39]
+11 Failure contract | Retry conflict missing proof review failure setup failure outbox failure | R1 R3 R5 R6 R7 R12
+
+[EDGE-T25-R09]
+AI vendor | Outbox/retry/masking/delete/restart proof, event/review fixtures, source ownership, health and setup receipts.
+
+[EDGE-T25-R11]
+Operations | Quarantine, backlog, health, certificate rotation, orphan cleanup, rollback runbooks.
+
+[EDGE-T26-R08]
+Evidence upload before final alert failure | No leak; retry/cleanup controlled.
+~~~~
+
+</details>

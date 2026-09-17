@@ -23,13 +23,13 @@ variable "cluster_location" {
 
 variable "enable_private_nodes" {
   type        = bool
-  description = "Private node IPs behind Cloud NAT. False emits no private_cluster_config at all, so nodes get public IPs and no NAT egress path is required."
+  description = "Private node IPs behind Cloud NAT. A zonal private cluster with Cloud NAT selects the fixed-four-IP cost-cell resources; false emits no private_cluster_config."
   default     = true
 }
 
 variable "create_cloud_nat" {
   type        = bool
-  description = "Create the Cloud Router and NAT gateway. Only takes effect when create_network is true. Set false alongside enable_private_nodes = false; public nodes egress directly and the NAT gateway is otherwise billed for nothing."
+  description = "Create the Cloud Router and NAT gateway. Zonal private clusters use one reserved MANUAL_ONLY address; existing regional clusters retain AUTO_ONLY."
   default     = true
 }
 

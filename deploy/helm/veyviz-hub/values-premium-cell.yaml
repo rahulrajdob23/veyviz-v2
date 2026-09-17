@@ -85,6 +85,7 @@ tenantCatalog:
           reportsEnabled: false
 
 keycloakBootstrap:
+  preserveExistingPasswords: true
   extraRealms:
     - realm: veyviz-prod-b
       displayName: Veyviz Production B

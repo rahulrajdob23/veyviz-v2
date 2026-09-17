@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  // The shipped image runs `node dist/main.js` and nothing else reads this
+  // service's dist: no package depends on @veyviz/tenancy, and Node is not started
+  // with --enable-source-maps. Declarations, source maps and the incremental
+  // build log are therefore pure weight in the runner layer.
+  "compilerOptions": {
+    "declaration": false,
+    "sourceMap": false,
+    "incremental": false
+  },
+  // `src/testing` is spec scaffolding (the in-memory Mongo the engine specs drive). It is not
+  // named `*.spec.ts`, so without this it would land in the runner layer and — worse — be
+  // importable from production code. A fake collection reachable from `dist` is a fake collection
+  // something eventually injects.
+  "exclude": ["node_modules", "dist", "**/*.spec.ts", "src/testing/**"]
+}

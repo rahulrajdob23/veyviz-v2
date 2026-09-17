@@ -1,0 +1,13 @@
+{
+  "sameConfigPath": "E:\\vw\\integration\\.worktrees\\operator-r1a-audit-data\\artifacts\\operator-first\\local-mongo\\run-5093c5f4989646fdb38cb6608c85600a\\mongod.json",
+  "oldProcessExited": true,
+  "limitation": "Single-member process crash/restart; not replica failover",
+  "oldPid": 28508,
+  "termination": "Stop-Process -Id <verified task PID> -Force",
+  "newPid": 16344,
+  "samePort": 51888,
+  "executable": "E:\\vw\\integration\\.worktrees\\operator-r1a-audit-data\\artifacts\\operator-first\\local-mongo\\package\\mongodb-win32-x86_64-windows-8.0.29\\bin\\mongod.exe",
+  "sameDbPath": "E:\\vw\\integration\\.worktrees\\operator-r1a-audit-data\\artifacts\\operator-first\\local-mongo\\run-5093c5f4989646fdb38cb6608c85600a\\data",
+  "oldStartedAt": "2026-09-05T17:24:27.9317768Z",
+  "newStartedAt": "2026-09-05T17:28:57.1094627Z"
+}

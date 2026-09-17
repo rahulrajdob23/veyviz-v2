@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import type { TenantPurgeResult } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
 import { FeaturesService } from '../../services/features.service';
@@ -7,6 +8,11 @@ import { CameraCalibrationsService } from '../../services/camera-calibrations.se
 import { CameraCalibrationFramesService } from '../../services/camera-calibration-frames.service';
 import { CameraCalibrationReadinessService } from '../../services/camera-calibration-readiness.service';
 import { AiRuleCriteriaService } from '../../services/ai-rule-criteria.service';
+import {
+  DrawingRevisionsService,
+  type ResolvedAlertType,
+} from '../../services/drawing-revisions.service';
+import { TenantPurgeService } from '../../services/tenant-purge.service';
 import { SitesService } from '../../services/sites.service';
 import { ZonesService } from '../../services/zones.service';
 import { IamAuthorizationClient } from '../../services/iam-authorization.client';
@@ -96,6 +102,23 @@ type AiRuleCriteriaMessage = InternalMessage & {
   actorId?: string;
 };
 
+/**
+ * Pack-14 Phase B. `ruleId` and `measurementBindingId` are path parameters on the gateway, so they
+ * arrive as their own fields rather than inside `body` — a deactivate carries no body at all.
+ */
+type DrawingRevisionMessage = InternalMessage & {
+  registryId?: string;
+  ruleId?: string;
+  measurementBindingId?: string;
+  alertTypeKey?: string;
+  calibrationVersion?: number;
+  body?: Record<string, unknown>;
+  query?: Record<string, unknown>;
+  actorId?: string;
+  /** Resolved by the gateway from the Alert Type owner — see `assertAlertTypeUsable`. */
+  alertType?: ResolvedAlertType | null;
+};
+
 type AiRuleMeasurementMessage = InternalMessage & {
   body?: Record<string, unknown>;
 };
@@ -131,7 +154,9 @@ export class TopologyDomainService {
     private readonly cameraCalibrationFrames: CameraCalibrationFramesService,
     private readonly cameraCalibrationReadiness: CameraCalibrationReadinessService,
     private readonly aiRuleCriteria: AiRuleCriteriaService,
+    private readonly drawingRevisions: DrawingRevisionsService,
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
+    private readonly tenantPurgeService: TenantPurgeService,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {
@@ -520,6 +545,147 @@ export class TopologyDomainService {
     return this.aiRuleCriteria.getActiveForCalibration(tenantId, registryId, calibrationVersion);
   }
 
+  // --- pack-14 Phase B: geometry, measurement binding and rule revisions ---
+
+  async drawingGeometryList(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.listGeometryRevisions(
+      tenantId,
+      registryId,
+      this.drawingCalibrationVersion(payload),
+    );
+  }
+
+  async drawingGeometryActivate(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    return this.drawingRevisions.activateGeometryRevision(tenantId, registryId, body, {
+      actorId: payload.actorId,
+    });
+  }
+
+  async measurementBindingList(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.listBindings(
+      tenantId,
+      registryId,
+      this.drawingCalibrationVersion(payload),
+    );
+  }
+
+  async measurementBindingActivate(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    return this.drawingRevisions.activateBinding(tenantId, registryId, body, {
+      actorId: payload.actorId,
+    });
+  }
+
+  async measurementBindingDeactivate(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.deactivateBinding(
+      tenantId,
+      registryId,
+      this.requireIdentifier(payload.measurementBindingId, 'measurementBindingId'),
+      { actorId: payload.actorId },
+    );
+  }
+
+  async drawingRuleList(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.listRules(
+      tenantId,
+      registryId,
+      this.drawingCalibrationVersion(payload),
+    );
+  }
+
+  async drawingRuleRevisionList(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.listRuleRevisions(
+      tenantId,
+      registryId,
+      this.requireIdentifier(payload.ruleId, 'ruleId'),
+    );
+  }
+
+  async drawingRuleActivate(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    return this.drawingRevisions.activateRule(
+      tenantId,
+      registryId,
+      body,
+      { actorId: payload.actorId },
+      // Forwarded exactly as the gateway resolved it, `undefined` included: the service refuses a
+      // mapped rule whose alert type nobody looked up, so a caller that drops this field fails
+      // closed rather than activating an unchecked mapping.
+      payload.alertType,
+    );
+  }
+
+  async drawingRuleAlertTypeReferences(payload: DrawingRevisionMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.drawingRevisions.listRulesReferencingAlertType(
+      tenantId,
+      this.requireIdentifier(payload.alertTypeKey, 'alertTypeKey'),
+    );
+  }
+
+  async drawingRuleDeactivate(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.deactivateRule(
+      tenantId,
+      registryId,
+      this.requireIdentifier(payload.ruleId, 'ruleId'),
+      { actorId: payload.actorId },
+    );
+  }
+
+  async drawingRuleDelete(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.deleteRule(
+      tenantId,
+      registryId,
+      this.requireIdentifier(payload.ruleId, 'ruleId'),
+      { actorId: payload.actorId },
+    );
+  }
+
+  async measurementConfigProjectionRead(payload: DrawingRevisionMessage) {
+    const { tenantId, registryId } = this.drawingScope(payload);
+    return this.drawingRevisions.readProjection(
+      tenantId,
+      registryId,
+      this.drawingCalibrationVersion(payload),
+    );
+  }
+
+  /** One place where every Phase B command proves the token and resolves the tenant, so a new
+   * command cannot be added that forgets one of the two. */
+  private drawingScope(payload: DrawingRevisionMessage, options: { requireBody?: boolean } = {}) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const registryId = this.requireRegistryId(payload.registryId);
+    if (options.requireBody && (!payload?.body || typeof payload.body !== 'object')) {
+      throw new BadRequestException('body is required');
+    }
+    return { tenantId, registryId, body: payload.body };
+  }
+
+  private drawingCalibrationVersion(payload: DrawingRevisionMessage) {
+    return this.readOptionalPositiveInteger(
+      payload.calibrationVersion ?? payload.query?.calibrationVersion,
+      'calibrationVersion',
+    );
+  }
+
+  private requireIdentifier(value: string | undefined, field: string) {
+    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (!trimmed) {
+      throw new BadRequestException(`${field} is required`);
+    }
+    return trimmed;
+  }
+
   async aiRuleMeasurementsValidate(payload: AiRuleMeasurementMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
@@ -604,6 +770,17 @@ export class TopologyDomainService {
         generation: state.generation,
       },
     };
+  }
+
+  /**
+   * `topology.tenant.purge` — the driver sends `{tenantId, purgeId}`, no `body`, no `authContext`.
+   * `purgeId` is not used: every collection is purged unconditionally on `tenantId`, and the resume
+   * behaviour that key exists for is `TenantPurgeService`'s idempotent `deleteMany` re-running clean.
+   */
+  async tenantPurge(payload: InternalMessage & { purgeId?: string }): Promise<TenantPurgeResult> {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.tenantPurgeService.purgeTenant(tenantId);
   }
 
   private requireTenant(payload: InternalMessage): string {

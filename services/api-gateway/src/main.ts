@@ -15,6 +15,8 @@ import { RequestTracingInterceptor } from './common/request-tracing.interceptor'
 import { metricsRegistry } from './common/metrics';
 import { createProtectedMetricsHandler } from './common/metrics-endpoint';
 import { RevocationsResolverService } from './auth/revocations-resolver.service';
+import { authorizeWsTicket } from './auth/tenant-state-ws-gate';
+import { closeSocketWhenTicketExpires } from '@veyviz/shared/dist/ws/socket-expiry';
 import { AppI18nService } from './i18n/app-i18n.service';
 import * as bodyParser from 'body-parser';
 import {
@@ -240,28 +242,26 @@ async function bootstrap() {
                 callback(false, 401, 'Unauthorized: invalid ticket');
                 return;
               }
-              const revoked = await revocationsResolver.isRevoked(
-                consumed.tenantId,
-                consumed.sid,
-                consumed.jti,
+              // Revocation, tenant presence and the pack 06 WI-1 suspension check, in one tested
+              // function. `/ws/alerts` is a raw `ws` upgrade and never passes through `OidcGuard`,
+              // so none of it is inherited — and while these three lived inline here, nothing could
+              // test them and the suspension check was simply missing.
+              const authorized = await authorizeWsTicket(consumed, (t, s, j) =>
+                revocationsResolver.isRevoked(t, s, j),
               );
-              if (revoked) {
+              if (!authorized.ok) {
                 Logger.warn(
-                  '[WS] Connection rejected: session revoked',
+                  `[WS] Connection rejected: ${authorized.reason}`,
                   'RealtimeWs',
                 );
-                callback(false, 401, 'Unauthorized: session revoked');
-                return;
-              }
-              const consumedTenantId = consumed.tenantId.trim();
-              if (!consumedTenantId) {
-                Logger.warn(
-                  '[WS] Connection rejected: websocket ticket tenantId is required',
-                  'RealtimeWs',
+                callback(
+                  false,
+                  authorized.code,
+                  `Unauthorized: ${authorized.reason}`,
                 );
-                callback(false, 401, 'Unauthorized: tenant required');
                 return;
               }
+              const consumedTenantId = authorized.tenantId;
               const upgradeReq = info.req as AuthenticatedUpgradeRequest;
               upgradeReq.__tenantId = consumedTenantId;
               upgradeReq.__sessionSid = consumed.sid;
@@ -319,23 +319,14 @@ async function bootstrap() {
           clearInterval(keepalive);
         }
       }, 30_000);
-      const expiryTimer =
-        typeof ticketExpiresAt === 'number'
-          ? setTimeout(
-              () => {
-                if (ws.readyState === ws.OPEN) {
-                  ws.close(4001, 'ticket expired');
-                }
-              },
-              Math.max(1_000, ticketExpiresAt - Date.now()),
-            )
-          : null;
+      // The shared bound, not a fourth copy. This used to be inline here and NOWHERE ELSE, so the
+      // same ticket mechanism held `/signaling/events`, signalling's `/ws/alerts`, `/ws/sd` and
+      // `/ws/state` open until the client chose to disconnect. It also used to skip the timer
+      // entirely when the ticket carried no readable expiry; the shared helper closes instead.
+      closeSocketWhenTicketExpires(ws, ticketExpiresAt);
 
       ws.on('close', () => {
         clearInterval(keepalive);
-        if (expiryTimer) {
-          clearTimeout(expiryTimer);
-        }
       });
     });
 

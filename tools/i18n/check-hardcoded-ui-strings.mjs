@@ -5,12 +5,50 @@ import ts from 'typescript';
 
 const cwd = process.cwd();
 const inputFiles = process.argv.slice(2);
-const DEFAULT_FILES = [
-  'apps/web/app/[locale]/lnpr/page.tsx',
-  'apps/web/components/access-denied-state.tsx',
-  'apps/web/components/layout/menu-route-gate.tsx',
-  'apps/web/components/atoms/time-range-picker.tsx',
-];
+
+/**
+ * WITH NO ARGUMENTS THIS SCANS EVERY UI FILE, and it used to scan four.
+ *
+ * The list below is what `DEFAULT_FILES` held. `pnpm run check:i18n` calls this script with no
+ * arguments, so for as long as that list stood, the whole-repository gate examined FOUR FILES and
+ * exited 0 — while 488 hardcoded strings sat across 21 other screens, outside its view, passing
+ * every commit. Measured on 2026-08-21 by pointing the same script at all 96 UI files.
+ *
+ * That was not a small gap. A hardcoded string CANNOT be translated, so every one of those 488 was
+ * English-only for an Arabic customer, permanently, and the Arabic gate could not see them either
+ * because there was no key to be missing. The two i18n gates together reported a healthy product.
+ *
+ * Discovering the files is therefore the gate rather than a convenience. `lint-staged` still passes
+ * explicit paths for the fast pre-commit path — `inputFiles.length > 0` also switches on the
+ * staged-lines filter below, so a commit is judged only on the lines it adds — but the unargumented
+ * run, which is the one CI and `check:i18n` use, now looks everywhere.
+ */
+async function discoverUiFiles(directory, found = []) {
+  let entries;
+  try {
+    entries = await fs.readdir(directory, { withFileTypes: true });
+  } catch {
+    return found;
+  }
+  for (const entry of entries) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (
+        EXCLUDED_PATH_PATTERNS.some((pattern) =>
+          `${path.sep}${entry.name}${path.sep}`.includes(pattern),
+        )
+      ) {
+        continue;
+      }
+      await discoverUiFiles(full, found);
+      continue;
+    }
+    if (!/\.(tsx|jsx)$/u.test(entry.name)) continue;
+    const relative = path.relative(cwd, full);
+    if (isUiFile(relative)) found.push(relative);
+  }
+  return found;
+}
 
 const UI_ROOT_PATTERNS = [
   `${path.sep}apps${path.sep}web${path.sep}app${path.sep}`,
@@ -240,7 +278,13 @@ function collectViolations(sourceText, sourceFile) {
 }
 
 async function main() {
-  const candidates = inputFiles.length > 0 ? inputFiles : DEFAULT_FILES;
+  const candidates =
+    inputFiles.length > 0
+      ? inputFiles
+      : [
+          ...(await discoverUiFiles(path.join(cwd, 'apps', 'web', 'app'))),
+          ...(await discoverUiFiles(path.join(cwd, 'apps', 'web', 'components'))),
+        ];
   const files = [];
 
   for (const filePath of candidates) {

@@ -1,0 +1,26 @@
+{
+  "kind": "value_bands",
+  "signalKey": "queue.current_count",
+  "unit": "people",
+  "bands": [
+    {
+      "fromInclusive": 11,
+      "toExclusive": 16,
+      "severity": "medium"
+    },
+    {
+      "fromInclusive": 16,
+      "toExclusive": 26,
+      "severity": "high"
+    },
+    {
+      "fromInclusive": 26,
+      "toExclusive": null,
+      "severity": "critical"
+    }
+  ],
+  "fallback": {
+    "kind": "fixed",
+    "severity": "low"
+  }
+}

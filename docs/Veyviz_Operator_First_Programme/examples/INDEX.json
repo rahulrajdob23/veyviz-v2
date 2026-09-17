@@ -1,0 +1,62 @@
+[
+  {
+    "file": "examples/base_alert.json",
+    "definition": "BaseFinding",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/picture_review.json",
+    "definition": "PictureReview",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/queue_rule.json",
+    "definition": "RuleSave",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/queue_profile.json",
+    "definition": "SeverityProfile",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/wrong_entry_profile_without_confidence.json",
+    "definition": "SeverityProfile",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/camera_offline_percentage_profile.json",
+    "definition": "SeverityProfile",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/missing_confidence_policy.json",
+    "definition": "SeverityProfile",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/staff_resolution.json",
+    "definition": "StaffAction",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/unavailable_fact.json",
+    "definition": "Reading",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/available_zero.json",
+    "definition": "Reading",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/site_timezone.json",
+    "definition": "SiteTimePolicy",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  },
+  {
+    "file": "examples/late_person_track.json",
+    "definition": "TrackSummary",
+    "status": "TEST_FIXTURE_NOT_LIVE_LIMIT"
+  }
+]

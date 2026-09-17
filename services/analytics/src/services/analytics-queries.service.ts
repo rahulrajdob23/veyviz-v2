@@ -1431,6 +1431,15 @@ export class AnalyticsQueriesService {
         stallPerimeters.find((sp) => sp.cameraId === se.cameraId && sp.zoneName === se.zoneName) ??
         stallPerimeters.find((sp) => sp.zoneName === se.zoneName);
       const occupancy = peri?.latestCount ?? 0;
+      // Floor area is NEVER inferred. This used to divide by a hardcoded 40 sqm for every
+      // store, on every floor, of every tenant, and render the result to customers as
+      // "N ppl/sqm" — inventing a physical unit from a plain headcount, which is the one
+      // thing this product must not do (a real area is either supplied by the customer or
+      // confirmed by the provider's calibration; 40 was neither). Until a drawn area
+      // carries a real areaSqm the figure is withheld rather than fabricated, and the
+      // moment one does, this starts reporting a true density with no further change.
+      const areaSqm = Number((peri as { areaSqm?: unknown } | undefined)?.areaSqm);
+      const hasRealArea = Number.isFinite(areaSqm) && areaSqm > 0;
       const totalIn = se.totalIn ?? 0;
       const arrivalRate = totalIn / activeHours;
       const dwellMins = arrivalRate > 0 ? Math.round((occupancy / arrivalRate) * 60) : 0;
@@ -1440,7 +1449,7 @@ export class AnalyticsQueriesService {
         floor: agentNameMap.get(se.agentId) ?? se.agentId,
         visitorCount: totalIn,
         occupancy,
-        density: occupancy > 0 ? `${(occupancy / 40).toFixed(1)} ppl/sqm` : '—',
+        density: hasRealArea && occupancy > 0 ? `${(occupancy / areaSqm).toFixed(1)} ppl/sqm` : '—',
         dwell: dwellMins > 0 ? `${dwellMins}m` : '—',
         calibrationCorrelation: projectCalibrationCorrelation(se as Record<string, unknown>),
       };
@@ -2802,5 +2811,49 @@ export class AnalyticsQueriesService {
       return 'monitor';
     }
     return 'log_only';
+  }
+
+  /**
+   * `analytics.tenant.purge` machinery. Owned collections per `TENANT_PURGE_OWNED_COLLECTIONS`:
+   * `perimeters` and `perimeterEvents`. Both deletes are scoped on the indexed `tenantId` alone.
+   *
+   * `analyticsRollups` WAS DECLARED HERE UNTIL 2026-08-19 AND NEVER EXISTED. It had no model and no
+   * collection anywhere in this service, so this handler reported a hard-coded `0` for it — not to
+   * describe a purge, but because omitting a declared name is exactly the shape `readPurgeResult`
+   * refuses. A declared name nothing owns is worse than a missing one: it makes the reply-shape
+   * check pass on a fiction. It is gone from the data-authority inventory, from
+   * `TENANT_PURGE_OWNED_COLLECTIONS` and from this reply together, because
+   * `tools/contracts/tenancy-contract-set.test.mjs` requires the purge list to be exactly the
+   * owner's declared set — the three move as one or that gate goes red, correctly.
+   * See `docs/adr/ADR-009-drawing-measurement-v2-contract-lock.md` decision 7.
+   *
+   * KNOWN RESIDUE, RECORDED HERE BECAUSE THIS IS WHERE SOMEBODY WILL LOOK FOR IT. `veyviz_analytics`
+   * also holds this service's OWN `tenantId`-indexed copies of `lnpr_events`, `lpr_visit_sessions`,
+   * `lpr_vehicle_policies` and `lpr_purpose_catalog` (`src/models/lnpr-event.model.ts` and
+   * siblings). They are in NO owner's declared set -- `database-authority.ts` gives analytics only
+   * `perimeters`/`perimeterEvents`, and the same four logical names are declared
+   * owned by `lpr.tenant.purge` against the LPR service's own database. So a completed purge answers
+   * `ok` for every owner while a deleted customer's NUMBER-PLATE TEXT -- personal data under this
+   * repo's standing constraint -- stays in `veyviz_analytics`, and the console has told the operator
+   * plates were erased everywhere.
+   *
+   * NOT CLOSED HERE ON PURPOSE, because it is a data-authority decision rather than a purge bug and
+   * both ways of closing it need that decision first. Declaring these four here would make two
+   * services authorities for the same logical collections, which is the invariant
+   * `validate-mongodb-authority` exists to hold; deleting the models is a behaviour change in a
+   * service the gateway still routes LPR reads through conditionally
+   * (`api-gateway/src/api/lpr/lpr-authority-routing.service.ts`). That router sends every `/api/lpr`
+   * operation to the native owner today, so this copy is a stale duplicate -- settle that it is
+   * meant to stay stale, then either retire the models or declare them under their own key names.
+   */
+  async purgeTenant(tenantId: string) {
+    const [perimeters, perimeterEvents] = await Promise.all([
+      this.perimeterModel.deleteMany({ tenantId }).exec(),
+      this.eventModel.deleteMany({ tenantId }).exec(),
+    ]);
+    return {
+      perimeters: perimeters?.deletedCount ?? 0,
+      perimeterEvents: perimeterEvents?.deletedCount ?? 0,
+    };
   }
 }

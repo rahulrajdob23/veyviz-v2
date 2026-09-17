@@ -10,6 +10,7 @@ import { DEFAULT_LOCALE } from '@veyviz/shared/dist/i18n';
 import { ApiDomainModule } from './api-domain.module';
 import { GatewayHealthModule } from './health/gateway-health.module';
 import { OidcGuard } from './auth/oidc.guard';
+import { PlatformRealmGuard } from './api/platform/platform-realm.guard';
 import { LegalAcceptanceGuard } from './auth/legal-acceptance.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { PermissionsGuard } from './auth/permissions.guard';
@@ -64,6 +65,13 @@ function resolveI18nPath() {
     {
       provide: APP_GUARD,
       useClass: OidcGuard,
+    },
+    // Order is load-bearing: after OidcGuard because it reads req.user.tenantId, and before
+    // PermissionsGuard because holding `platform.tenants.view` must never be enough on its own —
+    // see platform-realm.guard.ts for why that string alone is obtainable from a customer realm.
+    {
+      provide: APP_GUARD,
+      useClass: PlatformRealmGuard,
     },
     {
       provide: APP_GUARD,

@@ -49,23 +49,72 @@ const LEGAL_PUBLIC_MESSAGES = {
   documentListTitle: 'Documents',
 };
 
-const LEGAL_AUDIT_MESSAGES = {
-  title: 'Legal Acceptance Audit',
-  description: 'Tenant-scoped proof of who accepted each required document version.',
+const LEGAL_AUDIT_MESSAGES_EN = {
+  title: 'Policy acceptance record',
+  description: 'Who accepted each Veyviz policy, and when.',
   refresh: 'Refresh',
-  loading: 'Loading legal acceptance records...',
-  loadFailed: 'Legal acceptance records could not be loaded.',
-  empty: 'No legal acceptance records found.',
-  accessDeniedTitle: 'Legal audit access denied',
+  loading: 'Loading acceptance records...',
+  loadFailed:
+    'We could not load the acceptance records. Use Refresh to try again, and contact your Veyviz administrator if it keeps failing.',
+  empty:
+    'Nobody has accepted a policy yet. Records appear here as soon as your people sign in and accept the terms, the privacy policy and the AI and camera use policy.',
+  accessDeniedTitle: 'You do not have access to this record',
   accessDeniedMessage:
-    'Your account needs legal acceptance audit permission to view legal acceptance records.',
-  accessDeniedAction: 'Return to dashboard',
+    'Only accounts allowed to see policy acceptance can open this page. Ask an administrator on your account to give you access.',
+  accessDeniedAction: 'Back to dashboard',
   columns: {
-    user: 'User',
-    document: 'Document',
-    acceptedAt: 'Accepted at',
-    evidence: 'Evidence',
+    user: 'Who accepted',
+    document: 'Policy',
+    acceptedAt: 'Accepted on',
+    evidence: 'Recorded from',
   },
+  documents: {
+    terms_and_conditions: 'Terms and conditions',
+    privacy_policy: 'Privacy policy',
+    ai_acceptable_use_policy: 'AI and camera use policy',
+  },
+  principalTypes: {
+    user: 'Team member',
+    client: 'Connected system',
+    device: 'Device on site',
+  },
+  unnamedAccount: 'Account with no email address',
+  versionLabel: 'Version {version}',
+  notRecorded: 'Not recorded',
+};
+
+const LEGAL_AUDIT_MESSAGES_AR = {
+  title: 'سجل الموافقة على السياسات',
+  description: 'من وافق على كل سياسة من سياسات Veyviz، ومتى.',
+  refresh: 'تحديث',
+  loading: 'جارٍ تحميل سجلات الموافقة...',
+  loadFailed:
+    'تعذّر تحميل سجلات الموافقة. استخدم زر التحديث للمحاولة مرة أخرى، وتواصل مع مسؤول Veyviz لديك إذا استمرت المشكلة.',
+  empty:
+    'لم يوافق أحد على أي سياسة بعد. تظهر السجلات هنا بمجرد أن يسجّل أفراد فريقك الدخول ويوافقوا على الشروط وسياسة الخصوصية وسياسة استخدام الذكاء الاصطناعي والكاميرات.',
+  accessDeniedTitle: 'ليس لديك صلاحية الاطلاع على هذا السجل',
+  accessDeniedMessage:
+    'يمكن فتح هذه الصفحة للحسابات المصرّح لها بالاطلاع على سجل الموافقة على السياسات فقط. اطلب من أحد المسؤولين في حسابك منحك هذه الصلاحية.',
+  accessDeniedAction: 'العودة إلى لوحة المعلومات',
+  columns: {
+    user: 'من وافق',
+    document: 'السياسة',
+    acceptedAt: 'تاريخ الموافقة',
+    evidence: 'مسجّل من',
+  },
+  documents: {
+    terms_and_conditions: 'الشروط والأحكام',
+    privacy_policy: 'سياسة الخصوصية',
+    ai_acceptable_use_policy: 'سياسة استخدام الذكاء الاصطناعي والكاميرات',
+  },
+  principalTypes: {
+    user: 'عضو في الفريق',
+    client: 'نظام مرتبط',
+    device: 'جهاز في الموقع',
+  },
+  unnamedAccount: 'حساب بدون بريد إلكتروني',
+  versionLabel: 'الإصدار {version}',
+  notRecorded: 'غير مسجّل',
 };
 
 const LEGAL_SHELL_AUTH_MESSAGES = {
@@ -89,7 +138,7 @@ export const LEGAL_MESSAGES = {
     },
     legal: {
       accept: LEGAL_ACCEPT_MESSAGES,
-      audit: LEGAL_AUDIT_MESSAGES,
+      audit: LEGAL_AUDIT_MESSAGES_EN,
       public: LEGAL_PUBLIC_MESSAGES,
     },
   },
@@ -102,7 +151,7 @@ export const LEGAL_MESSAGES = {
     },
     legal: {
       accept: LEGAL_ACCEPT_MESSAGES,
-      audit: LEGAL_AUDIT_MESSAGES,
+      audit: LEGAL_AUDIT_MESSAGES_AR,
       public: LEGAL_PUBLIC_MESSAGES,
     },
   },

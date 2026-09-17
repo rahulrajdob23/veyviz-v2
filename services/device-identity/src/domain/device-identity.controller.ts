@@ -3,6 +3,7 @@ import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
 import { DEVICE_IDENTITY_COMMANDS, SERVICE_CLIENT_IDENTITY_COMMANDS } from '@veyviz/contracts';
 import { requireDeviceIdentityInternalToken } from '../auth/internal-auth';
 import { DeviceIdentityAuthorityService } from './device-identity-authority.service';
+import { DeviceIdentityTenantPurgeService } from './device-identity-tenant-purge.service';
 import type { JsonRecord } from '../persistence/device-identity.store';
 import {
   ServiceClientLifecycleOwnerService,
@@ -28,6 +29,7 @@ export class DeviceIdentityController {
   constructor(
     private readonly authority: DeviceIdentityAuthorityService,
     private readonly serviceClients: ServiceClientLifecycleOwnerService,
+    private readonly tenantPurge?: DeviceIdentityTenantPurgeService,
   ) {}
 
   @MessagePattern({ cmd: DEVICE_IDENTITY_COMMANDS.enroll })
@@ -373,6 +375,22 @@ export class DeviceIdentityController {
   @MessagePattern({ cmd: SERVICE_CLIENT_IDENTITY_COMMANDS.webhookPolicyGet })
   webhookPolicyGet(@Payload() payload: IdentityMessage) {
     return this.checked(payload, () => this.serviceClients.getWebhookPolicy());
+  }
+
+  /**
+   * Cross-service tenancy contract (`TenantPurgeRequest`/`TenantPurgeResult` in `@veyviz/contracts`),
+   * not a Device Identity command — `payload` is the flat `{tenantId, purgeId}` every purge owner
+   * reads, not this controller's `{tenantId, body}` envelope, so `purgeId` is not consumed. Refuses
+   * rather than throws when the provider is unregistered, matching `iam.tenant.purge`'s own guard.
+   */
+  @MessagePattern({ cmd: 'device-identity.tenant.purge' })
+  purgeTenant(@Payload() payload: IdentityMessage) {
+    return this.checked(payload, (tenantId) => {
+      if (!this.tenantPurge) {
+        return { ok: false as const, reason: 'device_identity_purge_service_not_wired' };
+      }
+      return this.tenantPurge.purgeTenant(tenantId);
+    });
   }
 
   private checked<T>(payload: IdentityMessage, action: (tenantId: string) => T) {

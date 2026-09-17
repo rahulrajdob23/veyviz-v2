@@ -1,0 +1,157 @@
+{
+  "review": "Independent D06 Legal metadata correctness/security review",
+  "sourceSha": "7e8dff3fbd2a21a5e66c22520339f85683ac3ba5",
+  "baseSha": "b6aa4580760677cb098be3a776a57186366293b4",
+  "verdict": "PASS_FOR_PARTIAL_LEGAL_METADATA_CORRECTION",
+  "findings": [],
+  "scope": "Twelve-file metadata/generator/checker delta only. No full D06 or R1A acceptance.",
+  "evidence": [
+    {
+      "path": "libs/data-authority/src/database-authority.ts",
+      "line": 312,
+      "detail": "Legal now declares MongoDB and retains veyviz_legal; its only catalog secret reference is LEGAL_MONGO_URI_FILE. Logical user and cluster remain explicitly unverified reference assumptions."
+    },
+    {
+      "path": "services/legal/src/config/mongo.module.ts",
+      "line": 41,
+      "detail": "Existing Mongoose connection invokes resolveServiceMongoAuthority with LEGAL prefix and veyviz_legal default. This file is unchanged."
+    },
+    {
+      "path": "services/legal/src/legal.module.ts",
+      "line": 11,
+      "detail": "Existing Legal module imports its Mongo module and two owned schemas; unchanged."
+    },
+    {
+      "path": "libs/shared/src/config/service-mongo.ts",
+      "line": 33,
+      "detail": "Actual resolver consumes mounted URI file and inline URI fallback, then explicit LEGAL_MONGO_DB/URI database/default. No separate illustrative user/password/cluster schema requirements are introduced into startup."
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/legal-service.yaml",
+      "line": 30,
+      "detail": "Existing template provides LEGAL_MONGO_DB; line81 declares LEGAL_MONGO_URI_FILE. Template remains unchanged."
+    },
+    {
+      "path": "libs/data-authority/src/service-database-config.ts",
+      "line": 354,
+      "detail": "Legal switches to Mongo schema scaffold; comment distinguishes illustrative separate credential/cluster keys from active URI-file/database startup."
+    },
+    {
+      "path": "tools/architecture/generate-database-env-reference.mjs",
+      "line": 50,
+      "detail": "Extraction is bounded to each formatted catalog object. Required fields and duplicate service IDs fail; missing Legal fields cannot borrow a later owner's fields."
+    },
+    {
+      "path": "tools/architecture/check-database-authority-catalog.mjs",
+      "line": 71,
+      "detail": "Legal provider/default/mounted-reference checks compare the inspected owner source. Existing and independent negatives reject mismatches."
+    },
+    {
+      "path": "tools/architecture/generate-database-env-reference.mjs",
+      "line": 167,
+      "detail": "Generated text and JSON label logical users, clusters and credential paths as reference assumptions; required-env list is schema-only and runtimeWiringChanged remains false."
+    }
+  ],
+  "independentTests": {
+    "command": "node --input-type=module -e \"await import('./tools/architecture/check-database-authority-catalog.test.mjs'); await import('./tools/architecture/check-database-config-schema.test.mjs'); await import('./tools/architecture/generate-database-env-reference.test.mjs');\"",
+    "workingDirectory": "E:/vw/integration/.worktrees/operator-r1a-audit-edge",
+    "executionMode": "Direct Node test imports in one process; no child test runner or generated-source writes",
+    "result": {
+      "chunk_id": "7caf6b",
+      "wall_time_seconds": 0.3149356,
+      "exit_code": 0,
+      "original_token_count": 519,
+      "output": "✔ database authority checker covers every required service and isolation mode (2.1238ms)\n✔ database authority catalog exports required metadata and isolation modes (0.8916ms)\n✔ Legal catalog agrees with the active standalone Mongo source and only its URI-file reference (3.5858ms)\n✔ Legal provider validation cannot borrow a later service provider or accept a missing field (2.6986ms)\n✔ Legal source/catalog database and active credential reference drift fail without runtime access (1.8041ms)\n✔ Legal metadata repair preserves the separate Analytics reference name and existing startup binding (0.6663ms)\n✔ database config schema checker covers every authority and safety guardrail (0.4782ms)\n✔ service database config schema exports service-specific environment contracts (0.8201ms)\n✔ service database config schema uses normalized active env names only (0.5585ms)\n✔ Legal scaffold uses Mongo keys without claiming the separate reference credentials are active (0.7565ms)\n✔ shared-dev validation contract is explicit and production-safe (0.7326ms)\n✔ connection file and inline connection values are validation alternatives (0.5839ms)\n✔ checker enforces normalized names and runtime usage stays reports-and-recordings-only (0.6225ms)\n✔ Phase 3C database env reference files exist (0.2505ms)\n✔ generated example contains normalized global and service database keys (1.2341ms)\n✔ generated outputs do not contain live DB values or plaintext secret placeholders (3.3105ms)\n✔ generated markdown states the runtime and tenant-authorization boundary (2.1116ms)\n✔ generated JSON artifact records no runtime wiring change (1.7111ms)\n✔ Legal generated inventory is Mongo with canonical reference keys and labelled assumptions (5.5361ms)\n✔ generator and checker stay source-only and do not import runtime service modules (0.5444ms)\n✔ checker allows generated-reference validation helper only in reports opt-in module (0.3299ms)\nℹ tests 21\nℹ suites 0\nℹ pass 21\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 40.1712\n"
+    }
+  },
+  "standaloneChecks": [
+    {
+      "command": "node tools/architecture/check-database-authority-catalog.mjs",
+      "result": {
+        "chunk_id": "38a3b2",
+        "wall_time_seconds": 0.3143734,
+        "exit_code": 0,
+        "original_token_count": 50,
+        "output": "database authority catalog check PASSED\n- Legal provider/default/connection-reference source match; runtime unchanged\n- complete active-owner coverage and runtime enforcement remain separate D06 work\n"
+      }
+    },
+    {
+      "command": "node tools/architecture/check-database-config-schema.mjs",
+      "result": {
+        "chunk_id": "eaddb2",
+        "wall_time_seconds": 1.9435919,
+        "exit_code": 0,
+        "original_token_count": 29,
+        "output": "database config schema check PASSED\n- required services: 13\n- required env keys: 78\n- guarded runtime surfaces: 5\n"
+      }
+    },
+    {
+      "command": "node tools/architecture/check-database-env-reference.mjs",
+      "result": {
+        "chunk_id": "52c300",
+        "wall_time_seconds": 1.1221323,
+        "exit_code": 0,
+        "original_token_count": 24,
+        "output": "database env reference check PASSED\n- services: 15\n- required env keys: 84\n- generated files: 3\n"
+      }
+    }
+  ],
+  "additionalIndependentNegatives": {
+    "command": "PowerShell here-string piped to node --input-type=module -; mutate only in-memory catalog and owner-source strings, then call exported parser/checker",
+    "result": {
+      "chunk_id": "c9808f",
+      "wall_time_seconds": 0.2890151,
+      "exit_code": 0,
+      "original_token_count": 348,
+      "output": "{\n  \"status\": \"PASS\",\n  \"cases\": [\n    {\n      \"case\": \"missing Legal provider\",\n      \"result\": \"REJECTED\",\n      \"errors\": [\n        \"Missing provider for database authority: legal\"\n      ]\n    },\n    {\n      \"case\": \"missing Legal logicalDatabaseName\",\n      \"result\": \"REJECTED\",\n      \"errors\": [\n        \"Missing logicalDatabaseName for database authority: legal\"\n      ]\n    },\n    {\n      \"case\": \"missing Legal logicalUserName\",\n      \"result\": \"REJECTED\",\n      \"errors\": [\n        \"Missing logicalUserName for database authority: legal\"\n      ]\n    },\n    {\n      \"case\": \"missing Legal clusterRef\",\n      \"result\": \"REJECTED\",\n      \"errors\": [\n        \"Missing clusterRef for database authority: legal\"\n      ]\n    },\n    {\n      \"case\": \"missing Legal secretRefs\",\n      \"result\": \"REJECTED\",\n      \"errors\": [\n        \"Missing secretRefs for database authority: legal\"\n      ]\n    },\n    {\n      \"case\": \"duplicate Legal entry\",\n      \"result\": \"REJECTED\"\n    },\n    {\n      \"case\": \"changed active legalStartup\",\n      \"result\": \"REJECTED\",\n      \"errors\": [\n        \"Legal source must declare its active LEGAL Mongo owner before catalog comparison.\"\n      ]\n    },\n    {\n      \"case\": \"changed active mongoResolver\",\n      \"result\": \"REJECTED\",\n      \"errors\": [\n        \"Legal catalog must name only the active mounted LEGAL_MONGO_URI_FILE reference.\"\n      ]\n    }\n  ]\n}\n"
+    }
+  },
+  "authorValidationAssessment": {
+    "claimed": "66 tests and three standalone checks passed, documented in commit body.",
+    "rawAuthorLog": "NOT_PROVIDED",
+    "reviewedEvidence": "Commit body at 7e8dff3f and independently verified source-tree/compiled-file hashes. This reviewer does not label the author's full 66-test run independently executed or raw-log-inspected.",
+    "sourceTrees": {
+      "contracts": "1fe52c5d9125a2b95e04a41832e9caea4da109e1",
+      "shared": "199fc8eeede06d9be3a77cfa06cf7918a8de6beb"
+    },
+    "compiledDependencyHashes": {
+      "billing-entitlements.js": {
+        "path": "E:/vw/integration/.worktrees/operator-first-integration/libs/contracts/dist/billing-entitlements.js",
+        "sha256": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c"
+      },
+      "integration-providers.js": {
+        "path": "E:/vw/integration/.worktrees/operator-first-integration/libs/shared/dist/domain/integration-providers.js",
+        "sha256": "1fdbee6ad3556014cef12a36049d68992299fba1e72ee36fae0463fdcfeee4a8"
+      }
+    },
+    "hashAssessment": "Both source trees and both compiled dependency hashes match the commit body's recorded provenance. Hash agreement does not replace the missing original test output.",
+    "mergedGate": "Root plans to execute and save the full 66-test/three-check gate after merge."
+  },
+  "changeBoundary": {
+    "changedFileCount": 12,
+    "unchanged": "git diff b6aa4580 7e8dff3f -- services deploy docker-compose.vm.yml .env.vm.example libs/shared libs/contracts produced no delta.",
+    "worktreeStatusBeforeArtifact": "Clean",
+    "mutationsByReviewer": "Dedicated detached checkout advanced to frozen review commit; only this leased JSON artifact written. No product, startup, secret payload, database, purge, generated inventory or deploy mutation."
+  },
+  "limitations": [
+    "The parser is a source-format checker for the current catalog layout, not a TypeScript semantic interpreter or an authentication boundary. Its passing result establishes the stated local source comparisons.",
+    "The current runtime binding is independently inspected and unchanged; runtime connection discovery and all active-owner coverage remain separate D06 work.",
+    "Legal collection/result labels are pre-existing catalog metadata. Full physical collection inventory and generated purge/hold/credential proof remain open; the slice does not certify them.",
+    "Existing Analytics reference database naming remains unchanged and is not used to rename its actual owner database.",
+    "No staging rollout, provider capability, customer-write activation, retention, cross-service transaction or human/UI verification is certified."
+  ],
+  "changedFileSha256": {
+    "artifacts/architecture/latest/service-database-env-reference.json": "728007578db4181ca4217b8e26567f9d04f84c0ef734f4cf0e6f4bba6f56e1ba",
+    "docs/architecture/generated/service-database-env-reference.md": "742c7d028e046bc3f0dd32d9fd784a3377acaeab79e00e4ac34740c17efd3ead",
+    "docs/architecture/generated/service-database-env.example": "69ff30fc0e738e3fc1f651e6b878842cb0698d846132702a1b69852158643939",
+    "libs/data-authority/src/database-authority.ts": "79e29ff7f878ee79506e504e5bd5a69ac33a9632cae382abca711a79a3cc9f90",
+    "libs/data-authority/src/service-database-config.ts": "361ed430b6f3e5159c9c218f3869dfc1b48985ebc7ac5b7c4952a2aa0d77e113",
+    "tools/architecture/check-database-authority-catalog.mjs": "f8a9e0165c572e236f09fe9a07670892a9d12aec72b7ec4ee419ad4842cc3f07",
+    "tools/architecture/check-database-authority-catalog.test.mjs": "44c4cd1d89c632f0498b21aede43b432eefde248d7a95d676b622db84eb097a4",
+    "tools/architecture/check-database-config-schema.mjs": "a02d0872ace2807479f5a74705d6d343b46c512f7e91a8728f8507953bf6daf1",
+    "tools/architecture/check-database-config-schema.test.mjs": "2dc2e23cc29a2ee2f9fee4b8361130c476a88e5f617aa1b491e50e9b037d3fdf",
+    "tools/architecture/check-database-env-reference.mjs": "623b80007144bdd9ae4cbba4ed532e6f0205606cd16d6b17f0e4f306f42bedf1",
+    "tools/architecture/generate-database-env-reference.mjs": "4471133989ce6d98658468ac25e374b76ef64953bfa27a9736318546426374f6",
+    "tools/architecture/generate-database-env-reference.test.mjs": "793124df98fe289ee17c65a4a9ef30d244430529e9016bd26c030d09f2404a46"
+  }
+}

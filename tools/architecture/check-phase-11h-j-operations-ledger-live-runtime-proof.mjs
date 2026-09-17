@@ -44,7 +44,7 @@ const REQUIRED_VALUES = {
 };
 
 const REQUIRED_BLOCKERS = [
-  'operations-ledger public authenticated route smoke still needs execution through hub.veyviz.com',
+  'operations-ledger public authenticated route smoke still needs execution through app.veyviz.com',
   'operations-ledger private DB ownership is metadata-only; no least-privilege DB read/write ownership check is proven',
   'operations-ledger data migration proof is not complete',
   'operations-ledger DB-backed outbox and rollback/data recovery evidence remain pending',

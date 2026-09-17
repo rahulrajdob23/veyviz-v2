@@ -49,6 +49,8 @@ import {
 import { requestJson } from '@/lib/ops-console-request';
 import { cn } from '@/lib/utils';
 
+type RedisCopy = (key: string, values?: Record<string, string | number>) => string;
+
 type RedisPublisherFormState = {
   publisherId: string;
   displayName: string;
@@ -92,7 +94,7 @@ function statusVariant(status?: string) {
   return status === 'active' ? 'default' : 'outline';
 }
 
-function runtimeStateLabel(state: string | undefined, t: (key: string) => string) {
+function runtimeStateLabel(state: string | undefined, t: RedisCopy) {
   switch (state) {
     case 'ready':
       return t('runtime.states.ready');
@@ -107,7 +109,7 @@ function runtimeStateLabel(state: string | undefined, t: (key: string) => string
     case 'expired':
       return t('runtime.states.expired');
     default:
-      return state?.replace(/_/g, ' ') || t('runtime.states.unknown');
+      return t('runtime.states.unknown');
   }
 }
 
@@ -119,16 +121,22 @@ function runtimeStateTone(state?: string) {
   return 'text-amber-700 dark:text-amber-300';
 }
 
-function runtimeStatusMessage(
-  status: RedisPublisherRuntimeStatus | undefined,
-  t: (key: string) => string,
-) {
+function runtimeStatusMessage(status: RedisPublisherRuntimeStatus | undefined, t: RedisCopy) {
   if (!status) return t('runtime.messages.notLoaded');
   if (status.state === 'ready') return t('runtime.messages.ready');
   if (status.reasonCode === 'redis_publisher_data_plane_inactive') {
     return t('runtime.messages.inactive');
   }
-  return status.reasonCode.replace(/_/g, ' ');
+  return t('runtime.messages.reported', { reason: status.reasonCode.replace(/_/g, ' ') });
+}
+
+/** ISO timestamps are unreadable on a card; fall back to the raw value if it will not parse. */
+function formatTimestamp(value: string | undefined, fallback: string) {
+  if (!value) return fallback;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? value
+    : parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function renderPills(values: string[], emptyLabel: string) {
@@ -208,8 +216,9 @@ export function RedisPublisherOpsScreen() {
       setPublishers(normalizeRedisPublisherCollection(payload));
       const statuses = normalizeRedisPublisherRuntimeStatusCollection(runtimePayload);
       setRuntimeStatuses(Object.fromEntries(statuses.map((entry) => [entry.publisherId, entry])));
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Failed to load Redis publishers');
+    } catch {
+      // The upstream error text is developer-facing; operators get one actionable sentence.
+      setError('toasts.loadFailed');
     } finally {
       setLoading(false);
     }
@@ -229,7 +238,7 @@ export function RedisPublisherOpsScreen() {
       <div className="grid min-h-[40vh] place-items-center">
         <div className="text-muted-foreground flex items-center gap-3 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading Redis publisher access...
+          {tRedis('access.loading')}
         </div>
       </div>
     );
@@ -238,9 +247,9 @@ export function RedisPublisherOpsScreen() {
   if (status !== 'authenticated') {
     return (
       <AccessDeniedState
-        title="Sign in required"
-        message="Use your Hub session to manage Redis publisher access."
-        actionLabel="Go to login"
+        title={tRedis('access.signInTitle')}
+        message={tRedis('access.signInMessage')}
+        actionLabel={tRedis('access.signInAction')}
         actionHref="/login"
       />
     );
@@ -249,9 +258,9 @@ export function RedisPublisherOpsScreen() {
   if (!canManage) {
     return (
       <AccessDeniedState
-        title="Access denied"
-        message="Your account does not have permission to manage Redis publisher access."
-        actionLabel="Return to dashboard"
+        title={tRedis('access.deniedTitle')}
+        message={tRedis('access.deniedMessage')}
+        actionLabel={tRedis('access.deniedAction')}
         actionHref="/"
       />
     );
@@ -279,36 +288,32 @@ export function RedisPublisherOpsScreen() {
         handoff: await fetchHandoff(publisherId),
         handoffUnavailableReason: undefined,
       };
-    } catch (handoffError) {
+    } catch {
       return {
         handoff: null,
-        handoffUnavailableReason:
-          handoffError instanceof Error
-            ? handoffError.message
-            : tRedis('toasts.handoffMetadataUnavailable'),
+        handoffUnavailableReason: tRedis('toasts.handoffMetadataUnavailable'),
       };
     }
   };
 
   const submitCreate = async () => {
     if (!form.publisherId.trim()) {
-      toast({ title: 'Publisher ID is required', variant: 'destructive' });
+      toast({ title: tRedis('toasts.publisherIdRequired'), variant: 'destructive' });
       return;
     }
     if (!form.allowedStreams.length) {
-      toast({ title: 'Select at least one Redis stream', variant: 'destructive' });
+      toast({ title: tRedis('toasts.streamRequired'), variant: 'destructive' });
       return;
     }
     const redisDb = parseRedisPublisherRedisDb(form.redisDb);
     if (redisDb === null) {
-      toast({ title: 'Redis DB must be a non-negative integer', variant: 'destructive' });
+      toast({ title: tRedis('toasts.redisDbInvalid'), variant: 'destructive' });
       return;
     }
     if (!isRedisPublisherV1RedisDbSupported(redisDb)) {
       toast({
-        title: 'Redis DB 0 only in v1',
-        description:
-          'Non-zero Redis DBs require a later ACL command review before operators can provision them.',
+        title: tRedis('toasts.redisDbUnsupportedTitle'),
+        description: tRedis('toasts.redisDbUnsupportedDescription'),
         variant: 'destructive',
       });
       return;
@@ -334,12 +339,12 @@ export function RedisPublisherOpsScreen() {
         handoffUnavailableReason,
       });
       setCreateOpen(false);
-      toast({ title: 'Redis publisher created' });
+      toast({ title: tRedis('toasts.created') });
       await load();
-    } catch (createError) {
+    } catch {
       toast({
-        title: 'Unable to create Redis publisher',
-        description: createError instanceof Error ? createError.message : 'Request failed',
+        title: tRedis('toasts.createFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -352,10 +357,10 @@ export function RedisPublisherOpsScreen() {
     try {
       setHandoff(await fetchHandoff(publisher.publisherId));
       setHandoffOpen(true);
-    } catch (handoffError) {
+    } catch {
       toast({
-        title: 'Unable to load handoff',
-        description: handoffError instanceof Error ? handoffError.message : 'Request failed',
+        title: tRedis('toasts.handoffLoadFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -375,11 +380,10 @@ export function RedisPublisherOpsScreen() {
       );
       toast({ title: tRedis('toasts.deleted') });
       await load();
-    } catch (deleteError) {
+    } catch {
       toast({
         title: tRedis('toasts.deleteFailed'),
-        description:
-          deleteError instanceof Error ? deleteError.message : tRedis('toasts.requestFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -423,15 +427,16 @@ export function RedisPublisherOpsScreen() {
             : result.status === 'blocked'
               ? tRedis('toasts.canaryBlocked')
               : tRedis('toasts.canaryFailed'),
-        description: result.reasonCode.replace(/_/g, ' '),
+        description: tRedis('toasts.canaryReason', {
+          reason: result.reasonCode.replace(/_/g, ' '),
+        }),
         variant: result.status === 'passed' ? 'default' : 'destructive',
       });
       await load();
-    } catch (canaryError) {
+    } catch {
       toast({
         title: tRedis('toasts.canaryRunFailed'),
-        description:
-          canaryError instanceof Error ? canaryError.message : tRedis('toasts.requestFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -449,10 +454,10 @@ export function RedisPublisherOpsScreen() {
       }
       setAcl(normalized);
       setAclOpen(true);
-    } catch (aclError) {
+    } catch {
       toast({
-        title: 'Unable to load ACL fragment',
-        description: aclError instanceof Error ? aclError.message : 'Request failed',
+        title: tRedis('toasts.aclLoadFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -470,16 +475,17 @@ export function RedisPublisherOpsScreen() {
       }
       downloadTextFile(certificate.filename, certificate.pem, 'application/x-pem-file');
       toast({
-        title: 'Redis CA certificate downloaded',
+        title: tRedis('toasts.certificateDownloaded'),
         description: certificate.sha256Hex
-          ? `SHA-256 ${certificate.sha256Hex.slice(0, 16)}...`
+          ? tRedis('toasts.certificateCheckCode', {
+              code: certificate.sha256Hex.slice(0, 16),
+            })
           : undefined,
       });
-    } catch (certificateError) {
+    } catch {
       toast({
-        title: 'Unable to download Redis CA certificate',
-        description:
-          certificateError instanceof Error ? certificateError.message : 'Request failed',
+        title: tRedis('toasts.certificateDownloadFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -488,11 +494,7 @@ export function RedisPublisherOpsScreen() {
   };
 
   const rotatePassword = async (publisher: RedisPublisherSummary) => {
-    if (
-      !window.confirm(
-        `Rotate password for ${publisher.publisherId}? The vendor must update its Redis client after the ACL fragment is applied.`,
-      )
-    ) {
+    if (!window.confirm(tRedis('prompts.rotateConfirm', { publisherId: publisher.publisherId }))) {
       return;
     }
     setWorkingId(publisher.publisherId);
@@ -514,12 +516,12 @@ export function RedisPublisherOpsScreen() {
         handoff: safeHandoff,
         handoffUnavailableReason,
       });
-      toast({ title: 'Redis publisher password rotated' });
+      toast({ title: tRedis('toasts.rotated') });
       await load();
-    } catch (rotateError) {
+    } catch {
       toast({
-        title: 'Unable to rotate password',
-        description: rotateError instanceof Error ? rotateError.message : 'Request failed',
+        title: tRedis('toasts.rotateFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -533,8 +535,8 @@ export function RedisPublisherOpsScreen() {
   ) => {
     const message =
       action === 'revoke'
-        ? `Revoke ${publisher.publisherId}? Vendor writes stop after the ACL fragment is applied.`
-        : `Reactivate ${publisher.publisherId}? If the password was lost, rotate it after reactivation.`;
+        ? tRedis('prompts.revokeConfirm', { publisherId: publisher.publisherId })
+        : tRedis('prompts.reactivateConfirm', { publisherId: publisher.publisherId });
     if (!window.confirm(message)) return;
     setWorkingId(publisher.publisherId);
     try {
@@ -543,13 +545,14 @@ export function RedisPublisherOpsScreen() {
         { method: 'POST' },
       );
       toast({
-        title: action === 'revoke' ? 'Redis publisher revoked' : 'Redis publisher reactivated',
+        title: action === 'revoke' ? tRedis('toasts.revoked') : tRedis('toasts.reactivated'),
       });
       await load();
-    } catch (lifecycleError) {
+    } catch {
       toast({
-        title: `Unable to ${action} publisher`,
-        description: lifecycleError instanceof Error ? lifecycleError.message : 'Request failed',
+        title:
+          action === 'revoke' ? tRedis('toasts.revokeFailed') : tRedis('toasts.reactivateFailed'),
+        description: tRedis('toasts.requestFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -562,20 +565,17 @@ export function RedisPublisherOpsScreen() {
       <header className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Redis external publishers</h1>
-            <p className="text-muted-foreground text-sm">
-              Create and manage high-throughput private Redis stream writer access for approved
-              vendors. Standard integrations should still use /ingest-api service-client mTLS.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{tRedis('page.title')}</h1>
+            <p className="text-muted-foreground text-sm">{tRedis('page.description')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={openCreate}>
               <Plus className="mr-2 h-4 w-4" />
-              Create publisher
+              {tRedis('actions.create')}
             </Button>
             <Button type="button" variant="outline" onClick={openAclFragment}>
               <FileKey2 className="mr-2 h-4 w-4" />
-              Copy ACL fragment
+              {tRedis('actions.copyAclFragment')}
             </Button>
             <Button
               type="button"
@@ -584,11 +584,11 @@ export function RedisPublisherOpsScreen() {
               disabled={workingId === 'ca-certificate'}
             >
               <Download className="mr-2 h-4 w-4" />
-              Download Redis CA cert
+              {tRedis('actions.downloadCaCertificate')}
             </Button>
             <Button type="button" variant="outline" onClick={() => void load()}>
               <RefreshCw className="mr-2 h-4 w-4" />
-              Refresh
+              {tRedis('actions.refresh')}
             </Button>
           </div>
         </div>
@@ -596,20 +596,14 @@ export function RedisPublisherOpsScreen() {
 
       <Card className="border-amber-500/30 bg-amber-500/10">
         <CardContent className="space-y-2 pt-6 text-sm text-amber-900 dark:text-amber-100">
-          <div className="font-semibold">
-            Use only for approved private/high-throughput vendors.
-          </div>
-          <div>
-            This is Redis TLS plus per-publisher ACL username/password. It is not service-client
-            mTLS and it does not replace /ingest-api. Passwords are shown once on create or rotate.
-            Revocation and rotation take effect after the Redis ACL fragment is applied or reloaded.
-          </div>
+          <div className="font-semibold">{tRedis('banner.title')}</div>
+          <div>{tRedis('banner.body')}</div>
         </CardContent>
       </Card>
 
       {error ? (
         <Card className="border-destructive/40 bg-destructive/10">
-          <CardContent className="text-destructive pt-6 text-sm">{error}</CardContent>
+          <CardContent className="text-destructive pt-6 text-sm">{tRedis(error)}</CardContent>
         </Card>
       ) : null}
 
@@ -635,10 +629,8 @@ export function RedisPublisherOpsScreen() {
         <Card>
           <CardContent className="pt-6">
             <div className="space-y-2">
-              <div className="text-sm font-medium">No Redis publishers found yet.</div>
-              <div className="text-muted-foreground text-sm">
-                Create the first publisher to issue a one-time Redis ACL password and handoff.
-              </div>
+              <div className="text-sm font-medium">{tRedis('empty.title')}</div>
+              <div className="text-muted-foreground text-sm">{tRedis('empty.description')}</div>
             </div>
           </CardContent>
         </Card>
@@ -695,7 +687,7 @@ function RedisPublisherCard({
 }: {
   publisher: RedisPublisherSummary;
   runtimeStatus?: RedisPublisherRuntimeStatus;
-  tRedis: (key: string) => string;
+  tRedis: RedisCopy;
   working: boolean;
   onHandoff: (publisher: RedisPublisherSummary) => Promise<void>;
   onCanary: (publisher: RedisPublisherSummary) => Promise<void>;
@@ -720,14 +712,26 @@ function RedisPublisherCard({
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Field label="Vendor" value={publisher.vendor ?? 'Not provided'} />
-          <Field label="Owner" value={publisher.owner ?? 'Not provided'} />
-          <Field label="Contact email" value={publisher.contactEmail ?? 'Not provided'} />
-          <Field label="Environment" value={publisher.environment ?? 'Not provided'} />
-          <Field label="Redis DB" value={String(publisher.redisDb)} />
-          <Field label="Username" value={publisher.username} breakAll />
           <Field
-            label="Status"
+            label={tRedis('fields.vendor')}
+            value={publisher.vendor ?? tRedis('values.notProvided')}
+          />
+          <Field
+            label={tRedis('fields.owner')}
+            value={publisher.owner ?? tRedis('values.notProvided')}
+          />
+          <Field
+            label={tRedis('fields.contactEmail')}
+            value={publisher.contactEmail ?? tRedis('values.notProvided')}
+          />
+          <Field
+            label={tRedis('fields.environment')}
+            value={publisher.environment ?? tRedis('values.notProvided')}
+          />
+          <Field label={tRedis('fields.redisDb')} value={String(publisher.redisDb)} />
+          <Field label={tRedis('fields.username')} value={publisher.username} breakAll />
+          <Field
+            label={tRedis('fields.status')}
             value={formatRedisPublisherStatus(publisher.status)}
             className={cn('font-medium', statusTone(publisher.status))}
           />
@@ -756,8 +760,14 @@ function RedisPublisherCard({
             }
             breakAll
           />
-          <Field label="Last rotated" value={publisher.lastRotatedAt ?? 'Not rotated'} />
-          <Field label="Revoked at" value={publisher.revokedAt ?? 'Not revoked'} />
+          <Field
+            label={tRedis('fields.lastRotated')}
+            value={formatTimestamp(publisher.lastRotatedAt, tRedis('values.neverRotated'))}
+          />
+          <Field
+            label={tRedis('fields.revokedAt')}
+            value={formatTimestamp(publisher.revokedAt, tRedis('values.notRevoked'))}
+          />
           <Field
             label={tRedis('runtime.fields.deadLetterCount')}
             value={
@@ -781,18 +791,17 @@ function RedisPublisherCard({
 
         {publisher.redisDb !== 0 ? (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-100">
-            Non-zero Redis DB was not provisioned by the v1 UI. Verify ACL command support before
-            vendor handoff because publisher ACLs intentionally omit +select.
+            {tRedis('warnings.nonZeroDb')}
           </div>
         ) : null}
 
         <div className="space-y-2">
-          <div className="text-muted-foreground text-xs">Allowed streams</div>
-          {renderPills(publisher.allowedStreams, 'No streams returned')}
+          <div className="text-muted-foreground text-xs">{tRedis('fields.allowedStreams')}</div>
+          {renderPills(publisher.allowedStreams, tRedis('values.noStreams'))}
         </div>
 
         <div className="space-y-2">
-          <div className="text-muted-foreground text-xs">Allowed commands</div>
+          <div className="text-muted-foreground text-xs">{tRedis('fields.allowedCommands')}</div>
           <div className="flex flex-wrap gap-2">
             {publisher.allowedCommands.map((command) => (
               <Badge key={command} variant="outline" className="rounded-full">
@@ -809,7 +818,7 @@ function RedisPublisherCard({
             onClick={() => void onHandoff(publisher)}
             disabled={working}
           >
-            View handoff
+            {tRedis('actions.viewHandoff')}
           </Button>
           <Button
             type="button"
@@ -826,7 +835,7 @@ function RedisPublisherCard({
             disabled={working}
           >
             <RotateCcw className="mr-2 h-4 w-4" />
-            Rotate password
+            {tRedis('actions.rotate')}
           </Button>
           {isRevoked ? (
             <Button
@@ -835,7 +844,7 @@ function RedisPublisherCard({
               onClick={() => onReactivate(publisher)}
               disabled={working}
             >
-              Reactivate
+              {tRedis('actions.reactivate')}
             </Button>
           ) : (
             <Button
@@ -844,7 +853,7 @@ function RedisPublisherCard({
               onClick={() => onRevoke(publisher)}
               disabled={working}
             >
-              Revoke
+              {tRedis('actions.revoke')}
             </Button>
           )}
           <Button
@@ -896,6 +905,7 @@ function CreatePublisherDialog({
   onChange: (next: RedisPublisherFormState) => void;
   onSubmit: () => Promise<void>;
 }) {
+  const tRedis = useTranslations('settings.redisPublishers');
   const toggleStream = (stream: string, checked: boolean) => {
     const next = new Set(form.allowedStreams);
     if (checked) next.add(stream);
@@ -907,17 +917,16 @@ function CreatePublisherDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[calc(100vh-2rem)] flex-col sm:max-w-4xl">
         <DialogHeader className="shrink-0 pr-8">
-          <DialogTitle>Create Redis publisher</DialogTitle>
+          <DialogTitle>{tRedis('create.title')}</DialogTitle>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
           <div className="space-y-4 pb-1">
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
-              Do not use this for normal external API integrations. Do not give vendors the default
-              Redis password. The generated publisher password is shown once after create.
+              {tRedis('create.warning')}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="publisherId">Publisher ID</Label>
+                <Label htmlFor="publisherId">{tRedis('create.publisherId')}</Label>
                 <Input
                   id="publisherId"
                   value={form.publisherId}
@@ -926,44 +935,44 @@ function CreatePublisherDialog({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="displayName">Display name</Label>
+                <Label htmlFor="displayName">{tRedis('create.displayName')}</Label>
                 <Input
                   id="displayName"
                   value={form.displayName}
                   onChange={(event) => onChange({ ...form, displayName: event.target.value })}
-                  placeholder="Vendor AI Prod"
+                  placeholder={tRedis('create.displayNamePlaceholder')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="vendor">Vendor</Label>
+                <Label htmlFor="vendor">{tRedis('create.vendor')}</Label>
                 <Input
                   id="vendor"
                   value={form.vendor}
                   onChange={(event) => onChange({ ...form, vendor: event.target.value })}
-                  placeholder="Vendor name"
+                  placeholder={tRedis('create.vendorPlaceholder')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="owner">Owner</Label>
+                <Label htmlFor="owner">{tRedis('create.owner')}</Label>
                 <Input
                   id="owner"
                   value={form.owner}
                   onChange={(event) => onChange({ ...form, owner: event.target.value })}
-                  placeholder="Security operations"
+                  placeholder={tRedis('create.ownerPlaceholder')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="contactEmail">Contact email</Label>
+                <Label htmlFor="contactEmail">{tRedis('create.contactEmail')}</Label>
                 <Input
                   id="contactEmail"
                   type="email"
                   value={form.contactEmail}
                   onChange={(event) => onChange({ ...form, contactEmail: event.target.value })}
-                  placeholder="ops@example.com"
+                  placeholder={tRedis('create.contactEmailPlaceholder')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="environment">Environment</Label>
+                <Label htmlFor="environment">{tRedis('create.environment')}</Label>
                 <Input
                   id="environment"
                   value={form.environment}
@@ -972,29 +981,24 @@ function CreatePublisherDialog({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="redisDb">Redis DB</Label>
+                <Label htmlFor="redisDb">{tRedis('create.redisDb')}</Label>
                 <Input id="redisDb" type="number" min={0} max={0} value={form.redisDb} readOnly />
-                <p className="text-muted-foreground text-xs">
-                  DB 0 is fixed for v1 because publisher ACL commands intentionally omit +select.
-                </p>
+                <p className="text-muted-foreground text-xs">{tRedis('create.redisDbHelp')}</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="expiresAt">Expires at</Label>
+                <Label htmlFor="expiresAt">{tRedis('create.expiresAt')}</Label>
                 <Input
                   id="expiresAt"
                   value={form.expiresAt}
                   onChange={(event) => onChange({ ...form, expiresAt: event.target.value })}
-                  placeholder="2026-12-31T23:59:59.000Z"
+                  placeholder={tRedis('create.expiresAtPlaceholder')}
                 />
               </div>
             </div>
             <div className="space-y-3">
               <div>
-                <Label>Allowed streams</Label>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  Select only streams this vendor needs. Broad Redis patterns are not available in
-                  this v1 UI.
-                </p>
+                <Label>{tRedis('create.streamsLabel')}</Label>
+                <p className="text-muted-foreground mt-1 text-xs">{tRedis('create.streamsHelp')}</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {REDIS_ALLOWED_STREAM_OPTIONS.map((option) => (
@@ -1023,10 +1027,10 @@ function CreatePublisherDialog({
         </div>
         <DialogFooter className="border-border/60 shrink-0 border-t pt-4">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tRedis('create.cancel')}
           </Button>
           <Button type="button" onClick={onSubmit} disabled={saving}>
-            {saving ? 'Creating...' : 'Create publisher'}
+            {saving ? tRedis('create.submitting') : tRedis('create.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1052,7 +1056,7 @@ function OneTimePasswordDialog({
     ? tRedis('dialogs.copyHandoff')
     : tRedis('dialogs.copyPasswordHandoff');
   const close = () => {
-    if (secret && !window.confirm('Have you copied the password? It cannot be retrieved later.')) {
+    if (secret && !window.confirm(tRedis('oneTime.confirmClose'))) {
       return;
     }
     onSecretChange(null);
@@ -1067,19 +1071,18 @@ function OneTimePasswordDialog({
     >
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>One-time Redis password</DialogTitle>
+          <DialogTitle>{tRedis('oneTime.title')}</DialogTitle>
         </DialogHeader>
         {secret ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
-              This password is shown only once. Copy it now. Veyviz cannot show it again later. If
-              lost, rotate the password.
+              {tRedis('oneTime.warning')}
             </div>
-            <Field label="Username" value={secret.publisher.username} breakAll />
+            <Field label={tRedis('fields.username')} value={secret.publisher.username} breakAll />
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Label>One-time password</Label>
-                <CopyButton text={secret.oneTimePassword} label="Copy password" />
+                <Label>{tRedis('oneTime.passwordLabel')}</Label>
+                <CopyButton text={secret.oneTimePassword} label={tRedis('oneTime.copyPassword')} />
               </div>
               <pre className="border-border/60 bg-muted/20 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-lg border p-3 text-xs">
                 {secret.oneTimePassword}
@@ -1096,7 +1099,7 @@ function OneTimePasswordDialog({
                     onClick={() => void onDownloadCaCertificate()}
                   >
                     <Download className="mr-2 h-4 w-4" />
-                    Download CA cert
+                    {tRedis('oneTime.downloadCertificate')}
                   </Button>
                   <CopyButton text={buildOneTimeHandoffText(secret)} label={copyLabel} />
                 </div>
@@ -1115,14 +1118,14 @@ function OneTimePasswordDialog({
               </pre>
             </div>
             <div className="space-y-2">
-              <div className="text-muted-foreground text-xs">Allowed streams</div>
-              {renderPills(secret.publisher.allowedStreams, 'No streams returned')}
+              <div className="text-muted-foreground text-xs">{tRedis('fields.allowedStreams')}</div>
+              {renderPills(secret.publisher.allowedStreams, tRedis('values.noStreams'))}
             </div>
           </div>
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={close}>
-            I have copied it
+            {tRedis('oneTime.done')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1149,14 +1152,12 @@ function HandoffDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Vendor handoff</DialogTitle>
+          <DialogTitle>{tRedis('handoff.title')}</DialogTitle>
         </DialogHeader>
         {handoff ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4 text-sm text-blue-900 dark:text-blue-100">
-              Handoff metadata does not include the password or stored hash. Use the one-time
-              password from create or rotate. Download the Redis CA certificate from this screen and
-              share that public trust file with the vendor when CA verification is required.
+              {tRedis('handoff.notice')}
             </div>
             {runtimeStatus && !runtimeReady ? (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
@@ -1167,25 +1168,27 @@ function HandoffDialog({
             ) : null}
             {handoff.redisDb !== 0 ? (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
-                This handoff references a non-zero Redis DB. Confirm ACL command support before
-                sharing because v1 publisher ACLs intentionally omit +select.
+                {tRedis('warnings.nonZeroDbHandoff')}
               </div>
             ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Publisher ID" value={handoff.publisherId} />
-              <Field label="Username" value={handoff.username} breakAll />
-              <Field label="Redis host" value={handoff.redisHost} breakAll />
-              <Field label="Redis port" value={String(handoff.redisPort)} />
-              <Field label="Redis DB" value={String(handoff.redisDb)} />
-              <Field label="TLS required" value={handoff.tlsRequired ? 'Yes' : 'No'} />
+              <Field label={tRedis('fields.publisherId')} value={handoff.publisherId} />
+              <Field label={tRedis('fields.username')} value={handoff.username} breakAll />
+              <Field label={tRedis('fields.redisHost')} value={handoff.redisHost} breakAll />
+              <Field label={tRedis('fields.redisPort')} value={String(handoff.redisPort)} />
+              <Field label={tRedis('fields.redisDb')} value={String(handoff.redisDb)} />
+              <Field
+                label={tRedis('fields.tlsRequired')}
+                value={handoff.tlsRequired ? tRedis('values.yes') : tRedis('values.no')}
+              />
             </div>
             <div className="space-y-2">
-              <div className="text-muted-foreground text-xs">Allowed streams</div>
-              {renderPills(handoff.allowedStreams, 'No streams returned')}
+              <div className="text-muted-foreground text-xs">{tRedis('fields.allowedStreams')}</div>
+              {renderPills(handoff.allowedStreams, tRedis('values.noStreams'))}
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Label>Safe handoff text</Label>
+                <Label>{tRedis('handoff.textLabel')}</Label>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
@@ -1194,9 +1197,9 @@ function HandoffDialog({
                     onClick={() => void onDownloadCaCertificate()}
                   >
                     <Download className="mr-2 h-4 w-4" />
-                    Download CA cert
+                    {tRedis('handoff.downloadCertificate')}
                   </Button>
-                  <CopyButton text={handoffText} label="Copy handoff" />
+                  <CopyButton text={handoffText} label={tRedis('handoff.copy')} />
                 </div>
               </div>
               <Textarea value={handoffText} readOnly rows={14} className="font-mono text-xs" />
@@ -1205,7 +1208,7 @@ function HandoffDialog({
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={() => onOpenChange(false)}>
-            Close
+            {tRedis('handoff.close')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1222,23 +1225,23 @@ function AclFragmentDialog({
   acl: RedisAclFragmentResult | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tRedis = useTranslations('settings.redisPublishers');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Internal Redis ACL fragment</DialogTitle>
+          <DialogTitle>{tRedis('acl.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
-            Internal operations data only. Do not send this ACL fragment to vendors. It contains
-            Redis ACL password hashes, not vendor handoff material.
+            {tRedis('acl.warning')}
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <Label>ACL fragment</Label>
+              <Label>{tRedis('acl.label')}</Label>
               <CopyButton
                 text={acl?.aclFragment ?? ''}
-                label="Copy ACL"
+                label={tRedis('acl.copy')}
                 disabled={!acl?.aclFragment}
               />
             </div>
@@ -1247,16 +1250,16 @@ function AclFragmentDialog({
               readOnly
               rows={12}
               className="font-mono text-xs"
-              placeholder="No active Redis publisher ACL users returned."
+              placeholder={tRedis('acl.empty')}
             />
           </div>
           <div className="text-muted-foreground text-xs">
-            Active users in fragment: {acl?.users.length ?? 0}
+            {tRedis('acl.userCount', { count: acl?.users.length ?? 0 })}
           </div>
         </div>
         <DialogFooter>
           <Button type="button" onClick={() => onOpenChange(false)}>
-            Close
+            {tRedis('acl.close')}
           </Button>
         </DialogFooter>
       </DialogContent>

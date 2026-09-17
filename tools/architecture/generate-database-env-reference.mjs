@@ -44,18 +44,28 @@ function extractStringArray(source, exportName) {
   return [...source.slice(blockStart, end).matchAll(/'([^']+)'/g)].map((entry) => entry[1]);
 }
 
-function extractServiceAuthorities(source) {
+/** Read each catalog object independently; a missing field must not borrow the next owner's value. */
+export function extractServiceAuthorities(source) {
   const services = [];
-  const servicePattern =
-    /\{\s*serviceId: '([^']+)'[\s\S]*?provider: '([^']+)'[\s\S]*?logicalDatabaseName: '([^']+)'[\s\S]*?logicalUserName: '([^']+)'[\s\S]*?clusterRef: '([^']+)'/g;
-
-  for (const match of source.matchAll(servicePattern)) {
+  const servicePattern = /^  \{\r?\n    serviceId: '([^']+)',([\s\S]*?)^  \},/gm;
+  const ids = new Set();
+  for (const [, serviceId, body] of source.matchAll(servicePattern)) {
+    if (ids.has(serviceId)) throw new Error('Duplicate database authority: ' + serviceId);
+    ids.add(serviceId);
+    const field = (name) => {
+      const value = body.match(new RegExp('^    ' + name + ": '([^']+)'", 'm'))?.[1];
+      if (!value) throw new Error('Missing ' + name + ' for database authority: ' + serviceId);
+      return value;
+    };
+    const secretRefs = body.match(/^    secretRefs:\s*\[([\s\S]*?)\]/m);
+    if (!secretRefs) throw new Error('Missing secretRefs for database authority: ' + serviceId);
     services.push({
-      serviceId: match[1],
-      provider: match[2],
-      logicalDatabaseName: match[3],
-      logicalUserName: match[4],
-      clusterRef: match[5],
+      serviceId,
+      provider: field('provider'),
+      logicalDatabaseName: field('logicalDatabaseName'),
+      logicalUserName: field('logicalUserName'),
+      clusterRef: field('clusterRef'),
+      catalogSecretRefs: [...secretRefs[1].matchAll(/'([^']+)'/g)].map((entry) => entry[1]),
     });
   }
 
@@ -154,6 +164,8 @@ function buildModel() {
 
   return {
     globalKeys: GLOBAL_KEYS,
+    referenceAssumptions:
+      'Logical users, cluster references and example credential paths are reference assumptions, not observed roles, clusters or mounts. Required env keys describe schema-only scaffolding, not current startup requirements. Catalog credential references are metadata, never secret values.',
     services,
     requiredEnvKeys,
     generatedFiles: GENERATED_FILES,
@@ -167,6 +179,7 @@ function renderExample(model) {
     '# Reference-only: not loaded into runtime and not safe to copy into production as-is.',
     '# Runtime DB wiring remains unchanged until an approved runtime cutover phase.',
     '# Tenant authorization remains required even with logical database isolation.',
+    '# ' + model.referenceAssumptions,
     '',
     '# Global defaults',
   ];
@@ -205,6 +218,8 @@ function renderMarkdown(model) {
     'This generated file is reference-only. It is not loaded into runtime and must not be copied into production as-is.',
     '',
     'Runtime DB wiring remains unchanged until an approved runtime cutover phase. Tenant authorization remains required even when a service uses logical database isolation.',
+    '',
+    model.referenceAssumptions,
     '',
     'The permanent production default is `logical-db-per-service`. Dedicated domain or service clusters remain future configuration and Terraform knobs. `shared-dev-database` is development-only.',
     '',

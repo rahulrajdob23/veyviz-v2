@@ -1,3 +1,4 @@
+import { TENANT_PURGE_OWNED_COLLECTIONS } from '@veyviz/contracts';
 import { AnalyticsQueriesService } from './analytics-queries.service';
 
 describe('AnalyticsQueriesService LNPR', () => {
@@ -1228,5 +1229,198 @@ describe('AnalyticsQueriesService LNPR', () => {
         }),
       ],
     });
+  });
+});
+
+describe('AnalyticsQueriesService.purgeTenant', () => {
+  /**
+   * A fake collection that actually filters by tenantId, so "another tenant's rows survive" is a
+   * real assertion over real remaining documents rather than a call-arguments check on a mock.
+   */
+  function fakeCollection(docs: Array<{ tenantId: string }>) {
+    const deleteMany = jest.fn((filter: { tenantId: string }) => {
+      const before = docs.length;
+      const remaining = docs.filter((d) => d.tenantId !== filter.tenantId);
+      docs.length = 0;
+      docs.push(...remaining);
+      return { exec: jest.fn().mockResolvedValue({ deletedCount: before - remaining.length }) };
+    });
+    return { deleteMany };
+  }
+
+  function buildService(
+    perimeters: Array<{ tenantId: string }>,
+    events: Array<{ tenantId: string }>,
+  ) {
+    const perimeterModel = fakeCollection(perimeters);
+    const eventModel = fakeCollection(events);
+    const service = new AnalyticsQueriesService(
+      perimeterModel as never,
+      eventModel as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, perimeterModel, eventModel };
+  }
+
+  // MUTATION PROOF: widen either deleteMany filter to `{}` (or drop `tenantId` from it) and this
+  // goes RED — `acme-2`'s rows are asserted to survive, and a filter that matches every tenant
+  // deletes them too.
+  it('deletes only the target tenant; another tenant survives', async () => {
+    const perimeters = [{ tenantId: 'acme-1' }, { tenantId: 'acme-2' }];
+    const events = [{ tenantId: 'acme-1' }, { tenantId: 'acme-1' }, { tenantId: 'acme-2' }];
+    const { service, perimeterModel, eventModel } = buildService(perimeters, events);
+
+    const deleted = await service.purgeTenant('acme-1');
+
+    expect(deleted).toEqual({ perimeters: 1, perimeterEvents: 2 });
+    expect(perimeterModel.deleteMany).toHaveBeenCalledWith({ tenantId: 'acme-1' });
+    expect(eventModel.deleteMany).toHaveBeenCalledWith({ tenantId: 'acme-1' });
+    // acme-2's rows are still there — scoping proof, not merely a call-argument check.
+    expect(perimeters).toEqual([{ tenantId: 'acme-2' }]);
+    expect(events).toEqual([{ tenantId: 'acme-2' }]);
+  });
+
+  // DERIVED, not restated. A hard-coded list here is how `analyticsRollups` survived for months as
+  // a declared collection with no model: the literal agreed with the handler, and both were wrong
+  // about the world. Reading the declaration means this test cannot drift from it again.
+  it('covers exactly the collections the contract declares this owner purges', async () => {
+    const { service } = buildService([], []);
+    const declared = TENANT_PURGE_OWNED_COLLECTIONS['analytics.tenant.purge'];
+    expect(declared.length).toBeGreaterThan(0);
+    const deleted = await service.purgeTenant('acme-1');
+    expect(Object.keys(deleted).sort()).toEqual([...declared].sort());
+  });
+
+  it('is idempotent: a second call against an already-purged tenant answers zero counts', async () => {
+    const { service } = buildService([{ tenantId: 'acme-1' }], [{ tenantId: 'acme-1' }]);
+
+    const first = await service.purgeTenant('acme-1');
+    expect(first).toEqual({ perimeters: 1, perimeterEvents: 1 });
+
+    const second = await service.purgeTenant('acme-1');
+    expect(second).toEqual({ perimeters: 0, perimeterEvents: 0 });
+  });
+});
+
+describe('AnalyticsQueriesService.getDirectory density', () => {
+  function buildService(perimeterRows: Array<Record<string, unknown>>) {
+    // getDirectory reads perimeters twice (stall entries, then stall perimeters) and once
+    // more for passages, so find() is driven by the filter rather than by call order.
+    const perimeterModel = {
+      find: jest.fn().mockImplementation((filter: Record<string, unknown>) => {
+        const matched = perimeterRows.filter((row) =>
+          Object.entries(filter).every(([key, value]) => {
+            if (key === 'tenantId') return row.tenantId === value;
+            if (typeof value === 'object' && value !== null) return true;
+            return row[key] === value;
+          }),
+        );
+        const lean = jest.fn().mockResolvedValue(matched);
+        return { lean, select: jest.fn().mockReturnValue({ lean }) };
+      }),
+      aggregate: jest.fn().mockResolvedValue([]),
+    };
+    const agentModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue([{ id: 'floor-1', name: 'Ground Floor' }]),
+        }),
+      }),
+    };
+    const eventModel = { aggregate: jest.fn().mockResolvedValue([]) };
+    return new AnalyticsQueriesService(
+      perimeterModel as never,
+      eventModel as never,
+      {} as never,
+      agentModel as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+  }
+
+  const storeEntry = {
+    id: 'entry-1',
+    tenantId: 'tenant-a',
+    type: 'footfall',
+    is_stall_entry: true,
+    cameraId: 'cam-1',
+    zoneName: 'Shoe Store',
+    label: 'Shoe Store',
+    agentId: 'floor-1',
+    totalIn: 120,
+  };
+
+  function storeArea(extra: Record<string, unknown> = {}) {
+    return {
+      id: 'peri-1',
+      tenantId: 'tenant-a',
+      type: 'perimeter',
+      is_stall: true,
+      cameraId: 'cam-1',
+      zoneName: 'Shoe Store',
+      agentId: 'floor-1',
+      latestCount: 8,
+      ...extra,
+    };
+  }
+
+  it('withholds density when the drawn area carries no real floor area', async () => {
+    // The defect this pins: a headcount was divided by a hardcoded 40 sqm and rendered to
+    // customers as a physical measurement. A people-per-square-metre figure may never be
+    // produced from an area nobody supplied.
+    const service = buildService([storeEntry, storeArea()]);
+
+    const result = (await service.getDirectory('tenant-a')) as {
+      stores: Array<{ density: string }>;
+    };
+
+    expect(result.stores).toHaveLength(1);
+    expect(result.stores[0].density).toBe('—');
+    expect(result.stores[0].density).not.toMatch(/sqm/);
+  });
+
+  it('still reports a real density once the area is genuinely known', async () => {
+    // Guards the opposite mistake: withholding is not the same as deleting the feature.
+    // 8 people over 16 sqm is 0.5 ppl/sqm, and that is a true statement.
+    const service = buildService([storeEntry, storeArea({ areaSqm: 16 })]);
+
+    const result = (await service.getDirectory('tenant-a')) as {
+      stores: Array<{ density: string }>;
+    };
+
+    expect(result.stores[0].density).toBe('0.5 ppl/sqm');
+  });
+
+  it('withholds density for a zero, negative or non-numeric area rather than dividing by it', async () => {
+    for (const areaSqm of [0, -5, 'large', null]) {
+      const service = buildService([storeEntry, storeArea({ areaSqm })]);
+      const result = (await service.getDirectory('tenant-a')) as {
+        stores: Array<{ density: string }>;
+      };
+      expect(result.stores[0].density).toBe('—');
+    }
+  });
+
+  it('reports the headcount itself regardless, because that number is genuinely known', async () => {
+    // Withholding the derived physical unit must not withhold the measurement it came from.
+    const service = buildService([storeEntry, storeArea()]);
+
+    const result = (await service.getDirectory('tenant-a')) as {
+      stores: Array<{ occupancy: number; visitorCount: number }>;
+    };
+
+    expect(result.stores[0].occupancy).toBe(8);
+    expect(result.stores[0].visitorCount).toBe(120);
   });
 });

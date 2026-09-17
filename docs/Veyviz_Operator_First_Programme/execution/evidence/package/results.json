@@ -1,0 +1,20 @@
+[
+  {
+    "script": "verification/verify_programme.py",
+    "exitCode": 0,
+    "log": "E:\\vw\\integration\\artifacts\\operator-first\\package-check\\verify_programme.txt",
+    "evidenceClass": "PACKAGE_OR_REFERENCE_ONLY"
+  },
+  {
+    "script": "sources/two_handoffs_original/verification/verify_package.py",
+    "exitCode": 0,
+    "log": "E:\\vw\\integration\\artifacts\\operator-first\\package-check\\verify_package.txt",
+    "evidenceClass": "PACKAGE_OR_REFERENCE_ONLY"
+  },
+  {
+    "script": "verification/test_reference.py",
+    "exitCode": 0,
+    "log": "E:\\vw\\integration\\artifacts\\operator-first\\package-check\\test_reference.txt",
+    "evidenceClass": "PACKAGE_OR_REFERENCE_ONLY"
+  }
+]

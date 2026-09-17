@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { generateDatabaseEnvReference } from './generate-database-env-reference.mjs';
 
 const generatorPath = 'tools/architecture/generate-database-env-reference.mjs';
 const checkerPath = 'tools/architecture/check-database-env-reference.mjs';
@@ -35,7 +36,8 @@ test('generated example contains normalized global and service database keys', (
     'FORENSICS_DB_NAME=forensics',
     'OPERATIONS_LEDGER_MONGO_URI_FILE=/var/run/secrets/veyviz/db/operations-ledger-mongo-uri',
     'DEVICE_IDENTITY_DB_URL_FILE=/var/run/secrets/veyviz/db/device-identity-db-url',
-    'LEGAL_DB_URL_FILE=/var/run/secrets/veyviz/db/legal-db-url',
+    'LEGAL_MONGO_URI_FILE=/var/run/secrets/veyviz/db/legal-mongo-uri',
+    'LEGAL_MONGO_DB="veyviz_legal"',
     'POLICY_AUDIT_DB_URL_FILE=/var/run/secrets/veyviz/db/policy-audit-db-url',
   ]) {
     assert.match(
@@ -78,6 +80,32 @@ test('generated JSON artifact records no runtime wiring change', () => {
   assert.ok(Array.isArray(artifact.services), 'services must be an array');
   assert.ok(Array.isArray(artifact.requiredEnvKeys), 'requiredEnvKeys must be an array');
   assert.ok(Array.isArray(artifact.generatedFiles), 'generatedFiles must be an array');
+});
+
+test('Legal generated inventory is Mongo with canonical reference keys and labelled assumptions', () => {
+  const { model, outputs } = generateDatabaseEnvReference();
+  const legal = model.services.find((entry) => entry.serviceId === 'legal');
+  assert.equal(legal.provider, 'mongodb');
+  assert.equal(legal.logicalDatabaseName, 'veyviz_legal');
+  assert.deepEqual(legal.catalogSecretRefs, ['LEGAL_MONGO_URI_FILE']);
+  assert.ok(legal.env.some((entry) => entry.key === 'LEGAL_MONGO_URI_FILE'));
+  assert.ok(
+    legal.env.some((entry) => entry.key === 'LEGAL_MONGO_DB' && entry.value === 'veyviz_legal'),
+  );
+  assert.doesNotMatch(JSON.stringify(legal), /LEGAL_DB_(?:URL_FILE|NAME|USER|PASSWORD_FILE)/);
+  assert.equal(model.runtimeWiringChanged, false);
+  assert.match(model.referenceAssumptions, /not observed roles, clusters or mounts/);
+  assert.match(model.referenceAssumptions, /not current startup requirements/);
+  for (const [path, contents] of Object.entries(outputs)) {
+    assert.equal(
+      readRequiredFile(path),
+      contents,
+      'generated file must match canonical model: ' + path,
+    );
+  }
+  const checker = readRequiredFile(checkerPath);
+  assert.match(checker, /LEGAL_MONGO_URI_FILE/);
+  assert.doesNotMatch(checker, /'LEGAL_DB_URL_FILE'/);
 });
 
 test('generator and checker stay source-only and do not import runtime service modules', () => {

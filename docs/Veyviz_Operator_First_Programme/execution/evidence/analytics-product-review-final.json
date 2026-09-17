@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "review": "Focused product/data re-review of exact ledger identity correction",
+  "sourceSha": "6a965e8278591f53155a5ae280f3c8db3b07146d",
+  "priorReviewedSha": "d4082276f2af3362a8e49b32c60cf17a800d8863",
+  "verdict": "APPROVE_UNREGISTERED_INTERNAL_CORE",
+  "scope": "Prior ANALYTICS-PRODUCT-01 plus Unicode/content compatibility fix; no runtime activation, new endpoint, screen or whole R1A acceptance.",
+  "findings": [],
+  "resolved": [
+    {
+      "id": "ANALYTICS-PRODUCT-01",
+      "status": "RESOLVED_SOURCE_INSPECTED",
+      "detail": "Dedupe now uses the tenant-scoped publisher/generation/version/family/sourceEventId tuple. Camera and boundary are sealed as immutable content, so an authorized reassignment of the same source identity reaches the conflict gate instead of inserting a second counted event.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 207,
+          "detail": "Camera/boundary absent from identity array used for ledgerId."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 217,
+          "detail": "Both assignment fields remain in canonicalContent."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 280,
+          "detail": "Changed camera and boundary with matching new access must conflict; original receipt, one record and totals remain."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 310,
+          "detail": "Authorized distinct tuple components remain independent."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 517,
+          "detail": "Unrelated-camera read-isolation fixture now uses a distinct source event ID."
+        }
+      ]
+    }
+  ],
+  "additionalChecks": [
+    {
+      "detail": "Identifiers reject unpaired UTF-16 surrogates before hashing/BSON storage. The Unicode-mode regex permits valid pairs, and a BSON-codec fixture checks unchanged valid content/replay.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 374,
+          "detail": "Lone-surrogate rejection."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 376,
+          "detail": "Valid Unicode survives BSON round-trip and replay."
+        }
+      ]
+    },
+    {
+      "detail": "Internal v2 explicitly replaces the unregistered draft. No v1 customer records or mixed-version compatibility is claimed; integration must not mix old receipts/records silently.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-audit-data/services/analytics/src/operator-first/README.md",
+          "line": 11,
+          "detail": "Version compatibility and lack of migration documented."
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "reviewer": "Read-only commit/diff/source inspection; no Mongo, build, heavy tests or test rerun.",
+    "parentReportedUnitResult": "52 unit tests passed",
+    "parentReportedMongoResult": "Isolated Mongo 8.0.29 standalone process restart: 500 rows before crash; 950 accepted / 600 entries / 350 exits after full fixture and replay; wrong-tenant denied.",
+    "evidenceClass": "PARENT_REPORTED_NOT_INDEPENDENTLY_EXECUTED",
+    "pendingEvidenceRecord": "Parent reported a final documentation/test commit forthcoming. The earlier committed VALIDATION.json at this reviewed commit still needs that newer command/result/source-hash record; do not cite its old skipped-Mongo record as evidence for the later run.",
+    "limit": "Standalone process restart is not replica failover, supplier certification, partitioned-worker recovery, capacity/fairness, retention/purge, shared consumer reconciliation or a frozen report snapshot."
+  },
+  "retainedActivationGates": [
+    "Freeze the shared provider identity/canonical serialization with cross-language fixtures; connect current authenticated producer/assignment authority and visible conflict quarantine.",
+    "Register the collection, actual owner database binding, retention/holds/query expiry, purge and migration before any customer writes.",
+    "Qualify expected-source coverage, freshness, complete-through and opening baseline before mapping accepted-ledger totals to public known numbers. Empty ledger zero does not establish an empty building.",
+    "Integrate versioned site time, exact rollups and D04/D05 consumers; preserve baseline and safe reset/legacy cutover gates.",
+    "Retain unregistered status until actual owner/runtime, provider and customer acceptance gates pass."
+  ]
+}

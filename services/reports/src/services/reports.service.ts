@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -53,6 +53,11 @@ import {
   type ReportsNatsTenantContext,
 } from '../events/reports-nats-publisher';
 import { DeliveryOutboxService } from './delivery-outbox.service';
+import {
+  REPORT_TENANT_CATALOG_ENV,
+  TENANT_REPORT_CATALOG_READER,
+  type TenantReportCatalogReader,
+} from './tenant-report-catalog.reader';
 import { createReportDeliveryFailureMetric } from '../observability/report-delivery-observability';
 
 type SiteScope = {
@@ -69,7 +74,6 @@ type SiteScope = {
 const VALID_ALERT_CATEGORIES = new Set(['operational', 'suspicious']);
 const CAMERA_HEALTH_ONLINE_STATUSES = new Set(['online', 'up', 'healthy']);
 const SYSTEM_UPTIME_ONLINE_STATUSES = new Set(['online', 'degraded']);
-const REPORT_TENANT_CATALOG_ENV = 'REPORT_TENANT_CATALOG_JSON';
 const REPORT_IDENTITY_FIELD_MAX_LENGTH = 160;
 const MINUTE_MS = 60 * 1000;
 // Long enough for a full generate-render-store-enqueue pass on a slow tenant, short
@@ -129,6 +133,34 @@ function normalizeReportIdentityField(value: unknown) {
 }
 
 /**
+ * The one place a tenant report catalog is turned into report identities, whichever source it came
+ * from.
+ *
+ * It is shared by the deploy-time `REPORT_TENANT_CATALOG_JSON` and by the runtime catalog on
+ * purpose: both are untrusted wire shapes, and normalising one and not the other would let a padded
+ * or over-long site name reach a customer's PDF header from one source and not from the other —
+ * which is precisely the kind of difference a source migration must not introduce.
+ */
+function normalizeTenantReportCatalog(parsed: Record<string, unknown>) {
+  const catalog: Record<string, TenantReportIdentity> = {};
+  for (const [tenantId, entry] of Object.entries(parsed)) {
+    const normalizedTenant = normalizeReportIdentityField(tenantId);
+    if (!normalizedTenant || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      continue;
+    }
+    const value = entry as Record<string, unknown>;
+    catalog[normalizedTenant] = {
+      siteName: normalizeReportIdentityField(value.siteName),
+      siteLocation: normalizeReportIdentityField(value.siteLocation),
+      preparedFor: normalizeReportIdentityField(value.preparedFor),
+      siteScope: normalizeReportIdentityField(value.siteScope),
+    };
+  }
+
+  return catalog;
+}
+
+/**
  * The report template payload is defined once, by the shared report contract. This used to be a
  * ~150-line hand-written copy of that contract reconciled with an `as TemplateData` cast, and the
  * copy had already drifted: it declared `analytics.hourlyFootfallHasData`,
@@ -172,6 +204,14 @@ export class ReportsService {
     private readonly reportsNatsPublisher?: ReportsNatsPublisher,
     @Optional()
     private readonly deliveryOutbox?: DeliveryOutboxService,
+    /**
+     * Absent on every cell that has not set `REPORT_TENANT_CATALOG_SOURCE=catalog`, which is every
+     * cell today. Absent means "the deployed `REPORT_TENANT_CATALOG_JSON` is the tenant list",
+     * exactly as before this parameter existed.
+     */
+    @Optional()
+    @Inject(TENANT_REPORT_CATALOG_READER)
+    private readonly tenantCatalog?: TenantReportCatalogReader,
   ) {
     if (this.deliveryOutbox) {
       this.deliveryOutbox.registerAdapter(
@@ -246,26 +286,28 @@ export class ReportsService {
       return {};
     }
 
-    const catalog: Record<string, TenantReportIdentity> = {};
-    for (const [tenantId, entry] of Object.entries(parsed as Record<string, unknown>)) {
-      const normalizedTenant = normalizeReportIdentityField(tenantId);
-      if (!normalizedTenant || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
-        continue;
-      }
-      const value = entry as Record<string, unknown>;
-      catalog[normalizedTenant] = {
-        siteName: normalizeReportIdentityField(value.siteName),
-        siteLocation: normalizeReportIdentityField(value.siteLocation),
-        preparedFor: normalizeReportIdentityField(value.preparedFor),
-        siteScope: normalizeReportIdentityField(value.siteScope),
-      };
-    }
+    return normalizeTenantReportCatalog(parsed as Record<string, unknown>);
+  }
 
-    return catalog;
+  /**
+   * THE ONE SEAM THE `REPORT_TENANT_CATALOG_SOURCE` FLAG MOVES (loose end T1-1, pack 03 WI-4).
+   *
+   * Every rule about what a report identity IS lives below this line and is untouched: the flag
+   * changes only where the tenant map comes from, and therefore whether a customer the provisioning
+   * saga created ten minutes ago is enumerated without a redeploy.
+   *
+   * `?? this.parseTenantReportCatalog()` is pack 03 D2's bootstrap discipline: the deploy-time JSON
+   * is used while the runtime read has never succeeded since this pod started, and never after. A
+   * FAILED refresh does not land here at all — the reader keeps serving its last good revision, so
+   * a stale deploy value can never shadow a tenant the catalog already knows about.
+   */
+  private tenantReportCatalog(): Record<string, TenantReportIdentity> {
+    const live = this.tenantCatalog?.current();
+    return live ? normalizeTenantReportCatalog(live) : this.parseTenantReportCatalog();
   }
 
   private resolveTenantIdsFromReportCatalog() {
-    return Object.keys(this.parseTenantReportCatalog());
+    return Object.keys(this.tenantReportCatalog());
   }
 
   private resolveTenantReportIdentity(input: {
@@ -274,7 +316,7 @@ export class ReportsService {
     preparedForFallback: string;
   }): Required<Pick<TenantReportIdentity, 'siteName' | 'preparedFor'>> &
     Pick<TenantReportIdentity, 'siteLocation' | 'siteScope'> {
-    const tenantConfig = this.parseTenantReportCatalog()[input.tenantId.trim()];
+    const tenantConfig = this.tenantReportCatalog()[input.tenantId.trim()];
     const legacySiteName = normalizeReportIdentityField(process.env.REPORT_SITE_NAME);
     const derivedSiteName =
       input.agents.length === 1
@@ -294,7 +336,7 @@ export class ReportsService {
   }
 
   private resolveTenantReportSiteScope(tenantId: string, fallback: string) {
-    return this.parseTenantReportCatalog()[tenantId.trim()]?.siteScope ?? fallback;
+    return this.tenantReportCatalog()[tenantId.trim()]?.siteScope ?? fallback;
   }
 
   private buildExecutionContext(input: {
@@ -797,8 +839,13 @@ export class ReportsService {
     const windowMs = Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = process.env.REPORT_SITE ?? 'all';
     const now = Date.now();
-    // Tenant enumeration comes from REPORT_TENANT_CATALOG_JSON (Helm-supplied, deploy-validated),
-    // not from a per-minute distinct() sweep of the agent collection.
+    // Bring the runtime catalog up to date before enumerating, when this cell reads one at all.
+    // Cache-windowed and it never throws, so a control-plane outage costs a tick its freshness and
+    // not its run — the reader keeps serving the last catalog it successfully read.
+    await this.tenantCatalog?.refresh();
+    // Tenant enumeration comes from the runtime catalog when `REPORT_TENANT_CATALOG_SOURCE=catalog`
+    // and from REPORT_TENANT_CATALOG_JSON (Helm-supplied, deploy-validated) otherwise. Never from a
+    // per-minute distinct() sweep of the agent collection.
     const tenants = this.resolveTenantIdsFromReportCatalog();
     if (!tenants.length) {
       this.logger.warn('Scheduled report skipped: no tenants found');
@@ -1075,6 +1122,10 @@ export class ReportsService {
     localeInput?: ReportLocaleInput,
     executionContext?: ReportRunContext,
   ): Promise<TemplateData> {
+    // Same reason as the scheduler's: an on-demand report for a tenant created minutes ago must
+    // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
+    // RPC per window across every caller, not one per report.
+    await this.tenantCatalog?.refresh();
     const context =
       executionContext ?? this.buildExecutionContext({ windowMs, site, tenantId, localeInput });
     const now = context.to ? Date.parse(context.to) : 0;

@@ -1,0 +1,74 @@
+{
+  "screenId": "S57",
+  "status": "TARGET_MAP_REQUIRES_DOMAIN_RECONCILIATION",
+  "elements": [
+    {
+      "elementId": "S57-01",
+      "label": "Data coverage and quality detail context",
+      "component": "Header + site/period selector",
+      "dataOwnerOrContract": "owner-projected tenant/site data",
+      "userAction": "Select authorized context",
+      "nextStep": "Refresh scoped view",
+      "permissionAction": "finding.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "s57-01"
+    },
+    {
+      "elementId": "S57-02",
+      "label": "Primary record or result",
+      "component": "Domain-specific list/detail",
+      "dataOwnerOrContract": "frozen facts/readiness/grant domain per screen",
+      "userAction": "Open permitted record",
+      "nextStep": "Relevant detail panel",
+      "permissionAction": "finding.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "s57-02"
+    },
+    {
+      "elementId": "S57-03",
+      "label": "Primary permitted action",
+      "component": "Button/confirmed command",
+      "dataOwnerOrContract": "owner command contract to lock",
+      "userAction": "Confirm input and expected version",
+      "nextStep": "Success or actionable validation",
+      "permissionAction": "finding.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "s57-03"
+    },
+    {
+      "elementId": "S57-04",
+      "label": "Status and evidence",
+      "component": "State/audit panel",
+      "dataOwnerOrContract": "domain outcome/coverage/version",
+      "userAction": "Inspect provenance and next step",
+      "nextStep": "Return to parent with context retained",
+      "permissionAction": "finding.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "s57-04"
+    }
+  ]
+}

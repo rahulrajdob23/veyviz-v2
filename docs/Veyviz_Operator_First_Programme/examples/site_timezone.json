@@ -1,0 +1,9 @@
+{
+  "siteId": "test-kochi",
+  "version": 2,
+  "ianaTimezone": "Asia/Kolkata",
+  "businessDayStartsAt": "00:00",
+  "source": "admin_confirmed",
+  "effectiveFrom": "2026-09-04T18:30:00Z",
+  "confirmedBy": "test-admin"
+}

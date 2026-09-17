@@ -10,6 +10,8 @@ const scriptPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
 const runbookPath = 'docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md';
 const source = readFileSync(scriptPath, 'utf8');
 const runbook = readFileSync(runbookPath, 'utf8');
+const stagingWrapperPath = 'tools/deploy/invoke-veyviz-staging-deploy.ps1';
+const operatorRealmRunbookPath = 'docs/operations/operator-realm-bootstrap.md';
 
 const requiredRuntimeSecrets = [
   'veyviz-product-premium-cell-alerts-aisensy-api-campaign-key',
@@ -74,6 +76,87 @@ function runScript(args, config) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+// Drives the STAGING WRAPPER, which is what an operator types. runScript above spawns the
+// orchestrator underneath it and passes -EnvironmentName, which the wrapper refuses outright — so
+// it could never have exercised the documented command.
+function runStagingWrapper(args, config) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'veyviz-staging-wrapper-'));
+  const configPath = path.join(dir, 'private.json');
+  if (config) writeFileSync(configPath, JSON.stringify(config), 'utf8');
+  try {
+    return spawnSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        stagingWrapperPath,
+        ...args.map((arg) => arg.replace('<PRIVATE_CONFIG>', configPath)),
+      ],
+      { encoding: 'utf8' },
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** The powershell block the operator-realm runbook tells an operator to type, as tokens. */
+function documentedBootstrapCommand() {
+  const text = readFileSync(operatorRealmRunbookPath, 'utf8');
+  const fence = '```powershell';
+  const start = text.indexOf(fence);
+  assert.notEqual(start, -1, 'the operator-realm runbook must document a powershell invocation');
+  const end = text.indexOf('```', start + fence.length);
+  assert.notEqual(end, -1, 'the documented powershell block is unterminated');
+  // Split on whitespace and drop PowerShell's backtick line-continuations, which become bare
+  // tokens. No regex over the fence itself: this is read by a gate, and a gate whose own parser
+  // is fragile is a gate that fails for reasons unrelated to what it checks.
+  return text
+    .slice(start + fence.length, end)
+    .split(/\s+/u)
+    .filter((token) => token && token !== '`');
+}
+
+test('the documented bootstrap command is one an operator can actually run', () => {
+  const tokens = documentedBootstrapCommand();
+  assert.equal(tokens[0], './tools/deploy/invoke-veyviz-staging-deploy.ps1');
+
+  // -RunId IS THE DEFECT. Runtime reuses a completed Builds phase's RunId to find that run's
+  // Cloud Build evidence and image digests; omitting it mints a fresh UTC timestamp naming a
+  // directory nothing wrote, and the run stops at Assert-Artifact before Helm. A dry run cannot
+  // catch it — Assert-Artifact returns early under -preview — so it is pinned on the DOCUMENT.
+  for (const required of [
+    '-RunId',
+    '-PrivateConfigPath',
+    '-OperatorRealmBootstrapAdminEmail',
+    '-Phase',
+  ]) {
+    assert.ok(tokens.includes(required), `the documented command omits ${required}`);
+  }
+  assert.equal(tokens[tokens.indexOf('-Phase') + 1], 'Runtime');
+  // The wrapper pins the environment and refuses this outright; documenting it would hand an
+  // operator a command that throws on its first line.
+  assert.ok(!tokens.includes('-EnvironmentName'), 'the wrapper refuses -EnvironmentName');
+
+  // AND IT RUNS. -Execute swapped for -DryRun, which is the ceiling of what is provable here and
+  // is stated rather than glossed: this proves the invocation SHAPE survives the wrapper and
+  // Preflight and reaches helm with both overrides. It does NOT prove an executable sequence,
+  // because artifact validation returns early under preview.
+  const args = tokens
+    .slice(1)
+    .map((token) => (token === '-Execute' ? '-DryRun' : token))
+    .map((token) =>
+      token === 'C:/secure/veyviz-staging-greenfield.private.json' ? '<PRIVATE_CONFIG>' : token,
+    );
+  const run = runStagingWrapper(args, stagingPrivateConfig());
+  const output = `${run.stdout}
+${run.stderr}`;
+  assert.equal(run.status, 0, output);
+  assert.match(output, /--set operatorRealmBootstrap\.enabled=true/u);
+  assert.match(output, /--set-string operatorRealmBootstrap\.adminEmail=/u);
+});
 
 test('orchestrator fixes the target and preserves the required stage order', () => {
   assert.match(source, /\$project = 'veyviz-product'/);
@@ -383,6 +466,9 @@ test('orchestrator uses Terraform, Cloud Build, and digest-pinned Helm only', ()
   assert.match(source, /validate-veyviz-product-greenfield-config\.mjs/);
   assert.match(source, /cloud\.admin@veyviz\.com/);
   assert.match(source, /generate-terraform-helm-runtime-values\.mjs/);
+  assert.match(source, /'output', '-json', 'helm_media_runtime_values'/);
+  assert.match(source, /'--media-input', \$terraformMediaRuntimePath/);
+  assert.match(source, /'--target-tfvars', \$tfvarsPath/);
   assert.match(source, /generate-helm-image-values\.mjs/);
   assert.match(source, /generate-tailscale-image-values\.mjs/);
   assert.match(source, /generate-tailscale-runtime-values\.mjs/);
@@ -410,8 +496,48 @@ test('orchestrator uses Terraform, Cloud Build, and digest-pinned Helm only', ()
     /finally \{[\s\S]*\$ErrorActionPreference = \$previousErrorActionPreference/,
   );
   assert.match(source, /if \(\$statusExitCode -ne 0\)/);
-  assert.match(source, /'--atomic', '--wait', '--wait-for-jobs'/);
+  // The rollback flag is carried in $atomicArguments so one recovery switch can drop it, but
+  // the DEFAULT must still roll back and must still wait. Both halves are pinned: the default
+  // value of the variable, and the fact that every upgrade that used to be atomic still
+  // spreads it.
+  //
+  // T4-11: the spelling is `--rollback-on-failure`, not `--atomic`. Measured on helm v4.1.4 -
+  // `--atomic` is absent from `helm upgrade --help` and prints "Flag --atomic has been
+  // deprecated, use --rollback-on-failure instead". A hidden alias is not a contract.
+  assert.match(
+    source,
+    /\$atomicArguments = if \(\$DisableAtomicRollback\) \{ @\(\) \} else \{ @\('--rollback-on-failure'\) \}/,
+  );
+  // And the deprecated spelling must not creep back in anywhere in the script. Either quoting
+  // style: `@("--atomic")` slipped past the single-quoted-only form.
+  assert.doesNotMatch(source, /["']--atomic["']/);
+
+  // `--rollback-on-failure` is helm-4-only, and NOTHING pins the helm version - no setup-helm
+  // step in any workflow, no version guard anywhere else in this script. Without this the run
+  // would abort with "unknown flag" at the first upgrade on a helm 3 host, roughly forty minutes
+  // in, after Builds. Fail in Preflight instead, before anything is built.
+  assert.match(source, /function Assert-HelmMajorVersion/);
+  assert.match(source, /helm version --template/);
+  assert.match(source, /Assert-Tool 'helm'\r?\nAssert-HelmMajorVersion -Minimum 4/);
+  // The guard is only worth anything if it refuses; a version it cannot read or parse must not
+  // fall through into the run.
+  assert.match(source, /if \(\$major -lt \$Minimum\) \{\r?\n\s*throw/);
+  assert.match(source, /if \(\$raw -notmatch '\^v\?\(\\d\+\)\\\.'\) \{\r?\n\s*throw/);
+  assert.equal((source.match(/\+ \$atomicArguments \+ @\(/gu) ?? []).length, 3);
+  assert.match(
+    source,
+    /\$atomicArguments \+ @\(\r?\n\s*'--wait', '--wait-for-jobs',\r?\n\s*'--timeout', '20m'/,
+  );
+  assert.match(
+    source,
+    /\$atomicArguments \+ @\(\r?\n\s*'--wait', '--wait-for-jobs', '--timeout', '30m'/,
+  );
   assert.doesNotMatch(source, /\bkubectl\b/i);
+  assert.match(source, /detect-turn-tcp-ownership\.mjs/u);
+  assert.match(source, /helm' -Arguments @\(\s*'get', 'manifest'/u);
+  assert.match(source, /machineIngress\.turnTcpProxy\.standaloneServiceEnabled=false/u);
+  assert.match(source, /\$deployedTurnTcpOwnership\.owner -eq 'standalone'/u);
+  assert.match(source, /machineIngress\.turnTcpProxy\.reconcileNonce=\$RunId/u);
   assert.match(source, /BootstrapAuthorityStatePath/);
   assert.match(source, /backend-config=path=\$bootstrapAuthorityStatePath/);
   assert.doesNotMatch(source, /(?:^|[\s'"`])docker(?:[\s'"`]|$)/im);
@@ -449,8 +575,14 @@ test('dry run emits all stages in canonical order without invoking cloud tools',
     [...offsets].sort((a, b) => a - b),
   );
   assert.ok(offsets.every((offset) => offset >= 0));
-  assert.match(output, /create_global_edge=false/);
-  assert.match(output, /create_global_edge=true/);
+  // Foundation used to print `create_global_edge=false` here, and that literal is exactly
+  // what a rehearsal must NOT show any more: the value is now read off the Terraform state,
+  // and a -DryRun initialises no backend and issues no terraform command, so it has no state
+  // to read. Printing either constant would rehearse a run this script does not perform.
+  assert.match(output, /\[Foundation\] terraform -chdir=\S+ state list/);
+  assert.match(output, /\[Foundation\][^\r\n]*create_global_edge=<from-terraform-state>/);
+  assert.match(output, /\[Edge\][^\r\n]*create_global_edge=true/);
+  assert.doesNotMatch(output, /create_global_edge=false/);
   assert.match(output, /mongodb_authority_publish_service_uris=true/);
   assert.match(output, /cloudbuild\.images\.yaml/);
   assert.match(output, /cloudbuild\.external-images\.yaml/);
@@ -468,6 +600,17 @@ test('dry run emits all stages in canonical order without invoking cloud tools',
   assert.match(output, /hub\.veyviz\.com and hubingest\.veyviz\.com/);
   assert.match(output, /helm status veyviz-product --namespace veyviz-product --output json/);
   assert.match(output, /write redacted Helm convergence status .*helm-release-status\.json/);
+  // Both liveness assertions rehearse rather than run: a dry run holds no cluster
+  // credentials, and a 330s sample per release would make -DryRun useless anyway.
+  assert.match(output, /helm status tailscale-operator --namespace tailscale --output json/);
+  assert.match(
+    output,
+    /node .*assert-release-workloads-live\.mjs --namespace tailscale --release tailscale-operator --out .*tailscale-workloads-live\.json/,
+  );
+  assert.match(
+    output,
+    /node .*assert-release-workloads-live\.mjs --namespace veyviz-product --release veyviz-product --out .*workloads-live\.json/,
+  );
   assert.doesNotMatch(output, /value-must-not-print/);
   assert.match(output, /certificate-manager certificates describe/);
   assert.match(output, /product-proof-runner\.mjs --run/);
@@ -633,8 +776,81 @@ test('runtime can reuse signed images only for exact infrastructure-only repairs
   assert.match(source, /AllowInfrastructureOnlyResume/);
   assert.match(source, /deploy\/terraform\/modules\/tenant-cell\/main\.tf/);
   assert.match(source, /tools\/deploy\/secret-security-boundaries\.test\.mjs/);
-  assert.match(source, /StartsWith\('deploy\/terraform\/'\)/);
+  assert.match(source, /tools\/deploy\/device-identity-ca-ownership\.test\.mjs/);
+  assert.match(source, /\$allowedChangePrefixes \+= 'deploy\/helm\/veyviz-hub\/'/);
+  assert.match(source, /\$allowedChangePrefixes \+= 'deploy\/k8s\/'/);
   assert.match(source, /Choose only one guarded Runtime resume mode/);
+});
+
+test('infrastructure-only resume follows the selected environment profile and its renderer', () => {
+  assert.match(
+    source,
+    /\$targetInputPath = if \(\$resolvedTargetProfilePath\) \{ \$resolvedTargetProfilePath \} else \{ \$environmentInputPath \}/,
+  );
+  assert.match(source, /\$targetProfileRepoPath = if \(\$targetInputPath\.StartsWith/);
+  assert.match(
+    source,
+    /\$signingCloudBuildConfigPath, \$targetRendererPath, \$tfvarsPath, \$backendPath, \$targetInputPath, \$ProjectBootstrapTfvarsPath/,
+  );
+  assert.match(source, /\$allowedChanges \+= @\([\s\S]*\$targetProfileRepoPath,/u);
+  assert.match(
+    source,
+    /\$excludedReleaseInputs \+= @\([\s\S]*\$targetProfileRepoPath,[\s\S]*render-greenfield-target-profile\.mjs/u,
+  );
+  assert.match(source, /tools\/deploy\/render-helm-runtime-bundle\.mjs/);
+  assert.match(source, /tools\/deploy\/verify-greenfield-dns-tls\.mjs/);
+});
+
+test('the infrastructure resume admits the Helm chart its own refusal message promises', () => {
+  // The refusal text has always told operators this switch covers "Terraform/Helm inputs".
+  // The allowlist did not, so a chart repair between Builds and Runtime forced a full rebuild
+  // of images that were already built and signed. Both halves are pinned here so they cannot
+  // drift apart again: the promise, and the rule that keeps it.
+  assert.match(source, /if the only change is to the Terraform\/Helm inputs/);
+  assert.match(source, /\$allowedChangePrefixes \+= 'deploy\/helm\/veyviz-hub\/'/);
+
+  // The prefix rule is INSIDE the infrastructure branch. A chart change must still be refused
+  // when neither guarded mode was asked for, and when only the orchestrator mode was.
+  const infrastructureBranch = source.slice(
+    source.indexOf(
+      'if ($AllowInfrastructureOnlyResume) {',
+      source.indexOf('$allowedChangePrefixes = @()'),
+    ),
+    source.indexOf('$changedPaths = @('),
+  );
+  assert.match(infrastructureBranch, /\$allowedChangePrefixes \+= 'deploy\/helm\/veyviz-hub\/'/);
+  assert.equal((source.match(/\$allowedChangePrefixes = @\(\)/gu) ?? []).length, 1);
+
+  // Default-deny survives: the prefix list is consulted only to EXEMPT a path, never to admit
+  // one that is not under an allowed prefix or in the exact list.
+  assert.match(source, /\$changedPath -notin \$allowedChanges -and/);
+  assert.match(
+    source,
+    /-not @\(\$allowedChangePrefixes \| Where-Object \{ \$changedPath\.StartsWith/,
+  );
+});
+
+test('no chart or profile edit can change which image digests a resumed run deploys', () => {
+  // This is what makes admitting a chart repair safe. The generated image overlay is the LAST
+  // --values on every Helm call, so a values file cannot override a digest, and Runtime
+  // re-validates the CURRENT chart with --require-digests rather than trusting the earlier run.
+  const valueArguments = source.slice(
+    source.indexOf('$helmValueArguments = @('),
+    source.indexOf('$bootstrapHelmValueArguments = $helmValueArguments'),
+  );
+  const overlayOrder = [
+    '$baseValuesPath',
+    '$productValuesPath',
+    '$runtimeOverlayPath',
+    '$imageOverlayPath',
+  ].map((name) => valueArguments.indexOf(name));
+  assert.ok(
+    overlayOrder.every(
+      (position, index) => position > 0 && (index === 0 || position > overlayOrder[index - 1]),
+    ),
+    'the generated image overlay must be the last --values so no profile edit can move a digest',
+  );
+  assert.match(source, /'--reject-placeholders', '--require-digests'/);
 });
 
 test('Windows execution bypasses the failing PowerShell gcloud wrapper', () => {
@@ -647,12 +863,19 @@ test('Windows execution bypasses the failing PowerShell gcloud wrapper', () => {
 });
 
 test('runtime retains redacted Helm convergence and incremental certificate evidence', () => {
-  const functionStart = source.indexOf('function Write-HelmConvergenceEvidence');
+  // Renamed from Write-HelmConvergenceEvidence when it was parameterised over the release,
+  // so the tailscale operator gets the same two guards instead of a second copy of them.
+  const functionStart = source.indexOf('function Assert-HelmReleaseHealthy');
   const functionEnd = source.indexOf('function Assert-Tool', functionStart);
   assert.ok(functionStart >= 0 && functionEnd > functionStart);
   const helmEvidenceFunction = source.slice(functionStart, functionEnd);
 
-  assert.match(helmEvidenceFunction, /helm-release-status\.json|\$helmStatusPath/);
+  // The artifact path is now a parameter, so the callers are what pin it: both the product
+  // and the tailscale release must write their own status evidence somewhere.
+  assert.match(helmEvidenceFunction, /Write-SafeJson -Path \$StatusPath/);
+  assert.match(source, /-StatusPath \$helmStatusPath /);
+  assert.match(source, /-StatusPath \$tailscaleHelmStatusPath /);
+  assert.match(source, /\$helmStatusPath = Join-Path \$artifactDir 'helm-release-status\.json'/);
   assert.match(helmEvidenceFunction, /'status'.*'--output', 'json'/s);
   assert.match(helmEvidenceFunction, /revision = \[int\]\$statusDocument\.version/);
   assert.match(helmEvidenceFunction, /complete = \$status -eq 'deployed'/);
@@ -661,9 +884,37 @@ test('runtime retains redacted Helm convergence and incremental certificate evid
     helmEvidenceFunction,
     /\$statusDocument\.(?:manifest|chart|config|hooks)|\$statusDocument\.info\.notes/,
   );
+  // Every exit path out of a phase updates the manifest - the failure path from inside the
+  // phase loop's `catch`, and the success path immediately after it. It used to be one
+  // `finally`, which was shorter and was wrong: PowerShell replaces the exception already
+  // being handled with one thrown from `finally`, so a manifest write that failed would
+  // have destroyed the product failure that stopped the run.
   assert.match(
     source,
-    /foreach \(\$currentPhase[\s\S]*try \{[\s\S]*switch \(\$currentPhase\)[\s\S]*finally \{\s*Update-ReleaseRunManifest/,
+    /foreach \(\$currentPhase[\s\S]*try \{[\s\S]*switch \(\$currentPhase\)[\s\S]*\$manifestFailure = Update-ReleaseRunManifestSafely[\s\S]*throw \$failureDetail\s*\r?\n\s*\}\s*\r?\n(?:\s*#[^\r\n]*\r?\n)*\s*Update-ReleaseRunManifest\s*\r?\n\}/,
+  );
+  assert.doesNotMatch(
+    source,
+    /\} finally \{\s*\r?\n\s*Update-ReleaseRunManifest\s*\r?\n\s*\}/,
+    'the manifest update must never sit in a finally: an exception thrown from finally replaces the one already in flight',
+  );
+  // The same hazard, one statement over. Runtime's temp-render cleanup DOES run from a
+  // `finally`, and under $ErrorActionPreference='Stop' a locked file would have thrown from
+  // there and replaced the product error before the catch above ever received it - so the
+  // claimed product -> deferred -> manifest ordering did not hold. It cannot throw now.
+  assert.match(
+    source,
+    /\} finally \{(?:\s*#[^\r\n]*\r?\n)*\s*try \{\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryRenderedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryRenderedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*if \(Test-Path -LiteralPath \$temporaryDeployedManifestPath\) \{\s*\r?\n\s*Remove-Item -LiteralPath \$temporaryDeployedManifestPath -Force\s*\r?\n\s*\}\s*\r?\n\s*\} catch \{/,
+    'both temporary manifest cleanups run from a finally, so they must be wrapped in their own catch or they replace the failure in flight',
+  );
+  // And the manifest must not report success over a list it could not finish reading. The
+  // write failure was reported; the ENUMERATION failure was suppressed, so an unreadable
+  // artifact subdirectory produced a shorter list and a green update.
+  assert.match(source, /Get-ChildItem -LiteralPath \$artifactDir -Recurse -File\s*\|/);
+  assert.doesNotMatch(
+    source,
+    /Get-ChildItem -LiteralPath \$artifactDir[^\r\n]*-ErrorAction SilentlyContinue/,
+    'suppressing the manifest traversal writes an incomplete artifact list as a successful update',
   );
   assert.match(
     source,
@@ -693,6 +944,8 @@ test('release submissions use the Terraform-owned identity and safe proof artifa
   assert.match(source, /dns-handoff\.json/);
   assert.match(source, /certificate-status-proof\.json/);
   assert.match(source, /dns-tls-proof\.json/);
+  assert.match(source, /ingest-no-client-probe\.json/);
+  assert.match(source, /ingest-no-client-proof\.json/);
   assert.match(source, /verify-greenfield-dns-tls\.mjs/);
   assert.match(source, /-not \$certificateEvidence\.complete/);
   assert.match(source, /\$certificateEvidence\.runId -ne \$RunId/);
@@ -701,9 +954,34 @@ test('release submissions use the Terraform-owned identity and safe proof artifa
   assert.match(source, /--run-id', \$RunId/);
   assert.match(source, /--source-commit', \$script:sourceProvenance\.commit/);
   assert.match(source, /--config-digest', \$script:releaseConfigSnapshot\.digest/);
+  assert.match(source, /jsonPayload\.statusDetails=client_cert_not_provided/);
+  assert.match(source, /resource\.labels\.forwarding_rule_name/);
+  assert.doesNotMatch(
+    source,
+    /timestamp>=`?"?\$\(\$noClientProbe\.startedAt\)/,
+    'Windows gcloud.cmd must not receive an RFC3339 timestamp inside the positional filter',
+  );
+  assert.match(source, /foreach \(\$providerLogEntry in \$providerLogEntries\)/);
+  assert.match(source, /\$noClientProviderEarliestAt = \$noClientProbeStartedAt\.AddSeconds\(-5\)/);
+  assert.match(
+    source,
+    /\[DateTimeOffset\]::Parse\(\[string\]\$providerLogEntry\.timestamp\) -ge \$noClientProviderEarliestAt/,
+  );
+  assert.match(source, /--no-client-proof', \$noClientProofPath/);
+  assert.match(source, /--ingest-forwarding-rule', \$ingestForwardingRule/);
+  assert.match(
+    source,
+    /if \(\$nameServers\) \{\s*\$dnsTlsArguments \+= @\('--name-servers', \$nameServers\)\s*\}/,
+    'external DNS handoffs must omit the optional empty native-process argument on Windows',
+  );
   assert.match(source, /\$dnsTlsEvidence\.runId -ne \$RunId/);
   assert.match(source, /\$dnsTlsEvidence\.records\.app\.expectedIp/);
   assert.match(source, /\$dnsTlsEvidence\.tls\.app\.authorized/);
+  assert.match(source, /\$dnsTlsEvidence\.tls\.ingest\.serverCertificate\.authorized/);
+  assert.match(source, /\$dnsTlsEvidence\.tls\.ingest\.noClientCertificate\.rejected/);
+  assert.match(source, /\$dnsTlsEvidence\.validClientProven/);
+  assert.match(source, /\$dnsTlsEvidence\.applicationRouteProven/);
+  assert.match(source, /\$dnsTlsEvidence\.tls\.ingest\.validClientCertificate\.proven/);
   assert.match(source, /\$dnsTlsEvidence\.health\.url/);
   assert.match(source, /AddHours\(-2\)/);
   assert.equal(source.includes("ToLowerInvariant().TrimEnd([char]'.')"), true);
@@ -919,7 +1197,10 @@ test('the infrastructure-only resume guard follows the target tfvars file', () =
     /\$allowedChanges \+= @\(\s*\n\s*'deploy\/config\/tenants\/veyviz-product/,
   );
   assert.match(source, /\$allowedChanges \+= @\(\s*\n\s*\$tfvarsRepoPath,/);
-  assert.match(source, /\$excludedReleaseInputs \+= @\(\$tfvarsRepoPath\)/);
+  assert.match(
+    source,
+    /\$excludedReleaseInputs \+= @\([\s\S]*\$tfvarsRepoPath,[\s\S]*\$targetProfileRepoPath,/u,
+  );
   // And the repo-relative form is derived from the resolved path, not a literal.
   assert.match(source, /\$tfvarsRepoPath = if \(\$tfvarsPath\.StartsWith/);
   assert.equal(
@@ -995,4 +1276,1299 @@ test('a zonal environment without a zone is refused rather than guessed', () => 
     /sets zonalCluster but no zone/u,
     'defaulting a missing zone to the region would reintroduce the same failure',
   );
+});
+
+test('the staging wrapper forwards switches by NAME, not positionally', (t) => {
+  // Splatting a [string[]] binds positionally: '-Execute' becomes the value of the next
+  // positional parameter and the switch itself is dropped, so an operator asking for a real
+  // deploy silently gets a dry run. Proven behaviourally against a stub orchestrator rather
+  // than by reading the wrapper, because that failure mode is invisible in the source.
+  const powershell = spawnSync(
+    'powershell.exe',
+    ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'],
+    {
+      encoding: 'utf8',
+    },
+  );
+  if (powershell.status !== 0) {
+    t.skip('powershell.exe unavailable on this host');
+    return;
+  }
+
+  const directory = mkdtempSync(path.join(tmpdir(), 'veyviz-staging-wrapper-'));
+  try {
+    writeFileSync(
+      path.join(directory, 'invoke-veyviz-product-greenfield-deploy.ps1'),
+      [
+        'param([string]$EnvironmentName,[string]$Phase,[string]$TerraformAction,[switch]$Execute)',
+        'Write-Output "env=$EnvironmentName phase=$Phase action=$TerraformAction execute=$Execute"',
+      ].join('\n'),
+      'utf8',
+    );
+    writeFileSync(
+      path.join(directory, 'invoke-veyviz-staging-deploy.ps1'),
+      readFileSync('tools/deploy/invoke-veyviz-staging-deploy.ps1', 'utf8'),
+      'utf8',
+    );
+
+    const run = spawnSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        path.join(directory, 'invoke-veyviz-staging-deploy.ps1'),
+        '-Phase',
+        'Foundation',
+        '-TerraformAction',
+        'Plan',
+        '-Execute',
+      ],
+      { encoding: 'utf8' },
+    );
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(
+      run.stdout,
+      /env=veyviz-staging phase=Foundation action=Plan execute=True/u,
+      'every option must arrive bound to the parameter it names, switches included',
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('the staging wrapper refuses a positional argument instead of mis-binding it', (t) => {
+  const powershell = spawnSync(
+    'powershell.exe',
+    ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'],
+    {
+      encoding: 'utf8',
+    },
+  );
+  if (powershell.status !== 0) {
+    t.skip('powershell.exe unavailable on this host');
+    return;
+  }
+
+  const run = spawnSync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      'tools/deploy/invoke-veyviz-staging-deploy.ps1',
+      'Foundation',
+    ],
+    { encoding: 'utf8' },
+  );
+
+  assert.notEqual(run.status, 0, 'a bare positional argument must not be forwarded silently');
+  assert.match(run.stderr, /Unexpected positional argument/u);
+});
+
+test('operator-assertion rotation runs through the canonical path, and refuses what it cannot deliver', () => {
+  // The rotation procedure in the runbook needs four Runtime runs that each change one
+  // cell value. It cannot get them by editing the cell's values file -- for an
+  // -EnvironmentName target that file is generated and Preflight re-renders it in --check
+  // mode so a hand edit fails the deploy -- and editing chart source moves the source
+  // commit and costs a rebuild per step. Without these parameters the only ways to run the
+  // documented procedure are to bypass the canonical path or to rebuild four times, so the
+  // procedure was correct on paper and not executable through the route this programme
+  // permits. Everything below is asserted from an actual PowerShell run, not from source.
+  const rotationArgs = (extra) => [
+    '-Phase',
+    'Runtime',
+    '-DryRun',
+    '-RunId',
+    'rotation-canonical-path',
+    '-EnvironmentName',
+    'veyviz-staging',
+    '-PrivateConfigPath',
+    '<PRIVATE_CONFIG>',
+    ...extra,
+  ];
+
+  const nonce = runScript(
+    rotationArgs(['-TenancyRolloutNonce', 'rotate-20260811-deliver']),
+    stagingPrivateConfig(),
+  );
+  const nonceOutput = `${nonce.stdout}\n${nonce.stderr}`;
+  assert.equal(nonce.status, 0, nonceOutput);
+  // Reaching `helm upgrade` is the whole point; reaching the VALIDATOR with the same
+  // override is what makes --reject-placeholders see the operator's typed input, so a
+  // `<newkid>` copied literally out of the runbook fails here instead of on the cluster.
+  assert.match(
+    nonceOutput,
+    /helm upgrade[^\r\n]*--set-string tenancy\.rolloutNonce=rotate-20260811-deliver/u,
+  );
+  assert.match(
+    nonceOutput,
+    /validate-helm-runtime-chart\.mjs[^\r\n]*--set-string tenancy\.rolloutNonce=rotate-20260811-deliver/u,
+  );
+
+  const kid = runScript(
+    rotationArgs(['-OperatorAssertionActiveKid', 'rotated-2026w33']),
+    stagingPrivateConfig(),
+  );
+  const kidOutput = `${kid.stdout}\n${kid.stderr}`;
+  assert.equal(kid.status, 0, kidOutput);
+  // Both Mongo-phase upgrades have to carry it. The rotation override lives inside the
+  // shared value arguments for exactly that reason: appended to one call it would rotate
+  // the kid on the enforced upgrade and leave the bootstrap one signing the retired key.
+  assert.equal(
+    kidOutput.match(
+      /helm upgrade[^\r\n]*--set-string tenancy\.operatorAssertionActiveKid=rotated-2026w33/gu,
+    )?.length,
+    2,
+    'every helm upgrade in the Runtime phase must carry the rotated kid, not just the last one',
+  );
+
+  // THE OPERATOR REALM BOOTSTRAP HAD NO SUPPORTED INVOCATION AT ALL, and this is the test that
+  // says so. The runbook told an operator to edit the staging values; those are GENERATED, and
+  // Preflight re-renders them in --check mode so a hand edit fails before anything deploys.
+  // Committing the enablement instead fails `deploy:config:test`, because the chart gate requires
+  // every committed profile to keep this Job off. Both gates are correct and neither should be
+  // weakened, so activation has to be run-scoped — the same shape the rotation overrides above use.
+  //
+  // Driven through the CANONICAL path with -DryRun, not asserted against the script text: the
+  // question is whether the invocation survives Preflight and reaches helm, and only running it
+  // answers that.
+  const bootstrap = runScript(
+    rotationArgs(['-OperatorRealmBootstrapAdminEmail', 'ops@veyviz.com']),
+    stagingPrivateConfig(),
+  );
+  const bootstrapOutput = `${bootstrap.stdout}
+${bootstrap.stderr}`;
+  assert.equal(bootstrap.status, 0, bootstrapOutput);
+  // BOTH halves, because either alone is useless: enabled with no address refuses at runtime with
+  // operator_bootstrap_admin_email_unconfigured, and an address with the Job off renders nothing.
+  assert.match(bootstrapOutput, /helm upgrade[^\r\n]*--set operatorRealmBootstrap\.enabled=true/u);
+  assert.match(
+    bootstrapOutput,
+    /helm upgrade[^\r\n]*--set-string operatorRealmBootstrap\.adminEmail=ops@veyviz\.com/u,
+  );
+  // The validator sees the operator's typed input too, so a placeholder address copied literally
+  // out of the runbook is refused here rather than mailing an invitation to nobody.
+  assert.match(
+    bootstrapOutput,
+    /validate-helm-runtime-chart\.mjs[^\r\n]*--set-string operatorRealmBootstrap\.adminEmail=ops@veyviz\.com/u,
+  );
+
+  // Omitting it must change nothing. This is what keeps the committed profiles authoritative: a
+  // normal deploy renders no Job, so the realm is never stood up as a side effect of an upgrade.
+  const withoutBootstrap = runScript(rotationArgs([]), stagingPrivateConfig());
+  const withoutOutput = `${withoutBootstrap.stdout}
+${withoutBootstrap.stderr}`;
+  assert.equal(withoutBootstrap.status, 0, withoutOutput);
+  assert.ok(
+    !/operatorRealmBootstrap/u.test(withoutOutput),
+    'a run that does not ask for the bootstrap must not mention it at all',
+  );
+
+  // An empty address is refused rather than ignored, matching the rotation overrides: supplying
+  // the flag is asking for something, and an empty value asks for a Job that refuses itself.
+  const emptyEmail = runScript(
+    rotationArgs(['-OperatorRealmBootstrapAdminEmail', '  ']),
+    stagingPrivateConfig(),
+  );
+  assert.notEqual(emptyEmail.status, 0);
+
+  // A `,` or `=` in the address would split the single --set-string into two overrides, and the
+  // second would be silently discarded or land on an unrelated path.
+  for (const hostile of ['a,b@veyviz.com', 'a=b@veyviz.com', 'ops@veyviz.com{x}']) {
+    const refused = runScript(
+      rotationArgs(['-OperatorRealmBootstrapAdminEmail', hostile]),
+      stagingPrivateConfig(),
+    );
+    assert.notEqual(refused.status, 0, `hostile address accepted: ${hostile}`);
+  }
+
+  const gatewayNonce = runScript(
+    rotationArgs(['-ApiGatewayRolloutNonce', 'rotate-20260811-clear']),
+    stagingPrivateConfig(),
+  );
+  assert.equal(gatewayNonce.status, 0, `${gatewayNonce.stdout}\n${gatewayNonce.stderr}`);
+  assert.match(
+    `${gatewayNonce.stdout}\n${gatewayNonce.stderr}`,
+    /helm upgrade[^\r\n]*--set-string apiGateway\.rolloutNonce=rotate-20260811-clear/u,
+  );
+
+  // A `,` or an `=` is not cosmetic: helm --set-string splits on both, so `a,b` would
+  // quietly set a second value path and `a=b` would truncate. For a kid it additionally
+  // cannot name a ring entry at all, whatever Secret Manager holds.
+  //
+  // `{a}` and `<newkid>` are here for a sharper reason. Helm REWRITES its own
+  // metacharacters inside a --set-string value -- `{a}` arrives as `[a]` -- and tenancy
+  // accepts `[a]` as a ring kid, so that pair deploys green while the gateway signs a kid
+  // no ring holds and every approval fails closed. `<newkid>` copied literally out of the
+  // runbook used to be caught only by the chart validator's --reject-placeholders rule,
+  // which runs AFTER the Tailscale operator upgrade has already mutated the cluster; the
+  // grammar refuses it before any phase runs.
+  for (const bad of ['bad,nonce', 'bad=nonce', 'bad nonce', '{a}', '<newkid>', 'a$b']) {
+    const refused = runScript(rotationArgs(['-TenancyRolloutNonce', bad]), stagingPrivateConfig());
+    assert.notEqual(refused.status, 0, `'${bad}' must not reach helm`);
+    assert.match(`${refused.stdout}\n${refused.stderr}`, /is not usable/u);
+  }
+
+  // Supplied-empty is refused rather than ignored. An empty nonce leaves the pod template
+  // unmoved, so the restart the rotation step depends on never happens: the step silently
+  // does not occur and reports a clean deploy. That is the defect the whole five-step
+  // procedure exists to avoid, arriving through a typo instead of through the sequence.
+  const empty = runScript(rotationArgs(['-TenancyRolloutNonce', '']), stagingPrivateConfig());
+  assert.notEqual(empty.status, 0);
+  assert.match(`${empty.stdout}\n${empty.stderr}`, /was supplied empty/u);
+
+  // Only Runtime runs `helm upgrade`, so anywhere else the override is accepted and
+  // discarded -- an operator would watch a rotation step "succeed" having changed nothing.
+  const wrongPhase = runScript(
+    [
+      '-Phase',
+      'All',
+      '-DryRun',
+      '-RunId',
+      'rotation-wrong-phase',
+      '-EnvironmentName',
+      'veyviz-staging',
+      '-PrivateConfigPath',
+      '<PRIVATE_CONFIG>',
+      '-OperatorAssertionActiveKid',
+      'rotated-2026w33',
+    ],
+    stagingPrivateConfig(),
+  );
+  assert.notEqual(wrongPhase.status, 0);
+  assert.match(
+    `${wrongPhase.stdout}\n${wrongPhase.stderr}`,
+    // The message names both families now that the operator-realm bootstrap shares this guard.
+    // Widened deliberately rather than left saying "rotation": an operator who passed
+    // -OperatorRealmBootstrapAdminEmail on the wrong phase would otherwise be told their
+    // assertion rotation was the problem.
+    /Run-scoped Helm overrides[^\r\n]*apply only to the Runtime phase/u,
+  );
+
+  // The kid is STICKY across runs and the nonces are not, because an override lives for one
+  // run. That is fine for a nonce, whose job is to be different once. For the kid it would
+  // be an outage: the first Runtime run after the switchover that omitted the flag would
+  // render the values-file default and send the gateway back to signing the RETIRED kid,
+  // after the retirement step had already deleted it from the ring.
+  //
+  // Asserted from the PLAN, not from source strings. The previous version of this checked
+  // that the function and two literals exist, which a function returning a constant wrong
+  // kid passes. The plan is where the defect shows: a rehearsal that omits a --set-string
+  // the real run adds is not a rehearsal of that run, and this particular override outranks
+  // every -f value file, so its absence changes the rendered kid.
+  const sticky = runScript(rotationArgs([]), stagingPrivateConfig());
+  const stickyOutput = `${sticky.stdout}\n${sticky.stderr}`;
+  assert.equal(sticky.status, 0, stickyOutput);
+  assert.match(
+    stickyOutput,
+    /helm history \$?veyviz-staging|helm[^\r\n]*history[^\r\n]*--output json/u,
+    'the plan must show the release read the real run performs',
+  );
+  assert.match(
+    stickyOutput,
+    /helm[^\r\n]*get values[^\r\n]*--revision <last-deployed>/u,
+    'the plan must show that the read is pinned to the last DEPLOYED revision, not the newest one',
+  );
+  assert.equal(
+    stickyOutput.match(
+      /helm upgrade[^\r\n]*--set-string tenancy\.operatorAssertionActiveKid=<carried-forward-from-release>/gu,
+    )?.length,
+    2,
+    'a run that does not name a kid still ships a carried-forward --set-string, so both Mongo-phase upgrades must show it in the plan',
+  );
+
+  // The runbook must name the exact invocations. "Edit the values file" is the instruction
+  // that could not be carried out, so its absence is part of the fix.
+  for (const parameter of [
+    '-TenancyRolloutNonce',
+    '-OperatorAssertionActiveKid',
+    '-ApiGatewayRolloutNonce',
+  ]) {
+    assert.ok(
+      runbook.includes(`${parameter} '`),
+      `the rotation procedure must show the exact ${parameter} invocation, not describe a values edit`,
+    );
+  }
+
+  // And it must state the grammar the helper ENFORCES, read out of the helper rather than
+  // typed beside it. The two drifted once already: the helper moved to a `\z` anchor and the
+  // runbook kept documenting `$`, which is the anchor that accepts the trailing newline the
+  // move exists to refuse -- so the page told an operator a rule the deploy does not apply.
+  const helperPattern = readFileSync('tools/deploy/operator-assertion-rotation.ps1', 'utf8').match(
+    /^\$RotationOverrideValuePattern = '(.+)'$/mu,
+  )?.[1];
+  assert.ok(helperPattern, 'the rotation grammar must stay a single named pattern in the helper');
+  assert.ok(
+    runbook.includes(`\`${helperPattern}\``),
+    `the runbook must state the grammar the helper enforces (${helperPattern}), not a stale copy`,
+  );
+});
+
+/**
+ * Runs one expression against the dot-sourced rotation helpers. Inputs are handed over as a
+ * file rather than as arguments so nothing under test has to survive Windows argv quoting --
+ * the values being probed are exactly the metacharacters that quoting mangles.
+ */
+function runRotationHelper(expression, input) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'veyviz-rotation-helper-'));
+  const inputPath = path.join(dir, 'input.json').replace(/\\/gu, '/');
+  writeFileSync(inputPath, JSON.stringify(input), 'utf8');
+  try {
+    const run = spawnSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        `$ErrorActionPreference = 'Stop'; Set-StrictMode -Version 2.0; ` +
+          `. './tools/deploy/operator-assertion-rotation.ps1'; ` +
+          `$fixture = Get-Content -Raw '${inputPath}' | ConvertFrom-Json; ` +
+          expression,
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+    return run.stdout.trim();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('the sticky kid is read off the last DEPLOYED revision, not the newest one', () => {
+  // This is the finding that made the whole helper file exist. `helm get values` with no
+  // --revision returns Helm's LAST revision, and Helm writes a failed upgrade as a revision
+  // before it attempts any rollback. So a step 3 that fails after its revision is recorded
+  // leaves the new kid on the newest revision while the pods still sign the old one. Step 4
+  // would then read the new kid back, carry it forward, and publish a Secret Manager version
+  // holding only it -- retiring the only key the running pods accept. Every operator
+  // approval fails closed, from a rotation whose deploy output said the step failed.
+  //
+  // Nothing here needs a cell. The selection is a function of `helm history` output, so it
+  // is tested against that output. "Cannot be tested here" was not true; it was untested,
+  // and a function returning a constant wrong kid passed every gate this suite had.
+  const history = (entries) => JSON.stringify(entries);
+
+  // Ordinary cell: newest revision is the deployed one, so nothing changes.
+  assert.equal(
+    runRotationHelper('Select-LastDeployedRevision -HistoryJson $fixture.json', {
+      json: history([
+        { revision: 1, status: 'superseded' },
+        { revision: 2, status: 'deployed' },
+      ]),
+    }),
+    '2',
+  );
+
+  // Step 3 failed and nothing rolled back. Selecting 3 is the outage -- it carries a kid the
+  // pods never took. But selecting 2 is ALSO a guess: helm never left this release deployed,
+  // so nothing here knows whether the pods are on the old kid, the new one, or a mixture, and
+  // step 4 retires a key on the strength of the answer. So it REFUSES. An operator on a
+  // broken release pays one explicit -OperatorAssertionActiveKid; the alternative is a
+  // confident wrong answer that retires the only key the pods accept.
+  const selectionFailure = (entries) =>
+    runRotationHelper(
+      "try { 'revision=' + (Select-LastDeployedRevision -HistoryJson $fixture.json) } catch { 'refused: ' + $_.Exception.Message }",
+      { json: history(entries) },
+    );
+  assert.match(
+    selectionFailure([
+      { revision: 1, status: 'superseded' },
+      { revision: 2, status: 'deployed' },
+      { revision: 3, status: 'failed' },
+    ]),
+    /^refused: Helm history for this release is not settled: revision 2 .*3 \(failed\)/u,
+  );
+  // Mid-convergence is the same refusal for the same reason: an upgrade helm has not
+  // finished has already begun replacing pods, so neither revision describes all of them.
+  assert.match(
+    selectionFailure([
+      { revision: 1, status: 'superseded' },
+      { revision: 2, status: 'deployed' },
+      { revision: 3, status: 'pending-upgrade' },
+    ]),
+    /^refused: .*3 \(pending-upgrade\)/u,
+  );
+  // And a settled release is not refused, so the guard cannot pass by refusing everything.
+  assert.equal(
+    selectionFailure([
+      { revision: 1, status: 'superseded' },
+      { revision: 2, status: 'deployed' },
+    ]),
+    'revision=2',
+  );
+
+  // Step 3 failed and --atomic rolled back. Helm records BOTH the failed revision and a new
+  // rollback revision, and the rollback one is the running state, so it is the right answer
+  // even though it is not the highest-numbered non-failed entry by content.
+  assert.equal(
+    runRotationHelper('Select-LastDeployedRevision -HistoryJson $fixture.json', {
+      json: history([
+        { revision: 1, status: 'superseded' },
+        { revision: 2, status: 'superseded' },
+        { revision: 3, status: 'failed' },
+        { revision: 4, status: 'deployed' },
+      ]),
+    }),
+    '4',
+  );
+
+  // A release whose every revision failed has nothing the pods took. 0 means "carry nothing
+  // forward and let the values files decide", which is also the first-install answer.
+  assert.equal(
+    runRotationHelper('Select-LastDeployedRevision -HistoryJson $fixture.json', {
+      json: history([
+        { revision: 1, status: 'failed' },
+        { revision: 2, status: 'pending-upgrade' },
+      ]),
+    }),
+    '0',
+  );
+  assert.equal(
+    runRotationHelper('Select-LastDeployedRevision -HistoryJson $fixture.json', { json: '' }),
+    '0',
+  );
+
+  // BUT "no deployed revision" is two releases, not one, and the round before this answered 0
+  // for both. `helm rollback` marks the deployed revision `superseded` BEFORE it attempts the
+  // rollback, so a MANUAL rollback that then fails leaves a cell that has rotated with no
+  // deployed revision at all. Answering 0 there drops the sticky kid, the next upgrade renders
+  // the values-file default, and the rotation is reverted by a run that reports success --
+  // the retirement-that-was-a-no-op shape this lane already fixed once. The discriminator is
+  // "has this release EVER been deployed", not "is there a deployed revision now".
+  assert.match(
+    selectionFailure([
+      { revision: 1, status: 'superseded' },
+      { revision: 2, status: 'superseded' },
+      { revision: 3, status: 'failed' },
+    ]),
+    /^refused: Helm history for this release is not settled: no revision is in status deployed.*1 \(superseded\), 2 \(superseded\)/u,
+  );
+  // An uninstall counts as evidence for the same reason: `uninstalled` and `uninstalling` are
+  // only reached by moving a revision out of `deployed`. A status this list has never heard of
+  // counts too, so a Helm that grows one fails closed instead of rejoining the 0 path.
+  assert.match(
+    selectionFailure([{ revision: 1, status: 'uninstalled' }]),
+    /^refused: .*1 \(uninstalled\)/u,
+  );
+  assert.match(
+    selectionFailure([{ revision: 1, status: 'some-future-helm-status' }]),
+    /^refused: .*1 \(some-future-helm-status\)/u,
+  );
+  // And the first install this exception exists for is still not refused, so the guard cannot
+  // pass by refusing every history without a deployed revision.
+  assert.equal(selectionFailure([{ revision: 1, status: 'pending-install' }]), 'revision=0');
+
+  // Reading the kid out of a revision's values: absent at any level means carry nothing.
+  const kidOf = (values) =>
+    runRotationHelper('Get-OperatorAssertionActiveKidFromValues -ValuesJson $fixture.json', {
+      json: JSON.stringify(values),
+    });
+  assert.equal(kidOf({ tenancy: { operatorAssertionActiveKid: 'newkid' } }), 'newkid');
+  assert.equal(kidOf({ tenancy: { rolloutNonce: 'x' } }), '');
+  assert.equal(kidOf({}), '');
+  // The read-back is returned EXACTLY as the release holds it. This used to be `.Trim()`ed,
+  // which normalised away the one value the `\z` anchor exists to catch before the grammar
+  // ever saw it -- so the anchor was only exercised on values typed on the command line and
+  // bypassed on the one path where the value comes from outside this repository. Compared
+  // through ConvertTo-Json because the surrounding harness trims stdout.
+  assert.equal(
+    runRotationHelper(
+      'ConvertTo-Json -Compress (Get-OperatorAssertionActiveKidFromValues -ValuesJson $fixture.json)',
+      { json: JSON.stringify({ tenancy: { operatorAssertionActiveKid: '  padded  ' } }) },
+    ),
+    '"  padded  "',
+  );
+});
+
+/**
+ * Runs the full sticky-kid wrapper against a FAKE helm and reports what it did.
+ *
+ * The selector and the values parser were behaviour-tested one round before this and the
+ * composition of the two was not, which is not a smaller hole than the one it replaced: a
+ * wrapper that dropped `--revision`, read a revision other than the one it selected, or
+ * returned a constant, kept every gate green. The fake records the exact argument vector it
+ * is handed, so those are all visible rather than argued about.
+ */
+function runStickyKidWrapper(fixture) {
+  return JSON.parse(
+    runRotationHelper(
+      [
+        '$global:helmCalls = @()',
+        '$fakeHelm = {',
+        '  param($helmArguments)',
+        "  $global:helmCalls += (@($helmArguments) -join ' ')",
+        "  if ($helmArguments[0] -eq 'history') {",
+        '    return [pscustomobject]@{',
+        '      ExitCode = [int]$fixture.historyExitCode; Output = [string]$fixture.historyJson',
+        '    }',
+        '  }',
+        '  return [pscustomobject]@{',
+        '    ExitCode = [int]$fixture.valuesExitCode; Output = [string]$fixture.valuesJson',
+        '  }',
+        '}',
+        "$kid = ''",
+        "$failure = ''",
+        'try {',
+        '  $kid = Resolve-DeployedOperatorAssertionKid -Release $fixture.release -Namespace $fixture.namespace -InvokeHelm $fakeHelm',
+        '} catch {',
+        '  $failure = [string]$_.Exception.Message',
+        '}',
+        'ConvertTo-Json -Compress ([ordered]@{',
+        '  kid = [string]$kid',
+        '  failure = $failure',
+        "  calls = (@($global:helmCalls) -join '|')",
+        '})',
+      ].join('\n'),
+      fixture,
+    ),
+  );
+}
+
+test('the sticky-kid wrapper reads the revision it selected, and the rehearsal plans that exact read', () => {
+  // Release and namespace are taken from the rehearsal's own plan rather than hardcoded, so
+  // the plan and the run can be compared as strings at the end of this test.
+  const rehearsal = runScript(
+    [
+      '-Phase',
+      'Runtime',
+      '-DryRun',
+      '-RunId',
+      'sticky-kid-plan-equivalence',
+      '-EnvironmentName',
+      'veyviz-staging',
+      '-PrivateConfigPath',
+      '<PRIVATE_CONFIG>',
+    ],
+    stagingPrivateConfig(),
+  );
+  const rehearsalOutput = `${rehearsal.stdout}\n${rehearsal.stderr}`;
+  assert.equal(rehearsal.status, 0, rehearsalOutput);
+  const plannedHistory = rehearsalOutput.match(
+    /\[DRY-RUN\]\[Runtime\] helm history [^\r\n]+/u,
+  )?.[0];
+  const plannedValues = rehearsalOutput.match(
+    /\[DRY-RUN\]\[Runtime\] helm get values [^\r\n]+/u,
+  )?.[0];
+  assert.ok(plannedHistory, 'the rehearsal must plan the history read the real run performs');
+  assert.ok(plannedValues, 'the rehearsal must plan the values read the real run performs');
+  const plannedHistoryArguments = plannedHistory.replace('[DRY-RUN][Runtime] helm ', '');
+  const plannedValuesArguments = plannedValues.replace('[DRY-RUN][Runtime] helm ', '');
+  const release = plannedHistoryArguments.split(' ')[1];
+  const namespace = plannedHistoryArguments.split(' ')[3];
+
+  const wrapper = (overrides) =>
+    runStickyKidWrapper({
+      release,
+      namespace,
+      historyExitCode: 0,
+      historyJson: JSON.stringify([
+        { revision: 1, status: 'superseded' },
+        { revision: 2, status: 'deployed' },
+      ]),
+      valuesExitCode: 0,
+      valuesJson: JSON.stringify({ tenancy: { operatorAssertionActiveKid: 'newkid' } }),
+      ...overrides,
+    });
+
+  const ordinary = wrapper({});
+  assert.equal(ordinary.failure, '', ordinary.failure);
+  assert.equal(ordinary.kid, 'newkid');
+  assert.deepEqual(ordinary.calls.split('|'), [
+    `history ${release} --namespace ${namespace} --output json`,
+    `get values ${release} --namespace ${namespace} --revision 2 --output json`,
+  ]);
+
+  // The values read is pinned to the revision the SELECTOR chose, not to the newest one and
+  // not to a fixed number that happens to match the ordinary case. Here the newest revision
+  // is 4 and the two are only distinguishable because the failed 3 sits between them.
+  const afterRollback = wrapper({
+    historyJson: JSON.stringify([
+      { revision: 1, status: 'superseded' },
+      { revision: 2, status: 'superseded' },
+      { revision: 3, status: 'failed' },
+      { revision: 4, status: 'deployed' },
+    ]),
+    valuesJson: JSON.stringify({ tenancy: { operatorAssertionActiveKid: 'rolled-back' } }),
+  });
+  assert.equal(afterRollback.failure, '', afterRollback.failure);
+  assert.equal(afterRollback.kid, 'rolled-back');
+  assert.match(afterRollback.calls, /--revision 4 --output json$/u);
+
+  // THE PLAN EQUIVALENCE. The rehearsal cannot know a revision number without a cluster, so
+  // that one token is a shared placeholder; everything else must be the same argument vector,
+  // in the same order. A rehearsal that prints a command the run does not issue is a
+  // rehearsal of a different run, and this override outranks every -f value file.
+  assert.equal(plannedHistoryArguments, ordinary.calls.split('|')[0]);
+  assert.equal(
+    plannedValuesArguments,
+    ordinary.calls.split('|')[1].replace('--revision 2', '--revision <last-deployed>'),
+  );
+
+  // No release at all: carry nothing forward, and do not go on to read values off a release
+  // whose history could not be read. One call, not two.
+  const firstInstall = wrapper({ historyExitCode: 1, historyJson: '' });
+  assert.equal(firstInstall.kid, '');
+  assert.equal(firstInstall.failure, '');
+  assert.equal(firstInstall.calls.split('|').length, 1);
+
+  // Nothing ever reached deployed: same answer, and the values read is still skipped.
+  const neverDeployed = wrapper({
+    historyJson: JSON.stringify([{ revision: 1, status: 'failed' }]),
+  });
+  assert.equal(neverDeployed.kid, '');
+  assert.equal(neverDeployed.calls.split('|').length, 1);
+
+  // A cell that HAS been live and has no deployed revision left -- a manual rollback that
+  // failed -- is NOT that case, and refuses THROUGH the wrapper. Answering '' here is what
+  // silently reverts a rotation: the next upgrade renders the values-file default and the
+  // gateway signs the retired kid on a run that reports success.
+  const failedRollback = wrapper({
+    historyJson: JSON.stringify([
+      { revision: 1, status: 'superseded' },
+      { revision: 2, status: 'superseded' },
+      { revision: 3, status: 'failed' },
+    ]),
+  });
+  assert.equal(failedRollback.kid, '');
+  assert.match(failedRollback.failure, /no revision is in status deployed/u);
+  assert.equal(failedRollback.calls.split('|').length, 1);
+
+  // An unsettled history refuses THROUGH the wrapper, not only inside the selector, and it
+  // refuses before reading any values -- the point is that no kid is carried forward.
+  const unsettled = wrapper({
+    historyJson: JSON.stringify([
+      { revision: 1, status: 'deployed' },
+      { revision: 2, status: 'pending-upgrade' },
+    ]),
+  });
+  assert.equal(unsettled.kid, '');
+  assert.match(unsettled.failure, /not settled/u);
+  assert.equal(unsettled.calls.split('|').length, 1);
+
+  // A values read that fails is not a silent ''. Carrying nothing forward here would render
+  // the values-file default and send the gateway back to the retired kid.
+  const unreadableValues = wrapper({ valuesExitCode: 1, valuesJson: '' });
+  assert.equal(unreadableValues.kid, '');
+  assert.match(unreadableValues.failure, /could not read the deployed operator-assertion/u);
+
+  // A deployed kid outside the override grammar cannot be re-asserted through --set-string
+  // as itself, so it is refused rather than mangled back onto the release.
+  const unrepeatableKid = wrapper({
+    valuesJson: JSON.stringify({ tenancy: { operatorAssertionActiveKid: '{a}' } }),
+  });
+  assert.equal(unrepeatableKid.kid, '');
+  assert.match(unrepeatableKid.failure, /'\{a\}', cannot be carried forward/u);
+
+  // The grammar is applied to the read-back AS RECEIVED. A trailing newline used to be
+  // trimmed off before the check, so the `\z` anchor -- whose entire purpose is that value --
+  // was never exercised on the one path where the value comes from outside this repository.
+  const paddedKidOnRelease = wrapper({
+    valuesJson: JSON.stringify({ tenancy: { operatorAssertionActiveKid: 'newkid\n' } }),
+  });
+  assert.equal(paddedKidOnRelease.kid, '');
+  assert.match(paddedKidOnRelease.failure, /cannot be carried forward/u);
+});
+
+test('the rotation override grammar refuses every value Helm would silently rewrite', () => {
+  // Measured against a read-only Helm render, not reasoned about: `{a}` arrives as `[a]` and
+  // `a"b` arrives as `ab`. Tenancy accepts `[a]` as a ring kid, so the gateway would sign a
+  // kid the operator never typed and no ring holds, on a deploy that reported success.
+  // The old rule was `^[^,=\s]+$`, which admits every value in the first list below.
+  const refused = [
+    '{a}',
+    '[a]',
+    'a"b',
+    "a'b",
+    'a\\b',
+    'a`b',
+    'a$b',
+    '<newkid>',
+    'a,b',
+    'a=b',
+    'a b',
+    '',
+    '   ',
+    // A single trailing newline, which is the case an anchor of `$` lets through:
+    // PowerShell/.NET `$` matches BEFORE one final newline, so `^[A-Za-z0-9._-]+$` returns
+    // true for "a\n" and the grammar's own allowed-character sentence was false. Every
+    // consumer trims, so this one could not have caused a wrong-kid outage -- it is here
+    // because a rule that does not do what it says is the thing that gets relied on next.
+    'a\n',
+    '\na',
+  ];
+  const accepted = ['primary', 'newkid', 'rotated-2026w33', 'rotate-20260811-deliver', 'k.1_2-3'];
+  const verdicts = JSON.parse(
+    runRotationHelper(
+      'ConvertTo-Json -Compress @($fixture.cases | ForEach-Object { [bool](Test-RotationOverrideValue $_) })',
+      { cases: [...refused, ...accepted] },
+    ),
+  );
+  assert.deepEqual(
+    verdicts,
+    [...refused.map(() => false), ...accepted.map(() => true)],
+    'a value outside this grammar reaches Helm as a different value, and the rotation reports success while every approval fails closed',
+  );
+});
+
+/**
+ * Runs one expression against the dot-sourced Foundation edge-selection helpers, with the
+ * fixture handed over as a file for the same reason `runRotationHelper` does it: the strings
+ * being probed are terraform resource addresses full of quotes and brackets, which is exactly
+ * what Windows argv quoting mangles.
+ */
+function runEdgeSelectionHelper(expression, input) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'veyviz-edge-selection-'));
+  const inputPath = path.join(dir, 'input.json').replace(/\\/gu, '/');
+  writeFileSync(inputPath, JSON.stringify(input), 'utf8');
+  try {
+    const run = spawnSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        `$ErrorActionPreference = 'Stop'; Set-StrictMode -Version 2.0; ` +
+          `. './tools/deploy/foundation-edge-selection.ps1'; ` +
+          `$fixture = Get-Content -Raw '${inputPath}' | ConvertFrom-Json; ` +
+          expression,
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+    return run.stdout.trim();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Drives the whole Foundation edge decision against a FAKE terraform and reports what it did.
+ *
+ * The parser alone is not the property that matters. A wrapper that read a different
+ * directory, ignored the exit code, or returned a constant `false` would keep the parser's
+ * own tests green while planning the destruction of the public edge -- so the fake records
+ * the exact argument vector it was handed, and that vector is asserted rather than argued
+ * about.
+ */
+function runFoundationEdgeDecision(fixture) {
+  return JSON.parse(
+    runEdgeSelectionHelper(
+      [
+        '$global:terraformCalls = @()',
+        '$fakeTerraform = {',
+        '  param($terraformArguments)',
+        "  $global:terraformCalls += (@($terraformArguments) -join ' ')",
+        '  return [pscustomobject]@{',
+        '    ExitCode = [int]$fixture.exitCode; Output = [string]$fixture.stateList',
+        '  }',
+        '}',
+        '$edge = $null',
+        "$failure = ''",
+        'try {',
+        '  $edge = Resolve-FoundationCreateGlobalEdge -TerraformDir $fixture.terraformDir -InvokeTerraform $fakeTerraform',
+        '} catch {',
+        '  $failure = [string]$_.Exception.Message',
+        '}',
+        'ConvertTo-Json -Compress ([ordered]@{',
+        '  edge = if ($null -eq $edge) { "" } else { [string]$edge }',
+        '  failure = $failure',
+        "  calls = (@($global:terraformCalls) -join '|')",
+        '})',
+      ].join('\n'),
+      fixture,
+    ),
+  );
+}
+
+test('Foundation reads create_global_edge off the state instead of forcing it false', () => {
+  // THE DEFECT THIS CLOSES, measured on the real staging cell and never applied. The tfvars
+  // set create_global_edge=true; the Foundation phase overrode it with `false`; the module is
+  // gated on `count = var.create_global_edge ? 1 : 0`. Planning Foundation against a state
+  // that already holds `module.global_edge` therefore put that module at count 0 and landed
+  // every edge resource in the destroy set -- `Plan: 8 to add, 0 to change, 34 to destroy`,
+  // which is both global addresses, the forwarding rules, the certificates, the trust config
+  // and all ten backend services. The entire public front door, from a phase that reports
+  // success.
+  const populated = runFoundationEdgeDecision({
+    terraformDir: 'D:/repo/deploy/terraform/envs/prod',
+    exitCode: 0,
+    stateList: [
+      'data.google_client_config.default',
+      'google_project_service.services["container.googleapis.com"]',
+      'module.tenant_cell.google_secret_manager_secret.iam_internal_service_token',
+      'module.global_edge[0].google_compute_global_address.ingest[0]',
+      'module.global_edge[0].google_compute_global_forwarding_rule.ingest[0]',
+    ].join('\n'),
+  });
+  assert.equal(populated.failure, '');
+  assert.equal(populated.edge, 'True');
+
+  // AND THE GREENFIELD BEHAVIOUR MUST NOT MOVE, which is why the override is not simply
+  // deleted. The phase split exists because Foundation has to land before the DNS records and
+  // certificates the Edge phase needs, and on a fresh project there is nothing to destroy.
+  // An empty state is not an error and not an unknown -- terraform succeeded and found
+  // nothing -- so it answers false, exactly as the hardcoded value used to.
+  const greenfield = runFoundationEdgeDecision({
+    terraformDir: 'D:/repo/deploy/terraform/envs/prod',
+    exitCode: 0,
+    stateList: '',
+  });
+  assert.equal(greenfield.failure, '');
+  assert.equal(greenfield.edge, 'False');
+
+  // A cell that has been built but has no edge yet is the same answer for the same reason.
+  const noEdgeYet = runFoundationEdgeDecision({
+    terraformDir: 'D:/repo/deploy/terraform/envs/prod',
+    exitCode: 0,
+    stateList: [
+      'module.gke_foundation.google_container_cluster.primary',
+      'module.tenant_cell.google_secret_manager_secret.iam_internal_service_token',
+    ].join('\n'),
+  });
+  assert.equal(noEdgeYet.failure, '');
+  assert.equal(noEdgeYet.edge, 'False');
+
+  // The read is `state list` in the directory it was given, and it is asked once. A wrapper
+  // that read some other directory would answer about some other cell.
+  assert.equal(
+    populated.calls,
+    '-chdir=D:/repo/deploy/terraform/envs/prod state list',
+    'the decision must be taken from the state of the directory the plan is built in',
+  );
+});
+
+test('an unreadable or unrecognised Terraform state refuses instead of answering false', () => {
+  // THE DIRECTION IS THE POINT. Both of these could be made to "work" by treating anything
+  // unreadable as "no edge here", and that single fallback reproduces the 34-destroy plan
+  // from a run whose output looks clean. The cost of refusing is one explicit re-run against
+  // a state the operator can read; the cost of guessing is the public front door.
+
+  // Non-zero exit. `terraform state list` fails when the working directory is initialised
+  // against another backend, when credentials are missing, and when the state is locked --
+  // all states this cannot see into, and the first is not hypothetical in this repository:
+  // `deploy/terraform/envs/prod` is ONE directory shared by every target and remembers
+  // whichever backend was configured last.
+  const unreadable = runFoundationEdgeDecision({
+    terraformDir: 'D:/repo/deploy/terraform/envs/prod',
+    exitCode: 1,
+    stateList: '',
+  });
+  assert.equal(unreadable.edge, '');
+  assert.match(
+    unreadable.failure,
+    /terraform state list failed \(exit 1\).*Refusing to plan create_global_edge=false on an unknown state/su,
+  );
+
+  // Exit 0 with output that is not a list of resource addresses. Every line terraform prints
+  // here is an address; prose is a shape this does not understand, and reading it as "zero
+  // edge resources" is the same wrong answer arrived at more quietly.
+  for (const stateList of [
+    'Error: Backend initialization required, please run "terraform init"',
+    'No state file was found!',
+    'Acquiring state lock. This may take a few moments...',
+  ]) {
+    const garbage = runFoundationEdgeDecision({
+      terraformDir: 'D:/repo/deploy/terraform/envs/prod',
+      exitCode: 0,
+      stateList,
+    });
+    assert.equal(garbage.edge, '', `must not answer from unrecognised output: ${stateList}`);
+    assert.match(garbage.failure, /is not a resource address/u);
+  }
+
+  // The refusal is not reachable by refusing everything: a real address list still parses,
+  // and a line that merely resembles the edge module is correctly NOT the edge module.
+  const verdicts = JSON.parse(
+    runEdgeSelectionHelper(
+      'ConvertTo-Json -Compress @($fixture.cases | ForEach-Object { [bool](Test-TerraformStateHoldsGlobalEdge -StateListOutput $_) })',
+      {
+        cases: [
+          'module.global_edge[0].google_compute_target_https_proxy.ingest[0]',
+          'module.global_edge.google_compute_url_map.ingest',
+          'module.global_edge',
+          // Not the edge: the character after the module name has to end the name, or a
+          // module called `global_edge_extra` would keep an unrelated cell's Foundation plan
+          // from ever building its own edge.
+          'module.global_edge_extra.google_compute_url_map.ingest',
+          'module.tenant_cell.my_global_edge_thing.ingest',
+          'google_project_service.services["compute.googleapis.com"]',
+        ],
+      },
+    ),
+  );
+  assert.deepEqual(verdicts, [true, true, true, false, false, false]);
+});
+
+test('the Foundation rehearsal plans the state read and never rehearses a constant edge value', () => {
+  // A -DryRun initialises no backend and issues no terraform command, so it has NO state to
+  // read. Printing `false` there would rehearse the destructive plan and printing `true`
+  // would rehearse a plan a greenfield run never builds, so the rehearsal names where the
+  // value comes from instead -- and it must still show the read it stands in for, or the
+  // rehearsal is of a different run.
+  const rehearsal = runScript(
+    [
+      '-Phase',
+      'Foundation',
+      '-DryRun',
+      '-RunId',
+      'foundation-edge-plan-equivalence',
+      '-EnvironmentName',
+      'veyviz-staging',
+      '-PrivateConfigPath',
+      '<PRIVATE_CONFIG>',
+    ],
+    stagingPrivateConfig(),
+  );
+  const output = `${rehearsal.stdout}\n${rehearsal.stderr}`;
+  assert.equal(rehearsal.status, 0, output);
+
+  const plannedRead = output.match(/\[DRY-RUN\]\[Foundation\] terraform [^\r\n]*state list/u)?.[0];
+  assert.ok(plannedRead, `the rehearsal must plan the state read:\n${output}`);
+
+  // The directory it plans to read is the directory it plans to build the plan in. Two
+  // independent literals is how a rehearsal starts rehearsing a different working directory.
+  const plannedPlan = output.match(
+    /\[DRY-RUN\]\[Foundation\] terraform ([^\r\n]*?) plan [^\r\n]*/u,
+  );
+  assert.ok(plannedPlan, `the rehearsal must plan the Foundation plan:\n${output}`);
+  assert.ok(
+    plannedRead.includes(plannedPlan[1]),
+    `state read ${plannedRead} must target the same -chdir as ${plannedPlan[0]}`,
+  );
+
+  assert.match(plannedPlan[0], /-var=create_global_edge=<from-terraform-state>/u);
+  assert.doesNotMatch(output, /create_global_edge=(true|false)/u);
+
+  // And a rehearsal executes nothing. The state read is printed, never issued -- if it had
+  // been, this run would have needed a backend, credentials and a cell.
+  assert.doesNotMatch(output, /Terraform Foundation approval digest/u);
+});
+
+test('Builds can submit from the connected repository without uploading local source', () => {
+  // The whole point of the mode: no bytes leave this machine. If a future edit
+  // re-introduces a staging-dir upload on this path, the deploy silently starts
+  // depending on the operator's uplink again, which is what cost a session on
+  // 2026-08-12. So the two source arguments must be mutually exclusive by
+  // construction, not by convention.
+  assert.match(
+    source,
+    /\$firstPartySourceArguments = @\("--gcs-source-staging-dir=\$sourceStagingDir"\)/u,
+  );
+  assert.match(source, /\$firstPartySourceArguments = @\("--revision=\$sourceRevision"\)/u);
+  assert.match(
+    source,
+    /'builds', 'submit', \$firstPartySource, "--project=\$project", "--region=\$region",\s*\r?\n\s*"--service-account=\$releaseServiceAccount"\s*\r?\n\s*\) \+ \$firstPartySourceArguments/u,
+    'the first-party submit must take its source arguments from $firstPartySourceArguments, not a hardcoded staging dir',
+  );
+
+  // Refusing the combination is what keeps "nothing is uploaded" true. Both
+  // together would tar the worktree AND name a repository, and gcloud would
+  // pick one of them silently.
+  assert.match(
+    source,
+    /if \(\$SourceRepositoryResource -and \$UseGitArchiveSource\) \{\s*\r?\n\s*throw /u,
+  );
+
+  // The revision is the provenance commit by SHA. A branch name here would let a
+  // push landing mid-deploy move what gets built out from under the RunId, while
+  // every evidence file still recorded the old commit.
+  assert.match(source, /--revision=\$sourceRevision/u);
+  assert.doesNotMatch(source, /--revision=\$\(?buildSource\.branch/u);
+
+  // And the resource must belong to this deploy's own project and region. A
+  // repository resource is a plain string; without this check a stale copy of a
+  // command could build another project's repository under this RunId's name.
+  assert.match(
+    source,
+    /\^projects\/\{0\}\/locations\/\{1\}\/connections\/\[\^\/\]\+\/repositories\/\[\^\/\]\+\$/u,
+  );
+  assert.match(source, /\[regex\]::Escape\(\$project\), \[regex\]::Escape\(\$region\)/u);
+});
+
+test('the staging wrapper defaults the build source to the connected repository', () => {
+  const wrapper = readFileSync('tools/deploy/invoke-veyviz-staging-deploy.ps1', 'utf8');
+  // Defaulted, not documented: a flag an operator has to remember is a flag that
+  // gets forgotten on the one run where the network is down.
+  assert.match(wrapper, /if \(-not \$forwarded\.ContainsKey\('SourceRepositoryResource'\)\) \{/u);
+  assert.match(
+    wrapper,
+    /'projects\/veyviz-staging\/locations\/asia-south1\/connections\/veyviz-staging-repo\/repositories\/veyviz-mobile-app-v1'/u,
+  );
+  // The resource names the same project and region the wrapper pins, so the
+  // orchestrator's own check on it cannot be the thing that fails.
+  assert.match(wrapper, /EnvironmentName = 'veyviz-staging'/u);
+});
+
+/**
+ * Runs the deployed-image-baseline resolver against a FAKE helm and reports what it did.
+ *
+ * Same seam and the same reason as `runStickyKidWrapper`: the selector and the values reader
+ * are covered individually, and a wrapper that dropped `--revision`, read a revision other
+ * than the one it selected, or answered a baseline on an unsettled release would keep every
+ * gate green while producing exactly the wrong skip this feature must not make.
+ */
+function runImageBaselineWrapper(fixture) {
+  return JSON.parse(
+    runRotationHelper(
+      [
+        '$global:helmCalls = @()',
+        '$fakeHelm = {',
+        '  param($helmArguments)',
+        "  $global:helmCalls += (@($helmArguments) -join ' ')",
+        "  if ($helmArguments[0] -eq 'history') {",
+        '    return [pscustomobject]@{',
+        '      ExitCode = [int]$fixture.historyExitCode; Output = [string]$fixture.historyJson',
+        '    }',
+        '  }',
+        '  return [pscustomobject]@{',
+        '    ExitCode = [int]$fixture.valuesExitCode; Output = [string]$fixture.valuesJson',
+        '  }',
+        '}',
+        "$baseline = ''",
+        "$failure = ''",
+        'try {',
+        '  $baseline = Resolve-DeployedImageBaseline -Release $fixture.release -Namespace $fixture.namespace -InvokeHelm $fakeHelm',
+        '} catch {',
+        '  $failure = [string]$_.Exception.Message',
+        '}',
+        'ConvertTo-Json -Compress ([ordered]@{',
+        '  baseline = [string]$baseline',
+        '  failure = $failure',
+        "  calls = (@($global:helmCalls) -join '|')",
+        '})',
+      ].join('\n'),
+      fixture,
+    ),
+  );
+}
+
+test('the image baseline comes from the last DEPLOYED revision, and every doubt yields none', () => {
+  const release = 'veyviz-staging';
+  const namespace = 'veyviz-staging';
+  const revision = 'a'.repeat(40);
+  const digest = `sha256:${'b'.repeat(64)}`;
+  const values = {
+    images: {
+      web: {
+        repository: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web',
+        digest,
+        sourceRevision: revision,
+        originBuildId: 'older-build',
+      },
+    },
+  };
+  const wrapper = (overrides) =>
+    runImageBaselineWrapper({
+      release,
+      namespace,
+      historyExitCode: 0,
+      historyJson: JSON.stringify([
+        { revision: 1, status: 'superseded' },
+        { revision: 2, status: 'deployed' },
+      ]),
+      valuesExitCode: 0,
+      valuesJson: JSON.stringify(values),
+      ...overrides,
+    });
+
+  const ordinary = wrapper({});
+  assert.equal(ordinary.failure, '', ordinary.failure);
+  assert.deepEqual(JSON.parse(ordinary.baseline), values);
+  // Revision 2, not the newest revision helm happens to hold.
+  assert.deepEqual(ordinary.calls.split('|'), [
+    `history ${release} --namespace ${namespace} --output json`,
+    `get values ${release} --namespace ${namespace} --revision 2 --output json`,
+  ]);
+
+  // An UNSETTLED release throws in the sticky-kid path, where guessing retires a live key.
+  // Here it must degrade to "no baseline", because the caller's fallback is a full rebuild.
+  const unsettled = wrapper({
+    historyJson: JSON.stringify([
+      { revision: 1, status: 'deployed' },
+      { revision: 2, status: 'failed' },
+    ]),
+  });
+  assert.equal(unsettled.failure, '');
+  assert.deepEqual(JSON.parse(unsettled.baseline), { images: {} });
+
+  for (const overrides of [
+    { historyExitCode: 1 },
+    { valuesExitCode: 1 },
+    { historyJson: JSON.stringify([{ revision: 1, status: 'pending-install' }]) },
+    { valuesJson: JSON.stringify({}) },
+    { valuesJson: '' },
+  ]) {
+    const degraded = wrapper(overrides);
+    assert.equal(degraded.failure, '', JSON.stringify(overrides));
+    assert.deepEqual(
+      JSON.parse(degraded.baseline),
+      { images: {} },
+      `expected no baseline for ${JSON.stringify(overrides)}`,
+    );
+  }
+});
+
+test('incremental builds are opt-in, and a rehearsal plans the full submission', () => {
+  // A switch with no default value is off, and nothing may turn it on implicitly.
+  assert.match(source, /\[switch\]\$IncrementalBuilds/u);
+  assert.doesNotMatch(source, /\$IncrementalBuilds = \$true/u);
+  assert.match(source, /if \(-not \$IncrementalBuilds\) \{ return \$null \}/u);
+
+  // Write-Output inside a value-returning function APPENDS to what it returns. The first dry
+  // run of this feature printed its preview message with Write-Output, `if ($imageBuildSet)`
+  // saw that string, and the rehearsal planned a narrowed submission from a build set it had
+  // never computed. Pinned here because nothing else in this file would ever notice.
+  const builder = source
+    .slice(
+      source.indexOf('function Get-ImageBuildSet {'),
+      source.indexOf('function Invoke-ReleaseImageSigning {'),
+    )
+    // Comment lines dropped first. The comment recording this trap says "Write-Output", and
+    // a check that its own explanation satisfies is a check of nothing.
+    .split(/\r?\n/u)
+    .filter((line) => !line.trim().startsWith('#'))
+    .join('\n');
+  assert.ok(builder.includes('function Get-ImageBuildSet {'), 'Get-ImageBuildSet is missing');
+  assert.doesNotMatch(builder, /Write-Output/u);
+  assert.match(builder, /Write-Host/u);
+
+  const rehearsal = runScript(
+    [
+      '-Phase',
+      'Builds',
+      '-DryRun',
+      '-IncrementalBuilds',
+      '-RunId',
+      'incremental-builds-rehearsal',
+      '-EnvironmentName',
+      'veyviz-staging',
+      '-PrivateConfigPath',
+      '<PRIVATE_CONFIG>',
+    ],
+    stagingPrivateConfig(),
+  );
+  const output = `${rehearsal.stdout}\n${rehearsal.stderr}`;
+  assert.equal(rehearsal.status, 0, output);
+  // A rehearsal has no cluster to ask for a baseline, so it must plan the FULL submission
+  // rather than a narrowed one it cannot compute - and say so instead of implying it skipped.
+  assert.match(output, /a rehearsal has no cluster to ask, so it plans the full submission/u);
+  assert.match(output, /--config=[^\r\n]*cloudbuild\.images\.yaml/u);
+  assert.doesNotMatch(output, /cloudbuild\.images\.narrow\.yaml/u);
+});
+
+test('a narrow submission merges the carried digests before anything downstream reads them', () => {
+  // The overlay generator, the signing manifest and Runtime's own regeneration all read
+  // $firstPartyBuildPath. A merge that landed after any of them would ship an overlay missing
+  // every reused image, so the ORDER is the assertion.
+  const buildsPhase = source.slice(
+    source.indexOf("    'Builds' {"),
+    source.indexOf("    'Runtime' {"),
+  );
+  const offsets = {
+    'narrow render': buildsPhase.indexOf("'--narrow-config', $imageBuildSetPath"),
+    submit: buildsPhase.indexOf('-OutputPath $submittedBuildPath'),
+    merge: buildsPhase.indexOf('merge-first-party-build-evidence.mjs'),
+    overlay: buildsPhase.indexOf('generate-helm-image-values.mjs'),
+    signing: buildsPhase.indexOf('Invoke-ReleaseImageSigning'),
+  };
+  for (const [label, offset] of Object.entries(offsets)) {
+    assert.ok(offset > 0, `the Builds phase does not contain the ${label} step`);
+  }
+  assert.ok(
+    offsets['narrow render'] < offsets.submit,
+    'the narrowed config must exist before it is submitted',
+  );
+  assert.ok(offsets.submit < offsets.merge, 'the merge must read a build that already happened');
+  assert.ok(
+    offsets.merge < offsets.overlay,
+    'the image overlay must be generated from the MERGED evidence',
+  );
+  assert.ok(
+    offsets.merge < offsets.signing,
+    'the signing manifest must be built from the MERGED evidence',
+  );
+
+  // DECLARED COVERAGE LIMIT: the narrow branch cannot be EXECUTED here. It only runs when a
+  // baseline was read from a live release, and -DryRun has no cluster to ask, so a rehearsal
+  // always takes the full path. What is pinned instead is that the narrow submission and the
+  // merge are guarded by the SAME condition - disabling the merge alone would leave the image
+  // overlay short every reused image, and offset assertions alone do not move when a guard is
+  // turned off. A mutation to `if ($false)` on either block reddens this.
+  assert.equal(source.match(/if \(\$imageBuildSet\) \{/gu)?.length, 2);
+  assert.doesNotMatch(buildsPhase, /if \(\$false\) \{/u);
+
+  // The merge writes the file every downstream reader already uses, rather than a new one
+  // each reader would have to be taught about.
+  assert.match(source, /'--registry', \$registry, '--out', \$firstPartyBuildPath/u);
+  // And the narrow submission's own evidence is kept separately, so the run record shows both
+  // what was built and what was carried.
+  assert.match(source, /\$narrowFirstPartyBuildPath = Join-Path \$artifactDir/u);
+});
+
+test('a carried-forward digest is signed against its own commit, not this run one', () => {
+  // cloudbuild.sign-image.yaml attests whatever _SOURCE_REVISION it is handed. Signing a
+  // reused digest under this run's commit would produce a VALID attestation of the wrong
+  // source, which is the one way an incremental build could launder stale code.
+  //
+  // EXECUTED, not read. As four literal regexes over the script this reddened when the
+  // literal moved rather than when the choice changed - the weakest test in the lane
+  // guarding the mechanism with the worst failure in it.
+  const runCommit = 'r'.repeat(40);
+  const ownCommit = 'o'.repeat(40);
+  const answers = JSON.parse(
+    runRotationHelper(
+      [
+        'ConvertTo-Json -Compress ([ordered]@{',
+        '  carried = Resolve-RecordSourceRevision -RunSourceRevision $fixture.run -Record $fixture.carried',
+        '  mirrored = Resolve-RecordSourceRevision -RunSourceRevision $fixture.run -Record $fixture.mirrored',
+        '  blank = Resolve-RecordSourceRevision -RunSourceRevision $fixture.run -Record $fixture.blank',
+        '  absent = Resolve-RecordSourceRevision -RunSourceRevision $fixture.run -Record $null',
+        '})',
+      ].join('\n'),
+      {
+        run: runCommit,
+        carried: { key: 'web', sourceRevision: ownCommit },
+        // A mirrored support image has no commit of its own, and never had one.
+        mirrored: { key: 'keycloak' },
+        blank: { key: 'web', sourceRevision: '' },
+      },
+    ),
+  );
+
+  // A record that knows its own commit is attested to THAT, whatever this run is building.
+  assert.equal(answers.carried, ownCommit);
+  // Everything else falls back to the run's commit rather than to an empty attestation.
+  assert.equal(answers.mirrored, runCommit);
+  assert.equal(answers.blank, runCommit);
+  assert.equal(answers.absent, runCommit);
+
+  // The signing substitution carries the resolved value, and the summary records what was
+  // actually attested per record rather than the run's commit for every one of them.
+  assert.match(source, /"_SOURCE_REVISION=\$recordSourceRevision"/u);
+  assert.match(source, /Resolve-RecordSourceRevision -RunSourceRevision \$SourceRevision/u);
+  assert.match(source, /sourceRevision = \$item\.SourceRevision/u);
+  assert.doesNotMatch(source, /sourceRevision = \$SourceRevision$/mu);
+});
+
+test('a baseline read that throws costs a full build rather than the deploy', () => {
+  // DECLARED COVERAGE LIMIT: `Get-ImageBuildSet` cannot be EXECUTED here - it closes over the
+  // orchestrator's whole parameter scope, and -DryRun returns before the branch. What is
+  // pinned instead is that the resolver call is wrapped, because the resolver degrades only
+  // on the failures it HANDLES: helm missing from PATH throws, and an unhandled throw under
+  // $ErrorActionPreference = 'Stop' aborts the deploy. An optimisation must never be able to
+  // do that, and the function's own contract already promises it cannot.
+  const fromBuilder = source.slice(source.indexOf('function Get-ImageBuildSet'));
+  const body = fromBuilder.slice(0, fromBuilder.indexOf('\nfunction '));
+  assert.ok(
+    body.includes('Resolve-DeployedImageBaseline'),
+    'the builder no longer reads a baseline',
+  );
+  assert.match(body, /try \{\s*\$baselineJson = Resolve-DeployedImageBaseline/u);
+  assert.match(body, /\} catch \{[^}]*return \$null/u);
 });

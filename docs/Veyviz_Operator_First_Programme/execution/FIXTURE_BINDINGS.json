@@ -1,0 +1,47 @@
+{
+  "note": "Pairing is traceability, not proof of an API or supplier agreement. All names/formats must be locked before their adapters activate.",
+  "bindings": [
+    {
+      "family": "base",
+      "source": "examples/base_alert.json",
+      "applicationBinding": "Existing Alerts ingest; future full source acceptance adapter",
+      "status": "FIXTURE_ONLY_NOT_CURRENT_WIRE"
+    },
+    {
+      "family": "review",
+      "source": "examples/picture_review.json",
+      "applicationBinding": "R1B/R1C full base-reference review adapter not implemented",
+      "status": "FIXTURE_ONLY_NOT_CURRENT_WIRE"
+    },
+    {
+      "family": "measurement",
+      "source": "sources/two_handoffs_original/fixtures/CROSSING_1000_DELIVERIES.json",
+      "applicationBinding": "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts; explicit publisher/generation/time test adapter",
+      "status": "INTERNAL_TEST_ADAPTER_NO_LIVE_INGEST"
+    },
+    {
+      "family": "health",
+      "source": "packs/FIX-E07.md",
+      "applicationBinding": "Existing heartbeat model differs from future quality/complete-through envelope; API fixture lock missing",
+      "status": "API_FIXTURE_GAP_EXPLICIT"
+    },
+    {
+      "family": "fact",
+      "source": "examples/unavailable_fact.json; examples/available_zero.json; sources/two_handoffs_original/fixtures/SOURCE_EXAMPLES.json",
+      "applicationBinding": "libs/contracts/src/operator-facts.test.mjs explicitly maps source semantic examples into operator.fact.v1",
+      "status": "ADDITIVE_CONTRACT_TEST_NO_READER_CUTOVER"
+    },
+    {
+      "family": "receipt",
+      "source": "packs/FIX-E02.md; packs/FIX-E11.md",
+      "applicationBinding": "Internal exact-ledger receipt exists; provider evidence/local-delete receipt fixture not locked",
+      "status": "PROVIDER_RECEIPT_FIXTURE_GAP_EXPLICIT"
+    },
+    {
+      "family": "track",
+      "source": "examples/late_person_track.json",
+      "applicationBinding": "Existing Forensics reconciliation retained; no new track API in R1A",
+      "status": "FIXTURE_ONLY_NOT_CURRENT_WIRE"
+    }
+  ]
+}

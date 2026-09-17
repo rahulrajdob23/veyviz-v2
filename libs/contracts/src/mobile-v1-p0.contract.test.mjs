@@ -12,7 +12,11 @@ import {
   MobileRecordingDetailSchema,
   MobileRecordingRelationshipSchema,
   MobileAnalyticsResponseSchema,
+  MobileLiveSessionRequestSchema,
+  MobileLiveSessionSelectionFieldsSchema,
+  MobileViewerCapabilitiesSchema,
 } from '../dist/mobile-v1-p0.js';
+import { VIEWER_MEDIA_ROUTES, VIEWER_VIDEO_CODECS } from '../dist/media-endpoints-v3.js';
 import { MobileV1ListQuerySchema } from '../dist/mobile-v1.js';
 const at = '2026-07-20T10:00:00.000Z';
 const freshness = (completeness, reasonCode) => ({
@@ -186,6 +190,27 @@ test('alert and recording media accept only private Mobile proxy paths', () => {
       evidence: { ...alert.evidence, previewPath: 'https://storage.example/object' },
     }),
   );
+  // "Private Mobile proxy path" is a claim about the RESOLVED url, which is what the client acts
+  // on. A raw startsWith() check passes every one of these and lands on another API.
+  for (const escape of [
+    '/api/mobile/v1/../../../api/platform/tenants',
+    '/api/mobile/v1/..%2f..%2fadmin',
+    '/api/mobile/v1/..\\..\\admin',
+    '//storage.example/api/mobile/v1/alerts/alert-1/preview',
+    '/api/platform/tenants',
+    // Resolution alone lets these two through — they land on the resolver's own sentinel origin.
+    // Only the raw single-slash-absolute check refuses them.
+    'https://mobile-proxy.invalid/api/mobile/v1/alerts/alert-1/preview',
+    'https:/api/mobile/v1/alerts/alert-1/preview',
+  ])
+    assert.equal(
+      MobileAlertDetailSchema.safeParse({
+        ...alert,
+        evidence: { ...alert.evidence, previewPath: escape },
+      }).success,
+      false,
+      `previewPath must refuse ${escape}`,
+    );
   const recording = {
     recordingId: 'rec-1',
     camera: identity,
@@ -197,6 +222,16 @@ test('alert and recording media accept only private Mobile proxy paths', () => {
     relationship: { cameraResourceId: 'cam-resource-1', alertId: 'alert-1', relation: 'direct' },
   };
   assert.equal(MobileRecordingDetailSchema.parse(recording).relationship.relation, 'direct');
+  // Recording clip and thumbnail carry the same guard, not a looser copy of it.
+  for (const field of ['clipPath', 'thumbnailPath'])
+    assert.equal(
+      MobileRecordingDetailSchema.safeParse({
+        ...recording,
+        [field]: '/api/mobile/v1/../../../api/platform/tenants',
+      }).success,
+      false,
+      `${field} must refuse a path that resolves out of the proxy prefix`,
+    );
 });
 test('unknown camera state stays unknown without firmware or diagnostics changing playback', () => {
   const parsed = MobileCameraDetailSchema.parse({
@@ -275,5 +310,204 @@ test('the list query accepts an optional device timezone', () => {
 test('the list query rejects a timezone long enough to be a payload', () => {
   assert.throws(() =>
     MobileV1ListQuerySchema.parse({ siteId: 'site-a', timezone: 'x'.repeat(65) }),
+  );
+});
+
+const viewerCapabilities = {
+  transport: 'webrtc',
+  videoCodecs: ['h265', 'h264'],
+  adaptiveDecoderFallback: true,
+  hardwareVideoCodecs: ['h265', 'h264'],
+  softwareVideoCodecs: ['h264'],
+};
+
+test('a live session request without viewer capabilities still parses — every phone in the field', () => {
+  const parsed = MobileLiveSessionRequestSchema.parse({ cameraId: 'cam-01' });
+  assert.equal(parsed.playbackCapabilities, undefined);
+  assert.equal(parsed.quality, undefined);
+  // Absent is not a rejection and not an empty object: the server reads it as H.264-only with no
+  // adaptive fallback, which is exactly what the installed base gets today.
+  assert.deepEqual(parsed, { cameraId: 'cam-01' });
+  assert.equal(
+    MobileLiveSessionRequestSchema.parse({ cameraId: 'cam-01', quality: 'sd' })
+      .playbackCapabilities,
+    undefined,
+  );
+});
+
+test('the viewer capability payload round-trips unchanged, optional halves included', () => {
+  assert.deepEqual(MobileViewerCapabilitiesSchema.parse(viewerCapabilities), viewerCapabilities);
+  assert.deepEqual(
+    MobileLiveSessionRequestSchema.parse({
+      cameraId: 'cam-01',
+      agentId: 'kgf-studio-floor-1',
+      playbackCapabilities: viewerCapabilities,
+    }).playbackCapabilities,
+    viewerCapabilities,
+  );
+  // The two decode-dimension fields the gateway already accepts survive too, so a contract-clean
+  // client cannot be rejected for sending what the running server parses.
+  const withLimits = { ...viewerCapabilities, maxDecodeWidth: 1920, maxDecodeHeight: 1080 };
+  assert.deepEqual(MobileViewerCapabilitiesSchema.parse(withLimits), withLimits);
+  // Only the two required members are load-bearing; the rest may be omitted.
+  assert.deepEqual(
+    MobileViewerCapabilitiesSchema.parse({
+      transport: 'webrtc',
+      videoCodecs: ['h264'],
+      adaptiveDecoderFallback: false,
+    }).hardwareVideoCodecs,
+    undefined,
+  );
+});
+
+test('the request schema mirrors the gateway DTO field for field, at every boundary', () => {
+  // Guards the docblock's load-bearing promise. Without these, deleting resourceId or surfaceId
+  // from the schema, or narrowing any max(), leaves the suite green while a contract-clean client
+  // silently refuses a body the endpoint takes.
+  const full = {
+    cameraId: 'c'.repeat(255),
+    agentId: 'a'.repeat(160),
+    resourceId: 'r'.repeat(255),
+    surfaceId: 's'.repeat(160),
+    quality: 'auto',
+    playbackCapabilities: { ...viewerCapabilities, maxDecodeWidth: 16384, maxDecodeHeight: 16384 },
+  };
+  assert.deepEqual(MobileLiveSessionRequestSchema.parse(full), full);
+  for (const [field, tooLong] of [
+    ['cameraId', 256],
+    ['agentId', 161],
+    ['resourceId', 256],
+    ['surfaceId', 161],
+  ]) {
+    assert.equal(
+      MobileLiveSessionRequestSchema.safeParse({ ...full, [field]: 'x'.repeat(tooLong - 1) })
+        .success,
+      true,
+      `${field} must accept ${tooLong - 1} characters`,
+    );
+    assert.equal(
+      MobileLiveSessionRequestSchema.safeParse({ ...full, [field]: 'x'.repeat(tooLong) }).success,
+      false,
+      `${field} must refuse ${tooLong} characters`,
+    );
+    assert.equal(
+      MobileLiveSessionRequestSchema.safeParse({ ...full, [field]: '   ' }).success,
+      false,
+      `${field} must refuse whitespace only`,
+    );
+  }
+  assert.equal(
+    MobileViewerCapabilitiesSchema.safeParse({ ...viewerCapabilities, maxDecodeWidth: 16385 })
+      .success,
+    false,
+  );
+});
+
+test('the codec vocabulary stays the gateway superset, minus the lists that 400 on every camera', () => {
+  // Shrinking VIEWER_VIDEO_CODECS to the two Pack 0 names would make a real Chromium viewer
+  // advertising VP9 fail its own client-side check against a body the gateway accepts.
+  assert.deepEqual([...VIEWER_VIDEO_CODECS], ['h265', 'h264', 'vp9', 'vp8', 'av1']);
+  assert.deepEqual(
+    MobileViewerCapabilitiesSchema.parse({
+      transport: 'webrtc',
+      videoCodecs: ['h264', 'vp9', 'vp8', 'av1'],
+      adaptiveDecoderFallback: false,
+    }).videoCodecs,
+    ['h264', 'vp9', 'vp8', 'av1'],
+  );
+  // Neither h264 nor h265 is "no compatible mobile video codec is available" on EVERY camera, so
+  // the refine moves that 400 forward to the validator. It is the only camera-independent case.
+  //
+  // The payload is written out bare rather than spread from `viewerCapabilities` ON PURPOSE. The
+  // spread carries `hardwareVideoCodecs: ['h265','h264']`, which the BASE schema's subset rule
+  // rejects on its own — so the spread form stayed green with the mobile refine deleted from the
+  // built module, proving nothing. This form fails the moment the refine goes.
+  for (const videoCodecs of [['vp9'], ['av1', 'vp8'], ['vp9', 'vp8', 'av1']])
+    assert.equal(
+      MobileViewerCapabilitiesSchema.safeParse({
+        transport: 'webrtc',
+        videoCodecs,
+        adaptiveDecoderFallback: false,
+      }).success,
+      false,
+      `${videoCodecs.join('+')} can never be served and must not reach the wire`,
+    );
+  // h265-only is camera-dependent — legal against an h265 source — so the contract must NOT
+  // refuse it. Only the docblock can warn about it.
+  assert.equal(
+    MobileViewerCapabilitiesSchema.safeParse({
+      transport: 'webrtc',
+      videoCodecs: ['h265'],
+      adaptiveDecoderFallback: true,
+      hardwareVideoCodecs: ['h265'],
+    }).success,
+    true,
+  );
+});
+
+test('an unknown codec is rejected outright, never silently dropped', () => {
+  for (const bad of [
+    { ...viewerCapabilities, videoCodecs: ['h266'] },
+    { ...viewerCapabilities, videoCodecs: ['h264', 'h266'] },
+    { ...viewerCapabilities, hardwareVideoCodecs: ['h266'] },
+    { ...viewerCapabilities, softwareVideoCodecs: ['av2'] },
+    { ...viewerCapabilities, videoCodecs: [] },
+    { ...viewerCapabilities, transport: 'whep' },
+    { ...viewerCapabilities, hevc: true },
+  ])
+    assert.equal(MobileViewerCapabilitiesSchema.safeParse(bad).success, false);
+  // Proving "rejected, not dropped": the good sibling codec does not come back on its own.
+  assert.throws(() =>
+    MobileLiveSessionRequestSchema.parse({
+      cameraId: 'cam-01',
+      playbackCapabilities: { ...viewerCapabilities, videoCodecs: ['h264', 'h266'] },
+    }),
+  );
+  assert.throws(() => MobileLiveSessionRequestSchema.parse({ cameraId: 'cam-01', quality: 'hd' }));
+});
+
+test('the selection block reports route, codec, and fallback, and absent members stay absent', () => {
+  const selection = {
+    variant: 'sd',
+    codec: 'h265',
+    selectionReason: 'direct_source_codec',
+    decoderFallback: 'hardware_then_software',
+    route: 'direct-srflx',
+  };
+  assert.deepEqual(MobileLiveSessionSelectionFieldsSchema.parse(selection), selection);
+  const silent = MobileLiveSessionSelectionFieldsSchema.parse({});
+  assert.equal(silent.codec, undefined);
+  assert.equal(silent.route, undefined);
+  assert.equal(silent.decoderFallback, undefined);
+  assert.deepEqual(
+    MobileLiveSessionSelectionFieldsSchema.parse({ variant: 'sd_h264', codec: 'unknown' }),
+    { variant: 'sd_h264', codec: 'unknown' },
+  );
+  // Every route the shared media vocabulary defines is carryable here — no mobile-only subset.
+  for (const value of VIEWER_MEDIA_ROUTES)
+    assert.equal(MobileLiveSessionSelectionFieldsSchema.parse({ route: value }).route, value);
+  // The older four-value lease vocabulary is not this vocabulary; no spelling from it leaks in.
+  for (const bad of ['relay', 'host', 'srflx', 'unknown', 'turn'])
+    assert.equal(MobileLiveSessionSelectionFieldsSchema.safeParse({ route: bad }).success, false);
+  assert.throws(() => MobileLiveSessionSelectionFieldsSchema.parse({ transcoded: true }));
+  // It is a FRAGMENT: the real response carries these keys flat among its siblings, and this
+  // object is strict. Anyone reaching for the obvious call gets a throw, so the docblock's
+  // "merge it, do not parse with it" is a fact and not a hope.
+  assert.throws(() =>
+    MobileLiveSessionSelectionFieldsSchema.parse({
+      resourceId: 'cam-resource-1',
+      agentId: 'kgf-studio-floor-1',
+      cameraId: 'cam-01',
+      transport: 'whep',
+      variant: 'sd',
+      codec: 'h264',
+      selectionReason: 'direct_source_codec',
+      decoderFallback: 'none',
+      whepEndpoint: '/api/mobile/v1/live/whep/cam-01',
+      streamToken: 'stream-token',
+      expiresAt: at,
+      expiresInSec: 300,
+      viewerLease: { expiresAtMs: null, maxDurationMs: null },
+    }),
   );
 });

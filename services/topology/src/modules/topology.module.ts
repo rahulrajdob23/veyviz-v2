@@ -11,6 +11,8 @@ import { CameraCalibrationsService } from '../services/camera-calibrations.servi
 import { CameraCalibrationFramesService } from '../services/camera-calibration-frames.service';
 import { CameraCalibrationReadinessService } from '../services/camera-calibration-readiness.service';
 import { AiRuleCriteriaService } from '../services/ai-rule-criteria.service';
+import { DrawingRevisionsService } from '../services/drawing-revisions.service';
+import { TenantPurgeService } from '../services/tenant-purge.service';
 import { FeaturesService } from '../services/features.service';
 import { AiCameraRegistryService } from '../services/ai-camera-registry.service';
 import { IamAuthorizationClient } from '../services/iam-authorization.client';
@@ -35,6 +37,8 @@ import { TopologyReferenceValidationService } from '../services/topology-referen
     CameraCalibrationFramesService,
     CameraCalibrationReadinessService,
     AiRuleCriteriaService,
+    DrawingRevisionsService,
+    TenantPurgeService,
     FeaturesService,
     AiCameraRegistryService,
     IamAuthorizationClient,

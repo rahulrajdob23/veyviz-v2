@@ -1,0 +1,164 @@
+# The integration hub's OWN network boundary lives here, not in the shared platform-core
+# policy: the shared policy selects every service-pack pod, so a port opened there is opened
+# for all of them, and it renders even in profiles where the hub is disabled. Both policies
+# below are named with the integration-hub prefix so the bundle renderer gates them under
+# `.Values.integrationHub.enabled` together with the rest of the service.
+#
+# WHAT ADMITTING A CALLER HERE ACTUALLY BUYS, STATED PLAINLY. This is a port-level boundary
+# and a NetworkPolicy cannot distinguish commands, so admitting a pod on 7016 admits it to
+# EVERY command the hub will ever own -- payment-provider calls, webhook intake and the money
+# ledger alike. What the list buys is which PODS may open the socket at all: it is an exact
+# ONE, and a second caller must be added here deliberately.
+#
+# AND THIS POLICY IS CURRENTLY THE ONLY ENFORCED BOUNDARY ON HUB COMMANDS. That is a
+# measurement, not a design. `services/integration-hub` installs no guard and no interceptor:
+# `bootstrap-microservice.ts` only REQUIRES `INTERNAL_SERVICE_TOKEN` to be present at boot and
+# copies it into `process.env` -- a fail-closed STARTUP check, never a per-request one --
+# `integration-hub.module.ts` registers no `APP_GUARD` and declares an empty `providers` list,
+# and the health handlers are bare `@MessagePattern` handlers. So any pod this policy admits
+# can invoke any command the hub registers, with nothing verified at the application layer.
+#
+# An earlier version of this comment claimed these commands "sit behind the shared internal
+# token that every pod in the cell already holds". They do not, and that sentence was the
+# danger: a future payment, webhook or ledger handler added on the belief that central token
+# enforcement already exists would ship unauthenticated. Installing that guard is
+# `services/**` and not this lane's to write, so it is registered as an enablement blocker in
+# docs/platform/multi-tenant-provisioning/delivery/contract-requests/l10-1.md and the switch
+# must not be turned on before it lands.
+#
+# api-gateway-core is the only source, and that is the whole point of pack 12: the provider
+# webhook arrives from the outside world at the gateway, which authenticates and forwards it
+# over internal RPC. The hub opens no public listener of its own
+# (services/integration-hub/src/bootstrap-microservice.ts is TCP-transport only).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: integration-hub-service-ingress-boundary
+  labels:
+    app.kubernetes.io/name: integration-hub-service
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: platform-core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: integration-hub-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7016
+---
+# EGRESS IS DENY-BY-DEFAULT FROM HERE ON, AND WITHOUT THIS DOCUMENT IT IS ALLOW-EVERYTHING.
+# A Kubernetes pod is unrestricted in a direction until some policy selecting it names that
+# direction in `policyTypes`, and every other policy that selects this pod -- its own ingress
+# boundary above and the shared `platform-core-ingress-boundary` -- is Ingress-only. So until
+# this document existed the hub pod could open a connection to anywhere on the internet while
+# holding the Mongo URI for the money ledger and the cell's shared internal service token.
+# This is the workload that will hold payment-provider credentials; the default it inherits
+# has to be deny, and establishing that now is cheaper than retrofitting it around live
+# adapters.
+#
+# What is allowed is exactly what a hub with no billing code needs: cluster DNS, and the one
+# Mongo authority `services/integration-hub/src/config/mongo.module.ts` refuses to boot
+# against anything else. The provider door is DECLARED AND RESOLVES TO NOTHING TODAY -- no
+# namespace in any cell carries `platform.veyviz.com/namespace-role: approved-egress` -- so a
+# payment adapter added before that gateway is built fails to connect rather than silently
+# reaching the open internet. Same shape as the sibling outbound workload's boundary at
+# deploy/k8s/base/integrations/network-policy.yaml, deliberately: one approved-egress door and
+# no unrestricted ipBlock. Standing up that gateway is an enablement blocker in
+# docs/platform/multi-tenant-provisioning/delivery/contract-requests/l10-1.md.
+#
+# THE DNS BLOCK NAMES RESOLVERS, NOT THE NETWORKS RESOLVERS HAPPEN TO SIT ON. The sibling
+# boundary at deploy/k8s/base/integrations/network-policy.yaml copies a wider block --
+# `<cluster-pod-cidr>` and a bare `kubernetes.io/metadata.name: kube-system`
+# namespaceSelector -- and that width is NOT copied here. Port 53 is a destination like any
+# other: `<cluster-pod-cidr>` on 53 admits EVERY POD IN THE CLUSTER, and the bare kube-system
+# selector admits every pod in kube-system, so any listener that binds 53 inside either set
+# receives whatever this pod sends it. This pod holds the money ledger's Mongo URI, the
+# cell's shared internal service token and -- once pack 12 lands -- payment-provider
+# credentials, and DNS is the classic carrier for exactly that: a compromised hub encodes a
+# secret into query labels and a co-operating pod on 53 reads it off. An egress boundary that
+# refuses 0.0.0.0/0 and then admits the whole pod network on one port has not closed the
+# exfiltration path, it has renamed it.
+#
+# What remains is three EXACT resolver destinations, which is still every shape a cell can
+# actually run -- which one it uses depends on its Dataplane and NodeLocal DNSCache settings,
+# and a DNS rule that is right on one cell and wrong on another fails as a five-second
+# connect timeout on every outbound call, which reads as a provider outage:
+#   - the kube-dns ClusterIP, `<cluster-dns-ip>/32`, a single address;
+#   - the kube-dns pods, by namespace AND `k8s-app: kube-dns`;
+#   - the node-local-dns pods, by namespace AND `k8s-app: node-local-dns`.
+# A resolver deployed under a fourth shape must be named here deliberately. That is the cost
+# of this narrowing and it is the point of it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: integration-hub-service-egress-boundary
+  labels:
+    app.kubernetes.io/name: integration-hub-service
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: platform-core
+  annotations:
+    network.veyviz.com/default-public-provider-egress: denied
+    network.veyviz.com/no-unrestricted-ipblock: 'true'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: integration-hub-service
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <cluster-dns-ip>/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: node-local-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - protocol: TCP
+          port: 27017
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: approved-egress
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: approved-webhook-egress
+      ports:
+        - protocol: TCP
+          port: 443

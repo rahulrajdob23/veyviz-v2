@@ -23,6 +23,10 @@ spec:
       annotations:
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
         checksum.veyviz.com/alert-media-upload-gcs-config: <alert-media-upload-gcs-config-checksum>
+        # PLATFORM_OPERATOR_REALM is an optional configMapKeyRef and env is fixed at container
+        # start, so without this the operator realm can be switched on by a values-only
+        # `helm upgrade` that rolls nothing and leaves every /api/platform/* request a 403.
+        checksum.veyviz.com/platform-operator-realm: <platform-operator-realm-checksum>
         config.veyviz.com/configmap-ref: api-gateway-core-config
         config.veyviz.com/oidc-verifier-config-version: v2
         config.veyviz.com/realtime-ws-config-version: v1
@@ -90,6 +94,60 @@ spec:
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRET
             - name: FORENSICS_SERVICE_JWT_SECRETS_FILE
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRETS
+            # Gateway signer reads process.env only (its hydrateFileBackedEnv list
+            # in services/api-gateway/src/main.ts does not carry this key), so this
+            # value is FIXED AT CONTAINER START. It also reads the KUBERNETES Secret,
+            # which only the post-upgrade materializer Job refreshes -- after the
+            # Deployment has already rolled -- so delivery here always lags one
+            # `helm upgrade` behind Secret Manager.
+            #
+            # Tenancy re-reads the same ring per approval, but from a CSI file whose
+            # content is projected at pod start: `secret_manager_config` in
+            # deploy/terraform/modules/gke-foundation/main.tf:563-565 carries no
+            # `rotation_config`, and GKE's automatic refresh is opt-in, so tenancy is
+            # no more live than the gateway is. BOTH sides need a restart, for
+            # different reasons. Never overwrite the ring with a single new key:
+            # publish the new key beside the old one and follow "Rotating the
+            # operator-assertion key ring" in
+            # docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md.
+            #
+            # tools/deploy/render-helm-runtime-bundle.mjs wraps this entry in
+            # `{{ if .Values.tenancy.enabled }}` because the materializer Job that
+            # creates this Secret carries the same gate. The ref stays REQUIRED where
+            # tenancy runs: no key must stop the pod, never start it and refuse
+            # every operator approval.
+            - name: TENANCY_OPERATOR_ASSERTION_SECRETS
+              valueFrom:
+                secretKeyRef:
+                  name: tenancy-operator-assertion-runtime-secrets
+                  key: TENANCY_OPERATOR_ASSERTION_SECRETS
+            # WHICH key of that ring the gateway signs with. Named explicitly on
+            # purpose: with no active kid the signer takes the FIRST ring entry
+            # (services/api-gateway/src/common/internal-service-jwt.ts:169), and a
+            # rotation's retirement step then drops the key the gateway is still
+            # using — every operator approval fails closed until somebody notices and
+            # restarts the pod by hand. Ring order is not a thing this chart can see,
+            # so it is not a thing this chart can keep correct.
+            #
+            # INLINE value, never a configMapKeyRef or secretKeyRef: it is part of the
+            # pod template, so changing it rolls the Deployment by itself. That
+            # automatic roll IS the rotation's switchover step.
+            #
+            # Precisely why a ConfigMap key would not do, because the loose version of
+            # this claim is wrong: annotateConfigMapDependencyChecksums
+            # (tools/deploy/render-helm-runtime-bundle.mjs:454) hashes ConfigMap content
+            # at BUNDLE-RENDER time, before Helm substitutes any value. A literal edit
+            # here would therefore roll the pod once the bundle is regenerated -- but a
+            # per-cell values override, which is how a rotation is actually driven,
+            # would not move the hash and would change the kid under a running pod that
+            # carried on signing with the retired one.
+            #
+            # The chart default is the kid Terraform seeds into the ring
+            # (deploy/terraform/modules/tenant-cell/main.tf); a cell overrides it to
+            # rotate. helm-runtime-chart.test.mjs pins those two together rather than
+            # pinning a literal, so a rotation does not redden the gate.
+            - name: TENANCY_OPERATOR_ASSERTION_ACTIVE_KID
+              value: <tenancy-operator-assertion-active-kid>
             - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
               value: /run/secrets/veyviz/KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET
             # The gateway mints the phone's coturn credential with the same HMAC
@@ -113,6 +171,23 @@ spec:
                 secretKeyRef:
                   name: keycloak-runtime-secrets
                   key: KEYCLOAK_ADMIN_PASSWORD
+            # The realm a Veyviz operator signs in to. PlatformRealmGuard
+            # (services/api-gateway/src/api/platform/platform-realm.guard.ts) reads this exact
+            # name and throws Forbidden on every /api/platform/* request while it is absent, so
+            # without it an operator reaches the console the web pod serves and then gets 403 on
+            # every call it makes. Same ConfigMap the web and iam-service pods read: one value
+            # switches the console, the API and the permission authority on together, and they
+            # cannot disagree.
+            #
+            # optional: true is what makes absence legal — the platform-operator-realm ConfigMap
+            # renders only when platformOperator.realm is set, and absent is the fail-closed
+            # day-one state rather than a CrashLoop.
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-operator-realm
+                  key: realm
+                  optional: true
           ports:
             - name: http
               containerPort: 3001

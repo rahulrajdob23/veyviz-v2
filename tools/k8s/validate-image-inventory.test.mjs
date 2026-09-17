@@ -57,7 +57,7 @@ test('collects Kubernetes workload image metadata from manifests and workspace p
     'deploy/k8s/base/platform-core/mobile-experience/deployment.yaml',
   );
 
-  assert.equal(inventory.length, 33);
+  assert.equal(inventory.length, 36);
   assert.equal(web.packageName, '@veyviz/web');
   assert.equal(web.dockerfilePath, 'apps/web/Dockerfile');
   assert.equal(web.buildCommand, 'pnpm --filter @veyviz/web run build');

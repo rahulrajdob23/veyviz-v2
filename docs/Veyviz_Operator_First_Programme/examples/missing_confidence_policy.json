@@ -1,0 +1,21 @@
+{
+  "kind": "confidence_bands",
+  "signalKey": "activity.wrong_direction_confidence",
+  "unit": "fraction",
+  "bands": [
+    {
+      "fromInclusive": 0,
+      "toExclusive": 0.8,
+      "severity": "medium"
+    },
+    {
+      "fromInclusive": 0.8,
+      "toExclusive": null,
+      "severity": "high"
+    }
+  ],
+  "missingConfidence": {
+    "kind": "fixed",
+    "severity": "high"
+  }
+}

@@ -19,8 +19,18 @@ export class IamRoleEntity {
 
   @Prop({ default: 'active' })
   status?: string;
-}
 
+  /**
+   * The entitlement revision whose snapshot last decided this role's permissions, set only by
+   * `iam.tenant.bootstrap-roles`. Absent on every hand-authored and built-in role, which is what
+   * leaves those paths unguarded and unchanged.
+   *
+   * It exists so the guard can be MONOTONIC rather than last-write-wins: see the filter in
+   * `IamService.upsertRole`.
+   */
+  @Prop()
+  entitlementRevision?: number;
+}
 
 export const IamRoleSchema = SchemaFactory.createForClass(IamRoleEntity);
 

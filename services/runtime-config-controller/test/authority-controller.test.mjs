@@ -86,9 +86,9 @@ test('controller bootstraps and reapplies the authoritative baseline ACL idempot
       };
       return request;
     },
-    loadSnapshot: async () => {
-      throw new Error('runtime_config_authority_snapshot_missing');
-    },
+    // An empty store is a successful read now, not a throw: see loadSnapshot in
+    // authority-store.ts. This fake matches what the real store returns on a cell with no tenants.
+    loadSnapshot: async () => ({ devices: [], agentBindings: [], cameraBindings: [], cameras: [] }),
     recordStatus: async (status) => {
       authority.status = status;
     },
@@ -180,9 +180,9 @@ test('controller expands a legacy ACL-only bootstrap into every generated runtim
       };
       return request;
     },
-    loadSnapshot: async () => {
-      throw new Error('runtime_config_authority_snapshot_missing');
-    },
+    // An empty store is a successful read now, not a throw: see loadSnapshot in
+    // authority-store.ts. This fake matches what the real store returns on a cell with no tenants.
+    loadSnapshot: async () => ({ devices: [], agentBindings: [], cameraBindings: [], cameras: [] }),
     recordStatus: async () => undefined,
   };
   const kubernetes = {
@@ -218,7 +218,16 @@ test('controller expands a legacy ACL-only bootstrap into every generated runtim
   );
 });
 
-test('controller fails closed when the production authority snapshot is missing', async () => {
+// RETARGETED at the fault that can actually happen. This used to make `loadSnapshot` throw
+// `runtime_config_authority_snapshot_missing` — the sentinel the store raised on an EMPTY read — and
+// assert the controller refused to render. The store no longer treats an empty read as a failure at
+// all (an empty ACL is the correct authorisation set for a cell with no tenants), so that sentinel is
+// unreachable and a test asserting it would pin a condition nothing produces.
+//
+// What must still fail closed is a store that cannot be READ, which is what the driver throws, and
+// that is what this now injects. Losing this case would let an unreachable Mongo render an empty ACL
+// and de-authorise every device on the cell.
+test('controller fails closed when the authority store cannot be read', async () => {
   const request = {
     generation: 1,
     targets: ['acl', 'processor', 'transcoder'],
@@ -229,7 +238,7 @@ test('controller fails closed when the production authority snapshot is missing'
   const authority = {
     getRequest: async () => request,
     loadSnapshot: async () => {
-      throw new Error('runtime_config_authority_snapshot_missing');
+      throw new Error('MongoNetworkError: connection refused');
     },
     recordStatus: async (status) => {
       authority.status = status;
@@ -253,7 +262,7 @@ test('controller fails closed when the production authority snapshot is missing'
   assert.equal(result, null);
   assert.equal(status.appliedGeneration, 0);
   assert.equal(status.conditions[0].reason, 'RenderFailed');
-  assert.match(status.conditions[0].message, /authority_snapshot_missing/);
+  assert.match(status.conditions[0].message, /MongoNetworkError/);
 });
 
 test('controller owns stream-policy persistence, refresh, publication, and durable failure state', async () => {

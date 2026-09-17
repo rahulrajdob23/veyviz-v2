@@ -21,7 +21,7 @@ const REQUIRED_VALUES = {
   sourceMutationPerformed: true,
   liveMutationPerformed: true,
   dbMutationPerformed: true,
-  domain: 'hub.veyviz.com',
+  domain: 'app.veyviz.com',
   authenticatedOperationsLedgerPublicSmokeExecuted: true,
   operationsLedgerPublicRouteSmokeStatus: 'pass',
   tenantASmokeStatus: 'pass',

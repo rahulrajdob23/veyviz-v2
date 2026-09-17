@@ -26,3 +26,6 @@ runtimePlaceholders:
   watchlist-redis-host: 10.250.0.11
   watchlist-redis-port: '6379'
   watchlist-redis-tls-mode: disabled
+
+keycloakBootstrap:
+  preserveExistingPasswords: true

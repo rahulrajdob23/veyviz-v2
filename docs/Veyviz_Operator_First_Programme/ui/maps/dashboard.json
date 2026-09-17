@@ -1,0 +1,175 @@
+{
+  "status": "IMPLEMENTATION_SPEC_NOT_GENERATED_IMAGE",
+  "elements": [
+    {
+      "elementId": "DB01",
+      "label": "Site and local time",
+      "component": "Select + timezone badge",
+      "dataOwnerOrContract": "Topology authorized sites + siteTimePolicy",
+      "userAction": "Select allowed site; admin confirm timezone if missing",
+      "nextStep": "Reload authorized module snapshot; preview timezone change",
+      "permissionAction": "dashboard.view / site.timezone.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db01"
+    },
+    {
+      "elementId": "DB02",
+      "label": "Monitoring status",
+      "component": "StatusBanner",
+      "dataOwnerOrContract": "Connector + camera + AI feature effective-health projection",
+      "userAction": "Open monitoring details",
+      "nextStep": "Camera-health panel; never infer healthy from no alerts",
+      "permissionAction": "dashboard.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db02"
+    },
+    {
+      "elementId": "DB03",
+      "label": "Needs attention",
+      "component": "IncidentList 5 visible + View all",
+      "dataOwnerOrContract": "Alerts cases filtered by allowed cameras",
+      "userAction": "Open case",
+      "nextStep": "Existing alert detail with source/review/actions",
+      "permissionAction": "alert.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db03"
+    },
+    {
+      "elementId": "DB04",
+      "label": "Favourite cameras",
+      "component": "Existing SdPlaybackSurface tiles",
+      "dataOwnerOrContract": "authorized camera list + per-camera stream tickets",
+      "userAction": "Start/stop or expand visible stream",
+      "nextStep": "Live player; lazy-load and release when hidden",
+      "permissionAction": "camera.view_live",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db04"
+    },
+    {
+      "elementId": "DB05",
+      "label": "Recent activity",
+      "component": "Paginated timeline",
+      "dataOwnerOrContract": "Alerts/Analytics canonical discrete event read API",
+      "userAction": "Filter person/vehicle where granted; open event",
+      "nextStep": "Evidence or current event story",
+      "permissionAction": "alert.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db05"
+    },
+    {
+      "elementId": "DB06",
+      "label": "Camera health",
+      "component": "Count/card and affected list",
+      "dataOwnerOrContract": "effective health; authorized camera counts",
+      "userAction": "Open degraded camera",
+      "nextStep": "Camera detail health; fresh vs last-known clearly shown",
+      "permissionAction": "dashboard.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db06"
+    },
+    {
+      "elementId": "DB07",
+      "label": "Setup to complete",
+      "component": "Readiness task cards",
+      "dataOwnerOrContract": "Topology assignment checks",
+      "userAction": "Open remedial setup",
+      "nextStep": "Existing drawing route selected camera",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db07"
+    },
+    {
+      "elementId": "DB08",
+      "label": "Find a person or event",
+      "component": "Search shortcut",
+      "dataOwnerOrContract": "Granted search capability only",
+      "userAction": "Open authorized search",
+      "nextStep": "Search screen; no hidden results fetched",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db08"
+    },
+    {
+      "elementId": "DB09",
+      "label": "Queue performance",
+      "component": "Optional numeric card",
+      "dataOwnerOrContract": "qualified queue facts; business-granted only",
+      "userAction": "Open metric",
+      "nextStep": "Analytics metric detail with unit and coverage",
+      "permissionAction": "finding.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db09"
+    },
+    {
+      "elementId": "DB10",
+      "label": "Notification reachability",
+      "component": "Admin warning",
+      "dataOwnerOrContract": "Taxonomy recipients safe reachability counts",
+      "userAction": "Configure recipients",
+      "nextStep": "Existing Settings/Taxonomy, not new address book",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "db10"
+    }
+  ]
+}

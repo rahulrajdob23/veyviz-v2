@@ -61,13 +61,27 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
     'redis-publisher-gateway',
     'docker.io/library/redis@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99',
   ],
+  // The two tailscale refs carry `:v<version>` as well as the digest because the
+  // operator image and the vendored Helm chart under deploy/helm/tailscale-operator
+  // must be the same upstream release - a chart that lags its image is missing the
+  // CRDs that image requires, which crash-loops the operator. The tag is the only
+  // place that version is legible (a digest carries no version), and
+  // tools/deploy/tailscale-chart-image-agreement.test.mjs fails when it and the
+  // chart disagree. Docker resolves such a reference by digest and ignores the tag,
+  // so this stays digest-pinned; the tag is documentation the gate can read.
+  //
+  // What that gate does NOT prove, said here rather than left to be discovered: it
+  // compares the TAG to the version inside the vendored chart archive. It cannot tell
+  // whether the DIGEST beside the tag is really that release - proving that needs a live
+  // registry lookup and a gate must not do network. Change one of these two lines and the
+  // other, and the gate stays green.
   [
     'tailscale-operator',
-    'docker.io/tailscale/k8s-operator@sha256:28684309879d438c69687e0d551226b798eeac9de9a6c2f22923e0fbae457560',
+    'docker.io/tailscale/k8s-operator:v1.102.2@sha256:eaef921470ada74a84ca8bbbf4a6a89452ed2581d51a0551758507aca8dc2a01',
   ],
   [
     'tailscale-proxy',
-    'docker.io/tailscale/tailscale@sha256:86cb1780f73dc7ff3f8de24d132e00319d61b49a94e5adcc050660ddd4d7d5cf',
+    'docker.io/tailscale/tailscale:v1.102.2@sha256:321ce041508c19079b57a28b6666c8d81ab0b08accc0a2585b3ab663d557ac24',
   ],
   [
     'vernemq',
@@ -136,7 +150,15 @@ export function buildHelmImageValues({ build, external, registry }) {
       issues.push(`missing Cloud Build digest for ${key}`);
       continue;
     }
-    addImageEntry(images, key, entry, issues, { registry });
+    // Carried, never read by the chart. `helm get values -a` on the deployed release is the
+    // only authority for what is live, and a digest alone cannot say which commit produced
+    // it - so an incremental run has no way to prove a carried-forward image is still fresh.
+    // Recording the per-image commit here makes the deployed release self-describing.
+    addImageEntry(images, key, entry, issues, {
+      registry,
+      sourceRevision: sourceRevisionFor(build, key),
+      originBuildId: originBuildIdFor(build, key),
+    });
   }
 
   for (const key of EXTERNAL_IMAGES) {
@@ -212,7 +234,28 @@ function normalizeExternalImages(external) {
   );
 }
 
-function addImageEntry(images, key, entry, issues, { expectedSource = '', registry = '' } = {}) {
+/**
+ * The commit an image was actually built from. Merged evidence carries it per image (a
+ * reused digest keeps its ORIGINAL commit); a plain full build carries one for the whole
+ * submission.
+ */
+function sourceRevisionFor(build, key) {
+  const revision =
+    build?.imageOrigins?.[key]?.sourceRevision ?? build?.substitutions?._SOURCE_REVISION ?? '';
+  return /^[a-f0-9]{40,64}$/.test(String(revision)) ? String(revision) : '';
+}
+
+function originBuildIdFor(build, key) {
+  return String(build?.imageOrigins?.[key]?.buildId || build?.id || '');
+}
+
+function addImageEntry(
+  images,
+  key,
+  entry,
+  issues,
+  { expectedSource = '', registry = '', sourceRevision = '', originBuildId = '' } = {},
+) {
   if (!entry.repository) {
     issues.push(`missing repository for ${key}`);
   }
@@ -233,6 +276,8 @@ function addImageEntry(images, key, entry, issues, { expectedSource = '', regist
   images[key] = {
     repository: entry.repository,
     digest: entry.digest,
+    ...(sourceRevision ? { sourceRevision } : {}),
+    ...(originBuildId ? { originBuildId } : {}),
   };
 }
 

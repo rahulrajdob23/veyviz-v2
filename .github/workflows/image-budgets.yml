@@ -36,6 +36,22 @@ on:
       - '.github/workflows/image-budgets.yml'
       - '.github/scripts/select-images-to-measure.mjs'
   push:
+    # `integration/mtp` and `mtp/**` are deliberately NOT added, 2026-08-14. Trunk moved
+    # off `codex/**`, so this has not run since 2026-08-05 — but the trigger is not what
+    # is stopping it. This job is genuinely broken: the build loop below invokes every
+    # image with the repo root as its Docker context (`docker build -f "$dockerfile" -t
+    # "$tag" .`), while cloudbuild.images.yaml gives each image its own context — e.g.
+    # `services/cloud-processor` at cloudbuild.images.yaml:138. So an image whose
+    # Dockerfile copies from its own directory cannot build here. Measured on run
+    # 31042631350: `#8 [6/7] COPY main.py ./` -> `failed to calculate checksum ...
+    # "/main.py": not found`, and the same for requirements.txt.
+    #
+    # The fix is a third column: .github/scripts/select-images-to-measure.mjs emits only
+    # `<id>\t<name>\t<dockerfile>` today, so it must also carry each image's context read
+    # from cloudbuild.images.yaml, and the loop must use it. Not attempted here — this
+    # lane is the web compile gate, and an unmeasurable 75-minute Docker job is not on
+    # that path. Until then this stays on `codex/**`, where it is already red and already
+    # not running, rather than becoming a new red tick on trunk.
     branches: ['codex/**']
     paths:
       - 'services/**'

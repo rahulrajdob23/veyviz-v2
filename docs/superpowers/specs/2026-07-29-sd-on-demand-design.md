@@ -1,3 +1,10 @@
+> **SUPERSEDED IN PART — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer true: the cost claim that Cloud NAT ingress disappears "until public nodes land" — the
+> decided end state reserves a fourth fixed public address for a manual Cloud NAT that stays, so that
+> saving never arrives. The SD on-demand behaviour described here is unaffected.
+> Kept as history. Do not re-derive cost figures from this document.
+
 # Track A — SD on-demand: design
 
 Date: 2026-07-29. Goal: stop uploading 16 always-on SD streams 24/7; run SD only while

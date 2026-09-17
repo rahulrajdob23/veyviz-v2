@@ -50,6 +50,9 @@ images:
   - name: signaling
     image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/signaling
     digest: <INVALID_SHA256_DIGEST_PENDING>
+  - name: tenancy-service
+    image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/tenancy-service
+    digest: <INVALID_SHA256_DIGEST_PENDING>
   - name: topology-service
     image: <ARTIFACT_REGISTRY_HOST>/<ARTIFACT_REPOSITORY>/topology-service
     digest: <INVALID_SHA256_DIGEST_PENDING>

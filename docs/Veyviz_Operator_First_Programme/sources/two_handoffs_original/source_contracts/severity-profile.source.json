@@ -1,0 +1,10 @@
+{
+  "metric": "dwell_duration",
+  "unit": "seconds",
+  "comparison": "greater_than_or_equal",
+  "bands": [
+    { "severity": "medium", "value": 60 },
+    { "severity": "high", "value": 300 }
+  ],
+  "contractVersion": 2
+}

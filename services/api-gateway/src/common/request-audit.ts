@@ -9,13 +9,34 @@ export type RequestAuditCarrier = {
   ip?: string;
   method?: string;
   originalUrl?: string;
+  /**
+   * Express `req.path`. Typed `unknown` on purpose: a non-Express adapter may not provide it at
+   * all, and every reader has to face that rather than assume a string. See
+   * {@link readRequestPath}.
+   */
+  path?: unknown;
   socket?: { remoteAddress?: string };
   url?: string;
 };
 
 export type RequestAuditMetadata = {
   method?: string;
+  /** The **routed** path — which route was actually reached. See {@link readRequestPath}. */
   path: string;
+  /**
+   * The raw request-line target, present **only when it disagrees with `path`**.
+   *
+   * In practice that means an absolute-form request line
+   * (`GET http://host/api/... HTTP/1.1`, RFC 9112 §3.2.2). No legitimate client sends one to this
+   * gateway — it is the proxy form — so its presence is itself the finding, and throwing it away
+   * would erase the only trace that a caller probed for the classifier bug this field exists
+   * because of. Kept separate from `path` so nothing that means "which route was accessed" can
+   * ever be handed the attacker-chosen string.
+   *
+   * **This widens the audit record.** Undefined on every ordinary request, so no record written
+   * today changes shape.
+   */
+  requestTarget?: string;
   requestId: string;
   sourceIp?: string;
   userAgent?: string;
@@ -244,10 +265,58 @@ export function getOrCreateRequestId(req: RequestAuditCarrier): string {
   return requestId;
 }
 
+/**
+ * The routed pathname, case preserved — or `undefined` when it cannot be determined.
+ *
+ * **Only `req.path`. Never `req.originalUrl`, never `req.url`.** HTTP/1.1 permits an absolute-form
+ * request line (`GET http://host/api/platform/tenants HTTP/1.1`, RFC 9112 §3.2.2 — mandatory for
+ * proxies, and any client may send one). Node puts that whole URI into `req.url` and Express
+ * copies it to `req.originalUrl`, but Express *routes* on the parsed pathname. So the request
+ * reaches the controller while anything classifying on `originalUrl` or `url` sees a string
+ * starting `http://` and concludes it is not that route. Measured against a real socket in
+ * `platform-realm.absolute-form.spec.ts`: normal form 403, absolute form **200 OK**.
+ *
+ * `req.path` is `parseurl(req).pathname`, which resolves the absolute form back to
+ * `/api/platform/tenants`, so it is the only one of the three that agrees with the router.
+ */
+function routedPath(req: { path?: unknown }): string | undefined {
+  if (typeof req?.path !== 'string') {
+    return undefined;
+  }
+  // `req.path` carries no query string, but a non-Express adapter could disagree, and stripping
+  // one costs nothing.
+  return req.path.split('?')[0]?.trim() || undefined;
+}
+
+/**
+ * The routed pathname, lowercased for classification — or `undefined`, which callers **must**
+ * treat as "I could not classify this request", never as a pass. See {@link routedPath} for why
+ * this is the only safe source.
+ *
+ * This is the single definition. Every path classifier in the gateway routes through it so there
+ * is exactly one place left that can get the absolute-form question wrong; it lives here rather
+ * than in a guard because `common/` is the only directory `auth/`, `api/` and `common/` can all
+ * import from without a cycle, and this module was already the one every one of them imported for
+ * `getRequestAuditMetadata`.
+ */
+export function readRequestPath(req: { path?: unknown }): string | undefined {
+  return routedPath(req)?.toLowerCase();
+}
+
+/** The request-line target with any query string removed — the attacker-controlled string. */
+function rawRequestTarget(req: RequestAuditCarrier): string | undefined {
+  return (req.originalUrl ?? req.url ?? '').split('?')[0]?.trim() || undefined;
+}
+
+/**
+ * The path an audit record should attribute the request to: the **routed** one.
+ *
+ * Falls back to the raw request-line target only when there is no routed path at all (a
+ * non-Express carrier). That fallback cannot reintroduce the absolute-form bug, because a real
+ * absolute-form request always has a routed path and it always wins.
+ */
 export function getRequestPath(req: RequestAuditCarrier): string {
-  const rawPath = req.originalUrl ?? req.url ?? '';
-  const path = rawPath.split('?')[0]?.trim();
-  return path || '/';
+  return routedPath(req) ?? rawRequestTarget(req) ?? '/';
 }
 
 /**
@@ -278,9 +347,12 @@ export function readBootstrapEnrolmentContext(req: RequestAuditCarrier): {
 export function getRequestAuditMetadata(
   req: RequestAuditCarrier,
 ): RequestAuditMetadata {
+  const path = getRequestPath(req);
+  const target = rawRequestTarget(req);
   return {
     method: req.method?.trim().toUpperCase() || undefined,
-    path: getRequestPath(req),
+    path,
+    ...(target && target !== path ? { requestTarget: target } : {}),
     requestId: getOrCreateRequestId(req),
     sourceIp: resolveRequestSourceIp(req, 'audit'),
     userAgent: headerValue(req.headers?.['user-agent'] as HeaderValue),

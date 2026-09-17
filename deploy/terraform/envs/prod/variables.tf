@@ -160,16 +160,61 @@ variable "cluster_location" {
   default     = null
 }
 
+variable "network_profile" {
+  type        = string
+  description = "Network topology contract. fixed-four-ip-private-cost-cell is zonal, private-node, manual-NAT and exactly four external IPv4 roles."
+  default     = "existing-environment"
+
+  validation {
+    condition = contains([
+      "existing-environment",
+      "fixed-four-ip-private-cost-cell",
+    ], var.network_profile)
+    error_message = "network_profile must be existing-environment or fixed-four-ip-private-cost-cell."
+  }
+}
+
 variable "enable_private_nodes" {
   type        = bool
-  description = "Private node IPs behind Cloud NAT. Set false for public nodes, which removes the need for a NAT egress path."
+  description = "Private node IPs behind Cloud NAT. Required by fixed-four-ip-private-cost-cell so node scaling consumes no external IPv4 addresses."
   default     = true
 }
 
 variable "create_cloud_nat" {
   type        = bool
-  description = "Create the Cloud Router and NAT gateway for the GKE foundation. Set false together with enable_private_nodes = false."
+  description = "Create the Cloud Router and NAT gateway. A zonal private cost cell receives one manually pinned address; existing regional environments retain their current allocation mode."
   default     = true
+}
+
+check "fixed_four_ip_private_cost_cell_shape" {
+  assert {
+    condition = (
+      var.network_profile == "fixed-four-ip-private-cost-cell" ||
+      !(var.cluster_location != null && var.enable_private_nodes && var.create_cloud_nat)
+    )
+    error_message = "A zonal private cluster with Cloud NAT must declare network_profile=fixed-four-ip-private-cost-cell so its manual NAT and shared-media outputs cannot be hidden."
+  }
+
+  assert {
+    condition = var.network_profile != "fixed-four-ip-private-cost-cell" || (
+      var.cluster_location != null &&
+      var.enable_private_nodes &&
+      var.create_cloud_nat &&
+      !var.create_turn_static_ip &&
+      contains(keys(var.node_pools), "app-e2") &&
+      length(setsubtract(toset(keys(var.node_pools)), toset(["app-e2", "rollout-e2"]))) == 0 &&
+      (
+        !contains(keys(var.node_pools), "rollout-e2") ||
+        try(
+          var.node_pools["rollout-e2"].spot &&
+          var.node_pools["rollout-e2"].initial_node_count == 0 &&
+          coalesce(var.node_pools["rollout-e2"].total_min_node_count, var.node_pools["rollout-e2"].min_node_count) == 0,
+          false,
+        )
+      )
+    )
+    error_message = "fixed-four-ip-private-cost-cell requires a zonal private cluster, Cloud NAT, no TURN-only fifth IP, one app-e2 baseline, and only an optional Spot rollout-e2 pool with minimum zero."
+  }
 }
 
 variable "nat_endpoint_independent_mapping" {
@@ -1074,6 +1119,41 @@ variable "turn_static_ip_name" {
 variable "workload_service_accounts" {
   type        = list(string)
   description = "Workload service account names that need WIF bindings."
+}
+
+output "shared_media_ip_name" {
+  description = "Named regional shared media IPv4 exported for Pack B."
+  value       = var.create_gke_foundation && var.network_profile == "fixed-four-ip-private-cost-cell" ? module.foundation[0].shared_media_ip_name : null
+}
+
+output "shared_media_ip_address" {
+  description = "Regional shared media IPv4 exported for Pack B."
+  value       = var.create_gke_foundation && var.network_profile == "fixed-four-ip-private-cost-cell" ? module.foundation[0].shared_media_ip_address : null
+}
+
+output "cloud_nat_ip_name" {
+  description = "Named regional manual-only Cloud NAT IPv4."
+  value       = var.create_gke_foundation && var.network_profile == "fixed-four-ip-private-cost-cell" ? module.foundation[0].cloud_nat_ip_name : null
+}
+
+output "cloud_nat_ip_address" {
+  description = "Regional manual-only Cloud NAT IPv4."
+  value       = var.create_gke_foundation && var.network_profile == "fixed-four-ip-private-cost-cell" ? module.foundation[0].cloud_nat_ip_address : null
+}
+
+output "helm_media_runtime_values" {
+  description = "Non-sensitive fixed-four-IP runtime contract consumed by Pack B Helm rendering."
+  value = var.create_gke_foundation && var.network_profile == "fixed-four-ip-private-cost-cell" ? {
+    shared_media_ip = {
+      name    = module.foundation[0].shared_media_ip_name
+      address = module.foundation[0].shared_media_ip_address
+    }
+    cloud_nat_ip = {
+      name    = module.foundation[0].cloud_nat_ip_name
+      address = module.foundation[0].cloud_nat_ip_address
+    }
+  } : null
+  sensitive = false
 }
 
 variable "workload_identity_namespaces" {

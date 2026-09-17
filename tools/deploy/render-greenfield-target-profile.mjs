@@ -28,9 +28,40 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
+import {
+  deriveSchedulableZoneTopologyDomains,
+  deriveZoneTopologyDomains,
+} from './validate-topology-domain-capacity.mjs';
 
 const toolDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(toolDirectory, '..', '..');
+
+/**
+ * The chart's own default for the one MongoDB volume. Every service's database lives on
+ * it, `replicas: 1`, no secondary -- so this number is not an analytics setting, it is
+ * how long the product keeps working.
+ */
+const CHART_VALUES_PATH = 'deploy/helm/veyviz-hub/values.yaml';
+
+/**
+ * Read `mongodb.storageSize` out of the chart defaults and return whole GiB.
+ *
+ * Parsed rather than restated so the Terraform disk and the Helm claim cannot disagree.
+ * Refuses anything it cannot read exactly: a silent fallback here renders a disk smaller
+ * than the claim bound to it, which is invisible until WiredTiger runs out of space and
+ * aborts, taking every service's database down with it.
+ */
+function readChartMongodbStorageGib(chartValuesText) {
+  const section = /^mongodb:$/mu.exec(chartValuesText);
+  if (!section) throw new Error('deploy/helm/veyviz-hub/values.yaml has no mongodb: section');
+  const rest = chartValuesText.slice(section.index);
+  // Two spaces pins it to mongodb's own keys; a deeper key belongs to a nested block.
+  const match = /^ {2}storageSize:\s*'?"?(\d+)Gi'?"?\s*$/mu.exec(rest);
+  if (!match) {
+    throw new Error('could not read mongodb.storageSize as a whole number of Gi from values.yaml');
+  }
+  return Number(match[1]);
+}
 
 /** Everything the approved base profile says about itself, so substitution is explicit. */
 const BASE = {
@@ -54,6 +85,8 @@ const allowedKeys = new Set([
   'projectId',
   'region',
   'zone',
+  'networkProfile',
+  'spotSurgePool',
   'baseDomain',
   'managedZone',
   'operatorIamMember',
@@ -104,6 +137,13 @@ function normalizeConfig(input) {
     new RegExp(`^${input.region}-[a-z]$`, 'u'),
     'a zone inside the target region',
   );
+  const networkProfile = input.networkProfile ?? FIXED_FOUR_IP_NETWORK_PROFILE;
+  if (networkProfile !== FIXED_FOUR_IP_NETWORK_PROFILE) {
+    throw new Error(`networkProfile must be ${FIXED_FOUR_IP_NETWORK_PROFILE}`);
+  }
+  if (input.spotSurgePool != null && typeof input.spotSurgePool !== 'boolean') {
+    throw new Error('spotSurgePool must be a boolean');
+  }
   requireMatch(
     'baseDomain',
     input.baseDomain,
@@ -186,6 +226,8 @@ function normalizeConfig(input) {
     projectId: input.projectId,
     region: input.region,
     zone,
+    networkProfile,
+    spotSurgePool: input.spotSurgePool ?? false,
     baseDomain: input.baseDomain,
     managedZone: input.managedZone,
     operatorIamMember: input.operatorIamMember,
@@ -197,19 +239,34 @@ function normalizeConfig(input) {
   };
 }
 
-// Day-one cluster shape for a new account (Track C, C4a). Deliberately NOT the
-// approved veyviz-product source shape, which is a regional two-pool e2-standard-4
-// cluster with private nodes: that costs a Cloud NAT gateway (~$251/month measured)
-// plus a permanently warm second pool. A new account starts as one zonal
-// e2-standard-2 pool autoscaling 1->3 with public nodes and no NAT; the 1->3 range
-// IS the rollout surge, which is what the separate rollout-e2 pool used to provide.
+const FIXED_FOUR_IP_NETWORK_PROFILE = 'fixed-four-ip-private-cost-cell';
+
+// Fixed-four-IP cost counter-measurement from the billing export's ten complete
+// days, 2026-07-29 through 2026-08-07, converted from INR at about 95.6/USD.
+// The whole product runs at about $584/month, not the $200 target. Cloud NAT data
+// processing is $110.77/month for 2,476 GiB ($0.0447/GiB). Regional and global
+// forwarding-rule minimums are $21.82 and $18.19: both carry exactly 730.6 hours,
+// so the $40.01/month bundled minimum is already paid and the shared-media rule
+// stays inside that existing bundle. Processing the same 2,476 GiB through an
+// external passthrough load balancer would add about $24.76/month. The reserved
+// shared-media address is $7.20/month while idle, until Pack B binds it.
+//
+// The NAT billing SKU has no resource name and no labels. Whether this traffic is
+// camera or TURN media is unproven; only VPC flow logs can attribute it. If every
+// measured NAT byte moves to the shared-media load balancer, the four-IP change
+// removes at most about $79/month net ($110.77 - $24.76 - $7.20). That would leave
+// the measured product near $505/month, so this change does not reach $200 on its
+// own. NAT byte alerts notify after volume rises; they do not cap traffic or spend.
+// The seven-day whole-product measurement remains Pack I's promotion gate.
 const DAY_ONE_MACHINE_TYPES = ['e2-standard-2', 'e2-highmem-2'];
 
-function dayOneClusterShape(zone) {
+function fixedFourIpClusterShape(zone, spotSurgePool = false) {
   return {
     cluster_location: zone,
-    enable_private_nodes: false,
-    create_cloud_nat: false,
+    network_profile: FIXED_FOUR_IP_NETWORK_PROFILE,
+    enable_private_nodes: true,
+    create_cloud_nat: true,
+    create_turn_static_ip: false,
     node_pools: {
       'app-e2': {
         disk_size_gb: 50,
@@ -229,6 +286,29 @@ function dayOneClusterShape(zone) {
         max_node_count: 3,
         taints: [],
       },
+      ...(spotSurgePool
+        ? {
+            'rollout-e2': {
+              disk_size_gb: 50,
+              disk_type: 'pd-balanced',
+              initial_node_count: 0,
+              labels: {
+                pool: 'rollout',
+                'capacity-class': 'private-spot-surge',
+                'storage-compatibility': 'pd-balanced-stateful',
+              },
+              location_policy: 'BALANCED',
+              machine_type: 'e2-standard-2',
+              max_surge: 1,
+              max_unavailable: 0,
+              node_locations: [zone],
+              min_node_count: 0,
+              max_node_count: 1,
+              spot: true,
+              taints: [{ ...SURGE_POOL_TAINT }],
+            },
+          }
+        : {}),
     },
   };
 }
@@ -236,18 +316,28 @@ function dayOneClusterShape(zone) {
 // Pins the end state so a hand-assembled target profile cannot reintroduce the
 // expensive shape. The artifact hashes already stop an unrendered edit; this stops
 // a self-consistent one.
-function assertDayOneClusterShape(tfvars, descriptor) {
+function assertFixedFourIpClusterShape(tfvars, descriptor) {
   if (tfvars.cluster_location !== descriptor.zone) {
     throw new Error('zone disagrees across target artifacts');
   }
-  if (tfvars.enable_private_nodes !== false || tfvars.create_cloud_nat !== false) {
-    throw new Error('day-one cluster must use public nodes with no Cloud NAT');
+  if (
+    tfvars.network_profile !== FIXED_FOUR_IP_NETWORK_PROFILE ||
+    descriptor.networkProfile !== FIXED_FOUR_IP_NETWORK_PROFILE
+  ) {
+    throw new Error(`target must use networkProfile ${FIXED_FOUR_IP_NETWORK_PROFILE}`);
+  }
+  if (tfvars.enable_private_nodes !== true || tfvars.create_cloud_nat !== true) {
+    throw new Error('fixed-four-IP cluster must use private nodes with Cloud NAT');
+  }
+  if (tfvars.create_turn_static_ip !== false) {
+    throw new Error('fixed-four-IP cluster must replace the TURN-only IP with shared media IP');
   }
   const pools = Object.entries(tfvars.node_pools ?? {});
-  if (pools.length !== 1) {
-    throw new Error('day-one cluster must declare exactly one node pool');
+  if (pools.length < 1 || pools.length > 2) {
+    throw new Error('fixed-four-IP cluster must declare one baseline and at most one surge pool');
   }
-  const [poolName, pool] = pools[0];
+  const poolName = 'app-e2';
+  const pool = tfvars.node_pools?.[poolName];
   if (!DAY_ONE_MACHINE_TYPES.includes(pool?.machine_type)) {
     throw new Error(`node pool ${poolName} must use one of ${DAY_ONE_MACHINE_TYPES.join(', ')}`);
   }
@@ -263,6 +353,24 @@ function assertDayOneClusterShape(tfvars, descriptor) {
   }
   if (pool.min_node_count !== 1 || pool.max_node_count !== 3) {
     throw new Error(`node pool ${poolName} must autoscale 1 to 3 to absorb rollout surge`);
+  }
+  const surge = tfvars.node_pools?.['rollout-e2'];
+  if (surge) {
+    if (
+      surge.spot !== true ||
+      surge.initial_node_count !== 0 ||
+      surge.min_node_count !== 0 ||
+      surge.max_node_count !== 1
+    ) {
+      throw new Error('rollout-e2 must be an optional Spot surge pool scaling from zero');
+    }
+    if (
+      !Array.isArray(surge.node_locations) ||
+      surge.node_locations.length !== 1 ||
+      surge.node_locations[0] !== descriptor.zone
+    ) {
+      throw new Error(`node pool rollout-e2 must run only in ${descriptor.zone}`);
+    }
   }
 }
 
@@ -356,7 +464,7 @@ export async function renderGreenfieldTargetProfile({ config: rawConfig, outputD
     cloud_build_release_service_account_id: releaseServiceAccountId,
     cloud_build_release_source_bucket_name: releaseSourceBucket,
     cloud_build_release_evidence_bucket_name: releaseEvidenceBucket,
-    ...dayOneClusterShape(config.zone),
+    ...fixedFourIpClusterShape(config.zone, config.spotSurgePool),
   });
   const stateBucket = `${config.projectId}-veyviz-tfstate`;
   const backend = `bucket = "${stateBucket}"\nprefix = "${config.namespace}/premium-shared-cost"\n`;
@@ -367,6 +475,18 @@ export async function renderGreenfieldTargetProfile({ config: rawConfig, outputD
   let helm = replacements.reduce(
     (text, [from, to]) => text.split(from).join(to),
     baseHelmText.replace(/\r\n?/gu, '\n'),
+  );
+  helm = replaceLines(
+    helm,
+    /^ {4}minDomains: \d+$/gmu,
+    `    minDomains: ${
+      deriveSchedulableZoneTopologyDomains(
+        tfvars,
+        criticalWorkloadsOf(helm),
+        'portable target tfvars',
+      ).length
+    }`,
+    'availability.criticalWorkloads.minDomains',
   );
   helm = helm.replace(/^  namespace: [^\n]+$/gmu, `  namespace: ${config.namespace}`);
   if (!helm.endsWith('\n')) helm += '\n';
@@ -387,6 +507,7 @@ export async function renderGreenfieldTargetProfile({ config: rawConfig, outputD
     project: config.projectId,
     region: config.region,
     zone: config.zone,
+    networkProfile: config.networkProfile,
     cluster: config.cluster,
     namespace: config.namespace,
     release: config.namespace,
@@ -462,6 +583,7 @@ export async function validateGreenfieldTargetProfile(profilePath) {
     'releaseEvidenceBucket',
     'tailnetDomain',
     'operatorIamMember',
+    'networkProfile',
   ];
   if (descriptor.schemaVersion !== 1) throw new Error('unsupported target profile schemaVersion');
   for (const field of requiredStrings) {
@@ -527,7 +649,7 @@ export async function validateGreenfieldTargetProfile(profilePath) {
         throw new Error(`${field} disagrees across target artifacts`);
     }
   }
-  assertDayOneClusterShape(tfvars, descriptor);
+  assertFixedFourIpClusterShape(tfvars, descriptor);
   const derivedRegistry = `${tfvars.artifact_registry_location}-docker.pkg.dev/${tfvars.gcp_project_id}/${tfvars.artifact_registry_repository}`;
   if (derivedRegistry !== descriptor.registry) {
     throw new Error('registry disagrees across target artifacts');
@@ -609,7 +731,13 @@ const REQUIRED_FIELDS = [
   'tailnetDomain',
 ];
 const OPTIONAL_FIELDS = [
+  // The connector's video and control doors, when they are not the same name as `ingestDomain`.
+  // Optional so an environment serving all three from one name needs no change; supplying them is
+  // what stops a customer's box being sent to the vendor hatch. See the note in the validator.
+  'streamIngestDomain',
+  'mqttIngestDomain',
   'zone',
+  'networkProfile',
   'displayName',
   'isolationTier',
   'artifactRegistryRepository',
@@ -620,9 +748,10 @@ const OPTIONAL_FIELDS = [
   'spotSurgePool',
   'natEndpointIndependentMapping',
   'publicMachineIngress',
-  'smtpUser',
+  'turnTcpProxy',
   'smtpFromAddress',
   'infrastructureAlertEmail',
+  'tenancyPlanCatalogue',
 ];
 
 /**
@@ -638,11 +767,27 @@ const OPTIONAL_FIELDS = [
  *
  * Email is different: it needs a sender identity that lives in Git, and a
  * copied environment must never inherit production's Brevo login. So both email
- * switches stay 'false' until the environment input names its own smtpUser and
+ * switches stay 'false' until the environment input names its own
  * smtpFromAddress. Empty identity plus 'false' is fail-closed; empty identity
  * plus 'true' would be a channel that throws on every alert.
+ *
+ * THE FROM ADDRESS IS NOT THE RELAY LOGIN, and this file used to conflate them.
+ * `smtpFromAddress` is the mailbox a customer sees in the From: header, it is not
+ * a credential, and it belongs in Git. The RELAY ACCOUNT LOGIN that Brevo
+ * authenticates -- the AUTH LOGIN sent before the password -- is a different
+ * string that is usually NOT an address at this company at all, and it must never
+ * enter the tree. It is supplied per run from the operator's private config and
+ * lands on `alerts-smtp-user` as a run-scoped Helm override, exactly like every
+ * other relay credential.
+ *
+ * That conflation is why staging could not send mail: the rendered SMTP_USER for
+ * both iam-service and alerts-service was the From address, which Brevo answers
+ * with `535 5.7.8 Authentication failed`. reports-service escaped only because it
+ * reads its login from a mounted Secret Manager value instead of from here.
+ * `alerts-smtp-user` therefore renders EMPTY in every committed profile, and
+ * assert-smtp-relay-auth.mjs refuses the rollout if the run does not fill it in.
  */
-const EMAIL_IDENTITY_KEYS = ['smtpUser', 'smtpFromAddress'];
+const EMAIL_IDENTITY_KEYS = ['smtpFromAddress'];
 
 // The two shape switches below exist because staging and production deliberately
 // differ. Both default to the inherited production shape, so an environment that
@@ -657,6 +802,19 @@ const SURGE_POOL_TAINT = {
 export function normalizeEnvironmentInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('environment input must be a JSON object');
+  }
+  // Named, and BEFORE the generic unsupported-field scan below, which would otherwise
+  // claim this first. An
+  // operator who copies an older environment input will still have smtpUser in it,
+  // and "unsupported field" would read as "rename it", not as "the value you have
+  // there is the wrong string and it is why mail does not send".
+  if ('smtpUser' in input) {
+    throw new Error(
+      'smtpUser is no longer an environment input. It was the SMTP relay ACCOUNT LOGIN in ' +
+        'name and the From address in practice, and the rendered SMTP_USER could not ' +
+        'authenticate. Keep smtpFromAddress here; the relay login is supplied per run from ' +
+        "the operator's private config and must not be committed.",
+    );
   }
   const known = new Set([...REQUIRED_FIELDS, ...OPTIONAL_FIELDS]);
   const unknown = Object.keys(input)
@@ -680,11 +838,31 @@ export function normalizeEnvironmentInput(input) {
     'a GCP project id',
   );
   requireMatch('region', input.region, /^[a-z]+-[a-z]+[0-9]$/u, 'a GCP region');
+  const networkProfile = input.networkProfile ?? FIXED_FOUR_IP_NETWORK_PROFILE;
+  if (networkProfile !== FIXED_FOUR_IP_NETWORK_PROFILE) {
+    throw new Error(`networkProfile must be ${FIXED_FOUR_IP_NETWORK_PROFILE}`);
+  }
   const zone = input.zone ?? `${input.region}-a`;
   requireMatch('zone', zone, new RegExp(`^${input.region}-[a-z]$`, 'u'), 'a zone in the region');
   const dns = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u;
   requireMatch('hubDomain', input.hubDomain, dns, 'a lowercase DNS name');
   requireMatch('ingestDomain', input.ingestDomain, dns, 'a lowercase DNS name');
+  // THE CONNECTOR'S TWO DOORS ARE THEIR OWN NAMES, NOT DERIVED FROM `ingestDomain`.
+  //
+  // Both used to be built from `ingestDomain`, so both pointed a customer's connector box at the
+  // hatch reserved for the OUTSIDE AI company's detections -- a different machine on a different IP,
+  // which answers the knock and presents no certificate at all. Measured on staging: the box
+  // connects, asks for proof, gets nothing and hangs up. One field cannot name three doors that live
+  // on two addresses, and deriving them from it looked tidy while being wrong for two of the three.
+  //
+  // Optional, and falling back to `ingestDomain` when absent, so an environment that genuinely
+  // serves all three from one name keeps working unchanged.
+  if (input.streamIngestDomain != null) {
+    requireMatch('streamIngestDomain', input.streamIngestDomain, dns, 'a lowercase DNS name');
+  }
+  if (input.mqttIngestDomain != null) {
+    requireMatch('mqttIngestDomain', input.mqttIngestDomain, dns, 'a lowercase DNS name');
+  }
   requireMatch(
     'tailnetDomain',
     input.tailnetDomain,
@@ -704,24 +882,28 @@ export function normalizeEnvironmentInput(input) {
     'spotSurgePool',
     'natEndpointIndependentMapping',
     'publicMachineIngress',
+    'turnTcpProxy',
   ]) {
     if (input[key] != null && typeof input[key] !== 'boolean') {
       throw new Error(`${key} must be a boolean`);
     }
+  }
+  if (input.turnTcpProxy === true && input.publicMachineIngress !== true) {
+    throw new Error('turnTcpProxy=true requires publicMachineIngress=true');
   }
   for (const key of [...EMAIL_IDENTITY_KEYS, 'infrastructureAlertEmail']) {
     if (input[key] != null) {
       requireMatch(key, input[key], /^[^\s@']+@[^\s@']+\.[^\s@']+$/u, 'an email address');
     }
   }
-  // Half an email identity is worse than none: a sender with no SMTP login, or a
-  // login with no From address, switches the channel on and then throws on every
-  // delivery. Refuse the half-configured case outright.
-  if (
-    EMAIL_IDENTITY_KEYS.some((key) => input[key] != null) !==
-    EMAIL_IDENTITY_KEYS.every((key) => input[key] != null)
-  ) {
-    throw new Error(`${EMAIL_IDENTITY_KEYS.join(' and ')} must be supplied together or not at all`);
+  // The half-identity check that used to sit here compared some() against every() over
+  // EMAIL_IDENTITY_KEYS. With smtpUser gone that list holds ONE key, so the two sides are
+  // equal by construction and the rule could never fire again. Deleted rather than left
+  // as a guard that reads as protection and provides none. The half that mattered -- a
+  // From address with no relay login -- is now caught where it can actually be known, at
+  // deploy time, by assert-smtp-relay-auth.mjs.
+  if (input.tenancyPlanCatalogue != null && !Array.isArray(input.tenancyPlanCatalogue)) {
+    throw new Error('tenancyPlanCatalogue must be an array when supplied');
   }
   if (input.gcpProjectId === BASE.project) {
     throw new Error(`refusing to regenerate the ${BASE.project} base profile`);
@@ -738,8 +920,11 @@ export function normalizeEnvironmentInput(input) {
     project,
     region: input.region,
     zone,
+    networkProfile,
     hubDomain: input.hubDomain,
     ingestDomain: input.ingestDomain,
+    streamIngestDomain: input.streamIngestDomain ?? input.ingestDomain,
+    mqttIngestDomain: input.mqttIngestDomain ?? input.ingestDomain,
     tailnetDomain: input.tailnetDomain,
     displayName: input.displayName ?? project,
     isolationTier,
@@ -753,16 +938,19 @@ export function normalizeEnvironmentInput(input) {
     // instead of the Tailscale tailnet. Default false, so production and every
     // already-rendered environment keep the tailnet shape.
     publicMachineIngress: input.publicMachineIngress ?? false,
+    // Explicit opt-in because consolidating TURN TCP changes public Service
+    // ownership. Only the staging environment enables this quota remedy.
+    turnTcpProxy: input.turnTcpProxy ?? false,
     // Tri-state on purpose: null means "say nothing", which is the only value
     // that leaves an existing NAT untouched. false is a real instruction to
     // turn endpoint-independent mapping off.
     natEndpointIndependentMapping: input.natEndpointIndependentMapping ?? null,
-    smtpUser: input.smtpUser ?? null,
     smtpFromAddress: input.smtpFromAddress ?? null,
     // Where "the MongoDB backups have stopped" lands. Infrastructure only; the
     // product's own alerts (intrusion, crowd, fire) are a different path
     // entirely and never come here.
     infrastructureAlertEmail: input.infrastructureAlertEmail ?? null,
+    tenancyPlanCatalogue: input.tenancyPlanCatalogue ?? null,
     // Derived names. Read off veyviz-product and veyviz-qa, which agree on all of these.
     tenantId: project,
     namespace: project,
@@ -783,6 +971,15 @@ export function normalizeEnvironmentInput(input) {
       helm: `deploy/helm/veyviz-hub/${project}-${profile}.yaml`,
     },
   };
+}
+
+/**
+ * The critical-workload block of the values file being written, read back out of
+ * the rendered text so the tolerations minDomains is derived from are the ones the
+ * environment actually ships rather than a copy held somewhere else.
+ */
+function criticalWorkloadsOf(helmText) {
+  return yaml.load(helmText)?.availability?.criticalWorkloads;
 }
 
 /**
@@ -815,10 +1012,12 @@ async function formatWith(source, filepath) {
 
 export async function renderEnvironmentProfile(input, { root = repositoryRoot } = {}) {
   const config = normalizeEnvironmentInput(input);
-  const [baseTfvarsText, baseHelmText] = await Promise.all([
+  const [baseTfvarsText, baseHelmText, chartValuesText] = await Promise.all([
     readFile(resolve(root, BASE.tfvarsPath), 'utf8'),
     readFile(resolve(root, BASE.helmPath), 'utf8'),
+    readFile(resolve(root, CHART_VALUES_PATH), 'utf8'),
   ]);
+  const mongodbDataDiskSizeGb = readChartMongodbStorageGib(chartValuesText);
 
   // Longest / most specific first: the registry line contains both the base region
   // and the base project, and the secret prefix contains the base project.
@@ -870,9 +1069,7 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
   // The load balancer looks for GKE NEGs in the zones the app pool actually runs
   // in. Read them off the inherited pools rather than assuming a single zone --
   // the production shape spans two.
-  const nodeZones = [
-    ...new Set(Object.values(tfvars.node_pools ?? {}).flatMap((pool) => pool.node_locations ?? [])),
-  ].sort();
+  const nodeZones = deriveZoneTopologyDomains(tfvars, `${config.project} tfvars`);
   Object.assign(tfvars, {
     environment: config.environment,
     gcp_project_id: config.project,
@@ -893,6 +1090,13 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     secret_prefix: config.secretPrefix,
     edge_browser_admin_domains: [config.hubDomain],
     edge_hub_domains: [config.hubDomain],
+    // Without this the environment inherits the module default, which is the
+    // ORIGINAL cell's ingest hostname. Staging built its strict-mTLS ingest
+    // certificate and edge for `hubingest.veyviz.com` -- a name that is not its
+    // own -- and the DNS record the operator would have been handed would have
+    // been for the wrong host. ADR-2026-08-fixed-four-ip-direct-media.md:158
+    // pins IP 2 to `ingest-staging.veyviz.com` for this environment.
+    edge_ingest_domain: config.ingestDomain,
     edge_backend_neg_zones: nodeZones.length ? nodeZones : [config.zone],
     edge_idp_admin_iap_members: config.operatorIamMember ? [config.operatorIamMember] : [],
     ...(config.zonalCluster ? { cluster_location: config.zone } : {}),
@@ -921,6 +1125,18 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     // or legal records. veyviz-product is never rendered by this tool, and its
     // retrofit is a snapshot-and-restore migration with an outage, not a flag.
     mongodb_data_disk_enabled: true,
+    // Derived from the chart's own mongodb.storageSize rather than restated, because
+    // the variable's contract is "must be at least mongodb.storageSize in the Helm
+    // values" and a restated number is a number that drifts. It drifted once: the
+    // chart was raised to 150Gi for the 90-day retention window (RETENTION-001) while
+    // this stayed at the module default of 50, which is a 150Gi claim on a 50GB disk.
+    //
+    // GROWING THIS IS NOT SELF-SUFFICIENT. A StatefulSet's volumeClaimTemplates are
+    // immutable -- the API server refuses the field outright, and with
+    // --rollback-on-failure that refusal reverts the whole release. Terraform grows
+    // the disk; the running claim and the StatefulSet template are a separate,
+    // deliberate operator step. See docs/operations/mongodb-volume-growth.md.
+    mongodb_data_disk_size_gb: mongodbDataDiskSizeGb,
     // Retrofit list for pre-existing CSI disks. Empty here because the named disk
     // above is what this environment uses.
     mongodb_snapshot_disk_names: [],
@@ -943,24 +1159,50 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     // it on 8883, and the HAProxy RTSPS listener serves it on 8555. So a
     // public-load-balancer environment has to carry the public ingest hostname
     // here as well, or every connector rejects the hub on hostname mismatch.
+    //
+    // Those two ports can answer on DIFFERENT public names, and on this cell
+    // they do: the hub hands connectors streamIngestDomain:8555 and
+    // mqttIngestDomain:8883 (see rtspPublicBase / mqttPublicUrl above), while
+    // ingestDomain is the vendor HTTPS hatch on its own address. Deriving the
+    // SAN list from ingestDomain alone is why a connector could reach the right
+    // door and still be shown a certificate for another one -- a TLS hostname
+    // mismatch, which reads as a broken connector rather than a naming defect.
+    // Every name the hub can hand out has to be on the certificate. The Set
+    // dedupes the case where an environment sets neither optional field and all
+    // three collapse onto ingestDomain.
     mqtt_server_additional_dns_names: [
       `${config.project}-machine-ingress.${config.tailnetDomain}`,
-      ...(config.publicMachineIngress ? [config.ingestDomain] : []),
+      ...(config.publicMachineIngress
+        ? [
+            ...new Set([
+              config.ingestDomain,
+              config.streamIngestDomain ?? config.ingestDomain,
+              config.mqttIngestDomain ?? config.ingestDomain,
+            ]),
+          ]
+        : []),
     ],
     release_signing_key_ring_name: `${config.project}-release-signing`,
     cloud_build_release_service_account_id: `${config.project}-release-build`,
     cloud_build_release_source_bucket_name: `${config.project}-cloudbuild-release-source`,
-    // A copied environment keeps the production node pools, cluster topology,
-    // Cloud SQL topology and in-cluster Redis. Two things it must not inherit:
-    // it has to be destroyable when it is not in use, and it must not pay for a
-    // Cloud NAT gateway (measured at ~$251/month on the live account). Public
-    // nodes are the day-one shape this tool already renders for a new account;
-    // the custom-mode VPC ships no allow-ingress rule, so node IPs stay
-    // ingress-denied. Flip both to true here to put staging behind NAT again.
+    // A copied environment keeps the production-sized baseline pool but uses the
+    // fixed-four-IP network profile. The old ~$251/month NAT measurement included
+    // 4,116 GiB/month of camera media ($185.22 at $0.045/GiB). Media now enters on
+    // the $0 forwarding-rule-bound regional address instead. Three forwarding-rule
+    // IPs cost $0; the manual NAT IP is $3.60/month; the gateway is $1.008/month per
+    // assigned VM; the two 10 GiB/day directional alerts bound no-alert processing
+    // at $27/month. One baseline node is $31.61/month for this network slice, versus
+    // the USD 200/month whole-product ceiling. Private nodes also remove the old
+    // $3.60/month external address from every standard VM. Pack I still measures
+    // the complete product for seven days before promotion.
     cluster_deletion_protection: false,
     cloud_sql_deletion_protection: false,
-    enable_private_nodes: false,
-    create_cloud_nat: false,
+    network_profile: config.networkProfile,
+    enable_private_nodes: true,
+    create_cloud_nat: true,
+    // The old TURN-only regional IP would be a fifth role. Pack B binds TURN and
+    // machine media ingress to the shared media address exported by Foundation.
+    create_turn_static_ip: false,
     // Only reaches a real resource in an environment that has also flipped
     // create_cloud_nat back to true above; with no NAT there is nothing to map.
     // Omitted entirely when the environment input says nothing, so an
@@ -972,6 +1214,31 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
 
   let helm = baseHelmText.replace(/\r\n?/gu, '\n');
   helm = replacements.reduce((text, [from, to]) => text.split(from).join(to), helm);
+  // The tenant runtime ConfigMap reads both names from tenant.domains. The base
+  // profile historically declared only the browser host, which made every
+  // generated environment inherit the chart's unrelated ingest default even
+  // though Terraform and DNS were correctly generated from ingestDomain.
+  helm = replaceLines(
+    helm,
+    /^ {2}domains:\n {4}hub: .*$/gmu,
+    ['  domains:', `    hub: ${config.hubDomain}`, `    ingest: ${config.ingestDomain}`].join('\n'),
+    'tenant.domains',
+  );
+  // Not nodeZones: a pool tainted against the critical workloads (the spot surge
+  // pool is) adds a zone the scheduler will never place them in, and a minDomains
+  // counting it would be unsatisfiable forever.
+  helm = replaceLines(
+    helm,
+    /^ {4}minDomains: \d+$/gmu,
+    `    minDomains: ${
+      deriveSchedulableZoneTopologyDomains(
+        tfvars,
+        criticalWorkloadsOf(helm),
+        `${config.project} tfvars`,
+      ).length
+    }`,
+    'availability.criticalWorkloads.minDomains',
+  );
   helm = replaceLines(
     helm,
     /^ {2}environment: prod$/gmu,
@@ -996,6 +1263,79 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
       new RegExp(`^ {2}${key}: .*$`, 'gmu'),
       `  ${key}: ''`,
       `runtimePlaceholders.${key}`,
+    );
+  }
+
+  // The comment lines below are rendered here rather than written beside the values they
+  // describe, because the source of this catalogue is
+  // `deploy/config/environments/<env>.json` and JSON has no comment syntax -- and an extra
+  // "note" key is not available either: unknown top-level keys are refused by
+  // normalizeEnvironmentInput, and a key inside a plan would be stringified straight into the
+  // rendered catalogue, where the tenancy service's strict schema refuses it.
+  if (config.tenancyPlanCatalogue) {
+    const catalogueJson = JSON.stringify(config.tenancyPlanCatalogue, null, 2);
+    const catalogueBlock = [
+      '  # Environment-owned plan catalogue. Keep machine-only capability packs out of human plans.',
+      '  #',
+      '  # commercialTerms.amountMinor is the pack-13 section 3 monthly FLOOR, not a fixed price:',
+      '  # the subscription amount is computed from usage. It is a MONTHLY floor on every cadence --',
+      '  # computeSubscriptionCharge floors one month and then multiplies by the term, so a yearly',
+      '  # plan would carry 500 rupees here and bill 5,000, never 50,000. Both plans below are',
+      '  # monthly; a yearly plan added here MUST also carry commercialTerms.amountBasis:',
+      '  # monthly_floor, or planCatalogueSchema refuses the catalogue and tenancy refuses to boot.',
+      '  # That literal is the schema saying out loud what this paragraph used to say alone.',
+      '  # Nothing reads amountMinor yet. A billing lane that charges it verbatim would under-bill',
+      '  # every customer above the floor; it needs a versioned rate card first, and neither plan',
+      '  # below carries a usageBilling block, so no bill can be computed from this catalogue today.',
+      '  #',
+      '  # renewalFailurePolicy.degradedEntitlements grants platform-core and nothing else. Owner,',
+      '  # 2026-08-12 (DECISIONS.md BILL-001): a lapsed customer keeps a PAY-ONLY sign-in, because',
+      '  # locking them out removes the one path by which they pay us. That one pack opens exactly',
+      '  # /login, /api/healthz and /billing -- no Live, Alerts, Recordings, Cameras, Sites,',
+      '  # Number-plate, reports or dashboard, and no IAM or Settings.',
+      '  # platform-core used to carry iam.permissions.read, which is a member of both IAM_NAV_ACCESS',
+      '  # and SETTINGS_NAV_ACCESS in apps/web/lib/access-control.ts, so the pay-only grant was',
+      '  # opening IAM and Settings; that key now lives on admin-iam, and platform-core carries',
+      '  # billing.subscription.read instead. The /billing PAGE is BUILT --',
+      '  # apps/web/app/[locale]/billing/page.tsx -- and states plainly that no self-serve payment',
+      '  # path exists yet; that half is still owed. See contract request l0-1.',
+      '  #',
+      '  # renewalFailurePolicy.gracePeriodHours and .degradationWindowHours have no consumer:',
+      '  # the resolver decides degradation from subscriptionIsActive alone. They record owner',
+      '  # decision D11 and are documentation wearing a config field for now.',
+      '  #',
+      '  # /billing rides on platform-core rather than on a pay-to-restore pack of its own.',
+      '  # planCatalogueEntrySchema refuses a degraded capability the plan does not already hold --',
+      '  # lapsing must never GAIN a customer anything -- so a separate pack would have had to be',
+      '  # added to both paying tiers, and the owner-approved per-tier screen table below would have',
+      '  # had to be widened to admit a capability the owner never named. Carrying the route on the',
+      '  # pack every plan already holds needs no new capability id at all.',
+      '  #',
+      '  # entitlements.capabilities is the TIER ATTRIBUTE list, NOT the customer feature list.',
+      '  # Owner decision D15, 2026-08-19: modules are decoupled from tiers and a tier never gates',
+      '  # a product feature. A tier now carries capacity and service level only, which is why',
+      '  # starter carries an EMPTY list -- it is the floor tier and adds nothing on top of the base',
+      '  # tools -- and business carries only scheduled reports and API access, the two rows D15',
+      "  # layer 1 names among a tier's own attributes.",
+      '  #',
+      '  # WHERE THE FEATURES WENT: the D15b base tools (platform-core, dashboard, alerts,',
+      '  # live-video, recordings, site-topology, admin-iam) are a constant in',
+      '  # resolveEntitlementSnapshot and are held by every tenant on every plan -- drawing is an',
+      '  # independent tool, not a purchase. Everything else (analytics, watchlist, lnpr, forensics)',
+      "  # is a MODULE composed per customer on the tenant aggregate's moduleSet, not here. The",
+      '  # per-tier screen table of 2026-08-12 is superseded and is an input to nothing.',
+      '  #',
+      '  # A plan may also carry usageBilling.modules -- the price line for each module it sells,',
+      '  # versioned by rateCardVersion. Neither plan below does, so neither sells a module today;',
+      '  # existing customers hold theirs through the recorded D15 migration, which needs no price.',
+      '  tenancy-plan-catalogue: |-',
+      ...catalogueJson.split('\n').map((line) => `    ${line}`),
+    ].join('\n');
+    helm = replaceLines(
+      helm,
+      /^ {2}version: latest$/gmu,
+      `${catalogueBlock}\n  version: latest`,
+      'runtimePlaceholders.tenancy-plan-catalogue',
     );
   }
 
@@ -1024,17 +1364,21 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     'mongodb.adoptDisk',
   );
 
-  // The bootstrap Job is a post-upgrade hook and re-asserts every seeded
-  // password with temporary:false on each run, so an operator who changes their
-  // own password loses it on the next `helm upgrade`. A copied environment seeds
-  // on create only. Production keeps the historical behaviour: this key is
-  // inserted here rather than edited into the base values file.
+  // The tenant-provisioning control plane is off in the production base (the
+  // release verdict is NOT_READY) and on in every rendered environment, which is
+  // where it is actually exercised. One switch, anchored on both lines so a
+  // reshaped base fails loudly instead of silently rendering staging without it.
   helm = replaceLines(
     helm,
-    /^keycloakBootstrap:$/gmu,
-    'keycloakBootstrap:\n  preserveExistingPasswords: true',
-    'keycloakBootstrap.preserveExistingPasswords',
+    /^tenancy:\n {2}enabled: false$/gmu,
+    ['tenancy:', '  enabled: true'].join('\n'),
+    'tenancy.enabled',
   );
+
+  // preserveExistingPasswords used to be inserted here so only copied
+  // environments seeded passwords on create. Pack 04 WI-6 (2026-08-05) enabled
+  // it in the base veyviz-product profile itself, so it now flows through
+  // unchanged — an upgrade must never reset an operator's own password anywhere.
 
   // Camera/connector ingress. The inherited shape is Tailscale: a private
   // tailnet address carrying plain RTSP on 8554 and mTLS MQTT on 8883, which is
@@ -1054,33 +1398,44 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     helm = replaceLines(
       helm,
       /^machineIngress:$/gmu,
-      ['machineIngress:', '  mode: public-lb', '  rtsps:', '    enabled: true'].join('\n'),
+      [
+        'machineIngress:',
+        '  mode: public-lb',
+        '  rtsps:',
+        '    enabled: true',
+        ...(config.turnTcpProxy ? ['  turnTcpProxy:', '    enabled: true'] : []),
+      ].join('\n'),
       'machineIngress.mode',
     );
     helm = replaceLines(
       helm,
       /^ {4}rtspPublicBase: .*$/gmu,
-      `    rtspPublicBase: rtsps://${config.ingestDomain}:8555`,
+      `    rtspPublicBase: rtsps://${config.streamIngestDomain ?? config.ingestDomain}:8555`,
       'machineIngress.tailscale.rtspPublicBase',
     );
     helm = replaceLines(
       helm,
       /^ {4}mqttPublicUrl: .*$/gmu,
-      `    mqttPublicUrl: mqtts://${config.ingestDomain}:8883`,
+      `    mqttPublicUrl: mqtts://${config.mqttIngestDomain ?? config.ingestDomain}:8883`,
       'machineIngress.tailscale.mqttPublicUrl',
     );
   }
 
   // Outbound notification channels. See EMAIL_IDENTITY_KEYS for why WhatsApp is
   // switched on unconditionally and email is not.
-  const emailEnabled = Boolean(config.smtpUser && config.smtpFromAddress);
+  const emailEnabled = Boolean(config.smtpFromAddress);
   const notificationSwitches = {
     'alerts-aisensy-dry-run': "'false'",
     'alerts-notification-provider-mode': 'live',
     'alerts-email-enabled': `'${emailEnabled}'`,
     'report-email-enabled': `'${emailEnabled}'`,
     ...(emailEnabled
-      ? { 'alerts-smtp-user': config.smtpUser, 'smtp-from-address': config.smtpFromAddress }
+      ? // Deliberately empty. `alerts-smtp-user` is the relay ACCOUNT LOGIN read by
+        // both iam-service and alerts-service, and writing a real one here would
+        // commit a credential. The deploy script fills it from the operator's
+        // private config as a run-scoped --set-string, and assert-smtp-relay-auth.mjs
+        // refuses the rollout if it is still empty by the time Helm is called.
+        { 'alerts-smtp-user': "''", 'smtp-from-address': config.smtpFromAddress }
       : {}),
   };
   for (const [key, value] of Object.entries(notificationSwitches)) {
@@ -1106,13 +1461,16 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
       '  #',
       ...(emailEnabled
         ? [
-            '  # Email is ON and the sender identity below belongs to this environment. It',
-            `  # still needs ${config.secretPrefix}-alerts-smtp-password and`,
+            '  # Email is ON and the From address below belongs to this environment. The',
+            '  # relay ACCOUNT LOGIN is deliberately absent: alerts-smtp-user renders empty',
+            "  # and the deploy fills it from the operator's private config per run, because",
+            '  # a login committed here is a credential in Git. It also needs',
+            `  # ${config.secretPrefix}-alerts-smtp-password and`,
             `  # ${config.secretPrefix}-reports-smtp-user / -reports-smtp-pass to send.`,
           ]
         : [
             '  # Email is OFF because this environment has no sender identity of its own.',
-            '  # Add smtpUser and smtpFromAddress to this environment input under',
+            '  # Add smtpFromAddress to this environment input under',
             '  # deploy/config/environments/ and re-render -- do not hand-edit this file.',
             '  # The production Brevo login must never be inherited by a copied environment.',
           ]),

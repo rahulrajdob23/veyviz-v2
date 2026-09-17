@@ -4,7 +4,14 @@ import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { AlertTypesGatewayContract } from './alert-types.service-contract';
+import { DrawingRevisionsService } from '../topology/drawing-revisions.service';
 import { readFileSync } from 'node:fs';
+
+/** Nothing stands on the type, so the delete goes through untouched. */
+const noDrawingRules = () =>
+  ({
+    alertTypeReferences: jest.fn().mockResolvedValue({ data: [] }),
+  }) as unknown as DrawingRevisionsService;
 
 describe('AlertTypesController', () => {
   it('keeps public route metadata and tenant forwarding pinned to the service contract', () => {
@@ -14,9 +21,11 @@ describe('AlertTypesController', () => {
     expect(
       Reflect.getMetadata(PERMISSIONS_KEY, AlertTypesController),
     ).toBeUndefined();
+    // The second dependency IS the referential guard on delete (pack-14 §2.1). Pinned here so it
+    // cannot be dropped without this test noticing.
     expect(
       Reflect.getMetadata('design:paramtypes', AlertTypesController),
-    ).toEqual([AlertTypesGatewayContract]);
+    ).toEqual([AlertTypesGatewayContract, DrawingRevisionsService]);
   });
 
   it('keeps read-only listing separate from configure-only mutations', () => {
@@ -50,6 +59,7 @@ describe('AlertTypesController', () => {
     };
     const controller = new AlertTypesController(
       service as AlertTypesGatewayContract,
+      noDrawingRules(),
     );
 
     await controller.loadDefaults(
@@ -77,6 +87,7 @@ describe('AlertTypesController', () => {
     };
     const controller = new AlertTypesController(
       service as AlertTypesGatewayContract,
+      noDrawingRules(),
     );
 
     await controller.list('tenant-a');
@@ -119,6 +130,7 @@ describe('AlertTypesController', () => {
     };
     const controller = new AlertTypesController(
       service as AlertTypesGatewayContract,
+      noDrawingRules(),
     );
 
     await controller.list('tenant-a', {
@@ -136,6 +148,94 @@ describe('AlertTypesController', () => {
         correlationId: 'corr-456',
       },
     });
+  });
+
+  /**
+   * pack-14 §2.1. A delete that went through would leave a live rule pointing at an alert type
+   * that no longer exists — an alert the operator configured that can never be raised, and nothing
+   * on any screen to say why.
+   */
+  it('refuses to delete an alert type an active drawing rule stands on', async () => {
+    const service = {
+      list: jest
+        .fn()
+        .mockResolvedValue([{ id: 'type-1', key: 'crowd_threshold' }]),
+      create: jest.fn(),
+      loadDefaults: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn().mockResolvedValue({ ok: true }),
+    };
+    const drawingRules = {
+      alertTypeReferences: jest.fn().mockResolvedValue({
+        data: [
+          { ruleId: 'rule-a', registryId: 'agent-1-cam-01', name: 'Lobby' },
+        ],
+      }),
+    };
+    const controller = new AlertTypesController(
+      service as AlertTypesGatewayContract,
+      drawingRules as unknown as DrawingRevisionsService,
+    );
+
+    await expect(
+      controller.remove({ id: 'type-1' }, 'tenant-a'),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'alert_type_referenced',
+        alertTypeKey: 'crowd_threshold',
+      },
+    });
+    expect(drawingRules.alertTypeReferences).toHaveBeenCalledWith(
+      'tenant-a',
+      'crowd_threshold',
+    );
+    expect(service.delete).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the rules owner cannot be asked', async () => {
+    const service = {
+      list: jest
+        .fn()
+        .mockResolvedValue([{ id: 'type-1', key: 'crowd_threshold' }]),
+      create: jest.fn(),
+      loadDefaults: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn().mockResolvedValue({ ok: true }),
+    };
+    const drawingRules = {
+      alertTypeReferences: jest
+        .fn()
+        .mockRejectedValue(new Error('topology unreachable')),
+    };
+    const controller = new AlertTypesController(
+      service as AlertTypesGatewayContract,
+      drawingRules as unknown as DrawingRevisionsService,
+    );
+
+    await expect(
+      controller.remove({ id: 'type-1' }, 'tenant-a'),
+    ).rejects.toThrow(/topology unreachable/);
+    expect(service.delete).not.toHaveBeenCalled();
+  });
+
+  it('leaves a type this tenant does not have to its own owner', async () => {
+    const service = {
+      list: jest.fn().mockResolvedValue([]),
+      create: jest.fn(),
+      loadDefaults: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn().mockResolvedValue({ ok: true }),
+    };
+    const drawingRules = { alertTypeReferences: jest.fn() };
+    const controller = new AlertTypesController(
+      service as AlertTypesGatewayContract,
+      drawingRules as unknown as DrawingRevisionsService,
+    );
+
+    await controller.remove({ id: 'type-missing' }, 'tenant-a');
+
+    expect(drawingRules.alertTypeReferences).not.toHaveBeenCalled();
+    expect(service.delete).toHaveBeenCalledWith('type-missing', 'tenant-a');
   });
 
   it('guards Phase 9D internal RPC adoption in the alert-types service path', () => {

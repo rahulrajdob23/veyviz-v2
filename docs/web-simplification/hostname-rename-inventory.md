@@ -301,6 +301,7 @@ Directory rules:
 | `docs/testing/**`           | 1     | Dated UX bug register.                                  |
 | `docs/mobile-v1/**`         | 1     | Takeover pack.                                          |
 | `docs/deploy/**`            | 1     | Terraform/Helm closure proof.                           |
+| `tools/architecture/check-phase-*.mjs` | 18 | Closed-phase proof checkers. Added 2026-08-13. Each asserts the contents of a frozen record under `artifacts/**`, which is exempt one row up precisely because rewriting what actually ran would falsify it — so the checker has to name the pre-rename host to keep agreeing with its own evidence. Verified rather than assumed: the `domain` field in `artifacts/architecture/phase-12o-admin-superadmin-rbac-readiness.json` is the legacy application host. Narrow on purpose — only `check-phase-*`, only under `tools/architecture/`. Everything else in `tools/` still has to rename, and `tools/repo/check-hostname-rename.test.mjs` pins both directions. |
 
 Named exemptions:
 

@@ -27,7 +27,9 @@ const SERVICES = [
     dockerfile: 'services/alerts/Dockerfile',
     moduleControllerFragment: 'AlertsHealthController',
     readyFlag: 'alertsReadyChecksDatabaseConnection',
-    deepReason: 'alerts-deep-dependency-check-not-implemented',
+    // Alerts graduated from the placeholder to real classified deep checks;
+    // the reason code below is pinned by check-phase-10g-s-alerts-deep-health-live-proof.mjs too.
+    deepReason: 'alerts-deep-warnings-classified',
   },
   {
     id: 'recordings',

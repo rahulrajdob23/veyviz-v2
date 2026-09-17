@@ -15,10 +15,7 @@ import {
   MobileNotificationReceiptSchema,
 } from './models/mobile-notification-receipt.model';
 import { MobileNotificationInboxService } from './services/mobile-notification-inbox.service';
-import {
-  MobilePreferenceEntity,
-  MobilePreferenceSchema,
-} from './models/mobile-preference.model';
+import { MobilePreferenceEntity, MobilePreferenceSchema } from './models/mobile-preference.model';
 import { MobilePreferencesService } from './services/mobile-preferences.service';
 import { MobilePushDeviceEntity, MobilePushDeviceSchema } from './models/mobile-push-device.model';
 import { DeliveryJobEntity, DeliveryJobSchema } from './models/delivery-job.model';
@@ -29,6 +26,7 @@ import { MobilePushDeliveryService } from './services/mobile-push-delivery.servi
 import { AlertFactConsumerService } from './services/alert-fact-consumer.service';
 import { IamRevocationClient } from './services/iam-revocation.client';
 import { MobilePushRegistrationMigrationService } from './services/mobile-push-registration-migration.service';
+import { MobileExperienceTenantPurgeService } from './services/tenant-purge.service';
 
 @Module({
   imports: [
@@ -56,6 +54,7 @@ import { MobilePushRegistrationMigrationService } from './services/mobile-push-r
     AlertFactConsumerService,
     IamRevocationClient,
     MobilePushRegistrationMigrationService,
+    MobileExperienceTenantPurgeService,
   ],
 })
 export class MobileExperienceModule {}

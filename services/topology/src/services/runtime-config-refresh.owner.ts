@@ -1,4 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
+import { TENANT_PURGE_UNCONFIGURED_MARKER, type TenantPurgeResult } from '@veyviz/contracts';
 import { randomUUID } from 'crypto';
 import { existsSync, readFileSync } from 'fs';
 import {
@@ -100,6 +101,44 @@ export class RuntimeConfigRefreshOwnerBackend implements RuntimeConfigRefreshBac
     return response.result;
   }
 
+  /**
+   * `POST /runtime-config/tenant-purge` — the runtime-config half of `topology.tenant.purge`.
+   *
+   * The door answers 200 with the owner's own `TenantPurgeResult` in `result`, refusals included, so
+   * a refusal arrives here as data. Anything else — 401, 503, a dead controller — leaves `fetchJson`
+   * as a thrown `ServiceUnavailableException`, which is exactly what lets the caller tell "the store
+   * refused" apart from "the controller is unreachable".
+   *
+   * A MISSING `result` IS TREATED AS UNREACHABLE, NOT AS AN EMPTY SUCCESS. That is the one reply
+   * shape that could otherwise advance a purge having deleted nothing — the same `{}` hole
+   * `readPurgeResult` exists to close, one hop further out.
+   */
+  async purgeTenant(tenantId: string): Promise<TenantPurgeResult> {
+    // REFUSED, NOT THROWN, and the marker is why. An unset token is deploy-shaped: no retry mounts a
+    // secret. `fetchJson` would throw here, the purge service would read that as unreachable, and the
+    // engine would spend all eight attempts before parking — leaving the tenant terminal in PURGING
+    // with every earlier owner's data already destroyed. Classified at the only place that knows the
+    // difference between "we were never given a credential" and "the far side did not answer".
+    if (!this.internalToken) {
+      return {
+        ok: false,
+        reason: `${TENANT_PURGE_UNCONFIGURED_MARKER}: runtime_config_internal_token_not_configured`,
+      };
+    }
+    const response = await this.fetchJson<{ ok?: boolean; result?: TenantPurgeResult }>(
+      '/runtime-config/tenant-purge',
+      {
+        method: 'POST',
+        body: JSON.stringify({ tenantId }),
+        headers: { 'content-type': 'application/json' },
+      },
+    );
+    if (!response.result) {
+      throw new ServiceUnavailableException('runtime-config owner returned no tenant purge result');
+    }
+    return response.result;
+  }
+
   async waitForAppliedGeneration(
     targets: RuntimeConfigRefreshTarget[],
     generation: number,
@@ -135,8 +174,14 @@ export class RuntimeConfigRefreshOwnerBackend implements RuntimeConfigRefreshBac
         'runtime-config owner internal token is not configured',
       );
     }
+    // A timeout, because there was none: an owner that accepts the connection and then never answers
+    // held this call open indefinitely, and on the purge path that is a step that neither completes
+    // nor fails while the operation's 30 s re-drive tries to start another one. The budget matches
+    // `stream-policy-owner.ts`'s own 3 s outbound calls, doubled — the purge does three deletes
+    // behind this door where the policy publish does one write.
     const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
+      signal: AbortSignal.timeout(6000),
       headers: {
         ...Object.fromEntries(new Headers(init?.headers).entries()),
         'x-veyviz-internal-token': this.internalToken,

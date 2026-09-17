@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -9,6 +10,7 @@ import {
   activePrincipalPermissions,
   PrincipalPermissionResolver,
   type PrincipalPermissionsResult,
+  realmAdmissionFrom,
 } from './principal-permissions.ts';
 
 const BASE_URL = 'http://api-gateway-core:3001';
@@ -245,3 +247,126 @@ test('a stale permission set is refused by the connector authority', () => {
     { allowed: false, reason: 'permission_denied' },
   );
 });
+
+/**
+ * Pack 06 WI-1, the signaling half.
+ *
+ * `/signaling` is its own public edge backend, so the api-gateway is not in this path and a
+ * suspended customer reached live video with every gateway door already shut. This service has no
+ * internal-RPC client and cannot read the tenant catalog itself — but it already asks the gateway
+ * about the caller, with the caller's own bearer, and the gateway now answers 403 `tenant_suspended`.
+ * These cases pin that answer being told apart from every other refusal, because every other refusal
+ * DEGRADES to an empty permission set and mints the ticket anyway.
+ */
+test('a suspended customer is told apart from an ordinary 403, by code and not by sentence', async () => {
+  // THE REAL BYTES, NOT A HAND-WRITTEN BODY. This file is rendered by the api-gateway's own
+  // `ProblemDetailsFilter` and pinned there by `problem.filter.spec.ts`, which compares the filter's
+  // live output to it. A hand-written body is exactly how this check passed on both sides while the
+  // gateway was dropping `code` and the enforcement never crossed the wire at all.
+  const wire = readFileSync(
+    new URL('./testdata/gateway-tenant-suspended-403.json', import.meta.url),
+    'utf8',
+  );
+  const resolver = resolverReturning(
+    async () =>
+      new Response(wire, { status: 403, headers: { 'content-type': 'application/json' } }),
+  );
+
+  const result = await resolver.resolve('token');
+  assert.equal(result.ok, false);
+  assert.equal(result.ok === false && result.reason, 'tenant_suspended');
+});
+
+test('an ordinary 403 stays unauthorized, so one refused introduction still mints a ticket', async () => {
+  const resolver = resolverReturning(async () => jsonResponse(403, { code: 'FORBIDDEN' }));
+
+  const result = await resolver.resolve('token');
+  assert.equal(result.ok, false);
+  assert.equal(result.ok === false && result.reason, 'permission_source_unauthorized');
+});
+
+test('a 403 whose body cannot be read is not treated as a suspension', async () => {
+  // Availability-safe, and the direction matters: an unreadable refusal must not be able to black
+  // out live video for a customer nobody suspended.
+  const resolver = resolverReturning(
+    async () => new Response('<html>gateway</html>', { status: 403 }),
+  );
+
+  const result = await resolver.resolve('token');
+  assert.equal(result.ok === false && result.reason, 'permission_source_unauthorized');
+});
+
+test('the sentence alone never means suspended - only the stable code does', async () => {
+  const resolver = resolverReturning(async () =>
+    jsonResponse(403, { detail: 'This workspace is suspended.', code: 'SOMETHING_ELSE' }),
+  );
+
+  const result = await resolver.resolve('token');
+  assert.equal(result.ok === false && result.reason, 'permission_source_unauthorized');
+});
+
+test('a gateway that is down is not a suspension, and does not become one', async () => {
+  const unreachable = resolverReturning(async () => {
+    throw new Error('ECONNREFUSED');
+  });
+  assert.equal(
+    (await unreachable.resolve('token')).ok === false &&
+      (await unreachable.resolve('token')).reason,
+    'permission_source_unavailable',
+  );
+
+  const serverError = resolverReturning(async () => jsonResponse(500, {}));
+  assert.equal(
+    (await serverError.resolve('token')).ok === false &&
+      (await serverError.resolve('token')).reason,
+    'permission_source_unavailable',
+  );
+});
+
+/**
+ * THE `admitRealm` WIRING ITSELF, WHICH USED TO BE PINNED BY NOTHING.
+ *
+ * It was an inline arrow in `index.ts`, and nothing tests `index.ts`: a reviewer replaced the whole
+ * mapping with `async () => true` — every realm on the internet admitted, suspended customers
+ * included — and all 160 tests stayed green. It is a named export in this module now precisely so
+ * that survivor reddens here.
+ *
+ * DRIVEN THROUGH THE REAL RESOLVER, NOT A `{ok:false}` LITERAL. A stub agreeing with the mapping it
+ * was written from would pass with `.ok` inverted; a wire response cannot.
+ */
+test('realmAdmissionFrom admits an ok result only, and asks with the caller own bearer', async () => {
+  const seen: string[] = [];
+  const admissionFor = (respond: () => Promise<Response>) =>
+    realmAdmissionFrom(
+      resolverReturning(async (_url, init) => {
+        seen.push(String((init?.headers as Record<string, string> | undefined)?.authorization));
+        return respond();
+      }),
+    );
+
+  assert.equal(
+    await admissionFor(async () => jsonResponse(200, { permissions: [] }))('tok-ok'),
+    true,
+  );
+
+  // Every failure reason is a non-admission. `tenant_suspended` is the one that carries weight: it
+  // is the whole reason a suspended catalog customer never reaches the verifier's JWKS selection.
+  assert.equal(
+    await admissionFor(async () => jsonResponse(403, { code: 'tenant_suspended' }))('tok-susp'),
+    false,
+  );
+  assert.equal(await admissionFor(async () => jsonResponse(500, {}))('tok-down'), false);
+  assert.equal(
+    await admissionFor(async () => jsonResponse(200, { permissions: 'nope' }))('tok-bad'),
+    false,
+  );
+
+  // The caller's own bearer, unchanged, and no credential of this service's own.
+  assert.deepEqual(seen, ['Bearer tok-ok', 'Bearer tok-susp', 'Bearer tok-down', 'Bearer tok-bad']);
+});
+
+// DELETED RATHER THAN KEPT: a case asserting that a `tenant_suspended` result is not admitted to a
+// connector introduction could not fail. Every non-ok result yields an empty permission set, so it
+// passed identically when the suspension reason was collapsed back into `unauthorized` — proven by
+// mutation. A test that cannot distinguish the thing it names is worse than no test, because it
+// counts.

@@ -4,6 +4,8 @@ This generated file is reference-only. It is not loaded into runtime and must no
 
 Runtime DB wiring remains unchanged until an approved runtime cutover phase. Tenant authorization remains required even when a service uses logical database isolation.
 
+Logical users, cluster references and example credential paths are reference assumptions, not observed roles, clusters or mounts. Required env keys describe schema-only scaffolding, not current startup requirements. Catalog credential references are metadata, never secret values.
+
 The permanent production default is `logical-db-per-service`. Dedicated domain or service clusters remain future configuration and Terraform knobs. `shared-dev-database` is development-only.
 
 ## Global Defaults
@@ -245,22 +247,22 @@ Cluster reference: `forensics-postgresql`
 
 ### legal
 
-Provider: `postgresql`
+Provider: `mongodb`
 
 Logical database: `veyviz_legal`
 
 Logical user: `veyviz_legal_app`
 
-Cluster reference: `shared-managed-postgresql`
+Cluster reference: `shared-managed-mongodb`
 
-| Key                             | Reference value                                | Notes                                                   |
-| ------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
-| `LEGAL_DATABASE_ISOLATION_MODE` | `logical-db-per-service`                       | Service-specific isolation mode override.               |
-| `LEGAL_DATABASE_CLUSTER_REF`    | `shared-managed-postgresql`                    | Operator-owned database cluster reference.              |
-| `LEGAL_DB_URL_FILE`             | `/var/run/secrets/veyviz/db/legal-db-url`      | File path containing the service PostgreSQL URL.        |
-| `LEGAL_DB_NAME`                 | `veyviz_legal`                                 | Service-owned PostgreSQL database name.                 |
-| `LEGAL_DB_USER`                 | `veyviz_legal_app`                             | Least-privilege PostgreSQL user.                        |
-| `LEGAL_DB_PASSWORD_FILE`        | `/var/run/secrets/veyviz/db/legal-db-password` | File path containing the service PostgreSQL credential. |
+| Key                             | Reference value                                   | Notes                                              |
+| ------------------------------- | ------------------------------------------------- | -------------------------------------------------- |
+| `LEGAL_DATABASE_ISOLATION_MODE` | `logical-db-per-service`                          | Service-specific isolation mode override.          |
+| `LEGAL_DATABASE_CLUSTER_REF`    | `shared-managed-mongodb`                          | Operator-owned database cluster reference.         |
+| `LEGAL_MONGO_URI_FILE`          | `/var/run/secrets/veyviz/db/legal-mongo-uri`      | File path containing the service Mongo URI.        |
+| `LEGAL_MONGO_DB`                | `veyviz_legal`                                    | Service-owned Mongo database name.                 |
+| `LEGAL_MONGO_USER`              | `veyviz_legal_app`                                | Least-privilege Mongo user.                        |
+| `LEGAL_MONGO_PASSWORD_FILE`     | `/var/run/secrets/veyviz/db/legal-mongo-password` | File path containing the service Mongo credential. |
 
 ### policy-audit
 
@@ -280,3 +282,22 @@ Cluster reference: `shared-managed-postgresql`
 | `POLICY_AUDIT_DB_NAME`                 | `veyviz_policy_audit`                                 | Service-owned PostgreSQL database name.                 |
 | `POLICY_AUDIT_DB_USER`                 | `veyviz_policy_audit_app`                             | Least-privilege PostgreSQL user.                        |
 | `POLICY_AUDIT_DB_PASSWORD_FILE`        | `/var/run/secrets/veyviz/db/policy-audit-db-password` | File path containing the service PostgreSQL credential. |
+
+### tenancy
+
+Provider: `mongodb`
+
+Logical database: `veyviz_tenancy`
+
+Logical user: `veyviz_tenancy_app`
+
+Cluster reference: `shared-managed-mongodb`
+
+| Key                               | Reference value                                     | Notes                                              |
+| --------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| `TENANCY_DATABASE_ISOLATION_MODE` | `logical-db-per-service`                            | Service-specific isolation mode override.          |
+| `TENANCY_DATABASE_CLUSTER_REF`    | `shared-managed-mongodb`                            | Operator-owned database cluster reference.         |
+| `TENANCY_MONGO_URI_FILE`          | `/var/run/secrets/veyviz/db/tenancy-mongo-uri`      | File path containing the service Mongo URI.        |
+| `TENANCY_MONGO_DB`                | `veyviz_tenancy`                                    | Service-owned Mongo database name.                 |
+| `TENANCY_MONGO_USER`              | `veyviz_tenancy_app`                                | Least-privilege Mongo user.                        |
+| `TENANCY_MONGO_PASSWORD_FILE`     | `/var/run/secrets/veyviz/db/tenancy-mongo-password` | File path containing the service Mongo credential. |

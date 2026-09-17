@@ -329,4 +329,69 @@ describe('LprWriteController', () => {
       }),
     );
   });
+
+  describe('lpr.tenant.purge', () => {
+    it('refuses a call with no valid internal token before touching the purge service', async () => {
+      const { controller } = makeController();
+      const tenantPurge = { purgeTenant: jest.fn() };
+      (controller as unknown as { tenantPurge: typeof tenantPurge }).tenantPurge = tenantPurge;
+
+      expect(() =>
+        controller.purgeTenant({
+          tenantId: 'tenant-a',
+          purgeId: 'purge-1',
+          internalToken: 'wrong-token',
+        }),
+      ).toThrow();
+      expect(tenantPurge.purgeTenant).not.toHaveBeenCalled();
+    });
+
+    it('delegates to LprTenantPurgeService with the requested tenant id', async () => {
+      const { controller } = makeController();
+      const tenantPurge = {
+        purgeTenant: jest.fn().mockResolvedValue({
+          ok: true,
+          deleted: {
+            lnprEvents: 3,
+            lprVisitSessions: 1,
+            lprVehiclePolicies: 0,
+            lprPurposes: 0,
+          },
+        }),
+      };
+      (controller as unknown as { tenantPurge: typeof tenantPurge }).tenantPurge = tenantPurge;
+
+      await expect(
+        controller.purgeTenant({
+          tenantId: 'tenant-a',
+          purgeId: 'purge-1',
+          internalToken: 'test-internal-token',
+        }),
+      ).resolves.toEqual({
+        ok: true,
+        deleted: {
+          lnprEvents: 3,
+          lprVisitSessions: 1,
+          lprVehiclePolicies: 0,
+          lprPurposes: 0,
+        },
+      });
+      expect(tenantPurge.purgeTenant).toHaveBeenCalledWith('tenant-a');
+    });
+
+    // REFUSES RATHER THAN FAKES SUCCESS WHEN UNWIRED — same shape iam's `iam.tenant.purge` takes.
+    it('refuses rather than fabricates a success when the purge service is not wired', async () => {
+      const { controller } = makeController();
+
+      // Synchronous in this branch (no async work happens before the "not wired" check), so
+      // `.resolves` would fail on a non-promise — assert the value directly.
+      expect(
+        controller.purgeTenant({
+          tenantId: 'tenant-a',
+          purgeId: 'purge-1',
+          internalToken: 'test-internal-token',
+        }),
+      ).toEqual({ ok: false, reason: 'lpr_purge_service_not_wired' });
+    });
+  });
 });

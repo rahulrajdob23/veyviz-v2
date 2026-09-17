@@ -10,39 +10,38 @@ import {
   type TenantMenuConfigMap,
 } from '@/lib/menu-config';
 
-const TopLevelOverridesSchema = z
-  .object({
-    dashboard: z.boolean().optional(),
-    alerts: z.boolean().optional(),
-    watchlist: z.boolean().optional(),
-    analytics: z.boolean().optional(),
-    live: z.boolean().optional(),
-    lnpr: z.boolean().optional(),
-    recordings: z.boolean().optional(),
-    operationsLedger: z.boolean().optional(),
-    forensics: z.boolean().optional(),
-    siteTopology: z.boolean().optional(),
-    iam: z.boolean().optional(),
-    settings: z.boolean().optional(),
-  })
-  .strict();
+/**
+ * THE THREE OVERRIDE SCHEMAS ARE DERIVED FROM THEIR ID LISTS, NOT HAND-WRITTEN BESIDE THEM.
+ *
+ * They used to be three literal `z.object({...})` blocks naming each id again, and because every
+ * one of them is `.strict()`, an id added to `TOP_LEVEL_MENU_IDS` but not re-typed here became an
+ * id the product could never switch off for a tenant: the config naming it is REJECTED WHOLE, so
+ * the operator's intent is silently discarded along with every other override in the same document.
+ * That is the drift that hid `devices` -- the menu list and the schema that validates it are one
+ * decision, and writing it twice is how they disagreed. Deriving removes the class rather than the
+ * instance.
+ *
+ * `.strict()` is kept deliberately: an unknown key here is a typo or a stale id, and reading it as
+ * "no override" would leave the menu switched on while the operator believes they turned it off.
+ * The cast names the shape the ids already prove; it is an annotation of a derived object, not a
+ * widening -- `z.object` cannot infer per-key types from a runtime array on its own.
+ */
+function booleanOverridesSchema<Ids extends readonly string[]>(ids: Ids) {
+  return z
+    .object(
+      Object.fromEntries(ids.map((id) => [id, z.boolean().optional()])) as Record<
+        Ids[number],
+        z.ZodOptional<z.ZodBoolean>
+      >,
+    )
+    .strict();
+}
 
-const InventoryTabOverridesSchema = z
-  .object({
-    sites: z.boolean().optional(),
-    agents: z.boolean().optional(),
-    zones: z.boolean().optional(),
-    cameras: z.boolean().optional(),
-    analyticsData: z.boolean().optional(),
-  })
-  .strict();
+const TopLevelOverridesSchema = booleanOverridesSchema(TOP_LEVEL_MENU_IDS);
 
-const ForensicsFeatureOverridesSchema = z
-  .object({
-    search: z.boolean().optional(),
-    watchlistManagement: z.boolean().optional(),
-  })
-  .strict();
+const InventoryTabOverridesSchema = booleanOverridesSchema(INVENTORY_TAB_IDS);
+
+const ForensicsFeatureOverridesSchema = booleanOverridesSchema(FORENSICS_FEATURE_IDS);
 
 const TenantMenuConfigSchema = z
   .object({

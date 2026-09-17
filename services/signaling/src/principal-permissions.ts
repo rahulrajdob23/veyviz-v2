@@ -32,7 +32,17 @@ export type PrincipalPermissionsFailure =
   | 'permission_source_unconfigured'
   | 'permission_source_unauthorized'
   | 'permission_source_unavailable'
-  | 'permission_source_malformed';
+  | 'permission_source_malformed'
+  /**
+   * The gateway refused this bearer because the customer is SUSPENDED (pack 06 WI-1).
+   *
+   * IT IS ITS OWN REASON AND NOT `unauthorized`, AND THAT DISTINCTION IS A SECURITY BOUNDARY RATHER
+   * THAN A LOG NICETY. `unauthorized` degrades to an empty permission set here — deliberately, so
+   * that one refused connector introduction does not take live video down for every tenant. A
+   * suspended customer collapsed into it inherited that same graceful degradation and kept their
+   * ticket. This reason must REFUSE at every caller.
+   */
+  | 'tenant_suspended';
 
 export type PrincipalPermissionsResult =
   | { ok: true; permissions: string[] }
@@ -77,6 +87,9 @@ export class PrincipalPermissionResolver {
       return { ok: false, reason: 'permission_source_unavailable' };
     }
 
+    if (response.status === 403 && (await readsAsTenantSuspended(response))) {
+      return { ok: false, reason: 'tenant_suspended' };
+    }
     if (response.status === 401 || response.status === 403) {
       return { ok: false, reason: 'permission_source_unauthorized' };
     }
@@ -89,6 +102,42 @@ export class PrincipalPermissionResolver {
       return { ok: false, reason: 'permission_source_malformed' };
     }
     return readPermissions(body);
+  }
+}
+
+/**
+ * The `admitRealm` port `KeycloakTenantTokenVerifier` takes, wired to this resolver.
+ *
+ * IT LIVES HERE RATHER THAN AT ITS CALL SITE BECAUSE NOTHING TESTS `index.ts`. As an inline arrow
+ * there, replacing the entire mapping with `async () => true` — every realm on the internet
+ * admitted, suspended customers included — left all 160 tests green. A one-line call to a named
+ * function in a module that has a suite is the difference between a rule and a hope.
+ *
+ * ONLY `ok` ADMITS. Every failure reason is a non-admission, `tenant_suspended` among them, which
+ * is what keeps a suspended catalog customer out of the verifier in the first place.
+ */
+export function realmAdmissionFrom(resolver: {
+  resolve(bearer: string): Promise<PrincipalPermissionsResult>;
+}): (bearer: string) => Promise<boolean> {
+  return async (bearer) => (await resolver.resolve(bearer)).ok;
+}
+
+/**
+ * Is this 403 the gateway saying "that customer is suspended"?
+ *
+ * READ FROM THE STABLE `code`, NEVER THE SENTENCE. `ProblemDetailsFilter` carries `code` through to
+ * the body verbatim and the sentence beside it is translated. A body that cannot be read at all is
+ * NOT a suspension: an unreadable 403 stays `unauthorized`, which is the availability-safe answer
+ * and the one this service already had.
+ */
+async function readsAsTenantSuspended(response: Response): Promise<boolean> {
+  try {
+    const body = await response.clone().json();
+    return (
+      !!body && typeof body === 'object' && (body as { code?: unknown }).code === 'tenant_suspended'
+    );
+  } catch {
+    return false;
   }
 }
 

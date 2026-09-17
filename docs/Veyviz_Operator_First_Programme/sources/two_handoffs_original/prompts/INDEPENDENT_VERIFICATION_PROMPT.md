@@ -1,0 +1,9 @@
+# Independent source and implementation verification prompt
+
+Act independently of implementers. Read the two unchanged source files, selected execution packs, source-to-pack map, open decisions and actual repository revision. Do not use the older ZIP as authority and do not mutate or deploy without explicit authorization.
+
+For each owner-selected pack, check every original assigned source clause against actual implementation, tests and UI behavior. Inspect negative conditions, not only happy-path fixtures. Preserve source distinctions: original/review/human action; observation/schedule; crossing/direct count/balance; missing/zero; delivered/acknowledged; purchased/applied; permanent history/temporary retries; report writer/interactive numeric tool; source proof/runtime proof.
+
+Use `coverage/ORIGINAL_ACCEPTANCE_AND_RELEASE_CHECKS.md` as exact source test wording and the pack’s Vxx cases as its operationalized test plan. Confirm review ordering/scope, immutable retries/conflicts, upload/alert partial failure, evidence authorization/deletion/hold, old-config preservation, source-seal mismatch, exact crossing sums, two-timezone day rollover, no-input report, registry/startup/credential isolation, two-consumer restart fairness and the100-question numeric evaluation where those packs are selected. Check the entire source refusal list and vendor evidence boundaries.
+
+Do not treat unresolved source decisions as implicitly approved. Do not claim copied sources, generated schemas, synthetic fixture validation, screenshots or old test counts prove a deployed application. Return per-clause VERIFIED, FAILED, BLOCKED or NOT_RUN with exact commit/path/test/environment/evidence. Request missing source appendix/vendor proof rather than inventing it. Explain product impact of failures and any rollback limits. This review prompt is not permission for a live stress test, notification, restart, data purge, deployment or provider activation.

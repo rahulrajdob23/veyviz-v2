@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MongoRuntimeConfigAuthorityStore, planRuntimeConfigRender } from '../dist/index.js';
 import { MemoryDb } from './memory-mongo.mjs';
+import { RUNTIME_CONFIG_OWNED_COLLECTIONS } from './owned-collections.mjs';
 
 test('authority initialization relies on Mongo built-in _id index', async () => {
   const db = new MemoryDb();
@@ -129,7 +130,16 @@ test('camera-only snapshot refresh preserves device and binding authority partit
 test('fresh authority bootstrap renders ACL from the first complete tenant snapshot', async () => {
   const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
   await store.initialize();
-  await assert.rejects(store.loadSnapshot(), /authority_snapshot_missing/);
+  // An empty store READS EMPTY rather than throwing — see loadSnapshot. It used to raise
+  // `runtime_config_authority_snapshot_missing` here, which made a purge of a cell's last tenant
+  // wedge the reconcile forever. An empty ACL is the correct authorisation set for a cell with no
+  // tenants; a store that cannot be read still throws its own driver error.
+  assert.deepEqual(await store.loadSnapshot(), {
+    devices: [],
+    agentBindings: [],
+    cameraBindings: [],
+    cameras: [],
+  });
   await store.publishSnapshot({
     tenantId: 'tenant-a',
     version: 1,
@@ -1182,4 +1192,159 @@ test('the seed switch never rewrites a camera that already has a policy row', as
   const [record] = await new MongoRuntimeConfigAuthorityStore(db).listPendingStreamPolicies();
   assert.equal(record.sdMode, 'always', 'an existing policy is authoritative, not re-seeded');
   assert.equal(record.sdEnabled, true);
+});
+
+// `purgeTenant` — the store half of the runtime-config tenant purge. See src/tenant-purge.ts for who
+// calls it. The mandatory assertion in this repo's purge contract is the second one: another tenant's
+// rows survive. A `deleteMany` whose filter loses its `tenantId` still returns a plausible-looking
+// count, so the count alone proves nothing.
+async function seedTenant(store, tenantId) {
+  await store.publishSnapshot({
+    tenantId,
+    version: 1,
+    sourceEventId: `seed-${tenantId}`,
+    snapshot: {
+      cameras: [
+        {
+          tenantId,
+          id: `${tenantId}-camera-record-1`,
+          cameraId: `${tenantId}-cam-1`,
+          agentId: `${tenantId}-agent-1`,
+          permitted: true,
+        },
+      ],
+    },
+  });
+}
+
+test('purgeTenant clears this tenant and reports a count for all three owned collections', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await seedTenant(store, 'tenant-a');
+
+  const deleted = await store.purgeTenant('tenant-a');
+
+  // AGAINST THE CATALOG, NOT AGAINST A RESTATED LIST — see `owned-collections.mjs`. These keys are
+  // what `readPurgeResult` checks the reply against, so a rename here that the catalog does not know
+  // about is a purge that fails as `purge_reply_unreadable` on the live cell.
+  assert.deepEqual(Object.keys(deleted).sort(), [...RUNTIME_CONFIG_OWNED_COLLECTIONS].sort());
+  assert.equal(deleted.runtimeConfigTopologySnapshots, 1);
+  assert.equal(deleted.runtimeConfigCameraStreamPolicies, 1);
+  assert.equal(deleted.runtimeConfigStreamPolicyOutbox, 1);
+  assert.deepEqual(await store.listCameraStreamPolicies('tenant-a'), []);
+  // Read the collection directly rather than through `loadSnapshot`: with the only tenant purged the
+  // store holds no snapshot at all, and `loadSnapshot` refuses that state
+  // (`runtime_config_authority_snapshot_missing`) rather than rendering an empty ACL. That refusal is
+  // pre-existing and correct — a cell before its first snapshot is in the same state — but it makes
+  // `loadSnapshot` the wrong instrument for "did the row go away".
+  assert.deepEqual(await db.collection('runtime_config_topology_snapshots').find({}).toArray(), []);
+});
+
+test("purgeTenant leaves another tenant's rows untouched", async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await seedTenant(store, 'tenant-a');
+  await seedTenant(store, 'tenant-b');
+
+  await store.purgeTenant('tenant-a');
+
+  const survivors = await store.listCameraStreamPolicies('tenant-b');
+  assert.equal(survivors.length, 1, "tenant-b's stream policy must survive tenant-a's purge");
+  assert.deepEqual(
+    (await store.loadSnapshot()).cameras.map((camera) => camera.tenantId),
+    ['tenant-b'],
+    "tenant-b's snapshot must survive — it is what keeps its devices in the rendered MQTT ACL",
+  );
+});
+
+test('purgeTenant is idempotent — a re-drive answers all zeros, not a failure', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await seedTenant(store, 'tenant-a');
+
+  await store.purgeTenant('tenant-a');
+  assert.deepEqual(
+    await store.purgeTenant('tenant-a'),
+    Object.fromEntries(RUNTIME_CONFIG_OWNED_COLLECTIONS.map((name) => [name, 0])),
+  );
+});
+
+test('purgeTenant refuses a blank tenant id rather than matching every row', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await seedTenant(store, 'tenant-a');
+
+  await assert.rejects(() => store.purgeTenant('   '));
+  assert.equal((await store.listCameraStreamPolicies('tenant-a')).length, 1);
+});
+
+/**
+ * F1 — THE LAST TENANT. Purging the only tenant on a cell used to leave the deleted customer's
+ * devices in the live MQTT ACL permanently: `loadSnapshot` threw on the now-empty collection,
+ * `reconcileOnce` returned null every tick, and the generated ConfigMaps stayed frozen at the
+ * pre-purge render while the purge itself reported `ok`.
+ *
+ * The assertion is on the RENDERED ACL, not on the row count, because the row count was already
+ * right — the store deleted what it was asked to. What survived was the render built from it.
+ */
+async function seedRenderableTenant(store, tenantId, deviceId) {
+  await store.publishSnapshot({
+    tenantId,
+    version: 1,
+    sourceEventId: `seed-${tenantId}`,
+    snapshot: {
+      devices: [{ tenantId, deviceId, mqttIdentityEnabled: true }],
+      agentBindings: [{ tenantId, deviceId, agentId: `${tenantId}-agent-1` }],
+      cameraBindings: [
+        { tenantId, deviceId, cameraId: `${tenantId}-cam-1`, agentId: `${tenantId}-agent-1` },
+      ],
+      cameras: [{ tenantId, cameraId: `${tenantId}-cam-1`, agentId: `${tenantId}-agent-1` }],
+    },
+  });
+}
+
+async function renderAcl(store, requestId) {
+  const request = await store.requestRefresh({
+    targets: ['acl'],
+    action: 'device.bootstrap',
+    mode: 'enforce',
+    requestId,
+  });
+  const plan = planRuntimeConfigRender({
+    request,
+    topology: await store.loadSnapshot(),
+    controllerVersion: 'authority-test',
+  });
+  return plan.generatedConfigMaps.find((entry) => entry.target === 'acl').configMap.data['vmq.acl'];
+}
+
+test('purging the sole tenant renders an empty ACL — the device is gone, not frozen in place', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await seedRenderableTenant(store, 'tenant-a', 'device-a');
+  assert.match(await renderAcl(store, 'before-purge'), /user device-a/);
+
+  await store.purgeTenant('tenant-a');
+
+  // The render must still HAPPEN. Before this fix loadSnapshot threw here and the ACL was never
+  // rebuilt at all, which is how a deleted customer's device kept its authorisation.
+  const acl = await renderAcl(store, 'after-purge');
+  assert.doesNotMatch(acl, /user device-a/);
+});
+
+test("control: purging one tenant leaves the other tenant's device in the ACL", async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await seedRenderableTenant(store, 'tenant-a', 'device-a');
+  await seedRenderableTenant(store, 'tenant-b', 'device-b');
+
+  await store.purgeTenant('tenant-a');
+
+  const acl = await renderAcl(store, 'after-purge-two-tenants');
+  assert.doesNotMatch(acl, /user device-a/);
+  assert.match(acl, /user device-b/, "tenant-b's device must keep its authorisation");
 });

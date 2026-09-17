@@ -1,0 +1,692 @@
+[
+  {
+    "id": "SET-01",
+    "title": "Reconcile branch, import source coverage and reserve lanes",
+    "release": "R1A",
+    "resources": [
+      "integration",
+      "contracts",
+      "qa"
+    ],
+    "dependsOn": [],
+    "path": "packs/SET-01.md",
+    "prompt": "prompts/SET-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "DSH-01",
+    "title": "Permission-safe Dashboard composition API",
+    "release": "R2",
+    "resources": [
+      "contracts",
+      "analytics"
+    ],
+    "dependsOn": [
+      "R1D"
+    ],
+    "path": "packs/DSH-01.md",
+    "prompt": "prompts/DSH-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "DSH-02",
+    "title": "Image-led adaptive Dashboard and timezone experience",
+    "release": "R2",
+    "resources": [
+      "web",
+      "design"
+    ],
+    "dependsOn": [
+      "DSH-01"
+    ],
+    "path": "packs/DSH-02.md",
+    "prompt": "prompts/DSH-02.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "ADM-01",
+    "title": "Operator-controlled feature grants and confirmed site time",
+    "release": "R2",
+    "resources": [
+      "platform",
+      "topology"
+    ],
+    "dependsOn": [
+      "R1D"
+    ],
+    "path": "packs/ADM-01.md",
+    "prompt": "prompts/ADM-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "CFG-01",
+    "title": "Feature/measurement/rule/profile contracts and Camera Role registry",
+    "release": "R3",
+    "resources": [
+      "contracts"
+    ],
+    "dependsOn": [
+      "R2"
+    ],
+    "path": "packs/CFG-01.md",
+    "prompt": "prompts/CFG-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "CFG-02",
+    "title": "Reuse Drawing canvas and save form-based rules",
+    "release": "R3",
+    "resources": [
+      "topology",
+      "web"
+    ],
+    "dependsOn": [
+      "CFG-01"
+    ],
+    "path": "packs/CFG-02.md",
+    "prompt": "prompts/CFG-02.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "CFG-03",
+    "title": "Provider certification and per-camera activation trial",
+    "release": "R3",
+    "resources": [
+      "topology",
+      "identity"
+    ],
+    "dependsOn": [
+      "CFG-01"
+    ],
+    "path": "packs/CFG-03.md",
+    "prompt": "prompts/CFG-03.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "RUL-01",
+    "title": "Durable ongoing-condition state machine",
+    "release": "R3",
+    "resources": [
+      "analytics"
+    ],
+    "dependsOn": [
+      "CFG-01",
+      "CFG-02"
+    ],
+    "path": "packs/RUL-01.md",
+    "prompt": "prompts/RUL-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "ALT-01",
+    "title": "Typed seriousness profiles inside existing Alert Taxonomy",
+    "release": "R3",
+    "resources": [
+      "alerts",
+      "web"
+    ],
+    "dependsOn": [
+      "CFG-01",
+      "R1D"
+    ],
+    "path": "packs/ALT-01.md",
+    "prompt": "prompts/ALT-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "ALT-02",
+    "title": "Registered recipients, severity gating and coherent channel delivery",
+    "release": "R3",
+    "resources": [
+      "alerts",
+      "web"
+    ],
+    "dependsOn": [
+      "ALT-01"
+    ],
+    "path": "packs/ALT-02.md",
+    "prompt": "prompts/ALT-02.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "ALT-03",
+    "title": "Incident case, assignment, acknowledgement and resolution UI",
+    "release": "R3",
+    "resources": [
+      "alerts",
+      "web"
+    ],
+    "dependsOn": [
+      "RUL-01",
+      "ALT-01"
+    ],
+    "path": "packs/ALT-03.md",
+    "prompt": "prompts/ALT-03.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "DAT-01",
+    "title": "Compact history with exact discrete-event preservation",
+    "release": "R3",
+    "resources": [
+      "analytics",
+      "contracts"
+    ],
+    "dependsOn": [
+      "R1D",
+      "CFG-01"
+    ],
+    "path": "packs/DAT-01.md",
+    "prompt": "prompts/DAT-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "SRH-01",
+    "title": "Late person/vehicle track enrichment and evidence index",
+    "release": "R4",
+    "resources": [
+      "forensics",
+      "contracts"
+    ],
+    "dependsOn": [
+      "R3"
+    ],
+    "path": "packs/SRH-01.md",
+    "prompt": "prompts/SRH-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "SRH-02",
+    "title": "Typed text/voice search tools and complete story routing",
+    "release": "R4",
+    "resources": [
+      "forensics",
+      "intelligence",
+      "web"
+    ],
+    "dependsOn": [
+      "SRH-01"
+    ],
+    "path": "packs/SRH-02.md",
+    "prompt": "prompts/SRH-02.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "HLT-01",
+    "title": "Linux/Windows Connector and AI health end to end",
+    "release": "R5",
+    "resources": [
+      "contracts",
+      "topology"
+    ],
+    "dependsOn": [
+      "R3"
+    ],
+    "path": "packs/HLT-01.md",
+    "prompt": "prompts/HLT-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FEAT-01",
+    "title": "Activate complete package recipes in provider-qualified waves",
+    "release": "R5",
+    "resources": [
+      "contracts",
+      "topology",
+      "platform"
+    ],
+    "dependsOn": [
+      "HLT-01",
+      "SRH-02"
+    ],
+    "path": "packs/FEAT-01.md",
+    "prompt": "prompts/FEAT-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "INT-01",
+    "title": "Business Meaning, quality-aware EDA and action tracking",
+    "release": "R6",
+    "resources": [
+      "intelligence"
+    ],
+    "dependsOn": [
+      "R1D",
+      "FEAT-01"
+    ],
+    "path": "packs/INT-01.md",
+    "prompt": "prompts/INT-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "INT-02",
+    "title": "Validated LLM reports with approved memory only",
+    "release": "R6",
+    "resources": [
+      "intelligence",
+      "reports",
+      "web"
+    ],
+    "dependsOn": [
+      "INT-01"
+    ],
+    "path": "packs/INT-02.md",
+    "prompt": "prompts/INT-02.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "ADV-01",
+    "title": "Approved camera graph and bounded possible journeys",
+    "release": "R7",
+    "resources": [
+      "topology",
+      "forensics",
+      "web"
+    ],
+    "dependsOn": [
+      "SRH-02",
+      "FEAT-01"
+    ],
+    "path": "packs/ADV-01.md",
+    "prompt": "prompts/ADV-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "ADV-02",
+    "title": "Optional semantic and temporal provider search",
+    "release": "R7",
+    "resources": [
+      "forensics",
+      "contracts"
+    ],
+    "dependsOn": [
+      "ADV-01"
+    ],
+    "path": "packs/ADV-02.md",
+    "prompt": "prompts/ADV-02.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "BEN-01",
+    "title": "Conditional bounded storage evaluation",
+    "release": "R7",
+    "resources": [
+      "qa",
+      "deploy"
+    ],
+    "dependsOn": [
+      "INT-02"
+    ],
+    "path": "packs/BEN-01.md",
+    "prompt": "prompts/BEN-01.md",
+    "status": "HELD_NO_TRIGGER"
+  },
+  {
+    "id": "PAY-01",
+    "title": "Deferred self-service checkout and subscription migration",
+    "release": "R8",
+    "resources": [
+      "platform",
+      "web"
+    ],
+    "dependsOn": [
+      "INT-02"
+    ],
+    "path": "packs/PAY-01.md",
+    "prompt": "prompts/PAY-01.md",
+    "status": "HELD_OWNER_ORDER"
+  },
+  {
+    "id": "REL-01",
+    "title": "Single-owner staging release and rollback procedure",
+    "release": "R1A",
+    "resources": [
+      "deploy"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/REL-01.md",
+    "prompt": "prompts/REL-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "QA-01",
+    "title": "Independent source, functional, design and runtime certification",
+    "release": "R1A",
+    "resources": [
+      "qa"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/QA-01.md",
+    "prompt": "prompts/QA-01.md",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E01",
+    "title": "Keep every original camera finding unchanged",
+    "release": "R1B",
+    "resources": [
+      "alerts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E01.md",
+    "prompt": "prompts/FIX-E01.md",
+    "source": "E01",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E02",
+    "title": "Recognize the same event across services, retries and out-of-order messages",
+    "release": "R1B",
+    "resources": [
+      "alerts",
+      "contracts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E02.md",
+    "prompt": "prompts/FIX-E02.md",
+    "source": "E02",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E03",
+    "title": "Add a qualified picture review inside the original alert",
+    "release": "R1C",
+    "resources": [
+      "alerts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E03.md",
+    "prompt": "prompts/FIX-E03.md",
+    "source": "E03",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E04",
+    "title": "Track one continuing incident and every staff action",
+    "release": "R1C",
+    "resources": [
+      "alerts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E04.md",
+    "prompt": "prompts/FIX-E04.md",
+    "source": "E04",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E05",
+    "title": "Keep evidence private, correctly linked and explainable after expiry",
+    "release": "R1B",
+    "resources": [
+      "evidence",
+      "alerts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E05.md",
+    "prompt": "prompts/FIX-E05.md",
+    "source": "E05",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E06",
+    "title": "Show requested camera settings separately from the settings actually running",
+    "release": "R1B",
+    "resources": [
+      "topology"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E06.md",
+    "prompt": "prompts/FIX-E06.md",
+    "source": "E06",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E07",
+    "title": "Keep valid observations and show complete, incomplete and stale information honestly",
+    "release": "R1C",
+    "resources": [
+      "analytics"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E07.md",
+    "prompt": "prompts/FIX-E07.md",
+    "source": "E07",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E08",
+    "title": "Make every notification traceable to a saved alert",
+    "release": "R1B",
+    "resources": [
+      "alerts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E08.md",
+    "prompt": "prompts/FIX-E08.md",
+    "source": "E08",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E09",
+    "title": "Write reports only from one checked and frozen set of Veyviz facts",
+    "release": "R1D",
+    "resources": [
+      "reports"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E09.md",
+    "prompt": "prompts/FIX-E09.md",
+    "source": "E09",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E10",
+    "title": "Give every customer screen an honest known, missing or unavailable state",
+    "release": "R1C",
+    "resources": [
+      "web",
+      "design"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E10.md",
+    "prompt": "prompts/FIX-E10.md",
+    "source": "E10",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E11",
+    "title": "Protect ownership, evidence access, privacy, retention and deletion",
+    "release": "R1B",
+    "resources": [
+      "identity",
+      "contracts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E11.md",
+    "prompt": "prompts/FIX-E11.md",
+    "source": "E11",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-E12",
+    "title": "Move safely from the current product and collect independent supplier and release proof",
+    "release": "R1D",
+    "resources": [
+      "qa",
+      "deploy"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-E12.md",
+    "prompt": "prompts/FIX-E12.md",
+    "source": "E12",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D01",
+    "title": "Separate area counts, crossings and whole-mall estimates",
+    "release": "R1A",
+    "resources": [
+      "analytics"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D01.md",
+    "prompt": "prompts/FIX-D01.md",
+    "source": "D01",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D02",
+    "title": "Keep live people counts when the reporting day changes",
+    "release": "R1A",
+    "resources": [
+      "analytics",
+      "topology"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D02.md",
+    "prompt": "prompts/FIX-D02.md",
+    "source": "D02",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D03",
+    "title": "Retain and count every accepted entry and exit exactly once",
+    "release": "R1A",
+    "resources": [
+      "analytics"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D03.md",
+    "prompt": "prompts/FIX-D03.md",
+    "source": "D03",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D04",
+    "title": "Make every analytics screen use the correct metric, method and location",
+    "release": "R1C",
+    "resources": [
+      "analytics",
+      "web"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D04.md",
+    "prompt": "prompts/FIX-D04.md",
+    "source": "D04",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D05",
+    "title": "Make reports use authoritative facts instead of empty internal copies",
+    "release": "R1D",
+    "resources": [
+      "reports"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D05.md",
+    "prompt": "prompts/FIX-D05.md",
+    "source": "D05",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D06",
+    "title": "Make the data ownership register agree with every running service",
+    "release": "R1A",
+    "resources": [
+      "contracts",
+      "identity"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D06.md",
+    "prompt": "prompts/FIX-D06.md",
+    "source": "D06",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D07",
+    "title": "Store and validate the right units for alert thresholds everywhere",
+    "release": "R1C",
+    "resources": [
+      "alerts",
+      "contracts"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D07.md",
+    "prompt": "prompts/FIX-D07.md",
+    "source": "D07",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D08",
+    "title": "Preserve exact results through restarts, multiple workers and heavy traffic",
+    "release": "R1A",
+    "resources": [
+      "analytics"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D08.md",
+    "prompt": "prompts/FIX-D08.md",
+    "source": "D08",
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  {
+    "id": "FIX-D09",
+    "title": "Answer business questions from verified facts instead of model guesses",
+    "release": "R1D",
+    "resources": [
+      "forensics",
+      "reports"
+    ],
+    "dependsOn": [
+      "SET-01"
+    ],
+    "path": "packs/FIX-D09.md",
+    "prompt": "prompts/FIX-D09.md",
+    "source": "D09",
+    "status": "PLANNED_NOT_EXECUTED"
+  }
+]

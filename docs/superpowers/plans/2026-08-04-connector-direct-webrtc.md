@@ -1,3 +1,11 @@
+> **SUPERSEDED — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer true: the connector no longer takes its ICE servers from a free-form
+> `direct_feed_ice_servers` setting — viewer media endpoints arrive in connector manifest V3
+> (`viewerIce.stunUrls`, `viewerIce.turnCredentialEndpoint`), which refuses to guess any media
+> endpoint from the app hostname and fails the build on a wrong-environment hostname.
+> Kept as history. Do not implement from this plan.
+
 # Connector Direct WebRTC Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

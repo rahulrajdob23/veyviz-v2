@@ -3,6 +3,10 @@
     "archex": {
       "command": "archex",
       "args": ["mcp"]
+    },
+    "excalidraw": {
+      "type": "http",
+      "url": "https://mcp.excalidraw.com/mcp"
     }
   }
 }

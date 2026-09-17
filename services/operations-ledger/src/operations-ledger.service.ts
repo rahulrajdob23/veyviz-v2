@@ -215,6 +215,18 @@ export class OperationsLedgerService {
     }
   }
 
+  /**
+   * Public seam for `operations-ledger.tenant.purge`, which is a flat `{tenantId, purgeId,
+   * internalToken}` cross-service contract (`TenantPurgeRequest` in `@veyviz/contracts`) rather
+   * than one of this service's own enveloped commands -- it does not go through `handleCommand`'s
+   * switch. Reuses the same tenant/token guard every other command here already runs, so the purge
+   * handler cannot be authorized more loosely than the rest of this service.
+   */
+  authorizeTenantPurge(payload: unknown): { tenantId: string } {
+    const { tenantId } = this.requireAuthorizedPayload(payload);
+    return { tenantId };
+  }
+
   private requireAuthorizedPayload(payload: unknown): AuthorizedOperationsLedgerPayload {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       throw new RpcException({ statusCode: 400, error: 'INVALID_OPERATIONS_LEDGER_PAYLOAD' });

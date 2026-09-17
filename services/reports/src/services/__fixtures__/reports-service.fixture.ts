@@ -265,6 +265,11 @@ export type ReportsServiceFixtureOptions = {
   recordingsDocs?: AnyDoc[];
   /** Pass one store to two fixtures to model two replicas against one database. */
   scheduledTicks?: ReturnType<typeof createScheduledTickStore>;
+  /**
+   * The runtime tenant catalog reader (T1-1). Absent by default, which is the shape every cell runs
+   * today: the tenant list comes from `REPORT_TENANT_CATALOG_JSON`.
+   */
+  tenantCatalog?: { refresh: () => Promise<void>; current: () => AnyDoc | undefined };
 };
 
 function cloneDocs<T extends AnyDoc>(docs: ReadonlyArray<T>): T[] {
@@ -555,6 +560,9 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     {} as any,
     {} as any,
     reportSummaryLlm as any,
+    undefined,
+    undefined,
+    options.tenantCatalog as any,
   );
 
   return {

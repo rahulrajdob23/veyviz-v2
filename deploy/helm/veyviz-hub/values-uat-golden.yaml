@@ -20,3 +20,6 @@ uatGoldenData:
       sitePrefix: uat-b-site
   backoffLimit: 2
   ttlSecondsAfterFinished: 86400
+
+keycloakBootstrap:
+  preserveExistingPasswords: true

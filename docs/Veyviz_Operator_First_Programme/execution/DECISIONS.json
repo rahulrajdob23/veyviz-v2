@@ -1,0 +1,341 @@
+{
+  "sourceSha": "2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1",
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "title": "Exact message identity, versions and content fingerprints",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "INTERNAL_CANDIDATE_REVIEWED_PROVIDER_UNCONFIRMED",
+      "evidence": [
+        "Exact-ledger canonical identity/content SHA-256 layout is documented in its README; review corrections exclude camera/boundary from identity and reject invalid Unicode. Cross-language supplier lock remains open.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-02",
+      "title": "Full event identity versus abbreviated review pseudocode",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "FULL_IDENTITY_REQUIRED",
+      "evidence": [
+        "Both independent ledger reviews require tenant/publisher/generation/version/family/sourceEventId identity; camera and boundary belong to immutable content. Picture Review association remains R1B work.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-03",
+      "title": "One durable acceptance across actual Veyviz data owners",
+      "sourceDisposition": "MEASURE_AT_EXECUTION",
+      "executionDisposition": "OWNER_INSPECTED_IMPLEMENTATION_PENDING",
+      "evidence": [
+        "Existing Alerts owner was reconciled in edge source rows. The crossing core uses one immutable majority+journal insert; that does not establish Alerts/outbox atomicity.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-04",
+      "title": "Early-review holding, retries and deadlines",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-05",
+      "title": "Who starts Picture Review and supplies its selected image",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-06",
+      "title": "Approved review model, text limits and certainty scale",
+      "sourceDisposition": "MEASURE_AT_EXECUTION",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-07",
+      "title": "Multiple review attempts and follow-up notifications",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-08",
+      "title": "Missing, timed-out and local-advisory review meaning",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-09",
+      "title": "Incident grouping, staff transitions, assignment and recipient policy",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-10",
+      "title": "Severity metrics, comparison and custom-row migration",
+      "sourceDisposition": "OWNER_INTENT_CONFIRMED_IMPLEMENTATION_REVIEW",
+      "executionDisposition": "OWNER_INTENT_RETAINED",
+      "evidence": [
+        "Form-based structured severity and Camera Offline migration retained in R1C; no threshold catalogue altered in R1A.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-11",
+      "title": "Retention, legal holds and deletion records",
+      "sourceDisposition": "MEASURE_AT_EXECUTION",
+      "executionDisposition": "CURRENT_POLICIES_INSPECTED_NEW_CLASS_POLICY_OPEN",
+      "evidence": [
+        "See CURRENT_POLICIES.md. Existing TTL values and tenant policy strings are observations, not approval of retention/hold behavior for new exact facts.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-12",
+      "title": "Evidence integrity and local-delete receipt semantics",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-13",
+      "title": "Publisher ownership and setup-receipt sequencing",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "AUTHORITY_CHECK_IN_CORE_ADAPTER_PENDING",
+      "evidence": [
+        "Core requires authenticated exact assignment and active generation. Current-authority refresh/distribution and source apply receipts remain unimplemented integration gates.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-14",
+      "title": "Health cadence, freshness, complete-through and controlled restart",
+      "sourceDisposition": "MEASURE_AT_EXECUTION",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-15",
+      "title": "Metric dictionary, exterior boundaries and opening balance",
+      "sourceDisposition": "OWNER_INTENT_CONFIRMED_IMPLEMENTATION_REVIEW",
+      "executionDisposition": "INTERNAL_FACT_CANDIDATE_REVIEWED_SITE_SETUP_PENDING",
+      "evidence": [
+        "Direct area counts, crossings and approved exterior balance stay distinct. Missing baseline/coverage is unavailable. Actual site-boundary approval is not supplied by arithmetic tests.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-16",
+      "title": "Canonical ownership, Legal provider and actual service interfaces",
+      "sourceDisposition": "MEASURE_AT_EXECUTION",
+      "executionDisposition": "ACTUAL_OWNER_OBSERVED_METADATA_REPAIR",
+      "evidence": [
+        "Source and sanitized staging readback show Legal uses MongoDB/veyviz_legal. Correct stale metadata only; no provider migration, secret replacement or database rename.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-17",
+      "title": "Unavailable numerical value in the provided type",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "INTERNAL_ADDITIVE_CANDIDATE_REVIEWED_CONSUMERS_PENDING",
+      "evidence": [
+        "operator.fact.v1 preserves existing wire V2. Available value is strict; unavailable requires null/reason and explicit nullable missing context. Peer review passed b6aa4580; outward readers are not migrated.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-18",
+      "title": "Authoritative timezone and business-day start",
+      "sourceDisposition": "OWNER_CONFIRMED",
+      "executionDisposition": "OWNER_CONFIRMED_IMPLEMENTATION_PARTIAL",
+      "evidence": [
+        "Site admin confirms IANA zone and boundary. Pure functions prove UTC half-open date ranges and DST; persisted policy, site UI and reader migration remain.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-19",
+      "title": "Capacity, retention-backed replay and operating limits",
+      "sourceDisposition": "MEASURE_AT_EXECUTION",
+      "executionDisposition": "LOCAL_CORRECTNESS_BEFORE_CAPACITY_ACCEPTANCE",
+      "evidence": [
+        "No camera-count or latency SLO invented. Caller bounds and 1000-delivery fixture are test choices. Real local Mongo proof is distinct from staging performance.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-20",
+      "title": "Partial-data report example versus narrative-suppression rule",
+      "sourceDisposition": "PROPOSED_CONSERVATIVE_DEFAULT",
+      "executionDisposition": "CONSERVATIVE_DEFAULT_RETAINED",
+      "evidence": [
+        "Incomplete facts suppress unsupported narrative; no permissive report-writer activation.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-21",
+      "title": "Report fact seal format and frozen-input contract",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-22",
+      "title": "What validates a same-seal unsupported report sentence",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-23",
+      "title": "Model/provider selection and numeric-answer evaluation limits",
+      "sourceDisposition": "MEASURE_AT_EXECUTION",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-24",
+      "title": "Stable pagination and safe error contracts",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "RETAINED_AFFECTED_FUTURE_ACTIVATION_GATE",
+      "evidence": [
+        "Original disposition remains binding; source reconciliation identifies actual implementation and missing source tests. This R1A slice does not resolve supplier responses or activate this later feature.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-25",
+      "title": "Exact UI/role coverage and privacy wording",
+      "sourceDisposition": "OWNER_CONFIRMED",
+      "executionDisposition": "OWNER_CONFIRMED_UI_GATE_PENDING",
+      "evidence": [
+        "No screen changed. Actual dashboard reference captured and one built-in imagegen count-card proposal generated. Full state/element mapping and approval remain; no image-to-code implementation claim.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-26",
+      "title": "Live environment authorization, supplier evidence and missing underlying references",
+      "sourceDisposition": "EXECUTION_AUTHORITY_GATED",
+      "executionDisposition": "OWNER_AUTHORIZED_STAGING_WORK_WITH_FEATURE_GATES",
+      "evidence": [
+        "User explicitly requested staged R1A and supplied credential-file path. Runtime/auth baseline checks ran; no deploy or provider mutation. Provider fixture and dry-run proof remain distinct gates.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-27",
+      "title": "API transition, retention/rollback window and removal date",
+      "sourceDisposition": "OWNER_INTENT_CONFIRMED_IMPLEMENTATION_REVIEW",
+      "executionDisposition": "BOUNDED_ADDITIVE_SLICE_ONLY",
+      "evidence": [
+        "No existing client was switched or retired. Keep no permanent stale V1 promise; retire only after paired consumer evidence and a concrete rollback window.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    },
+    {
+      "id": "DEC-28",
+      "title": "Exact cutover timing for resets and reader migration",
+      "sourceDisposition": "PROPOSED_FOR_CONTRACT_REVIEW",
+      "executionDisposition": "CUTOVER_NOT_EXECUTED",
+      "evidence": [
+        "Legacy reset remains because D02 day/counter reads and paired D04/D05/E07 migration are not implemented. No historical exact backfill is fabricated.",
+        "controls/DECISION_DISPOSITION.md",
+        "execution/SOURCE_RECONCILIATION.json"
+      ],
+      "providerConfirmed": false
+    }
+  ]
+}

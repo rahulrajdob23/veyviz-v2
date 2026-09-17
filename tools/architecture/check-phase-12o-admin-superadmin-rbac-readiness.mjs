@@ -33,10 +33,10 @@ const REQUIRED_VALUES = {
   objective: 'keycloak-admin-product-superadmin-rbac-admin-audit-proof',
   stream: 'A',
   streamBranch: 'codex/close-a-12o-admin-durable-recovery',
-  domain: 'hub.veyviz.com',
-  keycloakBaseUrl: 'https://hub.veyviz.com/keycloak',
-  keycloakAdminUrl: 'https://hub.veyviz.com/keycloak/admin/',
-  productLoginUrl: 'https://hub.veyviz.com/en/login',
+  domain: 'app.veyviz.com',
+  keycloakBaseUrl: 'https://app.veyviz.com/keycloak',
+  keycloakAdminUrl: 'https://app.veyviz.com/keycloak/admin/',
+  productLoginUrl: 'https://app.veyviz.com/en/login',
   liveMutationPerformed: true,
   keycloakAdminAndProductSuperAdminSeparate: true,
   keycloakAdminSurfaceReachable: true,
@@ -404,7 +404,10 @@ for (const fragment of [
 
 for (const fragment of [
   'const bootstrapAdminUsername = requiredEnv',
-  'const bootstrapAdminPassword = requiredEnv',
+  // The password moved from an env var to a mounted secret file (requiredSecret) when the
+  // operator-realm bootstrap landed. The assertion still says the same thing - the bootstrap
+  // password has a REQUIRED source and no default - it just names the stronger one.
+  'const bootstrapAdminPassword = requiredSecret',
   "id: 'prod.admin'",
   "roleId: 'prod.admin'",
   '/internal/iam/demo-access-bootstrap',

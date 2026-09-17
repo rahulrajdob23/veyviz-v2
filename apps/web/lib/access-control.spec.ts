@@ -238,58 +238,36 @@ describe('access-control matchers', () => {
     ).toBe(false);
   });
 
-  it('does not expose Forensics navigation for search result read without workspace access', () => {
+  // FORENSICS IS OPENED BY THE FORENSICS MODULE AND BY NOTHING ELSE.
+  //
+  // This test used to pin the OPPOSITE: four separate assertions that a `watchlist.*` key alone
+  // returns true. That was the defect, written down as the specification -- a customer with
+  // Watchlist ON and Forensics OFF in the console got a Forensics entry in their sidebar, which the
+  // owner reported from the live cell. Because a tenant's permissions are DERIVED from its enabled
+  // modules, a menu matcher that accepts another module's keys can only ever disagree with what was
+  // sold. The assertions are inverted deliberately rather than deleted, so the leak stays pinned in
+  // the direction that is now correct.
+  //
+  // `forensics.searches.read` stays OUT of the matcher: reading a search RESULT is not the same as
+  // holding the workspace, and that rule predates this change and is kept.
+  it('is opened by the forensics module alone, never by watchlist keys', () => {
+    for (const permission of [
+      'watchlist.people.read',
+      'watchlist.people.write',
+      'watchlist.people.delete',
+      'watchlist.matches.read',
+      'forensics.searches.read',
+    ]) {
+      expect(
+        hasAccess({ permissions: [permission], scopedPermissions: [] }, FORENSICS_NAV_ACCESS),
+      ).toBe(false);
+      expect(
+        hasAccess({ permissions: [], scopedPermissions: [permission] }, FORENSICS_NAV_ACCESS),
+      ).toBe(false);
+    }
     expect(
       hasAccess(
-        {
-          permissions: [],
-          scopedPermissions: ['forensics.searches.read'],
-        },
-        FORENSICS_NAV_ACCESS,
-      ),
-    ).toBe(false);
-    expect(
-      hasAccess(
-        {
-          permissions: ['watchlist.people.read'],
-          scopedPermissions: [],
-        },
-        FORENSICS_NAV_ACCESS,
-      ),
-    ).toBe(true);
-    expect(
-      hasAccess(
-        {
-          permissions: ['watchlist.matches.read'],
-          scopedPermissions: [],
-        },
-        FORENSICS_NAV_ACCESS,
-      ),
-    ).toBe(true);
-    expect(
-      hasAccess(
-        {
-          permissions: ['watchlist.people.write'],
-          scopedPermissions: [],
-        },
-        FORENSICS_NAV_ACCESS,
-      ),
-    ).toBe(true);
-    expect(
-      hasAccess(
-        {
-          permissions: ['watchlist.people.delete'],
-          scopedPermissions: [],
-        },
-        FORENSICS_NAV_ACCESS,
-      ),
-    ).toBe(true);
-    expect(
-      hasAccess(
-        {
-          permissions: ['forensics.searches.execute'],
-          scopedPermissions: [],
-        },
+        { permissions: ['forensics.searches.execute'], scopedPermissions: [] },
         FORENSICS_NAV_ACCESS,
       ),
     ).toBe(true);

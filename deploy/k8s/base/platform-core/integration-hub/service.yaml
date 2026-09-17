@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: integration-hub-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: integration-hub-service
+  ports:
+    - name: tcp
+      port: 7016
+      targetPort: tcp

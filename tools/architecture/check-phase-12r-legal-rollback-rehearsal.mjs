@@ -21,7 +21,7 @@ const REQUIRED_VALUES = {
   liveMutationType: 'diagnostic-convergence-step',
   phase: '12R-Legal-Rollback',
   objective: 'legal-deployment-rollback-rehearsal',
-  domain: 'hub.veyviz.com',
+  domain: 'app.veyviz.com',
   namespace: 'veyviz-qa',
   deployment: 'legal-service',
   liveMutationPerformed: true,

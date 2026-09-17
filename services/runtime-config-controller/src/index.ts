@@ -18,5 +18,6 @@ export * from './sd-demand-source';
 export * from './startup';
 export * from './status';
 export * from './stream-policy-owner';
+export * from './tenant-purge';
 export * from './topology-source';
 export * from './types';

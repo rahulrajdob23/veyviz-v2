@@ -60,6 +60,7 @@ describe('IamService authorization scope', () => {
       roleModel,
       rolePermissionModel as any,
       bindingModel as any,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit,
     );
 
@@ -119,6 +120,7 @@ describe('IamService authorization scope', () => {
       roleModel,
       rolePermissionModel as any,
       bindingModel as any,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit,
     );
 
@@ -175,6 +177,7 @@ describe('IamService authorization scope', () => {
       roleModel,
       rolePermissionModel as any,
       bindingModel as any,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit,
     );
 
@@ -223,6 +226,7 @@ describe('IamService authorization scope', () => {
       roleModel,
       rolePermissionModel as any,
       bindingModel as any,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit,
     );
 

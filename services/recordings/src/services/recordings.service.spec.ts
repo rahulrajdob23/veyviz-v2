@@ -485,3 +485,160 @@ describe('RecordingsService tenant safety', () => {
     ).rejects.toThrow('recordings store is unavailable');
   });
 });
+
+describe('RecordingsService.purgeTenant', () => {
+  /** The page size `RecordingsService.purgeTenant` walks with. A shorter page ends the walk. */
+  const PAGE_SIZE = 250;
+  /** A full page of rows carrying no media, so the walk sees a FULL page and asks for another. */
+  const fullPage = () =>
+    Array.from({ length: PAGE_SIZE }, (unused, index) => ({ _id: `rec-${index}` }));
+
+  // `pages` drives one `find` per entry so the paged walk can be exercised without a database; a
+  // single array is the one-page shorthand every pre-existing test here uses.
+  const buildService = (
+    rows: Array<{ storageBucket?: string; vaultKey?: string }> | Array<Array<unknown>>,
+    options: { multiPage?: boolean } = {},
+  ) => {
+    const pages = (options.multiPage ? rows : [rows]) as unknown[][];
+    let page = 0;
+    const recordingModel = {
+      find: jest.fn().mockImplementation(() => {
+        const current = pages[Math.min(page++, pages.length - 1)];
+        return {
+          limit: () => ({ lean: () => ({ exec: jest.fn().mockResolvedValue(current) }) }),
+        };
+      }),
+      deleteMany: jest.fn().mockImplementation((filter: { _id?: { $in: unknown[] } }) => ({
+        exec: jest.fn().mockResolvedValue({ deletedCount: filter?._id?.$in?.length ?? 0 }),
+      })),
+    };
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(true),
+      resolveObjectKey: jest.fn().mockImplementation(async (_b: string, key: string) => key),
+      deleteObject: jest.fn().mockResolvedValue(undefined),
+    };
+    const vaultService = { getSignedUrl: jest.fn() };
+    const mediaOwner = { assertIngestAllowed: jest.fn(), assertReadAllowed: jest.fn() };
+    return {
+      service: new RecordingsService(
+        recordingModel as never,
+        vaultService as never,
+        storage as never,
+        mediaOwner as never,
+      ),
+      recordingModel,
+      storage,
+    };
+  };
+
+  // SCOPING PROOF: another tenant's rows must survive. The filter passed to both the lookup and
+  // the delete is pinned to the exact literal { tenantId: 'tenant-a' } — a filter widened to `{}`,
+  // to `{ tenantId: { $ne: 'other-tenant' } }`, or to any form that would also match tenant-b's
+  // rows fails this assertion. MUTATION PROOF (run by hand, not committed): replacing either
+  // `{ tenantId: normalizedTenantId }` in `RecordingsService.purgeTenant` with `{}` turns this RED
+  // immediately — `toHaveBeenCalledWith` fails on the widened object — then the source was
+  // reverted and `git status` confirmed clean before the real commit.
+  it('scopes both the media lookup and the delete to the exact tenant id', async () => {
+    const rows = [
+      {
+        _id: 'rec-1',
+        storageBucket: 'recordings-bucket',
+        vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+      },
+    ];
+    const { service, recordingModel, storage } = buildService(rows);
+
+    const result = await service.purgeTenant('tenant-a');
+
+    expect(recordingModel.find).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a' },
+      { storageBucket: 1, vaultKey: 1 },
+    );
+    // The tenant term is still exactly `tenant-a`; the id list can only NARROW it to this page.
+    expect(recordingModel.deleteMany).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      _id: { $in: ['rec-1'] },
+    });
+    expect(storage.deleteObject).toHaveBeenCalledWith(
+      'recordings-bucket',
+      'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
+    );
+    expect(result).toEqual({ deleted: 1, complete: true });
+  });
+
+  it('is idempotent: a re-drive that finds nothing left reports a legitimate zero', async () => {
+    const { service, recordingModel } = buildService([]);
+
+    const result = await service.purgeTenant('tenant-a');
+
+    expect(result).toEqual({ deleted: 0, complete: true });
+    // Nothing came back, so there is nothing to delete — an empty page ends the walk without a
+    // deleteMany rather than issuing one that could only ever be a no-op.
+    expect(recordingModel.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('does not let one bad media object key abort the purge of the rest', async () => {
+    const rows = [
+      {
+        _id: 'rec-1',
+        storageBucket: 'recordings-bucket',
+        vaultKey: 'tenants/other-tenant/recordings/cam-1/rec-1.mp4',
+      },
+    ];
+    const { service, recordingModel } = buildService(rows);
+
+    const result = await service.purgeTenant('tenant-a');
+
+    // The stored vaultKey is outside tenant-a's scope, so resolving it throws — the row is still a
+    // real document for tenant-a and still gets deleted; only its media-object cleanup is skipped.
+    expect(recordingModel.deleteMany).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      _id: { $in: ['rec-1'] },
+    });
+    expect(result).toEqual({ deleted: 1, complete: true });
+  });
+
+  // PROGRESS PROOF, AND THE WHOLE REASON THIS OWNER IS PAGED. Every recording row points at a GCS
+  // object, so the purge is a scan plus one network round trip per object — not the "bounded set of
+  // deleteMany calls" the driver's 30 s budget assumes. The previous shape read every row, deleted
+  // every object one at a time and only THEN issued a single deleteMany, so a tenant with a few
+  // thousand recordings timed out having deleted NOTHING and repeated the identical scan on each of
+  // eight attempts: the deletion could never finish. MUTATION PROOF: collapse the loop back to one
+  // find and one delete and the second page is never asked for.
+  it('keeps paging while a full page comes back, deleting each page as it goes', async () => {
+    const { service, recordingModel } = buildService([fullPage(), [{ _id: 'tail-1' }]] as never, {
+      multiPage: true,
+    });
+
+    const result = await service.purgeTenant('tenant-a');
+
+    expect(recordingModel.find).toHaveBeenCalledTimes(2);
+    expect(recordingModel.deleteMany).toHaveBeenCalledTimes(2);
+    expect(recordingModel.deleteMany.mock.calls[1][0]).toEqual({
+      tenantId: 'tenant-a',
+      _id: { $in: ['tail-1'] },
+    });
+    expect(result).toEqual({ deleted: PAGE_SIZE + 1, complete: true });
+  });
+
+  // THE DEADLINE BRANCH. A run that stops with rows behind it must report `complete: false`; the
+  // domain handler turns that into a retryable refusal rather than an `ok` the driver would advance
+  // the whole fan-out on. MUTATION PROOF: return `complete: true` unconditionally and this reddens.
+  it('stops on its soft deadline and says so, having deleted the page it finished', async () => {
+    const { service, recordingModel } = buildService([fullPage()] as never, { multiPage: true });
+    // Read once for the deadline, then once after each page. Anchored on the real clock: Nest's
+    // logger formats a timestamp from the same `Date.now`, and an unrepresentable date throws
+    // there instead of failing the assertion under test.
+    const realNow = Date.now();
+    jest
+      .spyOn(Date, 'now')
+      .mockReturnValueOnce(realNow)
+      .mockReturnValue(realNow + 60_000);
+
+    const result = await service.purgeTenant('tenant-a');
+
+    expect(result).toEqual({ deleted: PAGE_SIZE, complete: false });
+    expect(recordingModel.find).toHaveBeenCalledTimes(1);
+    jest.restoreAllMocks();
+  });
+});

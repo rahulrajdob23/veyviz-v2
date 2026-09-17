@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -16,6 +17,7 @@ import type { IamDemoAccessBootstrapInput } from '@veyviz/contracts';
 import { IamPermissionEntity } from '../models/iam-permission.model';
 import { IamRoleEntity } from '../models/iam-role.model';
 import { IamRolePermissionEntity } from '../models/iam-role-permission.model';
+import { IamDestroyedPrincipalEntity } from '../models/iam-destroyed-principal.model';
 import {
   IAM_BINDING_NO_CONSTRAINTS_HASH,
   IAM_BINDING_NATURAL_UNIQUE_INDEX,
@@ -31,6 +33,150 @@ const CONSTRAINT_SCOPE_TYPES = new Set(['global', 'site', 'zone', 'camera', 'cus
 const DAYS_OF_WEEK = new Set(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
 const CIDR_RE = /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/;
 const DEFAULT_IAM_TRACE_SLOW_MS = 250;
+
+// --- Operator-reserved permission keys -------------------------------------------------
+//
+// WHY this has to be enforced at the WRITE, and why holding the string is not proof of
+// anything:
+//   * The permission catalog is GLOBAL. `iam_permissions` has no tenantId column at all
+//     (models/iam-permission.model.ts) — `key` is globally unique. So "the key exists" can
+//     never mean "the key exists for this tenant", and upsertRole's existence lookup happily
+//     accepts `platform.break_glass.execute` from a customer realm, because it IS a valid
+//     canonical key.
+//   * PermissionsGuard resolves bindings in the caller's OWN authenticated realm
+//     (api-gateway/src/auth/permissions.guard.ts) and then matches the required permission
+//     against whatever rows came back. There is no catalog filter at read time, and
+//     loadPermissionsByRole below only lowercases and de-duplicates — there is no second
+//     chance to catch a bad row after it is written.
+//   * That same guard concatenates a `permissions` CLAIM taken straight off the token, with
+//     no IAM lookup and no catalog check. Nothing we provision emits that claim today, but it
+//     is one Keycloak protocol mapper away from being live and a realm admin can add one.
+// So the string IS the authorization. A platform.* row in a customer tenant's role is not a
+// latent risk to be caught downstream; it is the grant itself.
+const RESERVED_PERMISSION_SERVICES = new Set(['platform']);
+
+// Fail closed, deliberately. PLATFORM_OPERATOR_REALM is unset in every environment today —
+// no operator realm, guard, or constant exists anywhere in this tree — and unset means NOBODY
+// may hold a platform.* key, including a would-be operator. Refusing an operator who does not
+// exist yet costs nothing; admitting a customer costs everything. Pack 02 is what turns this
+// on: set PLATFORM_OPERATOR_REALM on the iam-service Deployment to the literal operator realm
+// name. Nothing else grants a platform.* key, so grep for that variable before concluding the
+// operator control plane is unreachable.
+//
+// There is deliberately no default and no fallback to IAM_CATALOG_GOVERNANCE_TENANT. In this
+// process that variable resolves to the literal 'platform' (iam-service-config, in
+// deploy/helm/veyviz-hub/templates/extracted-owner-services.yaml) — which is precisely the
+// tenant the platform.* CATALOG rows are seeded under. It is the catalog-mutation authority,
+// not an authorization boundary: falling back to it would hand operator rights to whoever
+// holds catalog-write rights, and the two are not the same population. (Elsewhere in the
+// chart the same variable IS a customer realm — api-gateway-core and topology-service pin it
+// to <tenant-realm-overlay> — but those processes never execute this function, so the reason
+// to refuse the fallback is the 'platform' value above, not the overlay.)
+export function platformOperatorRealm(): string | null {
+  // trim() only, never toLowerCase(). A Keycloak realm name is a case-sensitive identifier and
+  // the tenantId reaching IAM is case-preserving (oidc.guard.ts trims but does not fold case),
+  // so folding here would admit a whole family of realms — `Veyviz-Operators` alongside
+  // `veyviz-operators`, both creatable — on one configured value. Widening is the wrong default
+  // for the highest-privilege allowlist in the system.
+  return process.env.PLATFORM_OPERATOR_REALM?.trim() || null;
+}
+
+function isReservedPermissionKey(candidate: unknown): boolean {
+  // Lowercased before the class check on purpose: loadPermissionsByRole lowercases at READ
+  // time, so a stored `Platform.tenants.view` resolves to the real key and must be caught here
+  // rather than sliding past a case-sensitive comparison. Permission keys are a closed
+  // lowercase vocabulary; realm names (above) are not.
+  const key = String(candidate ?? '')
+    .trim()
+    .toLowerCase();
+  return Boolean(key) && RESERVED_PERMISSION_SERVICES.has(key.split('.')[0]);
+}
+
+function reservedPermissionsAllowedFor(tenantId: string): boolean {
+  const operatorRealm = platformOperatorRealm();
+  const tenant = tenantId?.trim();
+  return Boolean(operatorRealm && tenant && tenant === operatorRealm);
+}
+
+function reservedPermissionKeysIn(permissionIds: Iterable<unknown>): string[] {
+  const reserved = new Set<string>();
+  for (const candidate of permissionIds) {
+    if (isReservedPermissionKey(candidate)) {
+      reserved.add(String(candidate).trim().toLowerCase());
+    }
+  }
+  return [...reserved].sort();
+}
+
+function assertReservedPermissionsAllowed(
+  tenantId: string,
+  permissionIds: Iterable<unknown>,
+  // Set on paths that judge STORED state rather than the caller's request, so the refusal
+  // points at the thing that has to change instead of at keys the caller never sent.
+  carrier?: string,
+) {
+  if (reservedPermissionsAllowedFor(tenantId)) return;
+  const reserved = reservedPermissionKeysIn(permissionIds);
+  if (!reserved.length) return;
+  // One message for both "no operator realm is configured" and "you are not it". A caller must
+  // not be able to learn whether an operator realm exists, or what it is called, by comparing
+  // refusals. Only the keys already visible to the caller are echoed back.
+  throw new ForbiddenException(
+    carrier
+      ? `${carrier} carries operator-reserved permission keys and cannot be used by this tenant: ${reserved.join(', ')} — remove them from the role, then retry`
+      : `operator-reserved permission keys cannot be granted to this tenant: ${reserved.join(', ')}`,
+  );
+}
+
+// Duplicate-key is the only insert failure upsertRole may tolerate (C7). The
+// driver copies the FIRST write error's code to the bulk error's top level, so
+// when a writeErrors array is present it alone decides — a mixed bulk failure
+// arrives as code 11000 plus a non-11000 entry and must NOT read as duplicate.
+function isDuplicateKeyError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const { code, writeErrors, writeConcernError, writeConcernErrors } = error as {
+    code?: unknown;
+    writeErrors?: unknown;
+    writeConcernError?: unknown;
+    writeConcernErrors?: unknown;
+  };
+  // A write-concern failure means even the "duplicate" rows may not be durably
+  // written — never benign, whatever the write errors say. The mongodb 6.x
+  // driver nests it under error.result.getWriteConcernError(); older shapes
+  // and re-wraps put it on the top-level fields. Probe all of them.
+  if (writeConcernError || (Array.isArray(writeConcernErrors) && writeConcernErrors.length > 0)) {
+    return false;
+  }
+  const result = (error as { result?: unknown }).result as
+    | { getWriteConcernError?: () => unknown; writeConcernErrors?: unknown }
+    | undefined;
+  if (
+    (typeof result?.getWriteConcernError === 'function' && result.getWriteConcernError()) ||
+    (Array.isArray(result?.writeConcernErrors) && result.writeConcernErrors.length > 0)
+  ) {
+    return false;
+  }
+  // Mongoose 8 reports per-document validation failures in error.results while
+  // server-side duplicates land in writeErrors; a non-duplicate Error entry
+  // there is a lost write, not a benign collision.
+  const results = (error as { results?: unknown }).results;
+  if (
+    Array.isArray(results) &&
+    results.some((entry) => entry instanceof Error && (entry as { code?: unknown }).code !== 11000)
+  ) {
+    return false;
+  }
+  if (Array.isArray(writeErrors)) {
+    return (
+      writeErrors.length > 0 &&
+      writeErrors.every((entry) => {
+        const writeError = entry as { code?: unknown; err?: { code?: unknown } } | null;
+        return writeError?.code === 11000 || writeError?.err?.code === 11000;
+      })
+    );
+  }
+  return code === 11000;
+}
 const IAM_BINDING_NATURAL_INDEX_KEY = {
   tenantId: 1,
   principalType: 1,
@@ -611,11 +757,20 @@ export class IamService implements OnModuleInit {
     private readonly rolePermissionModel: Model<IamRolePermissionEntity>,
     @InjectModel(IamPrincipalBindingEntity.name)
     private readonly bindingModel: Model<IamPrincipalBindingEntity>,
+    // NOT optional. See `assertPrincipalNotDestroyed` — an unwired fence passes every call, which
+    // is exactly the hole it exists to close.
+    @InjectModel(IamDestroyedPrincipalEntity.name)
+    private readonly destroyedPrincipalModel: Model<IamDestroyedPrincipalEntity>,
     private readonly audit: PolicyAuditClient,
     private readonly securityOutbox?: LiveReaderSecurityOutboxService,
   ) {}
 
   async onModuleInit(): Promise<void> {
+    // C8. Nest runs provider init hooks concurrently, not in registration order
+    // (@nestjs/core@10.4.20 hooks/on-module-init.hook.js:22 and :43), so this backfill/dedupe
+    // would otherwise race the Mongo transaction-path guard and half-migrate a deployment that
+    // is about to be refused. Await the guard's single memoized run before touching anything.
+    await this.securityOutbox?.verifyTransactionPathOnce();
     await this.ensurePrincipalBindingNaturalIndex();
   }
 
@@ -824,13 +979,22 @@ export class IamService implements OnModuleInit {
     };
   }
 
-  async listPermissions() {
+  async listPermissions(tenantId?: string) {
     const docs = (await this.permissionModel
       .find({})
       .sort({ key: 1 })
       .lean()
       .exec()) as Array<IamPermissionEntity>;
-    return { data: docs };
+    // `iam_permissions` has no tenantId column, so this read is global by construction — and it
+    // is the ONLY place a customer realm is ever shown the operator keys. apps/web builds the
+    // role editor's permission checkboxes straight off this reply, so an unfiltered list is the
+    // mechanism by which a tenant admin ticks `platform.break_glass.execute`, saves, and
+    // collects a 403 from the write guard. Withholding here is not cosmetic: it is the only
+    // filter that stops customer roles from acquiring reserved rows in the first place, and a
+    // key nobody was shown is a key nobody asks for. An absent tenantId is not the operator
+    // realm, so it filters too — fail closed, same as every other site.
+    if (reservedPermissionsAllowedFor(tenantId ?? '')) return { data: docs };
+    return { data: docs.filter((doc) => !isReservedPermissionKey(doc?.key)) };
   }
 
   async upsertPermission(input: Record<string, unknown>, tenantId: string, actorId: string) {
@@ -1053,6 +1217,16 @@ export class IamService implements OnModuleInit {
     tenantId: string,
     actorId: string,
     roleId?: string,
+    /**
+     * NOT part of `input`, and that is the whole point. `input` is caller-supplied request body —
+     * `iam.controller.ts` hands `this.body(payload)` straight through, and `bootstrapDemoAccess`
+     * hands a row out of its request. Reading the entitlement fence off that record let ANY
+     * internal caller stamp an arbitrarily high revision and permanently lock the authoritative
+     * bootstrap out of its own roles, because every later real grant would lose the CAS below.
+     * A comment saying "only the bootstrap supplies this" is not a constraint; a separate
+     * parameter the request body cannot reach is.
+     */
+    options?: { entitlementRevision?: number },
   ) {
     const id = (roleId && roleId.trim()) || String(input.id ?? '').trim() || randomUUID();
     const existingRole = (await this.roleModel
@@ -1070,26 +1244,48 @@ export class IamService implements OnModuleInit {
       throw new BadRequestException('name is required');
     }
     const permissionIds = Array.isArray(input.permissionIds)
-      ? input.permissionIds
-          .map((item) => (typeof item === 'string' ? item.trim() : ''))
-          .filter(Boolean)
+      ? Array.from(
+          new Set(
+            input.permissionIds
+              .map((item) => (typeof item === 'string' ? item.trim() : ''))
+              .filter(Boolean),
+          ),
+        )
       : undefined;
-    if (permissionIds) {
-      const uniquePermissionIds = Array.from(new Set(permissionIds));
-      if (uniquePermissionIds.length) {
-        const existingPermissionRows = (await this.permissionModel
-          .find({ key: { $in: uniquePermissionIds } }, { key: 1, _id: 0 })
-          .lean()
-          .exec()) as Array<{ key: string }>;
-        const existingPermissionSet = new Set(existingPermissionRows.map((entry) => entry.key));
-        const unknownPermissions = uniquePermissionIds.filter(
-          (permissionId) => !existingPermissionSet.has(permissionId),
-        );
-        if (unknownPermissions.length) {
-          throw new BadRequestException(`unknown permission IDs: ${unknownPermissions.join(', ')}`);
-        }
+    if (permissionIds?.length) {
+      // Write path 1/2/3: HTTP role create+update, the gateway DTO that guards them (which has
+      // no tenantId and structurally cannot make this call), and the internal
+      // demo-access-bootstrap, which takes tenantId from the request BODY. All three funnel
+      // here.
+      assertReservedPermissionsAllowed(tenantId, permissionIds);
+      const existingPermissionRows = (await this.permissionModel
+        .find({ key: { $in: permissionIds } }, { key: 1, _id: 0 })
+        .lean()
+        .exec()) as Array<{ key: string }>;
+      const existingPermissionSet = new Set(existingPermissionRows.map((entry) => entry.key));
+      const unknownPermissions = permissionIds.filter(
+        (permissionId) => !existingPermissionSet.has(permissionId),
+      );
+      if (unknownPermissions.length) {
+        throw new BadRequestException(`unknown permission IDs: ${unknownPermissions.join(', ')}`);
       }
     }
+
+    /**
+     * Optional monotonic entitlement-revision guard, read from `options` and NEVER from `input`
+     * (see the parameter's own note). Only `iam.tenant.bootstrap-roles` passes it; every other
+     * write path leaves it `undefined` and behaves exactly as before.
+     *
+     * It has to live INSIDE this method rather than as a check the caller runs first, because a
+     * check-then-write is not a guard: the write it guards is `runUpsert` below, which on a replica
+     * set runs inside `withAuthorizationMutation`'s session together with the permission rows. A
+     * revision stamped anywhere else could be overtaken between the check and the write.
+     */
+    const entitlementRevision =
+      typeof options?.entitlementRevision === 'number' &&
+      Number.isInteger(options.entitlementRevision)
+        ? options.entitlementRevision
+        : undefined;
 
     const payload = {
       id,
@@ -1099,6 +1295,9 @@ export class IamService implements OnModuleInit {
       builtIn: existingRole?.builtIn ?? false,
       status:
         typeof input.status === 'string' && input.status.trim() ? input.status.trim() : 'active',
+      // Omitted, not written as undefined: Mongoose casts a plain update object to `$set`, and
+      // `$set: { entitlementRevision: undefined }` would erase a stamp another path had placed.
+      ...(entitlementRevision === undefined ? {} : { entitlementRevision }),
     };
 
     const runUpsert = async (session?: ClientSession) => {
@@ -1117,15 +1316,108 @@ export class IamService implements OnModuleInit {
         if (session) bindingLookup.session(session);
         affectedBindings = (await bindingLookup.lean().exec()) as IamPrincipalBindingEntity[];
       }
-      const roleDoc = await this.roleModel
-        .findOneAndUpdate({ tenantId, id }, payload, {
-          upsert: true,
-          new: true,
-          setDefaultsOnInsert: true,
-          session,
-        })
-        .lean<IamRoleEntity>()
-        .exec();
+      // `$not: { $gt: N }` matches a role that carries NO revision yet or one no newer than this
+      // call's, so a stale writer cannot overwrite a newer grant. When an existing role fails that
+      // filter the upsert falls through to an insert and the unique `(tenantId, id)` index refuses
+      // it — the duplicate-key error below is therefore the SIGNAL that a newer revision owns the
+      // role, not a fault. Nothing is written, and the permission rows underneath are never
+      // reached because they are written after this line.
+      const roleFilter =
+        entitlementRevision === undefined
+          ? { tenantId, id }
+          : { tenantId, id, entitlementRevision: { $not: { $gt: entitlementRevision } } };
+      /**
+       * A HAND WRITE OVER A DERIVED ROLE TAKES OWNERSHIP OF IT, AND THE STAMP IS HOW IT SAYS SO.
+       *
+       * `entitlementRevision` is documented on the model as "absent on every hand-authored role"
+       * (`iam-role.model.ts:24-26`), and every consumer reads it that way — `plannedOutcome` refuses
+       * to converge an unstamped role precisely because somebody else authored it. Before this,
+       * that sentence was only nearly true: this method PRESERVED the stamp on a hand write, so a
+       * tenant administrator who edited `prod.admin`'s permissions through `iam.roles.write` left it
+       * still looking machine-owned — and the role-repair sweep would silently put the derived set
+       * back on the next deploy, discarding their edit with nothing anywhere reporting it.
+       *
+       * Narrow on purpose: only a write that supplies `permissionIds` disowns the role, because only
+       * that write changes the grant. Renaming a role or editing its description leaves the
+       * derivation in charge, which is what a cosmetic edit should do.
+       *
+       * The direction of the mistake is the safe one. Disowning means the sweep STOPS touching this
+       * role and reports it `foreign` — the customisation survives and an operator can see that this
+       * tenant is no longer tracking its plan. The alternative failure is an administrator's grant
+       * being reverted by a deploy they had no part in.
+       *
+       * It also retires the monotonic CAS for that role, correctly: the fence exists to order two
+       * concurrent BOOTSTRAP writers, and once `plannedOutcome` refuses to call this method for the
+       * role at all, there are no such writers left to order.
+       */
+      const disownsDerivation =
+        entitlementRevision === undefined &&
+        permissionIds !== undefined &&
+        existingRole?.entitlementRevision !== undefined;
+      // Built as the explicit form ONLY when disowning, so every other write is byte-for-byte the
+      // update object this method has always sent.
+      const roleUpdate = disownsDerivation
+        ? { $set: payload, $unset: { entitlementRevision: 1 } }
+        : payload;
+      let roleDoc: IamRoleEntity | null;
+      try {
+        roleDoc = await this.roleModel
+          .findOneAndUpdate(roleFilter, roleUpdate, {
+            upsert: true,
+            new: true,
+            setDefaultsOnInsert: true,
+            session,
+          })
+          .lean<IamRoleEntity>()
+          .exec();
+      } catch (error) {
+        if (entitlementRevision !== undefined && isDuplicateKeyError(error)) {
+          /**
+           * TWO unique indexes on `iam_roles` can raise E11000 here and only ONE of them is
+           * retryable — `(tenantId, id)` at `iam-role.model.ts:37` and `(tenantId, name)` at `:38`.
+           * Losing the fence is retryable: re-driving re-reads the tenant's current revision and
+           * converges on it. A NAME already held by a different role is permanent, and reporting
+           * it as a superseded revision re-drives it until the attempt budget is spent — RCA
+           * class 2, two failures collapsed into one code, and the wrong one is the retryable one.
+           *
+           * Which one fired is decided by RE-READING the stored state, not by parsing the driver's
+           * error shape. Supersession and a name collision are facts about what is stored; and a
+           * single insert can collide on both indexes at once, in which case the stored revision is
+           * the true answer while the index the server happens to name first is a coin toss. Both
+           * reads carry no session on purpose: inside a transaction this write error has already
+           * aborted it server-side, so the session cannot serve another read.
+           *
+           * BOTH CAUSES ARE OBSERVED POSITIVELY, and neither verdict is inferred from an absence.
+           * These reads are a TOCTOU window by construction — they run after the write failed and,
+           * inside a transaction, after the abort released its locks, so a concurrent `deleteRole`
+           * or re-create can move the ground under them. Reading only the role row made "no role
+           * row" collapse into the terminal branch, which is the UNSAFE direction: the saga stops
+           * on a 4xx, so a conflict that had just been cleared was reported as permanent. Nothing
+           * observed -> nothing terminal; the raw error is rethrown and the converge is re-driven.
+           */
+          const [stored, nameHolder] = (await Promise.all([
+            this.roleModel
+              .findOne({ tenantId, id }, { entitlementRevision: 1, _id: 0 })
+              .lean()
+              .exec(),
+            this.roleModel.findOne({ tenantId, name }, { id: 1, _id: 0 }).lean().exec(),
+          ])) as [{ entitlementRevision?: number } | null, { id?: string } | null];
+          if ((stored?.entitlementRevision ?? -1) > entitlementRevision) {
+            throw new ConflictException(
+              `role "${id}" already carries a newer entitlement revision than ${entitlementRevision}`,
+            );
+          }
+          // No tenant id in the text: this refusal is relayed into a cross-tenant operation
+          // timeline by the bootstrap caller, which rethrows a 4xx unchanged.
+          if (nameHolder && nameHolder.id !== id) {
+            throw new BadRequestException(
+              `role name "${name}" is already used by another role in this tenant`,
+            );
+          }
+          throw error;
+        }
+        throw error;
+      }
 
       if (permissionIds) {
         if (permissionIds.length) {
@@ -1137,10 +1429,17 @@ export class IamService implements OnModuleInit {
                 roleId: id,
                 permissionId,
               })),
-              { ordered: false, session },
+              // throwOnValidationError: without it, ordered:false silently OMITS
+              // invalid documents and resolves — the exact loss C7 forbids.
+              { ordered: false, session, throwOnValidationError: true },
             );
-          } catch {
-            // ignore duplicate insert collisions during bulk upsert
+          } catch (error) {
+            // Inside a transaction any write error has already aborted it server-side;
+            // swallowing would commit the delete without the insert. Outside one, only
+            // a pure duplicate-key collision (a concurrent upsert of the same role,
+            // input is already deduped) is benign. Everything else surfaces so the
+            // security transaction rolls back instead of committing a loss (C7).
+            if (session || !isDuplicateKeyError(error)) throw error;
           }
         } else {
           await this.rolePermissionModel.deleteMany({ tenantId, roleId: id }, { session }).exec();
@@ -1316,6 +1615,48 @@ export class IamService implements OnModuleInit {
     return { data: docs };
   }
 
+  /**
+   * Refuses a binding against a principal this platform has DESTROYED.
+   *
+   * **THIS IS THE ROOT CAUSE THE INVITATION LANE'S ORPHAN BOOKKEEPING WAS STANDING IN FOR, AND IT
+   * WAS NEVER IN THAT FILE.** `upsertBinding` validated the ROLE and required a nonblank
+   * `principalId`, and asked nothing else about it — so a binding could be written against a
+   * Keycloak account that had been deleted, at any moment, for ever. Cross-engine review put the
+   * consequence precisely: "no finite wait proves that no future orphan write can occur". Every
+   * grace period, recount and sweep in `TenantInvitationService` is detection AFTER the fact, and
+   * none of them could ever have been proof, because the write they were watching for had no fence
+   * in front of it.
+   *
+   * WHAT IT COSTS, AND WHO IT FAILS: an operator writing a binding against an account an invitation
+   * recycle or revoke destroyed now gets a 400 naming the principal instead of a silent success.
+   * That grant never worked — Keycloak mints ids with `KeycloakModelUtils.generateId()` and never
+   * reissues one, so the binding resolved to nobody — and the finding was that nothing told them.
+   *
+   * FAIL-CLOSED BY CONSTRUCTION: a read that throws propagates out of `upsertBinding` and the write
+   * does not happen. This is IAM's own collection, so unlike a Keycloak existence check it is
+   * always answerable and cannot make an unrelated outage block every authorization write.
+   *
+   * NOT NARROWED TO `principalType: 'user'`, deliberately. A tombstone names a Keycloak UUID, and
+   * no client or device id in this system is one, so the check costs a branch it does not need and
+   * the narrowing would only create a second shape to get wrong.
+   *
+   * DECLARED: it fences the principals THIS platform destroyed, not every account that has ever
+   * been deleted from a realm. An account deleted directly in Keycloak's admin console leaves no
+   * tombstone and its bindings are still writable. Closing that needs a Keycloak read on every
+   * binding write — see `IamDestroyedPrincipalEntity` for why that was refused.
+   */
+  private async assertPrincipalNotDestroyed(tenantId: string, principalId: string) {
+    const destroyed = await this.destroyedPrincipalModel
+      .findOne({ tenantId, principalId })
+      .lean()
+      .exec();
+    if (destroyed) {
+      throw new BadRequestException(
+        `principalId names an account this platform destroyed and cannot be bound to: ${principalId}`,
+      );
+    }
+  }
+
   async upsertBinding(
     input: Record<string, unknown>,
     tenantId: string,
@@ -1350,6 +1691,7 @@ export class IamService implements OnModuleInit {
     if (!roleId) {
       throw new BadRequestException('roleId is required');
     }
+    await this.assertPrincipalNotDestroyed(tenantId, principalId);
     const normalizedPrincipalType = principalType as IamPrincipalBindingEntity['principalType'];
     const normalizedBindingScope = scope as IamPrincipalBindingEntity['scope'];
 
@@ -1359,6 +1701,23 @@ export class IamService implements OnModuleInit {
     }
 
     const rolePermissions = await this.resolveRolePermissionsForValidation(tenantId, roleId);
+    // Write path 6: attaching a role to a principal is the moment its permission set becomes
+    // somebody's authorization. A role already carrying platform.* — seeded by a bootstrap run
+    // that predates this guard, which the shipped keycloak-prod-bootstrap Job did — must not
+    // become attachable just because the row is older than the rule.
+    //
+    // This judges STORED state, not the request: the caller sent a roleId, not permission keys.
+    // So the message names the ROLE. Helm-managed roles (prod.admin, prod.viewer) self-heal on
+    // the next `helm upgrade` — the bootstrap Job is a post-install/post-upgrade hook and
+    // upsertRole rewrites the row set — but a role an operator created in the IAM page is
+    // touched by no Job, and without this wording its 403 reads as a refusal of a request the
+    // caller never made, with no remediation visible. The fix is: open the role, untick the
+    // named keys, save.
+    assertReservedPermissionsAllowed(
+      tenantId,
+      rolePermissions.map((entry) => entry.key),
+      `role '${roleId}'`,
+    );
     const normalizedScopeId = scope === 'global' ? undefined : scopeId;
     const normalizedConstraints = this.validateAndNormalizeConstraints(
       constraints,
@@ -1447,6 +1806,38 @@ export class IamService implements OnModuleInit {
                 bindingCameraIds(payload),
               );
           }
+        } else if (
+          !existingNaturalBinding &&
+          allowsLiveReader(rolePermissions.map((entry) => entry.key))
+        ) {
+          // **A FIRST BINDING FOR A PRINCIPAL EMITTED NOTHING, AND THE PERSON THAT FAILS IS A
+          // CUSTOMER'S FIRST ADMINISTRATOR.** `previousBinding` is only ever populated by the
+          // explicit-ID lookup above, so every grant written by natural key alone — which is every
+          // grant the invitation acceptance path writes — skipped this whole block, expansion
+          // included. `AuthorizationSnapshotCache` holds a verified snapshot for `MAX_FRESH_MS`
+          // (15 s) and serves it for another `MAX_STALE_MS` beyond that, keyed on principal AND
+          // session, and only a signed `principal-authorization-invalidated` event evicts it. So an
+          // administrator who signs in, is refused because they hold no binding yet, and is granted
+          // one a moment later keeps being refused from a cached empty permission list — in the
+          // first fifteen seconds of their first session, which is the one moment they are most
+          // likely to be looking.
+          //
+          // NARROW ON PURPOSE. It fires only on a genuine INSERT: an `existingNaturalBinding` means
+          // the payload is byte-identical to what is already stored, so nothing expanded and an
+          // event would be noise. A reduction cannot be expressed by an insert, so `expansion` is
+          // the only change this branch can carry.
+          //
+          // DECLARED, as what still fails: this is the same best-effort outbox as every other
+          // caller here — `appendPrincipalInvalidations` returns silently when there is no security
+          // outbox or no session, which is exactly the standalone-Mongo case. Where it does not
+          // fire, the stale window is bounded by the snapshot's own expiry rather than by nothing.
+          await this.appendPrincipalInvalidations(
+            session,
+            [payload],
+            'binding_created',
+            'expansion',
+            bindingCameraIds(payload),
+          );
         }
         return { binding, id, payload };
       },
@@ -1572,6 +1963,8 @@ export class IamService implements OnModuleInit {
     let updatedRoles = 0;
     let updatedMappings = 0;
     const missingCanonicalPermissions = new Set<string>();
+    const droppedReservedPermissions = new Set<string>();
+    const reservedAllowed = reservedPermissionsAllowedFor(tenantId);
 
     for (const [roleId, permissionSet] of byRole.entries()) {
       const expanded = new Set<string>();
@@ -1591,6 +1984,22 @@ export class IamService implements OnModuleInit {
         continue;
       }
 
+      // Write path 4: this deletes and RE-INSERTS the role's rows, so re-persisting is a write
+      // and a contaminated role could be laundered back in. It DROPS rather than throws, for
+      // two reasons. LEGACY_TO_CANONICAL_PERMISSION_MAP contains no platform.* value, so a
+      // dropped key can never be a grant this migration was asked to create — it is always a
+      // pre-existing row. And because the loop commits per role (deleteMany + insertMany below)
+      // while the audit record is written only after the loop, throwing here would half-apply
+      // the migration: earlier roles already rewritten, no audit row for them, and every retry
+      // stopping on the same role forever. Dropping makes the rewrite CLEAN the contamination
+      // instead, which is the outcome this endpoint's callers actually need.
+      if (!reservedAllowed) {
+        for (const permissionId of [...expanded]) {
+          if (!isReservedPermissionKey(permissionId)) continue;
+          expanded.delete(permissionId);
+          droppedReservedPermissions.add(String(permissionId).trim().toLowerCase());
+        }
+      }
       const expandedIds = [...expanded];
       expandedIds.forEach((permissionId) => {
         if (parseCanonicalPermissionKey(permissionId)) {
@@ -1603,10 +2012,12 @@ export class IamService implements OnModuleInit {
         try {
           await this.rolePermissionModel.insertMany(
             expandedIds.map((permissionId) => ({ tenantId, roleId, permissionId })),
-            { ordered: false },
+            { ordered: false, throwOnValidationError: true },
           );
-        } catch {
-          // ignore duplicate collisions in concurrent migrations
+        } catch (error) {
+          // Concurrent migrations racing the same role produce duplicates; any
+          // other failure is a real permission loss and must surface (C7 class).
+          if (!isDuplicateKeyError(error)) throw error;
         }
       }
       updatedRoles += 1;
@@ -1635,20 +2046,31 @@ export class IamService implements OnModuleInit {
                 description: 'Created during legacy permission migration',
               };
             }),
-            { ordered: false },
+            { ordered: false, throwOnValidationError: true },
           );
-        } catch {
-          // ignore duplicate collisions in concurrent migrations
+        } catch (error) {
+          // Same C7 class: only concurrent-migration duplicates are benign.
+          if (!isDuplicateKeyError(error)) throw error;
         }
       }
     }
+
+    // Removing somebody's authorization must not happen silently, even when the authorization
+    // should never have existed. The audit row is the durable record; it is written on every
+    // run that dropped anything, because dropping only ever happens on a role this method also
+    // rewrote, and a rewrite always reaches here.
+    const droppedReserved = [...droppedReservedPermissions].sort();
 
     await this.audit.record({
       tenantId,
       actorId,
       action: 'iam.roles.migrate_legacy_permissions',
       decision: 'allow',
-      context: { updatedRoles, updatedMappings },
+      context: {
+        updatedRoles,
+        updatedMappings,
+        ...(droppedReserved.length ? { droppedReservedPermissions: droppedReserved } : {}),
+      },
     });
 
     return { updatedRoles, updatedMappings };
@@ -2325,6 +2747,11 @@ export class IamService implements OnModuleInit {
 
     const startedAt = process.hrtime.bigint();
     for (const role of BUILT_IN_ROLE_SPECS) {
+      // Write path 5, tripwire half: no built-in spec carries a platform.* key today, and
+      // ensurePermissionCatalogEntry below upserts catalog rows with no governance check at
+      // all. If a spec ever gains one, the seeder that runs for EVERY tenant must not be the
+      // thing that hands it out.
+      assertReservedPermissionsAllowed(resolvedTenantId, role.permissionIds);
       await Promise.all(
         role.permissionIds.map((permissionId) => this.ensurePermissionCatalogEntry(permissionId)),
       );
@@ -2453,6 +2880,8 @@ export class IamService implements OnModuleInit {
       };
     }
 
+    // Write path 5, device half: same fixed spec, same unguarded catalog upsert, same tripwire.
+    assertReservedPermissionsAllowed(tenantId, role.permissionIds);
     await Promise.all(role.permissionIds.map((id) => this.ensurePermissionCatalogEntry(id)));
     await this.roleModel
       .updateOne(
@@ -2517,6 +2946,20 @@ export class IamService implements OnModuleInit {
       requestId: input.requestId,
     });
     return { data: { tenantId, deviceId, enabled: true, roleId: role.id, bindingId } };
+  }
+
+  /**
+   * The catalog rows a role's permission ids need before `upsertRole` will accept them, for a
+   * caller that is not the built-in seeder. The reserved-key guard runs FIRST and for the same
+   * reason `seedBuiltInRoles` states: `ensurePermissionCatalogEntry` upserts with no governance
+   * check of its own, so the path that runs for every newly provisioned tenant must not be the
+   * thing that materialises a platform.* key.
+   */
+  async ensurePermissionCatalogEntries(tenantId: string, permissionIds: readonly string[]) {
+    assertReservedPermissionsAllowed(tenantId, permissionIds);
+    await Promise.all(
+      permissionIds.map((permissionId) => this.ensurePermissionCatalogEntry(permissionId)),
+    );
   }
 
   private async ensurePermissionCatalogEntry(permissionId: string) {
@@ -2590,6 +3033,23 @@ export class IamService implements OnModuleInit {
       permissionByRole.set(roleId, set);
     });
     this.mergeBuiltInRolePermissions(roleIds, permissionByRole);
+    // Read-side backstop, and the place where the platform.* rule actually decides anything.
+    // The write guards refuse NEW reserved rows; they cannot remove rows a bootstrap run older
+    // than the rule already wrote (the shipped keycloak-prod-bootstrap Job put the flattened
+    // catalog — all 14 platform.* keys — onto prod.admin in a customer realm), and they never
+    // see a key that mergeBuiltInRolePermissions above SYNTHESISES from BUILT_IN_ROLE_SPECS,
+    // because no iam_role_permissions row backs those. Nor do they cover writes that bypass
+    // this service entirely: tools/security/asvs/bootstrap-demo-access-direct.mjs updates the
+    // collection directly, and so does any mongosh edit. Both authorization entry points
+    // converge here, so a reserved key dropped here is a reserved key that is not a grant,
+    // whatever wrote it and whenever.
+    if (!reservedPermissionsAllowedFor(tenantId)) {
+      for (const permissions of permissionByRole.values()) {
+        for (const permission of permissions) {
+          if (isReservedPermissionKey(permission)) permissions.delete(permission);
+        }
+      }
+    }
 
     return { permissionByRole, queryMs };
   }

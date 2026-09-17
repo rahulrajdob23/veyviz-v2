@@ -183,4 +183,9 @@ export class AlertsDomainController {
   outboxFailed(@Payload() payload: AlertsControllerPayload<'outboxFailed'>) {
     return this.alertsService.outboxFailed(payload);
   }
+
+  @MessagePattern({ cmd: 'alerts.tenant.purge' })
+  purgeTenant(@Payload() payload: AlertsControllerPayload<'purgeTenant'>) {
+    return this.alertsService.purgeTenant(payload);
+  }
 }

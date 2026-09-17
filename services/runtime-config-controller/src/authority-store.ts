@@ -49,6 +49,7 @@ export interface RuntimeConfigAuthorityStore {
   setCameraStreamPolicy(input: CameraStreamPolicyWrite): Promise<CameraStreamPolicyRecord>;
   setCameraSdEnabled(input: CameraSdEnabledWrite): Promise<CameraSdEnabledResult>;
   listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyReadRecord[]>;
+  purgeTenant(tenantId: string): Promise<Record<string, number>>;
   listSdOnDemandStreamPolicies(): Promise<CameraStreamPolicyRecord[]>;
   listPendingStreamPolicies(limit?: number): Promise<CameraStreamPolicyRecord[]>;
   markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void>;
@@ -513,7 +514,22 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         .toArray(),
       this.db.collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION).find({}).toArray(),
     ]);
-    if (!rows.length) throw new Error('runtime_config_authority_snapshot_missing');
+    // AN EMPTY READ IS A SUCCESSFUL READ. This used to throw
+    // `runtime_config_authority_snapshot_missing` on `!rows.length`, which conflated two opposite
+    // facts — "the store answered and holds nothing" and "the store could not be read" — when only
+    // the second is a reason to refuse to render. A store that cannot be reached throws its own
+    // error from the driver above and still fails the reconcile closed; that protection is intact.
+    //
+    // WHAT THE THROW COST ONCE A PURGE COULD REACH THIS STATE. Before the tenant purge nothing could
+    // take a running cell from populated back to empty, so the throw was only ever seen at first
+    // boot and `controller.ts` tolerated it there with a bootstrap-shaped exemption. Purging the last
+    // tenant made the empty state reachable on a live cell: `reconcileOnce` returned null forever,
+    // the generated ConfigMaps stayed at the pre-purge render, and the deleted customer's devices
+    // stayed in the MQTT ACL permanently while the purge reported `ok`.
+    //
+    // An empty ACL IS the correct authorisation set for a cell with no tenants, and it errs in the
+    // safe direction: rendering empty denies, keeping the stale render authorises. The bootstrap
+    // exemption in `controller.ts` went with this line — it existed only to tolerate this throw.
     const policyByCamera = new Map(
       policies.map((policy) => [`${policy.tenantId}:${policy.cameraRecordId}`, policy]),
     );
@@ -733,6 +749,44 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         publicationByPolicyVersion.get(`${record.cameraRecordId}:${record.version}`),
       ),
     }));
+  }
+
+  /**
+   * Everything this store holds FOR ONE TENANT, deleted. See `tenant-purge.ts` for who calls it and
+   * why the caller is topology rather than the tenancy purge driver.
+   *
+   * THREE COLLECTIONS, AND `runtime_config_refresh_states` IS DELIBERATELY NOT ONE OF THEM. That
+   * fourth collection holds a single document keyed `_id: 'global'` (`GLOBAL_STATE_ID`) shared by
+   * every tenant: it has no `tenantId` field, so a tenant purge has nothing of its own there, and
+   * deleting it would reset the refresh generation for every OTHER tenant on the cell.
+   *
+   * WHY THE SNAPSHOT MATTERS MORE THAN ITS ROW COUNT SUGGESTS. `loadSnapshot` reads EVERY tenant's
+   * snapshot document and the renderers turn the result into the MQTT ACL, the processor manifest
+   * and the transcoder manifest. A purged tenant whose snapshot document survives keeps its devices
+   * in the rendered ACL — i.e. a deleted customer's device certificate would still be authorised to
+   * publish. The delete is what removes them; the reconcile that follows is what re-renders.
+   *
+   * Idempotent by construction: `deleteMany` on a filter that matches nothing returns 0, which is
+   * the ordinary answer on a re-driven purge and is a statement that this store was looked at.
+   */
+  async purgeTenant(tenantId: string): Promise<Record<string, number>> {
+    const normalizedTenantId = required(tenantId, 'tenantId');
+    const [snapshots, policies, outbox] = await Promise.all([
+      this.db
+        .collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
+        .deleteMany({ tenantId: normalizedTenantId }),
+      this.db
+        .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
+        .deleteMany({ tenantId: normalizedTenantId }),
+      this.db
+        .collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION)
+        .deleteMany({ tenantId: normalizedTenantId }),
+    ]);
+    return {
+      runtimeConfigTopologySnapshots: snapshots.deletedCount ?? 0,
+      runtimeConfigCameraStreamPolicies: policies.deletedCount ?? 0,
+      runtimeConfigStreamPolicyOutbox: outbox.deletedCount ?? 0,
+    };
   }
 
   /** Platform-wide by design: the SD demand controller is a platform component

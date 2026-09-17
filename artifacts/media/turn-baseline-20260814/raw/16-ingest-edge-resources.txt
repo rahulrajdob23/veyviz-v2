@@ -1,0 +1,19 @@
+--- target https proxies ---
+NAME                          SSL_CERTIFICATES  URL_MAP
+veyviz-staging-browser-admin                    veyviz-staging-browser-admin
+veyviz-staging-ingest                           veyviz-staging-ingest
+--- global backend services ---
+NAME                                    PROTOCOL  LOAD_BALANCING_SCHEME
+veyviz-staging-edge-api-alerts          HTTP      EXTERNAL_MANAGED
+veyviz-staging-edge-api-core            HTTP      EXTERNAL_MANAGED
+veyviz-staging-edge-keycloak            HTTP      EXTERNAL_MANAGED
+veyviz-staging-edge-keycloak-admin-iap  HTTP      EXTERNAL_MANAGED
+veyviz-staging-edge-mqtt-bridge         HTTP      EXTERNAL_MANAGED
+veyviz-staging-edge-signaling           HTTP      EXTERNAL_MANAGED
+veyviz-staging-edge-web                 HTTP      EXTERNAL_MANAGED
+veyviz-staging-ingest-api-alerts        HTTP      EXTERNAL_MANAGED
+veyviz-staging-ingest-api-core          HTTP      EXTERNAL_MANAGED
+--- url maps ---
+NAME
+veyviz-staging-browser-admin
+veyviz-staging-ingest

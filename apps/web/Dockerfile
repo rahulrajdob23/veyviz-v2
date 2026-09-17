@@ -133,7 +133,13 @@ ENV APP_DOMAIN=${APP_DOMAIN}
 COPY tsconfig.base.json ./
 COPY apps/web ./apps/web
 COPY libs/shared ./libs/shared
-RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/web build
+# The base image's 768 MB heap cap is the RUNTIME pod's budget, but an ENV on `base` reaches every
+# stage — and `next build` is the one Node process here that legitimately needs more. It first hit
+# the cap on 2026-08-18 (heap OOM, SIGABRT at ~765 MB, Cloud Build step 27) when the operator
+# console added ~25 files to the route tree. Override for this RUN only; the runner stage still
+# inherits 768.
+RUN NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/shared build \
+  && NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/web build
 
 FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runtime-prep
 WORKDIR /out

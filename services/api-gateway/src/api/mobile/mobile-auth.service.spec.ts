@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   ServiceUnavailableException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   MobileV1AuthLoginSchema,
@@ -8,6 +9,12 @@ import {
   MobileV1TenantDiscoveryResponseSchema,
 } from '@veyviz/contracts';
 import { createMobileAuthRateLimitMiddleware } from '../../common/rate-limit.middleware';
+import {
+  TENANT_SERVING_LIFECYCLE_STATES,
+  TENANT_STOPPED_LIFECYCLE_STATES,
+  tenantState,
+  type TenantStateVerdict,
+} from '../../auth/tenant-state';
 import { MobileAuthService } from './mobile-auth.service';
 
 describe('MobileAuthService', () => {
@@ -50,6 +57,15 @@ describe('MobileAuthService', () => {
     iam.createRevocation.mockReset().mockResolvedValue({ created: true });
     iam.discoverTenantsByUserEmail.mockReset();
     jwtVerifier.verifyAssertion.mockReset();
+    // A READABLE catalog that happens to name nobody, so the ordinary fixture is a healthy cell.
+    // Left unstubbed it is an unreadable one — `withInternalToken` throws with no internal token
+    // mounted — which is a control-plane OUTAGE, a distinct case the discovery tests below stub
+    // for by hand. Every test here that is about labels or roles means the healthy cell.
+    jest.spyOn(tenantState, 'catalogDiscoveryTenants').mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('normalizes discovery email and validates a strict native credential payload', () => {
@@ -865,5 +881,462 @@ describe('MobileAuthService', () => {
       revokedSessionCount: 1,
     });
     expect(iam.createRevocation).not.toHaveBeenCalled();
+  });
+
+  /**
+   * THE DOOR THAT REFUSED A CUSTOMER THE OPERATOR CONSOLE HAD ALREADY ACTIVATED.
+   *
+   * `KEYCLOAK_ALLOWED_TENANTS` is a four-name list Helm renders once per deploy. Every case here
+   * uses a realm that is NOT in the fixture's `'kgf,pukalakkatt'`, so each one fails on the build
+   * that shipped: the phone was told `mobile tenant is not enabled` for a workspace whose Keycloak
+   * realm existed, whose catalog entry said `ACTIVE`, and whose people could sign in on the web.
+   */
+  describe('a realm the deploy never named but the catalog publishes', () => {
+    const CATALOG_REALM = 'manga';
+    const active: TenantStateVerdict = {
+      decision: 'serve',
+      lifecycleState: 'ACTIVE',
+      reason: 'ACTIVE',
+    };
+    const suspended: TenantStateVerdict = {
+      decision: 'stop',
+      lifecycleState: 'SUSPENDED',
+      reason: 'SUSPENDED',
+    };
+    const unreadable: TenantStateVerdict = {
+      decision: 'unresolved',
+      reason: 'catalog_unavailable',
+    };
+    const nativeInput = {
+      tenantId: CATALOG_REALM,
+      email: 'alice@example.com',
+      password: 'secret',
+      device: {
+        deviceId: 'device-identifier-1234',
+        platform: 'android' as const,
+        appVersion: '1.0.0',
+      },
+    };
+
+    function enableNativeCredentialsForPilotOnly() {
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+      // AUTH-001's per-tenant allowlist naming ONLY the pilot studio — never this catalog customer.
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS = 'kgf';
+      process.env.MOBILE_OIDC_NATIVE_CLIENT_ID = 'hub-mobile-native-direct';
+      process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'broker-secret';
+    }
+
+    let verdict: jest.SpyInstance;
+    let realms: jest.SpyInstance;
+
+    beforeEach(() => {
+      verdict = jest.spyOn(tenantState, 'verdictFor');
+      realms = jest.spyOn(tenantState, 'catalogRealms');
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('is admitted at the mobile config door', async () => {
+      verdict.mockResolvedValue(active);
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      await expect(service.config(CATALOG_REALM)).resolves.toMatchObject({
+        tenantId: CATALOG_REALM,
+        issuer: `https://hub.veyviz.com/keycloak/realms/${CATALOG_REALM}`,
+      });
+    });
+
+    it('is admitted at the session doors, which the env list alone refused', async () => {
+      verdict.mockResolvedValue(active);
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        text: async () => 'invalid_grant',
+      }) as unknown as typeof fetch;
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      // The refusal is now Keycloak's, on the credential — NOT this pod's, on the realm. That
+      // difference is the whole fix, so it is asserted as "not Forbidden" plus a reached token
+      // request rather than as a successful sign-in, which would need a live realm.
+      await expect(
+        service.refresh({
+          tenantId: CATALOG_REALM,
+          refreshToken: 'refresh-token-value',
+          sessionId: 'session-1',
+          deviceId: 'device-identifier-1234',
+        }),
+      ).rejects.not.toBeInstanceOf(ForbiddenException);
+      expect(global.fetch).toHaveBeenCalledWith(
+        `https://id.veyviz.com/keycloak/realms/${CATALOG_REALM}/protocol/openid-connect/token`,
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+
+    it('is refused, and told WHY, when the catalog says the customer is suspended', async () => {
+      verdict.mockResolvedValue(suspended);
+      global.fetch = jest.fn() as unknown as typeof fetch;
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      // The reason this door keys on lifecycle PRESENCE and not on the ACTIVE-only discovery
+      // roster. Keyed on ACTIVE, a suspended customer would be told "mobile tenant is not enabled"
+      // — a sentence about the product that reads as our misconfiguration. Admitting them here
+      // hands the refusal to the suspension check, which names the real reason.
+      await expect(
+        service.refresh({
+          tenantId: CATALOG_REALM,
+          refreshToken: 'refresh-token-value',
+          sessionId: 'session-1',
+          deviceId: 'device-identifier-1234',
+        }),
+      ).rejects.toMatchObject({
+        response: { code: 'tenant_suspended' },
+      });
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('is refused when the catalog cannot be read, so an outage cannot open this door', async () => {
+      verdict.mockResolvedValue(unreadable);
+      global.fetch = jest.fn() as unknown as typeof fetch;
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      await expect(service.config(CATALOG_REALM)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      // A cold pod, an unreachable tenancy and a malformed document all land here: `verdictFor`
+      // carries `lifecycleState` only when a snapshot exists AND names the realm.
+      await expect(
+        service.refresh({
+          tenantId: CATALOG_REALM,
+          refreshToken: 'refresh-token-value',
+          sessionId: 'session-1',
+          deviceId: 'device-identifier-1234',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('is refused on an unsafe realm name however active the catalog claims it is', async () => {
+      verdict.mockResolvedValue(active);
+      global.fetch = jest.fn() as unknown as typeof fetch;
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      // `lifecycle` is a raw string map — `readLifecycleMap` validates the VALUES, not the KEYS —
+      // so an unsafe realm published upstream must not become a path segment in the Keycloak URL
+      // this pod builds. The wire schemas pin `tenantId` to the same charset; this is the brace
+      // behind that belt, and it is checked BEFORE the catalog is consulted at all.
+      await expect(service.config('../master')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(verdict).not.toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    /**
+     * WALL 4, AND THE HALF OF AUTH-001 THE OWNER SUPERSEDED.
+     *
+     * This block used to assert the opposite — "never lets the catalog widen the AUTH-001
+     * native-credential controls" — and that was the right reading of AUTH-001 until 2026-08-19,
+     * when the owner ruled: "THE phone app MUST switch on automatically for every ACTIVE customer."
+     * The per-tenant allowlist was written for a two-studio pilot and had become a manual config
+     * edit standing between every new customer and their phone. The GLOBAL kill switch is what
+     * survives, and the last case here is what proves it survived.
+     */
+    it('opens the in-app credential form for a catalog customer with no allowlist edit', async () => {
+      verdict.mockResolvedValue(active);
+      realms.mockResolvedValue([CATALOG_REALM]);
+      enableNativeCredentialsForPilotOnly();
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        text: async () => 'invalid_grant',
+      }) as unknown as typeof fetch;
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      // The refusal is Keycloak's, on the credential — NOT this pod's, on the realm. Asserted the
+      // same way as the session-door case above rather than as a successful sign-in, which would
+      // need a live realm.
+      await expect(
+        service.loginWithCredentials(nativeInput),
+      ).rejects.not.toBeInstanceOf(ForbiddenException);
+      expect(global.fetch).toHaveBeenCalledWith(
+        `https://id.veyviz.com/keycloak/realms/${CATALOG_REALM}/protocol/openid-connect/token`,
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+
+    it('refuses the credential form when the catalog cannot be read', async () => {
+      verdict.mockResolvedValue(active);
+      realms.mockResolvedValue(undefined);
+      enableNativeCredentialsForPilotOnly();
+      global.fetch = jest.fn() as unknown as typeof fetch;
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      // The two spies are independent here ON PURPOSE — in the pod both read one snapshot, and
+      // separating them is what isolates wall 4's own fail-closed rule from wall 2's. A
+      // control-plane outage must leave exactly the env-list behaviour, with no password sent.
+      await expect(
+        service.loginWithCredentials(nativeInput),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('still fails closed on the AUTH-001 GLOBAL kill switch, catalog customer or not', async () => {
+      verdict.mockResolvedValue(active);
+      realms.mockResolvedValue([CATALOG_REALM]);
+      enableNativeCredentialsForPilotOnly();
+      // The emergency stop the owner's decision explicitly keeps. Everything else about this
+      // customer says yes; this one switch must still refuse every tenant on the cell.
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'false';
+      global.fetch = jest.fn() as unknown as typeof fetch;
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      await expect(
+        service.loginWithCredentials(nativeInput),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(
+        service.refresh({
+          tenantId: CATALOG_REALM,
+          refreshToken: 'refresh-token-value',
+          sessionId: 'session-1',
+          deviceId: 'device-identifier-1234',
+          authMode: 'native-credential',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    /**
+     * THE ORACLE THE PREVIOUS LANE RECORDED, CLOSED AT EVERY DOOR RATHER THAN AT ONE.
+     *
+     * `GET /auth/config` is the one unauthenticated door of the four and answers
+     * `Cache-Control: public, max-age=60`. The moment wall 1 admits catalog realms, a 200 here for
+     * a realm mid-deletion and a 404 for a name the catalog does not carry is a probe for which
+     * customers exist and which are being erased. Closing it at `config` alone left it open by
+     * CORRELATION: 404 at `config` beside 403 `tenant_suspended` at `exchange` — reachable with a
+     * junk code and no credential — says the same thing in two answers instead of one.
+     *
+     * DRIVEN OFF THE TWO EXPORTED PARTITIONS, because a single-state case is a partial control: the
+     * previous shape of this block stayed GREEN when `PURGING` and `DELETED` were added to the
+     * service's exception set. `tenant-state.spec.ts` already proves these two arrays cover
+     * `TENANT_LIFECYCLE_STATES` exactly, so a seventeenth state upstream lands in one of the loops
+     * below and has to be answered rather than silently skipped.
+     *
+     * THE SUSPENSION PAIR IS WRITTEN OUT HERE RATHER THAN IMPORTED FROM THE SERVICE, deliberately.
+     * Importing it would let a widened exception set move the expectation along with the code and
+     * agree with itself — the exact survivor this table exists to redden.
+     */
+    describe('every stopped state answers one way at every door', () => {
+      const SUSPENSION_PAIR: readonly string[] = ['SUSPENDING', 'SUSPENDED'];
+      const deletionChain = TENANT_STOPPED_LIFECYCLE_STATES.filter(
+        (state) => !SUSPENSION_PAIR.includes(state),
+      );
+      const stopAt = (state: string): TenantStateVerdict => ({
+        decision: 'stop',
+        lifecycleState: state as TenantStateVerdict['lifecycleState'],
+        reason: state,
+      });
+      const junkExchange = {
+        tenantId: CATALOG_REALM,
+        code: 'authorization-code',
+        codeVerifier: 'a'.repeat(43),
+        nonce: 'n'.repeat(32),
+        redirectUri: 'veyviz://auth/callback',
+        device: {
+          deviceId: 'device-identifier-1234',
+          platform: 'android' as const,
+          appVersion: '1.0.0',
+        },
+      };
+
+      it.each(deletionChain)(
+        '%s is the guard own 404 at BOTH config and the token doors',
+        async (state) => {
+          verdict.mockResolvedValue(stopAt(state));
+          // So the in-app credential door reaches the choke point rather than stopping at wall 4 —
+          // it is the door the product app actually posts to, and a phone holding a guessed realm
+          // name plus any password is exactly the caller this refusal is for.
+          realms.mockResolvedValue([CATALOG_REALM]);
+          enableNativeCredentialsForPilotOnly();
+          global.fetch = jest.fn() as unknown as typeof fetch;
+          const service = new MobileAuthService(
+            iam as never,
+            jwtVerifier as never,
+          );
+
+          // The SAME status and the SAME message wall 1 gives a realm it has never heard of. A 403,
+          // a different message, or a different answer at one of the two doors restores the oracle
+          // in another form — correlating two doors is all it ever took.
+          const refusal = {
+            status: 404,
+            response: { message: 'mobile_api_unavailable' },
+          };
+          await expect(service.config(CATALOG_REALM)).rejects.toMatchObject(
+            refusal,
+          );
+          await expect(
+            service.exchangeCode(junkExchange),
+          ).rejects.toMatchObject(refusal);
+          await expect(
+            service.loginWithCredentials(nativeInput),
+          ).rejects.toMatchObject(refusal);
+          expect(global.fetch).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each(SUSPENSION_PAIR)(
+        '%s keeps its sign-in screen and the honest 403 the app branches on',
+        async (state) => {
+          verdict.mockResolvedValue(stopAt(state));
+          global.fetch = jest.fn() as unknown as typeof fetch;
+          const service = new MobileAuthService(
+            iam as never,
+            jwtVerifier as never,
+          );
+
+          // Refusing config here would replace a clear "this workspace is suspended" at sign-in
+          // with an app that cannot start — `requestToken`'s own argument for leaving it served.
+          await expect(service.config(CATALOG_REALM)).resolves.toMatchObject({
+            tenantId: CATALOG_REALM,
+          });
+          await expect(
+            service.exchangeCode(junkExchange),
+          ).rejects.toMatchObject({
+            status: 403,
+            response: { code: 'tenant_suspended' },
+          });
+          expect(global.fetch).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each(TENANT_SERVING_LIFECYCLE_STATES)(
+        '%s is served a sign-in configuration',
+        async (state) => {
+          verdict.mockResolvedValue({
+            decision: 'serve',
+            lifecycleState: state,
+            reason: state,
+          });
+          const service = new MobileAuthService(
+            iam as never,
+            jwtVerifier as never,
+          );
+
+          await expect(service.config(CATALOG_REALM)).resolves.toMatchObject({
+            tenantId: CATALOG_REALM,
+          });
+        },
+      );
+    });
+
+    it('takes ONE catalog decision per config request, not one per check', async () => {
+      verdict.mockResolvedValue(active);
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      await service.config(CATALOG_REALM);
+
+      // `veyviz_api_tenant_state_decisions_total` increments once per `verdictFor`, so admitting
+      // the realm and then judging its state through two reads double-counted every catalog
+      // customer at the one endpoint a phone polls.
+      expect(verdict).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers a catalog customer in the phone workspace picker, under their real name', async () => {
+      jest
+        .spyOn(tenantState, 'catalogDiscoveryTenants')
+        .mockResolvedValue([
+          { realm: CATALOG_REALM, displayName: 'Manga Retail' },
+        ]);
+      iam.discoverTenantsByUserEmail.mockResolvedValue({
+        status: 'single',
+        tenant: { realm: CATALOG_REALM },
+      });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      await expect(
+        service.discoverTenants({ email: 'alice@example.com' }),
+      ).resolves.toEqual({
+        tenants: [{ tenantId: CATALOG_REALM, displayLabel: 'Manga Retail' }],
+      });
+      // The deploy realms first and unchanged, the catalog customer appended — and named by the
+      // catalog rather than shown their realm id, which is what the roster carries a display name
+      // for.
+      expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledWith(
+        'alice@example.com',
+        [
+          { realm: 'kgf', displayName: 'KGF Studio' },
+          { realm: 'pukalakkatt', displayName: 'Pukalakkatt Builders' },
+          { realm: CATALOG_REALM, displayName: 'Manga Retail' },
+        ],
+      );
+    });
+
+    /**
+     * "COULD NOT CHECK" BECAME "NO SUCH WORKSPACE" IN THE PHONE'S PICKER.
+     *
+     * Measured before this: a catalog customer, a healthy cell, only the discovery surface
+     * unreadable — and the phone was handed `{"tenants":[]}`. The env list alone had decided, and
+     * nothing in the answer said a surface had been skipped, so a customer whose workspace exists
+     * was told it does not and had nothing to retry past.
+     */
+    it('says it could not search everything rather than answering an empty list', async () => {
+      jest
+        .spyOn(tenantState, 'catalogDiscoveryTenants')
+        .mockResolvedValue(undefined);
+      iam.discoverTenantsByUserEmail.mockResolvedValue({
+        status: 'single',
+        tenant: { realm: 'kgf' },
+      });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      // The env realms are still offered — an unreadable catalog must not cost a phone the
+      // workspaces this deploy names — and the warning is what makes the gap visible.
+      await expect(
+        service.discoverTenants({ email: 'alice@example.com' }),
+      ).resolves.toEqual({
+        tenants: [{ tenantId: 'kgf', displayLabel: 'KGF Studio' }],
+        warnings: ['catalog_unavailable'],
+      });
+    });
+
+    it('warns even when the incomplete search found nobody at all', async () => {
+      // The empty-candidate early return is a second exit, and it is the one a cell with no env
+      // realms takes — where "we could not look" and "there is nobody" are hardest to tell apart.
+      process.env.MOBILE_API_V1_ALLOWED_TENANTS = '';
+      jest
+        .spyOn(tenantState, 'catalogDiscoveryTenants')
+        .mockResolvedValue(undefined);
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      await expect(
+        service.discoverTenants({ email: 'alice@example.com' }),
+      ).resolves.toEqual({
+        tenants: [],
+        warnings: ['catalog_unavailable'],
+      });
+      expect(iam.discoverTenantsByUserEmail).not.toHaveBeenCalled();
+    });
+
+    it('adds no warning when every surface was readable', async () => {
+      jest
+        .spyOn(tenantState, 'catalogDiscoveryTenants')
+        .mockResolvedValue([
+          { realm: CATALOG_REALM, displayName: 'Manga Retail' },
+        ]);
+      iam.discoverTenantsByUserEmail.mockResolvedValue({
+        status: 'single',
+        tenant: { realm: CATALOG_REALM },
+      });
+      const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+      // `toEqual` rather than `toMatchObject`: a warning on a complete search would teach a phone
+      // to ignore the field, which costs the case above its whole value.
+      await expect(
+        service.discoverTenants({ email: 'alice@example.com' }),
+      ).resolves.toEqual({
+        tenants: [{ tenantId: CATALOG_REALM, displayLabel: 'Manga Retail' }],
+      });
+    });
   });
 });

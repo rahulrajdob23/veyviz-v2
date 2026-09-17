@@ -1,0 +1,40 @@
+{
+  "version": "8.0.29",
+  "downloads": [
+    {
+      "arch": "x86_64",
+      "archive": {
+        "sha1": "54cdca3e5c05068e398a47fa482bcd03881f39e8",
+        "sha256": "4b1fc74acbd7fbdc3bb9a70dc7f133cf401488196a9d6e6a3ee8471c58eea44b",
+        "url": "https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.0.29.zip"
+      },
+      "edition": "base",
+      "msi": "https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.0.29-signed.msi",
+      "target": "windows"
+    },
+    {
+      "arch": "x86_64",
+      "archive": {
+        "sha1": "84f32b886e3fe6375df7ae7e07d7156616f44a0c",
+        "sha256": "8a8b66326c26acc3084508cc7d3657c3aa93249953dd19c01ee2668673078d1d",
+        "url": "https://downloads.mongodb.com/windows/mongodb-windows-x86_64-enterprise-8.0.29.zip"
+      },
+      "crypt_shared": {
+        "sha1": "efc1a7800165c35572d20bcb0bf449f52df2a555",
+        "sha256": "d16e88c48d83b121f44a86895ee6b5bba3d5feb8c31b93da1d514042a0b55dbe",
+        "url": "https://downloads.mongodb.com/windows/mongo_crypt_shared_v1-windows-x86_64-enterprise-8.0.29.zip"
+      },
+      "cryptd": {
+        "sha1": "78b7097152de60c6a51bf2693f93f70ee5e841e0",
+        "sha256": "e8379b24fb37bd9f14d470694af31763e5125a1a060d62236ccd945d84f5f51b",
+        "url": "https://downloads.mongodb.com/windows/mongodb-cryptd-windows-x86_64-enterprise-8.0.29.zip"
+      },
+      "edition": "enterprise",
+      "msi": "https://downloads.mongodb.com/windows/mongodb-windows-x86_64-enterprise-8.0.29-signed.msi",
+      "packages": [
+        "https://downloads.mongodb.com/windows/mongodb-windows-x86_64-enterprise-8.0.29-signed.msi"
+      ],
+      "target": "windows"
+    }
+  ]
+}

@@ -30,6 +30,19 @@ const THUMBNAIL_MAX_INPUT_BYTES = 64 * 1024 * 1024;
 const THUMBNAIL_MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 const THUMBNAIL_MAX_STDERR_BYTES = 64 * 1024;
 
+// `recordings.tenant.purge` pacing. See purgeTenant for why this owner is paged at all.
+// The page is the unit of RECORDED PROGRESS: its rows are deleted as soon as its objects are, so a
+// run that runs out of time leaves a strictly smaller set behind for the next attempt.
+const RECORDINGS_PURGE_PAGE_SIZE = 250;
+// Object deletes are network round trips, so they overlap. Bounded rather than unbounded: a
+// Promise.all over every row of a large tenant opens thousands of concurrent GCS requests and earns
+// the rate limiting that makes the purge slower than doing it in batches.
+const RECORDINGS_PURGE_OBJECT_CONCURRENCY = 16;
+// Under TENANCY_PURGE_RPC_TIMEOUT_MS (30 s by default) with room for the page in flight when it
+// passes. Checked BETWEEN pages, never mid-page, so a run always ends on a whole page's rows
+// deleted rather than on objects deleted for rows that survive.
+const RECORDINGS_PURGE_SOFT_DEADLINE_MS = 20_000;
+
 @Injectable()
 export class RecordingsService {
   private readonly logger = new Logger(RecordingsService.name);
@@ -401,6 +414,90 @@ export class RecordingsService {
       : { tenantId: normalizedTenantId, _id: record._id };
     await this.recordingModel.deleteOne(filter);
     return { deleted: true };
+  }
+
+  // `recordings.tenant.purge`. THE FILTER IS THE ONE INVARIANT: every query below is scoped to
+  // { tenantId: normalizedTenantId }, and widening it past that deletes another tenant's
+  // recordings. Idempotent by construction — a re-drive finds zero rows and reports zero.
+  //
+  // PAGED, BECAUSE THE CALLER'S BUDGET IS 30 SECONDS AND THIS OWNER'S WORK IS NOT BOUNDED BY A
+  // deleteMany. `TENANCY_PURGE_RPC_TIMEOUT_MS` defaults to 30 s on the premise, stated in the
+  // driver's own comment, that a purge is "a bounded set of deleteMany calls, not a scan". That is
+  // true of eleven owners and false of this one: every recording row points at a GCS object, and an
+  // object delete is a network round trip. The previous shape scanned every row, deleted every
+  // object one at a time, and only THEN issued the deleteMany — so a tenant with a few thousand
+  // recordings timed out having deleted nothing, and each of the eight attempts repeated the whole
+  // scan from the start. The work never fit, so the customer's deletion could never complete.
+  //
+  // The three changes that make it fit are all about RECORDED PROGRESS rather than raw speed:
+  // objects go out in bounded-concurrency batches; each page's ROWS are deleted immediately after
+  // its objects, so an attempt that runs out of time still shrinks the remaining set; and the next
+  // page is simply the next `find`, because the rows behind it are already gone — no cursor to
+  // carry across attempts. A run that hits the soft deadline reports `complete: false`, which the
+  // domain handler turns into a retryable refusal: an honest "more to do", never an `ok` over rows
+  // that are still there.
+  async purgeTenant(tenantId: string): Promise<{ deleted: number; complete: boolean }> {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings purge');
+    // Comfortably inside the 30 s the driver allows, leaving room for the page in flight when the
+    // deadline passes plus the reply itself. Deliberately not an env var: a value an operator can
+    // raise past the caller's timeout converts an honest incomplete into a transport `unreachable`,
+    // which is the failure taxonomy this whole lane exists to keep straight.
+    const deadline = Date.now() + RECORDINGS_PURGE_SOFT_DEADLINE_MS;
+    let deleted = 0;
+
+    for (;;) {
+      const rows = (await this.recordingModel
+        .find({ tenantId: normalizedTenantId }, { storageBucket: 1, vaultKey: 1 })
+        .limit(RECORDINGS_PURGE_PAGE_SIZE)
+        .lean()
+        .exec()) as Array<{ _id?: unknown; storageBucket?: string; vaultKey?: string }>;
+      if (rows.length === 0) return { deleted, complete: true };
+
+      for (let start = 0; start < rows.length; start += RECORDINGS_PURGE_OBJECT_CONCURRENCY) {
+        await Promise.all(
+          rows
+            .slice(start, start + RECORDINGS_PURGE_OBJECT_CONCURRENCY)
+            .map((row) => this.deletePurgedRecordingMedia(normalizedTenantId, row)),
+        );
+      }
+
+      // Scoped to the tenant AND to this page's ids. The tenant term alone would be correct and is
+      // kept anyway: it is the invariant, and an `_id` list can only ever narrow it.
+      const result = await this.recordingModel
+        .deleteMany({ tenantId: normalizedTenantId, _id: { $in: rows.map((row) => row._id) } })
+        .exec();
+      deleted += result?.deletedCount ?? 0;
+
+      if (rows.length < RECORDINGS_PURGE_PAGE_SIZE) return { deleted, complete: true };
+      if (Date.now() >= deadline) return { deleted, complete: false };
+    }
+  }
+
+  // Best effort, and deliberately so: a bucket outage must not keep a row un-purgeable forever. The
+  // row is the tenant-facing truth; a stray object is logged residue. The tenant-scope re-assertion
+  // is NOT best effort — a key outside `tenant/<id>/` throws here and the object is left alone
+  // rather than deleted on a purge for a different tenant.
+  private async deletePurgedRecordingMedia(
+    tenantId: string,
+    row: { storageBucket?: string; vaultKey?: string },
+  ): Promise<void> {
+    const bucket = row.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    if (!bucket || !row.vaultKey || !this.storage.isEnabled()) return;
+    try {
+      const objectKey = await this.resolveTenantScopedStorageObjectKey(
+        tenantId,
+        bucket,
+        row.vaultKey,
+        'recording media',
+      );
+      await this.storage.deleteObject(bucket, objectKey);
+    } catch (error) {
+      this.logger.warn(
+        `recordings purge: failed to delete media for tenant ${tenantId}: ${
+          (error as Error).message
+        }`,
+      );
+    }
   }
 
   // The tenant + camera gate every single-recording entrypoint must pass. Kept in one

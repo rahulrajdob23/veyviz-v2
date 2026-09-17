@@ -22,6 +22,7 @@
       (dict "component" "runtime-config" "name" "runtime-config-controller")
       (dict "component" "platform-core" "name" "topology-service")
       (dict "component" "platform-core" "name" "mobile-experience-service")
+      (dict "component" "platform-core" "name" "tenancy-service")
       (dict "component" "watchlist" "name" "watchlist-service") -}}
 {{- $allowedClients := $bootstrapClients -}}
 {{- if eq $mode "clients" -}}

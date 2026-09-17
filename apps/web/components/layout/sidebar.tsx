@@ -12,9 +12,11 @@ import {
   Bell,
   ClipboardList,
   Film,
+  HardDrive,
   LayoutGrid,
   LogOut,
   Map,
+  PenTool,
   Search,
   Settings,
   ShieldCheck,
@@ -25,9 +27,11 @@ import {
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import {
+  ADMIN_DRAWING_TOOL_ACCESS,
   ALERTS_NAV_ACCESS,
   ANALYTICS_NAV_ACCESS,
   DASHBOARD_NAV_ACCESS,
+  DEVICES_NAV_ACCESS,
   FORENSICS_NAV_ACCESS,
   IAM_NAV_ACCESS,
   INVENTORY_NAV_ACCESS,
@@ -57,7 +61,28 @@ export interface NavItem {
   badge?: string;
   requiredAccess?: PermissionMatcher;
   section: 'main' | 'system';
+  /** Renders under a shared heading with its siblings, in declaration order. */
+  group?: NavGroupId;
 }
+
+/**
+ * GROUPS ARE A HEADING, NOT AN ACCORDION.
+ *
+ * Devices and Drawings belong together — you enrol the box, then you draw on what it sees — and the
+ * owner asked for them under one heading with the two entries beneath it, in that order. They are
+ * rendered as a labelled block rather than a collapsible one deliberately: two children do not earn
+ * a disclosure control, and a group that can be shut is a group whose contents can be lost.
+ *
+ * A group appears only when at least one child survives the permission filter, so a customer without
+ * the Devices module sees Drawings alone under the heading, and a customer with neither sees no
+ * heading at all rather than an empty one. When the rail is collapsed to icons the heading is
+ * suppressed and the children render as ordinary icons, because a heading with no text is furniture.
+ */
+export type NavGroupId = 'devicesAndDrawings';
+
+const NAV_GROUP_LABEL_KEYS: Record<NavGroupId, string> = {
+  devicesAndDrawings: 'groups.devicesAndDrawings',
+};
 
 const NAV_ITEMS: NavItem[] = [
   {
@@ -123,6 +148,11 @@ const NAV_ITEMS: NavItem[] = [
     requiredAccess: RECORDINGS_NAV_ACCESS,
     section: 'main',
   },
+  // Reports is a SELLABLE module with a real page, and it had no sidebar entry and no link from
+  // anywhere -- paid for, unreachable. It is NOT a sidebar item now either, and that is the owner's
+  // call rather than an omission: the page runs a report and configures who receives it on a
+  // schedule, which is configuration. It lives as a card on Settings, gated on the same module and
+  // the same matcher, so an unticked Reports module still hides it.
   {
     menuId: 'operationsLedger',
     href: '/operations-ledger',
@@ -149,6 +179,31 @@ const NAV_ITEMS: NavItem[] = [
     descriptionKey: 'items.inventory.description',
     requiredAccess: INVENTORY_NAV_ACCESS,
     section: 'main',
+  },
+  // Devices and Drawings, under one heading and in this order: you enrol the box, then you draw on
+  // what it sees. Neither had a sidebar entry before. Devices existed only as a typed URL and was
+  // granted by no module; the drawing tool was linked ONLY from the Operations Ledger workspace,
+  // which no module grants -- so the tool every counting and alerting rule is drawn with was
+  // reachable by nobody at all.
+  {
+    menuId: 'devices',
+    href: '/devices',
+    labelKey: 'items.devices.label',
+    icon: HardDrive,
+    descriptionKey: 'items.devices.description',
+    requiredAccess: DEVICES_NAV_ACCESS,
+    section: 'main',
+    group: 'devicesAndDrawings',
+  },
+  {
+    menuId: 'drawings',
+    href: '/admin/tools/drawing',
+    labelKey: 'items.drawings.label',
+    icon: PenTool,
+    descriptionKey: 'items.drawings.description',
+    requiredAccess: ADMIN_DRAWING_TOOL_ACCESS,
+    section: 'main',
+    group: 'devicesAndDrawings',
   },
   {
     menuId: 'iam',
@@ -332,6 +387,40 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
   const mainItems = visibleItems.filter((item) => item.section === 'main');
   const systemItems = visibleItems.filter((item) => item.section === 'system');
 
+  /**
+   * Main navigation as a flat list of rows, where a row is either a single entry or a headed group.
+   *
+   * A group takes the position of its FIRST surviving child, so declaration order in `NAV_ITEMS`
+   * decides where the heading lands and the children keep the order they are declared in. Built
+   * from the already-permission-filtered list, so a heading can never outlive its contents.
+   */
+  const mainRows = React.useMemo(() => {
+    const rows: Array<
+      { kind: 'item'; item: NavItem } | { kind: 'group'; group: NavGroupId; items: NavItem[] }
+    > = [];
+    // A plain record rather than a `Map`, because `Map` is the lucide icon imported at the top of
+    // this file and `new Map()` here resolves to the component. Caught by the compiler; recorded so
+    // the next person does not reintroduce it.
+    const groupRowById: Partial<
+      Record<NavGroupId, { kind: 'group'; group: NavGroupId; items: NavItem[] }>
+    > = {};
+    for (const item of mainItems) {
+      if (!item.group) {
+        rows.push({ kind: 'item', item });
+        continue;
+      }
+      const existing = groupRowById[item.group];
+      if (existing) {
+        existing.items.push(item);
+        continue;
+      }
+      const row = { kind: 'group' as const, group: item.group, items: [item] };
+      groupRowById[item.group] = row;
+      rows.push(row);
+    }
+    return rows;
+  }, [mainItems]);
+
   const isActive = (href: string) =>
     href === '/'
       ? normalizedPathname === '/'
@@ -377,16 +466,36 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
       </Link>
 
       <ul className="flex flex-col gap-2 px-2 pt-1">
-        {mainItems.map((item) => (
-          <li key={item.href}>
-            <NavLink
-              item={item}
-              isActive={isActive(item.href)}
-              expanded={expanded}
-              onNavigate={onNavigate}
-            />
-          </li>
-        ))}
+        {mainRows.map((row) =>
+          row.kind === 'item' ? (
+            <li key={row.item.href}>
+              <NavLink
+                item={row.item}
+                isActive={isActive(row.item.href)}
+                expanded={expanded}
+                onNavigate={onNavigate}
+              />
+            </li>
+          ) : (
+            <li key={`group:${row.group}`}>
+              {expanded ? (
+                <SectionLabel label={tNav(NAV_GROUP_LABEL_KEYS[row.group])} expanded={expanded} />
+              ) : null}
+              <ul className="mt-1 flex flex-col gap-2">
+                {row.items.map((item) => (
+                  <li key={item.href}>
+                    <NavLink
+                      item={item}
+                      isActive={isActive(item.href)}
+                      expanded={expanded}
+                      onNavigate={onNavigate}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ),
+        )}
       </ul>
 
       <div className="flex-1" />

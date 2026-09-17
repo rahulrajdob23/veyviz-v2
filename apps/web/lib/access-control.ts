@@ -20,14 +20,24 @@ export const ALERTS_NAV_ACCESS: PermissionMatcher = {
   any: ['alerts.alerts.read'],
 };
 
+/**
+ * ANALYTICS ACCEPTS ONLY ITS OWN MODULE'S KEYS. `analytics.lnpr.read` is granted by the `lnpr` pack,
+ * not by `analytics` -- BILL-001 reserves the Number-plate screens for `business` -- so accepting it
+ * here put Analytics in the sidebar of a customer who bought LPR and NOT Analytics. Same shape as the
+ * Forensics leak, one module over, and it would have shipped unnoticed for the same reason: the menus
+ * are gated in this file and the modules that grant their keys in another.
+ *
+ * `analytics.tree_grid.read` is dropped as well, for a different reason: NO capability pack grants
+ * it, because the gateway carries no route for it. A key nothing can hold cannot open a menu, so it
+ * read as coverage while contributing nothing -- the kind of decoy that makes the next reader believe
+ * this list is wider than it is.
+ */
 export const ANALYTICS_NAV_ACCESS: PermissionMatcher = {
   any: [
     'analytics.perimeters.read',
     'analytics.history.read',
-    'analytics.lnpr.read',
     'analytics.kpis.read',
     'analytics.global_kpis.read',
-    'analytics.tree_grid.read',
     'analytics.trends.read',
     'analytics.floor_traffic.read',
     'analytics.infrastructure.read',
@@ -63,14 +73,27 @@ export const RECORDINGS_NAV_ACCESS: PermissionMatcher = {
   any: ['recording.files.read'],
 };
 
+/**
+ * FORENSICS ACCEPTS ONLY ITS OWN MODULE'S KEYS, and that is the fix for the defect the owner saw:
+ * a customer with Forensics switched OFF in the console still had Forensics in their sidebar.
+ *
+ * It used to accept the four `watchlist.people.*` / `watchlist.matches.read` keys as well. Because a
+ * tenant's permissions are DERIVED from its enabled modules, accepting another module's keys makes a
+ * menu appear on the strength of a module the customer did not buy -- Watchlist on, Forensics off,
+ * Forensics in the navigation. Measured on the cell: the customer's role held `watchlist.people.*`
+ * and no `forensics.*` key at all, and the entry rendered.
+ *
+ * This is what "the module set should gate the menu" reduces to, and it needs no new server call to
+ * do it: the permission list the browser already holds IS the module set, projected. A menu matcher
+ * confined to its own module's keys therefore tracks the ticks in the console exactly.
+ *
+ * The page keeps its watchlist-only workspace for a tenant that HAS Forensics -- that is a real
+ * mode, not a leak. What changes is that a tenant WITHOUT the module never gets there.
+ * `watchlist.matches.read` is absent for a second reason as well: no capability pack grants it,
+ * because the gateway has no route for it, so it is a key that can never be held.
+ */
 export const FORENSICS_NAV_ACCESS: PermissionMatcher = {
-  any: [
-    'watchlist.people.read',
-    'watchlist.people.write',
-    'watchlist.people.delete',
-    'watchlist.matches.read',
-    'forensics.searches.execute',
-  ],
+  any: ['forensics.searches.execute'],
 };
 
 export const OPERATIONS_LEDGER_NAV_ACCESS: PermissionMatcher = {
@@ -93,12 +116,14 @@ export const OPERATIONS_REPORT_RUN_ACCESS: PermissionMatcher = {
   any: ['operations.reports.run'],
 };
 
+// `watchlist.matches.read` is dropped: no capability pack grants it, because the gateway has no
+// route for it, so it could never open this menu. The three `people` keys and `alerting.configure`
+// are the `watchlist` pack's own grant and are what actually decide this entry.
 export const WATCHLIST_NAV_ACCESS: PermissionMatcher = {
   any: [
     'watchlist.people.read',
     'watchlist.people.write',
     'watchlist.people.delete',
-    'watchlist.matches.read',
     'watchlist.alerting.configure',
   ],
 };
@@ -244,6 +269,13 @@ export const WATCHLIST_MANAGEMENT_ACCESS: PermissionMatcher = {
 
 export const WATCHLIST_ALERTING_ACCESS: PermissionMatcher = {
   any: ['watchlist.alerting.configure', 'alerts.types.configure'],
+};
+
+// The one permission BILL-001's degraded (pay-only) capability pack grants. Deliberately NOT a
+// product-screen matcher: `isPayOnlyAccess` in lib/menu-config.ts reads it as the marker that a
+// principal is a lapsed customer rather than a principal with no grant at all.
+export const BILLING_RECOVERY_ACCESS: PermissionMatcher = {
+  any: ['billing.subscription.read'],
 };
 
 export function hasAccess(

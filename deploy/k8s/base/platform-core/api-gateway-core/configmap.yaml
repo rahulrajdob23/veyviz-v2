@@ -56,6 +56,9 @@ data:
   OPERATIONS_LEDGER_SERVICE_HOST: operations-ledger-service
   OPERATIONS_LEDGER_SERVICE_PORT: '7001'
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: <operations-ledger-service-tls-enabled>
+  TENANCY_SERVICE_HOST: tenancy-service
+  TENANCY_SERVICE_PORT: '7015'
+  TENANCY_SERVICE_TLS_ENABLED: <tenancy-service-tls-enabled>
   RECORDINGS_SERVICE_HOST: recordings-service
   RECORDINGS_SERVICE_PORT: '7001'
   RECORDINGS_SERVICE_TLS_ENABLED: <recordings-service-tls-enabled>
@@ -124,13 +127,18 @@ data:
   IAM_KEYCLOAK_TIMEOUT_MS: '5000'
   IAM_KEYCLOAK_RETRIES: '2'
   IAM_CATALOG_MUTATION_ENABLED: 'true'
-  IAM_CATALOG_GOVERNANCE_TENANT: <tenant-realm-overlay>
+  # The permission CATALOG is platform-governed, not tenant-governed. This is deliberately NOT
+  # <tenant-realm-overlay>: that placeholder resolves to a CUSTOMER realm (kgf-studio in both the
+  # staging and production values files), which would put a customer in charge of the canonical
+  # permission catalog for the whole cell. `platform` is also the default iam.service.ts falls back
+  # to when the variable is unset, and what extracted-owner-services.yaml already sets.
+  IAM_CATALOG_GOVERNANCE_TENANT: platform
   IAM_ADMIN_PERMISSION_BYPASS: 'false'
   IAM_ALLOW_ADMIN_IAM_BOOTSTRAP: 'false'
   IAM_ALLOW_LEGACY_PERMISSION_KEYS: 'false'
-  INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api
-  CONNECTOR_API_BASE: https://hubingest.veyviz.com/connector-api
-  CONNECTOR_BOOTSTRAP_BASE: https://hubingest.veyviz.com/connector-bootstrap
+  INGEST_API_BASE: <tenant-ingest-api-base>
+  CONNECTOR_API_BASE: <tenant-connector-api-base>
+  CONNECTOR_BOOTSTRAP_BASE: <tenant-connector-bootstrap-base>
   CONNECTOR_MQTT_PUBLIC_URL: <connector-mqtt-public-url>
   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://<hub-domain-overlay>/api/device/bootstrap-cert
   DEVICE_MTLS_ENFORCE: 'true'

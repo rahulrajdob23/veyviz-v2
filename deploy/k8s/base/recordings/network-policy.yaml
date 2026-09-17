@@ -44,3 +44,14 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    # The callee half of `recordings.tenant.purge`; caller half is `tenancy-service-egress-boundary`
+    # plus `RECORDINGS_SERVICE_HOST`/`_PORT` in deploy/k8s/base/platform-core/tenancy/. This is the
+    # one owner whose Mongo rows are a minority of the customer's data -- every recording document
+    # points at a GCS object, and the object deletion is the handler's problem, not this policy's.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 7001

@@ -239,6 +239,14 @@ export default function LoginRedirectClient({
           setMessage(tLogin('tooManyRequests'));
           return;
         }
+        // The route answers 503 when the workspace lookup could not answer at all. Before the
+        // `!response.ok` check, because falling into it blames the reader — "Enter a valid work
+        // email address." — for an address that may be perfectly valid, while the thing that
+        // actually failed is ours.
+        if (response.status === 503) {
+          setMessage(tLogin('startFailed'));
+          return;
+        }
         if (!response.ok) {
           setMessage(tLogin('emailInvalid'));
           return;

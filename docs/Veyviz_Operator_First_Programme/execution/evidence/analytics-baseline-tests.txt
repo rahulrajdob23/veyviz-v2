@@ -1,0 +1,156 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\shared\dist\domain\ai-rule-measurements.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\shared\dist\domain\camera-calibration.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\shared\dist\domain\timezone.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\shared\dist\domain\ai-rule-criteria.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\shared\dist\domain\plate-text.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\shared\dist\config\secret-env.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\index.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\tenant-context.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\rpc-envelope.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\contract-error.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\api-gateway-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\generated\internal-command-catalog.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\private-media.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\mobile-v1.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\device-identity-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\iam-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\tenancy-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\health\index.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\health\health-contract.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\observability-boundary.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\operations-ledger-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\live-readiness.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\mobile-v1-p0.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\media-endpoints-v3.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\customer-stabilization-v1-3.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\billing-entitlements.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\billing-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\integration\.worktrees\operator-first-integration\libs\contracts\dist\measurement-v2-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/services/analytics.service.spec.ts (53.202 s)
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] Unreadable footfall message on stream analytics:footfall (id 1-1); 1 dropped so far. Counts from this producer are under-reported.
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] Perimeter "perimeter-1" removed for tenant "tenant-a" but history cleanup failed: history cleanup failed
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8823","normalizedPlateText":"DL10CV8823","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] LNPR {"code":"lnpr_stream_skipped","reason":"unresolved_tenant","cameraId":"cam-1","agentId":"agent-1","zoneId":"zone-1","explicitTenantId":"tenant-a","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"bidirectional","action":"create","pairingReason":"bidirectional_explicit_inbound_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8822","normalizedPlateText":"DL10CV8822","flowRole":"bidirectional","action":"create","pairingReason":"bidirectional_explicit_inbound_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_stream_degraded","reason":"missing_zone","tenantId":"tenant-a","cameraId":"agent-1-cam-1","agentId":"agent-1","ts":1770000000001}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_stream_observed","tenantId":"tenant-a","cameraId":"agent-1-cam-1","agentId":"agent-1","detections":1,"skippedDetections":0,"degradedDetections":0,"ts":1770000000001}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"bidirectional","action":"create","pairingReason":"bidirectional_explicit_inbound_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] Skipped non-authoritative native LPR read-model mirror because INTERNAL_SERVICE_TOKEN is not configured
+[Nest] 25836  - 05/09/2026, 10:13:53 pm     LOG [AnalyticsService] Executing daily analytics reset (7 AM)
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] LNPR {"code":"lnpr_detection_skipped","reason":"invalid_payload","tenantId":"tenant-a","cameraId":"gate-floor-agent-cam-1","agentId":"gate-floor-agent","zoneId":"gate-zone","issues":["invalid_confidence"],"ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] LNPR {"code":"lnpr_stream_skipped","reason":"missing_tenant","cameraId":"cam-1","agentId":"gate-floor-agent","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"gate-floor-agent","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_zone","tenantId":"tenant-a","cameraId":"gate-floor-agent-cam-1","agentId":"gate-floor-agent","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"gate-floor-agent-cam-1","agentId":"gate-floor-agent","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"bidirectional","action":"refresh","pairingReason":"bidirectional_same_camera_refresh","direction":"inbound","status":"inside","gapMs":60000,"activeSessionId":"session-1"}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] LNPR {"code":"lnpr_visit_session_rebuild_skipped","reason":"existing_sessions_require_clear_existing","tenantId":"tenant-a","cameraId":"gate-floor-agent-cam-1","existingSessionCount":1,"eventCount":2}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm    WARN [AnalyticsService] LNPR {"code":"lnpr_visit_session_rebuild_reset","tenantId":"tenant-a","cameraId":"gate-floor-agent-cam-1","fromTs":1770000000000,"toTs":1770000060000,"existingSessionCount":1,"deletedSessionCount":1}
+[Nest] 25836  - 05/09/2026, 10:13:53 pm     LOG [AnalyticsService] LNPR visit session rebuild complete: processed 2 events (existing sessions: 1, deleted sessions: 1, scope: tenant=tenant-a site=* camera=gate-floor-agent-cam-1 from=1770000000000 to=1770000060000)
+[Nest] 25836  - 05/09/2026, 10:13:54 pm     LOG [AnalyticsService] Backfilling 2 historical LNPR events into lpr_visit_sessions
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","cameraId":"gate-floor-agent-cam-1","agentId":"gate-floor-agent","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"bidirectional","action":"create","pairingReason":"bidirectional_explicit_inbound_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","cameraId":"gate-floor-agent-cam-1","agentId":"gate-floor-agent","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"bidirectional","action":"close","pairingReason":"bidirectional_explicit_outbound_paired","direction":"outbound","status":"exited","gapMs":60000,"activeSessionId":"session-1"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm     LOG [AnalyticsService] LNPR visit session rebuild complete: processed 2 events (existing sessions: 0, deleted sessions: 0, scope: tenant=* site=* camera=* from=* to=*)
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_zone","tenantId":"tenant-a","cameraId":"agent-1-cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8822","normalizedPlateText":"DL10CV8822","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm    WARN [AnalyticsService] Failed to mirror 1/1 LNPR event(s) into the non-authoritative native LPR read model
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8824","normalizedPlateText":"DL10CV8824","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm    WARN [AnalyticsService] Skipped non-authoritative native LPR read-model mirror because INTERNAL_SERVICE_TOKEN is not configured
+[Nest] 25836  - 05/09/2026, 10:13:54 pm    WARN [AnalyticsService] LNPR {"code":"lnpr_http_skipped","reason":"unknown_agent","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_zone","tenantId":"tenant-a","cameraId":"agent-1-cam-1","agentId":"agent-1","ts":1770000000000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-1","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_bbox","tenantId":"tenant-a","cameraId":"cam-2","agentId":"agent-1","ts":1770000240000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_http_degraded","reason":"missing_zone","tenantId":"tenant-a","cameraId":"agent-1-cam-2","agentId":"agent-1","ts":1770000240000}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-2","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"exit","action":"create","pairingReason":"camera_flow_exit_orphan","direction":"outbound","status":"exited"}
+[Nest] 25836  - 05/09/2026, 10:13:54 pm   DEBUG [AnalyticsService] LNPR {"code":"lnpr_session_pairing","tenantId":"tenant-a","siteId":"site-1","cameraId":"agent-1-cam-01","agentId":"agent-1","plateText":"DL10CV8821","normalizedPlateText":"DL10CV8821","flowRole":"entry","action":"create","pairingReason":"camera_flow_entry_create","direction":"inbound","status":"inside"}
+PASS src/services/analytics-queries.service.spec.ts
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Failed to connect to Redis for Analytics; no camera events will be recorded until this succeeds. Retrying in 10000ms
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error: ECONNREFUSED
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Failed to refresh registry
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] TypeError: this.cameraModel.find is not a function
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error reading stream analytics:perimeter
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error: stream unavailable
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error reading stream analytics:footfall
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error: stream unavailable
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error reading stream analytics:lnpr
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error: stream unavailable
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Failed to backfill lpr_visit_sessions from historical lnpr_events
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] TypeError: this.lprVisitSessionModel.countDocuments is not a function
+[Nest] 25836  - 05/09/2026, 10:14:57 pm   ERROR [AnalyticsService] Failed to refresh registry
+[Nest] 25836  - 05/09/2026, 10:14:57 pm   ERROR [AnalyticsService] TypeError: this.cameraModel.find is not a function
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Failed to connect to Redis for Analytics; no camera events will be recorded until this succeeds. Retrying in 10000ms
+[Nest] 25836  - 05/09/2026, 10:13:57 pm   ERROR [AnalyticsService] Error: ECONNREFUSED
+PASS src/services/analytics-redis-retry.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       84 passed, 84 total
+Snapshots:   0 total
+Time:        60.769 s
+Ran all test suites within paths "src/services/analytics.service.spec.ts", "src/services/analytics-queries.service.spec.ts", "src/services/analytics-redis-retry.spec.ts".
+[Nest] 25836  - 05/09/2026, 10:13:57 pm     LOG [AnalyticsService] Analytics consumers started for streams: analytics:perimeter, analytics:footfall, analytics:lnpr (flush every 500ms)

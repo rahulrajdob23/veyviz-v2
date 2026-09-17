@@ -5,6 +5,16 @@ import { AgentEntity, AgentSchema } from '../models/agent.model';
 import { AiRuleCriteriaEntity, AiRuleCriteriaSchema } from '../models/ai-rule-criteria.model';
 import { CameraEntity, CameraSchema } from '../models/camera.model';
 import {
+  DrawingGeometryRevisionEntity,
+  DrawingGeometryRevisionSchema,
+  DrawingRuleRevisionEntity,
+  DrawingRuleRevisionSchema,
+  MeasurementBindingRevisionEntity,
+  MeasurementBindingRevisionSchema,
+  MeasurementConfigProjectionOutboxEntity,
+  MeasurementConfigProjectionOutboxSchema,
+} from '../models/drawing-revisions.model';
+import {
   CameraCalibrationEntity,
   CameraCalibrationSchema,
 } from '../models/camera-calibration.model';
@@ -31,6 +41,13 @@ const MODEL_DEFINITIONS = [
   { name: CameraCalibrationEntity.name, schema: CameraCalibrationSchema },
   { name: CameraCalibrationFrameEntity.name, schema: CameraCalibrationFrameSchema },
   { name: CameraCalibrationReadinessEntity.name, schema: CameraCalibrationReadinessSchema },
+  { name: DrawingGeometryRevisionEntity.name, schema: DrawingGeometryRevisionSchema },
+  { name: MeasurementBindingRevisionEntity.name, schema: MeasurementBindingRevisionSchema },
+  { name: DrawingRuleRevisionEntity.name, schema: DrawingRuleRevisionSchema },
+  {
+    name: MeasurementConfigProjectionOutboxEntity.name,
+    schema: MeasurementConfigProjectionOutboxSchema,
+  },
   { name: SiteEntity.name, schema: SiteSchema },
   { name: SyncCounterEntity.name, schema: SyncCounterSchema },
   { name: TopologySyncEventEntity.name, schema: TopologySyncEventSchema },

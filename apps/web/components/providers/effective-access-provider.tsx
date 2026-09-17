@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import type { EffectiveAccessSummary } from '@/lib/access-control';
 import {
   buildEffectiveAccessScope,
+  EFFECTIVE_ACCESS_CACHE_TTL_MS,
   EFFECTIVE_ACCESS_IAM_MUTATION_EVENT,
   invalidateEffectiveAccessCache,
   peekEffectiveAccessCache,
@@ -116,6 +117,26 @@ export function EffectiveAccessProvider({ children }: { children: React.ReactNod
   React.useEffect(() => {
     void syncAccess();
   }, [syncAccess]);
+
+  // EFFECTIVE_ACCESS_CACHE_TTL_MS is a promise that a summary is never served more than one TTL
+  // stale. Nothing was keeping it: expiry alone scheduled no refetch, so a session that loaded IAM
+  // while paying kept rendering IAM and Settings after the role behind it was downgraded. Tick at
+  // the TTL and let the cache decide — this is a plain (non-forced) sync, so a tick that lands
+  // inside the window returns the cached summary and issues no request. One request per TTL per
+  // mounted app is exactly the freshness the TTL already claims, so no new number is introduced.
+  React.useEffect(() => {
+    if (status !== 'authenticated' || !scope) {
+      return undefined;
+    }
+
+    const timer = setInterval(() => {
+      void syncAccess();
+    }, EFFECTIVE_ACCESS_CACHE_TTL_MS);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [scope, status, syncAccess]);
 
   React.useEffect(() => {
     if (typeof window === 'undefined') {

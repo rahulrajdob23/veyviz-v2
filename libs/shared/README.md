@@ -24,6 +24,31 @@ A concise guide for understanding and extending the shared TypeScript toolkit co
 - **Dependencies**: Only `zod` at runtime; TypeScript as a dev dependency.
 - **Consumers**: All services reference it via workspace imports (`import { Device } from '@veyviz/shared'`).
 
+### Import paths (the `exports` map)
+
+Three supported forms, and the reason there are three:
+
+| Form                             | Use for                                                         |
+| -------------------------------- | --------------------------------------------------------------- |
+| `@veyviz/shared`                 | Server code that wants the barrel.                              |
+| `@veyviz/shared/domain/<module>` | **Anything the browser can reach.** One module, no barrel.      |
+| `@veyviz/shared/dist/<path>`     | The legacy deep-import form. Still supported; prefer the above. |
+
+The barrel `export *`s `config/service-mongo`, which builds the default internal Mongo connection
+URI. `export *` compiles to an unconditional CommonJS require that no bundler can tree-shake, so
+**any `apps/web` module a client component reaches must not import the barrel** — it would ship
+the Mongo module to the browser. `./domain/*` is the supported way past that, and
+`src/exports-map.test.mjs` proves the graph behind it is clean.
+
+`config/*` deliberately has **no** short subpath. It is server-only, and giving it a friendly
+name would invite exactly the import the rule above forbids.
+
+The map is a closed door: a subpath it does not list becomes unresolvable for every consumer at
+once — Node, TypeScript's `bundler` resolution and every bundler. Adding a top-level directory
+under `src/` therefore means adding its pattern here. The same test resolves every
+`@veyviz/shared` specifier that exists in the repo, so a door closed by accident is red here
+rather than discovered at someone else's build.
+
 ---
 
 ## 3. Micro-Level How-To (Hands-On Tasks)

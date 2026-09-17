@@ -1,0 +1,26 @@
+✔ Food Court 87 remains a direct named-area observation; a real zero remains available (26.3311ms)
+✔ unavailable is explicit and cannot be a numeric zero, NaN, or good-quality answer (2.9383ms)
+✔ missing observation, site policy and exterior setup can be represented without fabricated context (1.2207ms)
+✔ direct area metric cannot advertise area sums and normalized lineage cannot repeat (1.3153ms)
+✔ fact calendar dates reject impossible dates and admit leap dates (2.3762ms)
+✔ all source-required fields are enforced and unknown unversioned fields refused (2.2463ms)
+✔ metric units, nonnegative integer counts and finite values cannot drift (1.6448ms)
+✔ entry/exit deltas and mall estimate retain different scope and method semantics (1.4661ms)
+✔ stale available reading keeps its observation and requires the explicit caveat (0.5564ms)
+✔ approved exterior arithmetic returns 230; carried balance changes by +2 after rollover (1.3278ms)
+✔ missing baseline, missing/extra/duplicate boundaries, or unconfirmed coverage never return zero (0.6016ms)
+✔ negative or overflowing balance is unavailable; intermediate arithmetic is exact and order independent (0.4712ms)
+✔ site policy requires an administrator, exact time, timezone and explicit DST treatment (1.9485ms)
+✔ Kolkata reporting day uses a half-open 07:00 site interval (12.1727ms)
+✔ UTC and Kolkata policies use different dates for the same observed instant (9.4023ms)
+✔ New York DST windows last 23 and 25 hours; ordinary day lasts 24 (9.0098ms)
+✔ nonexistent boundary refuses; ambiguous boundary needs explicit earlier/later choice (9.4067ms)
+✔ invalid calendar date, unqualified instant and not-yet-effective policy refuse (2.4987ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 95.2557

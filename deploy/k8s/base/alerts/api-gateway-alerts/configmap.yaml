@@ -68,7 +68,7 @@ data:
   KEYCLOAK_JWKS_URL: http://keycloak:8080/keycloak/realms/<tenant-realm-overlay>/protocol/openid-connect/certs
   KEYCLOAK_CLIENT_ID_API: hub-api
   CORS_ALLOWED_ORIGINS: <browser-origin-list>
-  INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api
+  INGEST_API_BASE: <tenant-ingest-api-base>
   PHASE1_DURABLE_AUTHORITY: upstream-alerts-service
   REDIS_DURABLE_AUTHORITY: 'false'
   SECRET_MOUNT_PATH: /run/secrets/veyviz

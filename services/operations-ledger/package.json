@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "build": "pnpm --filter @veyviz/contracts run build && tsc -p tsconfig.build.json",
-    "test": "node --test src/**/*.spec.mjs"
+    "test": "jest && node --test src/**/*.spec.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.5",
@@ -25,7 +25,23 @@
     "rxjs": "^7.8.1"
   },
   "devDependencies": {
+    "@types/jest": "^29.5.12",
     "@types/node": "^22.7.5",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
     "typescript": "^5.6.3"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "testEnvironment": "node"
   }
 }

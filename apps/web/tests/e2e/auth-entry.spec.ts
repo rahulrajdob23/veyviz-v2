@@ -89,6 +89,30 @@ test.describe('auth entry surfaces', () => {
     expect(signInRequest.postData()).toContain('callbackUrl=%2Falerts');
   });
 
+  test('discovery outage says sign-in failed, never that the workspace is missing', async ({
+    page,
+  }) => {
+    // The real route's 503 body, verbatim from app/api/auth/discovery/route.ts. It must be valid
+    // JSON: an unparseable body throws in `response.json()` and lands in the client's catch, which
+    // also renders startFailed — so the test would pass with the 503 branch deleted.
+    await page.route('**/api/auth/discovery', async (route) => {
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'discovery_unavailable' }),
+      });
+    });
+
+    await page.goto('/en/login', { waitUntil: 'domcontentloaded' });
+    await page.getByLabel(/work email/i).fill('alice@example.com');
+    await page.getByRole('button', { name: /continue/i }).click();
+
+    await expect(page.getByText('Secure sign-in could not be started.')).toBeVisible();
+    // Both directions: a lookup that could not answer must never be reported as an absent
+    // workspace, which would send a real operator away believing they have no account.
+    await expect(page.getByText('We could not find a workspace for that email.')).toHaveCount(0);
+  });
+
   test('remembered workspace email prepopulates, updates, and clears from the checkbox', async ({
     page,
   }) => {

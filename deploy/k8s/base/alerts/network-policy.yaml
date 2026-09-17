@@ -59,3 +59,17 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    # The callee half of `alerts.tenant.purge`. Its own rule rather than a fifth peer on the block
+    # above, so that removing tenancy's reach is a whole-rule deletion a reviewer can see, and so the
+    # comment explaining WHY a control-plane pod may open a socket on a data owner sits next to it.
+    # The caller half is `tenancy-service-egress-boundary`
+    # (deploy/k8s/base/platform-core/tenancy/network-policy.yaml) plus `ALERTS_SERVICE_HOST`/`_PORT`
+    # in that directory's configmap. A NetworkPolicy is port-level and cannot distinguish commands,
+    # so this admits tenancy to every command alerts serves on 7001, not only the purge.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 7001

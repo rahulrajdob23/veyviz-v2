@@ -1,0 +1,18 @@
+{
+  "container": "legal-service",
+  "env": "LEGAL_MONGO_URI_FILE",
+  "path": "/run/secrets/veyviz/MONGO_URI",
+  "valueFrom": null,
+  "mountPaths": [
+    {
+      "name": "tmp",
+      "mountPath": "/tmp",
+      "readOnly": null
+    },
+    {
+      "name": "secret-manager-csi",
+      "mountPath": "/run/secrets/veyviz",
+      "readOnly": true
+    }
+  ]
+}

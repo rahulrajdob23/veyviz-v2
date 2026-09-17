@@ -1,0 +1,15 @@
+{
+  "repository_root": null,
+  "selected_packs": [],
+  "owner_execution_order": [],
+  "approved_parallel_groups": [],
+  "approved_environment": null,
+  "allowed_operations": [],
+  "deployment_authorized": false,
+  "cloud_change_authorized": false,
+  "vendor_activation_authorized": false,
+  "live_customer_messages_authorized": false,
+  "destructive_data_operations_authorized": false,
+  "resolved_decisions": {},
+  "note": "Owner supplies selections. Empty selection authorizes no implementation. Pack preparation has not changed any source/application."
+}

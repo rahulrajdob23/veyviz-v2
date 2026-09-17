@@ -6,11 +6,33 @@ import { NextRequest } from 'next/server';
 import { middleware } from './middleware';
 import { readNextAuthToken } from '@/lib/auth/nextauth-token';
 
+/**
+ * A middleware loaded against a chosen NEXT_PUBLIC_ALLOW_REGISTRATION, with its own token mock.
+ *
+ * The flag is a module-level const, so the value at IMPORT is the only one that counts and the
+ * top-level import above can never see the other configuration. Each isolated registry gets a fresh
+ * `jest.mock` instance, so the mock has to come back from the same registry as the middleware.
+ */
+async function loadMiddleware(allowRegistration: boolean): Promise<{
+  middleware: typeof middleware;
+  readToken: jest.Mock;
+}> {
+  process.env.NEXT_PUBLIC_ALLOW_REGISTRATION = allowRegistration ? 'true' : 'false';
+  jest.resetModules();
+  return {
+    middleware: (await import('./middleware')).middleware,
+    readToken: (await import('@/lib/auth/nextauth-token'))
+      .readNextAuthToken as unknown as jest.Mock,
+  };
+}
+
 describe('web middleware', () => {
   beforeEach(() => {
     process.env.KEYCLOAK_REALM = 'demo';
     delete process.env.TENANT_DEFAULT_LOCALE;
     delete process.env.NEXT_PUBLIC_TENANT_DEFAULT_LOCALE;
+    delete process.env.NEXT_PUBLIC_ALLOW_REGISTRATION;
+    delete process.env.PLATFORM_OPERATOR_REALM;
     jest.resetAllMocks();
   });
 
@@ -139,5 +161,197 @@ describe('web middleware', () => {
     expect(acceptance.headers.get('location')).toContain(
       '/en/login?callbackUrl=%2Fen%2Flegal%2Faccept',
     );
+  });
+
+  it('keeps a signed-in visitor off /register, with registration enabled or disabled', async () => {
+    // BILL-001. `/register` renders chrome-free and `register-client.tsx` calls signIn(kc_action:
+    // register) from a mount effect, so the browser leaves for Keycloak on arrival. The shell's
+    // pay-only redirect cannot beat that: on a cold load `useSession()` is still 'loading', so both
+    // `isAuthenticated` and `payOnly` are false and the chrome-free branch renders the screen. This
+    // is the only layer that has the answer before anything renders, and the test is behavioural
+    // rather than a source assertion for the same reason.
+    //
+    // BOTH configurations, because the guard's PLACEMENT is the half a single run cannot see:
+    // ALLOW_REGISTRATION is read once at module load, and with it on `/register` is public and the
+    // public branch RETURNS. A guard below that branch still passes every assertion here with
+    // registration off — the escape reopens only in the configuration where signup exists at all.
+    for (const allowRegistration of [false, true]) {
+      const { middleware: subject, readToken } = await loadMiddleware(allowRegistration);
+      const label = `allowRegistration=${allowRegistration}`;
+
+      readToken.mockResolvedValue({ sessionHandle: 'session-handle-1', tenant: 'demo' });
+
+      const localized = await subject(
+        new NextRequest('https://app.example.test/en/register?tenant=demo'),
+      );
+
+      expect(`${label}:${localized.headers.get('location')}`).toBe(
+        `${label}:https://app.example.test/en`,
+      );
+
+      // The unlocalized cold-load shape, which is what a link in an email carries.
+      const unlocalized = await subject(
+        new NextRequest('https://app.example.test/register?tenant=demo'),
+      );
+
+      expect(`${label}:${unlocalized.headers.get('location')}`).toBe(
+        `${label}:https://app.example.test/en`,
+      );
+
+      // NEGATIVE CONTROL: a new signup has no session and must still reach signup. Without it this
+      // test passes just as well with `/register` closed to everyone, which is not the fix.
+      readToken.mockResolvedValue(null);
+
+      const anonymous = await subject(
+        new NextRequest('https://app.example.test/en/register?tenant=demo'),
+      );
+
+      expect(`${label}:${anonymous.headers.get('location') ?? 'continue'}`).toBe(
+        allowRegistration
+          ? `${label}:continue`
+          : `${label}:https://app.example.test/en/login?callbackUrl=%2Fen%2Fregister%3Ftenant%3Ddemo`,
+      );
+    }
+  });
+});
+
+/**
+ * THE STAFF CONFINEMENT, DRIVEN THROUGH THE REAL MIDDLEWARE — because the version that was asserted as
+ * source text broke the entire operator console and every test stayed green.
+ *
+ * The lane that added the confinement proved it by reading `middleware.ts` with regular expressions: that
+ * `confineOperatorSession(` appears, that its argument is not `resolveTenant`, that the call sits after
+ * the session checks. Every one of those fences still matches with the two lines that DO the redirect
+ * deleted, and none of them can see that `config.matcher` matches `/web-api` — so the console's own data
+ * calls were 307'd to an HTML page, `operator-client.ts` followed the redirect, and every screen reported
+ * "could not be reached" without a request ever leaving the browser.
+ *
+ * These cases call `middleware()` and read what it answers. `PLATFORM_OPERATOR_REALM` is read at CALL
+ * time (`platformOperatorRealm` takes `process.env` as a defaulted argument), so no module reload is
+ * needed and each case can set it directly.
+ */
+describe('a staff session is confined to the console, and the console still works', () => {
+  const OPERATOR_REALM = 'veyviz-operators';
+  const operatorToken = { sessionHandle: 'operator-session-1', tenant: OPERATOR_REALM };
+  const customerToken = { sessionHandle: 'customer-session-1', tenant: 'kgf-studio' };
+
+  const answer = async (url: string, init?: ConstructorParameters<typeof NextRequest>[1]) => {
+    const response = await middleware(new NextRequest(url, init));
+    return {
+      status: response.status,
+      location: response.headers.get('location'),
+      passedThrough: response.headers.get('x-middleware-next') === '1',
+    };
+  };
+
+  it('sends a staff session asking for a customer PAGE to the console instead', async () => {
+    process.env.PLATFORM_OPERATOR_REALM = OPERATOR_REALM;
+    (readNextAuthToken as jest.Mock).mockResolvedValue(operatorToken);
+
+    // The owner's own journey: the logo pointed at `/`, the dashboard refused them.
+    for (const path of ['/en', '/en/live', '/en/alerts', '/en/recordings']) {
+      expect(`${path} -> ${(await answer(`https://app.example.test${path}`)).location}`).toBe(
+        `${path} -> https://app.example.test/en/platform`,
+      );
+    }
+  });
+
+  it('LEAVES THE CONSOLE’S OWN API CALLS ALONE — the whole console depends on it', async () => {
+    process.env.PLATFORM_OPERATOR_REALM = OPERATOR_REALM;
+    (readNextAuthToken as jest.Mock).mockResolvedValue(operatorToken);
+
+    // `/web-api/platform/**` is the console's BFF. Its prefix is not `/platform`, so the console-area
+    // predicate answers false for it and a confinement that did not exclude API paths redirected it.
+    // A fetch that follows a redirect to HTML learns nothing true, which is why this is not cosmetic:
+    // the Customers screen showed no rows and Approve reported an unknown outcome.
+    const reads = await answer('https://app.example.test/web-api/platform/tenants');
+    expect(`read passedThrough=${reads.passedThrough} location=${reads.location}`).toBe(
+      'read passedThrough=true location=null',
+    );
+
+    const write = await answer(
+      'https://app.example.test/web-api/platform/tenants/9f1c2b3a-4d5e-4f60-8a71-2b3c4d5e6f70/approve',
+      { method: 'POST' },
+    );
+    expect(`write passedThrough=${write.passedThrough} location=${write.location}`).toBe(
+      'write passedThrough=true location=null',
+    );
+
+    // The other API prefix, for the same reason. `shouldLocalizePath` covers both, and covering both is
+    // the point of reusing it rather than adding a `/web-api` carve-out beside the two that exist.
+    const api = await answer('https://app.example.test/api/platform/anything');
+    expect(`api passedThrough=${api.passedThrough}`).toBe('api passedThrough=true');
+  });
+
+  it('leaves a staff session alone anywhere inside the console', async () => {
+    process.env.PLATFORM_OPERATOR_REALM = OPERATOR_REALM;
+    (readNextAuthToken as jest.Mock).mockResolvedValue(operatorToken);
+
+    for (const path of ['/en/platform', '/en/platform/tenants/abc']) {
+      const result = await answer(`https://app.example.test${path}`);
+      expect(`${path} passedThrough=${result.passedThrough}`).toBe(`${path} passedThrough=true`);
+    }
+  });
+
+  it('never redirects a CUSTOMER session, which would be an outage', async () => {
+    process.env.PLATFORM_OPERATOR_REALM = OPERATOR_REALM;
+    (readNextAuthToken as jest.Mock).mockResolvedValue(customerToken);
+
+    for (const path of ['/en', '/en/live', '/en/alerts']) {
+      const result = await answer(`https://app.example.test${path}`);
+      expect(`${path} passedThrough=${result.passedThrough}`).toBe(`${path} passedThrough=true`);
+    }
+  });
+
+  it('does nothing at all when the operator realm is unconfigured', async () => {
+    // FAIL-OPEN, PINNED BEHAVIOURALLY. This runs in front of every request in the product, so a cell
+    // that has not set the key must lose the redirect rather than strand a customer.
+    (readNextAuthToken as jest.Mock).mockResolvedValue(operatorToken);
+
+    for (const configured of [undefined, '', '   ']) {
+      if (configured === undefined) {
+        delete process.env.PLATFORM_OPERATOR_REALM;
+      } else {
+        process.env.PLATFORM_OPERATOR_REALM = configured;
+      }
+      const result = await answer('https://app.example.test/en/live');
+      expect(`${JSON.stringify(configured)} passedThrough=${result.passedThrough}`).toBe(
+        `${JSON.stringify(configured)} passedThrough=true`,
+      );
+    }
+  });
+
+  it('reads the realm from the SESSION TOKEN, never from a cookie or a header', async () => {
+    process.env.PLATFORM_OPERATOR_REALM = OPERATOR_REALM;
+
+    // Both are client-settable. A staff session that could confine itself by clearing one cookie would
+    // walk out of its own confinement; a customer whom either could confine would lose the product.
+    (readNextAuthToken as jest.Mock).mockResolvedValue(customerToken);
+    const spoofedIn = await answer('https://app.example.test/en/live', {
+      headers: { cookie: `vv_tenant=${OPERATOR_REALM}`, 'x-veyviz-tenant': OPERATOR_REALM },
+    });
+    expect(`spoofed-in passedThrough=${spoofedIn.passedThrough}`).toBe(
+      'spoofed-in passedThrough=true',
+    );
+
+    (readNextAuthToken as jest.Mock).mockResolvedValue(operatorToken);
+    const spoofedOut = await answer('https://app.example.test/en/live', {
+      headers: { cookie: 'vv_tenant=kgf-studio', 'x-veyviz-tenant': 'kgf-studio' },
+    });
+    expect(`spoofed-out location=${spoofedOut.location}`).toBe(
+      'spoofed-out location=https://app.example.test/en/platform',
+    );
+  });
+
+  it('sends a staff session with a BROKEN token to sign-in, not to a console it cannot load', async () => {
+    process.env.PLATFORM_OPERATOR_REALM = OPERATOR_REALM;
+    (readNextAuthToken as jest.Mock).mockResolvedValue({
+      tenant: OPERATOR_REALM,
+      error: 'expired',
+    });
+
+    const result = await answer('https://app.example.test/en/live');
+    expect(new URL(result.location ?? '').pathname).toBe('/en/login');
+    expect(new URL(result.location ?? '').searchParams.get('error')).toBe('SessionError');
   });
 });

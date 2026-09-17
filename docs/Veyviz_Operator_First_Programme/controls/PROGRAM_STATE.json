@@ -1,0 +1,20 @@
+{
+  "programme": "Veyviz Operator-first",
+  "preparedAt": "2026-09-05",
+  "observedSourceSha": "2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1",
+  "p0": {
+    "status": "CLOSED_OWNER_CONFIRMED",
+    "instruction": "normal regression only"
+  },
+  "currentRelease": "R1A",
+  "allApplicationImplementation": "NOT_EXECUTED_BY_THIS_PACKAGE",
+  "uiImages": "REQUIRED_NOT_GENERATED_IN_THIS_PACKAGE",
+  "imageToCode": "INSTALLED_PRODUCT_DESIGN_DISCOVERED_EXACT_CODEX_SKILL_TO_VERIFY",
+  "sourcePreservationCheck": "PASSED_146_CHECKS",
+  "liveTesting": "NOT_RUN",
+  "manualTesting": "NOT_RUN",
+  "selfServicePayments": "HELD_OWNER_ORDER",
+  "activeLeases": [],
+  "integrationBranch": "VERIFY_EXISTING_BEFORE_CREATE",
+  "completedPacks": []
+}

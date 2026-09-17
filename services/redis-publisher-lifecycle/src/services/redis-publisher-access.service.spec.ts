@@ -58,20 +58,143 @@ describe('RedisPublisherAccessService', () => {
       'admin-user',
     );
 
-    expect(result.data.publisher.username).toBe('redis_demo_vendor_ai_prod_writer');
+    expect(result.data.publisher.username).toMatch(
+      /^redis_demo_vendor_ai_prod_[a-f0-9]{16}_writer$/,
+    );
     expect(result.data.oneTimePassword).toMatch(/^[A-Za-z0-9_-]{32,}$/);
     expect(result.data.publisher).not.toHaveProperty('passwordSha256Hex');
     expect(createdRecord).toEqual(
       expect.objectContaining({
         tenantId: 'demo',
         publisherId: 'Vendor AI Prod',
-        username: 'redis_demo_vendor_ai_prod_writer',
+        username: result.data.publisher.username,
         passwordSha256Hex: expect.stringMatching(/^[a-f0-9]{64}$/),
         allowedStreams: ['img:stream', 'analytics:footfall'],
         allowedCommands: ['+xadd', '+ping', '+hello'],
       }),
     );
     expect(JSON.stringify(createdRecord)).not.toContain(result.data.oneTimePassword);
+  });
+
+  it('never reissues a deleted publisher its old username, even when the slug collides', async () => {
+    const created: Array<Record<string, unknown>> = [];
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(null)),
+      create: jest.fn().mockImplementation(async (record) => {
+        created.push(record);
+        return { ...record };
+      }),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    // `Vision AI` is deleted, then recreated as `vision-ai`. Both slug identically, so a
+    // derived-only username would hand the new publisher the deleted one's ACL user, its v2
+    // key prefix and whatever the bridge replays from that key at `0-0`.
+    const first = await service.create(
+      'demo',
+      { publisherId: 'Vision AI', displayName: 'Vision AI', allowedStreams: ['img:stream'] },
+      'admin-user',
+    );
+    const second = await service.create(
+      'demo',
+      { publisherId: 'vision-ai', displayName: 'Vision AI', allowedStreams: ['img:stream'] },
+      'admin-user',
+    );
+
+    expect(first.data.publisher.username).toMatch(/^redis_demo_vision_ai_[a-f0-9]{16}_writer$/);
+    expect(second.data.publisher.username).toMatch(/^redis_demo_vision_ai_[a-f0-9]{16}_writer$/);
+    expect(second.data.publisher.username).not.toBe(first.data.publisher.username);
+    expect(created[0].username).not.toBe(created[1].username);
+  });
+
+  it('keeps a maximum-length publisher id inside the Redis ACL username the bridge will parse', async () => {
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(null)),
+      create: jest.fn().mockImplementation(async (record) => ({ ...record })),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    // The create DTO caps publisherId at 128 characters, so this is the longest name an
+    // operator can submit. Unbounded, its slug alone would overrun the bridge's username
+    // pattern, every ACL line after it would go unparsed and no stale user would be disabled.
+    const result = await service.create(
+      'demo',
+      {
+        publisherId: 'v'.repeat(128),
+        displayName: 'Long Publisher',
+        allowedStreams: ['img:stream'],
+      },
+      'admin-user',
+    );
+
+    const { username } = result.data.publisher;
+    expect(username.length).toBeLessThanOrEqual(102);
+    // Copied from `redis-publisher-acl-sync.ts`; that file's own spec pins the same boundary.
+    expect(username).toMatch(/^redis_[a-z0-9_]{1,96}$/);
+    expect(username).toMatch(/_[a-f0-9]{16}_writer$/);
+  });
+
+  it('refuses to build an ACL fragment, registry or handoff from an unknown stored keySchema', async () => {
+    const row = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_demo_vendor_ai_writer',
+      passwordSha256Hex: 'b'.repeat(64),
+      allowedStreams: ['img:stream'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+      // The documented cutover is a direct database edit, so a typo never meets the schema enum.
+      keySchema: 'v22',
+    };
+    const model = {
+      find: jest.fn().mockReturnValue(sortLeanExecResult([row])),
+      findOne: jest.fn().mockReturnValue(leanExecResult(row)),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    await expect(service.buildAclUsers('demo')).rejects.toThrow(
+      /stored Redis publisher keySchema is invalid: v22/,
+    );
+    await expect(service.buildRuntimeRegistry()).rejects.toThrow(
+      /stored Redis publisher keySchema is invalid: v22/,
+    );
+    await expect(service.getHandoffMetadata('demo', 'vendor-ai')).rejects.toThrow(
+      /stored Redis publisher keySchema is invalid: v22/,
+    );
+  });
+
+  it('refuses a stored BLANK keySchema on all three surfaces - only absent means v1', async () => {
+    // '' is a present, malformed value: a direct-database cutover that wrote it must fail
+    // closed like 'v22', not silently restore payload-claimed v1 attribution.
+    const row = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_demo_vendor_ai_writer',
+      passwordSha256Hex: 'b'.repeat(64),
+      allowedStreams: ['img:stream'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+      keySchema: '',
+    };
+    const model = {
+      find: jest.fn().mockReturnValue(sortLeanExecResult([row])),
+      findOne: jest.fn().mockReturnValue(leanExecResult(row)),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    await expect(service.buildAclUsers('demo')).rejects.toThrow(
+      /stored Redis publisher keySchema is invalid/,
+    );
+    await expect(service.buildRuntimeRegistry()).rejects.toThrow(
+      /stored Redis publisher keySchema is invalid/,
+    );
+    await expect(service.getHandoffMetadata('demo', 'vendor-ai')).rejects.toThrow(
+      /stored Redis publisher keySchema is invalid/,
+    );
   });
 
   it('rejects unknown Redis stream names', async () => {
@@ -203,6 +326,96 @@ describe('RedisPublisherAccessService', () => {
     expect(result.data.aclFragment).not.toContain('redis_revoked_ai_writer');
   });
 
+  it('grants a v2 publisher only its own publisher-scoped key prefix', async () => {
+    const model = {
+      find: jest.fn().mockReturnValue(
+        sortLeanExecResult([
+          {
+            tenantId: 'demo',
+            publisherId: 'vendor-ai',
+            displayName: 'Vendor AI',
+            status: 'active',
+            username: 'redis_demo_vendor_ai_writer',
+            passwordSha256Hex: 'b'.repeat(64),
+            allowedStreams: ['img:stream'],
+            allowedCommands: ['+xadd', '+ping', '+hello'],
+            redisDb: 0,
+            keySchema: 'v2',
+          },
+        ]),
+      ),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    const result = await service.buildAclUsers('demo');
+
+    expect(result.data.aclFragment).toContain(
+      `user redis_demo_vendor_ai_writer on #${'b'.repeat(64)} ~tenant:demo:publisher:redis_demo_vendor_ai_writer:img:stream +xadd +ping +hello`,
+    );
+    // No bare tenant grant is left behind, or the old forgeable key would still be writable.
+    expect(result.data.aclFragment).not.toContain(' ~tenant:demo:img:stream ');
+  });
+
+  it('registers new publishers on the v2 key schema', async () => {
+    let createdRecord: Record<string, unknown> | undefined;
+    const model = {
+      findOne: jest.fn().mockReturnValue(leanExecResult(null)),
+      create: jest.fn().mockImplementation(async (record) => {
+        createdRecord = record;
+        return record;
+      }),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    await service.create(
+      'demo',
+      { publisherId: 'vendor-ai', displayName: 'Vendor AI', allowedStreams: ['img:stream'] },
+      'admin-user',
+    );
+
+    expect(createdRecord).toEqual(expect.objectContaining({ keySchema: 'v2' }));
+  });
+
+  it('cuts one publisher over to v2 and reports the schema in its handoff', async () => {
+    const existing = {
+      tenantId: 'demo',
+      publisherId: 'vendor-ai',
+      displayName: 'Vendor AI',
+      status: 'active',
+      username: 'redis_demo_vendor_ai_writer',
+      passwordSha256Hex: 'b'.repeat(64),
+      allowedStreams: ['img:stream'],
+      allowedCommands: ['+xadd', '+ping', '+hello'],
+      redisDb: 0,
+    };
+    let update: Record<string, unknown> | undefined;
+    const model = {
+      findOne: jest
+        .fn()
+        .mockReturnValueOnce(leanExecResult(existing))
+        .mockReturnValue(leanExecResult({ ...existing, keySchema: 'v2' })),
+      findOneAndUpdate: jest.fn().mockImplementation((_filter, patch) => {
+        update = patch.$set;
+        return leanExecResult({ ...existing, ...patch.$set });
+      }),
+    };
+    const service = new RedisPublisherAccessService(model as never, audit as never);
+
+    await service.setKeySchema('demo', 'vendor-ai', 'v2', 'admin-user');
+    expect(update).toEqual(expect.objectContaining({ keySchema: 'v2', updatedBy: 'admin-user' }));
+
+    const handoff = await service.getHandoffMetadata('demo', 'vendor-ai');
+    expect(handoff.data.keySchema).toBe('v2');
+  });
+
+  it('refuses an unknown key schema instead of storing it', async () => {
+    const service = new RedisPublisherAccessService({} as never, audit as never);
+
+    await expect(service.setKeySchema('demo', 'vendor-ai', 'v3', 'admin-user')).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
   it('builds a cell runtime registry across tenants for the bridge without revoked or expired publishers', async () => {
     const model = {
       find: jest.fn().mockReturnValue(
@@ -267,6 +480,7 @@ describe('RedisPublisherAccessService', () => {
         username: 'redis_kgf_ai_writer',
         status: 'active',
         allowedStreams: ['analytics:lnpr'],
+        keySchema: 'v1',
       },
       {
         tenantId: 'pukalakkatt-builders',
@@ -274,6 +488,7 @@ describe('RedisPublisherAccessService', () => {
         username: 'redis_pb_ai_writer',
         status: 'active',
         allowedStreams: ['img:stream'],
+        keySchema: 'v1',
       },
     ]);
     expect(result.data.aclFragment).toContain(

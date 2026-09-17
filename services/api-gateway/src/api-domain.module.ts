@@ -79,6 +79,8 @@ import { CameraCalibrationReadinessController } from './api/topology/camera-cali
 import { CameraCalibrationReadinessService } from './api/topology/camera-calibration-readiness.service';
 import { AiRuleCriteriaController } from './api/topology/ai-rule-criteria.controller';
 import { AiRuleCriteriaService } from './api/topology/ai-rule-criteria.service';
+import { DrawingRevisionsController } from './api/topology/drawing-revisions.controller';
+import { DrawingRevisionsService } from './api/topology/drawing-revisions.service';
 import { AiRuleMeasurementsController } from './api/topology/ai-rule-measurements.controller';
 import { AiRuleMeasurementsService } from './api/topology/ai-rule-measurements.service';
 import { InternalAuditController } from './api/internal/audit.controller';
@@ -100,6 +102,10 @@ import { MobileAvailabilityGuard } from './api/mobile/mobile-availability.guard'
 import { MobileLiveController } from './api/mobile/mobile-live.controller';
 import { MOBILE_LIVE_PREVIEW_TICKET_ISSUER } from './api/mobile/mobile-live-preview-ticket.contract';
 import { MobileLiveService } from './api/mobile/mobile-live.service';
+import { PlatformOperatorsController } from './api/platform/platform-operators.controller';
+import { PlatformOperatorsService } from './api/platform/platform-operators.service';
+import { PlatformTenantsController } from './api/platform/platform-tenants.controller';
+import { PlatformTenantsService } from './api/platform/platform-tenants.service';
 import { JwtAssertionVerifierService } from './security/jwt-assertion-verifier.service';
 
 type RouteGroup =
@@ -143,6 +149,12 @@ const CORE_BUNDLE: RouteBundle = {
     MobileMediaController,
     MobileAuthController,
     MobileLiveController,
+    // Core, not a domain group: `core` is the one group every cell's
+    // api-gateway-core always carries (see veyviz-hub.apiGatewayCoreRouteGroups),
+    // and the operator console must not depend on which capabilities a cell
+    // happens to license.
+    PlatformTenantsController,
+    PlatformOperatorsController,
   ],
   providers: [
     DashboardService,
@@ -159,6 +171,8 @@ const CORE_BUNDLE: RouteBundle = {
     MobileAuthService,
     MobileAvailabilityGuard,
     MobileLiveService,
+    PlatformTenantsService,
+    PlatformOperatorsService,
     MediaService,
     StorageService,
     JwtAssertionVerifierService,
@@ -176,6 +190,12 @@ const ALERTS_BUNDLE: RouteBundle = {
   providers: [
     AlertsService,
     AlertTypesService,
+    // pack-14 §2.1: deleting an alert type an active drawing rule stands on is a 409, and only
+    // Topology knows the rules. Registered here as well as in the topology bundle so an
+    // alerts-only gateway still refuses that delete rather than failing to construct its own
+    // controller. `dedupe` in `buildRouteBundle` makes the double registration a no-op when both
+    // bundles are on, which is every deployed shape today.
+    DrawingRevisionsService,
     MediaService,
     HeartbeatsService,
     StorageService,
@@ -204,6 +224,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     CameraCalibrationFramesController,
     CameraCalibrationReadinessController,
     AiRuleCriteriaController,
+    DrawingRevisionsController,
     AiRuleMeasurementsController,
   ],
   providers: [
@@ -231,6 +252,10 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     CameraCalibrationFramesService,
     CameraCalibrationReadinessService,
     AiRuleCriteriaService,
+    DrawingRevisionsService,
+    // Its dependency: a drawing rule mapped to an alert type may not activate until the type has
+    // been resolved from its owner (pack-14 §2.1).
+    AlertTypesService,
     AiRuleMeasurementsService,
     RtspAuthService,
   ],

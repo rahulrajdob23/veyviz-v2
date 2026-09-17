@@ -5,6 +5,7 @@ import { OperationsLedgerCommandController } from './operations-ledger-command.c
 import { OperationsLedgerHealthController } from './operations-ledger-health.controller';
 import { OperationsLedgerService } from './operations-ledger.service';
 import { OperationsLedgerDomainService } from './domain/operations-ledger-domain.service';
+import { OperationsLedgerTenantPurgeService } from './domain/tenant-purge.service';
 
 @Module({
   imports: [OperationsLedgerMongoModule],
@@ -13,6 +14,10 @@ import { OperationsLedgerDomainService } from './domain/operations-ledger-domain
     OperationsLedgerHealthController,
     OperationsLedgerObservabilityController,
   ],
-  providers: [OperationsLedgerService, OperationsLedgerDomainService],
+  providers: [
+    OperationsLedgerService,
+    OperationsLedgerDomainService,
+    OperationsLedgerTenantPurgeService,
+  ],
 })
 export class OperationsLedgerModule {}

@@ -20,10 +20,32 @@ on:
       - '.github/workflows/mobile.yml'
   workflow_dispatch:
   push:
-    # Every long-lived line of work in this repo lives under codex/, and pushes go
-    # straight to those branches rather than through pull requests. Naming a single
-    # branch here meant six weeks of work on codex/web-simplification-v1 was never
-    # checked by anything. A glob keeps the next lane branch covered on day one.
+    # STALE AS WRITTEN, corrected 2026-08-14. This used to say every long-lived line of
+    # work lives under codex/. It no longer does: trunk is `integration/mtp` and lanes are
+    # `mtp/*`, so this glob has matched nothing since 2026-08-05 and this workflow has not
+    # run since.
+    #
+    # `integration/mtp` and `mtp/**` are deliberately NOT added here yet, and the reason is
+    # not the trigger — this job is genuinely red on a Linux runner today, so enabling it
+    # would put a permanently red tick on trunk, which is what this repo's own
+    # guardrails.yml header warns teaches everyone to ignore red ticks.
+    #
+    # The failure is `apps/mobile/tools/checkV2Tokens.contract.test.mjs` -> "allows the
+    # token file itself to define colours on Windows-style paths" (run 31042631278, step
+    # `pnpm --filter @veyviz/mobile run test`). The test hands `findRawColours` the literal
+    # relative path `design-system\tokens.ts`; `toPosixPath` in
+    # apps/mobile/tools/checkV2Tokens.mjs normalises with `path.sep`, which is `\` on
+    # Windows and `/` on Linux. So the backslash is stripped on a developer's machine and
+    # survives on the runner, the token file misses the ALLOWED set, and its own `#F3F5F9`
+    # is reported as a raw hex. Measured 2026-08-14: green on Windows, and the same
+    # normalisation applied with the POSIX separator leaves the path unchanged.
+    #
+    # That file is owned by the mobile lane, not by CI. Fix `toPosixPath` to split on both
+    # separators (or use `path.win32.sep` too), then add `integration/mtp` and `mtp/**`
+    # here. Note also that mobile.yml carries no `if: ${{ !cancelled() }}` on any step
+    # (contrast guardrails.yml, which added it deliberately), so the web build at the
+    # bottom of this job never executes while an earlier step is red — it is not a second
+    # web compile gate today. size-guardrails.yml is the one that runs.
     branches: ['codex/**']
     paths:
       - 'apps/mobile/**'

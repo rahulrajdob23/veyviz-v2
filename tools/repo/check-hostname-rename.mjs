@@ -29,6 +29,14 @@ export const EXEMPT_PATTERNS = [
   /^docs\/superpowers\//,
   /^docs\/mobile-v1\//,
   /^docs\/deploy\//,
+  // Closed-phase proof checkers. Each one asserts the contents of a frozen record under
+  // artifacts/, which is exempt above precisely because rewriting what actually ran would
+  // falsify it - so the checker has to name the pre-rename host to keep agreeing with its own
+  // evidence. Verified rather than assumed: the `domain` field in
+  // artifacts/architecture/phase-12o-admin-superadmin-rbac-readiness.json really is the legacy
+  // application host. Narrow on purpose: only check-phase-*, only under tools/architecture/.
+  // Anything live in tools/ still has to rename, and the test pins both directions.
+  /^tools\/architecture\/check-phase-[^/]*\.mjs$/,
 ];
 
 export const EXEMPT_FILES = new Set([

@@ -65,6 +65,10 @@ const runtimeClients = [
   ['platform-core', 'topology-service'],
   ['platform-core', 'mobile-experience-service'],
   ['watchlist', 'watchlist-service'],
+  // The fifteenth Mongo authority. It reached the NetworkPolicy and never reached this
+  // list, and this file was in no script and no workflow, so the count assertion below
+  // sat red for nobody. Same shape as the hardcoded `14` in the authority proof job.
+  ['platform-core', 'tenancy-service'],
 ];
 
 test('greenfield Mongo bootstrap is unauthenticated and admits only bootstrap authorities', () => {

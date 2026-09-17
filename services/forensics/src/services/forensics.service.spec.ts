@@ -160,6 +160,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     const result = await service.startSearch({
@@ -196,6 +197,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await expect(
@@ -230,6 +232,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await expect(
@@ -248,6 +251,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
     await expect(
       service.startSearch({
@@ -270,6 +274,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
     await expect(
       service.ingestCallback({
@@ -291,6 +296,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await expect(
@@ -309,6 +315,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await expect(
@@ -339,6 +346,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await expect(
@@ -385,6 +393,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await service.ingestCallback({
@@ -429,6 +438,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await expect(
@@ -472,6 +482,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await service.ingestCallback({
@@ -517,6 +528,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     await service.ingestCallback({
@@ -555,6 +567,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     const response = await service.getSearch({
@@ -575,6 +588,7 @@ describe('ForensicsDomainService', () => {
       processor as never,
       dispatchOutbox as never,
       testFacade(),
+      { purgeTenant: jest.fn() } as never,
     );
 
     const response = await service.getSearch({

@@ -14,15 +14,19 @@ const DEFAULT_RELEASE = 'veyviz-prod';
 
 const RUNTIME_KINDS = new Set(['Deployment', 'StatefulSet', 'Job']);
 const PLACEHOLDER_PATTERN = /<[A-Za-z][A-Za-z0-9_.:/-]*>/g;
+const TERRAFORM_OUTPUT_REQUIRED = 'TERRAFORM_OUTPUT_REQUIRED';
 
 export function parseArgs(argv) {
   const args = {
     chart: DEFAULT_CHART,
     release: DEFAULT_RELEASE,
     values: [],
+    setStrings: [],
+    sets: [],
     requireDigests: false,
     requireDigestsIfDeclared: false,
     rejectPlaceholders: false,
+    targetTfvars: '',
     errors: [],
   };
 
@@ -43,6 +47,24 @@ export function parseArgs(argv) {
       index += 1;
       continue;
     }
+    if (value === '--set-string') {
+      args.setStrings.push(argv[index + 1] ?? '');
+      index += 1;
+      continue;
+    }
+    // `--set` as well as `--set-string`, because the orchestrator passes BOTH and this
+    // validator must inspect the same render `helm upgrade` installs. The two are not
+    // interchangeable: `--set-string` forces a string, so `operatorRealmBootstrap.enabled=true`
+    // would arrive as the string "true" while the chart tests it as a boolean. Measured on
+    // 2026-08-15: the operator-realm bootstrap flag had never been exercised, and its first
+    // real run died here with `unknown argument --set` AFTER the mail gate had passed and
+    // after tailscale had already upgraded -- a run-scoped flag that no committed profile
+    // sets, so nothing in the suite had ever produced one.
+    if (value === '--set') {
+      args.sets.push(argv[index + 1] ?? '');
+      index += 1;
+      continue;
+    }
     if (value === '--require-digests') {
       args.requireDigests = true;
       continue;
@@ -53,6 +75,11 @@ export function parseArgs(argv) {
     }
     if (value === '--reject-placeholders') {
       args.rejectPlaceholders = true;
+      continue;
+    }
+    if (value === '--target-tfvars') {
+      args.targetTfvars = argv[index + 1] ?? '';
+      index += 1;
       continue;
     }
 
@@ -67,6 +94,15 @@ export function parseArgs(argv) {
   }
   if (args.values.some((entry) => !entry)) {
     args.errors.push('--values requires a file path');
+  }
+  if (args.setStrings.some((entry) => !entry.includes('='))) {
+    args.errors.push('--set-string requires key=value');
+  }
+  if (args.sets.some((entry) => !entry.includes('='))) {
+    args.errors.push('--set requires key=value');
+  }
+  if (argv.includes('--target-tfvars') && !args.targetTfvars) {
+    args.errors.push('--target-tfvars requires a file path');
   }
 
   return args;
@@ -90,9 +126,110 @@ export function resolveDeclaredDigestPolicy(valuesDocuments) {
   return declared;
 }
 
+export function countTargetZones(tfvars) {
+  const pools =
+    tfvars?.node_pools && typeof tfvars.node_pools === 'object' && !Array.isArray(tfvars.node_pools)
+      ? Object.values(tfvars.node_pools)
+      : [];
+  const zones = new Set();
+  for (const pool of pools) {
+    for (const zone of Array.isArray(pool?.node_locations) ? pool.node_locations : []) {
+      if (typeof zone === 'string' && zone.trim()) zones.add(zone.trim());
+    }
+  }
+  return zones.size;
+}
+
+function workloadPodSpec(document) {
+  if (['Deployment', 'StatefulSet', 'DaemonSet', 'ReplicaSet', 'Job'].includes(document?.kind)) {
+    return document?.spec?.template?.spec;
+  }
+  if (document?.kind === 'CronJob') {
+    return document?.spec?.jobTemplate?.spec?.template?.spec;
+  }
+  return null;
+}
+
+export function validateTopologySpreadConstraints(documents, targetZoneCount) {
+  if (targetZoneCount == null) return [];
+  if (!Number.isSafeInteger(targetZoneCount) || targetZoneCount < 1) {
+    return ['target tfvars must declare at least one node_pools[].node_locations zone'];
+  }
+
+  const issues = [];
+  for (const document of documents) {
+    const constraints = workloadPodSpec(document)?.topologySpreadConstraints;
+    if (!Array.isArray(constraints)) continue;
+    for (const constraint of constraints) {
+      if (
+        constraint?.topologyKey !== 'topology.kubernetes.io/zone' ||
+        constraint?.whenUnsatisfiable !== 'DoNotSchedule'
+      ) {
+        continue;
+      }
+      const minDomains = constraint.minDomains == null ? 1 : Number(constraint.minDomains);
+      const workload = `${document.kind}/${document?.metadata?.name ?? '<unnamed>'}`;
+      if (!Number.isSafeInteger(minDomains) || minDomains < 1) {
+        issues.push(
+          `${workload} has invalid strict zone topologySpreadConstraints minDomains=${JSON.stringify(constraint.minDomains)}`,
+        );
+      } else if (minDomains > targetZoneCount) {
+        issues.push(
+          `${workload} requires ${minDomains} topology.kubernetes.io/zone domains with DoNotSchedule, but target node pools span only ${targetZoneCount} zone(s)`,
+        );
+      }
+    }
+  }
+  return issues;
+}
+
+// The one place the sanctioned coturn relay range is written down in this file.
+// Its width is not arbitrary: coturn hands out one relay port per allocation, so
+// the range width is the concurrent-allocation ceiling and is paired with
+// total-quota=1024 in deploy/k8s/base/live-video/turn/workload.yaml. Moving either
+// end is a capacity decision, not a cleanup.
+const PINNED_TURN_RELAY_MIN_PORT = 49152;
+const PINNED_TURN_RELAY_MAX_PORT = 50175;
+
+export function validateGcpTurnForwardingRuleCoverage(
+  forwardingRule,
+  expectedAddress,
+  { relayMin = PINNED_TURN_RELAY_MIN_PORT, relayMax = PINNED_TURN_RELAY_MAX_PORT } = {},
+) {
+  const issues = [];
+  if (forwardingRule?.IPProtocol !== 'UDP') {
+    issues.push('TURN forwarding rule must use UDP');
+  }
+  if (!expectedAddress || forwardingRule?.IPAddress !== expectedAddress) {
+    issues.push('TURN forwarding rule must bind the Terraform shared media address');
+  }
+
+  const coversPort = (port) => {
+    if (forwardingRule?.allPorts === true) return true;
+    return (forwardingRule?.ports ?? []).some((entry) => {
+      const match = String(entry).match(/^(\d+)(?:-(\d+))?$/u);
+      if (!match) return false;
+      const start = Number(match[1]);
+      const end = Number(match[2] ?? match[1]);
+      return port >= start && port <= end;
+    });
+  };
+
+  for (const port of [3478, 5349]) {
+    if (!coversPort(port)) issues.push(`TURN forwarding rule is missing UDP port ${port}`);
+  }
+  for (let port = relayMin; port <= relayMax; port += 1) {
+    if (!coversPort(port)) {
+      issues.push(`TURN forwarding rule is missing UDP relay port ${port}`);
+      break;
+    }
+  }
+  return issues;
+}
+
 export function analyzeRenderedManifests(
   text,
-  { requireDigests = false, rejectPlaceholders = false } = {},
+  { requireDigests = false, rejectPlaceholders = false, targetZoneCount = null } = {},
 ) {
   const issues = [];
   const placeholders = collectUnresolvedPlaceholders(text);
@@ -110,6 +247,8 @@ export function analyzeRenderedManifests(
   if (runtimeCount === 0) {
     issues.push('Helm chart renders no Deployment, StatefulSet, or Job resources');
   }
+
+  issues.push(...validateTopologySpreadConstraints(documents, targetZoneCount));
 
   const externalIngestWorkloads = documents.filter(
     (document) =>
@@ -155,6 +294,9 @@ export function analyzeRenderedManifests(
 
   const turnRelayIssues = validateTurnRelayContracts(documents);
   issues.push(...turnRelayIssues);
+
+  const mediaSecretIssues = validateMediaManifestSecretValues(documents);
+  issues.push(...mediaSecretIssues);
 
   const liveTranscoderCapacityIssues = validateLiveTranscoderCapacityContracts(documents);
   issues.push(...liveTranscoderCapacityIssues);
@@ -1107,9 +1249,10 @@ function validateMachineIngressContracts(documents) {
   );
 
   // machineIngress.mode=public-lb puts the connector gateway on a real external
-  // load balancer. That is allowed only while every port on it is mutually
-  // authenticated, so the exemption below is earned by evidence in the same
-  // render, not by the Service's name:
+  // load balancer. Connector ports must remain mutually authenticated. TURN TCP
+  // may share this forwarding rule only as byte-for-byte passthrough to coturn,
+  // whose time-limited credentials remain the application-layer control. The
+  // exemption below is earned by evidence in the same render, not by name:
   //   - MQTT 8883 goes to VerneMQ, which must require a client certificate.
   //   - RTSP is not published at all; RTSPS is, and the gateway's own HAProxy
   //     config must verify the client certificate against the device CA.
@@ -1141,28 +1284,37 @@ function validateMachineIngressContracts(documents) {
       'the VerneMQ SSL listener serving 8883 does not set REQUIRE_CERTIFICATE',
     );
   }
+  const turnTcpPorts = new Set([3478, 5349]);
+  for (const port of publicPorts.filter((entry) => turnTcpPorts.has(entry))) {
+    if (!haproxyTcpPassesToService(gatewayHaproxyConfig, port, 'turn')) {
+      publicIngressFailures.push(
+        `machine-ingress-tcp-gateway-config does not pass public TURN TCP ${port} through to the internal turn Service`,
+      );
+    }
+  }
   // Anything else published here is terminated by the gateway itself (RTSPS on
   // machineIngress.rtsps.port), so its own bind line has to verify the connector
   // certificate against the device CA.
   for (const port of publicPorts.filter((entry) => entry !== 8554 && entry !== 8883)) {
+    if (turnTcpPorts.has(port)) continue;
     if (!haproxyBindVerifiesClientCertificates(gatewayHaproxyConfig, port)) {
       publicIngressFailures.push(
         `machine-ingress-tcp-gateway-config has no "bind *:${port} ssl ... ca-file ... verify required" frontend for published port ${port}`,
       );
     }
   }
-  const publicMachineIngressIsMutuallyAuthenticated =
+  const publicMachineIngressIsProtected =
     Boolean(machineIngressPublicService) && publicIngressFailures.length === 0;
-  if (machineIngressPublicService && !publicMachineIngressIsMutuallyAuthenticated) {
+  if (machineIngressPublicService && !publicMachineIngressIsProtected) {
     issues.push(
-      `machine-ingress-public is a public LoadBalancer, so every port it publishes must be mutually authenticated: ${publicIngressFailures.join('; ')}`,
+      `machine-ingress-public is a public LoadBalancer with an unproven public listener: ${publicIngressFailures.join('; ')}`,
     );
   }
 
   const publicRawServices = documents.filter((document) => {
     if (document?.kind !== 'Service') return false;
     if (document?.metadata?.name === 'machine-ingress-tailnet') return false;
-    if (document === machineIngressPublicService && publicMachineIngressIsMutuallyAuthenticated) {
+    if (document === machineIngressPublicService && publicMachineIngressIsProtected) {
       return false;
     }
     const type = String(document?.spec?.type ?? '').trim();
@@ -1332,6 +1484,18 @@ function validateTurnRelayContracts(documents) {
   const turnUdp = documents.find(
     (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-udp',
   );
+  const turnTcp = documents.find(
+    (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-tcp',
+  );
+  const machineIngressPublic = documents.find(
+    (document) =>
+      document?.kind === 'Service' && document?.metadata?.name === 'machine-ingress-public',
+  );
+  const machineIngressGatewayConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' &&
+      document?.metadata?.name === 'machine-ingress-tcp-gateway-config',
+  );
   const obsoleteTurnUdpRelay = documents.find(
     (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-udp-relay',
   );
@@ -1342,8 +1506,7 @@ function validateTurnRelayContracts(documents) {
   );
   const liveIngress = documents.find(
     (document) =>
-      document?.kind === 'NetworkPolicy' &&
-      document?.metadata?.name === 'live-video-private-first-boundary',
+      document?.kind === 'NetworkPolicy' && document?.metadata?.name === 'live-video-turn-ingress',
   );
 
   if (!turnConfig && !turnUdp && !obsoleteTurnUdpRelay && !relayEgress) {
@@ -1351,23 +1514,75 @@ function validateTurnRelayContracts(documents) {
   }
 
   const turnServerConfig = String(turnConfig?.data?.['turnserver.conf'] ?? '');
+  // coturn's own min-port/max-port is the authority: it is the only thing that
+  // decides which relay ports can ever be handed to a caller. Every public
+  // expression of the range below (Service ports, the range annotation, the
+  // ingress NetworkPolicy) is checked against THIS value rather than against a
+  // second literal, so a range that moves in one file and not the others cannot
+  // pass. The pin underneath keeps the range itself from being narrowed silently.
+  const coturnMinPort = turnServerConfig.match(/^[ \t]*min-port=(\d+)[ \t]*$/mu);
+  const coturnMaxPort = turnServerConfig.match(/^[ \t]*max-port=(\d+)[ \t]*$/mu);
+  const relayMin = coturnMinPort ? Number(coturnMinPort[1]) : PINNED_TURN_RELAY_MIN_PORT;
+  const relayMax = coturnMaxPort ? Number(coturnMaxPort[1]) : PINNED_TURN_RELAY_MAX_PORT;
   if (
-    !turnServerConfig.includes('min-port=49152') ||
-    !turnServerConfig.includes('max-port=50175')
+    !coturnMinPort ||
+    !coturnMaxPort ||
+    relayMin !== PINNED_TURN_RELAY_MIN_PORT ||
+    relayMax !== PINNED_TURN_RELAY_MAX_PORT
   ) {
-    issues.push('turn-config must keep coturn relay range at 49152-50175');
+    issues.push(
+      `turn-config must keep coturn relay range at ${PINNED_TURN_RELAY_MIN_PORT}-${PINNED_TURN_RELAY_MAX_PORT}`,
+    );
   }
 
   if (
     !turnUdp ||
     !serviceHasProtocolPort(turnUdp, 3478, 'UDP') ||
-    !serviceHasProtocolPort(turnUdp, 5349, 'UDP') ||
-    !serviceHasProtocolPort(turnUdp, 49152, 'UDP') ||
-    !serviceHasProtocolPort(turnUdp, 50175, 'UDP')
+    !serviceHasProtocolPort(turnUdp, 5349, 'UDP')
   ) {
     issues.push(
-      'turn-udp LoadBalancer Service must expose TURN UDP 3478/5349 and relay range 49152-50175 on the existing TURN static IP',
+      `turn-udp LoadBalancer Service must expose TURN UDP 3478/5349 and relay range ${relayMin}-${relayMax} on the existing TURN static IP`,
     );
+  }
+  if (turnUdp) {
+    const missingRelayPorts = [];
+    for (let port = relayMin; port <= relayMax; port += 1) {
+      if (!serviceHasProtocolPort(turnUdp, port, 'UDP')) {
+        missingRelayPorts.push(port);
+      }
+    }
+    if (missingRelayPorts.length > 0) {
+      // One issue, not one per port. The range is 1024 wide, so a per-port issue
+      // buried every other finding in the same run under 55 KB of near-identical
+      // lines. The first absent port plus the count is enough to act on, and it
+      // matches how validateGcpTurnForwardingRuleCoverage already reports this.
+      const more = missingRelayPorts.length > 1 ? ` and ${missingRelayPorts.length - 1} more` : '';
+      issues.push(
+        `turn-udp LoadBalancer Service is missing UDP relay port ${missingRelayPorts[0]}${more} from the coturn relay range ${relayMin}-${relayMax}`,
+      );
+    }
+    const relayPorts = (turnUdp?.spec?.ports ?? [])
+      .filter((entry) => /^relay-[0-9]+$/u.test(String(entry?.name ?? '')))
+      .map((entry) => Number(entry?.port));
+    const unexpectedRelayPorts = relayPorts.filter((port) => port < relayMin || port > relayMax);
+    if (unexpectedRelayPorts.length > 0) {
+      // Same reason as above: a range-wide disagreement lists hundreds of ports and
+      // pushes every other finding off the operator's screen.
+      const more =
+        unexpectedRelayPorts.length > 1 ? ` and ${unexpectedRelayPorts.length - 1} more` : '';
+      issues.push(
+        `turn-udp LoadBalancer Service has relay ports outside ${relayMin}-${relayMax}: ${unexpectedRelayPorts[0]}${more}`,
+      );
+    }
+    // The annotation is what an operator reads to believe the range is carried.
+    // It must not be able to say one thing while the ports say another.
+    const declaredRelayRange =
+      turnUdp?.metadata?.annotations?.['connectivity.veyviz.com/turn-relay-port-range'];
+    if (declaredRelayRange !== `${relayMin}-${relayMax}/udp`) {
+      issues.push(
+        `turn-udp relay-port-range annotation must read ${relayMin}-${relayMax}/udp to match the coturn relay range, not ${declaredRelayRange ?? 'an absent annotation'}`,
+      );
+    }
   }
 
   if (obsoleteTurnUdpRelay) {
@@ -1376,19 +1591,127 @@ function validateTurnRelayContracts(documents) {
     );
   }
 
+  const gatewayHaproxyConfig = String(machineIngressGatewayConfig?.data?.['haproxy.cfg'] ?? '');
+  const machineIngressCarriesTurnTcp =
+    serviceHasProtocolPort(machineIngressPublic, 3478, 'TCP') &&
+    serviceHasProtocolPort(machineIngressPublic, 5349, 'TCP') &&
+    haproxyTcpPassesToService(gatewayHaproxyConfig, 3478, 'turn') &&
+    haproxyTcpPassesToService(gatewayHaproxyConfig, 5349, 'turn');
+  if (turnTcp && machineIngressCarriesTurnTcp) {
+    issues.push(
+      'TURN TCP must use one public forwarding rule: remove turn-tcp when machine-ingress-public proxies both TCP ports',
+    );
+  }
+  if (!turnTcp && !machineIngressCarriesTurnTcp) {
+    issues.push(
+      'TURN TCP must be exposed either by turn-tcp or by proven machine-ingress-public passthrough on TCP 3478/5349',
+    );
+  }
+
+  const mediaServices = [turnUdp, turnTcp, machineIngressPublic].filter(Boolean);
+  const sharedMediaPins = mediaServices.map(
+    (service) =>
+      service?.metadata?.annotations?.['networking.gke.io/load-balancer-ip-addresses'] ?? '',
+  );
+  for (const service of mediaServices) {
+    if (service?.spec?.loadBalancerClass !== 'networking.gke.io/l4-regional-external') {
+      issues.push(
+        `${service?.metadata?.name} must use the GKE L4 regional external load balancer class`,
+      );
+    }
+    if (service?.spec?.loadBalancerIP != null) {
+      issues.push(
+        `${service?.metadata?.name} must pin the shared media address by resource name, not spec.loadBalancerIP`,
+      );
+    }
+  }
+  if (
+    sharedMediaPins.some((entry) => !entry) ||
+    new Set(sharedMediaPins).size !== (sharedMediaPins.length > 0 ? 1 : 0)
+  ) {
+    issues.push(
+      'every rendered public media Service must bind the same Pack A shared media IP name',
+    );
+  }
+
   if (!networkPolicyHasIpBlockProtocolAnyPort(relayEgress, 'egress', '0.0.0.0/0', 'UDP')) {
     issues.push(
       'live-video-turn-edge-public-relay-egress must allow turn pods to send UDP relay traffic to arbitrary ICE peer destination ports',
     );
   }
-
-  if (!networkPolicyHasIpBlockPortRange(liveIngress, 'ingress', '0.0.0.0/0', 49152, 50175, 'UDP')) {
+  const privateRelayExclusions = [
+    '10.0.0.0/8',
+    '100.64.0.0/10',
+    '169.254.0.0/16',
+    '172.16.0.0/12',
+    '192.168.0.0/16',
+  ];
+  if (
+    !networkPolicyHasIpBlockProtocolAnyPortWithExcept(
+      relayEgress,
+      'egress',
+      '0.0.0.0/0',
+      'UDP',
+      privateRelayExclusions,
+    )
+  ) {
     issues.push(
-      'live-video-private-first-boundary must allow public UDP relay traffic to turn pods on 49152-50175',
+      'live-video-turn-edge-public-relay-egress must exclude 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, and 192.168.0.0/16',
+    );
+  }
+
+  for (const deniedRange of [
+    '10.0.0.0-10.255.255.255',
+    '100.64.0.0-100.127.255.255',
+    '169.254.0.0-169.254.255.255',
+    '172.16.0.0-172.31.255.255',
+    '192.168.0.0-192.168.255.255',
+  ]) {
+    if (!turnServerConfig.includes(`denied-peer-ip=${deniedRange}`)) {
+      issues.push(`turn-config must deny private relay peers with denied-peer-ip=${deniedRange}`);
+    }
+  }
+
+  if (
+    !networkPolicyHasIpBlockPortRange(
+      liveIngress,
+      'ingress',
+      '0.0.0.0/0',
+      relayMin,
+      relayMax,
+      'UDP',
+    )
+  ) {
+    issues.push(
+      `live-video-turn-ingress must allow public UDP relay traffic to turn pods on ${relayMin}-${relayMax}`,
     );
   }
 
   return issues;
+}
+
+function validateMediaManifestSecretValues(documents) {
+  const mediaNames = new Set([
+    'machine-ingress-rtsps-secret-provider',
+    'machine-ingress-tcp-gateway-config',
+    'machine-ingress-tcp-gateway',
+    'machine-ingress-public',
+    'machine-ingress-tailnet',
+    'turn',
+    'turn-config',
+    'turn-tcp',
+    'turn-udp',
+    'live-video-secret-manager-placeholder',
+    'live-video-turn-edge-public-relay-egress',
+  ]);
+  const mediaDocuments = documents.filter((document) =>
+    mediaNames.has(String(document?.metadata?.name ?? '')),
+  );
+  const serialized = JSON.stringify(mediaDocuments);
+  if (/-----BEGIN (?:EC |RSA )?PRIVATE KEY-----/u.test(serialized)) {
+    return ['rendered media manifests must not contain secret values or private-key PEM material'];
+  }
+  return [];
 }
 
 function validateMqttBridgeKeycloakClientCredentialsContracts(documents) {
@@ -1479,10 +1802,12 @@ function validateMediaMtxContracts(documents) {
     (document) =>
       document?.kind === 'Service' && document?.metadata?.name === 'mediamtx-webrtc-udp',
   );
+  const turnTcpService = documents.find(
+    (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-tcp',
+  );
   const liveVideoPolicy = documents.find(
     (document) =>
-      document?.kind === 'NetworkPolicy' &&
-      document?.metadata?.name === 'live-video-private-first-boundary',
+      document?.kind === 'NetworkPolicy' && document?.metadata?.name === 'live-video-turn-ingress',
   );
   const liveVideoEgressPolicy = documents.find(
     (document) =>
@@ -1550,11 +1875,6 @@ function validateMediaMtxContracts(documents) {
         'turn Deployment must pass coturn --use-auth-secret and --static-auth-secret because MediaMTX uses AUTH_SECRET-generated TURN credentials',
       );
     }
-    if (/^\s*denied-peer-ip=10\.0\.0\.0-10\.255\.255\.255\s*$/m.test(turnConfigText)) {
-      issues.push(
-        'turn-config must not deny 10.0.0.0/8 peers because GKE MediaMTX pod candidates are private 10.x addresses behind TURN',
-      );
-    }
     if (/--user=/.test(turnDeploymentText)) {
       issues.push(
         'turn Deployment must not configure a static coturn --user because MediaMTX AUTH_SECRET mode requires REST static-auth-secret validation',
@@ -1564,26 +1884,21 @@ function validateMediaMtxContracts(documents) {
     const mediaMtxContainer = containers.find((container) => container?.name === 'mediamtx');
     const env = Array.isArray(mediaMtxContainer?.env) ? mediaMtxContainer.env : [];
     const turnUrl = env.find((entry) => entry?.name === 'MTX_WEBRTCICESERVERS2_0_URL')?.value;
-    const expectedMediaMtxTurnUrl = turnExternalIp
-      ? `turn:${turnExternalIp}:3478?transport=tcp`
-      : '';
-    if (turnUrl !== expectedMediaMtxTurnUrl) {
-      issues.push(
-        `mediamtx Deployment must configure MTX_WEBRTCICESERVERS2_0_URL as ${expectedMediaMtxTurnUrl || 'turn:<turn external IP>:3478?transport=tcp'} so it does not depend on missing external DNS`,
-      );
+    const internalTurnUrl =
+      /^turn:turn(?:\.[a-z0-9-]+\.svc\.cluster\.local)?:3478\?transport=tcp$/u;
+    if (!internalTurnUrl.test(String(turnUrl ?? ''))) {
+      issues.push('MediaMTX TURN URL must use the internal Kubernetes Service on TCP 3478');
     }
     if (
-      turnExternalIp &&
-      !networkPolicyHasIpBlockPort(
+      !allowsEgressToPodLabelOnProtocolPort(
         liveVideoEgressPolicy,
-        'egress',
-        `${turnExternalIp}/32`,
+        { 'app.kubernetes.io/name': 'turn', 'app.kubernetes.io/component': 'live-video' },
         3478,
         'TCP',
       )
     ) {
       issues.push(
-        'live-video-egress-boundary must allow TCP 3478 to the exact TURN external IP used by MediaMTX',
+        'live-video-egress-boundary must allow MediaMTX to reach the internal turn Service on TCP 3478',
       );
     }
     const iceTurns = String(signalingConfig?.data?.ICE_TURNS ?? '');
@@ -1623,15 +1938,22 @@ function validateMediaMtxContracts(documents) {
         'signaling-config KEYCLOAK_JWKS_URL must use the in-cluster tenant JWKS endpoint',
       );
     }
-    if (turnExternalIp && !iceTurns.includes(`turn:${turnExternalIp}:3478?transport=tcp`)) {
+    if (
+      !/\bturn:turn(?:-staging)?\.veyviz\.com:3478\?transport=(?:udp|tcp)\b/u.test(iceTurns) ||
+      !/\bturns:turn(?:-staging)?\.veyviz\.com:5349\?transport=tcp\b/u.test(iceTurns)
+    ) {
       issues.push(
-        'signaling-config ICE_TURNS must include the public TURN external IP TCP URI for browser fallback without external DNS dependency',
+        'served ICE TURN URLs must use the public turn service name and include TURN plus TURNS',
       );
     }
-    if (/\bturn\.veyviz\.com\b/.test(`${turnUrl ?? ''} ${iceTurns}`)) {
-      issues.push(
-        'TURN runtime URLs must not reference turn.veyviz.com until that hostname has authoritative DNS',
-      );
+    if (
+      turnUrl &&
+      iceTurns
+        .split(',')
+        .map((entry) => entry.trim())
+        .includes(turnUrl)
+    ) {
+      issues.push('public and internal TURN URLs must be separate values');
     }
     const turnUsername = env.find(
       (entry) => entry?.name === 'MTX_WEBRTCICESERVERS2_0_USERNAME',
@@ -1669,36 +1991,80 @@ function validateMediaMtxContracts(documents) {
         'mediamtx-webrtc-udp Service must not be rendered in TURN-only browser media mode',
       );
     }
+    // Pack B split the public TURN ingress out of live-video-private-first-boundary
+    // into its own live-video-turn-ingress policy. These issues must name the policy
+    // that is actually being read, or they send an operator to edit the wrong file.
     if (allowsIngressFromIpBlockOnPort(liveVideoPolicy, '0.0.0.0/0', 8000, 'UDP')) {
       issues.push(
-        'live-video-private-first-boundary must not expose public UDP 8000 in TURN-only browser media mode',
+        'live-video-turn-ingress must not expose public UDP 8000 in TURN-only browser media mode',
       );
     }
     const requiredPublicTurnPorts = [
-      { port: 3478, protocol: 'TCP' },
       { port: 3478, protocol: 'UDP' },
-      { port: 5349, protocol: 'TCP' },
       { port: 5349, protocol: 'UDP' },
     ];
     for (const { port, protocol } of requiredPublicTurnPorts) {
       if (!allowsIngressFromIpBlockOnPort(liveVideoPolicy, '0.0.0.0/0', port, protocol)) {
         issues.push(
-          `live-video-private-first-boundary must allow public TURN ${protocol} ${port} because turn-tcp/turn-udp are browser ICE LoadBalancers`,
+          `live-video-turn-ingress must allow public TURN ${protocol} ${port} because turn-tcp/turn-udp are browser ICE LoadBalancers`,
+        );
+      }
+    }
+    for (const port of [3478, 5349]) {
+      const publicTcpAllowed = allowsIngressFromIpBlockOnPort(
+        liveVideoPolicy,
+        '0.0.0.0/0',
+        port,
+        'TCP',
+      );
+      if (turnTcpService && !publicTcpAllowed) {
+        issues.push(
+          `live-video-turn-ingress must allow public TURN TCP ${port} while turn-tcp is the browser ICE LoadBalancer`,
+        );
+      }
+      if (!turnTcpService && publicTcpAllowed) {
+        issues.push(
+          `live-video-turn-ingress must not allow public-source TURN TCP ${port} when machine ingress owns the TCP forwarding rule`,
+        );
+      }
+      if (
+        !turnTcpService &&
+        !allowsIngressFromPodLabelOnProtocolPort(
+          liveVideoPolicy,
+          {
+            'app.kubernetes.io/name': 'machine-ingress-tcp-gateway',
+            'app.kubernetes.io/part-of': 'veyviz-hub',
+          },
+          port,
+          'TCP',
+        )
+      ) {
+        issues.push(
+          `live-video-turn-ingress must allow machine-ingress-tcp-gateway to reach TURN TCP ${port} when it owns the public TCP listener`,
         );
       }
     }
     if (
       !allowsIngressFromPodLabelOnProtocolPort(
         liveVideoPolicy,
-        { 'veyviz.io/service-pack': 'live-video' },
+        {
+          'app.kubernetes.io/name': 'mediamtx',
+          'app.kubernetes.io/component': 'live-video',
+          'app.kubernetes.io/part-of': 'veyviz-hub',
+        },
         3478,
         'TCP',
       )
     ) {
       issues.push(
-        'live-video-private-first-boundary must allow live-video pods to reach TURN TCP 3478 so MediaMTX can allocate TURN candidates',
+        'live-video-turn-ingress must allow the MediaMTX workload to reach internal TURN TCP 3478 for relay candidate allocation',
       );
     }
+    issues.push(
+      ...validateTurnTcpIngressAllowlist(liveVideoPolicy, {
+        machineIngressOwnsPublicTcp: !turnTcpService,
+      }),
+    );
   }
   const internalReadBypass = String(
     apiGatewayCoreConfig?.data?.MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED ?? '',
@@ -2272,6 +2638,10 @@ function serviceHasPort(service, port) {
   return servicePorts(service).includes(port);
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
 // Does the HAProxy frontend listening on this exact port verify the client
 // certificate? Tied to the port rather than searched for anywhere in the file:
 // "verify required" also appears on backend `server ... ssl verify required`
@@ -2287,6 +2657,31 @@ function haproxyBindVerifiesClientCertificates(haproxyConfig, port) {
     (bind) =>
       /\bssl\b/u.test(bind) && /\bca-file\s+\S+/u.test(bind) && /\bverify\s+required\b/u.test(bind),
   );
+}
+
+// TURN authentication and TURNS server TLS stay in coturn. HAProxy is allowed
+// to consolidate these ports only when the exact public bind is plain TCP
+// passthrough to the same port on the internal turn Service.
+function haproxyTcpPassesToService(haproxyConfig, port, serviceName) {
+  const sections = String(haproxyConfig ?? '').split(/(?=^frontend\s+)/gmu);
+  const frontend = sections.find((section) =>
+    new RegExp(`^\\s*bind\\s+\\S*:${port}(?:\\s|$)`, 'mu').test(section),
+  );
+  if (!frontend) return false;
+  const bind = frontend.match(new RegExp(`^\\s*bind\\s+\\S*:${port}[^\\n]*$`, 'mu'))?.[0] ?? '';
+  if (/\bssl\b/u.test(bind)) return false;
+  const backendName = frontend.match(/^\s*default_backend\s+(\S+)\s*$/mu)?.[1];
+  if (!backendName) return false;
+  const backend = String(haproxyConfig ?? '')
+    .split(/(?=^backend\s+)/gmu)
+    .find((section) =>
+      new RegExp(`^backend\\s+${escapeRegExp(backendName)}\\s*$`, 'mu').test(section),
+    );
+  if (!backend) return false;
+  return new RegExp(
+    `^\\s*server\\s+\\S+\\s+${escapeRegExp(serviceName)}(?:\\.[^:\\s]+)?:${port}(?:\\s|$)`,
+    'mu',
+  ).test(backend);
 }
 
 function vernemqSslListenerNames(data) {
@@ -2402,8 +2797,163 @@ function networkPolicyHasIpBlockProtocolAnyPort(policy, direction, cidr, protoco
   });
 }
 
+function networkPolicyHasIpBlockProtocolAnyPortWithExcept(
+  policy,
+  direction,
+  cidr,
+  protocol,
+  requiredExcept,
+) {
+  const rules = Array.isArray(policy?.spec?.[direction]) ? policy.spec[direction] : [];
+  const peerKey = direction === 'egress' ? 'to' : 'from';
+  return rules.some((rule) => {
+    const peers = Array.isArray(rule?.[peerKey]) ? rule[peerKey] : [];
+    const peer = peers.find((entry) => String(entry?.ipBlock?.cidr ?? '') === cidr);
+    if (!peer) return false;
+    const exclusions = new Set(peer.ipBlock?.except ?? []);
+    if (!requiredExcept.every((entry) => exclusions.has(entry))) return false;
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    return ports.some(
+      (entry) =>
+        entry?.port == null &&
+        entry?.endPort == null &&
+        String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+    );
+  });
+}
+
 function allowsIngressFromPodLabelOnPort(policy, matchLabels, port) {
   return allowsIngressFromPodLabelOnProtocolPort(policy, matchLabels, port, 'TCP');
+}
+
+function validateTurnTcpIngressAllowlist(policy, { machineIngressOwnsPublicTcp }) {
+  const issues = [];
+  const rules = Array.isArray(policy?.spec?.ingress) ? policy.spec.ingress : [];
+  const namedPorts = new Map([
+    ['turn-tcp', 3478],
+    ['turns-tcp', 5349],
+  ]);
+  const machineIngressLabels = {
+    'app.kubernetes.io/name': 'machine-ingress-tcp-gateway',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+  };
+  const mediaMtxLabels = {
+    'app.kubernetes.io/name': 'mediamtx',
+    'app.kubernetes.io/component': 'live-video',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+  };
+
+  rules.forEach((rule, ruleIndex) => {
+    const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+    if (ports.length === 0) {
+      issues.push(
+        `live-video-turn-ingress rule ${ruleIndex + 1} must name each approved TURN TCP port explicitly; omitted ports grant all TCP ports`,
+      );
+      return;
+    }
+    ports.forEach((entry) => {
+      if (String(entry?.protocol ?? 'TCP').toUpperCase() !== 'TCP') return;
+      if (entry?.port == null) {
+        issues.push(
+          `live-video-turn-ingress rule ${ruleIndex + 1} must name each approved TURN TCP port explicitly; a TCP entry without port grants all TCP ports`,
+        );
+        return;
+      }
+      const start = namedPorts.get(String(entry.port)) ?? Number(entry.port);
+      if (!Number.isFinite(start)) return;
+      const end = entry?.endPort == null ? start : Number(entry.endPort);
+      if (!Number.isFinite(end)) return;
+      const coversTurnTcp = [3478, 5349].some((port) => port >= start && port <= end);
+      if (coversTurnTcp && start !== end) {
+        issues.push(
+          `live-video-turn-ingress rule ${ruleIndex + 1} must name TURN TCP 3478 and 5349 individually; TCP ranges are forbidden`,
+        );
+      }
+    });
+  });
+
+  for (const port of [3478, 5349]) {
+    rules.forEach((rule, ruleIndex) => {
+      if (!networkPolicyRuleSelectsTcpPort(rule, port, namedPorts)) return;
+
+      const sources = Array.isArray(rule?.from) ? rule.from : [];
+      if (sources.length === 0) {
+        issues.push(
+          `live-video-turn-ingress rule ${ruleIndex + 1} allows TURN TCP ${port} from every source because it has no explicit from allowlist`,
+        );
+        return;
+      }
+
+      sources.forEach((source, sourceIndex) => {
+        const sourceKeys = Object.entries(source ?? {})
+          .filter(([, value]) => value != null)
+          .map(([key]) => key);
+        const ipBlock = source?.ipBlock;
+        const publicSourceAllowed =
+          !machineIngressOwnsPublicTcp &&
+          sourceKeys.length === 1 &&
+          sourceKeys[0] === 'ipBlock' &&
+          String(ipBlock?.cidr ?? '') === '0.0.0.0/0' &&
+          (!Array.isArray(ipBlock?.except) || ipBlock.except.length === 0);
+        const selector = source?.podSelector;
+        const selectorHasNoExpressions =
+          !Array.isArray(selector?.matchExpressions) || selector.matchExpressions.length === 0;
+        const podSourceOnly =
+          sourceKeys.length === 1 && sourceKeys[0] === 'podSelector' && selectorHasNoExpressions;
+        const machineIngressSourceAllowed =
+          machineIngressOwnsPublicTcp &&
+          podSourceOnly &&
+          exactLabels(selector?.matchLabels, machineIngressLabels);
+        const mediaMtxSourceAllowed =
+          port === 3478 && podSourceOnly && exactLabels(selector?.matchLabels, mediaMtxLabels);
+
+        if (!publicSourceAllowed && !machineIngressSourceAllowed && !mediaMtxSourceAllowed) {
+          issues.push(
+            `live-video-turn-ingress rule ${ruleIndex + 1} source ${sourceIndex + 1} is not approved for TURN TCP ${port}; allow only the selected public owner, machine-ingress, or MediaMTX on internal TCP 3478`,
+          );
+        }
+      });
+    });
+  }
+  return issues;
+}
+
+function networkPolicyRuleSelectsTcpPort(rule, targetPort, namedPorts) {
+  const ports = Array.isArray(rule?.ports) ? rule.ports : [];
+  if (ports.length === 0) return true;
+  return ports.some((entry) => {
+    if (String(entry?.protocol ?? 'TCP').toUpperCase() !== 'TCP') return false;
+    if (entry?.port == null) return true;
+    const start = namedPorts.get(String(entry.port)) ?? Number(entry.port);
+    if (!Number.isFinite(start)) return false;
+    const end = entry?.endPort == null ? start : Number(entry.endPort);
+    return Number.isFinite(end) && targetPort >= start && targetPort <= end;
+  });
+}
+
+function exactLabels(actual, expected) {
+  if (!actual || typeof actual !== 'object') return false;
+  const actualEntries = Object.entries(actual);
+  const expectedEntries = Object.entries(expected);
+  return (
+    actualEntries.length === expectedEntries.length &&
+    expectedEntries.every(([key, value]) => actual[key] === value)
+  );
+}
+
+function allowsEgressToPodLabelOnProtocolPort(policy, matchLabels, port, protocol) {
+  const rules = Array.isArray(policy?.spec?.egress) ? policy.spec.egress : [];
+  return rules.some((rule) => {
+    const targets = Array.isArray(rule?.to) ? rule.to : [];
+    if (!targets.some((target) => labelsContain(target?.podSelector?.matchLabels, matchLabels))) {
+      return false;
+    }
+    return (rule?.ports ?? []).some(
+      (entry) =>
+        Number(entry?.port) === port &&
+        String(entry?.protocol ?? 'TCP').toUpperCase() === protocol.toUpperCase(),
+    );
+  });
 }
 
 function allowsIngressFromPodLabelOnProtocolPort(policy, matchLabels, port, protocol) {
@@ -2654,7 +3204,11 @@ function collectUnresolvedPlaceholders(text) {
     .split('\n')
     .filter((line) => !/^\s*#/u.test(line))
     .join('\n');
-  return [...new Set(scannable.match(PLACEHOLDER_PATTERN) ?? [])].sort();
+  const placeholders = scannable.match(PLACEHOLDER_PATTERN) ?? [];
+  if (scannable.includes(TERRAFORM_OUTPUT_REQUIRED)) {
+    placeholders.push(TERRAFORM_OUTPUT_REQUIRED);
+  }
+  return [...new Set(placeholders)].sort();
 }
 
 function countKinds(documents) {
@@ -2717,12 +3271,38 @@ function findHelm() {
   throw new Error('helm binary not found; set HELM_BIN or install Helm');
 }
 
-function renderWithHelm(args) {
-  const helm = findHelm();
+/**
+ * The `helm template` argument list this validator will run.
+ *
+ * Exported so the FORWARDING can be asserted directly. A test that renders through `helm` itself
+ * proves what Helm does, not what this file does -- it stays green while the forwarding is broken,
+ * which is the defect class this repository keeps finding.
+ */
+export function buildHelmTemplateArgs(args) {
   const helmArgs = ['template', args.release, args.chart];
   for (const valueFile of args.values) {
     helmArgs.push('-f', valueFile);
   }
+  // Run-scoped overrides the deploy orchestrator also passes to `helm upgrade`. Without
+  // them this validator would inspect a DIFFERENT render from the one that deploys, and
+  // --reject-placeholders would be blind to exactly the inputs a human types by hand.
+  for (const override of args.setStrings) {
+    helmArgs.push('--set-string', override);
+  }
+  // Forwarded as `--set`, deliberately NOT folded into the `--set-string` loop above: the
+  // difference is the whole reason the orchestrator passes both. Typed values reach the chart
+  // as booleans and numbers here, exactly as they do on `helm upgrade`. Folding them together
+  // would make `operatorRealmBootstrap.enabled=false` the non-empty STRING "false", which Helm
+  // treats as true, and would render an authorised-only Job on a routine upgrade.
+  for (const override of args.sets) {
+    helmArgs.push('--set', override);
+  }
+  return helmArgs;
+}
+
+function renderWithHelm(args) {
+  const helm = findHelm();
+  const helmArgs = buildHelmTemplateArgs(args);
 
   const result = childProcess.spawnSync(helm, helmArgs, {
     cwd: repoRoot,
@@ -2777,9 +3357,15 @@ async function main() {
     }
   }
 
+  const targetZoneCount = args.targetTfvars
+    ? countTargetZones(
+        JSON.parse(fs.readFileSync(path.resolve(repoRoot, args.targetTfvars), 'utf8')),
+      )
+    : null;
   const result = analyzeRenderedManifests(rendered, {
     rejectPlaceholders: args.rejectPlaceholders,
     requireDigests,
+    targetZoneCount,
   });
 
   if (!result.valid) {

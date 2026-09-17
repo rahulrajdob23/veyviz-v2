@@ -75,12 +75,12 @@ export class MobileAuthController {
   @Get('config')
   @UseGuards(MobileAvailabilityGuard)
   @Header('Cache-Control', 'public, max-age=60')
-  config(
+  async config(
     @Query(new ZodValidationPipe(MobileV1AuthConfigQuerySchema))
     query: MobileV1AuthConfigQuery,
     @Req() req: MobileRequest,
   ) {
-    return mobileEnvelope(this.mobileAuth.config(query.tenantId), req);
+    return mobileEnvelope(await this.mobileAuth.config(query.tenantId), req);
   }
 
   @Post('config')
@@ -91,7 +91,12 @@ export class MobileAuthController {
     body: MobileV1TenantDiscoveryInput,
     @Req() req: MobileRequest,
   ) {
-    return mobileEnvelope(await this.mobileAuth.discoverTenants(body), req);
+    // Destructured OUT of `data` on purpose: an incomplete search is a fact about this pod's
+    // control-plane read, not a field of the discovery contract. It rides `meta.warnings`, the
+    // channel the mobile dashboard read already ships, so the wire shape the phone parses is
+    // byte-for-byte what it was.
+    const { warnings, ...data } = await this.mobileAuth.discoverTenants(body);
+    return mobileEnvelope(data, req, { warnings });
   }
 
   @Post('exchange')

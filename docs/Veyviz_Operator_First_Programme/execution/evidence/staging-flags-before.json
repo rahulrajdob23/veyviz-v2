@@ -1,0 +1,7 @@
+{
+  "integrationHubEnabled": false,
+  "mobileApiEnabled": true,
+  "operationsLedgerEnabled": true,
+  "cloudProcessorEnabled": false,
+  "indexMigrationsEnabled": true
+}

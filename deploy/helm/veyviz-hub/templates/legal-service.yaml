@@ -196,4 +196,19 @@ spec:
       ports:
         - protocol: TCP
           port: 7007
+    # The callee half of `legal.tenant.purge`. Caller half is `tenancy-service-egress-boundary`
+    # (deploy/k8s/base/platform-core/tenancy/network-policy.yaml) plus `LEGAL_SERVICE_HOST`/`_PORT`
+    # in that directory's configmap.
+    #
+    # 7007, NOT 7001, AND THE TWO NUMBERS ARE BOTH RIGHT. The Service above publishes port 7001 and
+    # forwards to container port 7007, so the caller dials 7001 -- which is what `LEGAL_SERVICE_PORT`
+    # correctly says -- while a NetworkPolicy is evaluated against the POD port. Every peer already
+    # on this rule is admitted on 7007 for the same reason; tenancy is no different.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 7007
 {{- end }}

@@ -56,6 +56,7 @@ describe('IamService built-in roles', () => {
       roleModel as never,
       rolePermissionModel as never,
       bindingModel as never,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit as never,
     );
 
@@ -125,6 +126,7 @@ describe('IamService built-in roles', () => {
       roleModel as never,
       rolePermissionModel as never,
       bindingModel as never,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit as never,
     );
 
@@ -180,6 +182,7 @@ describe('IamService built-in roles', () => {
       {
         deleteMany: jest.fn(),
       } as never,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       {
         record: jest.fn(),
       } as never,

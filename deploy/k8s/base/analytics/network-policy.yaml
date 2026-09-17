@@ -48,3 +48,19 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    # The callee half of `analytics.tenant.purge`; caller half is `tenancy-service-egress-boundary`
+    # plus `ANALYTICS_SERVICE_HOST`/`_PORT` in deploy/k8s/base/platform-core/tenancy/.
+    #
+    # THIS POLICY DOES NOT COVER lpr-service, and that is why `lpr.tenant.purge` needs no rule of its
+    # own here. This `podSelector` is `name: analytics-service` + `component: analytics`; lpr-service
+    # carries `service-pack: analytics` but a different NAME, so no ingress policy in the release
+    # selects it and it is unrestricted. It is admitted by absence, not by allowance -- pinned in
+    # tools/deploy/helm-runtime-chart.test.mjs so that the day something starts guarding lpr-service
+    # without admitting tenancy, the purge does not start silently timing out.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 7001

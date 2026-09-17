@@ -71,7 +71,7 @@ import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useLnprStats, useLprVisitSummary } from '@/hooks/use-lnpr';
 import { ANALYTICS_NAV_ACCESS, hasAccess } from '@/lib/access-control';
-import { ALERT_CATEGORIES, type AlertCategory } from '@/lib/alert-taxonomy';
+import { ALERT_CATEGORIES, alertCategoryLabelKey, type AlertCategory } from '@/lib/alert-taxonomy';
 import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import { buildAnalyticsCameraUnitHistoryId } from '@/lib/dashboard-camera-identity';
 import { useTranslations } from 'next-intl';
@@ -91,11 +91,10 @@ type AlertCategoryFilter = 'all' | AlertCategory;
 const ALERT_CATEGORY_FILTERS: AlertCategoryFilter[] = ['all', ...ALERT_CATEGORIES];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const alertCategoryLabel = (category: AlertCategoryFilter) => {
-  if (category === 'suspicious') return 'Suspicious';
-  if (category === 'operational') return 'Operational';
-  return 'All';
-};
+// Values that arrive from the analytics services as machine tokens (`queue_zone`, `not_reporting`)
+// are read by a shop manager, so the underscores come out before the word reaches the screen.
+// Presentation only: the value a filter sends back is never touched.
+const humanizeToken = (value: string) => value.replace(/[_-]+/gu, ' ').trim();
 
 function resolveAnalyticsLprRange(range: string) {
   const now = Date.now();
@@ -398,10 +397,10 @@ function normalizeQueueBreachesData(value: QueueBreachesData): QueueBreachesData
   };
 }
 
-function formatQueueTimestamp(value: number | string | undefined) {
-  if (value === undefined || value === null) return 'N/A';
+function formatQueueTimestamp(value: number | string | undefined, fallback: string) {
+  if (value === undefined || value === null) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'N/A';
+  if (Number.isNaN(date.getTime())) return fallback;
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
@@ -513,6 +512,10 @@ function DirectoryCard({
 export default function AnalyticsPage() {
   const tLpr = useTranslations('dashboard.lprSummary');
   const tQueueBreaches = useTranslations('analytics.queueBreaches');
+  const t = useTranslations('analytics.page');
+  // The three alert-category words are owned by the dashboard catalog, so Alerts, Settings and this
+  // screen cannot drift into three different words for the same three things.
+  const tDashboard = useTranslations('dashboard');
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
@@ -760,11 +763,9 @@ export default function AnalyticsPage() {
       } else if (globalRes.status === 'rejected' && isForbiddenError(globalRes.reason)) {
         nextVisibility.globalKpis = false;
       } else {
-        sectionErrors.push(
-          globalRes.status === 'rejected'
-            ? (globalRes.reason?.message ?? 'global KPI error')
-            : 'global KPI error',
-        );
+        // The rejection carries an HTTP status line. The reader gets the name of the part of the
+        // page that is missing instead; the list length and the control flow are unchanged.
+        sectionErrors.push(t('sections.globalKpis'));
       }
       if (!allowedSections.infrastructure) {
         nextVisibility.infrastructure = false;
@@ -780,11 +781,7 @@ export default function AnalyticsPage() {
       } else if (infraRes.status === 'rejected' && isForbiddenError(infraRes.reason)) {
         nextVisibility.infrastructure = false;
       } else {
-        sectionErrors.push(
-          infraRes.status === 'rejected'
-            ? (infraRes.reason?.message ?? 'infrastructure error')
-            : 'infrastructure error',
-        );
+        sectionErrors.push(t('sections.infrastructure'));
       }
 
       if (!allowedSections.trends) {
@@ -884,11 +881,7 @@ export default function AnalyticsPage() {
       } else if (trendsRes.status === 'rejected' && isForbiddenError(trendsRes.reason)) {
         nextVisibility.trends = false;
       } else {
-        sectionErrors.push(
-          trendsRes.status === 'rejected'
-            ? (trendsRes.reason?.message ?? 'trend error')
-            : 'trend error',
-        );
+        sectionErrors.push(t('sections.trends'));
       }
 
       if (!allowedSections.leaderboards) {
@@ -904,11 +897,7 @@ export default function AnalyticsPage() {
       } else if (leaderRes.status === 'rejected' && isForbiddenError(leaderRes.reason)) {
         nextVisibility.leaderboards = false;
       } else {
-        sectionErrors.push(
-          leaderRes.status === 'rejected'
-            ? (leaderRes.reason?.message ?? 'leaderboard error')
-            : 'leaderboard error',
-        );
+        sectionErrors.push(t('sections.leaderboards'));
       }
       if (!allowedSections.hotColdZones) {
         nextVisibility.hotColdZones = false;
@@ -921,11 +910,7 @@ export default function AnalyticsPage() {
       } else if (hotColdRes.status === 'rejected' && isForbiddenError(hotColdRes.reason)) {
         nextVisibility.hotColdZones = false;
       } else {
-        sectionErrors.push(
-          hotColdRes.status === 'rejected'
-            ? (hotColdRes.reason?.message ?? 'hot/cold zone error')
-            : 'hot/cold zone error',
-        );
+        sectionErrors.push(t('sections.hotColdZones'));
       }
 
       if (!allowedSections.directory) {
@@ -944,11 +929,7 @@ export default function AnalyticsPage() {
         nextVisibility.directory = false;
         nextVisibility.conversion = false;
       } else {
-        sectionErrors.push(
-          directoryRes.status === 'rejected'
-            ? (directoryRes.reason?.message ?? 'directory error')
-            : 'directory error',
-        );
+        sectionErrors.push(t('sections.directory'));
       }
 
       // Surface partial failures in UI (non-blocking yellow banner)
@@ -965,7 +946,7 @@ export default function AnalyticsPage() {
         setSectionWarnings([]);
         setError(null);
       } else {
-        setError(err instanceof Error ? err.message : 'Failed to load analytics');
+        setError(t('errors.load'));
       }
     } finally {
       setIsLoading(false);
@@ -976,6 +957,7 @@ export default function AnalyticsPage() {
     agentIdForFilter,
     allowedSections,
     hasAnyPrimaryAnalyticsAccess,
+    t,
     timeRange,
   ]);
 
@@ -996,13 +978,11 @@ export default function AnalyticsPage() {
         setQueueBreaches(EMPTY_QUEUE_BREACHES);
         return;
       }
-      setQueueBreachError(
-        queueError instanceof Error ? queueError.message : 'Queue breach analytics failed to load',
-      );
+      setQueueBreachError(t('errors.queue'));
     } finally {
       setQueueBreachLoading(false);
     }
-  }, [access, accessLoading, allowedSections.infrastructure, queueBreachesQuery]);
+  }, [access, accessLoading, allowedSections.infrastructure, queueBreachesQuery, t]);
 
   // Reset the conversion selectors AND their data when the floor changes: a perimeter id from
   // the previous floor is still a valid-looking id, so the chart would keep querying it and
@@ -1213,14 +1193,23 @@ export default function AnalyticsPage() {
     [directoryData.stores],
   );
 
+  // ─── Labels ────────────────────────────────────────────────────────────
+  // `timeRange`, `drillDownRange` and `selectedFloor` are the values the queries are built from, so
+  // they are left exactly as they were; only the word on the control changes.
+  const rangeLabel = (range: string) => t(`ranges.${range.toLowerCase()}`);
+  const floorLabel = (floor: string) => (floor === 'All Floors' ? t('filters.allFloors') : floor);
+  const cameraStatusLabel = (status: string | undefined) => {
+    if (status === 'online') return t('directory.cameras.statusOnline');
+    if (status === 'offline') return t('directory.cameras.statusOffline');
+    if (!status) return t('directory.cameras.statusUnknown');
+    return humanizeToken(status);
+  };
+
   // ─── Render ────────────────────────────────────────────────────────────
   if (accessDenied) {
     return (
       <MenuRouteGate menuId="analytics">
-        <AccessDeniedState
-          title="You are not allowed to access Analytics"
-          message="Your account does not have the required analytics permissions. Contact your administrator to grant access."
-        />
+        <AccessDeniedState title={t('accessDenied.title')} message={t('accessDenied.message')} />
       </MenuRouteGate>
     );
   }
@@ -1232,9 +1221,7 @@ export default function AnalyticsPage() {
         <header className="border-border bg-card/90 z-20 shrink-0 border-b px-4 py-4 backdrop-blur sm:px-6">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-4">
-              <h1 className="text-foreground text-lg font-bold tracking-tight">
-                Analytics Command Center
-              </h1>
+              <h1 className="text-foreground text-lg font-bold tracking-tight">{t('title')}</h1>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {isLoading && (
@@ -1256,7 +1243,7 @@ export default function AnalyticsPage() {
                     wsConnected ? 'animate-pulse bg-emerald-500' : 'bg-amber-500',
                   )}
                 />
-                {wsConnected ? 'LIVE' : 'RECONNECTING'}
+                {wsConnected ? t('live') : t('reconnecting')}
               </div>
 
               {/* Range Toggle */}
@@ -1272,7 +1259,7 @@ export default function AnalyticsPage() {
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {r}
+                    {rangeLabel(r)}
                   </button>
                 ))}
               </div>
@@ -1286,7 +1273,7 @@ export default function AnalyticsPage() {
                 className="border-border bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all disabled:opacity-50 sm:w-auto"
               >
                 <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
-                Refresh
+                {t('refresh')}
               </button>
             </div>
           </div>
@@ -1311,10 +1298,7 @@ export default function AnalyticsPage() {
             {sectionWarnings.length > 0 && (
               <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-2 text-xs text-amber-600 dark:text-amber-400">
                 <AlertTriangle size={13} className="shrink-0" />
-                <span>
-                  {sectionWarnings.length} section{sectionWarnings.length > 1 ? 's' : ''} failed to
-                  load — {sectionWarnings.join(' · ')}
-                </span>
+                <span>{t('errors.partial', { sections: sectionWarnings.join(', ') })}</span>
               </div>
             )}
 
@@ -1390,23 +1374,24 @@ export default function AnalyticsPage() {
               <div className="w-full">
                 <div className="border-border bg-muted/50 flex items-center gap-2 rounded-lg border p-1.5 sm:hidden">
                   <span className="text-muted-foreground mx-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    <Layers size={12} /> View:
+                    <Layers size={12} /> {t('filters.view')}
                   </span>
                   <select
+                    aria-label={t('filters.view')}
                     value={selectedFloor}
                     onChange={(e) => setSelectedFloor(e.target.value)}
                     className="border-border bg-background text-foreground min-w-0 flex-1 rounded-md border px-3 py-2 text-sm font-medium"
                   >
                     {floorOptions.map((floor) => (
                       <option key={floor} value={floor}>
-                        {floor}
+                        {floorLabel(floor)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="border-border bg-muted/50 hidden flex-wrap items-center gap-2 rounded-lg border p-1.5 sm:flex">
                   <span className="text-muted-foreground mx-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    <Layers size={12} /> View:
+                    <Layers size={12} /> {t('filters.view')}
                   </span>
                   {floorOptions.map((f) => (
                     <button
@@ -1419,7 +1404,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                       )}
                     >
-                      {f}
+                      {floorLabel(f)}
                     </button>
                   ))}
                 </div>
@@ -1430,13 +1415,13 @@ export default function AnalyticsPage() {
                 <div className="flex flex-wrap items-center gap-4 text-sm sm:gap-6">
                   <div className="flex items-center gap-2">
                     <Building2 size={16} className="text-blue-500 dark:text-blue-400" />
-                    <span className="text-muted-foreground">Floors:</span>
+                    <span className="text-muted-foreground">{t('infrastructure.floors')}</span>
                     <span className="text-foreground font-bold">{infrastructure.floors}</span>
                   </div>
                   <div className="bg-border hidden h-4 w-px sm:block" />
                   <div className="flex items-center gap-2">
                     <Store size={16} className="text-purple-500 dark:text-purple-400" />
-                    <span className="text-muted-foreground">Stores Monitored:</span>
+                    <span className="text-muted-foreground">{t('infrastructure.stores')}</span>
                     <span className="text-foreground font-bold">{infrastructure.stores}</span>
                   </div>
                   <div className="bg-border hidden h-4 w-px sm:block" />
@@ -1445,7 +1430,7 @@ export default function AnalyticsPage() {
                   <div className="flex w-full flex-wrap items-center gap-3 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 xl:w-auto">
                     <AlertTriangle size={16} className="text-rose-500 dark:text-rose-400" />
                     <span className="text-xs font-bold text-rose-500 dark:text-rose-400">
-                      Alerts:
+                      {t('infrastructure.alerts')}
                     </span>
                     <div className="bg-muted ml-2 flex items-center rounded p-0.5">
                       <button
@@ -1457,7 +1442,7 @@ export default function AnalyticsPage() {
                             : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
-                        By Floor
+                        {t('infrastructure.byFloor')}
                       </button>
                       <button
                         onClick={() => setAlertViewType('zone')}
@@ -1468,7 +1453,7 @@ export default function AnalyticsPage() {
                             : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
-                        By Zone
+                        {t('infrastructure.byZone')}
                       </button>
                     </div>
                     <div className="bg-muted ml-2 flex items-center rounded p-0.5">
@@ -1483,7 +1468,7 @@ export default function AnalyticsPage() {
                               : 'text-muted-foreground hover:text-foreground',
                           )}
                         >
-                          {alertCategoryLabel(category)}
+                          {tDashboard(alertCategoryLabelKey(category))}
                         </button>
                       ))}
                     </div>
@@ -1491,17 +1476,21 @@ export default function AnalyticsPage() {
                       <span className="text-foreground text-xs font-bold sm:hidden">
                         {alertViewType === 'floor'
                           ? visibleAlertsByFloor.length
-                            ? `${visibleAlertsByFloor.length} floor groups reporting`
-                            : '0'
+                            ? t('infrastructure.floorsReporting', {
+                                count: visibleAlertsByFloor.length,
+                              })
+                            : t('infrastructure.none')
                           : visibleAlertsByZone.length
-                            ? `${visibleAlertsByZone.length} zone groups reporting`
-                            : '0'}
+                            ? t('infrastructure.zonesReporting', {
+                                count: visibleAlertsByZone.length,
+                              })
+                            : t('infrastructure.none')}
                       </span>
                       <span className="text-foreground hidden text-xs font-bold xl:block xl:min-w-[100px] xl:text-right">
-                        {`${alertCategoryLabel(alertCategoryFilter)} · ${
+                        {`${tDashboard(alertCategoryLabelKey(alertCategoryFilter))} · ${
                           activeInfrastructureAlertGroups
-                            .map((a) => `${a.name}(${a.count})`)
-                            .join(', ') || '0'
+                            .map((a) => `${a.name} (${a.count})`)
+                            .join(', ') || t('infrastructure.none')
                         }`}
                       </span>
                     </div>
@@ -1515,20 +1504,17 @@ export default function AnalyticsPage() {
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                   <div>
                     <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.24em]">
-                      AI Queue Rules
+                      {t('queue.eyebrow')}
                     </div>
                     <h3 className="text-foreground mt-1 text-lg font-bold">
                       {tQueueBreaches('title')}
                     </h3>
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      Source-backed alert counts by rule, camera, geometry, calibration, and queue
-                      evidence.
-                    </p>
+                    <p className="text-muted-foreground mt-1 text-xs">{t('queue.description')}</p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[520px] xl:grid-cols-4">
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
                       <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.2em]">
-                        Total breaches
+                        {t('queue.total')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
                         {queueBreachLoading ? '...' : queueBreaches.total.toLocaleString()}
@@ -1536,7 +1522,7 @@ export default function AnalyticsPage() {
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
                       <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.2em]">
-                        Open breaches
+                        {t('queue.open')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
                         {queueBreachLoading ? '...' : queueBreaches.openTotal.toLocaleString()}
@@ -1544,7 +1530,7 @@ export default function AnalyticsPage() {
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
                       <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.2em]">
-                        Cameras
+                        {t('queue.cameras')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
                         {queueBreachLoading ? '...' : queueBreaches.byCamera.length}
@@ -1552,7 +1538,7 @@ export default function AnalyticsPage() {
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
                       <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.2em]">
-                        Rules
+                        {t('queue.rules')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
                         {queueBreachLoading ? '...' : queueBreaches.byRule.length}
@@ -1563,40 +1549,40 @@ export default function AnalyticsPage() {
 
                 <div className="border-border/60 mt-4 grid gap-3 border-t pt-4 md:grid-cols-2 xl:grid-cols-7">
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    Site
+                    {t('queue.siteLabel')}
                     <input
-                      aria-label="Site"
+                      aria-label={t('queue.siteLabel')}
                       value={queueFilterDraft.siteId}
                       onChange={(event) =>
                         setQueueFilterDraft((prev) => ({ ...prev, siteId: event.target.value }))
                       }
-                      placeholder="site id"
+                      placeholder={t('queue.sitePlaceholder')}
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     />
                   </label>
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    Zone
+                    {t('queue.zoneLabel')}
                     <input
-                      aria-label="Zone"
+                      aria-label={t('queue.zoneLabel')}
                       value={queueFilterDraft.zoneId}
                       onChange={(event) =>
                         setQueueFilterDraft((prev) => ({ ...prev, zoneId: event.target.value }))
                       }
-                      placeholder="zone id"
+                      placeholder={t('queue.zonePlaceholder')}
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     />
                   </label>
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    Camera
+                    {t('queue.cameraLabel')}
                     <select
-                      aria-label="Camera"
+                      aria-label={t('queue.cameraLabel')}
                       value={queueFilterDraft.cameraId}
                       onChange={(event) =>
                         setQueueFilterDraft((prev) => ({ ...prev, cameraId: event.target.value }))
                       }
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     >
-                      <option value="">All cameras</option>
+                      <option value="">{t('queue.allCameras')}</option>
                       {queueCameraOptions.map((camera) => (
                         <option key={camera.id} value={camera.id}>
                           {camera.name}
@@ -1605,9 +1591,9 @@ export default function AnalyticsPage() {
                     </select>
                   </label>
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    Rule intent
+                    {t('queue.ruleTypeLabel')}
                     <input
-                      aria-label="Rule intent"
+                      aria-label={t('queue.ruleTypeLabel')}
                       value={queueFilterDraft.ruleIntent}
                       onChange={(event) =>
                         setQueueFilterDraft((prev) => ({
@@ -1620,21 +1606,21 @@ export default function AnalyticsPage() {
                     />
                   </label>
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    Rule ID
+                    {t('queue.ruleLabel')}
                     <input
-                      aria-label="Rule ID"
+                      aria-label={t('queue.ruleLabel')}
                       value={queueFilterDraft.ruleId}
                       onChange={(event) =>
                         setQueueFilterDraft((prev) => ({ ...prev, ruleId: event.target.value }))
                       }
-                      placeholder="rule id"
+                      placeholder={t('queue.rulePlaceholder')}
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     />
                   </label>
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    Geometry ID
+                    {t('queue.areaLabel')}
                     <input
-                      aria-label="Geometry ID"
+                      aria-label={t('queue.areaLabel')}
                       value={queueFilterDraft.geometryId}
                       onChange={(event) =>
                         setQueueFilterDraft((prev) => ({
@@ -1642,14 +1628,14 @@ export default function AnalyticsPage() {
                           geometryId: event.target.value,
                         }))
                       }
-                      placeholder="geometry id"
+                      placeholder={t('queue.areaPlaceholder')}
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     />
                   </label>
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    Calibration
+                    {t('queue.calibrationLabel')}
                     <input
-                      aria-label="Calibration"
+                      aria-label={t('queue.calibrationLabel')}
                       value={queueFilterDraft.calibrationVersion}
                       onChange={(event) =>
                         setQueueFilterDraft((prev) => ({
@@ -1657,7 +1643,7 @@ export default function AnalyticsPage() {
                           calibrationVersion: event.target.value,
                         }))
                       }
-                      placeholder="version"
+                      placeholder={t('queue.calibrationPlaceholder')}
                       inputMode="numeric"
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     />
@@ -1670,7 +1656,7 @@ export default function AnalyticsPage() {
                     onClick={() => setQueueFilterApplied(queueFilterDraft)}
                     className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-2 text-xs font-bold transition-colors"
                   >
-                    Apply queue filters
+                    {t('queue.apply')}
                   </button>
                   <button
                     type="button"
@@ -1680,7 +1666,7 @@ export default function AnalyticsPage() {
                     }}
                     className="border-border bg-muted text-muted-foreground hover:text-foreground rounded-md border px-3 py-2 text-xs font-bold transition-colors"
                   >
-                    Clear
+                    {t('queue.clear')}
                   </button>
                   {queueBreachError ? (
                     <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
@@ -1692,24 +1678,24 @@ export default function AnalyticsPage() {
                 <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_2fr]">
                   <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
                     {[
-                      { label: 'Top floor', rows: queueBreaches.byFloor },
-                      { label: 'Top zone', rows: queueBreaches.byZone },
-                      { label: 'Top rule', rows: queueBreaches.byRule },
+                      { key: 'topFloor', label: t('queue.topFloor'), rows: queueBreaches.byFloor },
+                      { key: 'topZone', label: t('queue.topZone'), rows: queueBreaches.byZone },
+                      { key: 'topRule', label: t('queue.topRule'), rows: queueBreaches.byRule },
                     ].map((group) => {
                       const first = group.rows[0];
                       return (
                         <div
-                          key={group.label}
+                          key={group.key}
                           className="border-border/60 bg-muted/20 rounded-lg border p-3"
                         >
                           <div className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
                             {group.label}
                           </div>
                           <div className="text-foreground mt-1 truncate text-sm font-semibold">
-                            {first?.name || first?.id || 'N/A'}
+                            {first?.name || first?.id || t('queue.noneYet')}
                           </div>
                           <div className="text-muted-foreground mt-1 text-xs">
-                            {first?.count ?? 0} breach{(first?.count ?? 0) === 1 ? '' : 'es'}
+                            {t('queue.alertCount', { count: first?.count ?? 0 })}
                           </div>
                         </div>
                       );
@@ -1717,10 +1703,10 @@ export default function AnalyticsPage() {
                   </div>
                   <div className="border-border/60 overflow-hidden rounded-lg border">
                     <div className="bg-muted/30 text-muted-foreground grid grid-cols-[1fr_0.7fr_0.8fr_0.8fr] gap-3 px-3 py-2 text-[10px] font-bold uppercase tracking-wider">
-                      <span>Rule and place</span>
-                      <span>Queue</span>
-                      <span>Provenance</span>
-                      <span>Status</span>
+                      <span>{t('queue.columnRule')}</span>
+                      <span>{t('queue.columnQueue')}</span>
+                      <span>{t('queue.columnEvidence')}</span>
+                      <span>{t('queue.columnStatus')}</span>
                     </div>
                     <div className="divide-border/60 divide-y">
                       {queueBreaches.items.slice(0, 5).map((item) => (
@@ -1730,40 +1716,61 @@ export default function AnalyticsPage() {
                         >
                           <div className="min-w-0">
                             <div className="text-foreground truncate font-semibold">
-                              {item.ruleName || item.ruleId || 'Queue rule'}
+                              {item.ruleName || item.ruleId || t('queue.unnamedRule')}
                             </div>
                             <div className="text-muted-foreground truncate text-xs">
-                              {item.floorName || item.floorId || 'Floor'} /{' '}
-                              {item.zoneName || item.zoneId || 'Zone'} /{' '}
-                              {item.cameraName || item.cameraId || 'Camera'}
+                              {item.floorName || item.floorId || t('queue.unknownFloor')} /{' '}
+                              {item.zoneName || item.zoneId || t('queue.unknownZone')} /{' '}
+                              {item.cameraName || item.cameraId || t('queue.unknownCamera')}
                             </div>
                           </div>
                           <div className="text-muted-foreground text-xs">
                             <div className="text-foreground font-semibold">
-                              depth {item.queueDepth ?? 0}
+                              {t('queue.queueDepth', { count: item.queueDepth ?? 0 })}
                             </div>
                             <div>
-                              occupancy {item.occupancy ?? 0} / subjects {item.subjectCount ?? 0}
+                              {t('queue.occupancy', {
+                                occupancy: item.occupancy ?? 0,
+                                subjects: item.subjectCount ?? 0,
+                              })}
                             </div>
                           </div>
                           <div className="text-muted-foreground min-w-0 text-xs">
-                            <div className="truncate">intent {item.ruleIntent || 'N/A'}</div>
-                            <div className="truncate">geom {item.geometryId || 'N/A'}</div>
-                            <div className="truncate">cal {item.calibrationVersion ?? 'N/A'}</div>
+                            <div className="truncate">
+                              {t('queue.ruleType', {
+                                value: item.ruleIntent
+                                  ? humanizeToken(item.ruleIntent)
+                                  : t('queue.notRecorded'),
+                              })}
+                            </div>
+                            <div className="truncate">
+                              {t('queue.area', {
+                                value: item.geometryId || t('queue.notRecorded'),
+                              })}
+                            </div>
+                            <div className="truncate">
+                              {t('queue.calibration', {
+                                value: item.calibrationVersion ?? t('queue.notRecorded'),
+                              })}
+                            </div>
                           </div>
                           <div className="flex flex-col items-start gap-1 text-xs">
                             <Badge variant={item.status === 'resolved' ? 'success' : 'warning'}>
-                              {item.status || 'open'}
+                              {item.status === 'resolved'
+                                ? t('queue.statusResolved')
+                                : item.status
+                                  ? humanizeToken(item.status)
+                                  : t('queue.statusOpen')}
                             </Badge>
                             <span className="text-muted-foreground">
-                              {formatQueueTimestamp(item.ts)}
+                              {formatQueueTimestamp(item.ts, t('queue.timeUnknown'))}
                             </span>
                           </div>
                         </div>
                       ))}
                       {queueBreaches.items.length === 0 && (
                         <div className="text-muted-foreground px-3 py-8 text-center text-sm">
-                          No queue breach alerts match the current filters.
+                          {t('queue.empty')}
                         </div>
                       )}
                     </div>
@@ -1776,36 +1783,43 @@ export default function AnalyticsPage() {
             {sectionVisibility.globalKpis && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <KpiCard
-                  title="Total Entry Count"
+                  title={t('kpis.entries')}
                   value={globalKpis.totalVisitors.toLocaleString()}
                   color="purple"
                   icon={DoorOpen}
                   subtext={
                     <span className="text-purple-500 dark:text-purple-300">
-                      Peak Flow: {globalKpis.peakFlow || '—'}
+                      {t('kpis.peak', { value: globalKpis.peakFlow || '—' })}
                     </span>
                   }
                 />
                 <KpiCard
-                  title="True Occupancy (Live)"
+                  title={t('kpis.occupancy')}
                   value={globalKpis.trueOccupancy.toLocaleString()}
                   color="emerald"
                   icon={Users}
-                  subtext="Formula: Total IN - Total OUT (Main Doors)"
+                  subtext={t('kpis.occupancyHint')}
                 />
                 <KpiCard
-                  title="Monitored Density"
+                  title={t('kpis.density')}
                   value={(globalKpis.densityStores + globalKpis.densityCommon).toLocaleString()}
                   color="cyan"
                   icon={Scan}
-                  subtext={`Stores: ${globalKpis.densityStores} | Perimeters: ${globalKpis.densityCommon}`}
+                  subtext={t('kpis.densityHint', {
+                    stores: globalKpis.densityStores,
+                    areas: globalKpis.densityCommon,
+                  })}
                 />
                 <KpiCard
-                  title="Avg Dwell Time"
-                  value={globalKpis.avgDwellMinutes > 0 ? `${globalKpis.avgDwellMinutes}m` : '—'}
+                  title={t('kpis.dwell')}
+                  value={
+                    globalKpis.avgDwellMinutes > 0
+                      ? t('kpis.minutes', { value: globalKpis.avgDwellMinutes })
+                      : '—'
+                  }
                   color="amber"
                   icon={Clock}
-                  subtext="Calculated via Queuing Theory (W = L / λ)"
+                  subtext={t('kpis.dwellHint')}
                 />
               </div>
             )}
@@ -1815,14 +1829,12 @@ export default function AnalyticsPage() {
               <div className="bg-card border-border rounded-xl border p-5">
                 <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="text-foreground text-lg font-bold">
-                      Global Flow &amp; Occupancy Analytics
-                    </h3>
+                    <h3 className="text-foreground text-lg font-bold">{t('trends.title')}</h3>
                     <p className="text-muted-foreground text-xs">
-                      Total building trends across the selected {timeRange.toLowerCase()}.
+                      {t('trends.description', { range: rangeLabel(timeRange) })}
                     </p>
                   </div>
-                  <Badge variant="primary">{timeRange} View</Badge>
+                  <Badge variant="primary">{rangeLabel(timeRange)}</Badge>
                 </div>
                 <div className="h-[300px] w-full">
                   <GlobalFlowChart data={trendData} />
@@ -1836,12 +1848,11 @@ export default function AnalyticsPage() {
                 <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
                   <div>
                     <h3 className="text-foreground flex items-center gap-2 text-xl font-bold">
-                      <ArrowRightLeft className="text-purple-500 dark:text-purple-400" /> Capture
-                      Rate &amp; Funnel Analysis
+                      <ArrowRightLeft className="text-purple-500 dark:text-purple-400" />{' '}
+                      {t('conversion.title')}
                     </h3>
                     <p className="text-muted-foreground mt-1 text-sm">
-                      Compare Passage flow rates against specific Store entry volumes to determine
-                      capture rate.
+                      {t('conversion.description')}
                     </p>
                   </div>
 
@@ -1849,9 +1860,10 @@ export default function AnalyticsPage() {
                   <div className="border-border bg-muted flex w-full flex-col gap-3 rounded-lg border p-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
                     <div className="flex flex-col">
                       <span className="text-muted-foreground px-1 text-[10px] font-bold uppercase">
-                        Source Graph (Flow)
+                        {t('conversion.sourceLabel')}
                       </span>
                       <select
+                        aria-label={t('conversion.sourceLabel')}
                         value={compareSource ?? ''}
                         onChange={(e) => setCompareSource(e.target.value)}
                         className="text-foreground cursor-pointer border-none bg-transparent text-sm font-bold outline-none"
@@ -1863,17 +1875,18 @@ export default function AnalyticsPage() {
                         ))}
                         {passageOptions.length === 0 && (
                           <option value="" className="bg-background text-foreground">
-                            No passages
+                            {t('conversion.noPassages')}
                           </option>
                         )}
                       </select>
                     </div>
-                    <div className="text-muted-foreground font-bold">VS</div>
+                    <div className="text-muted-foreground font-bold">{t('conversion.versus')}</div>
                     <div className="flex flex-col">
                       <span className="text-muted-foreground px-1 text-[10px] font-bold uppercase">
-                        Target Graph (Entries)
+                        {t('conversion.targetLabel')}
                       </span>
                       <select
+                        aria-label={t('conversion.targetLabel')}
                         value={compareTarget ?? ''}
                         onChange={(e) => setCompareTarget(e.target.value)}
                         className="text-foreground cursor-pointer border-none bg-transparent text-sm font-bold outline-none"
@@ -1885,7 +1898,7 @@ export default function AnalyticsPage() {
                         ))}
                         {storeOptions.length === 0 && (
                           <option value="" className="bg-background text-foreground">
-                            No stores
+                            {t('conversion.noStores')}
                           </option>
                         )}
                       </select>
@@ -1907,7 +1920,7 @@ export default function AnalyticsPage() {
                   <div className="flex flex-col gap-4 xl:col-span-1">
                     <div className="mb-2 flex items-center gap-2">
                       <MapIcon size={18} className="text-muted-foreground" />
-                      <h3 className="text-foreground text-lg font-bold">Area Exploration</h3>
+                      <h3 className="text-foreground text-lg font-bold">{t('zones.title')}</h3>
                     </div>
 
                     {/* Hot Zone */}
@@ -1915,29 +1928,29 @@ export default function AnalyticsPage() {
                       <div className="absolute right-0 top-0 p-4 opacity-10">
                         <Zap size={48} className="text-rose-500" />
                       </div>
-                      <Badge variant="danger">Largely Explored (Hot Zone)</Badge>
+                      <Badge variant="danger">{t('zones.hot')}</Badge>
                       <div className="text-foreground mt-3 text-xl font-bold">
                         {hotColdZones.hot?.name ?? '—'}
                       </div>
                       <div className="text-muted-foreground mb-4 mt-2 flex flex-wrap items-center gap-4 font-mono text-xs">
                         <span className="bg-muted border-border rounded border px-2 py-1 text-rose-500 dark:text-rose-300">
-                          {hotColdZones.hot?.traffic ?? '0'} Flow
+                          {t('zones.flow', { value: hotColdZones.hot?.traffic ?? '0' })}
                         </span>
                         <span>
-                          Peak Day:{' '}
+                          {t('zones.peakDay')}{' '}
                           <span className="text-foreground">
-                            {hotColdZones.hot?.peakDay ?? 'N/A'}
+                            {hotColdZones.hot?.peakDay ?? t('zones.notEnough')}
                           </span>
                         </span>
                         <span>
-                          Peak Month:{' '}
+                          {t('zones.peakMonth')}{' '}
                           <span className="text-foreground">
-                            {hotColdZones.hot?.peakMonth ?? 'N/A'}
+                            {hotColdZones.hot?.peakMonth ?? t('zones.notEnough')}
                           </span>
                         </span>
                       </div>
                       <p className="text-muted-foreground border-l-2 border-rose-500 pl-3 text-sm font-medium">
-                        {hotColdZones.hot?.insight ?? 'No data yet.'}
+                        {hotColdZones.hot?.insight ?? t('zones.noInsight')}
                       </p>
                     </div>
 
@@ -1946,29 +1959,29 @@ export default function AnalyticsPage() {
                       <div className="absolute right-0 top-0 p-4 opacity-10">
                         <Snowflake size={48} className="text-cyan-500" />
                       </div>
-                      <Badge variant="info">Less Explored (Cold Zone)</Badge>
+                      <Badge variant="info">{t('zones.cold')}</Badge>
                       <div className="text-foreground mt-3 text-xl font-bold">
                         {hotColdZones.cold?.name ?? '—'}
                       </div>
                       <div className="text-muted-foreground mb-4 mt-2 flex flex-wrap items-center gap-4 font-mono text-xs">
                         <span className="bg-muted border-border rounded border px-2 py-1 text-cyan-500 dark:text-cyan-300">
-                          {hotColdZones.cold?.traffic ?? '0'} Flow
+                          {t('zones.flow', { value: hotColdZones.cold?.traffic ?? '0' })}
                         </span>
                         <span>
-                          Peak Day:{' '}
+                          {t('zones.peakDay')}{' '}
                           <span className="text-foreground">
-                            {hotColdZones.cold?.peakDay ?? 'N/A'}
+                            {hotColdZones.cold?.peakDay ?? t('zones.notEnough')}
                           </span>
                         </span>
                         <span>
-                          Peak Month:{' '}
+                          {t('zones.peakMonth')}{' '}
                           <span className="text-foreground">
-                            {hotColdZones.cold?.peakMonth ?? 'N/A'}
+                            {hotColdZones.cold?.peakMonth ?? t('zones.notEnough')}
                           </span>
                         </span>
                       </div>
                       <p className="text-muted-foreground border-l-2 border-cyan-500 pl-3 text-sm font-medium">
-                        {hotColdZones.cold?.insight ?? 'No data yet.'}
+                        {hotColdZones.cold?.insight ?? t('zones.noInsight')}
                       </p>
                     </div>
                   </div>
@@ -1980,7 +1993,7 @@ export default function AnalyticsPage() {
                     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                       <h3 className="text-foreground flex items-center gap-2 text-lg font-bold">
                         <Target size={18} className="text-emerald-500 dark:text-emerald-400" />{' '}
-                        Performance Leaderboards
+                        {t('leaderboards.title')}
                       </h3>
                       <div className="bg-muted border-border flex w-full flex-wrap items-center rounded-lg border p-1 sm:w-auto">
                         {['conversion', 'flow', 'density', 'dwell'].map((tab) => (
@@ -1994,7 +2007,7 @@ export default function AnalyticsPage() {
                                 : 'text-muted-foreground hover:text-foreground',
                             )}
                           >
-                            {tab === 'conversion' ? 'Top Capture Rate' : `Top ${tab}`}
+                            {t(`leaderboards.tabs.${tab}`)}
                           </button>
                         ))}
                       </div>
@@ -2036,13 +2049,7 @@ export default function AnalyticsPage() {
                                 {item.val}
                               </div>
                               <div className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
-                                {leaderboardTab === 'conversion'
-                                  ? 'Capture Rate'
-                                  : leaderboardTab === 'density'
-                                    ? 'Live Density'
-                                    : leaderboardTab === 'flow'
-                                      ? 'Total Volume'
-                                      : 'Avg Stay'}
+                                {t(`leaderboards.captions.${leaderboardTab}`)}
                               </div>
                             </div>
                           </div>
@@ -2056,7 +2063,7 @@ export default function AnalyticsPage() {
                               : leaderboards.topDwell
                         ).length === 0 && (
                           <div className="text-muted-foreground py-8 text-center text-sm">
-                            No data available yet.
+                            {t('leaderboards.empty')}
                           </div>
                         )}
                       </div>
@@ -2071,11 +2078,9 @@ export default function AnalyticsPage() {
               <div className="bg-card/60 border-border rounded-xl border p-6">
                 <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
-                    <h3 className="text-foreground text-lg font-bold">
-                      Granular Directory Analytics
-                    </h3>
+                    <h3 className="text-foreground text-lg font-bold">{t('directory.title')}</h3>
                     <p className="text-muted-foreground mt-1 text-xs">
-                      Detailed statistics for every specific unit on the selected floor.
+                      {t('directory.description')}
                     </p>
                   </div>
                   <div className="border-border bg-muted flex w-full flex-wrap items-center gap-1 rounded-lg border p-1 sm:w-max">
@@ -2088,7 +2093,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      Cameras
+                      {t('directory.tabs.cameras')}
                     </button>
                     <button
                       onClick={() => setActiveDirectoryTab('stores')}
@@ -2099,7 +2104,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      Stores
+                      {t('directory.tabs.stores')}
                     </button>
                     <button
                       onClick={() => setActiveDirectoryTab('passages')}
@@ -2110,7 +2115,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      Passages
+                      {t('directory.tabs.passages')}
                     </button>
                     <button
                       onClick={() => setActiveDirectoryTab('perimeters')}
@@ -2121,7 +2126,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      Perimeters
+                      {t('directory.tabs.perimeters')}
                     </button>
                   </div>
                 </div>
@@ -2134,7 +2139,9 @@ export default function AnalyticsPage() {
                         .filter((c) => !agentIdForFilter || c.agentId === agentIdForFilter)
                         .map((c) => {
                           const floorName =
-                            agents.find((a) => a.id === c.agentId)?.name || c.agentId || 'Unknown';
+                            agents.find((a) => a.id === c.agentId)?.name ||
+                            c.agentId ||
+                            t('directory.cameras.unknownFloor');
                           return (
                             <DirectoryCard
                               key={c.id}
@@ -2142,19 +2149,19 @@ export default function AnalyticsPage() {
                               subtitle={floorName}
                               badge={
                                 <Badge variant={c.status === 'online' ? 'success' : 'danger'}>
-                                  {c.status || 'unknown'}
+                                  {cameraStatusLabel(c.status)}
                                 </Badge>
                               }
                               metrics={[
                                 {
-                                  label: 'Device ID',
+                                  label: t('directory.cameras.reference'),
                                   value: (
                                     <span className="text-muted-foreground font-mono text-xs">
                                       {c.id}
                                     </span>
                                   ),
                                 },
-                                { label: 'Action', value: 'Analyze' },
+                                { label: t('directory.open'), value: t('directory.viewHistory') },
                               ]}
                               onClick={() =>
                                 setSelectedEntity({ ...c, type: 'camera', floor: floorName })
@@ -2165,7 +2172,7 @@ export default function AnalyticsPage() {
                       {cameras.filter((c) => !agentIdForFilter || c.agentId === agentIdForFilter)
                         .length === 0 && (
                         <div className="border-border/50 text-muted-foreground rounded-xl border px-4 py-8 text-center text-sm">
-                          No cameras available.
+                          {t('directory.cameras.empty')}
                         </div>
                       )}
                     </div>
@@ -2173,10 +2180,18 @@ export default function AnalyticsPage() {
                       <table className="w-full whitespace-nowrap text-left">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
-                            <th className="rounded-tl-lg px-4 py-3">Camera Name</th>
-                            <th className="px-4 py-3 text-center">Status</th>
-                            <th className="px-4 py-3 text-center">Device ID</th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">Action</th>
+                            <th className="rounded-tl-lg px-4 py-3">
+                              {t('directory.cameras.name')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.cameras.status')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.cameras.reference')}
+                            </th>
+                            <th className="rounded-tr-lg px-4 py-3 text-right">
+                              {t('directory.open')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-border/50 divide-y">
@@ -2186,7 +2201,7 @@ export default function AnalyticsPage() {
                               const floorName =
                                 agents.find((a) => a.id === c.agentId)?.name ||
                                 c.agentId ||
-                                'Unknown';
+                                t('directory.cameras.unknownFloor');
                               return (
                                 <tr
                                   key={c.id}
@@ -2213,7 +2228,7 @@ export default function AnalyticsPage() {
                                   </td>
                                   <td className="px-4 py-4 text-center">
                                     <Badge variant={c.status === 'online' ? 'success' : 'danger'}>
-                                      {c.status || 'unknown'}
+                                      {cameraStatusLabel(c.status)}
                                     </Badge>
                                   </td>
                                   <td className="text-muted-foreground/70 px-4 py-4 text-center font-mono text-[10px]">
@@ -2221,7 +2236,7 @@ export default function AnalyticsPage() {
                                   </td>
                                   <td className="px-4 py-4 text-right">
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
-                                      Analyze
+                                      {t('directory.viewHistory')}
                                     </span>
                                   </td>
                                 </tr>
@@ -2233,7 +2248,7 @@ export default function AnalyticsPage() {
                                 colSpan={4}
                                 className="text-muted-foreground py-8 text-center text-sm"
                               >
-                                No cameras available.
+                                {t('directory.cameras.empty')}
                               </td>
                             </tr>
                           )}
@@ -2253,17 +2268,20 @@ export default function AnalyticsPage() {
                           title={s.name}
                           subtitle={s.floor}
                           metrics={[
-                            { label: 'Visitors', value: s.visitorCount.toLocaleString() },
-                            { label: 'Occupancy', value: s.occupancy },
-                            { label: 'Density', value: s.density },
-                            { label: 'Avg dwell', value: s.dwell },
+                            {
+                              label: t('directory.stores.visitors'),
+                              value: s.visitorCount.toLocaleString(),
+                            },
+                            { label: t('directory.stores.occupancy'), value: s.occupancy },
+                            { label: t('directory.stores.density'), value: s.density },
+                            { label: t('directory.stores.dwell'), value: s.dwell },
                           ]}
                           onClick={() => setSelectedEntity(s)}
                         />
                       ))}
                       {directoryData.stores.length === 0 && (
                         <div className="border-border/50 text-muted-foreground rounded-xl border px-4 py-8 text-center text-sm">
-                          No store data available.
+                          {t('directory.stores.empty')}
                         </div>
                       )}
                     </div>
@@ -2271,12 +2289,22 @@ export default function AnalyticsPage() {
                       <table className="w-full whitespace-nowrap text-left">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
-                            <th className="rounded-tl-lg px-4 py-3">Store Name</th>
-                            <th className="px-4 py-3 text-center">Visitor Count</th>
-                            <th className="px-4 py-3 text-center">Live Occupancy</th>
-                            <th className="px-4 py-3 text-center">Density</th>
-                            <th className="px-4 py-3 text-center">Avg Dwell Time</th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">Action</th>
+                            <th className="rounded-tl-lg px-4 py-3">
+                              {t('directory.stores.name')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.stores.visitors')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.stores.occupancy')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.stores.density')}
+                            </th>
+                            <th className="px-4 py-3 text-center">{t('directory.stores.dwell')}</th>
+                            <th className="rounded-tr-lg px-4 py-3 text-right">
+                              {t('directory.open')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-border/50 divide-y">
@@ -2313,7 +2341,7 @@ export default function AnalyticsPage() {
                               </td>
                               <td className="px-4 py-4 text-right">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
-                                  Analyze
+                                  {t('directory.viewHistory')}
                                 </span>
                               </td>
                             </tr>
@@ -2324,7 +2352,7 @@ export default function AnalyticsPage() {
                                 colSpan={6}
                                 className="text-muted-foreground py-8 text-center text-sm"
                               >
-                                No store data available.
+                                {t('directory.stores.empty')}
                               </td>
                             </tr>
                           )}
@@ -2344,16 +2372,19 @@ export default function AnalyticsPage() {
                           title={p.name}
                           subtitle={p.floor}
                           metrics={[
-                            { label: 'Total flow', value: p.totalFlow.toLocaleString() },
-                            { label: 'Flow rate', value: p.flowRate },
-                            { label: 'Peak instance', value: p.peakHour },
+                            {
+                              label: t('directory.passages.totalFlow'),
+                              value: p.totalFlow.toLocaleString(),
+                            },
+                            { label: t('directory.passages.flowRate'), value: p.flowRate },
+                            { label: t('directory.passages.peak'), value: p.peakHour },
                           ]}
                           onClick={() => setSelectedEntity(p)}
                         />
                       ))}
                       {directoryData.passages.length === 0 && (
                         <div className="border-border/50 text-muted-foreground rounded-xl border px-4 py-8 text-center text-sm">
-                          No passage data available.
+                          {t('directory.passages.empty')}
                         </div>
                       )}
                     </div>
@@ -2361,11 +2392,21 @@ export default function AnalyticsPage() {
                       <table className="w-full whitespace-nowrap text-left">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
-                            <th className="rounded-tl-lg px-4 py-3">Passage Line</th>
-                            <th className="px-4 py-3 text-center">Total Flow</th>
-                            <th className="px-4 py-3 text-center">Flow Rate</th>
-                            <th className="px-4 py-3 text-center">Peak Instance</th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">Action</th>
+                            <th className="rounded-tl-lg px-4 py-3">
+                              {t('directory.passages.name')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.passages.totalFlow')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.passages.flowRate')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.passages.peak')}
+                            </th>
+                            <th className="rounded-tr-lg px-4 py-3 text-right">
+                              {t('directory.open')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-border/50 divide-y">
@@ -2399,7 +2440,7 @@ export default function AnalyticsPage() {
                               </td>
                               <td className="px-4 py-4 text-right">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
-                                  Analyze
+                                  {t('directory.viewHistory')}
                                 </span>
                               </td>
                             </tr>
@@ -2410,7 +2451,7 @@ export default function AnalyticsPage() {
                                 colSpan={5}
                                 className="text-muted-foreground py-8 text-center text-sm"
                               >
-                                No passage data available.
+                                {t('directory.passages.empty')}
                               </td>
                             </tr>
                           )}
@@ -2431,15 +2472,18 @@ export default function AnalyticsPage() {
                           subtitle={p.floor}
                           badge={<Badge variant="neutral">{p.type}</Badge>}
                           metrics={[
-                            { label: 'Density', value: `${p.density} ppl` },
-                            { label: 'Avg dwell', value: p.avgDwell },
+                            {
+                              label: t('directory.perimeters.density'),
+                              value: t('directory.perimeters.people', { count: p.density }),
+                            },
+                            { label: t('directory.perimeters.dwell'), value: p.avgDwell },
                           ]}
                           onClick={() => setSelectedEntity(p)}
                         />
                       ))}
                       {directoryData.perimeters.length === 0 && (
                         <div className="border-border/50 text-muted-foreground rounded-xl border px-4 py-8 text-center text-sm">
-                          No perimeter data available.
+                          {t('directory.perimeters.empty')}
                         </div>
                       )}
                     </div>
@@ -2447,11 +2491,21 @@ export default function AnalyticsPage() {
                       <table className="w-full whitespace-nowrap text-left">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
-                            <th className="rounded-tl-lg px-4 py-3">Perimeter Name</th>
-                            <th className="px-4 py-3 text-center">Type</th>
-                            <th className="px-4 py-3 text-center">Monitored Density</th>
-                            <th className="px-4 py-3 text-center">Perimeter Dwell Time</th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">Action</th>
+                            <th className="rounded-tl-lg px-4 py-3">
+                              {t('directory.perimeters.name')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.perimeters.type')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.perimeters.density')}
+                            </th>
+                            <th className="px-4 py-3 text-center">
+                              {t('directory.perimeters.dwell')}
+                            </th>
+                            <th className="rounded-tr-lg px-4 py-3 text-right">
+                              {t('directory.open')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-border/50 divide-y">
@@ -2478,14 +2532,14 @@ export default function AnalyticsPage() {
                                 <Badge variant="neutral">{p.type}</Badge>
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-emerald-500 dark:text-emerald-400">
-                                {p.density} ppl
+                                {t('directory.perimeters.people', { count: p.density })}
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-amber-500 dark:text-amber-300">
                                 {p.avgDwell}
                               </td>
                               <td className="px-4 py-4 text-right">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
-                                  Analyze
+                                  {t('directory.viewHistory')}
                                 </span>
                               </td>
                             </tr>
@@ -2496,7 +2550,7 @@ export default function AnalyticsPage() {
                                 colSpan={5}
                                 className="text-muted-foreground py-8 text-center text-sm"
                               >
-                                No perimeter data available.
+                                {t('directory.perimeters.empty')}
                               </td>
                             </tr>
                           )}
@@ -2536,7 +2590,7 @@ export default function AnalyticsPage() {
         >
           <div className="border-border bg-card flex items-start justify-between border-b p-4 sm:p-6">
             <div>
-              <Badge variant="primary">Granular Entity Analytics</Badge>
+              <Badge variant="primary">{t('history.badge')}</Badge>
               <h2 className="text-foreground mt-2 text-2xl font-bold tracking-tight">
                 {selectedEntity?.name ?? ''}
               </h2>
@@ -2561,7 +2615,7 @@ export default function AnalyticsPage() {
             )}
             {panelAccessDenied ? (
               <div className="border-border bg-card text-muted-foreground rounded-xl border p-6 text-sm">
-                You are not allowed to open detailed history for this item.
+                {t('history.accessDenied')}
               </div>
             ) : (
               <>
@@ -2577,7 +2631,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      {r}
+                      {rangeLabel(r)}
                     </button>
                   ))}
                 </div>
@@ -2586,7 +2640,7 @@ export default function AnalyticsPage() {
                 <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="bg-card border-border rounded-xl border p-4">
                     <div className="text-muted-foreground mb-1 text-[10px] font-bold uppercase tracking-wider">
-                      Total Flow ({drillDownRange})
+                      {t('history.totalFlow', { range: rangeLabel(drillDownRange) })}
                     </div>
                     <div className="text-2xl font-bold text-blue-500 dark:text-blue-400">
                       {panelTrendData.reduce((s, p) => s + p.entries, 0).toLocaleString()}
@@ -2594,7 +2648,7 @@ export default function AnalyticsPage() {
                   </div>
                   <div className="bg-card border-border rounded-xl border p-4">
                     <div className="text-muted-foreground mb-1 text-[10px] font-bold uppercase tracking-wider">
-                      Peak Occupancy ({drillDownRange})
+                      {t('history.peakOccupancy', { range: rangeLabel(drillDownRange) })}
                     </div>
                     <div className="text-2xl font-bold text-amber-500 dark:text-amber-400">
                       {Math.max(...panelTrendData.map((p) => p.peakOccupancy), 0)}
@@ -2604,7 +2658,7 @@ export default function AnalyticsPage() {
 
                 <div className="bg-card border-border mb-6 rounded-xl border p-5">
                   <h4 className="text-muted-foreground mb-4 text-[10px] font-bold uppercase tracking-wider">
-                    Historical Flow &amp; Density Trend
+                    {t('history.trend')}
                   </h4>
                   <div className="h-[250px]">
                     <PanelTrendChart data={panelTrendData} />
@@ -2613,7 +2667,7 @@ export default function AnalyticsPage() {
 
                 <div className="bg-card border-border mb-6 rounded-xl border p-5">
                   <h4 className="text-muted-foreground mb-4 text-[10px] font-bold uppercase tracking-wider">
-                    Peak Activity Pattern (Averages)
+                    {t('history.pattern')}
                   </h4>
                   <div className="h-[150px]">
                     <PanelPatternChart data={panelPatternData} />
@@ -2624,7 +2678,7 @@ export default function AnalyticsPage() {
                 {selectedEntity?.cameraId && (
                   <div className="border-border/50 relative mt-8 border-t pt-8">
                     <div className="bg-card text-muted-foreground absolute -top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 px-3 text-[10px] font-bold uppercase tracking-widest">
-                      <Camera className="h-3 w-3" /> Shared Camera Lens
+                      <Camera className="h-3 w-3" /> {t('history.sharedCamera')}
                     </div>
                     <CameraAnalyticsPanel cameraId={selectedEntity.cameraId} />
                   </div>

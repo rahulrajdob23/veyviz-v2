@@ -1,0 +1,1240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.invalid/veyviz/operator-first/target-1",
+  "title": "Operator-first contract-lock candidates, not deployed endpoints",
+  "$defs": {
+    "SourceIdentity": {
+      "type": "object",
+      "properties": {
+        "publisherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "producerGeneration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "contractVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "eventFamily": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        }
+      },
+      "required": [
+        "publisherId",
+        "producerGeneration",
+        "contractVersion",
+        "eventFamily",
+        "eventId"
+      ],
+      "additionalProperties": false
+    },
+    "BaseRef": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/SourceIdentity"
+        },
+        "registryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        }
+      },
+      "required": [
+        "source",
+        "registryId"
+      ],
+      "additionalProperties": false
+    },
+    "ArtifactRef": {
+      "type": "object",
+      "properties": {
+        "artifactId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "artifactId"
+      ],
+      "additionalProperties": false
+    },
+    "Unit": {
+      "enum": [
+        "people",
+        "vehicles",
+        "seconds",
+        "percent",
+        "fraction",
+        "score_0_100",
+        "metres",
+        "km_per_hour",
+        "people_per_square_metre",
+        "events"
+      ]
+    },
+    "Reading": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "available"
+            },
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "observedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "status",
+            "value",
+            "unit",
+            "method",
+            "observedAt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unavailable"
+            },
+            "value": {
+              "type": "null"
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "reason": {
+              "enum": [
+                "not_supported",
+                "not_observable",
+                "stale",
+                "not_configured",
+                "not_collected"
+              ]
+            },
+            "observedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "status",
+            "value",
+            "unit",
+            "reason",
+            "observedAt"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RuleCondition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "numeric"
+            },
+            "signalKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "comparison": {
+              "enum": [
+                "gt",
+                "gte",
+                "lt",
+                "lte",
+                "eq"
+              ]
+            },
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "holdSeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "signalKey",
+            "comparison",
+            "value",
+            "unit",
+            "holdSeconds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "classification"
+            },
+            "signalKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "holdSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minimumConfidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "kind",
+            "signalKey",
+            "label",
+            "holdSeconds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "presence"
+            },
+            "signalKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "holdSeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "signalKey",
+            "expected",
+            "holdSeconds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "dwell"
+            },
+            "trackKind": {
+              "enum": [
+                "person",
+                "vehicle"
+              ]
+            },
+            "scopeId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "holdSeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "trackKind",
+            "scopeId",
+            "holdSeconds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "crossing"
+            },
+            "lineId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "direction": {
+              "enum": [
+                "in",
+                "out",
+                "either"
+              ]
+            },
+            "objectClass": {
+              "enum": [
+                "person",
+                "vehicle"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "lineId",
+            "direction",
+            "objectClass"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "missing_signal"
+            },
+            "signalKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "overdueSeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "signalKey",
+            "overdueSeconds"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FixedSeverity": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "fixed"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "severity"
+      ],
+      "additionalProperties": false
+    },
+    "Band": {
+      "type": "object",
+      "properties": {
+        "fromInclusive": {
+          "type": "number"
+        },
+        "toExclusive": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        }
+      },
+      "required": [
+        "fromInclusive",
+        "toExclusive",
+        "severity"
+      ],
+      "additionalProperties": false
+    },
+    "SeverityProfile": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FixedSeverity"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "value_bands"
+            },
+            "signalKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "bands": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Band"
+              },
+              "minItems": 1,
+              "maxItems": 16
+            },
+            "fallback": {
+              "$ref": "#/$defs/FixedSeverity"
+            }
+          },
+          "required": [
+            "kind",
+            "signalKey",
+            "unit",
+            "bands",
+            "fallback"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "confidence_bands"
+            },
+            "signalKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "unit": {
+              "const": "fraction"
+            },
+            "bands": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Band"
+              },
+              "minItems": 1,
+              "maxItems": 16
+            },
+            "missingConfidence": {
+              "$ref": "#/$defs/FixedSeverity"
+            }
+          },
+          "required": [
+            "kind",
+            "signalKey",
+            "unit",
+            "bands",
+            "missingConfidence"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "state_map"
+            },
+            "signalKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "states": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180
+                  },
+                  "severity": {
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "critical"
+                    ]
+                  }
+                },
+                "required": [
+                  "state",
+                  "severity"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 32
+            },
+            "fallback": {
+              "$ref": "#/$defs/FixedSeverity"
+            }
+          },
+          "required": [
+            "kind",
+            "signalKey",
+            "states",
+            "fallback"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RuleSave": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "expectedRevisionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "registryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "bindingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "authority": {
+          "enum": [
+            "measurement_rules",
+            "provider_incident"
+          ]
+        },
+        "condition": {
+          "$ref": "#/$defs/RuleCondition"
+        },
+        "clearSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cooldownSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "siteTimePolicyVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "alertTypeKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "severityProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        }
+      },
+      "required": [
+        "requestId",
+        "expectedRevisionId",
+        "registryId",
+        "bindingId",
+        "authority",
+        "condition",
+        "clearSeconds",
+        "cooldownSeconds",
+        "siteTimePolicyVersion",
+        "alertTypeKey",
+        "severityProfileId"
+      ],
+      "additionalProperties": false
+    },
+    "BaseFinding": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "target-1"
+        },
+        "identity": {
+          "$ref": "#/$defs/SourceIdentity"
+        },
+        "registryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "typeKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "classification": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "sourceEpisodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "lifecycle": {
+          "enum": [
+            "single",
+            "opened",
+            "updated",
+            "closed"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "minItems": 0,
+          "maxItems": 5
+        },
+        "configurationRevisionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "identity",
+        "registryId",
+        "occurredAt",
+        "typeKey",
+        "classification",
+        "lifecycle",
+        "evidence",
+        "configurationRevisionId"
+      ],
+      "additionalProperties": false
+    },
+    "PictureReview": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "target-1"
+        },
+        "reviewId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "baseRef": {
+          "$ref": "#/$defs/BaseRef"
+        },
+        "image": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "reviewerQualificationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "result": {
+          "enum": [
+            "confirmed",
+            "rejected",
+            "unavailable",
+            "timed_out",
+            "local_advisory"
+          ]
+        },
+        "safeDescription": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "finishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "reviewId",
+        "baseRef",
+        "image",
+        "reviewerQualificationId",
+        "attempt",
+        "result",
+        "safeDescription",
+        "finishedAt"
+      ],
+      "additionalProperties": false
+    },
+    "StaffAction": {
+      "type": "object",
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "caseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "action": {
+          "enum": [
+            "acknowledge",
+            "assign",
+            "investigate",
+            "resolve",
+            "reopen",
+            "add_note",
+            "suppress_delivery"
+          ]
+        },
+        "reasonCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "assigneeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "attachmentIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "minItems": 0,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "actionId",
+        "caseId",
+        "expectedVersion",
+        "action",
+        "reasonCode",
+        "note",
+        "attachmentIds"
+      ],
+      "additionalProperties": false
+    },
+    "AttributeValue": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "unknown",
+            "not_supported",
+            "not_visible"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rawLabel": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "status",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "Accessory": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "enum": [
+            "bag",
+            "headwear",
+            "facewear",
+            "eyewear",
+            "carried_object",
+            "mobility_aid"
+          ]
+        },
+        "type": {
+          "$ref": "#/$defs/AttributeValue"
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttributeValue"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "category",
+        "type",
+        "colors"
+      ],
+      "additionalProperties": false
+    },
+    "TrackSummary": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "target-1"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceIdentity"
+        },
+        "registryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "trackSegmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "trackRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eventType": {
+          "enum": [
+            "completed",
+            "updated"
+          ]
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "upperColors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttributeValue"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "accessories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Accessory"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "activityTags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "baseRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BaseRef"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "minItems": 0,
+          "maxItems": 5
+        },
+        "configurationRevisionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "modelVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "quality": {
+          "enum": [
+            "good",
+            "degraded",
+            "unusable",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "source",
+        "registryId",
+        "trackSegmentId",
+        "trackRevision",
+        "eventType",
+        "startedAt",
+        "endedAt",
+        "upperColors",
+        "accessories",
+        "activityTags",
+        "baseRefs",
+        "evidence",
+        "configurationRevisionId",
+        "modelVersion",
+        "quality"
+      ],
+      "additionalProperties": false
+    },
+    "Acknowledgement": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/SourceIdentity"
+        },
+        "outcome": {
+          "enum": [
+            "applied",
+            "duplicate",
+            "rejected",
+            "retry_later",
+            "pending"
+          ]
+        },
+        "reasonCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "durableRecordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "retryAfterSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "identity",
+        "outcome",
+        "reasonCode"
+      ],
+      "additionalProperties": false
+    },
+    "ReadinessCheck": {
+      "type": "object",
+      "properties": {
+        "checkKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "producer": {
+          "enum": [
+            "connector",
+            "ai_service",
+            "hub"
+          ]
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "warn",
+            "fail",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "actual": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requiredBound": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidenceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "remedy": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "checkKey",
+        "producer",
+        "status",
+        "actual",
+        "requiredBound",
+        "observedAt",
+        "remedy"
+      ],
+      "additionalProperties": false
+    },
+    "ActivationAssessment": {
+      "type": "object",
+      "properties": {
+        "assessmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "assignmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "recipeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "providerQualificationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "configurationRevisionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "siteTimePolicyVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReadinessCheck"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "trialId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "state": {
+          "enum": [
+            "checking",
+            "blocked",
+            "ready_for_trial",
+            "trial_running",
+            "trial_failed",
+            "ready",
+            "active",
+            "degraded"
+          ]
+        },
+        "assessedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "assessmentId",
+        "assignmentId",
+        "recipeVersion",
+        "providerQualificationId",
+        "configurationRevisionId",
+        "siteTimePolicyVersion",
+        "checks",
+        "state",
+        "assessedAt"
+      ],
+      "additionalProperties": false
+    },
+    "SiteTimePolicy": {
+      "type": "object",
+      "properties": {
+        "siteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ianaTimezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "businessDayStartsAt": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "source": {
+          "enum": [
+            "admin_confirmed",
+            "existing_confirmed"
+          ]
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "confirmedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        }
+      },
+      "required": [
+        "siteId",
+        "version",
+        "ianaTimezone",
+        "businessDayStartsAt",
+        "source",
+        "effectiveFrom",
+        "confirmedBy"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

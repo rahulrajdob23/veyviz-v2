@@ -558,6 +558,42 @@ test('a missing collection is created rather than skipped in silence', () => {
   );
 });
 
+test('no shell call is returned straight out of a try, which mongosh would not catch', () => {
+  // This is the greenfield-install outage of 2026-08-07, and the test above could
+  // not see it. The runner's logic for an absent collection was always right; the
+  // JavaScript was not.
+  //
+  // mongosh rewrites every shell-API call into an awaited one, EXCEPT in tail
+  // position: `return collection.getIndexes()` hands the promise back unawaited
+  // and it settles in the caller, outside the try. So the NamespaceNotFound that
+  // liveIndexesOf() exists to swallow escaped instead, and the pre-upgrade hook
+  // failed the whole release with
+  //   MongoServerError: ns does not exist: veyviz_prod_alerts.notification_delivery_jobs
+  // on a cluster where, correctly, no collection existed yet.
+  //
+  // The tests above run the script under node's vm, where every call is
+  // synchronous, so they cannot reproduce it -- and did not. This one reads the
+  // shipped bytes instead. Measured against mongosh in mongo:7: bare statements
+  // and assignments inside a try ARE awaited and ARE caught; only a tail return
+  // is not.
+  const shellHandles = ['collection', 'handle', 'database', 'db', 'ledger'];
+  const offenders = runnerSource()
+    .split('\n')
+    .map((line, index) => ({ line: line.trim(), number: index + 1 }))
+    .filter(({ line }) =>
+      shellHandles.some((handle) =>
+        new RegExp(`^return\\s+${handle}\\.[A-Za-z_$][\\w$]*\\(`).test(line),
+      ),
+    );
+
+  assert.deepEqual(
+    offenders,
+    [],
+    'bind the result to a local and return that, so mongosh awaits it inside the try: ' +
+      JSON.stringify(offenders),
+  );
+});
+
 test('the operator migration script and the deployed declaration are one truth', () => {
   // tools/migrations/20260704-*.mjs stays the hand-run dry-run/apply/rollback tool.
   // Nothing called it, which is why the deploy now carries the same index set. If

@@ -40,9 +40,13 @@ export * from './domain/delivery-outbox';
 // so re-exporting them shipped ~38 KB of deployment schemas to every operator's browser.
 // Add a re-export back only if product code genuinely needs one of these symbols.
 export * from './domain/tenant-workspace-catalog';
+export * from './domain/tenant-catalog-projection';
+export * from './domain/integration-providers';
 export * from './domain/redis-publisher';
 export * from './domain/ai-rule-criteria';
 export * from './domain/ai-rule-measurements';
+export * from './domain/measurement-v2';
+export * from './domain/measurement-v2-flags';
 export * from './domain/plate-text';
 export * from './domain/notification-recipient';
 export * from './domain/adaptive-poller';

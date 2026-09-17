@@ -20,6 +20,14 @@ metadata:
 {{- if .Release.IsInstall }}
     helm.sh/hook: pre-install
     helm.sh/hook-weight: "-20"
+    # Helm does NOT stamp ownership metadata on hook resources, and `resource-policy: keep`
+    # means these outlive the hook. The second helm pass renders the same ConfigMap as an
+    # ordinary release member (the IsUpgrade branch above), and Helm refuses to adopt an
+    # object carrying no ownership annotations -- every fresh install then dies on its second
+    # pass with "exists and cannot be imported into the current release". These are exactly
+    # the annotations Helm writes for a resource it owns.
+    meta.helm.sh/release-name: {{ .Release.Name | quote }}
+    meta.helm.sh/release-namespace: {{ .Release.Namespace | quote }}
 {{- end }}
     runtime.veyviz.com/controller-owned-data: "true"
     runtime.veyviz.com/helm-skeleton: "true"

@@ -177,14 +177,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/tailscale/k8s-operator@sha256:28684309879d438c69687e0d551226b798eeac9de9a6c2f22923e0fbae457560',
+        'docker.io/tailscale/k8s-operator:v1.102.2@sha256:eaef921470ada74a84ca8bbbf4a6a89452ed2581d51a0551758507aca8dc2a01',
       ]
   - id: tag-tailscale-operator
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/tailscale/k8s-operator@sha256:28684309879d438c69687e0d551226b798eeac9de9a6c2f22923e0fbae457560',
+        'docker.io/tailscale/k8s-operator:v1.102.2@sha256:eaef921470ada74a84ca8bbbf4a6a89452ed2581d51a0551758507aca8dc2a01',
         '${_REGISTRY}/tailscale-operator:${_MIRROR_TAG}',
       ]
   - id: pull-tailscale-proxy
@@ -193,14 +193,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/tailscale/tailscale@sha256:86cb1780f73dc7ff3f8de24d132e00319d61b49a94e5adcc050660ddd4d7d5cf',
+        'docker.io/tailscale/tailscale:v1.102.2@sha256:321ce041508c19079b57a28b6666c8d81ab0b08accc0a2585b3ab663d557ac24',
       ]
   - id: tag-tailscale-proxy
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/tailscale/tailscale@sha256:86cb1780f73dc7ff3f8de24d132e00319d61b49a94e5adcc050660ddd4d7d5cf',
+        'docker.io/tailscale/tailscale:v1.102.2@sha256:321ce041508c19079b57a28b6666c8d81ab0b08accc0a2585b3ab663d557ac24',
         '${_REGISTRY}/tailscale-proxy:${_MIRROR_TAG}',
       ]
 images:

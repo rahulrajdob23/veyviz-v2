@@ -3,7 +3,11 @@
   "compilerOptions": {
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": false
+    "sourceMap": false,
+    // Without this tsc exits 2 on a type error and STILL writes dist (measured), so the contract
+    // tests would import a stale-but-present bundle and pass while the compile-time half of the
+    // guarantee - MediaRouteBrandProofs in media-endpoints-v3.ts - was already gone.
+    "noEmitOnError": true
   },
   "exclude": ["**/*.spec.ts", "**/*.test.ts", "dist", "node_modules"]
 }

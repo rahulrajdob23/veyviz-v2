@@ -1,3 +1,4 @@
+import { TENANT_PURGE_UNCONFIGURED_MARKER } from '@veyviz/contracts';
 import { RuntimeConfigRefreshOwnerBackend } from './runtime-config-refresh.owner';
 
 describe('RuntimeConfigRefreshOwnerBackend', () => {
@@ -47,6 +48,10 @@ describe('RuntimeConfigRefreshOwnerBackend', () => {
 
     const [, init] = (global.fetch as jest.Mock).mock.calls[0];
     expect(new Headers(init.headers).get('x-veyviz-internal-token')).toBe('test-internal-token');
+    // EVERY call to this owner carries a deadline. Without one, an owner that accepts the connection
+    // and never answers holds the caller open indefinitely — and on the purge path that is a step
+    // which neither completes nor fails while the operation's 30 s re-drive tries to start another.
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     const body = JSON.parse(init.body);
     expect(body.requestId).toEqual(expect.any(String));
     expect(body.targets).toEqual(['acl']);
@@ -82,6 +87,45 @@ describe('RuntimeConfigRefreshOwnerBackend', () => {
 
     const [, init] = (global.fetch as jest.Mock).mock.calls[0];
     expect(JSON.parse(init.body).requestId).toBe('event-a');
+  });
+
+  // F3(a) — THE PURGE PATH REFUSES WHERE EVERY OTHER PATH THROWS, and the difference is the whole
+  // point. A thrown fault reaches the tenancy engine as `purgeOwnerUnreachable`, which is retryable
+  // and spends one of eight attempts per re-drive; an unset token is deploy-shaped and no retry
+  // mounts a secret, so eight attempts later the tenant is terminal in PURGING with twelve owners'
+  // data already destroyed. The marker is what turns that into a park.
+  it('refuses a purge with the park marker when the internal token is unset, without a request', async () => {
+    global.fetch = jest.fn() as never;
+    const backend = new RuntimeConfigRefreshOwnerBackend({ internalToken: '' });
+
+    const result = await backend.purgeTenant('acme-corp');
+
+    expect(result.ok).toBe(false);
+    expect(result.ok === false && result.reason).toContain(TENANT_PURGE_UNCONFIGURED_MARKER);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  // The other direction, so the marker cannot be handed out for every fault: a CONFIGURED backend
+  // whose far side refuses relays that refusal unmarked, and it spends an attempt as it should.
+  it("does not mark a configured owner's own refusal as unconfigured", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          ok: true,
+          result: { ok: false, reason: 'runtime_config_purge_tenant_id_required' },
+        }),
+    }) as never;
+    const backend = new RuntimeConfigRefreshOwnerBackend({
+      baseUrl: 'http://runtime-config-owner:4012',
+      internalToken: 'test-internal-token',
+    });
+
+    const result = await backend.purgeTenant('acme-corp');
+
+    expect(result).toEqual({ ok: false, reason: 'runtime_config_purge_tenant_id_required' });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('does not use the generic internal service token as owner authority', async () => {

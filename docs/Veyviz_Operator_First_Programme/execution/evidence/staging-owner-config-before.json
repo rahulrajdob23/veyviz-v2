@@ -1,0 +1,17 @@
+[
+  {
+    "configMap": "analytics-service-config",
+    "key": "ANALYTICS_MONGO_DB",
+    "value": "veyviz_prod_analytics"
+  },
+  {
+    "configMap": "legal-service-config",
+    "key": "LEGAL_MONGO_DB",
+    "value": "veyviz_legal"
+  },
+  {
+    "configMap": "iam-service-config",
+    "key": "IAM_MONGO_DB",
+    "value": "veyviz_iam"
+  }
+]

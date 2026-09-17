@@ -1,3 +1,30 @@
+# DIVERGENT FROM THE TYPESCRIPT CATALOGUE, AND NOTHING COMPARES THE TWO.
+#
+# `libs/shared/src/domain/capability-pack-catalog.ts` is the authority every running surface reads:
+# IAM derives tenant roles from it (`services/iam/.../tenant-role-bootstrap.service.ts`), the plan
+# catalogue gate reads it, the menu projection reads it. This file is read by no service at runtime.
+#
+# Every field below diverges from that authority. As measured 2026-08-13:
+#   menuIds     here [dashboard, topology, settings]        authority [appShell, health]
+#   routes      here [/, /login, /topology, /settings]      authority [/login, /api/healthz, /billing]
+#   permissions here [tenant.read, topology.read, iam.read] authority [billing.subscription.read]
+# None of the three permission keys here is even a canonical `service.resource.action` key that
+# `apps/web/lib/access-control.ts` matches on.
+#
+# `tools/k8s/validate-service-pack-catalog.mjs` does NOT reconcile them -- it checks pack ids,
+# directory presence and cross-references, and prints "OK service-pack catalog" against the
+# divergence above. Confirmed both ways: the validator's source contains no comparison of
+# `permissions`, `menuIds` or `routes`, and it exits 0 today.
+#
+# Left divergent DELIBERATELY, and named rather than quietly fixed. Editing it to match would be a
+# cosmetic change to a file nothing reads, in a lane about billing; reconciling it properly means
+# deciding whether this model is retired or made authoritative, and that is not this lane's call.
+# What makes it worth naming NOW: the two fields below that this lane's work touched -- `iam.read`
+# and `/settings` -- are exactly the IAM and Settings doors BILL-001 required `platform-core` to
+# stop opening. A reader who trusts this file will conclude the opposite of what ships.
+#
+# Recorded as a named item in
+# `docs/platform/multi-tenant-provisioning/delivery/08-loose-ends-register.md`.
 apiVersion: veyviz.io/v1alpha1
 kind: CapabilityPack
 metadata:

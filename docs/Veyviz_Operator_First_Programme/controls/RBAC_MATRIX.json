@@ -1,0 +1,178 @@
+[
+  {
+    "action": "dashboard.view",
+    "permissionMapping": "dashboard.snapshots.read / dashboard.history.read / dashboard.events.read",
+    "status": "OBSERVED_IN_SOURCE",
+    "actor": "customer viewer",
+    "scope": "permitted tenant/site/cameras",
+    "serverCheck": "API module composition filters before aggregate; no absent capability card"
+  },
+  {
+    "action": "alert.view",
+    "permissionMapping": "alerts.alerts.read",
+    "status": "OBSERVED_IN_SOURCE",
+    "actor": "customer viewer/operator",
+    "scope": "permitted alerts/cameras",
+    "serverCheck": "source/review/media projections deny other tenant"
+  },
+  {
+    "action": "taxonomy.configure",
+    "permissionMapping": "alerts.types.configure",
+    "status": "OBSERVED_IN_SOURCE",
+    "actor": "delegated customer admin",
+    "scope": "own tenant types and policies",
+    "serverCheck": "server denies other tenant refs; no category additions"
+  },
+  {
+    "action": "camera.view_live",
+    "permissionMapping": "camera.streams.read",
+    "status": "OBSERVED_IN_SOURCE",
+    "actor": "customer viewer/operator",
+    "scope": "permitted cameras",
+    "serverCheck": "stream ticket path bound"
+  },
+  {
+    "action": "recording.read",
+    "permissionMapping": "recording.files.read",
+    "status": "OBSERVED_IN_SOURCE",
+    "actor": "customer viewer/investigator",
+    "scope": "permitted recordings and retained period",
+    "serverCheck": "proxy access checked on every media request"
+  },
+  {
+    "action": "search.execute",
+    "permissionMapping": "forensics.searches.execute",
+    "status": "OBSERVED_IN_SOURCE",
+    "actor": "investigator/delegated customer",
+    "scope": "authorized cameras and indexed period",
+    "serverCheck": "query compiler injects access; counts/candidates no leaks"
+  },
+  {
+    "action": "drawing.configure",
+    "permissionMapping": "RESOLVE existing topology polygons / AI-rule permissions",
+    "status": "RESOLVE_AT_EXECUTION",
+    "actor": "customer admin/installer",
+    "scope": "granted camera setup scope",
+    "serverCheck": "reuse current drawing effective-access guard plus server policy"
+  },
+  {
+    "action": "incident.acknowledge",
+    "permissionMapping": "REGISTER_OR_MAP action permission",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "authorized responder",
+    "scope": "assigned/permitted case",
+    "serverCheck": "expected version and actor enforced"
+  },
+  {
+    "action": "incident.assign",
+    "permissionMapping": "REGISTER_OR_MAP action permission",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "lead/admin",
+    "scope": "permitted case/team",
+    "serverCheck": "target assignee tenant and view entitlement checked"
+  },
+  {
+    "action": "incident.resolve",
+    "permissionMapping": "REGISTER_OR_MAP action permission",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "authorized responder",
+    "scope": "permitted case",
+    "serverCheck": "bounded reason and version required"
+  },
+  {
+    "action": "incident.reopen",
+    "permissionMapping": "REGISTER_OR_MAP action permission",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "lead/admin",
+    "scope": "permitted case",
+    "serverCheck": "record reason; no deletion original resolution"
+  },
+  {
+    "action": "evidence.export",
+    "permissionMapping": "REGISTER_OR_MAP export permission",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "investigator",
+    "scope": "permitted artifacts/retention/hold",
+    "serverCheck": "separate from read permission; download rechecked"
+  },
+  {
+    "action": "site.timezone.configure",
+    "permissionMapping": "REGISTER_OR_MAP topology site write",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "site admin/platform operator",
+    "scope": "permitted site",
+    "serverCheck": "browser detection not authority"
+  },
+  {
+    "action": "feature.grant",
+    "permissionMapping": "RESOLVE platform console grant permission",
+    "status": "RESOLVE_AT_EXECUTION",
+    "actor": "platform operator",
+    "scope": "selected tenant/camera allowance",
+    "serverCheck": "customer cannot self grant; no payment"
+  },
+  {
+    "action": "provider.certify",
+    "permissionMapping": "REGISTER_OR_MAP platform action",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "platform operator",
+    "scope": "provider model/recipe/cell",
+    "serverCheck": "supplier may report test, cannot approve itself"
+  },
+  {
+    "action": "finding.view",
+    "permissionMapping": "REGISTER_OR_MAP analytics/intelligence read",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "manager",
+    "scope": "permitted fact scope",
+    "serverCheck": "prior summaries and facts filtered separately"
+  },
+  {
+    "action": "finding.record_action",
+    "permissionMapping": "REGISTER_OR_MAP intelligence action",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "authorized manager",
+    "scope": "permitted finding",
+    "serverCheck": "immutable actions and actor attribution"
+  },
+  {
+    "action": "rule_suggestion.apply",
+    "permissionMapping": "RESOLVE normal rule write",
+    "status": "RESOLVE_AT_EXECUTION",
+    "actor": "authorized admin",
+    "scope": "permitted rule",
+    "serverCheck": "human command only, expected base revision"
+  },
+  {
+    "action": "report.run",
+    "permissionMapping": "RESOLVE current Reports execute permission",
+    "status": "RESOLVE_AT_EXECUTION",
+    "actor": "authorized manager",
+    "scope": "permitted site/time",
+    "serverCheck": "bounded ownerfact query, no cross-database credential"
+  },
+  {
+    "action": "report.approve",
+    "permissionMapping": "REGISTER_OR_MAP report approval",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "authorized approver",
+    "scope": "permitted report",
+    "serverCheck": "approval only eligible generated facts/version"
+  },
+  {
+    "action": "review.callback",
+    "permissionMapping": "REGISTER target service-client purpose",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "qualified machine identity",
+    "scope": "its tenant/approved reviewer and base image",
+    "serverCheck": "no human impersonation or final case mutation"
+  },
+  {
+    "action": "track.ingest",
+    "permissionMapping": "REGISTER target service-client purpose",
+    "status": "TARGET_NOT_REGISTERED",
+    "actor": "qualified AI publisher",
+    "scope": "its tenant/camera/config",
+    "serverCheck": "stable track revisions; no metadata backdoor"
+  }
+]

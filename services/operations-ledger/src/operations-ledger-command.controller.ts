@@ -4,13 +4,32 @@ import {
   OPERATIONS_LEDGER_COMMANDS,
   type OperationsLedgerCommand,
 } from './contracts/operations-ledger-command-contracts';
+import { OperationsLedgerTenantPurgeService } from './domain/tenant-purge.service';
 import { OperationsLedgerService } from './operations-ledger.service';
 
 @Controller()
 export class OperationsLedgerCommandController {
   static readonly commands = OPERATIONS_LEDGER_COMMANDS;
 
-  constructor(private readonly operationsLedger: OperationsLedgerService) {}
+  constructor(
+    private readonly operationsLedger: OperationsLedgerService,
+    private readonly tenantPurge: OperationsLedgerTenantPurgeService,
+  ) {}
+
+  /**
+   * Pack 06 WI-4's purge command for operations-ledger. `cmd` is a string literal on purpose --
+   * `tools/contracts/generate-internal-command-catalog.mjs` resolves the catalog from the literal
+   * and cannot see a bare imported constant here, same as `iam.tenant.purge`'s own comment says.
+   *
+   * `TenantPurgeRequest` is flat (`{tenantId, purgeId}` plus `internalToken` on the wire) --
+   * `authorizeTenantPurge` runs the same guard every other command on this controller runs and
+   * hands back the tenant id; `purgeId` is advisory and this handler does not need it.
+   */
+  @MessagePattern({ cmd: 'operations-ledger.tenant.purge' })
+  purgeTenant(@Payload() payload: unknown) {
+    const { tenantId } = this.operationsLedger.authorizeTenantPurge(payload);
+    return this.tenantPurge.purgeTenant(tenantId);
+  }
 
   @MessagePattern({ cmd: 'operations.ledger.events' })
   events(@Payload() payload: unknown) {

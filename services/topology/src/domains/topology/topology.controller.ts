@@ -54,6 +54,8 @@ type AiRuleCriteriaActiveForCalibrationPayload = Parameters<
 type AiRuleMeasurementsValidatePayload = Parameters<
   TopologyDomainService['aiRuleMeasurementsValidate']
 >[0];
+type DrawingRevisionPayload = Parameters<TopologyDomainService['drawingRuleActivate']>[0];
+type TenantPurgePayload = Parameters<TopologyDomainService['tenantPurge']>[0];
 @Controller()
 export class TopologyDomainController {
   constructor(private readonly topologyService: TopologyDomainService) {}
@@ -225,6 +227,69 @@ export class TopologyDomainController {
     return this.topologyService.aiRuleMeasurementsValidate(payload);
   }
 
+  // pack-14 Phase B. One payload type across all eleven: the domain service takes the same
+  // envelope for every one of them, and a per-command alias here would only restate that.
+
+  @MessagePattern({ cmd: 'drawing-geometry.list' })
+  drawingGeometryList(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingGeometryList(payload);
+  }
+
+  @MessagePattern({ cmd: 'drawing-geometry.activate' })
+  drawingGeometryActivate(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingGeometryActivate(payload);
+  }
+
+  @MessagePattern({ cmd: 'measurement-binding.list' })
+  measurementBindingList(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.measurementBindingList(payload);
+  }
+
+  @MessagePattern({ cmd: 'measurement-binding.activate' })
+  measurementBindingActivate(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.measurementBindingActivate(payload);
+  }
+
+  @MessagePattern({ cmd: 'measurement-binding.deactivate' })
+  measurementBindingDeactivate(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.measurementBindingDeactivate(payload);
+  }
+
+  @MessagePattern({ cmd: 'drawing-rule.list' })
+  drawingRuleList(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingRuleList(payload);
+  }
+
+  @MessagePattern({ cmd: 'drawing-rule.revisions' })
+  drawingRuleRevisionList(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingRuleRevisionList(payload);
+  }
+
+  @MessagePattern({ cmd: 'drawing-rule.activate' })
+  drawingRuleActivate(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingRuleActivate(payload);
+  }
+
+  @MessagePattern({ cmd: 'drawing-rule.deactivate' })
+  drawingRuleDeactivate(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingRuleDeactivate(payload);
+  }
+
+  @MessagePattern({ cmd: 'drawing-rule.delete' })
+  drawingRuleDelete(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingRuleDelete(payload);
+  }
+
+  @MessagePattern({ cmd: 'drawing-rule.alert-type-references' })
+  drawingRuleAlertTypeReferences(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.drawingRuleAlertTypeReferences(payload);
+  }
+
+  @MessagePattern({ cmd: 'measurement-config-projection.read' })
+  measurementConfigProjectionRead(@Payload() payload: DrawingRevisionPayload) {
+    return this.topologyService.measurementConfigProjectionRead(payload);
+  }
+
   @MessagePattern({ cmd: 'features.list' })
   featuresList(@Payload() payload: FeaturesListPayload) {
     return this.topologyService.featuresList(payload);
@@ -264,5 +329,10 @@ export class TopologyDomainController {
     @Payload() payload: TopologyPayload<'runtimeConfigAclDeviceIdentityProjection'>,
   ) {
     return this.topologyService.runtimeConfigAclDeviceIdentityProjection(payload);
+  }
+
+  @MessagePattern({ cmd: 'topology.tenant.purge' })
+  tenantPurge(@Payload() payload: TenantPurgePayload) {
+    return this.topologyService.tenantPurge(payload);
   }
 }

@@ -85,7 +85,15 @@ class InMemoryBindingModel {
     createIndex: jest.fn().mockResolvedValue('iam_principal_binding_natural_unique_v2'),
   };
 
+  /**
+   * `session` is a real mongoose `Query` method and the service calls it whenever a security
+   * transaction is open. Modelled as the no-op it is HERE — this fake is a single in-memory array
+   * with no isolation to offer — rather than left off, because a query object without it makes
+   * every test that wires a security outbox die on a TypeError instead of exercising the path.
+   * DECLARED: nothing here can prove a read really joined the transaction.
+   */
   findOne = jest.fn((filter: Record<string, unknown>) => ({
+    session: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnValue({
       exec: jest
         .fn()
@@ -148,10 +156,21 @@ class InMemoryBindingModel {
   }));
 }
 
-function createService(seedBindings: BindingDoc[] = []) {
+function createService(
+  seedBindings: BindingDoc[] = [],
+  securityOutbox?: unknown,
+  // The destroyed-principal tombstones this tenant holds. Empty by default, which is the honest
+  // fixture for every test that is not about the fence — and NOT the same thing as a stub that
+  // always answers "nothing was destroyed", which would make the fence untestable and green.
+  destroyedPrincipals: Array<{ tenantId: string; principalId: string }> = [],
+  // What the role being bound actually grants. Empty by default, which is what every test above
+  // needs and is also why none of them can observe a live-reader invalidation: `allowsLiveReader`
+  // is false over an empty set, so the branch is unreachable unless a test says otherwise.
+  rolePermissionIds: string[] = [],
+) {
   const bindingModel = new InMemoryBindingModel(seedBindings);
   const permissionModel = {
-    find: jest.fn().mockReturnValue(leanExecResult([])),
+    find: jest.fn().mockReturnValue(leanExecResult(rolePermissionIds.map((key) => ({ key })))),
     updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
   };
   const roleModel = {
@@ -165,7 +184,9 @@ function createService(seedBindings: BindingDoc[] = []) {
     updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
   };
   const rolePermissionModel = {
-    find: jest.fn().mockReturnValue(leanExecResult([])),
+    find: jest
+      .fn()
+      .mockReturnValue(leanExecResult(rolePermissionIds.map((permissionId) => ({ permissionId })))),
     updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
     deleteMany: jest.fn().mockReturnValue(execResult({ acknowledged: true })),
   };
@@ -178,7 +199,18 @@ function createService(seedBindings: BindingDoc[] = []) {
     roleModel as never,
     rolePermissionModel as never,
     bindingModel as never,
+    {
+      findOne: jest.fn((filter: { tenantId?: string; principalId?: string }) => ({
+        lean: () => ({
+          exec: async () =>
+            destroyedPrincipals.find(
+              (row) => row.tenantId === filter.tenantId && row.principalId === filter.principalId,
+            ) ?? null,
+        }),
+      })),
+    } as never,
     audit as never,
+    securityOutbox as never,
   );
 
   return { service, bindingModel, audit };
@@ -359,6 +391,39 @@ describe('IamService principal bindings', () => {
     );
   });
 
+  // C8/F2. Nest starts every provider's onModuleInit concurrently
+  // (@nestjs/core@10.4.20 hooks/on-module-init.hook.js:22 and :43), so the backfill/dedupe has
+  // to gate itself on the Mongo transaction-path guard rather than trust registration order.
+  it('waits for the Mongo transaction-path guard before backfilling, and mutates nothing when it refuses', async () => {
+    const securityOutbox = {
+      verifyTransactionPathOnce: jest
+        .fn()
+        .mockRejectedValue(new Error('iam_mongo_transactions_unsupported')),
+    };
+    const { service, bindingModel } = createService(
+      [
+        {
+          id: 'binding-a',
+          tenantId: 'tenant-a',
+          principalType: 'user',
+          principalId: 'user-1',
+          roleId: 'role-viewer',
+          scope: 'camera',
+          scopeId: 'cam-1',
+        },
+      ],
+      securityOutbox,
+    );
+
+    await expect(
+      (service as unknown as { onModuleInit: () => Promise<void> }).onModuleInit(),
+    ).rejects.toThrow('iam_mongo_transactions_unsupported');
+    expect(securityOutbox.verifyTransactionPathOnce).toHaveBeenCalledTimes(1);
+    expect(bindingModel.updateOne).not.toHaveBeenCalled();
+    expect(bindingModel.deleteMany).not.toHaveBeenCalled();
+    expect(bindingModel.collection.createIndex).not.toHaveBeenCalled();
+  });
+
   it('creates the natural index on a clean database where the binding collection does not exist', async () => {
     const { service, bindingModel } = createService();
     bindingModel.collection.indexes.mockRejectedValueOnce(
@@ -441,5 +506,146 @@ describe('IamService principal bindings', () => {
     await (service as unknown as { onModuleInit: () => Promise<void> }).onModuleInit();
 
     expect(bindingModel.docs.map((doc) => doc.id)).toEqual(['binding-a']);
+  });
+
+  /**
+   * ROUND-8 HIGH 2 — THE ROOT CAUSE THE INVITATION LANE'S ORPHAN BOOKKEEPING WAS STANDING IN FOR.
+   *
+   * This method validated the ROLE and required a nonblank `principalId`, and asked nothing else
+   * about it, so a binding could be written against a Keycloak account that had already been
+   * deleted — at any later moment, for ever. Cross-engine review's words: "no finite wait proves
+   * that no future orphan write can occur". Every grace period, recount and sweep in
+   * `TenantInvitationService` reports orphans that have already happened and none of them could
+   * ever be proof, because the write had no fence in front of it.
+   *
+   * The grant that would have been written here is not merely undesirable, it never worked:
+   * Keycloak never reissues a UUID, so it resolves to nobody. The finding was that nothing said so.
+   */
+  it('refuses a binding against a principal this platform destroyed', async () => {
+    const { service, bindingModel } = createService([], undefined, [
+      { tenantId: 'tenant-a', principalId: 'kc-destroyed' },
+    ]);
+
+    await expect(
+      service.upsertBinding(
+        { principalType: 'user', principalId: 'kc-destroyed', roleId: 'role-viewer' },
+        'tenant-a',
+        'actor-1',
+      ),
+    ).rejects.toThrow(/destroyed/);
+    expect(bindingModel.docs).toHaveLength(0);
+  });
+
+  /**
+   * AND THE FENCE IS TENANT-SCOPED, which is not decoration: a fence that ignored `tenantId` would
+   * let one tenant's destroyed account block another tenant's live one. A UUID collision across
+   * realms is not reachable today; a fence that reads the wrong key is how it becomes reachable.
+   */
+  it('does not refuse the same principal id in a tenant that did not destroy it', async () => {
+    (randomUUID as jest.Mock).mockReturnValueOnce('binding-live');
+    const { service, bindingModel } = createService([], undefined, [
+      { tenantId: 'tenant-b', principalId: 'kc-destroyed' },
+    ]);
+
+    await service.upsertBinding(
+      { principalType: 'user', principalId: 'kc-destroyed', roleId: 'role-viewer' },
+      'tenant-a',
+      'actor-1',
+    );
+
+    expect(bindingModel.docs.map((doc) => doc.id)).toEqual(['binding-live']);
+  });
+});
+
+/**
+ * **A FIRST BINDING FOR A PRINCIPAL EMITTED NO CACHE INVALIDATION AT ALL, AND THE PERSON THAT FAILS
+ * IS A CUSTOMER'S FIRST ADMINISTRATOR IN THEIR FIRST FIFTEEN SECONDS.**
+ *
+ * `previousBinding` is populated only by the explicit-ID lookup, so the whole invalidation block —
+ * expansion included — was skipped for every grant written by natural key alone, which is every
+ * grant the invitation acceptance path writes. `AuthorizationSnapshotCache` holds a verified
+ * snapshot for `MAX_FRESH_MS` (15 s) and serves it stale for `MAX_STALE_MS` beyond that, keyed on
+ * principal AND session; only a signed `principal-authorization-invalidated` event evicts it. So an
+ * administrator who signs in, is refused for holding no binding, and is granted one a moment later
+ * keeps being refused from a cached empty permission list.
+ */
+describe('IamService.upsertBinding live-reader cache invalidation', () => {
+  function outbox() {
+    return {
+      withSecurityTransaction: jest.fn(
+        async (_operation: string, handler: (session: unknown) => Promise<unknown>) =>
+          handler({ id: 'session-1' }),
+      ),
+      appendMany: jest.fn().mockResolvedValue(undefined),
+      principalInvalidation: jest.fn((value: unknown) => value),
+    };
+  }
+
+  beforeEach(() => {
+    (randomUUID as jest.Mock).mockReset();
+  });
+
+  it('emits an expansion for a first binding written by natural key alone', async () => {
+    (randomUUID as jest.Mock).mockReturnValueOnce('binding-first');
+    const securityOutbox = outbox();
+    const { service } = createService([], securityOutbox, [], ['camera.view']);
+
+    await service.upsertBinding(
+      { principalType: 'user', principalId: 'kc-new-admin', roleId: 'role-viewer' },
+      'tenant-a',
+      'tenant-invitation-acceptance',
+    );
+
+    expect(securityOutbox.principalInvalidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalId: 'kc-new-admin',
+        authorizationChange: 'expansion',
+      }),
+    );
+    expect(securityOutbox.appendMany).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * NARROW ON PURPOSE, and this is the half that keeps it from becoming noise. A second identical
+   * call matches the natural key, so the stored row is byte-identical to the payload: nothing
+   * expanded, and an event on every re-drive would evict a healthy cache entry on every saga retry
+   * and every reconciler cycle.
+   */
+  it('emits nothing when the identical grant already exists', async () => {
+    (randomUUID as jest.Mock).mockReturnValue('binding-first');
+    const securityOutbox = outbox();
+    const { service } = createService([], securityOutbox, [], ['camera.view']);
+    const grant = {
+      principalType: 'user' as const,
+      principalId: 'kc-new-admin',
+      roleId: 'role-viewer',
+    };
+
+    await service.upsertBinding(grant, 'tenant-a', 'actor-1');
+    securityOutbox.appendMany.mockClear();
+    await service.upsertBinding(grant, 'tenant-a', 'actor-1');
+
+    expect(securityOutbox.appendMany).not.toHaveBeenCalled();
+  });
+
+  /**
+   * A ROLE THAT GRANTS NO LIVE-READER PERMISSION HAS NOTHING FOR THE LIVE-READER CACHE TO HOLD, so
+   * an event would be a signed message about nothing. Without this the branch could be "always
+   * emit", which no mutation of the permission test could then redden.
+   */
+  it('emits nothing for a role that grants no live-reader permission', async () => {
+    (randomUUID as jest.Mock).mockReturnValueOnce('binding-first');
+    const securityOutbox = outbox();
+    const { service } = createService([], securityOutbox, [], ['alerts.read']);
+
+    await service.upsertBinding(
+      { principalType: 'user', principalId: 'kc-new-admin', roleId: 'role-viewer' },
+      'tenant-a',
+      'actor-1',
+    );
+
+    expect(securityOutbox.appendMany).not.toHaveBeenCalled();
   });
 });

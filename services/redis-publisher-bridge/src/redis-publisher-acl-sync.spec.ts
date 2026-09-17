@@ -30,6 +30,7 @@ describe('RedisPublisherAclSync', () => {
         'ACL',
         'SETUSER',
         'redis_kgf_ai_writer',
+        'reset',
         'on',
         '#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
         '~tenant:kgf-studio:analytics:lnpr',
@@ -41,6 +42,7 @@ describe('RedisPublisherAclSync', () => {
         'ACL',
         'SETUSER',
         'redis_puka_ai_writer',
+        'reset',
         'on',
         '#bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
         '~tenant:pukalakkatt-builders:img:stream',
@@ -49,6 +51,77 @@ describe('RedisPublisherAclSync', () => {
         '+hello',
       ],
     ]);
+  });
+
+  it('resets each managed user in the same ACL SETUSER call that rebuilds it', () => {
+    const [command] = parseAclFragment(
+      'user redis_kgf_ai_writer on #aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ~tenant:kgf-studio:publisher:redis_kgf_ai_writer:analytics:lnpr +xadd +ping +hello',
+    );
+
+    // One command line, reset first: ACL SETUSER is all-or-nothing, so there is no window
+    // where the user exists with neither the old rules nor the new ones.
+    expect(command.slice(0, 5)).toEqual(['ACL', 'SETUSER', 'redis_kgf_ai_writer', 'reset', 'on']);
+    expect(command.filter((argument) => argument === 'reset')).toHaveLength(1);
+  });
+
+  it('drops a stale v1 grant when a publisher cuts over to v2, so a shared v1 key cannot be forged', async () => {
+    const redis = new FakeAclRedis();
+    const sync = new RedisPublisherAclSync(redis);
+
+    // Publisher A cut over to v2; B is still v1 on the shared `tenant:kgf-studio:img:stream`
+    // key. If A's old v1 grant survived, A could write that key claiming to be B and the
+    // bridge's v1 branch would believe the claim.
+    await sync.applyFragment(
+      [
+        'user redis_a_writer on #aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ~tenant:kgf-studio:publisher:redis_a_writer:img:stream +xadd +ping +hello',
+        'user redis_b_writer on #bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ~tenant:kgf-studio:img:stream +xadd +ping +hello',
+      ].join('\n'),
+    );
+
+    const aCall = redis.calls.find((call) => call[2] === 'redis_a_writer') as string[];
+    expect(aCall).toContain('reset');
+    expect(aCall.indexOf('reset')).toBe(3);
+    expect(aCall).not.toContain('~tenant:kgf-studio:img:stream');
+  });
+
+  it('refuses an ACL line that grants one user another publisher key prefix', () => {
+    expect(() =>
+      parseAclFragment(
+        'user redis_a on #aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ~tenant:demo:publisher:redis_b:img:stream +xadd +ping +hello',
+      ),
+    ).toThrow(/must not be granted publisher-scoped key/);
+  });
+
+  it('accepts publisher-scoped v2 key patterns and still refuses foreign-looking prefixes', () => {
+    const users = parseAclFragment(
+      'user redis_kgf_ai_writer on #aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ~tenant:kgf-studio:publisher:redis_kgf_ai_writer:analytics:lnpr +xadd +ping +hello',
+    );
+
+    expect(users[0]).toContain('~tenant:kgf-studio:publisher:redis_kgf_ai_writer:analytics:lnpr');
+
+    expect(() =>
+      parseAclFragment(
+        'user redis_kgf_ai_writer on #aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ~tenant:kgf-studio:publisher:*:analytics:lnpr +xadd +ping +hello',
+      ),
+    ).toThrow(/unsupported Redis key pattern/);
+  });
+
+  it('accepts the longest username the lifecycle can mint and refuses one character more', () => {
+    const hash = `#${'a'.repeat(64)}`;
+    // 102 characters is the lifecycle's ceiling (`MAX_REDIS_USERNAME_LENGTH`). One over, and
+    // parsing throws before any user is applied — which is why the minted name is bounded.
+    const longest = `redis_${'a'.repeat(89)}_writer`;
+    expect(longest).toHaveLength(102);
+
+    expect(
+      parseAclFragment(`user ${longest} on ${hash} ~tenant:demo:img:stream +xadd`)[0],
+    ).toContain(longest);
+
+    expect(() =>
+      parseAclFragment(
+        `user redis_${'a'.repeat(90)}_writer on ${hash} ~tenant:demo:img:stream +xadd`,
+      ),
+    ).toThrow(/invalid Redis ACL username/);
   });
 
   it('rejects ACL fragments that allow raw shared stream keys or dangerous commands', () => {
@@ -78,6 +151,7 @@ describe('RedisPublisherAclSync', () => {
         'ACL',
         'SETUSER',
         'redis_kgf_ai_writer',
+        'reset',
         'on',
         '#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
         '~tenant:kgf-studio:analytics:lnpr',
@@ -98,18 +172,12 @@ describe('RedisPublisherAclSync', () => {
 
     expect(result).toEqual({ appliedUsers: 1, disabledUsers: 1 });
     expect(redis.calls).toContainEqual(['ACL', 'USERS']);
-    expect(redis.calls).toContainEqual([
-      'ACL',
-      'SETUSER',
-      'redis_old_writer',
-      'off',
-      'resetkeys',
-      '-@all',
-    ]);
+    expect(redis.calls).toContainEqual(['ACL', 'SETUSER', 'redis_old_writer', 'reset', 'off']);
     expect(redis.calls).toContainEqual([
       'ACL',
       'SETUSER',
       'redis_kgf_ai_writer',
+      'reset',
       'on',
       '#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       '~tenant:kgf-studio:analytics:lnpr',
@@ -128,8 +196,8 @@ describe('RedisPublisherAclSync', () => {
     expect(result).toEqual({ appliedUsers: 0, disabledUsers: 2 });
     expect(redis.calls).toEqual([
       ['ACL', 'USERS'],
-      ['ACL', 'SETUSER', 'redis_old_writer', 'off', 'resetkeys', '-@all'],
-      ['ACL', 'SETUSER', 'redis_kgf_ai_writer', 'off', 'resetkeys', '-@all'],
+      ['ACL', 'SETUSER', 'redis_old_writer', 'reset', 'off'],
+      ['ACL', 'SETUSER', 'redis_kgf_ai_writer', 'reset', 'off'],
     ]);
   });
 });

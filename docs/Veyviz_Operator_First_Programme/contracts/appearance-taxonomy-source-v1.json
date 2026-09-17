@@ -1,0 +1,107 @@
+{
+  "taxonomyKey": "veyviz.person-appearance.v1",
+  "version": 1,
+  "colors": [
+    "black",
+    "white",
+    "gray",
+    "red",
+    "orange",
+    "yellow",
+    "green",
+    "blue",
+    "purple",
+    "pink",
+    "brown",
+    "beige",
+    "maroon",
+    "navy",
+    "teal",
+    "multicolor",
+    "unknown",
+    "other"
+  ],
+  "garments": {
+    "upper": [
+      "t_shirt",
+      "shirt",
+      "jacket",
+      "hoodie",
+      "coat",
+      "vest",
+      "uniform",
+      "dress",
+      "other",
+      "unknown"
+    ],
+    "lower": [
+      "trousers",
+      "jeans",
+      "shorts",
+      "skirt",
+      "dress",
+      "other",
+      "unknown"
+    ],
+    "patterns": [
+      "solid",
+      "striped",
+      "checked",
+      "printed",
+      "reflective",
+      "camouflage",
+      "multicolor",
+      "other",
+      "unknown"
+    ]
+  },
+  "accessories": {
+    "bag": [
+      "backpack",
+      "handbag",
+      "shoulder_bag",
+      "tote_bag",
+      "duffel_bag",
+      "suitcase",
+      "other_bag"
+    ],
+    "headwear": [
+      "cap",
+      "hat",
+      "helmet",
+      "hood",
+      "other_headwear"
+    ],
+    "facewear": [
+      "mask",
+      "face_covering",
+      "other_facewear"
+    ],
+    "eyewear": [
+      "glasses",
+      "sunglasses",
+      "other_eyewear"
+    ],
+    "carried_object": [
+      "box",
+      "parcel",
+      "umbrella",
+      "phone",
+      "bottle",
+      "tool",
+      "long_object",
+      "other_object"
+    ],
+    "mobility_aid": [
+      "stroller",
+      "wheelchair",
+      "walking_aid",
+      "other_mobility_aid"
+    ]
+  },
+  "normalizationExamples": {
+    "grey": "gray",
+    "dark blue": "navy",
+    "cream": "beige"
+  }
+}

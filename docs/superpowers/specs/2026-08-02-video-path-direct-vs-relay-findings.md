@@ -1,3 +1,11 @@
+> **SUPERSEDED — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer true: the architecture this document reasons about, where relaying every stream is the
+> configured default and the viewer's only STUN is Google's public server — the decided end state is
+> connector-first viewing with STUN/TURN/TURNS on one fixed regional address, and TURN is one named
+> route among seven, not the path. The measurements below stand; the conclusions drawn from them do not.
+> Kept as history. Do not implement from this document.
+
 # Video path: why every stream is relayed today, what direct would save, what it would take
 
 **Status:** FINDINGS — read-only investigation. No code changed, nothing deployed. Release verdict stays `NOT_READY`.
@@ -61,10 +69,10 @@ This is not accidental drift. A build gate refuses to ship the chart unless thos
 
 So the relay-only shape is a stated security choice — do not expose a second public media surface, do not risk leaking private cluster addresses — that was made, written down, and then locked with a gate. It is a defensible choice. It is simply also the single reason 100% of streams are relayed.
 
-**Corroborating detail:** the relay's own configuration deliberately does *not* block the private `10.x` address range, unlike the other two private ranges, precisely because the video server's address is a private `10.x` cluster address that the relay has to be able to reach:
+**Corroborating detail:** the relay's own configuration deliberately does _not_ block the private `10.x` address range, unlike the other two private ranges, precisely because the video server's address is a private `10.x` cluster address that the relay has to be able to reach:
 
 `deploy/k8s/base/live-video/turn/workload.yaml:27-28` — denies `172.16/12` and `192.168/16`, and pointedly not `10.0.0.0/8`
-`tools/deploy/validate-helm-runtime-chart.mjs:1486-1490` — a gate that *fails the build* if someone "tidies up" that omission
+`tools/deploy/validate-helm-runtime-chart.mjs:1486-1490` — a gate that _fails the build_ if someone "tidies up" that omission
 
 That omission is load-bearing for the cloud shape and must not be removed.
 
@@ -92,7 +100,7 @@ const peer = new module.RTCPeerConnection({
 
 Today, customer network topology contributes **zero**. It cannot: with only one candidate route on offer, there is no second route for a firewall or a shared internet address to rule out. Whether a customer is on excellent fibre or on a heavily-restricted corporate network, the outcome is identical.
 
-Topology *would* become the deciding factor the moment the server offers a real address of its own, and it is genuinely a problem in the cloud shape for a different reason: in Google Kubernetes Engine the video server runs on a private `10.x` address with no public address of its own. Giving it a directly reachable address is real work and real new exposure (see §4.5), not a config flag.
+Topology _would_ become the deciding factor the moment the server offers a real address of its own, and it is genuinely a problem in the cloud shape for a different reason: in Google Kubernetes Engine the video server runs on a private `10.x` address with no public address of its own. Giving it a directly reachable address is real work and real new exposure (see §4.5), not a config flag.
 
 The local/legacy single-machine profile in this repository is already the direct shape, because a single VM did have its own public address:
 
@@ -132,18 +140,18 @@ Flipping that flag ends mobile live video. It does not enable direct video. It i
 
 ### 1.6 Confidence
 
-| Claim | Confidence |
-| --- | --- |
-| The server offers only a relay address, by configuration | **Verified** — three files, plus a build gate whose error text states the intent |
-| No client-side setting forces relaying | **Verified** — zero repo-wide matches for `iceTransportPolicy` |
-| Therefore 100% of live streams relay today | **High confidence, not measured.** It follows necessarily from the configuration, but no telemetry in any deployed build records it. See §5.1 |
-| The web player shares the same situation | **Partially checked.** Its address-discovery fallback and its statistics reader were read (`WebRTCPlayer.tsx:85`, `:786-793`); the rest of the file was not. Treat as likely, not proven |
+| Claim                                                    | Confidence                                                                                                                                                                               |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The server offers only a relay address, by configuration | **Verified** — three files, plus a build gate whose error text states the intent                                                                                                         |
+| No client-side setting forces relaying                   | **Verified** — zero repo-wide matches for `iceTransportPolicy`                                                                                                                           |
+| Therefore 100% of live streams relay today               | **High confidence, not measured.** It follows necessarily from the configuration, but no telemetry in any deployed build records it. See §5.1                                            |
+| The web player shares the same situation                 | **Partially checked.** Its address-discovery fallback and its statistics reader were read (`WebRTCPlayer.tsx:85`, `:786-793`); the rest of the file was not. Treat as likely, not proven |
 
 ---
 
 ## 2. What the relay costs — arithmetic you can check
 
-**Everything in this section is an estimate.** The bandwidth *rate* comes from this project's own measured usage; the *volume* comes from an assumed viewing pattern, which is the part most likely to be wrong.
+**Everything in this section is an estimate.** The bandwidth _rate_ comes from this project's own measured usage; the _volume_ comes from an assumed viewing pattern, which is the part most likely to be wrong.
 
 ### 2.1 The rate, from our own bill
 
@@ -235,8 +243,8 @@ The phone is somewhere else — on mobile data, at the office — and connects s
 
 This works when **at least one of the two ends can be reached from the outside**. That asymmetry matters enormously and is often missed:
 
-- **Cloud shape:** the server end is a machine in a datacentre. Once it offers a real address, almost any phone can reach it, because only one side needs to be reachable. This is the *easy* case.
-- **On-prem shape:** the box sits in a home, behind a home router, usually with no reachable address of its own. Phone-behind-router to box-behind-router is the *hard* case, and it frequently fails outright.
+- **Cloud shape:** the server end is a machine in a datacentre. Once it offers a real address, almost any phone can reach it, because only one side needs to be reachable. This is the _easy_ case.
+- **On-prem shape:** the box sits in a home, behind a home router, usually with no reachable address of its own. Phone-behind-router to box-behind-router is the _hard_ case, and it frequently fails outright.
 
 ### Route 3 — Through a relay
 
@@ -248,11 +256,11 @@ Both ends give up on reaching each other and meet at a rented middleman with a k
 
 **These shares are professional judgement, not measurement. This repository contains no data on any of them** — see §5.2. They are offered so the sections above have a shape, and should be replaced by real numbers before any money is spent on the basis of them.
 
-| Route | Cloud shape (server has a public address) | On-prem box shape |
-| --- | --- | --- |
-| Same network, direct | Essentially never — the server is in a datacentre, the customer is not | **Probably the majority of viewing time.** People watch home cameras from home |
-| Direct across internet | **Most of the remainder.** One reachable end is usually enough | Uncommon without extra work — most home boxes have no reachable address |
-| Relay needed | A minority: networks that block direct traffic outright | The rest of remote viewing — and this is exactly where a box customer has no relay to use |
+| Route                  | Cloud shape (server has a public address)                              | On-prem box shape                                                                         |
+| ---------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Same network, direct   | Essentially never — the server is in a datacentre, the customer is not | **Probably the majority of viewing time.** People watch home cameras from home            |
+| Direct across internet | **Most of the remainder.** One reachable end is usually enough         | Uncommon without extra work — most home boxes have no reachable address                   |
+| Relay needed           | A minority: networks that block direct traffic outright                | The rest of remote viewing — and this is exactly where a box customer has no relay to use |
 
 ### Why "peer to peer" fails more often than people expect
 
@@ -301,7 +309,11 @@ Note that once the box offers a real address, the phone's existing behaviour han
 The signalling service refuses to boot without relay settings:
 
 ```ts
-if (!process.env.ICE_TURNS || (!TURN_STATIC_AUTH_SECRET && (!process.env.TURN_USER || !TURN_PASS)) || !process.env.TURN_REALM) {
+if (
+  !process.env.ICE_TURNS ||
+  (!TURN_STATIC_AUTH_SECRET && (!process.env.TURN_USER || !TURN_PASS)) ||
+  !process.env.TURN_REALM
+) {
   throw new Error('CRITICAL FATAL: WebRTC ICE/TURN environment variables are missing ...');
 }
 ```

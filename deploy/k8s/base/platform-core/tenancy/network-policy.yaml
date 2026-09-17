@@ -1,0 +1,236 @@
+# Tenancy's ingress allowance lives here, not in the shared platform-core boundary:
+# the shared policy selects every service-pack pod, so a port opened there is opened
+# for all of them, and it renders even in profiles where tenancy is disabled. This
+# policy is named with the tenancy prefix so the bundle renderer gates it under
+# `.Values.tenancy.enabled` together with the rest of the service.
+#
+# WHAT ADMITTING A CALLER HERE ACTUALLY BUYS, STATED PLAINLY. This is a port-level boundary and
+# a NetworkPolicy cannot distinguish commands, so admitting iam-service on 7015 admits IAM to
+# EVERY command on the tenancy controller -- tenant.create, tenant.approve, tenant.list,
+# tenant.get, operation.get and operation.list -- not only the entitlement read it was widened
+# for. Those commands are behind the shared internal token that every pod in the cell already
+# holds, so nothing at this layer narrows it further. What the list still buys is which PODS may
+# open the socket at all: the list is exact, and a new caller must be added here deliberately.
+#
+# EVERY api-gateway WORKLOAD BELONGS ON THIS LIST, and that is a product requirement rather than a
+# convenience. Since the catalog-realm change, `OidcGuard` unions the static `KEYCLOAK_ALLOWED_TENANTS`
+# with the realms the tenancy catalog names, and a catalog read that FAILS contributes nothing --
+# correctly fail-closed. So a gateway pod that cannot open 7015 cannot learn that a console-created
+# customer's realm exists, falls back to the primary realm's JWKS, and answers 401 to that customer's
+# every request on its route groups. It is not a degraded read; it is a total outage for exactly the
+# customers the console creates, and it looks like a sign-in fault rather than a network rule.
+#
+# `api-gateway-alerts` was omitted when the alerts route group was split out of `api-gateway-core`,
+# and shipped that way: measured on the cell as a two-second `connect ETIMEDOUT 10.53.8.70:7015`,
+# repeated `tenant_state_catalog_read_refused / unreachable`, and 401 on `/api/alerts/**`,
+# `/api/media/alerts/**` and `/api/alert-types/**` for every catalog tenant while the four static
+# tenants were unaffected. Splitting a route group creates a new pod name; the name is what this
+# policy matches on, so the split silently narrows this list. `helm-runtime-chart.test.mjs` now
+# derives the gateway workloads from the render and asserts every one of them is admitted here, so
+# the next split reddens a gate instead of taking alerting down for new customers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tenancy-service-ingress-boundary
+  labels:
+    app.kubernetes.io/name: tenancy-service
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: platform-core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tenancy-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
+      ports:
+        - protocol: TCP
+          port: 7015
+---
+# EGRESS IS DENY-BY-DEFAULT FROM HERE ON, AND WITHOUT THIS DOCUMENT IT IS ALLOW-EVERYTHING.
+# A pod is unrestricted in a direction until some policy selecting it names that direction in
+# `policyTypes`, and every other policy that selects this pod -- its own ingress boundary above and
+# the shared `platform-core-ingress-boundary` -- is Ingress-only. So until this document existed the
+# tenancy pod could open a connection to anywhere on the internet while holding the tenant
+# authority's Mongo URI, the cell's shared internal service token, IAM's separate token and the
+# operator-assertion key ring. It is also the pod that is about to be handed the ability to destroy a
+# customer's data in twelve other services; establishing the deny default at the same time as that
+# reach is cheaper than retrofitting it around a live purge.
+#
+# WHAT IS ALLOWED IS EXACTLY WHAT TENANCY MEASURABLY REACHES, and the list was derived by reading the
+# service rather than by recalling it. `services/tenancy/src` contains exactly two outbound
+# transports -- `ClientProxyFactory` TCP in `iam-identity-provisioner.ts` and `purge/rpc-purge.port.ts`
+# -- plus `fetch` in `verification/tenant-verification.ts` and the Mongoose connection. That is:
+#   - cluster DNS, without which every name above fails to resolve;
+#   - mongodb:27017, the tenant authority (`mongodb-network-policy.yaml` already names tenancy-service
+#     in its own client list, so that pair was already whole on the callee side);
+#   - iam-service:7013, identity provisioning (`IAM_SERVICE_HOST`/`_PORT`);
+#   - keycloak:8080, the verify step's realm-discovery probe (`TENANCY_VERIFICATION_BASE_URL`);
+#   - the twelve owner services the tenant purge fans out to.
+# A dependency added to the service without a rule added here fails as a connect timeout, which reads
+# as the dependency being down rather than as a policy refusing it. That is the cost of the deny
+# default and it is the point of it.
+#
+# THE DNS BLOCK NAMES RESOLVERS, NOT THE NETWORKS RESOLVERS HAPPEN TO SIT ON -- copied deliberately
+# from `platform-core/integration-hub/network-policy.yaml`, including its narrowing. Port 53 is a
+# destination like any other: a `<cluster-pod-cidr>` rule on 53 admits EVERY POD IN THE CLUSTER, and
+# a bare kube-system namespaceSelector admits every pod in kube-system, so any listener that binds 53
+# inside either set receives whatever this pod sends it. This pod holds four credentials; DNS is the
+# classic carrier for exactly that. Three EXACT resolver shapes are named because which one a cell
+# uses depends on its Dataplane and NodeLocal DNSCache settings, and a DNS rule that is right on one
+# cell and wrong on another fails as a five-second connect timeout on every outbound call.
+#
+# THERE IS NO `runtime-config-controller` RULE, matching the deliberately absent
+# `RUNTIME_CONFIG_SERVICE_HOST` in `configmap.yaml`. Its purge command has no handler anywhere and
+# its only Service is an HTTP health port; opening egress to it would make an unwired command look
+# wired at the one layer an operator inspects first.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tenancy-service-egress-boundary
+  labels:
+    app.kubernetes.io/name: tenancy-service
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: platform-core
+  annotations:
+    network.veyviz.com/no-unrestricted-ipblock: 'true'
+    connectivity.veyviz.com/egress-surface: tenancy-owner-dependencies
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tenancy-service
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <cluster-dns-ip>/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: node-local-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+      ports:
+        - protocol: TCP
+          port: 27017
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
+      ports:
+        - protocol: TCP
+          port: 7013
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - protocol: TCP
+          port: 8080
+    # EVERY PORT IN THIS DOCUMENT IS A POD PORT, NEVER A SERVICE PORT, and on this cell that is a
+    # measured fact rather than a reading of the spec. `deploy/terraform/modules/gke-foundation`
+    # sets `datapath_provider = "ADVANCED_DATAPATH"`, so the dataplane is Cilium and egress policy is
+    # evaluated AFTER service translation -- against the backend pod's address and port. It is also
+    # what every callee's own ingress rule names, so both halves of each pair agree by construction.
+    #
+    # legal-service is the one owner where the two numbers differ and it therefore gets its own rule
+    # below: its Service publishes 7001 and forwards to container port 7007, so `LEGAL_SERVICE_PORT`
+    # in the configmap is correctly 7001 -- that is what the client dials -- while the policy that
+    # decides whether the packet survives must say 7007. Folding it into the block below would leave
+    # a purge that resolves, connects to a translated address the policy then drops, and reports
+    # `unreachable`.
+    #
+    # The ten owner services whose purge command is served on pod port 7001. One rule rather than
+    # ten because they share a port and a decision; the peers are listed individually so removing
+    # one is a visible edit rather than a widened selector.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lpr-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operations-ledger-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: recordings-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: watchlist-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    # device-identity does not serve its purge on 7001. Its own rule, so a future edit that folds it
+    # into the block above changes the port and reddens rather than quietly aiming the purge at a
+    # closed socket.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - protocol: TCP
+          port: 7012
+    # legal-service: Service port 7001, container port 7007. See the note above -- the policy port
+    # is the pod's, and `legal-service-ingress-boundary` names 7007 on its side for the same reason.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: legal-service
+      ports:
+        - protocol: TCP
+          port: 7007

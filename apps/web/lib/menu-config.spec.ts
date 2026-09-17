@@ -4,8 +4,12 @@ import {
   getEnabledInventoryTabs,
   getFirstEnabledTopLevelRoute,
   getFirstAllowedTopLevelRoute,
+  isPayOnlyAccess,
   parseInventoryTabHash,
   resolveInventoryTab,
+  TOP_LEVEL_MENU_MATCHERS,
+  TOP_LEVEL_MENU_ROUTE_ORDER,
+  TOP_LEVEL_MENU_ROUTES,
 } from '@/lib/menu-config';
 
 jest.mock('server-only', () => ({}), { virtual: true });
@@ -13,6 +17,32 @@ jest.mock('server-only', () => ({}), { virtual: true });
 import { resolveTenantMenuConfig } from '@/lib/menu-config.server';
 
 describe('tenant menu config', () => {
+  // EVERY TOP-LEVEL ID MUST HAVE A ROUTE, A MATCHER, AND A SLOT IN THE STRICT CONFIG SCHEMA.
+  //
+  // `devices` had none of the three. The page existed at `/devices` and was reachable only by typing
+  // the URL, so the one screen that enrols the connector -- the step that makes a camera exist at
+  // all -- was invisible to every customer. Derived from `TOP_LEVEL_MENU_ROUTE_ORDER` rather than
+  // listed, so an id added without its route or matcher reddens here instead of shipping as a menu
+  // entry that renders nothing or a page nobody can find.
+  //
+  // The schema half is asserted through `resolveTenantMenuConfig` rather than by reading the zod
+  // object, because `.strict()` REJECTS THE WHOLE DOCUMENT on an unknown key: an id missing from the
+  // schema is not a missing override, it is an operator's entire menu configuration silently thrown
+  // away. That is what made the previous hand-written copy of this list dangerous rather than merely
+  // duplicated.
+  it.each(TOP_LEVEL_MENU_ROUTE_ORDER)('%s has a route, a matcher and a config slot', (menuId) => {
+    expect(TOP_LEVEL_MENU_ROUTES[menuId]).toBeTruthy();
+    expect(TOP_LEVEL_MENU_MATCHERS[menuId]).toBeTruthy();
+    expect(
+      resolveTenantMenuConfig(
+        {
+          VV_TENANT_MENU_CONFIG_JSON: JSON.stringify({ acme: { topLevel: { [menuId]: false } } }),
+        },
+        'acme',
+      ).topLevel[menuId],
+    ).toBe(false);
+  });
+
   it('merges built-in defaults, default overrides, and tenant overrides', () => {
     const config = resolveTenantMenuConfig(
       {
@@ -182,6 +212,42 @@ describe('tenant menu config', () => {
         scopedPermissions: [],
       }),
     ).toEqual(['sites', 'agents', 'zones', 'cameras', 'analyticsData']);
+  });
+
+  describe('pay-only (lapsed subscription) access', () => {
+    const BILLING = 'billing.subscription.read';
+
+    it('recognises the grant BILL-001 leaves a lapsed customer', () => {
+      expect(isPayOnlyAccess({ permissions: [BILLING], scopedPermissions: [] })).toBe(true);
+      expect(isPayOnlyAccess({ permissions: [], scopedPermissions: [BILLING] })).toBe(true);
+    });
+
+    it('does not treat an empty or absent grant as lapsed', () => {
+      // A tenant whose deployment profile disables every menu, a principal whose summary failed
+      // to load, and a broken grant all land here. Sending them to "pay to restore" would tell
+      // them a subscription lapsed when none did.
+      expect(isPayOnlyAccess({ permissions: [], scopedPermissions: [] })).toBe(false);
+      expect(isPayOnlyAccess(null)).toBe(false);
+      expect(isPayOnlyAccess(undefined)).toBe(false);
+      expect(
+        isPayOnlyAccess({ permissions: ['legal.acceptance.read'], scopedPermissions: [] }),
+      ).toBe(false);
+    });
+
+    it('is refused by any single product screen the principal can still open', () => {
+      // Derived from TOP_LEVEL_MENU_MATCHERS rather than a restatement of it, so a screen added
+      // to that table is covered here without anyone remembering to update this test.
+      for (const menuId of TOP_LEVEL_MENU_ROUTE_ORDER) {
+        const permission = TOP_LEVEL_MENU_MATCHERS[menuId]?.any?.[0];
+        expect(`${menuId}:${typeof permission}`).toBe(`${menuId}:string`);
+        expect(
+          `${menuId}:${isPayOnlyAccess({
+            permissions: [BILLING, permission as string],
+            scopedPermissions: [],
+          })}`,
+        ).toBe(`${menuId}:false`);
+      }
+    });
   });
 
   it('normalizes legacy analytics hashes and falls back to the first enabled tab', () => {

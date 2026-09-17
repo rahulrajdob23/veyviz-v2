@@ -184,7 +184,15 @@ function isMessageRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-const shortenPayload = (payload?: Record<string, unknown>) => {
+/**
+ * Turns an alert's raw detection data into one readable sentence.
+ *
+ * There is deliberately no "dump the rest as JSON" fallback: an alert with no readable
+ * summary renders its event name instead (payloadShort || typeLabel at every call site),
+ * which is a sentence a person can read. Printing the raw detection record was the single
+ * worst piece of copy on this screen.
+ */
+const shortenPayload = (payload: Record<string, unknown> | undefined, watchlistMatch: string) => {
   if (!payload || typeof payload !== 'object') return '';
 
   // 1. Check for explicit summary fields
@@ -204,36 +212,55 @@ const shortenPayload = (payload?: Record<string, unknown>) => {
     return aiRuleSummary;
   }
 
-  const watchlistId = (payload as { watchlistPersonId?: string }).watchlistPersonId;
-  if (watchlistId) {
-    const score =
-      (payload as { score?: number; similarity?: number }).score ??
-      (payload as { similarity?: number }).similarity;
-    return `Watchlist: ${watchlistId}${score ? ` (score ${score})` : ''}`;
+  // The watchlist entry's internal id and the match score are both withheld from the
+  // customer by standing product rule - the sentence says what happened, and the detail
+  // panel links through to the entry itself.
+  if ((payload as { watchlistPersonId?: string }).watchlistPersonId) {
+    return watchlistMatch;
   }
 
-  // 3. Fallback to JSON stringify, but ignore large fields like 'snapshotUrl'
-  try {
-    const safePayload = { ...payload };
-    // Remove large/url fields from summary
-    delete (safePayload as { snapshotUrl?: unknown }).snapshotUrl;
-    delete (safePayload as { alertRecordingUrl?: unknown }).alertRecordingUrl;
-    delete (safePayload as { embedding?: unknown }).embedding;
-
-    // If empty after cleaning, return nothing
-    if (Object.keys(safePayload).length === 0) return '';
-
-    const json = JSON.stringify(safePayload);
-    // If it's just brace open close, ignore
-    if (json === '{}') return '';
-
-    return json.length > 200 ? `${json.slice(0, 200)}...` : json;
-  } catch {
-    return '';
-  }
+  return '';
 };
 
-const buildAlertWarnings = (alert: DisplayAlert) => {
+type AlertWarningCopy = {
+  unknownCamera: string;
+  missingCameraContext: string;
+  unknownFloor: string;
+  unknownZone: string;
+  unknownFloorAndZone: string;
+  unrecognisedType: string;
+};
+
+function useAlertWarningCopy(): AlertWarningCopy {
+  const t = useTranslations('alerts');
+  return useMemo(
+    () => ({
+      unknownCamera: t('warnings.unknownCamera'),
+      missingCameraContext: t('warnings.missingCameraContext'),
+      unknownFloor: t('warnings.unknownFloor'),
+      unknownZone: t('warnings.unknownZone'),
+      unknownFloorAndZone: t('warnings.unknownFloorAndZone'),
+      unrecognisedType: t('warnings.unrecognisedType'),
+    }),
+    [t],
+  );
+}
+
+const SEVERITY_LABEL_KEYS = new Set(['low', 'medium', 'high', 'critical', 'attention']);
+
+/** Turns the stored urgency value into the word the customer reads. */
+function useSeverityLabel() {
+  const t = useTranslations('alerts');
+  return useCallback(
+    (severity: string) => {
+      const key = severity?.toLowerCase?.() ?? '';
+      return SEVERITY_LABEL_KEYS.has(key) ? t(`severity.${key}`) : severity;
+    },
+    [t],
+  );
+}
+
+const buildAlertWarnings = (alert: DisplayAlert, copy: AlertWarningCopy) => {
   const missing: string[] = [];
   if (!alert.isCameraRegistered) {
     missing.push('camera');
@@ -246,18 +273,19 @@ const buildAlertWarnings = (alert: DisplayAlert) => {
   }
   const warnings: string[] = [];
   if (missing.includes('camera')) {
-    warnings.push(
-      alert.floorId
-        ? 'Unknown camera: tenant/floor camera identity did not match registered topology.'
-        : 'Missing agent/floor context for camera identity.',
-    );
+    warnings.push(alert.floorId ? copy.unknownCamera : copy.missingCameraContext);
   }
-  const otherMissing = missing.filter((item) => item !== 'camera');
-  if (otherMissing.length > 0) {
-    warnings.push(`Unknown topology reference: ${otherMissing.join(', ')}`);
+  const missingFloor = missing.includes('floor');
+  const missingZone = missing.includes('zone');
+  if (missingFloor && missingZone) {
+    warnings.push(copy.unknownFloorAndZone);
+  } else if (missingFloor) {
+    warnings.push(copy.unknownFloor);
+  } else if (missingZone) {
+    warnings.push(copy.unknownZone);
   }
   if (alert.type && !alert.isTypeInTaxonomy) {
-    warnings.push('Type not in taxonomy.');
+    warnings.push(copy.unrecognisedType);
   }
   return warnings;
 };
@@ -453,7 +481,9 @@ function MobileAlertCard({
   onSelect: (alert: DisplayAlert) => void;
 }) {
   const tDashboard = useTranslations('dashboard');
-  const warnings = buildAlertWarnings(alert);
+  const t = useTranslations('alerts');
+  const severityLabel = useSeverityLabel();
+  const warnings = buildAlertWarnings(alert, useAlertWarningCopy());
   const locationParts = [alert.floorName, alert.zoneName]
     .filter(Boolean)
     .map((label) => humanizeLocationLabel(label!));
@@ -482,7 +512,7 @@ function MobileAlertCard({
           }
           className="shrink-0 uppercase"
         >
-          {alert.severity}
+          {severityLabel(alert.severity)}
         </Badge>
       </div>
 
@@ -495,7 +525,7 @@ function MobileAlertCard({
           {locationParts.length > 0 ? (
             <Badge variant="outline">{locationParts.join(' · ')}</Badge>
           ) : null}
-          {alert.source === 'live' ? <Badge variant="outline">Live</Badge> : null}
+          {alert.source === 'live' ? <Badge variant="outline">{t('live.badge')}</Badge> : null}
           {alert.deliveryTruth ? (
             <Badge variant="secondary" className="border-indigo-500/30 text-indigo-400">
               {formatCustomerDeliveryTruth(alert.deliveryTruth)}
@@ -509,7 +539,7 @@ function MobileAlertCard({
         <AlertSnapshotImage
           src={evidenceMedia.imageUrl}
           fallbackVideoSrc={evidenceMedia.videoUrl}
-          alt="Alert snapshot thumbnail"
+          alt={t('table.snapshotThumbnailAlt')}
           width={320}
           height={180}
           className="h-40 w-full rounded-lg object-cover"
@@ -550,18 +580,22 @@ function AlertFiltersContent({
   zoneOptionsForDraft,
 }: AlertFiltersContentProps) {
   const tDashboard = useTranslations('dashboard');
+  const t = useTranslations('alerts');
+  const severityLabel = useSeverityLabel();
   return (
     <div className="space-y-4 pb-2">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label className="text-muted-foreground text-xs uppercase tracking-wide">Severity</Label>
+          <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+            {t('filters.severity')}
+          </Label>
           {filtersState.filters.severity !== 'all' && (
             <button
               type="button"
               className="text-muted-foreground hover:text-foreground text-[10px] transition-colors"
               onClick={() => filtersState.update({ severity: 'all' })}
             >
-              Clear
+              {t('filters.clear')}
             </button>
           )}
         </div>
@@ -602,14 +636,16 @@ function AlertFiltersContent({
                   filtersState.update({ severity: current.length > 0 ? current.join(',') : 'all' });
                 }}
               >
-                {sev}
+                {severityLabel(sev)}
               </Button>
             );
           })}
         </div>
       </div>
       <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">Type</Label>
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.type')}
+        </Label>
         <Select
           value={filtersState.filters.type}
           onValueChange={(type) => filtersState.update({ type })}
@@ -618,7 +654,7 @@ function AlertFiltersContent({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
+            <SelectItem value="all">{t('filters.allTypes')}</SelectItem>
             {alertTypeOptions.map((option) => (
               <SelectItem key={option.key} value={option.key}>
                 {option.label}
@@ -628,7 +664,9 @@ function AlertFiltersContent({
         </Select>
       </div>
       <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">Category</Label>
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.category')}
+        </Label>
         <Select
           value={filtersState.filters.category}
           onValueChange={(category) =>
@@ -671,7 +709,9 @@ function AlertFiltersContent({
         </Select>
       </div>
       <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">Camera</Label>
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.camera')}
+        </Label>
         <Select
           value={filtersState.filters.cameraKey}
           onValueChange={(cameraKey) => {
@@ -683,7 +723,7 @@ function AlertFiltersContent({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All cameras</SelectItem>
+            <SelectItem value="all">{t('filters.allCameras')}</SelectItem>
             {cameraOptionsMeta.map((meta) => (
               <SelectItem key={meta.key} value={meta.key}>
                 {meta.label}
@@ -693,7 +733,9 @@ function AlertFiltersContent({
         </Select>
       </div>
       <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">Floor</Label>
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.floor')}
+        </Label>
         <Select
           value={filtersState.filters.floorId}
           onValueChange={(floorId) => filtersState.update({ floorId, zoneId: 'all' })}
@@ -702,7 +744,7 @@ function AlertFiltersContent({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All floors</SelectItem>
+            <SelectItem value="all">{t('filters.allFloors')}</SelectItem>
             {floorOptions.map(([fid, fname]) => (
               <SelectItem key={fid} value={fid}>
                 {fname}
@@ -712,7 +754,9 @@ function AlertFiltersContent({
         </Select>
       </div>
       <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">Zone</Label>
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.zone')}
+        </Label>
         <Select
           value={filtersState.filters.zoneId}
           onValueChange={(zoneId) => filtersState.update({ zoneId })}
@@ -722,7 +766,7 @@ function AlertFiltersContent({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All zones</SelectItem>
+            <SelectItem value="all">{t('filters.allZones')}</SelectItem>
             {zoneOptionsForDraft.map((zone) => (
               <SelectItem key={zone.id} value={zone.id}>
                 {zone.name}
@@ -732,23 +776,27 @@ function AlertFiltersContent({
         </Select>
       </div>
       <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">Time range</Label>
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.timeRange')}
+        </Label>
         <TimeRangePicker
           value={filtersState.filters.range}
           onChange={(range) => filtersState.update({ range })}
         />
       </div>
       <div className="space-y-2">
-        <Label className="text-muted-foreground text-xs uppercase tracking-wide">Search</Label>
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.search')}
+        </Label>
         <Input
-          placeholder="Search payloads..."
+          placeholder={t('filters.searchPlaceholder')}
           value={filtersState.filters.query}
           onChange={(event) => filtersState.update({ query: event.target.value })}
         />
       </div>
       <div className="bg-card/95 border-border/40 sticky bottom-0 -mx-1 flex border-t px-1 py-3 backdrop-blur">
         <Button variant="secondary" size="sm" onClick={filtersState.reset} type="button">
-          Reset
+          {t('filters.reset')}
         </Button>
       </div>
     </div>
@@ -761,6 +809,9 @@ export default function AlertsPage() {
   const searchParams = useSearchParams();
   const initialCameraId = searchParams?.get('cameraId') ?? undefined;
   const tDashboard = useTranslations('dashboard');
+  const t = useTranslations('alerts');
+  const severityLabel = useSeverityLabel();
+  const warningCopy = useAlertWarningCopy();
   const messages = useMessages();
   const tableColumnLabels: Record<AlertsTableSortKey, string> = {
     time: tDashboard('alertsPage.columns.time'),
@@ -866,6 +917,11 @@ export default function AlertsPage() {
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();
 
+  const cameraFallbackLabel = t('fallback.camera');
+  const floorFallbackLabel = t('fallback.floor');
+  const zoneFallbackLabel = t('fallback.zone');
+  const watchlistMatchSummary = t('summary.watchlistMatch');
+
   const registryCameraMap = useMemo(() => {
     const map = new Map<string, CameraOptionMeta>();
     const agentMap = new Map(agents.map((a) => [a.id, a.name]));
@@ -885,7 +941,7 @@ export default function AlertsPage() {
       const meta = {
         key: primaryKey,
         cameraId: camera.cameraId,
-        label: camera.name || 'Camera',
+        label: camera.name || cameraFallbackLabel,
         floorId: camera.agentId,
         floorName: floorName ?? camera.agentId, // Fallback to ID if name not found
         zoneId: camera.zoneId,
@@ -900,7 +956,7 @@ export default function AlertsPage() {
       }
     });
     return map;
-  }, [registryCameras, agents, zones]);
+  }, [registryCameras, agents, zones, cameraFallbackLabel]);
 
   // derived from registryCameraMap (defined below)
   const knownFloorIds = useMemo(
@@ -1017,7 +1073,7 @@ export default function AlertsPage() {
         watchlistPersonId: typeof watchlistPersonId === 'string' ? watchlistPersonId : undefined,
         alertTags: row.alertTags,
         payload,
-        payloadShort: shortenPayload(payload),
+        payloadShort: shortenPayload(payload, watchlistMatchSummary),
         source: 'live' as const,
         tsValue,
         isCameraRegistered,
@@ -1035,6 +1091,7 @@ export default function AlertsPage() {
     taxonomyByKey,
     isTaxonomyTrusted,
     translateAlertType,
+    watchlistMatchSummary,
   ]);
 
   const historyAlerts = useMemo<DisplayAlert[]>(() => {
@@ -1055,24 +1112,28 @@ export default function AlertsPage() {
       return {
         ...alert,
         payloadShort:
-          shortenPayload(alert.payload) ||
+          shortenPayload(alert.payload, watchlistMatchSummary) ||
           (alert.payloadShort === 'snapshot' ? '' : alert.payloadShort),
         cameraId: cameraKey,
         cameraName:
-          registryMeta?.label ?? alert.cameraName ?? alert.cameraId ?? cameraKey ?? 'Camera',
+          registryMeta?.label ??
+          alert.cameraName ??
+          alert.cameraId ??
+          cameraKey ??
+          cameraFallbackLabel,
         floorId: normalizedFloorId,
         floorName:
           registryMeta?.floorName ??
           alert.floorName ??
           (normalizedFloorId
-            ? humanizeLocationLabel(alert.floorId ?? normalizedFloorId, 'Floor')
+            ? humanizeLocationLabel(alert.floorId ?? normalizedFloorId, floorFallbackLabel)
             : undefined),
         zoneId: normalizedZoneId,
         zoneName:
           registryMeta?.zoneName ??
           alert.zoneName ??
           (normalizedZoneId
-            ? humanizeLocationLabel(alert.zoneId ?? normalizedZoneId, 'Zone')
+            ? humanizeLocationLabel(alert.zoneId ?? normalizedZoneId, zoneFallbackLabel)
             : undefined),
         type: typeKey,
         typeLabel,
@@ -1094,6 +1155,10 @@ export default function AlertsPage() {
     taxonomyByKey,
     isTaxonomyTrusted,
     translateAlertType,
+    watchlistMatchSummary,
+    cameraFallbackLabel,
+    floorFallbackLabel,
+    zoneFallbackLabel,
   ]);
 
   const observedTypes = useMemo(
@@ -1317,15 +1382,12 @@ export default function AlertsPage() {
       zoneOptionsForDraft,
     ],
   );
-  useRegisterContextPanel('Filters', filterPanelElement);
+  useRegisterContextPanel(t('filters.panelTitle'), filterPanelElement);
 
   if (isForbiddenErrorMessage(error)) {
     return (
       <MenuRouteGate menuId="alerts">
-        <AccessDeniedState
-          title="Alerts Access Denied"
-          message="Your account is not allowed to view alerts. Contact your administrator."
-        />
+        <AccessDeniedState title={t('accessDenied.title')} message={t('accessDenied.message')} />
       </MenuRouteGate>
     );
   }
@@ -1338,39 +1400,39 @@ export default function AlertsPage() {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
               <Radio className="h-3 w-3" />
-              {liveOnlyCount} new since last fetch
+              {t('live.newSinceRefresh', { count: liveOnlyCount })}
             </span>
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
           <StatCard
-            label="Matching Alerts"
+            label={t('stats.matchingLabel')}
             value={stats.matchingTotal}
             icon={Activity}
             color="bg-blue-500"
-            subtitle="Selected filters and range"
+            subtitle={t('stats.matchingSubtitle')}
           />
           <StatCard
-            label="Critical"
+            label={t('stats.criticalLabel')}
             value={stats.critical}
             icon={Siren}
             color="bg-red-500"
-            subtitle="Visible rows requiring action"
+            subtitle={t('stats.criticalSubtitle')}
           />
           <StatCard
-            label="High Severity"
+            label={t('stats.highLabel')}
             value={stats.high}
             icon={AlertTriangle}
             color="bg-orange-500"
-            subtitle="Visible rows to investigate"
+            subtitle={t('stats.highSubtitle')}
           />
           <StatCard
-            label="Cameras Affected"
+            label={t('stats.camerasLabel')}
             value={stats.cameras}
             icon={CheckCircle2}
             color="bg-emerald-500"
-            subtitle="Visible unique sources"
+            subtitle={t('stats.camerasSubtitle')}
           />
         </div>
 
@@ -1380,9 +1442,7 @@ export default function AlertsPage() {
               <h1 className="text-lg font-bold tracking-tight">
                 {tDashboard('alertsPanel.alerts')}
               </h1>
-              <p className="text-muted-foreground text-xs font-medium">
-                Live stream of detected events and anomalies.
-              </p>
+              <p className="text-muted-foreground text-xs font-medium">{t('page.subtitle')}</p>
             </div>
             <div className="flex w-full flex-col gap-2 lg:w-auto lg:items-end">
               <div className="bg-muted/40 border-border/60 flex items-center gap-1 overflow-x-auto rounded-lg border p-1">
@@ -1412,11 +1472,13 @@ export default function AlertsPage() {
                 {liveOnlyCount > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
                     <Radio className="h-3 w-3" />
-                    {liveOnlyCount} live
+                    {t('live.countShort', { count: liveOnlyCount })}
                   </span>
                 )}
                 <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground text-xs font-medium">Rows per page</span>
+                  <span className="text-muted-foreground text-xs font-medium">
+                    {t('table.rowsPerPageLabel')}
+                  </span>
                   <Select
                     value={String(limit)}
                     onValueChange={(v) => {
@@ -1430,14 +1492,16 @@ export default function AlertsPage() {
                     <SelectContent>
                       {PAGE_SIZE_OPTIONS.map((s) => (
                         <SelectItem key={s} value={String(s)}>
-                          {s} per page
+                          {t('table.rowsPerPageOption', { count: s })}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-                <Badge variant="outline">Visible {visibleRowsLabel}</Badge>
-                <Badge variant="outline">{matchingAlertsTotal} matching</Badge>
+                <Badge variant="outline">{t('table.visible', { range: visibleRowsLabel })}</Badge>
+                <Badge variant="outline">
+                  {t('table.matching', { count: matchingAlertsTotal })}
+                </Badge>
                 <ExportButtons rows={exportRows} />
               </div>
             </div>
@@ -1452,7 +1516,7 @@ export default function AlertsPage() {
                     sevBadge(banner.severity),
                   )}
                 >
-                  {banner.severity}
+                  {severityLabel(banner.severity)}
                 </span>
                 <Badge variant="secondary" className="uppercase">
                   {tDashboard(
@@ -1482,13 +1546,13 @@ export default function AlertsPage() {
           <div className="border-border/50 bg-background/50 dark:bg-background/40 relative flex-1 overflow-hidden rounded-xl border">
             {loading ? (
               <div className="text-muted-foreground absolute inset-0 grid place-items-center">
-                Loading alerts...
+                {t('page.loading')}
               </div>
             ) : (
               <div className="flex h-full flex-col">
                 {error && (
                   <div className="border-destructive/40 bg-destructive/10 text-destructive m-3 rounded-lg border px-4 py-2 text-sm">
-                    Alerts are temporarily unavailable. Please try again shortly.
+                    {t('page.loadFailed')}
                   </div>
                 )}
                 <div className="lg:hidden">
@@ -1562,7 +1626,7 @@ export default function AlertsPage() {
                     {virtualRows.map((row) => {
                       const alert = filteredAlerts[row.index];
                       if (!alert) return null;
-                      const warnings = buildAlertWarnings(alert);
+                      const warnings = buildAlertWarnings(alert, warningCopy);
                       const cameraLabel =
                         warnings.length > 0
                           ? `${alert.cameraName} (${warnings.join(' ')})`
@@ -1572,7 +1636,7 @@ export default function AlertsPage() {
                         <button
                           key={row.key}
                           type="button"
-                          aria-label={`Open alert details for ${cameraLabel}`}
+                          aria-label={t('table.openDetails', { camera: alert.cameraName })}
                           data-testid={`alert-row-${alert.id}`}
                           className="border-border/40 hover:bg-muted/40 odd:bg-muted/5 grid min-h-[48px] w-full min-w-[1180px] grid-cols-[160px_minmax(220px,1fr)_112px_132px_150px_120px_minmax(280px,1.2fr)] items-center gap-4 border-b border-dashed px-4 py-3 text-left text-sm transition-colors last:border-0 xl:grid-cols-[170px_minmax(260px,1fr)_128px_144px_170px_128px_minmax(320px,1.4fr)]"
                           style={{
@@ -1630,7 +1694,7 @@ export default function AlertsPage() {
                               }
                               className="px-1.5 text-[10px] uppercase"
                             >
-                              {alert.severity}
+                              {severityLabel(alert.severity)}
                             </Badge>
                           </span>
                           {/* Category — hidden on mobile */}
@@ -1652,7 +1716,7 @@ export default function AlertsPage() {
                               <AlertSnapshotImage
                                 src={evidenceMedia.imageUrl}
                                 fallbackVideoSrc={evidenceMedia.videoUrl}
-                                alt={tableColumnLabels.snapshot}
+                                alt={t('table.snapshotThumbnailAlt')}
                                 width={96}
                                 height={54}
                                 className="h-14 w-24 rounded-md object-cover"
@@ -1685,14 +1749,18 @@ export default function AlertsPage() {
 
                 <div className="border-border/60 bg-muted/30 sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs">
                   <div className="text-muted-foreground">
-                    <span className="hidden sm:inline">Showing </span>
-                    <strong>{visibleRowsLabel}</strong>
-                    <span className="hidden sm:inline"> of </span>
-                    <strong>{matchingAlertsTotal}</strong>
-                    <span className="hidden sm:inline"> matching alerts · Page size </span>
-                    <strong className="hidden sm:inline">{limit}</strong>
-                    <span className="hidden sm:inline"> · </span>
-                    Page <strong>{page}</strong> / <strong>{pageCount}</strong>
+                    <span className="hidden sm:inline">
+                      {t('table.footer', {
+                        range: visibleRowsLabel,
+                        total: matchingAlertsTotal,
+                        pageSize: limit,
+                        page,
+                        pages: pageCount,
+                      })}
+                    </span>
+                    <span className="sm:hidden">
+                      {t('table.footerCompact', { page, pages: pageCount })}
+                    </span>
                   </div>
                   <div className="flex gap-2">
                     <Button
@@ -1701,10 +1769,10 @@ export default function AlertsPage() {
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
                       disabled={page === 1 || loading}
                       className="h-8 min-w-[40px] px-2"
-                      aria-label="Previous alerts page"
+                      aria-label={t('table.previousPageAria')}
                     >
                       <ChevronLeft className="h-4 w-4" />
-                      <span className="ml-1 hidden sm:inline">Prev</span>
+                      <span className="ml-1 hidden sm:inline">{t('table.previous')}</span>
                     </Button>
                     <Button
                       variant="outline"
@@ -1714,9 +1782,9 @@ export default function AlertsPage() {
                         matchingAlertsTotal === 0 || page * limit >= matchingAlertsTotal || loading
                       }
                       className="h-8 min-w-[40px] px-2"
-                      aria-label="Next alerts page"
+                      aria-label={t('table.nextPageAria')}
                     >
-                      <span className="mr-1 hidden sm:inline">Next</span>
+                      <span className="mr-1 hidden sm:inline">{t('table.next')}</span>
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -1734,11 +1802,14 @@ export default function AlertsPage() {
 
 function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: () => void }) {
   const tDashboard = useTranslations('dashboard');
+  const t = useTranslations('alerts');
+  const severityLabel = useSeverityLabel();
+  const warningCopy = useAlertWarningCopy();
   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
   const [deliveriesFailed, setDeliveriesFailed] = useState(false);
-  const warnings = alert ? buildAlertWarnings(alert) : [];
+  const warnings = alert ? buildAlertWarnings(alert, warningCopy) : [];
   const aiRuleProvenance = alert ? buildAiRuleAlertProvenance(alert.payload) : [];
   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
 
@@ -1795,7 +1866,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
                   <Badge variant="outline" className="uppercase">
-                    {alert.severity}
+                    {severityLabel(alert.severity)}
                   </Badge>
                   <Badge variant="secondary" className="uppercase">
                     {tDashboard(
@@ -1839,12 +1910,12 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                 )}
                 {alert.watchlistPersonId && (
                   <p className="text-muted-foreground text-xs">
-                    Watchlist match:{' '}
+                    {t('detail.watchlistMatchLabel')}:{' '}
                     <Link
                       href={`/watchlist?personId=${encodeURIComponent(alert.watchlistPersonId)}`}
                       className="font-semibold underline"
                     >
-                      {alert.watchlistPersonId}
+                      {t('detail.watchlistMatchLink')}
                     </Link>
                   </p>
                 )}
@@ -1877,7 +1948,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                   onClick={() => setMediaDialog('clip')}
                   className="text-primary text-left text-sm underline"
                 >
-                  View alert recording clip
+                  {t('detail.viewClip')}
                 </button>
               )}
               <section className="border-border/60 rounded-md border p-3 text-xs">
@@ -1914,7 +1985,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
               </section>
               <SheetFooter>
                 <Button variant="secondary" onClick={onClose} type="button">
-                  Close
+                  {t('detail.close')}
                 </Button>
               </SheetFooter>
             </>
@@ -1932,7 +2003,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
             <DialogDescription>
               {alert
                 ? `${new Date(alert.ts).toLocaleString()} - ${alert.cameraName}`
-                : 'Alert evidence media'}
+                : t('detail.evidenceTitle')}
             </DialogDescription>
           </DialogHeader>
           <div className="bg-muted/30 overflow-hidden rounded-lg border">

@@ -1,0 +1,22 @@
+{
+  "review": "Independent root product/data review of Legal-only D06 metadata correction",
+  "reviewedCommit": "7e8dff3fbd2a21a5e66c22520339f85683ac3ba5",
+  "reviewWorktree": "E:/vw/integration/.worktrees/operator-first-integration",
+  "method": "Inspected exact git delta and current source; compared sanitized live config and URI mount metadata",
+  "verdict": "PASS_FOR_FACTUAL_METADATA_SLICE_ONLY",
+  "findings": [],
+  "evidence": [
+    "Legal source startup uses Mongo; live legal-service config keeps veyviz_legal",
+    "Live deployment read confirmed LEGAL_MONGO_URI_FILE=/run/secrets/veyviz/MONGO_URI in the read-only CSI mount; no secret contents read",
+    "Catalog/config/generator changes stay inside 12-file lease; no service, deployment or purge source changed",
+    "Parser bounds fields to each catalog entry; Legal provider/database/ref compared against its own source startup",
+    "Logical user/cluster/password examples explicitly described as reference assumptions; no asserted role grants",
+    "Generated inventory reports reference-only and runtimeWiringChanged=false"
+  ],
+  "tests": "Author reported 66 checks and three standalone passes; merged rerun and raw log required before source integration is accepted",
+  "limits": [
+    "No full D06 startup inventory, runtime fail-fast, purge participant or retention/hold proof",
+    "Source-format parser is a bounded catalogue check, not discovery of every persistence owner",
+    "No new endpoint or screen; no UI or provider acceptance"
+  ]
+}

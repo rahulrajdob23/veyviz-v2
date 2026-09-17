@@ -162,7 +162,7 @@ export default function WatchlistPersonEditorSheet({
         (person.attachments ?? []).map((attachment) => ({
           id: attachment.id,
           url: attachment.url,
-          label: attachment.label ?? 'Face image',
+          label: attachment.label ?? '',
           uploadedAt: attachment.uploadedAt,
           remove: false,
         })),
@@ -234,8 +234,8 @@ export default function WatchlistPersonEditorSheet({
         }),
       );
       setNewFaces((current) => [...current, ...nextFaces]);
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : 'Could not read one or more files.');
+    } catch {
+      setUploadError(t('personEditor.uploadFailed'));
     } finally {
       setUploading(false);
     }
@@ -322,27 +322,27 @@ export default function WatchlistPersonEditorSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
-          <SheetTitle>{isEdit ? 'Edit watchlist person' : 'Add watchlist person'}</SheetTitle>
-          <SheetDescription>
-            Keep the live ops list current with a face, risk level, and quick monitoring context.
-          </SheetDescription>
+          <SheetTitle>
+            {isEdit ? t('personEditor.titleEdit') : t('personEditor.titleCreate')}
+          </SheetTitle>
+          <SheetDescription>{t('personEditor.description')}</SheetDescription>
         </SheetHeader>
 
         <form className="space-y-6 pb-6 pt-2" onSubmit={handleSubmit}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="watchlist-person-name">Name</Label>
+              <Label htmlFor="watchlist-person-name">{t('personEditor.nameLabel')}</Label>
               <Input
                 id="watchlist-person-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Enter person name"
+                placeholder={t('personEditor.namePlaceholder')}
                 disabled={!canManage || saving}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="watchlist-person-risk">Risk level</Label>
+              <Label htmlFor="watchlist-person-risk">{t('personEditor.riskLabel')}</Label>
               <Select
                 value={riskLevel}
                 onValueChange={(value) => setRiskLevel(value as WatchlistRiskLevel)}
@@ -352,9 +352,9 @@ export default function WatchlistPersonEditorSheet({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="low">{t('personEditor.riskLow')}</SelectItem>
+                  <SelectItem value="medium">{t('personEditor.riskMedium')}</SelectItem>
+                  <SelectItem value="high">{t('personEditor.riskHigh')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -396,10 +396,8 @@ export default function WatchlistPersonEditorSheet({
 
             <div className="flex items-center justify-between rounded-xl border p-4 sm:col-span-2">
               <div className="space-y-1">
-                <p className="text-sm font-medium">Enabled</p>
-                <p className="text-muted-foreground text-xs">
-                  Toggle whether this person participates in live monitoring.
-                </p>
+                <p className="text-sm font-medium">{t('personEditor.activeLabel')}</p>
+                <p className="text-muted-foreground text-xs">{t('personEditor.activeHint')}</p>
               </div>
               <Switch
                 checked={enabled}
@@ -409,23 +407,23 @@ export default function WatchlistPersonEditorSheet({
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="watchlist-person-tags">Tags</Label>
+              <Label htmlFor="watchlist-person-tags">{t('personEditor.tagsLabel')}</Label>
               <Input
                 id="watchlist-person-tags"
                 value={tags}
                 onChange={(event) => setTags(event.target.value)}
-                placeholder="vip, suspect, contractor"
+                placeholder={t('personEditor.tagsPlaceholder')}
                 disabled={!canManage || saving}
               />
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="watchlist-person-notes">Notes</Label>
+              <Label htmlFor="watchlist-person-notes">{t('personEditor.notesLabel')}</Label>
               <Textarea
                 id="watchlist-person-notes"
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                placeholder="Add context for operators"
+                placeholder={t('personEditor.notesPlaceholder')}
                 rows={4}
                 disabled={!canManage || saving}
               />
@@ -680,12 +678,12 @@ export default function WatchlistPersonEditorSheet({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-medium">Face images</p>
-                <p className="text-muted-foreground text-xs">
-                  Upload one or more images. The current write path still uses base64 data URLs.
-                </p>
+                <p className="text-sm font-medium">{t('personEditor.photosTitle')}</p>
+                <p className="text-muted-foreground text-xs">{t('personEditor.photosHint')}</p>
               </div>
-              <Badge variant={riskLevelTone(riskLevel)}>{faceCount} faces</Badge>
+              <Badge variant={riskLevelTone(riskLevel)}>
+                {t('personEditor.photoCount', { count: faceCount })}
+              </Badge>
             </div>
 
             {isEdit && existingFaces.length ? (
@@ -695,15 +693,19 @@ export default function WatchlistPersonEditorSheet({
                     <div className="flex items-start gap-3">
                       <img
                         src={face.url}
-                        alt={face.label}
+                        alt={face.label || t('personEditor.photoFallbackLabel')}
                         className="h-20 w-20 rounded-lg border object-cover"
                       />
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="font-medium">{face.label}</p>
+                            <p className="font-medium">
+                              {face.label || t('personEditor.photoFallbackLabel')}
+                            </p>
                             <p className="text-muted-foreground text-xs">
-                              Uploaded {formatTimestamp(face.uploadedAt)}
+                              {t('personEditor.photoAddedOn', {
+                                when: formatTimestamp(face.uploadedAt),
+                              })}
                             </p>
                           </div>
                           <Switch
@@ -720,8 +722,8 @@ export default function WatchlistPersonEditorSheet({
                         </div>
                         <p className="text-muted-foreground text-xs">
                           {face.remove
-                            ? 'Will be removed on save.'
-                            : 'Kept in the watchlist profile.'}
+                            ? t('personEditor.photoWillBeRemoved')
+                            : t('personEditor.photoKept')}
                         </p>
                       </div>
                     </div>
@@ -732,7 +734,7 @@ export default function WatchlistPersonEditorSheet({
 
             <div className="rounded-xl border border-dashed p-4">
               <div className="space-y-3">
-                <Label htmlFor="watchlist-person-files">Add images</Label>
+                <Label htmlFor="watchlist-person-files">{t('personEditor.addPhotosLabel')}</Label>
                 <Input
                   id="watchlist-person-files"
                   type="file"
@@ -752,13 +754,13 @@ export default function WatchlistPersonEditorSheet({
                         <div className="flex items-start gap-3">
                           <img
                             src={face.dataUrl}
-                            alt={face.label}
+                            alt={face.label || t('personEditor.photoFallbackLabel')}
                             className="h-20 w-20 rounded-lg border object-cover"
                           />
                           <div className="min-w-0 flex-1 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <Label htmlFor={`watchlist-face-label-${face.id}`}>
-                                New face {index + 1}
+                                {t('personEditor.newPhotoLabel', { number: index + 1 })}
                               </Label>
                               <Button
                                 type="button"
@@ -771,7 +773,7 @@ export default function WatchlistPersonEditorSheet({
                                 }
                                 disabled={!canManage || saving}
                               >
-                                Remove
+                                {t('personEditor.removePhoto')}
                               </Button>
                             </div>
                             <Input
@@ -787,7 +789,7 @@ export default function WatchlistPersonEditorSheet({
                                 )
                               }
                               disabled={!canManage || saving}
-                              placeholder="Face label"
+                              placeholder={t('personEditor.photoLabelPlaceholder')}
                             />
                             <p className="text-muted-foreground text-xs">{face.fileName}</p>
                           </div>
@@ -807,16 +809,18 @@ export default function WatchlistPersonEditorSheet({
               onClick={() => onOpenChange(false)}
               disabled={saving}
             >
-              Cancel
+              {t('personEditor.cancel')}
             </Button>
             <Button type="submit" disabled={submitDisabled}>
-              {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Create person'}
+              {saving
+                ? t('personEditor.saving')
+                : isEdit
+                  ? t('personEditor.saveChanges')
+                  : t('personEditor.createPerson')}
             </Button>
           </SheetFooter>
           {!canManage ? (
-            <p className="text-muted-foreground text-xs">
-              You can inspect the current watchlist, but you do not have permission to save changes.
-            </p>
+            <p className="text-muted-foreground text-xs">{t('personEditor.readOnlyNotice')}</p>
           ) : null}
         </form>
       </SheetContent>

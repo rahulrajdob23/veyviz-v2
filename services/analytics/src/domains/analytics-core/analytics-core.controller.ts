@@ -98,6 +98,11 @@ export class AnalyticsCoreController {
     return this.analyticsService.analyticsDeletePerimeter(payload);
   }
 
+  @MessagePattern({ cmd: 'analytics.tenant.purge' })
+  purgeTenant(@Payload() payload: AnalyticsControllerPayload<'purgeTenant'>) {
+    return this.analyticsService.purgeTenant(payload);
+  }
+
   @MessagePattern({ cmd: 'analytics.reset_camera' })
   analyticsResetCamera(@Payload() payload: AnalyticsControllerPayload<'analyticsResetCamera'>) {
     return this.analyticsService.analyticsResetCamera(payload);

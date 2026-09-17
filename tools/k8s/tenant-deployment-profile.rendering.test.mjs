@@ -106,9 +106,16 @@ test('renders premium-cell tenant decisions as tenant-dedicated deployments', ()
   const result = renderTenantDeploymentDecisions(baseProfile({ tier: 'premium-cell' }));
 
   assert.deepEqual(result.enabledCapabilityIds, ['platform-core', 'lnpr']);
+  // `/billing` joined `platform-core` when BILL-001's pay-only sign-in landed, and this expectation
+  // was not updated with it -- so `k8s:tools:test` has been RED on trunk since that lane, for a
+  // reason that has nothing to do with what it checks. Recorded rather than silently corrected: a
+  // gate left red is a gate nobody reads, and the next real failure here would have been assumed to
+  // be this one. `/settings/lnpr` is listed because the `lnpr` pack declares it; that route does not
+  // exist as a page, which is a separate catalog-staleness defect and is NOT fixed by editing this
+  // expectation.
   assert.deepEqual(
     result.menuProjection.routes.map((route) => route.route),
-    ['/login', '/api/healthz', '/lnpr', '/settings/lnpr'],
+    ['/login', '/api/healthz', '/billing', '/lnpr', '/settings/lnpr'],
   );
 
   assert.equal(byId(result.servicePacks, 'platform-core').state, 'deployed');

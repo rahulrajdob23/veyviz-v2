@@ -32,7 +32,23 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'border-border bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed left-1/2 top-1/2 z-50 grid w-full max-w-xl translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border p-6 shadow-lg duration-200',
+        // A DIALOG TALLER THAN THE WINDOW MUST SCROLL, and until now none of them could.
+        //
+        // This box is `fixed` and centred by translating it up and left by half its own size, with
+        // no maximum height and no overflow rule. So a dialog taller than the viewport hangs off the
+        // TOP and the BOTTOM at once, and because it is `fixed` the page behind it cannot be
+        // scrolled to reach either end -- the buttons at the bottom are simply unreachable. The
+        // owner hit exactly this on the Edit role dialog, whose permission list is long.
+        //
+        // `max-h` plus `overflow-y-auto` is the fix, and it belongs HERE rather than on each caller:
+        // several screens had already worked around it by putting a scrollbar on one inner list,
+        // which fixes that list and still leaves the dialog's own header and footer stranded.
+        //
+        // `dvh` not `vh`: on a phone `vh` is the height WITHOUT the browser's address bar, so a
+        // `100vh` box is taller than what you can actually see and the bottom stays cut off. `dvh`
+        // tracks the visible area as that chrome shows and hides. The 2rem leaves the dialog clear
+        // of the screen edges instead of butting against them.
+        'border-border bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-xl translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-xl border p-6 shadow-lg duration-200',
         className,
       )}
       {...props}

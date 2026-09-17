@@ -37,7 +37,9 @@ export type HealthSafeMetadataKey =
   | 'pendingCount'
   | 'maxAttempts'
   | 'oldestPendingSeconds'
-  | 'staleAfterSeconds';
+  | 'staleAfterSeconds'
+  // How old the value a check is reporting on is, in seconds. Additive: no existing check emits it.
+  | 'ageSeconds';
 
 export type HealthSafeMetadata = Partial<Record<HealthSafeMetadataKey, string | number | boolean>>;
 

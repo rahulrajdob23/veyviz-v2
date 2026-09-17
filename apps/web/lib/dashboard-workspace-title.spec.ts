@@ -13,12 +13,48 @@ describe('resolveDashboardWorkspaceTitle', () => {
     ).toBe('Veyviz Production B');
   });
 
-  it('keeps mallName as the backward-compatible fallback', () => {
-    expect(resolveDashboardWorkspaceTitle({ mallName: 'Veyviz Mall' })).toBe('Veyviz Mall');
+  it('keeps a configured mallName as the backward-compatible fallback', () => {
+    expect(resolveDashboardWorkspaceTitle({ mallName: 'Full Screen Cinemas' })).toBe(
+      'Full Screen Cinemas',
+    );
   });
 
-  it('uses a neutral initial title instead of the local demo mall fallback', () => {
-    expect(resolveInitialDashboardWorkspaceTitle('Veyviz Mall')).toBe('Veyviz Hub');
-    expect(resolveInitialDashboardWorkspaceTitle('Veyviz Production')).toBe('Veyviz Production');
+  // THE HEADING OVER A CUSTOMER'S DASHBOARD IS THEIR NAME, NEVER OURS.
+  //
+  // This suite used to assert the opposite: that an unnamed workspace renders 'Veyviz Hub'. That was
+  // the defect written down as the specification. The configured name comes from a DEPLOY-TIME list
+  // naming four legacy tenants, which nothing adds a console-created customer to, so every customer
+  // the console creates fell through to it and saw OUR brand as the title of THEIR dashboard.
+  // Measured on the cell and reported by the owner with the word circled in a screenshot.
+  it('falls back to the signed-in workspace, never to the product name', () => {
+    expect(resolveInitialDashboardWorkspaceTitle(undefined, 'kgf-studio')).toBe('kgf-studio');
+    expect(resolveInitialDashboardWorkspaceTitle('', 'test1')).toBe('test1');
+    expect(resolveDashboardWorkspaceTitle({}, 'mangoplantation')).toBe('mangoplantation');
+    expect(resolveDashboardWorkspaceTitle({ workspaceName: '', mallName: '' }, 'sparemate')).toBe(
+      'sparemate',
+    );
+  });
+
+  it('prefers a configured name over the workspace slug', () => {
+    expect(resolveInitialDashboardWorkspaceTitle('Full Screen Cinemas', 'kgf-studio')).toBe(
+      'Full Screen Cinemas',
+    );
+    expect(
+      resolveDashboardWorkspaceTitle({ workspaceName: 'Full Screen Cinemas' }, 'kgf-studio'),
+    ).toBe('Full Screen Cinemas');
+  });
+
+  // 'Veyviz Mall' is the local demo fixture's value. Letting it through would put a demo mall's name
+  // over a real customer's data, so it is discarded wherever it appears. Predates this change.
+  it('discards the demo fixture name in favour of the real workspace', () => {
+    expect(resolveInitialDashboardWorkspaceTitle('Veyviz Mall', 'test1')).toBe('test1');
+    expect(resolveDashboardWorkspaceTitle({ mallName: 'Veyviz Mall' }, 'test1')).toBe('test1');
+  });
+
+  // An empty heading is visibly wrong and gets fixed. 'Veyviz Hub' looks intentional, which is
+  // exactly why it survived this long.
+  it('renders nothing rather than a product name when the workspace is unknown', () => {
+    expect(resolveInitialDashboardWorkspaceTitle('Veyviz Mall', undefined)).toBe('');
+    expect(resolveDashboardWorkspaceTitle({ mallName: 'Veyviz Mall' })).toBe('');
   });
 });

@@ -1,0 +1,75 @@
+{
+  "sourceSha": "2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1",
+  "phase": "R1A source slices integrated; customer activation blocked; no deploy lease acquired",
+  "steward": "root",
+  "leases": [
+    {
+      "owner": "root",
+      "mode": "write",
+      "resources": [
+        "integration",
+        "qa"
+      ],
+      "paths": [
+        "docs/Veyviz_Operator_First_Programme/execution/**",
+        "context/CURRENT_TASK.md"
+      ],
+      "worktree": "E:/vw/integration/.worktrees/operator-first-integration"
+    },
+    {
+      "owner": "root-contracts",
+      "mode": "write",
+      "resources": [
+        "contracts"
+      ],
+      "paths": [
+        "libs/contracts/src/operator-facts.ts",
+        "libs/contracts/src/operator-facts.test.mjs",
+        "libs/contracts/src/index.ts",
+        "libs/contracts/package.json"
+      ],
+      "worktree": "E:/vw/integration/.worktrees/operator-r1a-contracts",
+      "status": "released"
+    },
+    {
+      "owner": "audit_data",
+      "mode": "write",
+      "resources": [
+        "analytics"
+      ],
+      "paths": [
+        "services/analytics/src/operator-first/**",
+        "services/analytics/src/operator-first/*.spec.ts"
+      ],
+      "worktree": "E:/vw/integration/.worktrees/operator-r1a-audit-data",
+      "branch": "codex/operator-r1a-analytics",
+      "scope": "Durable exact-delta core only, transition disabled; no existing reset or UI cutover",
+      "status": "released"
+    },
+    {
+      "owner": "audit_rest",
+      "mode": "write",
+      "resources": [
+        "contracts"
+      ],
+      "worktree": "E:/vw/integration/.worktrees/operator-r1a-data-authority",
+      "branch": "codex/operator-r1a-data-authority",
+      "scope": "D06 Legal factual metadata only; shared contracts stewardship transferred after b6aa4580 freeze",
+      "paths": [
+        "libs/data-authority/src/database-authority.ts",
+        "libs/data-authority/src/service-database-config.ts",
+        "tools/architecture/check-database-authority-catalog.mjs",
+        "tools/architecture/check-database-authority-catalog.test.mjs",
+        "tools/architecture/check-database-config-schema.mjs",
+        "tools/architecture/check-database-config-schema.test.mjs",
+        "tools/architecture/generate-database-env-reference.mjs",
+        "tools/architecture/generate-database-env-reference.test.mjs",
+        "docs/architecture/generated/service-database-env.example",
+        "docs/architecture/generated/service-database-env-reference.md",
+        "artifacts/architecture/latest/service-database-env-reference.json",
+        "tools/architecture/check-database-env-reference.mjs"
+      ],
+      "status": "released"
+    }
+  ]
+}

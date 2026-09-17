@@ -1,0 +1,514 @@
+{
+  "program": "VIP1",
+  "schemaVersion": 1,
+  "updatedAt": "2026-08-26",
+  "updatedAtNote": "Date supplied by the session, not by the clock — scripts here may not call Date.now().",
+  "resume": {
+    "howToResume": "Re-paste ORCHESTRATOR_PROMPT.md into a fresh session. It reads this file plus MERGE_LEDGER.md and the newest context/CURRENT_TASK.md entries, verifies every recorded branch/SHA against git, and continues. Never trust this record over the tree.",
+    "verifyFirst": [
+      "git fetch origin && git rev-parse origin/integration/mtp",
+      "git rev-parse mtp/vip1-integration",
+      "git worktree list",
+      "git branch --list 'mtp/vip1-*'"
+    ]
+  },
+  "base": {
+    "trunk": "integration/mtp",
+    "baselineSha": "71e595977acd255803245a1c53b2979d2896e979",
+    "baselineMeasuredAt": "2026-08-26",
+    "planningBaselineInSourceDocs": "9b4157cf",
+    "planningBaselineNote": "The source plan recorded 9b4157cf as the trunk tip. Measured at execution start, trunk was one docs-only commit ahead at 71e59597. The tree wins; 71e59597 is the program base.",
+    "integrationBranch": "mtp/vip1-integration",
+    "integrationBranchCreatedFrom": "71e595977acd255803245a1c53b2979d2896e979",
+    "integrationBranchPushed": true,
+    "helmRevisionAtProgramStart": 26
+  },
+  "phase": {
+    "current": 0,
+    "currentPack": "01",
+    "packState": "PACK_01_IN_FLIGHT + WORKSTREAM_A_WAVE_1",
+    "packsComplete": ["00"],
+    "note": "Pack 00 CLOSED. Pack 01 (contract lock) is in flight on mtp/vip1-contracts, the VIP1 merge train. Alongside it, Workstream A repair lanes run as NORMAL TRUNK LANES per the owner standing carve-out - they branch from integration/mtp and merge back to it, never through the VIP1 merge train. Nothing is customer-visible until the next batched deploy."
+  },
+  "lanes": {
+    "contracts": {
+      "branch": "mtp/vip1-contracts",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "commerce": {
+      "branch": "mtp/vip1-commerce",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "topology": {
+      "branch": "mtp/vip1-topology",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "analytics": {
+      "branch": "mtp/vip1-analytics",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "alerts": {
+      "branch": "mtp/vip1-alerts",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "intelligence": {
+      "branch": "mtp/vip1-intelligence",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "web": {
+      "branch": "mtp/vip1-web",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "reports-forensics": {
+      "branch": "mtp/vip1-reports-forensics",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "deploy": {
+      "branch": "mtp/vip1-deploy",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    },
+    "certification": {
+      "branch": "mtp/vip1-certification",
+      "created": true,
+      "pushed": false,
+      "worktree": null,
+      "state": "NOT_STARTED"
+    }
+  },
+  "deviations": [
+    {
+      "id": "DEV-001",
+      "subject": "Lane worktrees are created just-in-time, not all ten up front.",
+      "planSaid": "Pack 00 exit: 'every lane has a unique worktree'.",
+      "measured": "E: has 16GB free of 196GB (92% used), measured 2026-08-26 with df. A lane worktree with node_modules costs roughly 3-5GB here; ten would need 30-50GB. The disk physically cannot hold them.",
+      "decision": "All ten lane BRANCHES exist now, which is what actually guarantees no two lanes collide. A worktree is created at lane start under a short path (E:/vw/<lane>) and REAPED after that lane merges. Concurrent worktrees are capped at about three, set by measured free disk rather than preference.",
+      "risk": "Low. Branch isolation, not directory isolation, is what prevents lane collision; the ownership validator enforces file ownership independently. The rule that no two agents share a WRITABLE working directory is unchanged and still absolute.",
+      "sameClassAs": "RETENTION-001's scope correction — size to the cell's measured state, never to a figure derived for a different load."
+    }
+  ],
+  "openOwnerQuestions": [
+    {
+      "id": "VIP1-Q1",
+      "question": "An alert type with no severity list set — should it notify everyone, or nobody?",
+      "today": "Absent means notify EVERY severity to every address; an explicitly empty list goes permanently silent. Nothing on screen distinguishes them.",
+      "blocks": "nothing",
+      "cost": "cheap either way once decided",
+      "status": "ANSWERED 2026-08-26",
+      "answer": "An alert type with no severity list notifies NOBODY. Notification is opt-in.",
+      "recordedAs": "NOTIFY-002 in context/DECISIONS.md",
+      "bindingConstraint": "19 alert types are seeded and exactly ONE sets notifyOnSeverities. Flipping the default alone silences 18 of 19 including fire, intrusion, glass_break, fight, perimeter and watchlist_match. The seeds MUST be given explicit lists in the same change."
+    },
+    {
+      "id": "VIP1-Q2",
+      "question": "Where should occupancy actually be measured from?",
+      "today": "occupancy_events has NO producer anywhere in the product — one repo-wide hit, the model definition itself. Peak/current occupancy, the trend graph and the whole Floor Performance table never had a possible source.",
+      "blocks": "nothing — every occupancy figure renders as unavailable until answered",
+      "cost": "scope question for the VIP1 storage layer, not a lane defect",
+      "status": "ANSWERED 2026-08-26",
+      "answer": "Occupancy and footfall are different. The product measures occupancy DIRECTLY (a level per AI sample) on three working customer surfaces, and the contracts keep the two apart. occupancy_events is an ORPHAN not a gap - its topology producer was deleted 2026-07-11 in fbdf3b48 and Reports copy of the model was left behind. Analytics had already rebuilt the capability.",
+      "theConflation": "analytics-queries.service.ts uses the name trueOccupancy for TWO different computations: line 309 derives it from crossings (totalIn-totalOut over mall-entry footfall lines) for the Analytics KPI tile; line 541 uses the directly-measured level for the trend chart. They disagree by mid-afternoon. Orchestrator-verified at both lines.",
+      "recommendation": "Standardise on the directly-measured level; delete Reports orphan occupancy_events model; serve occupancy and footfall to Reports over internal RPC from analytics rather than reading another service database.",
+      "residualOwnerQuestion": "Capacity exists ONLY on a floor. Should a zone, drawn area or camera carry its own capacity? Without it occupancy can only be a bare count, and zone tiles currently show a percentage of the whole floor capacity, which is meaningless per zone."
+    }
+  ],
+  "openOwnerQuestionsNote": "New genuinely-owner questions append to the OWNER ACTIONS list in context/CURRENT_TASK.md and never block work. None raised by this program yet.",
+  "safetyRailsInForce": [
+    "veyviz-staging is the only environment; the word production never describes anything here.",
+    "Staging WhatsApp and email are LIVE (alerts-notification-provider-mode: live, alerts-aisensy-dry-run: 'false'). Any run that can produce an alert forces dry-run or dedicated test recipients first, and proves which before firing.",
+    "Never ask the owner to raise a cloud quota. IN_USE_ADDRESSES limit 4, all four used deliberately; ClickHouse is private-only and gets no address. SSD_TOTAL_GB asia-south1 was 250 limit / 156 used at last measurement (2026-08-21) — re-measure before sizing anything.",
+    "Deploys are batched, one per session, canonical script only, owned by the deploy/certification work. Never a side effect of a lane.",
+    "No customer signing, no mobile store release. Tenant isolation absolute. Never restate a credential filename.",
+    "UI/UX is DESIGNED before it is built (owner mandate). The vocabulary table in PRODUCT_DEFINITION.md is the permanent product language and internal identifiers never reach a customer surface."
+  ],
+  "artifacts": {
+    "charter": "docs/platform/veyviz-intelligence-program/PROGRAM_CHARTER.md",
+    "mergeLedger": "docs/platform/veyviz-intelligence-program/MERGE_LEDGER.md",
+    "reconciliation": "docs/platform/veyviz-intelligence-program/REPO_RECONCILIATION.md",
+    "templates": "docs/platform/veyviz-intelligence-program/templates/",
+    "contractRequests": "docs/platform/veyviz-intelligence-program/contract-requests/",
+    "baselineReport": "docs/platform/veyviz-intelligence-program/BASELINE_REPORT.md",
+    "sourceInventory": "docs/platform/veyviz-intelligence-program/SOURCE_INVENTORY.md",
+    "salvageMap": "docs/platform/veyviz-intelligence-program/SALVAGE_MAP.md",
+    "scenarioMatrix": "docs/platform/veyviz-intelligence-program/SCENARIO_MATRIX.md",
+    "ownershipValidator": "tools/architecture/check-vip1-lane-ownership.mjs (+ .test.mjs, 12/12, mutation-proven, orchestrator-verified)",
+    "contractLock": "PENDING — Pack 01",
+    "productDefinition": "docs/platform/veyviz-intelligence-program/PRODUCT_DEFINITION.md",
+    "workstreamALedger": "PENDING - Pack 00, owed per REPO_RECONCILIATION.md section 9",
+    "designDirection": "PENDING - Phase 1, before any 02F screen, owed per REPO_RECONCILIATION.md section 10",
+    "planCorrections": "docs/platform/veyviz-intelligence-program/PLAN_CORRECTIONS.md"
+  },
+  "requiredReading": [
+    {
+      "order": 1,
+      "path": "docs/platform/veyviz-intelligence-program/PRODUCT_DEFINITION.md",
+      "authorityOver": "What the product IS: customer-facing language, the five jobs (Configure/Observe/Understand/Act/Learn), the permanent vocabulary table, the nine experiences, Camera AI Setup vs calibration, the Veyviz vs AI-service ownership split.",
+      "note": "Required reading #1 for the orchestrator AND every lane, before the architecture doc. The packs are built against the complete product definition, never a Drawing-only interpretation."
+    },
+    {
+      "order": 2,
+      "path": "docs/platform/veyviz-intelligence-program/Veyviz_Intelligence_Architecture_and_Execution_Packs.md",
+      "authorityOver": "Storage, mechanics, Packs 00-11, the 50-scenario matrix."
+    },
+    {
+      "order": 3,
+      "path": "docs/platform/veyviz-intelligence-program/Veyviz_Intelligence_Exact_Agent_Prompts.md",
+      "authorityOver": "The 16 lane prompts, handed to lanes verbatim."
+    },
+    {
+      "order": 4,
+      "path": "docs/platform/veyviz-intelligence-program/REPO_RECONCILIATION.md",
+      "authorityOver": "Binding deltas against this repo. WINS over 1-3. context/DECISIONS.md and AGENTS.md win over everything."
+    },
+    {
+      "order": 5,
+      "path": "docs/platform/multi-tenant-provisioning/ + docs/adr/ADR-009-* + libs/data-authority/src/database-authority.ts",
+      "authorityOver": "Prior art and current shapes."
+    }
+  ],
+  "narrativeDeltasResolved": [
+    {
+      "id": "DELTA-1",
+      "subject": "Minute/hour/day/week/month summaries (definition Stage 5) vs the architecture doc storage rule",
+      "resolution": "NO default minute or hourly summary TABLES. Minute/hour views are computed ON DEMAND from recent warehouse data; stored rollups are daily by default plus the optional entitled six-hour window. An hourly chart must exist; an hourly pre-aggregation job must not.",
+      "authority": "REPO_RECONCILIATION.md section 9",
+      "status": "RESOLVED - no lane re-litigates this"
+    },
+    {
+      "id": "DELTA-2",
+      "subject": "Learn: Hourly (definition, five jobs)",
+      "resolution": "Analysis cadence stays daily default, optional six-hour by entitlement, weekly/monthly. Hourly learning is served by on-demand queries.",
+      "authority": "REPO_RECONCILIATION.md section 9",
+      "status": "RESOLVED"
+    }
+  ],
+  "workstreamA": {
+    "why": "The definition splits work into A (repair the live chain) and B (the new foundation). Stage 1 is to protect what already works. A customer using the product this month must not get worse while next month is built.",
+    "packOwes": "WORKSTREAM_A_LEDGER.md - Pack 00 deliverable. MEASURE each correction against trunk and the unmerged branches before anything is built; several are partly done.",
+    "schedulingRule": "Per item, on the ledger evidence, never as a blanket. Cheap genuinely-live fixes become EARLY LANES because they protect the product customers use today. Expensive ones ride the new path and land with their pack.",
+    "state": "LEDGER_COMPLETE",
+    "corrections": [
+      {
+        "n": 1,
+        "correction": "V1 rule replacement must be one transaction",
+        "knownState": "believed broken on the OLD live path",
+        "verified": true,
+        "verdict": "BROKEN_LIVE",
+        "decision": "FIX_NOW_EARLY_LANE",
+        "fixCost": "trivial"
+      },
+      {
+        "n": 2,
+        "correction": "Store measurements even outside a rule schedule",
+        "knownState": "new-path behaviour by design; OLD live path believed to reject before Analytics stores",
+        "verified": true,
+        "verdict": "BROKEN_LIVE",
+        "decision": "FIX_NOW_EARLY_LANE",
+        "fixCost": "small"
+      },
+      {
+        "n": 3,
+        "correction": "Mixed-unit Alert Type thresholds",
+        "knownState": "BROKEN LIVE. Needs a staging DATA migration; camera-offline consumes thresholds as real trigger policy and must move to a severity profile, not be orphaned",
+        "verified": true,
+        "verdict": "BROKEN_LIVE",
+        "decision": "RIDE_THE_NEW_PATH (Pack 02D) — HOLD: camera-offline needs a named severity profile FIRST",
+        "fixCost": "medium"
+      },
+      {
+        "n": 4,
+        "correction": "One incident episode, not one alert per AI sample",
+        "knownState": "built for the NEW engine on unmerged mtp/pack14-phase-d-rules; the OLD live chain still storms",
+        "verified": true,
+        "verdict": "NEW_ENGINE_ONLY",
+        "decision": "RIDE_THE_NEW_PATH (Pack 03)",
+        "fixCost": "large"
+      },
+      {
+        "n": 5,
+        "correction": "Email, WhatsApp and push follow ONE recipient and severity decision",
+        "knownState": "partially unified on trunk; push adapter unification is Pack 02D scope",
+        "verified": true,
+        "verdict": "SPLIT: email+whatsapp already unified; mobile push is a separate path with NO severity logic",
+        "decision": "part FIX_NOW, push rides Pack 02D — HOLD: push must not be enabled on the cell before 02D lands",
+        "fixCost": "large"
+      },
+      {
+        "n": 6,
+        "correction": "Never notify without a persisted incident and alert",
+        "knownState": "the alerts.notify bypass is the path to close",
+        "verified": true,
+        "verdict": "BROKEN_LIVE",
+        "decision": "FIX_NOW_EARLY_LANE",
+        "fixCost": "medium"
+      }
+    ],
+    "ledger": "docs/platform/veyviz-intelligence-program/WORKSTREAM_A_LEDGER.md",
+    "earlyLanes": [
+      {
+        "lane": "wsa-rule-transaction",
+        "scope": "one transaction around ai-rule activate (topology)",
+        "cost": "trivial",
+        "why": "a save can delete the rule being saved; withTransaction already exists and four siblings use it"
+      },
+      {
+        "lane": "wsa-store-always",
+        "scope": "store the measurement, gate only evaluation",
+        "cost": "small",
+        "why": "every hour is unbackfillable history loss; locked decision 6 already settles it"
+      },
+      {
+        "lane": "wsa-notify-truth",
+        "scope": "all three alerts.notify bypasses together",
+        "cost": "medium",
+        "why": "locked decision 8; check lpr_authority_flagged / lpr_visit_escalated seeds first"
+      },
+      {
+        "lane": "wsa-message-language",
+        "scope": "cherry-pick 19a03a32, four of six files",
+        "cost": "trivial",
+        "why": "ships its own producer; removes machine text from WhatsApp on day one"
+      },
+      {
+        "lane": "wsa-report-honesty",
+        "scope": "unavailable renders as unavailable, never 0 and never 100% uptime",
+        "cost": "small",
+        "why": "no report has ever run on the cell; the FIRST one anyone generates is currently a confident lie"
+      }
+    ],
+    "holds": [
+      "Mobile push must NOT be enabled on veyviz-staging before Pack 02D lands — it has no severity logic and a different recipient list.",
+      "Alert-type thresholds must NOT be reshaped before camera-offline is given a named replacement severity profile; also needs a staging data migration."
+    ]
+  },
+  "stageToPackMap": {
+    "1": "Workstream A ledger + early fix lanes",
+    "2": "Pack 01",
+    "3": "Packs 02B + 02F",
+    "4": "Packs 02C, 03, 02D",
+    "5": "Packs 04, 05, 06",
+    "6": "Packs 07, 08, 10",
+    "7": "Packs 02A, 09",
+    "certification": "Pack 11"
+  },
+  "designMandate": {
+    "source": "Owner mandate 2026-08-26, REPO_RECONCILIATION.md section 10",
+    "binding": "Every customer-facing surface: Pack 02F nine experiences, Pack 08 analytics/reports, and any lane that ships a screen.",
+    "theMandateIsTheProcess": "If a named skill is unavailable where a lane runs, it performs the equivalent explicitly and records the fallback in its handoff.",
+    "steps": [
+      "ONCE, early in Phase 1, BEFORE any 02F screen: design-consultation against the nine experiences and the existing apps/web design system, recorded as DESIGN_DIRECTION.md. The Web lane consumes it; screens do not each invent a look.",
+      "PER FLAGSHIP FLOW, before build: multiple independent variants, adversarial design judges, one synthesis (design-shotgun / design). Then plan-design-review on the implementation plan before any code.",
+      "AFTER BUILD: design-review and qa against the RUNNING app, never screenshots of intent. Accessibility, keyboard, mobile-responsive, English AND Arabic are exit criteria.",
+      "CHARTS: load the dataviz skill before writing any chart code (Packs 02F/08)."
+    ],
+    "flagshipFlows": [
+      "Camera AI Setup wizard",
+      "Rules sentence builder",
+      "Alert and Recipient setup",
+      "Active Incidents",
+      "Analytics",
+      "Reports"
+    ],
+    "languageGate": {
+      "permanentVocabulary": [
+        "Package",
+        "Feature",
+        "Camera assignment",
+        "Scope",
+        "Observation",
+        "Rule",
+        "Incident",
+        "Alert Type",
+        "Recipient Group",
+        "Channel Preference",
+        "Finding",
+        "Report"
+      ],
+      "forbiddenOnCustomerSurfaces": [
+        "measurementBindingId",
+        "geometryRevisionId",
+        "predicate",
+        "payloadHash",
+        "ruleEpisode",
+        "raw-unit leaks such as a bare 0.6 confidence"
+      ],
+      "gateOwedBy": "web lane - sweep apps/web UI strings AND both locale files, same shape as check-hardcoded-ui-strings, wired into a script CI runs",
+      "standingChecklist": [
+        "Data unavailable is never zero; measurable:false is never clear",
+        "Possible activity for confidence-based activity models",
+        "Not matched to enrolled identities, never unknown person identified; an unreadable plate is could_not_read never denied",
+        "Estimated stays on estimates; physical units only with provider-confirmed calibration, never derived from a count",
+        "Camera health and data coverage are part of every business result",
+        "No backend identifier is ever rendered; a business name absent beats a slug shown"
+      ]
+    }
+  },
+  "pack00": {
+    "measurementRun": {
+      "agents": 17,
+      "subagentTokens": 2853541,
+      "durationMs": 2619410,
+      "errors": 0
+    },
+    "gates": {
+      "run": 13,
+      "green": 11,
+      "red": 2,
+      "redAreBothPreExisting": true
+    },
+    "salvage": {
+      "judgments": 45,
+      "keepAsIs": 3,
+      "reimplement": 15,
+      "testIdeaOnly": 2,
+      "alreadyMerged": 3,
+      "drop": 22,
+      "conflictsResolvedInFavourOfTheMeasuredVerdict": 3
+    },
+    "scenarios": {
+      "assigned": 50,
+      "unassignable": 0,
+      "flaggedLiveNotificationRisk": 10
+    },
+    "planCorrections": 10,
+    "liveDefectsFoundInPassing": 14
+  },
+  "redGates": {
+    "architecture:guardrails": "FLAKE — test-parallelism only; artifact genuinely records liveProofPassed true and the checker exits 0 standalone",
+    "api-gateway live-control.client.spec": "FLAKE — 11/11 in isolation twice, deterministic; no defect in LiveControlClient retry/timeout/503 translation",
+    "note": "Both were first reported by this program as possible defects. Both re-measured and corrected in BASELINE_REPORT.md."
+  },
+  "ownerDirectives2026_08_26": {
+    "priorityOrder": [
+      "1. The two privacy breaches TOGETHER - LPR purge gap and the forensics match score. These break recorded owner promises.",
+      "2. The rule-save transaction fix.",
+      "3. The alert-type severity lists. \"Current severity and above\" is APPROVED as the starting lists; each remains a one-line owner edit.",
+      "4. suspension-stops-outbound, salvaging the existing branch.",
+      "5. Reports re-plumbing - PLANNED, NOT RUSHED."
+    ],
+    "laneModel": "Repairs to the live product run as normal trunk lanes with adversarial review (standing carve-out). VIP1 build work stays on the merge train.",
+    "deployPolicy": "Nothing customer-visible until the next batched deploy. Queue the shipped fixes and PROPOSE ONE DEPLOY when the privacy pair is merged. Never deploy as a side effect of a lane.",
+    "packZeroClosure": "Correction banner added to the research doc that stated the branch-only rule-engine defect as live fact. Additive only, original text never rewritten."
+  },
+  "waves": {
+    "wave1": {
+      "launched": "2026-08-26",
+      "model": "each lane in its own worktree; two adversarial reviewers per lane, each in its own detached worktree; orchestrator re-runs named gates on the MERGE RESULT before merging",
+      "lanes": [
+        {
+          "lane": "wsa-lpr-purge",
+          "branch": "mtp/wsa-lpr-purge",
+          "worktree": "E:/vw/vp-lpr",
+          "target": "integration/mtp",
+          "priority": 1,
+          "what": "A deleted customer number plates survive tenant deletion while purge reports success. Four LPR models registered in analytics but declared owned against another service database."
+        },
+        {
+          "lane": "wsa-forensics-score",
+          "branch": "mtp/wsa-forensics-score",
+          "worktree": "E:/vw/vp-fx",
+          "target": "integration/mtp",
+          "priority": 1,
+          "what": "The forensics match score reaches the browser unredacted, against the standing match-score-withheld-end-to-end rule. Plus ForensicsResultSchema passthrough letting any extra provider field ride out."
+        },
+        {
+          "lane": "wsa-rule-transaction",
+          "branch": "mtp/wsa-rule-transaction",
+          "worktree": "E:/vw/vp-rule",
+          "target": "integration/mtp",
+          "priority": 2,
+          "what": "Saving an AI rule can delete it - two un-sessioned writes, deactivate-first forced by a unique partial index, so a transaction is the only correct fix."
+        },
+        {
+          "lane": "wsa-notify-optin",
+          "branch": "mtp/wsa-notify-optin",
+          "worktree": "E:/vw/vp-notify",
+          "target": "integration/mtp",
+          "priority": 3,
+          "what": "NOTIFY-002: absent severity list means notify nobody, AND all 19 seeds get explicit lists (defaultSeverity and above, owner-approved) so fire and intrusion do not go silent."
+        },
+        {
+          "lane": "vip1-pack01-contracts",
+          "branch": "mtp/vip1-contracts",
+          "worktree": "E:/vw/vp-c1",
+          "target": "mtp/vip1-integration",
+          "priority": "VIP1 merge train",
+          "what": "Pack 01 contract lock: 20 required contracts, 8 scope types, 12 rule shapes, locked semantics, valid and invalid examples, CONTRACT_LOCK.md."
+        }
+      ]
+    },
+    "wave2Planned": [
+      {
+        "lane": "wsa-suspension",
+        "branch": "mtp/wsa-suspension",
+        "priority": 4,
+        "what": "Salvage mtp/suspension-stops-outbound (verdict KEEP_AS_IS). Trunk has ZERO suspension gating in alerts - git grep suspend services/alerts/src returns no hits - so S22 is unimplemented."
+      },
+      {
+        "lane": "wsa-reports-replumb",
+        "priority": 5,
+        "what": "Reports re-plumbing. PLANNED NOT RUSHED per the owner: a written plan first. Reports binds eight domain collections on its OWN database that nothing writes; the durable form is Reports asking analytics over internal RPC rather than reading another service database. Delete the orphan occupancy_events model."
+      },
+      {
+        "lane": "wsa-report-honesty",
+        "what": "Unavailable renders as unavailable, never 0 and never 100% uptime. No report has ever been generated on the cell, so the FIRST one anyone runs is currently a confident lie."
+      },
+      {
+        "lane": "wsa-store-always",
+        "what": "Store the measurement regardless of rule schedule; gate only evaluation. Locked decision 6. Every hour is unbackfillable history loss."
+      },
+      {
+        "lane": "wsa-notify-truth",
+        "what": "Close all three alerts.notify bypasses together. Check the lpr_authority_flagged and lpr_visit_escalated seeds first."
+      },
+      {
+        "lane": "wsa-message-language",
+        "what": "Cherry-pick 19a03a32 (four of six files) - WhatsApp slot 2 becomes a human label instead of the taxonomy key, and it ships its own producer."
+      }
+    ]
+  },
+  "deployQueue": {
+    "policy": "Batched. One deploy per session, canonical script only, owned by the deploy/certification work - never a side effect of a lane. Helm is at revision 26.",
+    "proposeWhen": "The privacy pair (wsa-lpr-purge + wsa-forensics-score) is merged to integration/mtp with gates green.",
+    "queued": [],
+    "alreadyMergedAwaitingDeploy": [
+      "fix(analytics) 3f4eee24 - the fabricated people-per-square-metre density is withheld instead of invented. Customer-visible on the analytics store directory at the next deploy."
+    ],
+    "carriedBySecretManagerAlready": "The machine-ingress certificate and the AiSensy credential are at version 2 and reach the pods on the next Helm run."
+  },
+  "measuredCorrections": [
+    {
+      "id": "DEV-001-CORRECTED",
+      "date": "2026-08-26",
+      "wrongClaim": "Ten lane worktrees need 30-50GB of node_modules and physically will not fit in the 16GB free on E:.",
+      "measured": "Five lane worktrees, each with pnpm install --prefer-offline, took free space from 16.00GB to 15.26GB - about 150MB each, because pnpm hardlinks every package from one content-addressed store. Ten would cost roughly 2GB.",
+      "lesson": "A real measurement (16GB free) was used to launder an unmeasured one (30-50GB needed) into a constraint that would have serialised every future lane for nothing. A number sitting next to a measured number does not inherit its authority."
+    }
+  ]
+}

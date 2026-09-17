@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
+import fs from 'node:fs';
 import test from 'node:test';
 import yaml from 'js-yaml';
 
@@ -29,7 +30,7 @@ function helmTemplate(set) {
     '-f',
     'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml',
     '-s',
-    'templates/machine-ingress-tailscale.yaml',
+    'templates/machine-ingress.yaml',
   ];
   for (const entry of set ?? []) args.push('--set', entry);
 
@@ -73,6 +74,9 @@ test('public machine ingress fails closed when the mutually authenticated listen
 
   const unknownMode = renderFailure(['machineIngress.mode=carrier-pigeon']);
   assert.match(unknownMode, /machineIngress\.mode must be "tailscale" or "public-lb"/);
+
+  const turnOnPrivateMode = renderFailure(['machineIngress.turnTcpProxy.enabled=true']);
+  assert.match(turnOnPrivateMode, /turnTcpProxy\.enabled requires machineIngress\.mode=public-lb/);
 });
 
 test('tailscale mode renders the private tailnet gateway and no TLS material', () => {
@@ -115,7 +119,8 @@ test('public-lb mode terminates RTSPS with client-certificate verification', () 
   );
   const service = services[0];
   assert.equal(service.spec?.type, 'LoadBalancer');
-  assert.equal(service.spec?.loadBalancerClass, undefined);
+  assert.equal(service.spec?.loadBalancerClass, 'networking.gke.io/l4-regional-external');
+  assert.equal(service.spec?.loadBalancerIP, undefined);
   assert.deepEqual(
     service.spec.ports.map((port) => port.port).sort((a, b) => a - b),
     [8555, 8883],
@@ -151,13 +156,28 @@ test('public-lb mode terminates RTSPS with client-certificate verification', () 
   assert.equal(deployment.metadata?.namespace, 'veyviz-product');
   assert.equal(deployment.spec.template.spec.serviceAccountName, 'mediamtx');
   assert.equal(deployment.spec.template.spec.initContainers.length, 1);
-  assert.equal(
-    deployment.spec.template.metadata.labels['veyviz.io/service-pack'],
-    'live-video',
-    'without this label live-video-private-first-boundary blocks the hop to mediamtx:8554',
+  assert.equal(deployment.spec.template.metadata.labels['veyviz.io/service-pack'], undefined);
+
+  const liveVideoPolicies = fs.readFileSync(
+    'deploy/k8s/base/live-video/network-policy.yaml',
+    'utf8',
   );
+  for (const policyName of ['live-video-mediamtx-ingress', 'live-video-vernemq-ingress']) {
+    const body = liveVideoPolicies.match(
+      new RegExp(`name: ${policyName}[\\s\\S]*?(?=\\n---|$)`, 'u'),
+    )?.[0];
+    assert.match(
+      body ?? '',
+      /app\.kubernetes\.io\/name: machine-ingress-tcp-gateway/u,
+      `${policyName} must explicitly admit the gateway without assigning its broad live-video policy identity`,
+    );
+  }
 
   const policy = documents.find((document) => document.kind === 'NetworkPolicy');
+  assert.deepEqual(policy.spec.podSelector.matchLabels, {
+    'app.kubernetes.io/name': 'machine-ingress-tcp-gateway',
+    'app.kubernetes.io/part-of': 'veyviz-hub',
+  });
   const openPorts = (policy.spec.ingress ?? [])
     .flatMap((rule) => rule.ports ?? [])
     .map((entry) => entry.port)

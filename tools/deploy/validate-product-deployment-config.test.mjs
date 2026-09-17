@@ -687,6 +687,86 @@ test('deploy config test gate includes Redis publisher Helm and Terraform activa
   );
 });
 
+// Where a deploy test can be written, and what one can be called. The first version of this
+// guard read a FLAT `tools/deploy` and matched only `.test.mjs`, so three ways of hiding a
+// test from it were open by accident: a subdirectory, a `.spec.mjs` or `.js` suffix, and
+// `tools/quality`, which already holds four files the deploy bundle runs. A guard that
+// notices unregistered tests only in the one shape they happen to take today notices
+// nothing about the next one.
+const DEPLOY_TEST_ROOTS = ['tools/deploy', 'tools/quality'];
+const DEPLOY_TEST_FILE = /\.(?:test|spec)\.(?:mjs|js)$/u;
+
+// Twenty files under tools/quality were already unregistered when this widened - vendor
+// canaries and evidence packs from 2026-06, none of them deploy tests and none of them this
+// lane's to adopt. They are named individually rather than counted, so a NEW unregistered
+// file cannot hide behind them and so the list can only shrink.
+// Shrunk 2026-08-13 by the T4-9 lane, and this is the list doing exactly what its own comment
+// says it would: seventeen of the twenty are now in quality:tools:test and run, so they had to
+// leave or the "can only shrink" assertion below would have caught the stale exemption.
+// The three that remain are the three whose fix is not in tools/ - see CLOSED_REGISTER in
+// tools/repo/check-tools-test-registration.mjs for the reason on each.
+const UNREGISTERED_BEFORE_THIS_GUARD = new Set([
+  'tools/quality/forensics-processor-mock-canary.test.mjs',
+  'tools/quality/native-lpr-cutover-source-proof.test.mjs',
+  'tools/quality/settings-ux-contract.test.mjs',
+]);
+
+async function deployTestFiles() {
+  const found = [];
+  for (const root of DEPLOY_TEST_ROOTS) {
+    for (const entry of await fs.readdir(root, { recursive: true })) {
+      const relative = `${root}/${entry.split('\\').join('/')}`;
+      if (DEPLOY_TEST_FILE.test(relative)) found.push(relative);
+    }
+  }
+  return found.sort();
+}
+
+test('every tools/deploy test file is named by a package script that runs it', async () => {
+  // Measured 2026-08-13: FORTY of the seventy-two files under tools/deploy/*.test.mjs
+  // were in no package script and no workflow. They had not run in CI or locally for as
+  // long as they had been unregistered, and four of them were red - stale expectations
+  // that had rotted silently against a hostname change, a Terraform expression change, a
+  // Dockerfile refactor and a fifteenth Mongo authority. `validate-mongodb-authority.mjs`,
+  // whose subject is the hardcoded expectation that took veyviz-staging down, was among
+  // the forty.
+  //
+  // The list above is hand-maintained per file, so it cannot notice a file it was never
+  // told about. This is the comparison that notices: it reads the directory rather than
+  // restating it, so a new test file added without registration turns the bundle red and
+  // names itself.
+  //
+  // Package scripts only, not workflows. Every registered file today is registered in a
+  // script and the workflows call the scripts, so requiring a script is equivalent now and
+  // strictly stronger later - a file reachable only from CI cannot be run locally before a
+  // deploy, which is when these actually matter.
+  const packageJson = JSON.parse(await fs.readFile('package.json', 'utf8'));
+  const scripts = Object.values(packageJson.scripts).join('\n');
+  const files = await deployTestFiles();
+  assert.ok(files.length >= 110, `only ${files.length} deploy test files found; the scan is stale`);
+
+  const unregistered = files.filter(
+    (file) => !scripts.includes(file) && !UNREGISTERED_BEFORE_THIS_GUARD.has(file),
+  );
+  assert.deepEqual(
+    unregistered,
+    [],
+    `these deploy tests are in no package script, so nothing runs them: ${unregistered.join(', ')}`,
+  );
+
+  // The carried list can only shrink. A file that gets registered, renamed or deleted must
+  // leave it, or the exemption outlives the thing it was written for and quietly re-opens
+  // the hole for a file that happens to take the same name.
+  const staleExemptions = [...UNREGISTERED_BEFORE_THIS_GUARD].filter(
+    (file) => !files.includes(file) || scripts.includes(file),
+  );
+  assert.deepEqual(
+    staleExemptions,
+    [],
+    `these files no longer need an exemption; remove them from UNREGISTERED_BEFORE_THIS_GUARD: ${staleExemptions.join(', ')}`,
+  );
+});
+
 test('external-secret synced secrets grant access to the external-secrets controller identity', async () => {
   for (const file of [
     'deploy/config/tenants/veyviz-prod.premium-cell.tfvars.json',
@@ -758,6 +838,100 @@ test('QA pre-onboarding premium-cell Terraform vars declare 12I secret source st
         tfvars.secret_access_bindings[secretName]?.includes(reader),
         true,
         `${secretName} must grant access to ${reader}`,
+      );
+    }
+  }
+});
+
+test('every environment that declares a Mongo service secret has an authority behind it', async () => {
+  const module = await fs.readFile('deploy/terraform/modules/tenant-cell/main.tf', 'utf8');
+  const authorities = module
+    .split('mongo_service_authorities = {')[1]
+    .split('\n  }\n')[0]
+    .split('\n')
+    .map((line) => line.match(/^ {4}([a-z-]+) = \{$/u)?.[1])
+    .filter(Boolean);
+
+  // Tenancy is the sole authority for veyviz_tenancy and refuses to boot against
+  // any other database (services/tenancy/src/config/mongo.module.ts).
+  assert.ok(authorities.includes('tenancy'), 'tenant-cell must own a tenancy Mongo authority');
+  assert.match(
+    module,
+    /tenancy = \{\n\s+username = "svc_tenancy"\n\s+database = "veyviz_tenancy"/u,
+  );
+
+  // The module publishes a value only for a secret the environment declares
+  // (runtime_secret_version_names filters on contains(var.secret_names, name)),
+  // so an environment may omit these -- but if it declares one it must declare
+  // both halves, or the bootstrap user is created with nothing reading its URI.
+  for (const file of [
+    'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
+    'deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json',
+  ]) {
+    const tfvars = JSON.parse(await fs.readFile(file, 'utf8'));
+    const prefix = tfvars.secret_prefix;
+    for (const name of authorities) {
+      const runtime = `${prefix}-${name}-mongo-uri`;
+      const bootstrap = `${prefix}-mongodb-bootstrap-${name}-uri`;
+      if (!tfvars.secret_names.includes(runtime)) continue;
+      assert.ok(
+        tfvars.secret_names.includes(bootstrap),
+        `${file} declares ${runtime} but not ${bootstrap}`,
+      );
+      assert.ok(
+        tfvars.secret_access_bindings[bootstrap]?.includes('mongodb'),
+        `${file} must let mongodb read ${bootstrap}`,
+      );
+    }
+
+    assert.ok(
+      tfvars.secret_names.includes(`${prefix}-tenancy-mongo-uri`),
+      `${file} must declare the tenancy authority URI`,
+    );
+    assert.deepEqual(tfvars.secret_access_bindings[`${prefix}-tenancy-mongo-uri`], [
+      'tenancy-service',
+      'mongodb',
+    ]);
+    assert.ok(tfvars.workload_service_accounts.includes('tenancy-service'), `${file} workload SA`);
+    assert.ok(
+      tfvars.secret_access_bindings[`${prefix}-api-internal-service-token`]?.includes(
+        'tenancy-service',
+      ),
+      `${file} must let tenancy-service read the internal service token it requires at boot`,
+    );
+  }
+});
+
+test('the IAM SMTP fingerprint key is Terraform-generated and readable only by IAM', async () => {
+  const module = await fs.readFile('deploy/terraform/modules/tenant-cell/main.tf', 'utf8');
+  const generated = module
+    .split('random_runtime_secret_names = setunion(toset([')[1]
+    .split(']),')[0];
+  assert.match(
+    generated,
+    /\$\{local\.secret_prefix\}-iam-keycloak-smtp-hash-key/u,
+    'a fingerprint key nobody generates degrades silently back to a shared credential',
+  );
+
+  for (const file of [
+    'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
+    'deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json',
+  ]) {
+    const tfvars = JSON.parse(await fs.readFile(file, 'utf8'));
+    const name = `${tfvars.secret_prefix}-iam-keycloak-smtp-hash-key`;
+    assert.ok(tfvars.secret_names.includes(name), `${file} must declare ${name}`);
+    assert.deepEqual(tfvars.secret_access_bindings[name], ['iam-service']);
+
+    // The provisioner reads these to converge realm clients and the realm SMTP block.
+    for (const suffix of [
+      'keycloak-api-client-secret',
+      'web-oidc-client-secret',
+      'keycloak-mobile-native-direct-client-secret',
+      'keycloak-smtp-password',
+    ]) {
+      assert.ok(
+        tfvars.secret_access_bindings[`${tfvars.secret_prefix}-${suffix}`]?.includes('iam-service'),
+        `${file}: iam-service must be able to read ${suffix}`,
       );
     }
   }

@@ -1,0 +1,319 @@
+source_id,kind,pack,release,description
+E01-T01,implementation_job,FIX-E01,R1B,Define the original record
+E01-T02,implementation_job,FIX-E01,R1B,Bind sender and camera
+E01-T03,implementation_job,FIX-E01,R1B,Save the permanent statement
+E01-T04,implementation_job,FIX-E01,R1B,Return the original acceptance on retry
+E01-T05,implementation_job,FIX-E01,R1B,Make acceptance and notification work durable together
+E01-T06,implementation_job,FIX-E01,R1B,Preserve the customer view and old route
+E01-T07,implementation_job,FIX-E01,R1B,Cover failure and migration
+E01-V01,verification_case,FIX-E01,R1B,"Immutable original — Accept Event 781: possible fall, C4, Aisle B, 10:02. Acknowledge it as Ravi at 10:04. The original finding and its fingerprint are unchanged; the action appears separately."
+E01-V02,verification_case,FIX-E01,R1B,"Exact replay — Retry the original event twice. Exactly one source event, one customer alert and one initial message decision exist; the receipt is the originally accepted one."
+E01-V03,verification_case,FIX-E01,R1B,"Conflict — Reuse the full identity with C5 or changed immutable content. Receive a conflict/quarantine result, record Operations evidence and leave the accepted C4 record unchanged."
+E01-V04,verification_case,FIX-E01,R1B,Interrupted save — Inject a failure during acceptance. There is no externally dispatched notification for an unsaved alert; retry converges to one accepted outcome. Include an uploaded-before-save evidence case with the evidence owner.
+E01-V05,verification_case,FIX-E01,R1B,"Ownership/applied rule — Wrong customer/camera or unknown applied-rule lineage is refused under the approved contract, with safe errors and no unauthorized persisted finding."
+E01-V06,verification_case,FIX-E01,R1B,Compatibility — Existing accepted alert requests and authorized original-field readers still work during the approved transition.
+E02-T01,implementation_job,FIX-E02,R1B,Freeze full base identity
+E02-T02,implementation_job,FIX-E02,R1B,Apply consistent replay decisions
+E02-T03,implementation_job,FIX-E02,R1B,Enforce canonical ownership
+E02-T04,implementation_job,FIX-E02,R1B,Link a review explicitly
+E02-T05,implementation_job,FIX-E02,R1B,Handle early reviews without guessing
+E02-T06,implementation_job,FIX-E02,R1B,Prevent competing base publishers
+E02-T07,implementation_job,FIX-E02,R1B,Cover every family without conflation
+E02-T08,implementation_job,FIX-E02,R1B,Publish joint association fixtures
+E02-V01,verification_case,FIX-E02,R1B,Enterprise association — Use the source’s 800-camera/three-service scenario. Detection A event DET-A-781 on C4 receives Review B REV-B-92; retries leave one base alert and one review association.
+E02-V02,verification_case,FIX-E02,R1B,Identity separation — Two publishers reuse a local event number legitimately in different approved identities; they must not collide. Unauthorized duplicate base publishing for the same camera/rule is still refused.
+E02-V03,verification_case,FIX-E02,R1B,Review order — Deliver the review two seconds before the base; follow the selected bounded pending/retry contract. Deliver the base and retry/resolve the review. It never attaches by guessed time/name.
+E02-V04,verification_case,FIX-E02,R1B,"Wrong association — Wrong customer, camera, site or disallowed reviewer is refused. Record safe diagnostics without revealing another customer’s event."
+E02-V05,verification_case,FIX-E02,R1B,"Content conflict — Resend DET-A-781 with changed camera/content. Preserve the original, quarantine the new body and expose the conflict to Operations."
+E02-V06,verification_case,FIX-E02,R1B,Concurrent retry — Concurrent identical deliveries create one accepted outcome and return its receipt. Repeating a review attempt does not create duplicate review rows.
+E02-V07,verification_case,FIX-E02,R1B,Deadline — Advance the approved pending deadline with a controlled clock: isolate unresolved review safely and never attach it to a subsequently guessed event.
+E03-T01,implementation_job,FIX-E03,R1C,Agree the versioned review input
+E03-T02,implementation_job,FIX-E03,R1C,Authorize and associate before saving
+E03-T03,implementation_job,FIX-E03,R1C,Save the review separately
+E03-T04,implementation_job,FIX-E03,R1C,Keep the safety alert independent
+E03-T05,implementation_job,FIX-E03,R1C,Gate customer text
+E03-T06,implementation_job,FIX-E03,R1C,Build both customer surfaces
+E03-T07,implementation_job,FIX-E03,R1C,Make failures visible
+E03-T08,implementation_job,FIX-E03,R1C,Supply saved facts to reports
+E03-V01,verification_case,FIX-E03,R1C,Immediate alert — At 10:02:00 save Event 781 and alert. Review 92 finishes at 10:02:04. The alert/send start before the review and there remains one alert.
+E03-V02,verification_case,FIX-E03,R1C,"Confirmed review — Attach “confirmed, person appears on floor” to the correct event. It appears in the separate Picture review block and the appropriate list badge."
+E03-V03,verification_case,FIX-E03,R1C,"Rejection/failure — Return rejected, timed out and unavailable in separate cases; original safety alert remains. Missing result is not fabricated as confirmed."
+E03-V04,verification_case,FIX-E03,R1C,"Ordering — Review early, late and duplicate cases behave as the association contract specifies; no guessed link or duplicate review."
+E03-V05,verification_case,FIX-E03,R1C,Scope/qualification — Wrong customer/camera/site and disallowed reviewer fail. Local or unqualified model output does not become customer truth.
+E03-V06,verification_case,FIX-E03,R1C,Text safety — Unbounded/raw/unsafe text is refused and never shown via generic metadata fallback. Certainty is not labelled accuracy.
+E03-V07,verification_case,FIX-E03,R1C,"Report contribution — Three confirmed and one unavailable saved reviews contribute those exact outcome counts, not raw review responses, to the authorized report facts."
+E04-T01,implementation_job,FIX-E04,R1C,Define lifecycle and grouping with Product
+E04-T02,implementation_job,FIX-E04,R1C,Persist append-only actions
+E04-T03,implementation_job,FIX-E04,R1C,Prevent lost edits
+E04-T04,implementation_job,FIX-E04,R1C,Group repeated related findings
+E04-T05,implementation_job,FIX-E04,R1C,Separate delivery from human work
+E04-T06,implementation_job,FIX-E04,R1C,Integrate customer actions
+E04-T07,implementation_job,FIX-E04,R1C,Migrate existing summaries honestly
+E04-V01,verification_case,FIX-E04,R1C,Source example — Accept eleven queue-breach source events on C4 over 15 minutes under an approved grouping rule. Preserve eleven findings linked to one Checkout 3 incident; do not send eleven messages merely because eleven observations arrived.
+E04-V02,verification_case,FIX-E04,R1C,"Action chronology — Open, acknowledge, resolve, suppress and reopen through approved transitions. Each accepted transition records actor/time/reason/note and leaves the original finding unchanged."
+E04-V03,verification_case,FIX-E04,R1C,Concurrent managers — Two actions based on one version: accepted action remains; the second cannot silently overwrite it. UI exposes the approved conflict outcome.
+E04-V04,verification_case,FIX-E04,R1C,Permission — An unauthorized role cannot act or view protected history; another customer’s incident is never readable.
+E04-V05,verification_case,FIX-E04,R1C,Repeat observation — Continued measurements update the approved continuing incident; no incident is created per sample.
+E04-V06,verification_case,FIX-E04,R1C,Migration — Old status/acknowledgement remains usable; the product labels unavailable past history rather than manufacturing actions.
+E05-T01,implementation_job,FIX-E05,R1B,Define evidence ownership record
+E05-T02,implementation_job,FIX-E05,R1B,Verify and receipt the upload
+E05-T03,implementation_job,FIX-E05,R1B,Link only the correct proof
+E05-T04,implementation_job,FIX-E05,R1B,Authorize every view
+E05-T05,implementation_job,FIX-E05,R1B,Implement availability states
+E05-T06,implementation_job,FIX-E05,R1B,Clean unattached files safely
+E05-T07,implementation_job,FIX-E05,R1B,Complete the edge deletion handshake
+E05-T08,implementation_job,FIX-E05,R1B,Connect retention and privacy
+E05-V01,verification_case,FIX-E05,R1B,"Source image — Upload Event 781’s 24 KB blurred JPEG, accept/link it and let authorized Ravi view it at 10:30. Retained metadata matches file and event."
+E05-V02,verification_case,FIX-E05,R1B,View permissions — Wrong customer or viewer without evidence permission cannot obtain bytes or storage/signed links.
+E05-V03,verification_case,FIX-E05,R1B,"Upload/save gap — Upload succeeds, alert save fails. Retry/cleanup remains controlled, with no leak, unintended file substitution or endless unattached media."
+E05-V04,verification_case,FIX-E05,R1B,Missing/expired proof — Expire/delete/remove the object in approved tests. Alert remains; correct availability wording appears.
+E05-V05,verification_case,FIX-E05,R1B,"Integrity — Changed file or unexpected type/size is handled as the approved integrity failure, not silently accepted as the original evidence."
+E05-V06,verification_case,FIX-E05,R1B,Vendor deletion — Provider shows retained local copy before receipt and deletion after receipt; outage/retry does not prematurely erase undelivered proof.
+E05-V07,verification_case,FIX-E05,R1B,Hold — An active approved deletion hold prevents policy expiry from destroying retained proof; releasing the hold follows the chosen audited policy.
+E06-T01,implementation_job,FIX-E06,R1B,Define the apply receipt
+E06-T02,implementation_job,FIX-E06,R1B,Persist requested and applied separately
+E06-T03,implementation_job,FIX-E06,R1B,Preserve fallback on rejection
+E06-T04,implementation_job,FIX-E06,R1B,Represent all source states
+E06-T05,implementation_job,FIX-E06,R1B,Control target-map activation
+E06-T06,implementation_job,FIX-E06,R1B,Expose camera setup truth
+E06-T07,implementation_job,FIX-E06,R1B,Preserve measurement independence
+E06-V01,verification_case,FIX-E06,R1B,"Source rejection — Requested queue limit changes from 8 to 12; invalid new area is rejected. Previous 8 remains running and UI clearly shows requested 12, not applied."
+E06-V02,verification_case,FIX-E06,R1B,Revision example — Requested version 12/applied version 11 produces the handoff’s rejected-update display.
+E06-V03,verification_case,FIX-E06,R1B,Positive apply — A permitted receipt for the requested revision updates applied status and timestamp with preserved lineage.
+E06-V04,verification_case,FIX-E06,R1B,Wrong source — Wrong-customer/camera receipt cannot alter setup.
+E06-V05,verification_case,FIX-E06,R1B,State matrix — Exercise all eight named states with safe explanations; saved alone is never Active/Applied.
+E06-V06,verification_case,FIX-E06,R1B,Restart gate — Target-map change cannot use unproved live reload. Collect controlled-restart plan and authorized test evidence.
+E06-V07,verification_case,FIX-E06,R1B,"Late receipts — Under the owner-approved ordering rule, an older receipt cannot silently make the UI claim an obsolete configuration is the requested current one."
+E07-T01,implementation_job,FIX-E07,R1C,Contract before enabling new inputs
+E07-T02,implementation_job,FIX-E07,R1C,Store before applying alert schedules
+E07-T03,implementation_job,FIX-E07,R1C,Preserve facts and derived views
+E07-T04,implementation_job,FIX-E07,R1C,Compute coverage and complete-through time
+E07-T05,implementation_job,FIX-E07,R1C,Derive stale/offline in Veyviz
+E07-T06,implementation_job,FIX-E07,R1C,Record AI estate health
+E07-T07,implementation_job,FIX-E07,R1C,Keep zero distinct from unknown
+E07-T08,implementation_job,FIX-E07,R1C,Supply reports and screen owners
+E07-V01,verification_case,FIX-E07,R1C,Inactive alert schedule — Store occupancy 6 at 10:00 while the queue schedule is off; do not send the queue alert.
+E07-V02,verification_case,FIX-E07,R1C,"Missing camera — Camera 8 stops at 10:15 in an eight-camera installation. Show 7 of 8 reporting and incomplete data, not zero activity for Camera 8."
+E07-V03,verification_case,FIX-E07,R1C,Complete-through — Delay one required source under the approved lateness policy. The complete-through marker does not jump past missing facts; provisional state is explicit.
+E07-V04,verification_case,FIX-E07,R1C,"Zero versus gap — A genuine authorized zero with complete coverage is distinguishable from absent, stale, unsupported and denied information."
+E07-V05,verification_case,FIX-E07,R1C,"Health operations — Backlog, heat, storage, restart and configuration failure produce safe retained operational incidents and customer/operator views as approved."
+E07-V06,verification_case,FIX-E07,R1C,Version/owner — Malformed or wrong-customer input is refused. Uncontracted hourly facts/narrative cannot silently enter authoritative reports.
+E07-V07,verification_case,FIX-E07,R1C,Clock/cadence — Controlled missed-report tests produce the approved stale/offline transitions even though the device sends no offline message.
+E08-T01,implementation_job,FIX-E08,R1B,Bind work to an accepted alert
+E08-T02,implementation_job,FIX-E08,R1B,Repair bypassing callers
+E08-T03,implementation_job,FIX-E08,R1B,Deduplicate at delivery identity
+E08-T04,implementation_job,FIX-E08,R1B,Resolve approved recipients and severity
+E08-T05,implementation_job,FIX-E08,R1B,Track actual provider outcomes
+E08-T06,implementation_job,FIX-E08,R1B,Show truthful status
+E08-T07,implementation_job,FIX-E08,R1B,Test without unintended customer sends
+E08-V01,verification_case,FIX-E08,R1B,Source example — Saved Event 781 leads to High Safety notification work. Two WhatsApp recipients succeed and one email retries; detail shows separate correct outcomes.
+E08-V02,verification_case,FIX-E08,R1B,No saved alert — Exercise every identified former bypass. No outgoing message exists without its accepted saved alert.
+E08-V03,verification_case,FIX-E08,R1B,Failure boundary — Fail alert acceptance; no external send occurs. Retry after recovery creates one alert and the required deduped sends.
+E08-V04,verification_case,FIX-E08,R1B,Retry/callback — Duplicate send requests and duplicate provider callbacks preserve one delivery identity and correct final state.
+E08-V05,verification_case,FIX-E08,R1B,"No recipient — An alert with no eligible recipient says No recipient configured, never Delivered."
+E08-V06,verification_case,FIX-E08,R1B,Read versus acknowledge — Provider read status does not mark the incident acknowledged by a human.
+E08-V07,verification_case,FIX-E08,R1B,Wrong scope — Unauthorized customer/recipient callback or read cannot alter or expose another customer’s alert delivery.
+E09-T01,implementation_job,FIX-E09,R1D,Define owner-approved report facts
+E09-T02,implementation_job,FIX-E09,R1D,Freeze the exact input
+E09-T03,implementation_job,FIX-E09,R1D,Push only the narrow package
+E09-T04,implementation_job,FIX-E09,R1D,Require and verify the returned seal
+E09-T05,implementation_job,FIX-E09,R1D,Handle unavailable inputs before writing
+E09-T06,implementation_job,FIX-E09,R1D,Save the writer outcome
+E09-T07,implementation_job,FIX-E09,R1D,Keep advisory input non-authoritative
+E09-T08,implementation_job,FIX-E09,R1D,Present coverage and source state
+E09-T09,implementation_job,FIX-E09,R1D,Document factual-check limit honestly
+E09-V01,verification_case,FIX-E09,R1D,"Frozen source example — At 18:00 freeze Report 441: eight expected, seven reporting, Camera 8 missing, four fall alerts, three confirmed reviews and one unavailable. Assert exact persisted facts; apply the approved partial-data writing decision."
+E09-V02,verification_case,FIX-E09,R1D,"Matching response — With eligible complete facts and the correct returned seal, save writer identity/version, text, seal and passed source check before display."
+E09-V03,verification_case,FIX-E09,R1D,"Wrong/missing seal — Hide writer text, save failure and show the stated source-mismatch message."
+E09-V04,verification_case,FIX-E09,R1D,No facts/unsafe quality — Do not call/display authoritative writer text; report indicates unavailable/quality state and never false zero/100%.
+E09-V05,verification_case,FIX-E09,R1D,Input remains frozen — Change live measurements after submission. The stored package and its fingerprint remain unchanged and response validation refers to that package.
+E09-V06,verification_case,FIX-E09,R1D,Access boundary — Writer cannot pull other customer history or camera video; report fact request/read is customer-authorized.
+E09-V07,verification_case,FIX-E09,R1D,"Review facts only — Three confirmed/one unavailable saved reviews are included as controlled facts, not raw review response text."
+E09-V08,verification_case,FIX-E09,R1D,Advisory refusal — Unvalidated hourly narrative is not accepted as customer report truth.
+E10-T01,implementation_job,FIX-E10,R1C,Prepare safe response states
+E10-T02,implementation_job,FIX-E10,R1C,Alerts list and detail
+E10-T03,implementation_job,FIX-E10,R1C,Incident detail
+E10-T04,implementation_job,FIX-E10,R1C,Camera setup and installation overview
+E10-T05,implementation_job,FIX-E10,R1C,Analytics before totals
+E10-T06,implementation_job,FIX-E10,R1C,Reports source check
+E10-T07,implementation_job,FIX-E10,R1C,Operations safety
+E10-T08,implementation_job,FIX-E10,R1C,Stable feeds and safe failures
+E10-T09,implementation_job,FIX-E10,R1C,Verify web and mobile paths
+E10-V01,verification_case,FIX-E10,R1C,All eight screens — Every source screen row is implemented or explicitly blocked with an owner; no row is silently dropped.
+E10-V02,verification_case,FIX-E10,R1C,All state distinctions — Exercise each listed read state with approved fixtures. Complete empty does not look like missing/offline/denied.
+E10-V03,verification_case,FIX-E10,R1C,Alert structure — Event 781 shows original finding → Picture review → Evidence → Activity history and appropriate list badges.
+E10-V04,verification_case,FIX-E10,R1C,"11 linked observations — Incident detail shows eleven linked findings and one current incident, not eleven unrelated tasks."
+E10-V05,verification_case,FIX-E10,R1C,7 of 8 — Cameras/Analytics/Reports show missing Camera 8 and last-known time consistently rather than zero.
+E10-V06,verification_case,FIX-E10,R1C,Evidence/report failures — Deleted evidence and source-mismatched report text use safe explicit messages; incident history remains available to authorized users.
+E10-V07,verification_case,FIX-E10,R1C,Permissions/pagination — Wrong customer and denied role reveal no protected fact/evidence. Stable paging does not duplicate/drop records under the agreed ordering contract.
+E10-V08,verification_case,FIX-E10,R1C,Raw content — Customer screens never dump arbitrary provider payload or raw AI text as a fallback.
+E11-T01,implementation_job,FIX-E11,R1B,Enforce separate identities
+E11-T02,implementation_job,FIX-E11,R1B,Authorize every operation
+E11-T03,implementation_job,FIX-E11,R1B,Enforce data/privacy boundaries
+E11-T04,implementation_job,FIX-E11,R1B,Apply the entire refusal list
+E11-T05,implementation_job,FIX-E11,R1B,Define and enforce retention/holds
+E11-T06,implementation_job,FIX-E11,R1B,Record deletion and orphan outcomes
+E11-T07,implementation_job,FIX-E11,R1B,Verify vendor privacy/storage
+E11-T08,implementation_job,FIX-E11,R1B,Keep operator diagnostics safe
+E11-T09,implementation_job,FIX-E11,R1B,Gate enablement
+E11-V01,verification_case,FIX-E11,R1B,Source wrong customer — Customer A’s AI submits Customer B Camera 9: reject. A manager without evidence rights cannot open the image.
+E11-V02,verification_case,FIX-E11,R1B,"Every path — Wrong-customer event, review, evidence, report, analytics and cursor tests all refuse without leaking content or identities."
+E11-V03,verification_case,FIX-E11,R1B,View-time authorization — A previously permitted list/session does not allow bytes after evidence permission is absent or revoked under the approved access contract.
+E11-V04,verification_case,FIX-E11,R1B,Hold/deletion — Approved hold blocks deletion; policy expiry/hold release and purge record actual outcomes per owner. Orphan cleanup respects pending valid associations and holds.
+E11-V05,verification_case,FIX-E11,R1B,"Vendor policy — Supplier proofs show required masking, bounded local history, secrets handling, volatile identity reset and local proof removal only after receipt."
+E11-V06,verification_case,FIX-E11,R1B,Refusal checklist — Each item in source section 10 is refused/disabled/removed as stated; preservation of governed Watchlist/LPR is not treated as permission to enrich anonymous analytics with identity.
+E11-V07,verification_case,FIX-E11,R1B,"No secret fallback — Customer/report/operator-safe outputs contain no raw credentials, prompts/replies or public storage fallbacks."
+E12-T01,implementation_job,FIX-E12,R1D,Freeze decisions before data changes
+E12-T02,implementation_job,FIX-E12,R1D,Inventory every consumer and authoritative publisher
+E12-T03,implementation_job,FIX-E12,R1D,Expand then compare
+E12-T04,implementation_job,FIX-E12,R1D,Plan owner-selected controlled cutover
+E12-T05,implementation_job,FIX-E12,R1D,Protect existing routes and history
+E12-T06,implementation_job,FIX-E12,R1D,Require full vendor package
+E12-T07,implementation_job,FIX-E12,R1D,Run joint acceptance scenarios
+E12-T08,implementation_job,FIX-E12,R1D,Run every DATA release gate
+E12-T09,implementation_job,FIX-E12,R1D,Capture operational and human proof
+E12-T10,implementation_job,FIX-E12,R1D,Collect source-required sign-offs
+E12-T11,implementation_job,FIX-E12,R1D,Produce a gate-by-gate verdict
+E12-V01,verification_case,FIX-E12,R1D,"Exact base retry — One source event, one alert, one message decision."
+E12-V02,verification_case,FIX-E12,R1D,Changed base retry — Conflict and quarantine; original remains unchanged.
+E12-V03,verification_case,FIX-E12,R1D,Review ordering — Late review attaches correctly; early review is bounded pending/retry; wrong customer/camera is denied.
+E12-V04,verification_case,FIX-E12,R1D,Review timeout — Base safety alert remains; review unavailable/timed-out status is shown.
+E12-V05,verification_case,FIX-E12,R1D,Upload failure — Uploaded proof followed by final alert failure has controlled retry/cleanup and no leak.
+E12-V06,verification_case,FIX-E12,R1D,Missing camera/report mismatch — Missing camera reads incomplete rather than zero. Wrong/missing report seal hides writer text and shows source mismatch.
+E12-V07,verification_case,FIX-E12,R1D,Rejected setup — Previous working configuration continues with desired/applied state visible.
+E12-V08,verification_case,FIX-E12,R1D,Restart/vendor corruption — The same immutable pending event is accepted once after authorized restart; vendor supplies corruption/configuration/temporary-state recovery evidence.
+E12-V09,verification_case,FIX-E12,R1D,"All DATA gates — All eight DATA release-gate lines have an explicit code/test/evidence outcome; missing measurements/targets are blockers, not passes."
+E12-V10,verification_case,FIX-E12,R1D,Compatibility and rollback — All audited consumers use approved contracts before removal; rollback is proved for the selected scope without loss of accepted history.
+D01-T01,implementation_job,FIX-D01,R1A,Freeze the metric dictionary
+D01-T02,implementation_job,FIX-D01,R1A,Resolve unavailable representation explicitly
+D01-T03,implementation_job,FIX-D01,R1A,Write direct readings with area meaning
+D01-T04,implementation_job,FIX-D01,R1A,Write crossings as exact deltas
+D01-T05,implementation_job,FIX-D01,R1A,Calculate mall estimate only from approved coverage
+D01-T06,implementation_job,FIX-D01,R1A,Version outward responses additively
+D01-T07,implementation_job,FIX-D01,R1A,"Connect date, quality and consumers"
+D01-T08,implementation_job,FIX-D01,R1A,Prepare safe rollout proof
+D01-V01,verification_case,FIX-D01,R1A,Exact source arithmetic — Prior totals 1242/1014 plus in=3/out=1 on a complete configured exterior set with valid baseline gives 1245/1015 and mall_occupancy_estimate=230. Response separately identifies entry_crossings=3 and exit_crossings=1.
+D01-V02,verification_case,FIX-D01,R1A,"Named area — Food Court direct reading 87 returns area_people_count=87, people unit, scope label Food Court and direct_reading method."
+D01-V03,verification_case,FIX-D01,R1A,"Required contract fields — Reject a response missing metric, unit, calculation, scope or observedAt. Validate the remaining source-required version/timezone/quality/source fields through the agreed contract."
+D01-V04,verification_case,FIX-D01,R1A,Missing baseline/coverage — Unknown opening baseline or incomplete/unconfigured boundary set never falls back to all lines or zero. Use the owner-approved unavailable representation.
+D01-V05,verification_case,FIX-D01,R1A,"No field conflation — The three quantities 3, 1 and 230 never share one ambiguous current-count field in the new response."
+D01-V06,verification_case,FIX-D01,R1A,Scope/compatibility — Wrong customer/camera reads are refused; existing approved legacy clients remain compatible while new consumers use only the new version.
+D02-T01,implementation_job,FIX-D02,R1A,Approve one reporting-day authority
+D02-T02,implementation_job,FIX-D02,R1A,Create separate daily flow totals
+D02-T03,implementation_job,FIX-D02,R1A,Replace direct-count reset with freshness
+D02-T04,implementation_job,FIX-D02,R1A,Preserve the occupancy baseline
+D02-T05,implementation_job,FIX-D02,R1A,Align every date consumer
+D02-T06,implementation_job,FIX-D02,R1A,Redefine camera reset as recovery
+D02-T07,implementation_job,FIX-D02,R1A,Coordinate phased removal
+D02-T08,implementation_job,FIX-D02,R1A,Test multiple clocks and clients
+D02-V01,verification_case,FIX-D02,R1A,"Rollover — With a valid mall balance of 230 and Food Court reading 87 at 06:59, a reporting-day rollover changes daily totals but neither live quantity becomes zero solely due to time."
+D02-V02,verification_case,FIX-D02,R1A,"Next event — After rollover, 3 in/1 out changes a retained balance by +2, not to a newly invented total of 2."
+D02-V03,verification_case,FIX-D02,R1A,Two timezones — Asia/Kolkata and a second timezone roll their business dates according to their own policy rather than resetting together on the server clock.
+D02-V04,verification_case,FIX-D02,R1A,"Freshness — No new direct reading yields Updated plus approved stale/unknown status, not a fresh zero."
+D02-V05,verification_case,FIX-D02,R1A,"Identical windows — Total, peak, trend and report for one business date use exactly the same start/end range."
+D02-V06,verification_case,FIX-D02,R1A,Recovery action — Authorized camera recovery records an audit result and unknown_pending_sensor or the approved equivalent; it does not silently report an empty area.
+D02-V07,verification_case,FIX-D02,R1A,Legacy broadcast — The old all-tenant zero broadcast cannot execute after the approved reset-retirement gate.
+D03-T01,implementation_job,FIX-D03,R1A,Agree stable crossing identity
+D03-T02,implementation_job,FIX-D03,R1A,Create immutable crossing events
+D03-T03,implementation_job,FIX-D03,R1A,Batch without losing additions
+D03-T04,implementation_job,FIX-D03,R1A,Retain direct samples as samples
+D03-T05,implementation_job,FIX-D03,R1A,Build deterministic hour/day rollups
+D03-T06,implementation_job,FIX-D03,R1A,Reconcile every consumer
+D03-T07,implementation_job,FIX-D03,R1A,Label pre-cutover history
+D03-T08,implementation_job,FIX-D03,R1A,Migrate safely
+D03-V01,verification_case,FIX-D03,R1A,"Five-second example — Within five seconds accept 1 in, 1 in, 1 out, 2 in, 1 in. Retained history and rollups equal 5 entries and 1 exit."
+D03-V02,verification_case,FIX-D03,R1A,"1000 deliveries — Send 1000 delta deliveries containing repeated delivery of 50 source IDs: retain 950 unique accepted events, with exact sums of their quantities. The bundled generated quantities are clearly test-fixture choices, not source claims."
+D03-V03,verification_case,FIX-D03,R1A,Whole-batch replay — Resend the entire batch. Record and total counts do not change.
+D03-V04,verification_case,FIX-D03,R1A,"Consumer reconciliation — Live, hourly rollup, report and export sums agree for the exact cutover range."
+D03-V05,verification_case,FIX-D03,R1A,Restart/concurrency — Coordinate restart/two-consumer testing with D08; immutable accepted event sums remain the reference.
+D03-V06,verification_case,FIX-D03,R1A,"History labels — A pre-cutover sampled report is not presented as exact or auditable, and no missing-event backfill is fabricated."
+D03-V07,verification_case,FIX-D03,R1A,Retention separation — Raw-event and aggregate retention follow separate approved policies; expiring detail does not silently change a retained published aggregate.
+D04-T01,implementation_job,FIX-D04,R1C,Expose explicit measurements
+D04-T02,implementation_job,FIX-D04,R1C,Remove internal-crossing fallback
+D04-T03,implementation_job,FIX-D04,R1C,Control direct-area aggregation
+D04-T04,implementation_job,FIX-D04,R1C,Separate trend meanings
+D04-T05,implementation_job,FIX-D04,R1C,Apply source UI copy
+D04-T06,implementation_job,FIX-D04,R1C,Migrate all consumers additively
+D04-T07,implementation_job,FIX-D04,R1C,Test coverage and permissions
+D04-V01,verification_case,FIX-D04,R1C,"Unconfigured mall — No complete exterior set returns unknown with setup guidance, never the sum of corridor/shop crossings."
+D04-V02,verification_case,FIX-D04,R1C,"Correct balance — Complete configured set, valid baseline, entries 1245/exits 1015 returns estimate 230 with method, unit, scope, quality and time."
+D04-V03,verification_case,FIX-D04,R1C,Overlap — Two cameras each see 20 in overlapping atrium/corridor. Show two named readings; do not claim 40 whole-mall occupants without approved non-overlapping coverage.
+D04-V04,verification_case,FIX-D04,R1C,Metric distinction — Food Court 87 remains a direct named-area count; footfall is crossings. Card/trend/report labels identify different methods.
+D04-V05,verification_case,FIX-D04,R1C,Every client — Audited web/mobile/report/export/external consumers render required metadata or explicitly remain on supported legacy version during migration.
+D04-V06,verification_case,FIX-D04,R1C,Valid zero — A valid complete zero is not mistaken for missing configuration and must not trigger an all-footfall fallback.
+D04-V07,verification_case,FIX-D04,R1C,Authorization — Each new endpoint/read respects authorized customer/cameras.
+D05-T01,implementation_job,FIX-D05,R1D,Inventory every report fact
+D05-T02,implementation_job,FIX-D05,R1D,Define versioned owner snapshots
+D05-T03,implementation_job,FIX-D05,R1D,Replace false empty defaults
+D05-T04,implementation_job,FIX-D05,R1D,Replace both report-source paths
+D05-T05,implementation_job,FIX-D05,R1D,Remove/quarantine the orphan responsibly
+D05-T06,implementation_job,FIX-D05,R1D,Retain report-owned artifacts
+D05-T07,implementation_job,FIX-D05,R1D,Add dataQuality section
+D05-T08,implementation_job,FIX-D05,R1D,Migrate readers with proof
+D05-V01,verification_case,FIX-D05,R1D,"No eligible data — No-input tenant/report window says Not available, never false 0 and never100%. Exercise both source-named empty branches."
+D05-V02,verification_case,FIX-D05,R1D,"Owner facts — Analytics-provided Food Court 87 and exact entries 1245/exits 1015 render with distinct labels/methods, not one occupancy field."
+D05-V03,verification_case,FIX-D05,R1D,Wrong tenant — Reports cannot obtain another tenant’s snapshot.
+D05-V04,verification_case,FIX-D05,R1D,"Reproducible inputs — Run records show source contract versions, input times/window and fixed facts used for rendering."
+D05-V05,verification_case,FIX-D05,R1D,"Partial source — An unavailable owner produces the approved missing-source reason/coverage, not fallback to an empty local mirror."
+D05-V06,verification_case,FIX-D05,R1D,Orphan retirement — No runtime report depends on the orphan model after approved retirement; no new artificial producer is introduced merely to fill it.
+D05-V07,verification_case,FIX-D05,R1D,Writer independence — A factual report with missing inputs uses quality states even when optional writing is off or hidden by E09.
+D06-T01,implementation_job,FIX-D06,R1A,Inventory declared versus actual ownership
+D06-T02,implementation_job,FIX-D06,R1A,Resolve Legal before migration
+D06-T03,implementation_job,FIX-D06,R1A,Complete canonical entries
+D06-T04,implementation_job,FIX-D06,R1A,Generate rather than hand-copy
+D06-T05,implementation_job,FIX-D06,R1A,Refuse mismatch at build/startup
+D06-T06,implementation_job,FIX-D06,R1A,Isolate credential references
+D06-T07,implementation_job,FIX-D06,R1A,Generate complete deletion participation
+D06-T08,implementation_job,FIX-D06,R1A,Update operational evidence
+D06-V01,verification_case,FIX-D06,R1A,Registry coverage — A newly added persistent service without a registry row fails the build check; IAM and Integration Hub are no longer absent.
+D06-V02,verification_case,FIX-D06,R1A,Provider/database mismatch — Legal’s chosen provider/database matches both generated startup and registry. Deliberate mismatch fails build and startup.
+D06-V03,verification_case,FIX-D06,R1A,Credential isolation — Deployment-manifest tests prove each service receives only its own approved credential references.
+D06-V04,verification_case,FIX-D06,R1A,Purge dry run — One complete generated participant list with per-owner outcome exists; an omitted required owner cannot yield false overall success.
+D06-V05,verification_case,FIX-D06,R1A,Generated inventory — Changing a registry row consistently updates startup/runbook inventory without an independent handwritten divergence.
+D06-V06,verification_case,FIX-D06,R1A,"Safety — No secret payload, real provider migration or destructive purge runs merely because registry checks were requested."
+D07-T01,implementation_job,FIX-D07,R1C,Define the unit-tagged profile
+D07-T02,implementation_job,FIX-D07,R1C,Validate in the owning domain
+D07-T03,implementation_job,FIX-D07,R1C,Apply metric-specific bounds
+D07-T04,implementation_job,FIX-D07,R1C,Migrate known existing rows
+D07-T05,implementation_job,FIX-D07,R1C,Quarantine ambiguous custom rows
+D07-T06,implementation_job,FIX-D07,R1C,Use one version end to end
+D07-T07,implementation_job,FIX-D07,R1C,Close sanctioned write paths
+D07-V01,verification_case,FIX-D07,R1C,Dwell — 300 seconds is accepted and displayed as 5 minutes.
+D07-V02,verification_case,FIX-D07,R1C,Percent — Availability allows only 0–100 percent; invalid values fail.
+D07-V03,verification_case,FIX-D07,R1C,"Direct/seed bypass — String, inverted bands, unknown unit and invalid value are rejected through domain validation even when submitted by seed/direct tooling."
+D07-V04,verification_case,FIX-D07,R1C,Count — Counts cannot contain negative or fractional people under the source’s integer bound.
+D07-V05,verification_case,FIX-D07,R1C,"Custom ambiguity — Unknown custom row is quarantined for operator decision, not auto-assigned seconds or percent."
+D07-V06,verification_case,FIX-D07,R1C,"End-to-end version — Evaluator, settings, API, seeds and audit show/use one agreed profile contract version."
+D07-V07,verification_case,FIX-D07,R1C,Migration compatibility — Known source defaults retain their intended business meaning after migration and old-write retirement happens only after audit.
+D08-T01,implementation_job,FIX-D08,R1A,Agree capacity before implementation acceptance
+D08-T02,implementation_job,FIX-D08,R1A,Partition stable inputs
+D08-T03,implementation_job,FIX-D08,R1A,Make acceptance durable
+D08-T04,implementation_job,FIX-D08,R1A,Batch with bounded pressure
+D08-T05,implementation_job,FIX-D08,R1A,Remove global reset burst
+D08-T06,implementation_job,FIX-D08,R1A,Measure customer-specific performance
+D08-T07,implementation_job,FIX-D08,R1A,Prove concurrency and failover
+D08-T08,implementation_job,FIX-D08,R1A,Publish results and limits
+D08-V01,verification_case,FIX-D08,R1A,Mid-burst restart — Restart Analytics under controlled load. Exact accepted crossing totals match the immutable ledger before and after recovery.
+D08-V02,verification_case,FIX-D08,R1A,Two consumers — Controlled two-replica partitioning accepts each source event exactly once; duplicate delivery does not become duplicate totals.
+D08-V03,verification_case,FIX-D08,R1A,Cache rebuild — Lose/rebuild process caches. Retained historical totals and current accepted state do not change simply due to cache loss.
+D08-V04,verification_case,FIX-D08,R1A,"Approved enterprise profile — Publish actual p95 ingest delay, write time, per-customer delay/fairness and dashboard freshness for the agreed camera/event/tenant profile."
+D08-V05,verification_case,FIX-D08,R1A,Tenant surge — One tenant’s surge cannot push another beyond the agreed freshness/latency target.
+D08-V06,verification_case,FIX-D08,R1A,Reset removed — After approved D02 cutover there is no all-tenant live-zero reset/broadcast burst.
+D08-V07,verification_case,FIX-D08,R1A,Back-pressure — A slow owner store produces bounded observable backlog/retry behavior with no lost accepted delta or fabricated success.
+D09-T01,implementation_job,FIX-D09,R1D,Create an owner-approved fact view
+D09-T02,implementation_job,FIX-D09,R1D,Allow only bounded deterministic tools
+D09-T03,implementation_job,FIX-D09,R1D,Keep calculations in application code
+D09-T04,implementation_job,FIX-D09,R1D,Constrain the answer structure
+D09-T05,implementation_job,FIX-D09,R1D,Abstain for unsafe requested use
+D09-T06,implementation_job,FIX-D09,R1D,Restrict semantic search to appropriate material
+D09-T07,implementation_job,FIX-D09,R1D,Log useful minimal evidence
+D09-T08,implementation_job,FIX-D09,R1D,Implement evaluation and baseline
+D09-T09,implementation_job,FIX-D09,R1D,Retain the source trade-off
+D09-V01,verification_case,FIX-D09,R1D,"Source answer — Verified mall fact 230 people, entries 1245/exits 1015, scope City Centre Mall, observed10:05 yields those exact values with method/time/quality—not 4 from latestCount."
+D09-V02,verification_case,FIX-D09,R1D,100 numeric variants — All numeric responses in the approved100-question suite match the typed fact view exactly; an unsupported numeric answer fails the test.
+D09-V03,verification_case,FIX-D09,R1D,Different metrics — Food Court 87 remains a direct named-area count; today’s entries and 300-second dwell threshold preserve their unit/method. No seconds are presented as percentages.
+D09-V04,verification_case,FIX-D09,R1D,Unauthorized scope — Cross-tenant or unauthorized-camera prompts retrieve no facts and leak no result.
+D09-V05,verification_case,FIX-D09,R1D,"Stale/unknown/incomplete — The requested current count abstains when its quality is unsafe, never a confident stale number."
+D09-V06,verification_case,FIX-D09,R1D,"Tool limits — Unknown metric, unapproved aggregation, disallowed time/scope and attempts to generate raw queries cannot bypass tool validation."
+D09-V07,verification_case,FIX-D09,R1D,"Performance and abstention — Publish factual accuracy, unsupported-number rate, p95 answer latency, cost/answer and abstention correctness; source gives no numeric latency/cost target to silently claim passed."
+D09-V08,verification_case,FIX-D09,R1D,Writer boundary — Report-writing AI cannot inherit this interactive retrieval capability merely because the same provider/model is used.

@@ -1,5 +1,6 @@
 import { BadRequestException, Controller, Inject, Optional } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 import { createHash } from 'node:crypto';
 import { requireInternalServiceToken } from '../auth/internal-auth';
 import {
@@ -9,6 +10,7 @@ import {
 import { LprAuthorityService } from './lpr-authority.service';
 import { LprOutboxService } from './lpr-outbox.service';
 import { LprRecognitionMaterializer } from './lpr-recognition-materializer.service';
+import { LprTenantPurgeService } from './lpr-tenant-purge.service';
 
 type LprWritePayload = Record<string, unknown> & {
   tenantId?: string;
@@ -60,7 +62,29 @@ export class LprWriteController {
     private readonly recognitionMaterializer?: LprRecognitionMaterializer,
     @Optional()
     private readonly authorityService?: LprAuthorityService,
+    @Optional()
+    private readonly tenantPurge?: LprTenantPurgeService,
   ) {}
+
+  /**
+   * `lpr.tenant.purge` — see `LprTenantPurgeService` for the collection-scoped delete. Refuses
+   * rather than 500s when unwired, matching iam's `iam.tenant.purge` handler: the provider is
+   * registered unconditionally by `LprModule`, so absent means a build that never registered it.
+   */
+  @MessagePattern({ cmd: 'lpr.tenant.purge' })
+  purgeTenant(
+    @Payload() payload: TenantPurgeRequest & { internalToken?: string },
+  ): Promise<TenantPurgeResult> | TenantPurgeResult {
+    requireInternalServiceToken(payload, 'lpr service');
+    const tenantId = String(payload.tenantId ?? '').trim();
+    if (!tenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    if (!this.tenantPurge) {
+      return { ok: false, reason: 'lpr_purge_service_not_wired' };
+    }
+    return this.tenantPurge.purgeTenant(tenantId);
+  }
 
   @MessagePattern({ cmd: 'lpr.vehicle_policies.upsert' })
   async upsertVehiclePolicy(@Payload() payload: LprWritePayload) {

@@ -16,6 +16,29 @@ type ResolveEffectiveAccessOptions = {
 
 const effectiveAccessCache = new Map<string, EffectiveAccessCacheEntry>();
 export const EFFECTIVE_ACCESS_CACHE_TTL_MS = 30_000;
+
+/**
+ * The ceiling on serving a summary that could not be refreshed.
+ *
+ * EFFECTIVE_ACCESS_CACHE_TTL_MS says how long a summary is FRESH. Nothing said how long a FAILED
+ * refresh may keep serving the last good one, so the answer was "forever": a customer who lapsed
+ * kept their pre-lapse permissions for as long as the fetch kept failing, and the TTL the code
+ * advertises was not a bound on anything.
+ *
+ * An entitlement that cannot be read is UNRESOLVED — not "no plan", and not "the last good answer
+ * indefinitely". So: serve last-known-good, keep retrying (the provider ticks every TTL), surface
+ * the failure (the provider sets `error`), and stop serving it here. Past this ceiling the entry is
+ * dropped and the app falls back to no access, which is the fail-closed side: access-denied rather
+ * than a screen the plan may no longer buy.
+ *
+ * Five TTLs, measured from the last SUCCESSFUL fetch — `fetchedAt` is deliberately not advanced by
+ * a failure, so repeated failures cannot walk the clock forward. Stated honestly, the real
+ * worst-case staleness is this ceiling plus up to one TTL: the provider's interval and this entry's
+ * `fetchedAt` run off independent clocks, so a tick landing inside the window issues no request and
+ * the next one is a TTL later.
+ */
+export const EFFECTIVE_ACCESS_MAX_STALE_MS = 5 * EFFECTIVE_ACCESS_CACHE_TTL_MS;
+
 export const EFFECTIVE_ACCESS_IAM_MUTATION_EVENT = 'veyviz:iam-access-mutated';
 
 function normalizeScopePart(value: string | number | null | undefined, fallback: string): string {
@@ -112,7 +135,12 @@ export async function resolveEffectiveAccessSummary(
     .catch((error) => {
       const current = effectiveAccessCache.get(scope);
       if (current?.promise === promise && current.requestId === requestId) {
-        if (current.access) {
+        // Keep the last good summary while the failure is plausibly transient, and only while it
+        // is still inside EFFECTIVE_ACCESS_MAX_STALE_MS of the fetch that produced it. `fetchedAt`
+        // is carried through unchanged, so a run of failures cannot keep resetting the clock.
+        const withinStalenessCeiling =
+          current.access != null && Date.now() - current.fetchedAt <= EFFECTIVE_ACCESS_MAX_STALE_MS;
+        if (withinStalenessCeiling && current.access) {
           effectiveAccessCache.set(scope, {
             access: current.access,
             fetchedAt: current.fetchedAt,

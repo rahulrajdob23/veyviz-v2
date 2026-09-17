@@ -1,0 +1,27 @@
+{
+  "source_files": [
+    {
+      "file": "Veyviz_Edge_AI_Integration_Engineering_Handoff_v1.0.docx",
+      "sha256": "a44f2d966eee841a76e787d7279a4adaa12fcb934a28f23c8fd5928b1b0a3666",
+      "bytes": 65044
+    },
+    {
+      "file": "enterprise-data-corrections-handoff-20260904.md",
+      "sha256": "34f5e1a1bd2c77a36aa395efce33b70c04104dbff517e6733e7972e2b778843a",
+      "bytes": 38306
+    }
+  ],
+  "edge_body_source_units": 520,
+  "edge_nonempty_paragraphs": 270,
+  "edge_table_rows": 250,
+  "edge_tables": 26,
+  "edge_inline_shapes": 0,
+  "data_nonempty_lines": 455,
+  "data_all_lines": 654,
+  "docx_text_parts": [
+    "word/document.xml",
+    "word/footer1.xml"
+  ],
+  "input_docx_tracked_insertions": 0,
+  "input_docx_tracked_deletions": 0
+}

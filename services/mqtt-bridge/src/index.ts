@@ -13,6 +13,7 @@ import { SignJWT, jwtVerify } from 'jose';
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 // The `.js` is required: this service emits ESM, and Node's ESM resolver adds no extension.
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env.js';
+import { closeSocketWhenTicketExpires } from '@veyviz/shared/dist/ws/socket-expiry.js';
 import {
   RedisFallbackDemandStore,
   type FallbackDemandPayload,
@@ -185,6 +186,17 @@ type VerifiedUser = {
   roles: string[];
   agentId?: string;
   cameraId?: string;
+  /**
+   * The ticket's own `exp`, in milliseconds, and it was DISCARDED before this field existed.
+   * `consumeWsTicket` verified the expiry and then dropped it, so the upgrade path had nothing to
+   * bound the socket with and `/ws/sd` and `/ws/state` ran until the client disconnected -- past
+   * the ticket, past a revocation, past an operator suspension.
+   *
+   * REQUIRED, `| undefined` rather than optional, for the same reason as the upgrade metadata: this
+   * package has no test harness, so the type is the only thing that can stop the field being
+   * dropped again. Optional let a mutation delete it from the return with `tsc` still clean.
+   */
+  ticketExpiresAtMs: number | undefined;
 };
 type TenantWebSocket = WebSocket & {
   tenantId?: string;
@@ -288,7 +300,11 @@ async function consumeWsTicket(ticket: string, scope: WsTicketScope): Promise<Ve
       typeof payload.cameraId === 'string' && payload.cameraId.trim()
         ? payload.cameraId.trim()
         : undefined;
-    return { sub, tenantId, roles, agentId, cameraId };
+    const ticketExpiresAtMs =
+      typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+        ? Math.floor(payload.exp * 1000)
+        : undefined;
+    return { sub, tenantId, roles, agentId, cameraId, ticketExpiresAtMs };
   } catch {
     return null;
   }
@@ -1236,6 +1252,9 @@ const server = http.createServer(async (req, res) => {
         roles,
         agentId: scope === 'sd' ? agentId : undefined,
         cameraId: scope === 'sd' ? cameraId : undefined,
+        // This is the MINT path, not the consume path: the expiry is chosen here as `ttlMs` and put
+        // on the ticket below, so there is no `exp` to carry yet. Stated rather than left blank.
+        ticketExpiresAtMs: undefined,
       };
       const ticket = await issueWsTicket(user, scope, ttlMs);
       res.writeHead(200, {
@@ -1270,16 +1289,25 @@ function handleUpgrade(
   socket: Duplex,
   head: Buffer,
   target: WebSocketServer,
-  metadata?: Pick<TenantWebSocket, 'tenantId' | 'userSub' | 'agentId' | 'cameraId'>,
+  // REQUIRED, and `| undefined` rather than optional, so a future caller cannot omit it. There is
+  // no test harness in this package, so the type IS the guarantee: forget the expiry and `tsc`
+  // refuses, which is what "the socket must not outlive its ticket" needs to survive on.
+  metadata: Pick<TenantWebSocket, 'tenantId' | 'userSub' | 'agentId' | 'cameraId'> & {
+    ticketExpiresAtMs: number | undefined;
+  },
 ) {
   target.handleUpgrade(req, socket, head, (ws) => {
     const tenantSocket = ws as TenantWebSocket;
-    if (metadata?.tenantId && typeof metadata.tenantId === 'string') {
+    if (metadata.tenantId && typeof metadata.tenantId === 'string') {
       tenantSocket.tenantId = normalizeTenantId(metadata.tenantId);
     }
-    tenantSocket.userSub = metadata?.userSub;
-    tenantSocket.agentId = metadata?.agentId;
-    tenantSocket.cameraId = metadata?.cameraId;
+    tenantSocket.userSub = metadata.userSub;
+    tenantSocket.agentId = metadata.agentId;
+    tenantSocket.cameraId = metadata.cameraId;
+    // ONE PLACE, because `/ws/sd` and `/ws/state` both arrive here. Neither used to be bounded at
+    // all: the ticket was verified, its expiry thrown away, and the socket held until the client
+    // disconnected. An undefined expiry closes rather than never closing -- see the helper.
+    closeSocketWhenTicketExpires(ws, metadata.ticketExpiresAtMs);
     target.emit('connection', ws, req);
   });
 }
@@ -1376,12 +1404,14 @@ server.on('upgrade', (req, socket, head) => {
         userSub: user.sub,
         agentId: target.agentId,
         cameraId: target.cameraId,
+        ticketExpiresAtMs: user.ticketExpiresAtMs,
       });
       return;
     }
     handleUpgrade(req, socket, head, wssState, {
       tenantId: user.tenantId,
       userSub: user.sub,
+      ticketExpiresAtMs: user.ticketExpiresAtMs,
     });
   })();
 });

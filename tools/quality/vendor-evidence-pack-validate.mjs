@@ -163,14 +163,19 @@ export function validateVendorEvidencePack(packDirInput, options = {}) {
   assertContains(
     checks,
     checklist,
-    /Browser\/bootstrap host:\s*https:\/\/app\.veyviz\.com/u,
+    // The edge-hostname rename (333ea6a9) rewrote the plain-text remedy strings below but not
+    // these regexes, because a regex-escaped hostname does not match the sweep's pattern. The
+    // gate then demanded app.veyviz.com while telling the operator to use hub.veyviz.com, so it
+    // rejected every correctly generated pack. Nothing caught it: this file's test was
+    // registered in no script, no workflow and no cloudbuild config.
+    /Browser\/bootstrap host:\s*https:\/\/hub\.veyviz\.com/u,
     'vendor-return-checklist browser host uses current app host',
     'Generated checklist must name https://hub.veyviz.com.',
   );
   assertContains(
     checks,
     checklist,
-    /Ingest\/callback host:\s*https:\/\/ingest\.veyviz\.com/u,
+    /Ingest\/callback host:\s*https:\/\/hubingest\.veyviz\.com/u,
     'vendor-return-checklist ingest host uses current edge',
     'Generated checklist must name https://hubingest.veyviz.com.',
   );

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 import type { TenantScopedMallOccupancySnapshot } from '@veyviz/shared';
 import { AnalyticsQueriesService } from '../../services/analytics-queries.service';
 import { AnalyticsService } from '../../services/analytics.service';
@@ -93,6 +94,8 @@ type AnalyticsTrendsMessage = InternalMessage & {
   agentId?: string;
   allowedCameraIds?: string[];
 };
+
+type AnalyticsTenantPurgeMessage = InternalMessage & TenantPurgeRequest;
 
 type AnalyticsConversionMessage = InternalMessage & {
   tenantId: string;
@@ -269,6 +272,8 @@ type OperationalTelemetryMessage = InternalMessage & {
 
 @Injectable()
 export class AnalyticsDomainService {
+  private readonly logger = new Logger(AnalyticsDomainService.name);
+
   constructor(
     private readonly analyticsQueries: AnalyticsQueriesService,
     private readonly analyticsRuntime: AnalyticsService,
@@ -740,6 +745,38 @@ export class AnalyticsDomainService {
       payload.id,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
     );
+  }
+
+  /**
+   * `analytics.tenant.purge` — deletes this tenant's `perimeters` and `perimeterEvents`. Until
+   * 2026-08-19 it also reported `analyticsRollups: 0` for a collection that has no model anywhere
+   * in this service; that phantom is gone from the declaration, the purge list and the reply
+   * together (see `AnalyticsQueriesService.purgeTenant`). Idempotent: a re-drive after a partial
+   * finds nothing left and answers with zero counts, which is a legitimate success, not a failure.
+   *
+   * A STORE FAILURE IS A TERMINAL REFUSAL, NOT A THROWN FAULT. Auth and tenant validation still
+   * throw, like every other handler here — but once the purge is under way, a `deleteMany` that
+   * rejects must come back as `{ok: false}`. Left to escape, it reaches the driver as an RPC fault,
+   * which classifies as `unreachable`/RETRYABLE, so the operation re-drives against a database that
+   * is not going to answer any differently and burns its whole attempt budget before parking. The
+   * other twelve owners all return a terminal `*_store_unavailable`; this one is the second command
+   * in the walk, so an inconsistency here decides how the most destructive fan-out in the product
+   * fails.
+   */
+  async purgeTenant(payload: AnalyticsTenantPurgeMessage): Promise<TenantPurgeResult> {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    try {
+      const deleted = await this.analyticsQueries.purgeTenant(tenantId);
+      return { ok: true, deleted };
+    } catch (error) {
+      this.logger.error(
+        `analytics.tenant.purge failed for tenant ${tenantId}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return { ok: false, reason: 'analytics_purge_store_unavailable' };
+    }
   }
 
   async analyticsResetCamera(payload: AnalyticsIdMessage) {

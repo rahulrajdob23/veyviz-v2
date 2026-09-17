@@ -51,6 +51,26 @@ function terraformOutput(value = runtimeValue, sensitive = false) {
   return { helm_runtime_values: { sensitive, type: ['object', {}], value } };
 }
 
+function fixedFourIpTerraformOutput(value = runtimeValue, sensitive = false) {
+  return {
+    helm_runtime_values: { sensitive: false, type: ['object', {}], value },
+    helm_media_runtime_values: {
+      sensitive,
+      type: ['object', {}],
+      value: {
+        shared_media_ip: {
+          name: 'veyviz-product-shared-media-ip',
+          address: '34.100.1.4',
+        },
+        cloud_nat_ip: {
+          name: 'veyviz-product-cloud-nat-ip',
+          address: '34.100.1.5',
+        },
+      },
+    },
+  };
+}
+
 test('builds the safe Terraform-derived Helm runtime overlay', () => {
   const result = buildHelmRuntimeValues(terraformOutput());
 
@@ -106,6 +126,76 @@ test('accepts the raw JSON form of terraform output -json helm_runtime_values', 
   assert.equal(result.values.runtimePlaceholders['neg-web-name'], 'veyviz-product-web');
 });
 
+test('fixed-four-IP output binds every public media backend to the shared media address', () => {
+  const value = structuredClone(runtimeValue);
+  value.turn = { name: null, ip: null };
+
+  const result = buildHelmRuntimeValues(fixedFourIpTerraformOutput(value));
+
+  assert.equal(result.valid, true, result.issues.join('\n'));
+  assert.equal(
+    result.values.machineIngress.publicLb.annotations[
+      'networking.gke.io/load-balancer-ip-addresses'
+    ],
+    'veyviz-product-shared-media-ip',
+  );
+  assert.equal(
+    result.values.runtimePlaceholders['turn-static-ip-name-overlay-only'],
+    'veyviz-product-shared-media-ip',
+  );
+  assert.equal(result.values.runtimePlaceholders['turn-external-ip-overlay-only'], '34.100.1.4');
+  assert.equal(
+    result.values.runtimePlaceholders['turn-uris-overlay'],
+    'turn:turn.veyviz.com:3478?transport=udp,turn:turn.veyviz.com:3478?transport=tcp,turns:turn.veyviz.com:5349?transport=tcp',
+  );
+  assert.equal(result.values.runtimePlaceholders['stun-uris-overlay'], 'stun:turn.veyviz.com:3478');
+  assert.equal(
+    result.values.runtimePlaceholders['mediamtx-webrtc-turn-url-overlay'],
+    'turn:turn.veyviz-product.svc.cluster.local:3478?transport=tcp',
+  );
+  assert.equal(
+    result.values.machineIngress.tailscale.rtspPublicBase,
+    'rtsps://stream-ingest.veyviz.com:8555',
+  );
+  assert.equal(
+    result.values.machineIngress.tailscale.mqttPublicUrl,
+    'mqtts://mqtt-ingest.veyviz.com:8883',
+  );
+  assert.doesNotMatch(JSON.stringify(result.values), /34\.100\.1\.3/);
+});
+
+test('separate raw media output from Terraform binds the fixed-four-IP runtime', () => {
+  const value = structuredClone(runtimeValue);
+  value.turn = { name: null, ip: null };
+  const media = fixedFourIpTerraformOutput(value).helm_media_runtime_values.value;
+  const result = buildHelmRuntimeValues(value, media);
+
+  assert.equal(result.valid, true, result.issues.join('\n'));
+  assert.equal(result.values.runtimePlaceholders['turn-external-ip-overlay-only'], '34.100.1.4');
+  assert.equal(
+    result.values.machineIngress.publicLb.annotations[
+      'networking.gke.io/load-balancer-ip-addresses'
+    ],
+    'veyviz-product-shared-media-ip',
+  );
+});
+
+test('fixed-four-IP media output is non-sensitive and cannot disagree with the legacy TURN IP', () => {
+  const sensitive = buildHelmRuntimeValues(fixedFourIpTerraformOutput(runtimeValue, true));
+  assert.equal(sensitive.valid, false);
+  assert.match(
+    sensitive.issues.join('\n'),
+    /helm_media_runtime_values must be explicitly non-sensitive/,
+  );
+
+  const disagreeing = buildHelmRuntimeValues(fixedFourIpTerraformOutput(runtimeValue));
+  assert.equal(disagreeing.valid, false);
+  assert.match(
+    disagreeing.issues.join('\n'),
+    /legacy turn address must not differ from shared media address/,
+  );
+});
+
 test('rejects sensitive, secret-like, credential-bearing, and PEM-bearing runtime data', () => {
   const sensitive = buildHelmRuntimeValues(terraformOutput(runtimeValue, true));
   assert.equal(sensitive.valid, false);
@@ -127,21 +217,32 @@ test('rejects sensitive, secret-like, credential-bearing, and PEM-bearing runtim
 test('parses required CLI flags and writes a YAML overlay', async () => {
   assert.deepEqual(parseArgs(['--input', 'input.json', '--out', 'out.yaml']), {
     input: 'input.json',
+    mediaInput: '',
     out: 'out.yaml',
     errors: [],
   });
 
   const directory = await mkdtemp(path.join(os.tmpdir(), 'veyviz-terraform-helm-'));
   const input = path.join(directory, 'terraform-output.json');
+  const mediaInput = path.join(directory, 'terraform-media-output.json');
   const out = path.join(directory, 'runtime-values.yaml');
   try {
-    await writeFile(input, JSON.stringify(terraformOutput()), 'utf8');
+    const runtime = structuredClone(runtimeValue);
+    runtime.turn = { name: null, ip: null };
+    await writeFile(input, JSON.stringify(runtime), 'utf8');
+    await writeFile(
+      mediaInput,
+      JSON.stringify(fixedFourIpTerraformOutput(runtime).helm_media_runtime_values.value),
+      'utf8',
+    );
     const run = spawnSync(
       process.execPath,
       [
         path.resolve('tools/deploy/generate-terraform-helm-runtime-values.mjs'),
         '--input',
         input,
+        '--media-input',
+        mediaInput,
         '--out',
         out,
       ],
@@ -151,6 +252,7 @@ test('parses required CLI flags and writes a YAML overlay', async () => {
     const generated = yaml.load(await readFile(out, 'utf8'));
     assert.equal(generated.global.gcpProjectId, 'veyviz-product');
     assert.equal(generated.mongodb.backup.bucket, 'veyviz-product-mongodb-backups');
+    assert.equal(generated.runtimePlaceholders['turn-external-ip-overlay-only'], '34.100.1.4');
     assert.doesNotMatch(await readFile(out, 'utf8'), /password|PRIVATE KEY|mongodb:\/\//i);
   } finally {
     await rm(directory, { recursive: true, force: true });

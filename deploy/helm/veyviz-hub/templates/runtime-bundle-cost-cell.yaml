@@ -171,6 +171,32 @@ metadata:
     workload-identity.veyviz.com/access: secret-manager-dispatcher-only
   name: integration-dispatcher
 ---
+{{- if .Values.integrationHub.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "integration-hub-service") }}'
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+    workload-identity.veyviz.com/binding-state: placeholder-only
+    workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+    workload-identity.veyviz.com/no-json-key: 'true'
+  labels:
+    app.kubernetes.io/component: control-plane
+    app.kubernetes.io/part-of: veyviz-hub
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    security.veyviz.com/phase: phase-1
+    security.veyviz.com/surface: workload-identity
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+    workload-identity.veyviz.com/access: secret-manager-integration-hub-only
+  name: integration-hub-service
+{{- end }}
+---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -382,6 +408,32 @@ metadata:
     veyviz.io/cost-cell: e2-standard-2
     workload-identity.veyviz.com/access: secret-manager-signaling-only
   name: signaling
+---
+{{- if .Values.tenancy.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "tenancy-service") }}'
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+    workload-identity.veyviz.com/binding-state: placeholder-only
+    workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+    workload-identity.veyviz.com/no-json-key: 'true'
+  labels:
+    app.kubernetes.io/component: control-plane
+    app.kubernetes.io/part-of: veyviz-hub
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    security.veyviz.com/phase: phase-1
+    security.veyviz.com/surface: workload-identity
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+    workload-identity.veyviz.com/access: secret-manager-tenancy-only
+  name: tenancy-service
+{{- end }}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -695,11 +747,13 @@ data:
   ANALYTICS_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
   ANALYTICS_STREAM_KEY: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "optional-analytics-combined-stream-key") | quote }}
+  CAMERA_ONLINE_THRESHOLD_MS: '60000'
   CONFIG_PROFILE: analytics
   FOOTFALL_STREAM_KEY: analytics:footfall
   INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
   INTERNAL_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}
+  LEGACY_MEASUREMENT_ADAPTERS_ENABLED: 'true'
   LNPR_CANONICAL_INGEST_SURFACE: external-ingest-mtls-lpr-recognitions
   LNPR_COMPATIBILITY_MODE: redis-stream-compatibility-only
   LNPR_EVENT_AUTHORITY: managed-mongodb
@@ -714,6 +768,9 @@ data:
   LPR_SERVICE_PORT: '7001'
   LPR_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "lpr-service-tls-enabled") | quote }}
   LPR_VISIT_SESSION_AUTHORITY: managed-mongodb
+  MEASUREMENT_V2_INGEST_ENABLED: 'false'
+  MEASUREMENT_V2_RULE_ENGINE_MODE: 'off'
+  MEASUREMENT_V2_TENANT_ALLOWLIST: ''
   MONGO_ENDPOINT_REF: analytics-mongodb
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-port") | quote }}
@@ -906,7 +963,7 @@ data:
   IAM_ADMIN_PERMISSION_BYPASS: 'false'
   IAM_ALLOW_ADMIN_IAM_BOOTSTRAP: 'false'
   IAM_ALLOW_LEGACY_PERMISSION_KEYS: 'false'
-  IAM_CATALOG_GOVERNANCE_TENANT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
+  IAM_CATALOG_GOVERNANCE_TENANT: platform
   IAM_CATALOG_MUTATION_ENABLED: 'true'
   IAM_KEYCLOAK_RETRIES: '2'
   IAM_KEYCLOAK_TIMEOUT_MS: '5000'
@@ -983,6 +1040,9 @@ data:
   SECRETS_DELIVERY_MODE: csi-file-mount
   SIGNALING_INTERNAL_ALLOWED_BASE_URLS: http://signaling:5000
   SIGNALING_INTERNAL_BASE_URL: http://signaling:5000
+  TENANCY_SERVICE_HOST: tenancy-service
+  TENANCY_SERVICE_PORT: '7015'
+  TENANCY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenancy-service-tls-enabled") | quote }}
   TENANT_DISCOVERY_CONFIG_JSON: {{ include "veyviz-hub.tenantDiscoveryConfigJson" . | quote }}
   TOPOLOGY_SERVICE_ENDPOINT_REF: topology-service-http
   TOPOLOGY_SERVICE_HOST: topology-service
@@ -1271,6 +1331,38 @@ metadata:
     veyviz.io/cost-cell: e2-standard-2
     veyviz.io/service-pack: integrations
   name: integration-dispatcher-config
+{{- end }}
+---
+{{- if .Values.integrationHub.enabled }}
+apiVersion: v1
+data:
+  CONFIG_PROFILE: platform-core
+  INTEGRATION_HUB_HOST: 0.0.0.0
+  INTEGRATION_HUB_MONGO_DB: veyviz_integration_hub
+  INTEGRATION_HUB_SERVICE_PORT: '7016'
+  PHASE1_DURABLE_AUTHORITY: managed-mongodb
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'
+kind: ConfigMap
+metadata:
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: managed-mongodb-endpoint
+    db.veyviz.com/endpoint-refs: integration-hub-mongodb
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: integration-hub
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: integration-hub-config
 {{- end }}
 ---
 apiVersion: v1
@@ -1772,6 +1864,63 @@ metadata:
   name: signaling-config
 {{- end }}
 ---
+{{- if .Values.tenancy.enabled }}
+apiVersion: v1
+data:
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  CONFIG_PROFILE: platform-core
+  IAM_SERVICE_HOST: iam-service
+  IAM_SERVICE_PORT: '7013'
+  LEGAL_SERVICE_HOST: legal-service
+  LEGAL_SERVICE_PORT: '7001'
+  LPR_SERVICE_HOST: lpr-service
+  LPR_SERVICE_PORT: '7001'
+  MOBILE_EXPERIENCE_SERVICE_HOST: mobile-experience-service
+  MOBILE_EXPERIENCE_SERVICE_PORT: '7001'
+  OPERATIONS_LEDGER_SERVICE_HOST: operations-ledger-service
+  OPERATIONS_LEDGER_SERVICE_PORT: '7001'
+  PHASE1_DURABLE_AUTHORITY: managed-mongodb
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  REPORTS_SERVICE_HOST: reports-service
+  REPORTS_SERVICE_PORT: '7001'
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  TENANCY_CELL_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenancy-cell-id") | quote }}
+  TENANCY_HOST: 0.0.0.0
+  TENANCY_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenancy-mongodb-database") | quote }}
+  TENANCY_PLAN_CATALOGUE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenancy-plan-catalogue") | quote }}
+  TENANCY_SERVICE_PORT: '7015'
+  TENANCY_VERIFICATION_BASE_URL: http://keycloak:8080/keycloak
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_HOST: watchlist-service
+  WATCHLIST_SERVICE_PORT: '7001'
+  WORKLOAD_IDENTITY_REQUIRED: 'true'
+kind: ConfigMap
+metadata:
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: managed-mongodb-endpoint
+    db.veyviz.com/endpoint-refs: tenancy-mongodb
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: tenancy
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: tenancy-config
+{{- end }}
+---
 apiVersion: v1
 data:
   CAMERA_COUNT_STREAM_RUNTIME_AS_ONLINE: 'false'
@@ -1783,7 +1932,7 @@ data:
   DEVICE_MAPPING_MODE: enforce
   DEVICE_TRUST_USER_PROPERTY_ONLY: 'true'
   IAM_ALLOW_LEGACY_PERMISSION_KEYS: 'false'
-  IAM_CATALOG_GOVERNANCE_TENANT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
+  IAM_CATALOG_GOVERNANCE_TENANT: platform
   IAM_CATALOG_MUTATION_ENABLED: 'true'
   IAM_SERVICE_HOST: 127.0.0.1
   IAM_SERVICE_PORT: '17013'
@@ -1791,6 +1940,8 @@ data:
   INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-sync-allowed-webhook-base-urls") | quote }}
   KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
   KEYCLOAK_REALM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
+  MEASUREMENT_V2_INGEST_ENABLED: 'false'
+  MEASUREMENT_V2_TENANT_ALLOWLIST: ''
   MONGO_ENDPOINT_REF: topology-mongodb
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-port") | quote }}
@@ -1851,6 +2002,9 @@ data:
     tls-listening-port=5349
     min-port=49152
     max-port=50175
+    total-quota=1024
+    user-quota=12
+    stale-nonce=600
     external-ip={{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "turn-external-ip-overlay-only") }}
     cert=/run/secrets/veyviz/live-video/TURN_TLS_CERT
     pkey=/run/secrets/veyviz/live-video/TURN_TLS_KEY
@@ -1859,6 +2013,9 @@ data:
     fingerprint
     no-loopback-peers
     no-multicast-peers
+    denied-peer-ip=10.0.0.0-10.255.255.255
+    denied-peer-ip=100.64.0.0-100.127.255.255
+    denied-peer-ip=169.254.0.0-169.254.255.255
     denied-peer-ip=172.16.0.0-172.31.255.255
     denied-peer-ip=192.168.0.0-192.168.255.255
 kind: ConfigMap
@@ -2311,6 +2468,34 @@ spec:
   type: ClusterIP
 {{- end }}
 ---
+{{- if .Values.integrationHub.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: integration-hub
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: integration-hub-service
+spec:
+  ports:
+    - name: tcp
+      port: 7016
+      targetPort: tcp
+  selector:
+    app.kubernetes.io/name: integration-hub-service
+  type: ClusterIP
+{{- end }}
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -2616,6 +2801,35 @@ spec:
   type: ClusterIP
 {{- end }}
 ---
+{{- if .Values.tenancy.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: tenancy
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: tenancy-service
+spec:
+  ports:
+    - name: tcp
+      port: 7015
+      targetPort: tcp
+  selector:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: tenancy-service
+  type: ClusterIP
+{{- end }}
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -2696,6 +2910,7 @@ spec:
   type: ClusterIP
 {{- end }}
 ---
+{{- if and .Values.machineIngress.turnTcpProxy.standaloneServiceEnabled (not (.Values.machineIngress.turnTcpProxy.enabled | default false)) }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -2729,6 +2944,7 @@ spec:
     app.kubernetes.io/component: live-video
     app.kubernetes.io/name: turn
   type: LoadBalancer
+{{- end }}
 ---
 apiVersion: v1
 kind: Service
@@ -7125,6 +7341,7 @@ spec:
             volumeAttributes:
               secretProviderClass: alerts-service-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "analytics")) "true" }}
 apiVersion: apps/v1
@@ -7173,7 +7390,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-analytics-service-config: sha256:ba1ac011af8121953eb31ca149e9e00223448bb0e9f784eb89a48b50d84735bb
+        checksum.veyviz.com/configmap-analytics-service-config: sha256:b55ec1a5a0ec0b1872c1b603d25d394a9de84980f2060958f2a870da7c0fb330
         checksum.veyviz.com/secretproviderclass-analytics-service-secret-manag-d784d94a1b38: sha256:7b4d4814e3fdb28df1eef65be35a812ed462176ebe5339772d1bb4ac3062edc6
       labels:
         app.kubernetes.io/component: analytics
@@ -7259,6 +7476,7 @@ spec:
             volumeAttributes:
               secretProviderClass: analytics-service-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -7314,7 +7532,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-alerts-config: sha256:7998e8da4e5f01cdc33eb55cf424aeec18455435e1ded2aced4aa2771643eda3
+        checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
+        checksum.veyviz.com/configmap-api-gateway-alerts-config: sha256:69b25ce3db5beffe9bac5577feff882552f60afbc66134955bb44448506b7662
         checksum.veyviz.com/secretproviderclass-api-gateway-alerts-secret-manager-owner-v2: sha256:6123df2b8a36263e6f97383f8bc548fbe58b046e5afa6f38ed403da7931e119b
       labels:
         app.kubernetes.io/component: alerts
@@ -7414,6 +7633,7 @@ spec:
             volumeAttributes:
               secretProviderClass: api-gateway-alerts-secret-manager-owner-v2
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -7446,6 +7666,7 @@ spec:
       annotations:
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
         checksum.veyviz.com/alert-media-upload-gcs-config: '{{ toJson (dict "alertsBucket" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket")) "recordingsBucket" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-gcs-bucket")) "gcsProject" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id")) "signedUrlTtlSec" "300") | sha256sum }}'
+        checksum.veyviz.com/platform-operator-realm: '{{ .Values.platformOperator.realm | default "" | sha256sum }}'
         config.veyviz.com/configmap-ref: api-gateway-core-config
         config.veyviz.com/oidc-verifier-config-version: v2
         config.veyviz.com/realtime-ws-config-version: v1
@@ -7465,7 +7686,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:259a227a5c79fe9ca8e9e6662f7326888dbfb1fe2a804a18e7d2f13a8101cc24
+        checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
+        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:1cb71c49ec246b3cd902f1cbd6546f35b452e6f51e16cc14c9adc04e9cee5d4b
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core
@@ -7515,6 +7737,17 @@ spec:
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRET
             - name: FORENSICS_SERVICE_JWT_SECRETS_FILE
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRETS
+            {{ if .Values.tenancy.enabled }}
+            - name: TENANCY_OPERATOR_ASSERTION_SECRETS
+              valueFrom:
+                secretKeyRef:
+                  key: TENANCY_OPERATOR_ASSERTION_SECRETS
+                  name: tenancy-operator-assertion-runtime-secrets
+            {{ end }}
+            {{ if .Values.tenancy.enabled }}
+            - name: TENANCY_OPERATOR_ASSERTION_ACTIVE_KID
+              value: '{{ .Values.tenancy.operatorAssertionActiveKid | default "" }}'
+            {{ end }}
             - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
               value: /run/secrets/veyviz/KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET
             - name: TURN_STATIC_AUTH_SECRET_FILE
@@ -7529,6 +7762,12 @@ spec:
                 secretKeyRef:
                   key: KEYCLOAK_ADMIN_PASSWORD
                   name: keycloak-runtime-secrets
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  key: realm
+                  name: platform-operator-realm
+                  optional: true
           envFrom:
             - configMapRef:
                 name: api-gateway-core-config
@@ -7604,6 +7843,7 @@ spec:
             volumeAttributes:
               secretProviderClass: api-gateway-core-secret-manager-owner-v2
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 {{- if or (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "watchlist")) "true") }}
 apiVersion: apps/v1
@@ -7703,6 +7943,7 @@ spec:
           name: clamav-run
         - emptyDir: {}
           name: tmp
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 {{- if .Values.cloudProcessor.enabled }}
@@ -7838,6 +8079,7 @@ spec:
             volumeAttributes:
               secretProviderClass: live-video-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -7883,7 +8125,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-device-identity-config: sha256:cb221f8485d8ba9ef01574b9ef63d762704673d37e58b0bdc7bfc073f6cc904d
+        checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
+        checksum.veyviz.com/configmap-device-identity-config: sha256:a30facc8c4edc5ef2c1c52ddc0b9fbc79286b0cac6a6f5d01499c4fbe7befb2f
         checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d
       labels:
         app.kubernetes.io/component: platform-core
@@ -7989,6 +8232,7 @@ spec:
             volumeAttributes:
               secretProviderClass: device-identity-service-secret-manager-owner-v2
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true" }}
 apiVersion: apps/v1
@@ -8143,6 +8387,7 @@ spec:
             volumeAttributes:
               secretProviderClass: forensics-service-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "integrations")) "true" }}
@@ -8289,6 +8534,138 @@ spec:
             volumeAttributes:
               secretProviderClass: integration-dispatcher-runtime-secret-provider
           name: integration-dispatcher-runtime-secrets-sync
+  progressDeadlineSeconds: 4200
+{{- end }}
+---
+{{- if .Values.integrationHub.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: integration-hub
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: integration-hub-service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: integration-hub-service
+  template:
+    metadata:
+      annotations:
+        bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        config.veyviz.com/configmap-ref: integration-hub-config
+        config.veyviz.com/ref-kind: platform-core-config-ref
+        connectivity.veyviz.com/public-https-routes: none
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
+        db.veyviz.com/endpoint-refs: integration-hub-mongodb
+        identity.veyviz.com/service-account-ref: integration-hub-service
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: integration-hub-service-secret-manager-placeholder
+        secrets.veyviz.com/requires-api-internal-token: 'true'
+        veyviz.io/gitops-entrypoint: env-cost-cell
+        veyviz.io/scaffold: 'true'
+        veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/configmap-integration-hub-config: sha256:39a430f0a24dd96905725abf5d3dc24d7d26f9c30cc533a997cd47e89065bd9d
+        checksum.veyviz.com/secretproviderclass-integration-hub-service-secret-dd61480a55b3: sha256:0da472be4885fb74e6153df2416aa6cf6ac32aa2efce750234baa3e156814562
+      labels:
+        app.kubernetes.io/component: platform-core
+        app.kubernetes.io/name: integration-hub-service
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: control-plane-http
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: platform-core
+        veyviz.io/service-pack: platform-core
+    spec:
+      automountServiceAccountToken: true
+      containers:
+        - env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: INTEGRATION_HUB_MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: integration-hub-config
+          image: '{{ include "veyviz-hub.image" (dict "root" . "name" "integration-hub-service" "default" "integration-hub-service:phase-1-scaffold") }}'
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            tcpSocket:
+              port: tcp
+          name: integration-hub-service
+          ports:
+            - containerPort: 7016
+              name: tcp
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            tcpSocket:
+              port: tcp
+          resources:
+            limits:
+              cpu: 300m
+              memory: 384Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /run/internal-http-pki
+              name: internal-http-pki
+              readOnly: true
+            - mountPath: /run/secrets/veyviz
+              name: secret-manager-csi
+              readOnly: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: integration-hub-service
+      volumes:
+        - emptyDir: {}
+          name: tmp
+        - name: internal-http-pki
+          secret:
+            secretName: '{{ .Values.internalHttpPki.secretName }}'
+        - csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: integration-hub-service-secret-manager-placeholder
+          name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -8458,6 +8835,7 @@ spec:
             volumeAttributes:
               secretProviderClass: keycloak-runtime-secret-provider
           name: keycloak-runtime-secrets-sync
+  progressDeadlineSeconds: 4200
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
 apiVersion: apps/v1
@@ -8580,6 +8958,7 @@ spec:
             volumeAttributes:
               secretProviderClass: live-video-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
@@ -8722,6 +9101,7 @@ spec:
             volumeAttributes:
               secretProviderClass: live-video-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -8847,6 +9227,7 @@ spec:
             volumeAttributes:
               secretProviderClass: mobile-experience-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
 apiVersion: apps/v1
@@ -8990,6 +9371,7 @@ spec:
             volumeAttributes:
               secretProviderClass: live-video-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 {{- if .Values.operationsLedger.enabled }}
@@ -9125,6 +9507,7 @@ spec:
             volumeAttributes:
               secretProviderClass: operations-ledger-service-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true" }}
@@ -9261,6 +9644,7 @@ spec:
             volumeAttributes:
               secretProviderClass: recordings-service-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
@@ -9418,6 +9802,7 @@ spec:
             volumeAttributes:
               secretProviderClass: reports-service-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -9563,6 +9948,7 @@ spec:
             volumeAttributes:
               secretProviderClass: runtime-config-controller-secret-manager-owner-v2
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
 apiVersion: apps/v1
@@ -9711,6 +10097,143 @@ spec:
             volumeAttributes:
               secretProviderClass: signaling-owner-secret-manager-owner-v2
           name: signaling-owner-secret-manager-csi
+  progressDeadlineSeconds: 4200
+{{- end }}
+---
+{{- if .Values.tenancy.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: tenancy
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: tenancy-service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tenancy-service
+  template:
+    metadata:
+      annotations:
+        bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        config.veyviz.com/configmap-ref: tenancy-config
+        config.veyviz.com/ref-kind: platform-core-config-ref
+        connectivity.veyviz.com/public-https-routes: none
+        db.veyviz.com/authority-rollout: '{{ .Values.mongodb.auth.rolloutNonce | default "" }}'
+        db.veyviz.com/endpoint-refs: tenancy-mongodb
+        identity.veyviz.com/service-account-ref: tenancy-service
+        rollout.veyviz.com/nonce: '{{ .Values.tenancy.rolloutNonce | default "" }}'
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: tenancy-service-secret-manager-placeholder
+        secrets.veyviz.com/requires-api-internal-token: 'true'
+        veyviz.io/gitops-entrypoint: env-cost-cell
+        veyviz.io/scaffold: 'true'
+        veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/configmap-tenancy-config: sha256:aff8ce641d0567dd6d3db004b7bc3b7a01e4c48e0e8a3a414f85a238c9c0fea3
+        checksum.veyviz.com/secretproviderclass-tenancy-service-secret-manager-placeholder: sha256:de76d16a53a5b581b5d60d74768d47cd6416d5af85e03a8ea5b285a481ab349c
+      labels:
+        app.kubernetes.io/component: platform-core
+        app.kubernetes.io/name: tenancy-service
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: control-plane-http
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: platform-core
+        veyviz.io/service-pack: platform-core
+    spec:
+      automountServiceAccountToken: true
+      containers:
+        - env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: TENANCY_MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: TENANCY_OPERATOR_ASSERTION_SECRETS_FILE
+              value: /run/secrets/veyviz/TENANCY_OPERATOR_ASSERTION_SECRETS
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: tenancy-config
+          image: '{{ include "veyviz-hub.image" (dict "root" . "name" "tenancy-service" "default" "tenancy-service:phase-1-scaffold") }}'
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            tcpSocket:
+              port: tcp
+          name: tenancy-service
+          ports:
+            - containerPort: 7015
+              name: tcp
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            tcpSocket:
+              port: tcp
+          resources:
+            limits:
+              cpu: 300m
+              memory: 384Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /run/internal-http-pki
+              name: internal-http-pki
+              readOnly: true
+            - mountPath: /run/secrets/veyviz
+              name: secret-manager-csi
+              readOnly: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: tenancy-service
+      volumes:
+        - emptyDir: {}
+          name: tmp
+        - name: internal-http-pki
+          secret:
+            secretName: '{{ .Values.internalHttpPki.secretName }}'
+        - csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: tenancy-service-secret-manager-placeholder
+          name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -9755,7 +10278,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-topology-service-config: sha256:5104ae9b77d936c40cfb9da942f3685656c9b4a3f31fa53bdd9a095f90163c00
+        checksum.veyviz.com/configmap-topology-service-config: sha256:66d221c5667812d8f645e35fc7f5d33c3e6310aa230e8bb0850416617c17a3e0
         checksum.veyviz.com/secretproviderclass-topology-service-secret-manager-owner-v2: sha256:aa7ad8ee9d0b27fd9e199e343096974512f0e4d54eec1c510aed863171ffdfae
       labels:
         app.kubernetes.io/component: platform-core
@@ -9884,6 +10407,7 @@ spec:
             volumeAttributes:
               secretProviderClass: topology-service-secret-manager-owner-v2
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
 apiVersion: apps/v1
@@ -9933,7 +10457,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-turn-config: sha256:ac886c0a5542fdf0199269c0de10205a64785fcc47338ebc97d90d1921d12737
+        checksum.veyviz.com/configmap-turn-config: sha256:3127bc2edd0987f53dda6df6136be5ab208370a7451e1fd082c9f5cc69df7659
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
@@ -10026,6 +10550,7 @@ spec:
             volumeAttributes:
               secretProviderClass: live-video-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "watchlist")) "true" }}
@@ -10157,6 +10682,7 @@ spec:
             volumeAttributes:
               secretProviderClass: watchlist-service-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -10186,6 +10712,7 @@ spec:
     metadata:
       annotations:
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        checksum.veyviz.com/platform-operator-realm: '{{ .Values.platformOperator.realm | default "" | sha256sum }}'
         config.veyviz.com/configmap-ref: web-config
         config.veyviz.com/public-ws-config-version: v1
         config.veyviz.com/ref-kind: platform-core-config-ref
@@ -10240,6 +10767,12 @@ spec:
               value: /run/secrets/veyviz/AUTH_REDIS_URL
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  key: realm
+                  name: platform-operator-realm
+                  optional: true
           envFrom:
             - configMapRef:
                 name: web-config
@@ -10300,6 +10833,7 @@ spec:
             volumeAttributes:
               secretProviderClass: web-secret-manager-placeholder
           name: secret-manager-csi
+  progressDeadlineSeconds: 4200
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
 apiVersion: apps/v1
@@ -10659,6 +11193,13 @@ spec:
       ports:
         - port: 7001
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - port: 7001
+          protocol: TCP
   podSelector:
     matchLabels:
       veyviz.io/service-pack: alerts
@@ -10713,6 +11254,13 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: lpr-service
+      ports:
+        - port: 7001
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
       ports:
         - port: 7001
           protocol: TCP
@@ -10885,6 +11433,13 @@ spec:
       ports:
         - port: 7001
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - port: 7001
+          protocol: TCP
   podSelector:
     matchLabels:
       veyviz.io/service-pack: forensics
@@ -11018,6 +11573,118 @@ spec:
       veyviz.io/service-pack: forensics
   policyTypes:
     - Egress
+{{- end }}
+---
+{{- if .Values.integrationHub.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    network.veyviz.com/default-public-provider-egress: denied
+    network.veyviz.com/no-unrestricted-ipblock: 'true'
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: integration-hub
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: integration-hub-service-egress-boundary
+spec:
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - ipBlock:
+            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "cluster-dns-ip") }}/32
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: node-local-dns
+    - ports:
+        - port: 27017
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+    - ports:
+        - port: 443
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: approved-egress
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: approved-webhook-egress
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: integration-hub-service
+  policyTypes:
+    - Egress
+{{- end }}
+---
+{{- if .Values.integrationHub.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: integration-hub
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: integration-hub-service-ingress-boundary
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - port: 7016
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: integration-hub-service
+  policyTypes:
+    - Ingress
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "integrations")) "true" }}
@@ -11299,8 +11966,10 @@ spec:
         - port: 3478
           protocol: TCP
       to:
-        - ipBlock:
-            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "turn-external-ip-overlay-only") }}/32
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: live-video
+              app.kubernetes.io/name: turn
     - ports:
         - port: 443
           protocol: TCP
@@ -11330,6 +11999,47 @@ spec:
       veyviz.io/service-pack: live-video
   policyTypes:
     - Egress
+{{- end }}
+---
+{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/name: mediamtx
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: live-video
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: live-video
+  name: live-video-mediamtx-ingress
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: machine-ingress-tcp-gateway
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: machine-ingress
+        - podSelector:
+            matchLabels:
+              veyviz.io/service-pack: live-video
+      ports:
+        - port: 8554
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: live-video
+      app.kubernetes.io/name: mediamtx
+  policyTypes:
+    - Ingress
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
@@ -11413,76 +12123,17 @@ spec:
       ports:
         - port: 5000
           protocol: TCP
-        - port: 8554
-          protocol: TCP
-        - port: 8883
-          protocol: TCP
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              platform.veyviz.com/namespace-role: machine-ingress
-      ports:
-        - port: 8554
-          protocol: TCP
-        - port: 8883
-          protocol: TCP
     - from:
         - podSelector:
             matchLabels:
               veyviz.io/service-pack: live-video
       ports:
-        - port: 8554
-          protocol: TCP
-        - port: 8883
-          protocol: TCP
         - port: 8884
           protocol: TCP
         - port: 9001
           protocol: TCP
         - port: 9997
           protocol: TCP
-        - port: 3478
-          protocol: UDP
-        - port: 3478
-          protocol: TCP
-        - port: 5349
-          protocol: UDP
-        - port: 5349
-          protocol: TCP
-        - endPort: 50175
-          port: 49152
-          protocol: UDP
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              platform.veyviz.com/namespace-role: turn-edge
-      ports:
-        - port: 3478
-          protocol: UDP
-        - port: 3478
-          protocol: TCP
-        - port: 5349
-          protocol: UDP
-        - port: 5349
-          protocol: TCP
-        - endPort: 50175
-          port: 49152
-          protocol: UDP
-    - from:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-      ports:
-        - port: 3478
-          protocol: UDP
-        - port: 3478
-          protocol: TCP
-        - port: 5349
-          protocol: UDP
-        - port: 5349
-          protocol: TCP
-        - endPort: 50175
-          port: 49152
-          protocol: UDP
   podSelector:
     matchLabels:
       veyviz.io/service-pack: live-video
@@ -11519,12 +12170,138 @@ spec:
       to:
         - ipBlock:
             cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
   podSelector:
     matchLabels:
       app.kubernetes.io/component: live-video
       app.kubernetes.io/name: turn
   policyTypes:
     - Egress
+{{- end }}
+---
+{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    connectivity.veyviz.com/turn-relay-port-range: 49152-50175/udp
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/name: turn
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: live-video
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: live-video
+  name: live-video-turn-ingress
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: live-video
+              app.kubernetes.io/name: mediamtx
+              app.kubernetes.io/part-of: veyviz-hub
+      ports:
+        - port: 3478
+          protocol: TCP
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 3478
+          protocol: UDP
+        - port: 5349
+          protocol: UDP
+        - endPort: 50175
+          port: 49152
+          protocol: UDP
+    {{ if and .Values.machineIngress.turnTcpProxy.standaloneServiceEnabled (not (.Values.machineIngress.turnTcpProxy.enabled | default false)) }}
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 3478
+          protocol: TCP
+        - port: 5349
+          protocol: TCP
+    {{ end }}
+    {{ if .Values.machineIngress.turnTcpProxy.enabled | default false }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: machine-ingress-tcp-gateway
+              app.kubernetes.io/part-of: veyviz-hub
+      ports:
+        - port: 3478
+          protocol: TCP
+        - port: 5349
+          protocol: TCP
+    {{ end }}
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: live-video
+      app.kubernetes.io/name: turn
+  policyTypes:
+    - Ingress
+{{- end }}
+---
+{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/name: vernemq
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: live-video
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: live-video
+  name: live-video-vernemq-ingress
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: machine-ingress-tcp-gateway
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: machine-ingress
+      ports:
+        - port: 8883
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              veyviz.io/service-pack: live-video
+      ports:
+        - port: 8883
+          protocol: TCP
+        - port: 8884
+          protocol: TCP
+        - port: 9001
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: live-video
+      app.kubernetes.io/name: vernemq
+  policyTypes:
+    - Ingress
 {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
@@ -11672,6 +12449,17 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - port: 8080
+          protocol: TCP
+        - port: 7001
+          protocol: TCP
+        - port: 7012
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: topology-service
       ports:
         - port: 7012
@@ -11801,6 +12589,13 @@ spec:
       ports:
         - port: 7001
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - port: 7001
+          protocol: TCP
   podSelector:
     matchLabels:
       veyviz.io/service-pack: recordings
@@ -11840,6 +12635,13 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+      ports:
+        - port: 7001
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
       ports:
         - port: 7001
           protocol: TCP
@@ -11885,6 +12687,176 @@ spec:
   policyTypes:
     - Ingress
 ---
+{{- if .Values.tenancy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    connectivity.veyviz.com/egress-surface: tenancy-owner-dependencies
+    network.veyviz.com/no-unrestricted-ipblock: 'true'
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: tenancy
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: tenancy-service-egress-boundary
+spec:
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - ipBlock:
+            cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "cluster-dns-ip") }}/32
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: node-local-dns
+    - ports:
+        - port: 27017
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb
+    - ports:
+        - port: 7013
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+    - ports:
+        - port: 7001
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lpr-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operations-ledger-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: recordings-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: watchlist-service
+    - ports:
+        - port: 7012
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+    - ports:
+        - port: 7007
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: legal-service
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tenancy-service
+  policyTypes:
+    - Egress
+{{- end }}
+---
+{{- if .Values.tenancy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: platform-core
+    app.kubernetes.io/name: tenancy
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: tenancy-service-ingress-boundary
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-alerts
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
+      ports:
+        - port: 7015
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tenancy-service
+  policyTypes:
+    - Ingress
+{{- end }}
+---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "watchlist")) "true" }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -11928,6 +12900,13 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - port: 7001
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
       ports:
         - port: 7001
           protocol: TCP
@@ -12216,6 +13195,38 @@ spec:
         {{ end }}
       secretName: forensics-service-secrets-placeholder
       type: Opaque
+{{- end }}
+---
+{{- if .Values.integrationHub.enabled }}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/overlay-owned: 'true'
+    secrets.veyviz.com/provider: google-secret-manager
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: integration-hub-service
+    app.kubernetes.io/part-of: veyviz-hub
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    security.veyviz.com/phase: phase-1
+    security.veyviz.com/surface: secret-delivery
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: integration-hub-service-secret-manager-placeholder
+spec:
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-integration-hub-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MONGO_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+  provider: gke
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
@@ -12535,6 +13546,42 @@ spec:
         path: "IAM_LIVE_READER_SECURITY_SIGNING_SECRET"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-rtsp-publish-jwt-private-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "RTSP_PUBLISH_JWT_PRIVATE_KEY"
+  provider: gke
+{{- end }}
+---
+{{- if .Values.tenancy.enabled }}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/overlay-owned: 'true'
+    secrets.veyviz.com/provider: google-secret-manager
+    veyviz.io/gitops-entrypoint: env-cost-cell
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+  labels:
+    app.kubernetes.io/component: tenancy-service
+    app.kubernetes.io/part-of: veyviz-hub
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    security.veyviz.com/phase: phase-1
+    security.veyviz.com/surface: secret-delivery
+    veyviz.io/cost-cell: e2-standard-2
+    veyviz.io/service-pack: platform-core
+  name: tenancy-service-secret-manager-placeholder
+spec:
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-tenancy-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MONGO_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-tenancy-operator-assertion-secrets/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "TENANCY_OPERATOR_ASSERTION_SECRETS"
   provider: gke
 {{- end }}
 ---

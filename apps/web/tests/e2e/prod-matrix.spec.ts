@@ -242,11 +242,32 @@ async function expectWorkspaceName(page: Page) {
     return;
   }
 
+  // Every other tenant's display name, fed from the same chart tenantCatalog as
+  // the expected one by tools/quality/run-staging-route-matrix.mjs. Newline
+  // delimited because a display name may contain a comma but never a newline.
+  const forbiddenWorkspaceNames = (process.env.E2E_FORBIDDEN_WORKSPACE_NAMES ?? '')
+    .split('\n')
+    .map((name) => name.trim())
+    .filter((name) => name && name !== expectedWorkspaceName);
+
   await navigateRoute(page, '/dashboard');
-  await expect(page.getByRole('heading', { name: expectedWorkspaceName }).first()).toBeVisible({
-    timeout: 30_000,
-  });
+  // exact: true - Playwright's default name match is a case-insensitive
+  // SUBSTRING, so display name "Sparemate" and realm slug "sparemate" were
+  // indistinguishable and a regression that rendered the internal identifier
+  // passed. The heading is <h1>{mall.name}</h1>, nothing appended.
+  await expect(
+    page.getByRole('heading', { name: expectedWorkspaceName, exact: true }).first(),
+  ).toBeVisible({ timeout: 30_000 });
+  // The generic fallback title apps/web renders when the workspace has no name
+  // (lib/dashboard-workspace-title.ts). It is not another tenant's name, so it
+  // catches the fallback and nothing else - hence the derived list below.
   await expect(page.getByText('Veyviz Mall')).toHaveCount(0);
+  for (const forbidden of forbiddenWorkspaceNames) {
+    await expect(
+      page.getByText(forbidden),
+      `another tenant's workspace name is on this dashboard: ${forbidden}`,
+    ).toHaveCount(0);
+  }
 }
 
 async function navigateRoute(page: Page, routePath: string) {
@@ -429,8 +450,11 @@ test.describe('production auth and route matrix', () => {
       ...(access.scopedPermissions ?? []),
     ];
     expect(effectivePermissions).toContain('camera.streams.read');
-    expect(access.permissions ?? []).not.toContain('iam.bindings.grant');
-    expect(access.permissions ?? []).not.toContain('topology.features.write');
+    // Deny against the same effective set the positive check uses. Checking only
+    // access.permissions passed a viewer who held the forbidden permission through
+    // scopedPermissions, which is exactly how a per-site grant would arrive.
+    expect(effectivePermissions).not.toContain('iam.bindings.grant');
+    expect(effectivePermissions).not.toContain('topology.features.write');
 
     for (const route of ROUTES) {
       await expectHealthyRoute(page, route, access);

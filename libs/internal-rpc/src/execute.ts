@@ -86,7 +86,13 @@ export async function executeInternalRpc<TResponse>(
       return result;
     } catch (error) {
       lastError = error;
-      breaker?.recordFailure();
+      // Only an explicit `false` skips recording. `undefined?.(...)` is `undefined`, so a caller
+      // that supplies no classifier records — as does one whose classifier returns any other
+      // falsy value (`0`, `''`, `NaN`, `null`); the doc says false, and `!== false` means false,
+      // not `?? true`, which would also skip on those.
+      if (options.recordFailure?.(error) !== false) {
+        breaker?.recordFailure();
+      }
 
       if (attempt > retryBudget.maxRetries || !retryBudget.retryable(error, attempt)) {
         throw error;

@@ -64,6 +64,16 @@ export class RedisPublisherAccessEntity {
   @Prop({ required: true, default: 0 })
   redisDb!: number;
 
+  /**
+   * Which stream-key shape this publisher writes to.
+   * `v2` is `tenant:<tenantId>:publisher:<username>:<stream>`, which binds attribution to
+   * the ACL user that owns the prefix. `v1` is the old `tenant:<tenantId>:<stream>`.
+   * Rows written before WI-1 carry no value at all and are read as v1, so an existing
+   * vendor keeps working until an operator cuts it over.
+   */
+  @Prop({ enum: ['v1', 'v2'], default: 'v2' })
+  keySchema?: 'v1' | 'v2';
+
   @Prop()
   expiresAt?: Date;
 

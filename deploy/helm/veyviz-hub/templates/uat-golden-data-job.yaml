@@ -347,6 +347,14 @@ data:
       return fallbackAdminPermissions;
     }
 
+    // platform.* is the operator control plane, not a tenant capability. iam-service refuses to
+    // attach a reserved key to any tenant that is not the configured operator realm, and none is
+    // configured anywhere today, so a UAT tenant role carrying the flattened catalog now fails
+    // this Job outright.
+    function tenantGrantableKeys(keys) {
+      return keys.filter((key) => !key.startsWith('platform.'));
+    }
+
     function clientRepresentation(realm, clientId, secret, options = {}) {
       const isWeb = clientId === 'hub-web';
       const isMobile = clientId === 'hub-mobile';
@@ -624,7 +632,7 @@ data:
           id: 'uat.admin.global',
           name: 'uat.admin.global',
           description: 'UAT global administrator',
-          permissionIds: adminPermissions,
+          permissionIds: tenantGrantableKeys(adminPermissions),
         },
         {
           id: 'uat.viewer.global',

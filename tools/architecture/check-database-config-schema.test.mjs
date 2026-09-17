@@ -40,14 +40,15 @@ const requiredMongoEnvKeys = [
   'WATCHLIST_MONGO_URI_FILE',
   'RECORDINGS_MONGO_URI_FILE',
   'REPORTS_MONGO_URI_FILE',
+  'LEGAL_DATABASE_ISOLATION_MODE',
+  'LEGAL_MONGO_URI_FILE',
+  'LEGAL_MONGO_DB',
 ];
 
 const requiredPostgresEnvKeys = [
   'DEVICE_IDENTITY_DATABASE_ISOLATION_MODE',
   'DEVICE_IDENTITY_DB_URL_FILE',
   'FORENSICS_DB_PASSWORD_FILE',
-  'LEGAL_DATABASE_ISOLATION_MODE',
-  'LEGAL_DB_URL_FILE',
   'POLICY_AUDIT_DATABASE_ISOLATION_MODE',
   'POLICY_AUDIT_DB_URL_FILE',
 ];
@@ -144,6 +145,17 @@ test('service database config schema uses normalized active env names only', () 
       `required keys must not use old active name ${forbiddenName}`,
     );
   }
+});
+
+test('Legal scaffold uses Mongo keys without claiming the separate reference credentials are active', () => {
+  const source = readRequiredSource(schemaPath);
+  assert.match(source, /legal:\s*mongoEnv\('LEGAL'\)/);
+  assert.doesNotMatch(source, /LEGAL_DB_(?:URL_FILE|NAME|USER|PASSWORD_FILE)/);
+  assert.match(source, /illustrative separate user\/password\/cluster keys/);
+  assert.match(source, /startupValidationStage: 'schema-only-not-runtime-wired'/);
+  const checker = readRequiredSource(checkerPath);
+  assert.match(checker, /Legal reference schema must match the active Mongo owner/);
+  assert.match(checker, /LEGAL_DB_URL_FILE/);
 });
 
 test('shared-dev validation contract is explicit and production-safe', () => {

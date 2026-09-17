@@ -23,6 +23,12 @@ provisioned. All three journeys drive the same orchestrator,
 `tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1`, which is PowerShell
 and is exercised only on Windows.
 
+Before running the first journey against a brand new project, read
+`product-readiness/deployment-rca-2026-08.md`. It is the post-mortem of the
+`veyviz-staging` greenfield install: ten things that stopped a FIRST install as
+opposed to an upgrade, what each one does now instead, and the two that have no
+code fix and need an operator rule instead.
+
 Supporting material referenced by all three: `../context/RUNBOOK.md` (command
 summary), `../AGENTS.md` (deployment authority and guardrails),
 `../deploy/config/tenants/README.md` and `../deploy/terraform/README.md` (input

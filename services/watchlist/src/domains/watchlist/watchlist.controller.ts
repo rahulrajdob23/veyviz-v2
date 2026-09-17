@@ -84,4 +84,9 @@ export class WatchlistDomainController {
   projectionHealth(@Payload() payload: WatchlistControllerPayload<'projectionHealth'>) {
     return this.watchlistService.projectionHealth(payload);
   }
+
+  @MessagePattern({ cmd: 'watchlist.tenant.purge' })
+  purgeTenant(@Payload() payload: WatchlistControllerPayload<'purgeTenant'>) {
+    return this.watchlistService.purgeTenant(payload);
+  }
 }

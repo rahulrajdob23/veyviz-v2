@@ -44,7 +44,14 @@ const SheetContent = React.forwardRef<
     <SheetPrimitive.Content
       ref={ref}
       className={cn(
-        'bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-screen flex-col p-6 shadow-lg transition-transform duration-300',
+        // `max-h-screen` capped the height and nothing let the content scroll, so a sheet longer
+        // than the window clipped its own bottom -- Save buttons included. Same fault as the dialog,
+        // and the same fix belongs at the source rather than on each caller.
+        //
+        // `dvh` not `vh`: on a phone `vh` excludes the browser's address bar, so a `100vh` box is
+        // taller than the visible area and the bottom stays cut off. `overscroll-contain` keeps a
+        // flick at the end of the sheet from scrolling the page underneath it.
+        'bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-[100dvh] flex-col overflow-y-auto overscroll-contain p-6 shadow-lg transition-transform duration-300',
         sheetVariants[side],
         className,
       )}

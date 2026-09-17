@@ -16,7 +16,7 @@ const GATEWAY_LEGAL_SERVICE = 'services/api-gateway/src/api/legal/legal.service.
 const REQUIRED_VALUES = {
   phase: '12G-R',
   objective: 'live-legal-service-traffic-proof-after-source-switch',
-  domain: 'hub.veyviz.com',
+  domain: 'app.veyviz.com',
   sourceMutationPerformed: false,
   liveMutationPerformed: false,
   dbMutationPerformed: false,

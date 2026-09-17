@@ -147,7 +147,9 @@ function normalizeTenantMatrix(options) {
     readTenantMatrixFile(options.tenantMatrixFile) ||
     defaultTenantMatrix(options);
   if (!Array.isArray(sourceMatrix) || sourceMatrix.length < 2) {
-    throw new Error('tenant matrix must contain at least two tenants for cross-tenant denial proof');
+    throw new Error(
+      'tenant matrix must contain at least two tenants for cross-tenant denial proof',
+    );
   }
   return sourceMatrix.map((tenant, index) => {
     const key = String(tenant.key || `tenant${index + 1}`).trim();
@@ -158,9 +160,23 @@ function normalizeTenantMatrix(options) {
     const gatewayClientKey = String(tenant.gatewayClientKey || `${key}Gateway`).trim();
     const label = String(tenant.label || key).trim();
     const payload = tenant.payload && typeof tenant.payload === 'object' ? tenant.payload : {};
+    // From each publisher's handoff. A v2 publisher's ACL only grants
+    // `tenant:<t>:publisher:<username>:<stream>`, so a v1 key is denied with NOPERM and the
+    // canary cannot write at all. ABSENT means v1, matching publishers created before WI-1.
+    // Present-but-blank is not absent: it is an operator who meant to supply a schema, so it
+    // fails the run below like any other unrecognised value rather than silently proving v1.
+    const keySchema =
+      tenant.keySchema === undefined || tenant.keySchema === null
+        ? 'v1'
+        : String(tenant.keySchema).trim();
     if (!key || !stream || !tenantId || !redisUrlEnv || !validCanaryId || !gatewayClientKey) {
       throw new Error(
         `tenant matrix entry ${index + 1} must include key, tenantId, redisUrlEnv, gatewayClientKey, stream, and validCanaryId`,
+      );
+    }
+    if (keySchema !== 'v1' && keySchema !== 'v2') {
+      throw new Error(
+        `tenant matrix entry ${index + 1} keySchema must be v1 or v2, received ${keySchema || '<blank>'}`,
       );
     }
     return {
@@ -170,6 +186,7 @@ function normalizeTenantMatrix(options) {
       redisUrlEnv,
       gatewayClientKey,
       stream,
+      keySchema,
       internalStream: String(tenant.internalStream || stream).trim(),
       validCanaryId,
       username: String(tenant.username || '').trim(),
@@ -177,6 +194,13 @@ function normalizeTenantMatrix(options) {
       payload,
     };
   });
+}
+
+/** Mirrors the lifecycle ACL builder and the bridge stream parser. */
+function tenantStreamKey(keySchema, tenantId, username, stream) {
+  return keySchema === 'v2'
+    ? `tenant:${tenantId}:publisher:${username}:${stream}`
+    : `tenant:${tenantId}:${stream}`;
 }
 
 function fieldArrayToMap(fields) {
@@ -279,7 +303,12 @@ function validateInputs({ checks, options, env, clients }) {
     options.internalRedisUrlEnv,
     options.deadLetterRedisUrlEnv,
   ]) {
-    addCheck(checks, Boolean(clients || envValue(env, envName)), `${envName} configured`, `${envName} must be set in the operator environment.`);
+    addCheck(
+      checks,
+      Boolean(clients || envValue(env, envName)),
+      `${envName} configured`,
+      `${envName} must be set in the operator environment.`,
+    );
   }
   addCheck(
     checks,
@@ -295,10 +324,7 @@ function evidenceRef(runId, canaryId) {
 
 function buildEvidenceFile(result) {
   const tenantIsolationCanaries = {};
-  for (const canaryId of [
-    ...AUTO_CANARY_IDS,
-    'dashboard-api-tenant-visibility-proof',
-  ]) {
+  for (const canaryId of [...AUTO_CANARY_IDS, 'dashboard-api-tenant-visibility-proof']) {
     tenantIsolationCanaries[canaryId] = {
       status: result.evidenceRefs[canaryId] ? 'passed' : 'pending',
       evidenceRef: result.evidenceRefs[canaryId] || '',
@@ -331,12 +357,24 @@ function buildEvidenceFile(result) {
   };
 }
 
-async function runAutoCanaries({ checks, evidenceRefs, dashboardProofTokens, options, usernames, clients }) {
+async function runAutoCanaries({
+  checks,
+  evidenceRefs,
+  dashboardProofTokens,
+  options,
+  usernames,
+  clients,
+}) {
   const [sourceTenant, targetTenant] = options.tenantMatrix;
 
   for (const tenant of options.tenantMatrix) {
     const gateway = clients[tenant.gatewayClientKey];
-    const tenantStream = `tenant:${tenant.tenantId}:${tenant.stream}`;
+    const tenantStream = tenantStreamKey(
+      tenant.keySchema,
+      tenant.tenantId,
+      usernames[tenant.key],
+      tenant.stream,
+    );
     const messageId = await gateway.xadd(
       tenantStream,
       'MAXLEN',
@@ -380,7 +418,12 @@ async function runAutoCanaries({ checks, evidenceRefs, dashboardProofTokens, opt
 
   try {
     await clients[sourceTenant.gatewayClientKey].xadd(
-      `tenant:${targetTenant.tenantId}:${sourceTenant.stream}`,
+      tenantStreamKey(
+        sourceTenant.keySchema,
+        targetTenant.tenantId,
+        usernames[sourceTenant.key],
+        sourceTenant.stream,
+      ),
       '*',
       ...buildFields(usernames[sourceTenant.key], {
         tenant_id: targetTenant.tenantId,
@@ -400,7 +443,9 @@ async function runAutoCanaries({ checks, evidenceRefs, dashboardProofTokens, opt
       checks,
       denied,
       'wrong-tenant Redis ACL denial',
-      denied ? `${sourceTenant.label} credentials were denied for a ${targetTenant.label} tenant-prefixed stream.` : 'Wrong-tenant write failed for a non-ACL reason.',
+      denied
+        ? `${sourceTenant.label} credentials were denied for a ${targetTenant.label} tenant-prefixed stream.`
+        : 'Wrong-tenant write failed for a non-ACL reason.',
       'wrong-tenant-redis-acl-denial',
     );
     if (denied) {
@@ -433,16 +478,26 @@ async function runAutoCanaries({ checks, evidenceRefs, dashboardProofTokens, opt
       checks,
       denied,
       'raw stream Redis ACL denial',
-      denied ? `${sourceTenant.label} credentials were denied for raw ${sourceTenant.stream}.` : 'Raw stream write failed for a non-ACL reason.',
+      denied
+        ? `${sourceTenant.label} credentials were denied for raw ${sourceTenant.stream}.`
+        : 'Raw stream write failed for a non-ACL reason.',
       'raw-stream-redis-acl-denial',
     );
     if (denied) {
-      evidenceRefs['raw-stream-redis-acl-denial'] = evidenceRef(options.runId, 'raw-stream-redis-acl-denial');
+      evidenceRefs['raw-stream-redis-acl-denial'] = evidenceRef(
+        options.runId,
+        'raw-stream-redis-acl-denial',
+      );
     }
   }
 
   const mismatchMessageId = await clients[sourceTenant.gatewayClientKey].xadd(
-    `tenant:${sourceTenant.tenantId}:${sourceTenant.stream}`,
+    tenantStreamKey(
+      sourceTenant.keySchema,
+      sourceTenant.tenantId,
+      usernames[sourceTenant.key],
+      sourceTenant.stream,
+    ),
     'MAXLEN',
     '~',
     20000,
@@ -535,7 +590,14 @@ export async function runRedisPublisherLiveCanary(rawOptions = {}) {
 
   const clients = rawOptions.clients || (await buildLiveClients(options, env));
   try {
-    await runAutoCanaries({ checks, evidenceRefs, dashboardProofTokens, options, usernames, clients });
+    await runAutoCanaries({
+      checks,
+      evidenceRefs,
+      dashboardProofTokens,
+      options,
+      usernames,
+      clients,
+    });
   } finally {
     if (!rawOptions.clients) {
       await closeClients(clients);

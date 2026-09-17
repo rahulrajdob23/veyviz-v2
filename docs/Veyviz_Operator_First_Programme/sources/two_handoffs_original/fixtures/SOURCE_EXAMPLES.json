@@ -1,0 +1,101 @@
+{
+  "classification": "Source-derived examples. These are contract/test inputs, not evidence of a running application.",
+  "crossing_vs_balance": {
+    "priorTotals": {
+      "in": 1242,
+      "out": 1014
+    },
+    "delta": {
+      "in": 3,
+      "out": 1
+    },
+    "expected": {
+      "in": 1245,
+      "out": 1015,
+      "mall_estimate": 230,
+      "entry_crossings": 3,
+      "exit_crossings": 1
+    },
+    "preconditions": [
+      "configured complete non-overlapping exterior boundaries",
+      "explicit valid opening baseline",
+      "authorized customer and source"
+    ]
+  },
+  "direct_area": {
+    "scope": "Food Court",
+    "value": 87,
+    "metric": "area_people_count",
+    "unit": "people",
+    "calculation": "direct_reading"
+  },
+  "five_second_crossings": {
+    "deltas": [
+      {
+        "in": 1,
+        "out": 0
+      },
+      {
+        "in": 1,
+        "out": 0
+      },
+      {
+        "in": 0,
+        "out": 1
+      },
+      {
+        "in": 2,
+        "out": 0
+      },
+      {
+        "in": 1,
+        "out": 0
+      }
+    ],
+    "expected": {
+      "in": 5,
+      "out": 1
+    }
+  },
+  "picture_review": {
+    "baseEvent": "781",
+    "camera": "C4",
+    "baseTime": "10:02:00",
+    "review": "92",
+    "reviewTime": "10:02:04",
+    "result": "confirmed",
+    "description": "person appears on floor",
+    "expectedAlertCount": 1,
+    "fourSecondsIs": "source example only, not a specified SLA or timeout"
+  },
+  "incident_grouping": {
+    "camera": "C4",
+    "sourceEvents": 11,
+    "withinMinutes": 15,
+    "expectedIncidents": 1,
+    "precondition": "Product-approved grouping matching the source scenario; 15 minutes is not a universal grouping window"
+  },
+  "evidence": {
+    "event": "781",
+    "type": "JPEG",
+    "sizeDescription": "24 KB",
+    "privacy": "blurred",
+    "byteConvention": "Source does not choose decimal versus binary KB; do not turn 24 KB into a contractual byte limit."
+  },
+  "setup": {
+    "requestedLimit": 12,
+    "previousAppliedLimit": 8,
+    "newSetupResult": "rejected",
+    "expectedRunningLimit": 8
+  },
+  "report": {
+    "report": "441",
+    "expectedCameras": 8,
+    "reportingCameras": 7,
+    "missingCamera": "8",
+    "fallAlerts": 4,
+    "confirmedReviews": 3,
+    "unavailableReviews": 1,
+    "narrativeEligibility": "Blocked on DEC-20; do not decide the partial-data example/suppression tension in a fixture."
+  }
+}

@@ -29,7 +29,7 @@ test('internal MQTT clients use the internal listener while machine ingress rema
     assert.match(read(workload), /MQTT_URL: mqtts:\/\/vernemq:8884/, workload);
   }
 
-  const machineIngress = read('deploy/helm/veyviz-hub/templates/machine-ingress-tailscale.yaml');
+  const machineIngress = read('deploy/helm/veyviz-hub/templates/machine-ingress.yaml');
   assert.match(machineIngress, /bind \*:8883/);
   assert.match(
     machineIngress,

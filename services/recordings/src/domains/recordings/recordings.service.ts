@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
+import type { TenantPurgeResult } from '@veyviz/contracts';
 import { RecordingIngestInput } from '../../dto/media.dto';
 import { RecordingsService } from '../../services/recordings.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
@@ -44,8 +45,14 @@ type IngestMessage<TBody> = InternalMessage & {
   body: TBody;
 };
 
+type RecordingsTenantPurgeMessage = InternalMessage & {
+  purgeId?: string;
+};
+
 @Injectable()
 export class RecordingsDomainService {
+  private readonly logger = new Logger(RecordingsDomainService.name);
+
   constructor(private readonly recordings: RecordingsService) {}
 
   async list(payload: RecordingsListMessage) {
@@ -151,6 +158,40 @@ export class RecordingsDomainService {
       throw new BadRequestException('body is required');
     }
     return this.recordings.ingest(payload.body, tenantId);
+  }
+
+  // `recordings.tenant.purge`. Auth/tenant validation throws like every other handler here — only
+  // the actual purge attempt reports through the typed TenantPurgeResult, because that reply is
+  // what `services/tenancy`'s readPurgeResult parses. The single owned collection is `recordings`
+  // (libs/contracts/src/tenancy-commands.ts TENANT_PURGE_OWNED_COLLECTIONS) and the reply always
+  // names it, zero included, so a re-drive after a full purge answers ok with a legitimate zero.
+  //
+  // `complete: false` IS NOT `ok`. This owner pages its work (every row points at a GCS object, so
+  // a large tenant does not fit in the driver's 30 s), and a run that stops on its soft deadline
+  // has rows left. `ok` means "nothing of this tenant's remains here" and the driver advances the
+  // whole fan-out on it, so answering ok mid-way is a customer's video surviving a deletion the
+  // console called complete. Retryable is honest AND cheap: the rows the run did delete are gone
+  // and stay gone, so the next attempt starts against a strictly smaller set.
+  async purgeTenant(payload: RecordingsTenantPurgeMessage): Promise<TenantPurgeResult> {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    try {
+      const { deleted, complete } = await this.recordings.purgeTenant(tenantId);
+      if (!complete) {
+        this.logger.warn(
+          `recordings.tenant.purge removed ${deleted} rows for tenant ${tenantId} and has more to do; answering retryable`,
+        );
+        return { ok: false, reason: 'recordings_purge_incomplete', retryable: true };
+      }
+      return { ok: true, deleted: { recordings: deleted } };
+    } catch (error) {
+      this.logger.error(
+        `recordings.tenant.purge failed for tenant ${tenantId}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return { ok: false, reason: 'recordings_purge_store_unavailable', retryable: true };
+    }
   }
 
   private requireTenant(payload: InternalMessage): string {

@@ -42,4 +42,9 @@ export class RecordingsDomainController {
   ingest(@Payload() payload: RecordingsControllerPayload<'ingest'>) {
     return this.recordingsService.ingest(payload);
   }
+
+  @MessagePattern({ cmd: 'recordings.tenant.purge' })
+  purgeTenant(@Payload() payload: RecordingsControllerPayload<'purgeTenant'>) {
+    return this.recordingsService.purgeTenant(payload);
+  }
 }

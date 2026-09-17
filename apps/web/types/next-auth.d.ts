@@ -19,6 +19,12 @@ declare module 'next-auth' {
     authMode?: AuthMode;
     locale?: string | null;
     error?: string;
+    /**
+     * True when `tenant` is the configured platform operator realm. Derived server-side in the
+     * session callback, because `PLATFORM_OPERATOR_REALM` is a runtime value the browser never
+     * sees. A UI signal only — every real refusal is the gateway's (LEGAL-001).
+     */
+    isPlatformOperator?: boolean;
   }
 }
 

@@ -17,6 +17,7 @@ import { LprAuthorityService } from './domains/lpr-authority.service';
 import { LprOutboxService } from './domains/lpr-outbox.service';
 import { LprRecognitionMaterializer } from './domains/lpr-recognition-materializer.service';
 import { LprWriteController } from './domains/lpr-write.controller';
+import { LprTenantPurgeService } from './domains/lpr-tenant-purge.service';
 import { LprAnalyticsSummaryDispatcher } from './domains/lpr-analytics-summary.dispatcher';
 import {
   LPR_OUTBOX_MODEL,
@@ -68,6 +69,7 @@ import {
     LprOutboxService,
     LprAuthorityService,
     LprRecognitionMaterializer,
+    LprTenantPurgeService,
     LprAnalyticsSummaryDispatcher,
   ],
 })

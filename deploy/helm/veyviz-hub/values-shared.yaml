@@ -120,6 +120,7 @@ tenantCatalog:
           reportsEnabled: false
 
 keycloakBootstrap:
+  preserveExistingPasswords: true
   extraRealms:
     - realm: oberon-mall
       displayName: Oberon Mall

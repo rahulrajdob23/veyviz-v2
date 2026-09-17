@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -26,6 +27,7 @@ import {
   AlertTypesGatewayContract,
   type AlertTypesGatewayOptions,
 } from './alert-types.service-contract';
+import { DrawingRevisionsService } from '../topology/drawing-revisions.service';
 
 type AlertTypesTraceHeaders = {
   traceparent?: string;
@@ -39,7 +41,10 @@ type AlertTypesTraceHeaders = {
 @ApiTags('alert-types')
 @Controller('api/alert-types')
 export class AlertTypesController {
-  constructor(private readonly service: AlertTypesGatewayContract) {}
+  constructor(
+    private readonly service: AlertTypesGatewayContract,
+    private readonly drawingRules: DrawingRevisionsService,
+  ) {}
 
   @Get()
   @Roles('admin', 'viewer')
@@ -104,7 +109,7 @@ export class AlertTypesController {
   @Delete(':id')
   @Roles('admin')
   @RequirePermission('alerts.types.configure')
-  remove(
+  async remove(
     @Param(new ZodValidationPipe(AlertTypeIdParamSchema))
     params: {
       id: string;
@@ -113,9 +118,56 @@ export class AlertTypesController {
     @Headers() headers?: AlertTypesTraceHeaders,
   ) {
     const options = this.toGatewayOptions(headers);
+    await this.refuseWhenDrawingRulesReference(params.id, tenantId, options);
     return options
       ? this.service.delete(params.id, tenantId, options)
       : this.service.delete(params.id, tenantId);
+  }
+
+  /**
+   * pack-14 §2.1: "Deleting a referenced Alert Type returns HTTP 409 until rules are remapped or
+   * deactivated."
+   *
+   * Neither owner can answer this alone — Alerts holds the type and Topology holds the rules — so
+   * the gateway, which already talks to both, asks. FAIL CLOSED: if Topology cannot be reached the
+   * call throws and the delete does not happen, because "I could not check" is not "nothing
+   * references it", and the cost of the wrong answer is a live rule pointing at a type that is
+   * gone.
+   */
+  private async refuseWhenDrawingRulesReference(
+    id: string,
+    tenantId: string,
+    options?: AlertTypesGatewayOptions,
+  ) {
+    const rows = (await (options
+      ? this.service.list(tenantId, options)
+      : this.service.list(tenantId))) as unknown as Array<{
+      id?: string;
+      key?: string;
+    }>;
+    // The route takes either identifier. A type this tenant does not have is not this guard's to
+    // answer — the owner's own refusal is the right one, and inventing a 404 here would tell an
+    // unauthorised caller which ids exist.
+    const target = (rows ?? []).find((row) => row.id === id || row.key === id);
+    if (!target?.key) {
+      return;
+    }
+    const answer = (await this.drawingRules.alertTypeReferences(
+      tenantId,
+      target.key,
+    )) as {
+      data?: Array<{ ruleId: string; registryId: string; name: string }>;
+    };
+    const rules = answer?.data ?? [];
+    if (rules.length === 0) {
+      return;
+    }
+    throw new ConflictException({
+      message: `alert type ${target.key} is used by ${rules.length} active drawing rule(s)`,
+      code: 'alert_type_referenced',
+      alertTypeKey: target.key,
+      rules,
+    });
   }
 
   private toGatewayOptions(

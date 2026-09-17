@@ -156,7 +156,7 @@ test('Terraform grants Device Identity least-privilege access to the IAM runtime
   }
 });
 
-test('API Gateway runtime recognizes the strict mTLS ingest host', () => {
+test('API Gateway runtime derives the strict mTLS ingest host from the cell values', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
     'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
@@ -174,6 +174,9 @@ test('API Gateway runtime recognizes the strict mTLS ingest host', () => {
       /INGEST_API_BASE: \{\{ printf "https:\/\/%s\/ingest-api" \.Values\.tenant\.domains\.ingest \| quote \}\}/u,
     );
   }
+
+  const stagingValues = read('deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml');
+  assert.match(stagingValues, /^\s+ingest: ingest-staging\.veyviz\.com$/mu);
 });
 
 test('staging pins its machine ingest hostname', () => {

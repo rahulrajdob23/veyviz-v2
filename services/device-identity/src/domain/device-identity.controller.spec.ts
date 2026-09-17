@@ -143,6 +143,55 @@ test('routes integration subscription commands through the Device Identity owner
   ]);
 });
 
+test('rejects a purge command with no internal token, same guard as every other command', async () => {
+  const controller = new DeviceIdentityController(
+    {} as never,
+    {} as never,
+    {
+      purgeTenant: async () => ({ ok: true as const, deleted: {} }),
+    } as never,
+  );
+  await assert.rejects(
+    controller.purgeTenant({ tenantId: 'tenant-a' }),
+    (error: unknown) =>
+      error instanceof RpcException &&
+      JSON.stringify(error.getError()).includes('invalid internal service token'),
+  );
+});
+
+test('routes device-identity.tenant.purge to the purge service for the authenticated tenant', async () => {
+  const calls: string[] = [];
+  const controller = new DeviceIdentityController(
+    {} as never,
+    {} as never,
+    {
+      purgeTenant: async (tenantId: string) => {
+        calls.push(tenantId);
+        return { ok: true as const, deleted: { deviceCertificates: 0 } };
+      },
+    } as never,
+  );
+
+  const result = await controller.purgeTenant({
+    tenantId: 'tenant-a',
+    internalToken: 'test-internal-token',
+  });
+
+  assert.deepEqual(calls, ['tenant-a']);
+  assert.deepEqual(result, { ok: true, deleted: { deviceCertificates: 0 } });
+});
+
+test('refuses rather than throws when the purge provider is unregistered', async () => {
+  const controller = new DeviceIdentityController({} as never, {} as never);
+
+  const result = await controller.purgeTenant({
+    tenantId: 'tenant-a',
+    internalToken: 'test-internal-token',
+  });
+
+  assert.deepEqual(result, { ok: false, reason: 'device_identity_purge_service_not_wired' });
+});
+
 test('forwards the device deletion actor to the authority', async () => {
   const calls: unknown[][] = [];
   const controller = new DeviceIdentityController(

@@ -1,0 +1,2 @@
+NAME                    READY   STATUS    RESTARTS   AGE     IP            NODE                                                  NOMINATED NODE   READINESS GATES
+turn-77758bd5b8-h6zw4   1/1     Running   0          6h17m   10.52.1.174   gke-veyviz-staging-gke-asia-so-app-e2-3cfaad39-nmjq   <none>           1/1

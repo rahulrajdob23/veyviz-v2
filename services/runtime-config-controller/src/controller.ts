@@ -22,6 +22,8 @@ import type {
   RuntimeConfigSnapshotEnvelope,
 } from './authority-store';
 import type { CameraStreamPolicyPublisher } from './stream-policy-owner';
+import { TENANT_PURGE_UNCONFIGURED_MARKER } from '@veyviz/contracts';
+import { purgeRuntimeConfigTenant } from './tenant-purge';
 
 const AUTHORITY_BOOTSTRAP_ACTION = 'runtime-config-controller.bootstrap';
 const AUTHORITY_BOOTSTRAP_REQUEST_ID = 'runtime-config-controller.bootstrap.v1';
@@ -160,6 +162,27 @@ export class RuntimeConfigController {
     return this.authority.listCameraStreamPolicies(tenantId);
   }
 
+  /**
+   * See `tenant-purge.ts` — the caller is `services/topology`, over the internal HTTP door.
+   *
+   * A missing authority store is a REFUSAL, not a throw, because the answer travels back as a purge
+   * step result: an owner that cannot reach its store must say so, and a thrown 500 read as a
+   * transport fault would look identical to the controller being down.
+   */
+  async purgeTenant(tenantId: string) {
+    if (!this.authority) {
+      // DEPLOY-SHAPED, so it PARKS rather than spending an attempt. No authority store means this
+      // controller was started without `RUNTIME_CONFIG_MONGO_URI_FILE`; retrying eight times changes
+      // nothing and exhausting the budget strands the tenant terminal in PURGING with every earlier
+      // owner's data already destroyed. `retryable` is deliberately absent — the marker outranks it.
+      return {
+        ok: false as const,
+        reason: `${TENANT_PURGE_UNCONFIGURED_MARKER}: runtime_config_authority_store_not_configured`,
+      };
+    }
+    return purgeRuntimeConfigTenant(this.authority, tenantId);
+  }
+
   private async writeRequestMirror(request: RuntimeConfigRequest): Promise<void> {
     await this.kubernetes.writeRequestConfigMap({
       name: 'runtime-config-request',
@@ -211,13 +234,13 @@ export class RuntimeConfigController {
 
     let plan: RuntimeConfigRenderPlan;
     try {
-      let topology;
-      try {
-        topology = await this.topology.loadSnapshot();
-      } catch (error) {
-        if (!isEmptyAuthorityBootstrap(request, error)) throw error;
-        topology = { devices: [], agentBindings: [], cameraBindings: [], cameras: [] };
-      }
+      // No empty-store exemption here any more, because the store no longer reports an empty read as
+      // a failure — see `loadSnapshot` in `authority-store.ts`. `isEmptyAuthorityBootstrap` existed
+      // only to tolerate that throw at first boot, and it tolerated it ONLY at generation 1 or 2 with
+      // the bootstrap action — so the first purge of a cell's LAST tenant left the deleted customer's
+      // devices in the rendered MQTT ACL permanently. A store that cannot be READ still throws its
+      // own driver error and is still caught below as `RenderFailed`.
+      const topology = await this.topology.loadSnapshot();
       plan = planRuntimeConfigRender({
         request,
         topology,
@@ -257,23 +280,6 @@ export class RuntimeConfigController {
       await this.authority!.markStreamPolicyFailed(record, reason);
     }
   }
-}
-
-function isEmptyAuthorityBootstrap(request: RuntimeConfigRequest, error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  const allowedActions = new Set([
-    AUTHORITY_BOOTSTRAP_ACTION,
-    AUTHORITY_BOOTSTRAP_EXPANSION_ACTION,
-  ]);
-  return (
-    (request.generation === 1 || request.generation === 2) &&
-    request.mode === 'enforce' &&
-    request.targets.length === AUTHORITY_BOOTSTRAP_TARGETS.length &&
-    AUTHORITY_BOOTSTRAP_TARGETS.every((target) => request.targets.includes(target)) &&
-    request.requestedByActions.includes(AUTHORITY_BOOTSTRAP_ACTION) &&
-    request.requestedByActions.every((action) => allowedActions.has(action)) &&
-    message === 'runtime_config_authority_snapshot_missing'
-  );
 }
 
 function isLegacyAuthorityBootstrap(request: RuntimeConfigRequest): boolean {

@@ -3,6 +3,12 @@ import type { AppLocale } from '@/lib/i18n';
 export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
   en: {
     live: {
+      page: {
+        metaTitle: 'Live Feed – Veyviz Hub',
+        title: 'Live Feed',
+        description:
+          'See what your cameras are showing right now, check which ones are online, and open any camera full screen.',
+      },
       cameraCard: {
         streamUnavailable: 'Stream unavailable',
         cameraOffline: 'Camera is offline.',
@@ -40,6 +46,12 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
   },
   ar: {
     live: {
+      page: {
+        metaTitle: 'البث المباشر – Veyviz Hub',
+        title: 'البث المباشر',
+        description:
+          'شاهد ما تعرضه كاميراتك الآن، وتحقّق من الكاميرات المتصلة، وافتح أي كاميرا بملء الشاشة.',
+      },
       cameraCard: {
         streamUnavailable: 'Stream unavailable',
         cameraOffline: 'Camera is offline.',

@@ -20,4 +20,13 @@ test('release evidence uses immutable exact-object uploads with create-only buck
     assert.match(step.args[3], /^gs:\/\/\$\{_EVIDENCE_BUCKET\}\/\$\{_EVIDENCE_PREFIX\}\/image-/);
     assert.ok(step.args.includes('--if-generation-match=0'));
   }
+
+  // Chained, not fanned out. When all three uploads waited on
+  // cosign-attest-provenance they started together, and one run had
+  // export-vulnerability-evidence fail with "You do not currently have an active
+  // account selected" while the other two, same image and same second, succeeded:
+  // three gcloud processes racing the metadata server for a token.
+  const waitFor = (id) => config.steps.find((candidate) => candidate.id === id).waitFor;
+  assert.deepEqual(waitFor('export-provenance-evidence'), ['export-release-evidence']);
+  assert.deepEqual(waitFor('export-vulnerability-evidence'), ['export-provenance-evidence']);
 });

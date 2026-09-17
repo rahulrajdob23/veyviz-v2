@@ -1,0 +1,189 @@
+{
+  "review": "Focused independent re-review of exact-crossing identity, Unicode and format fixes",
+  "reviewedAtUtc": "2026-09-05T17:34:25.586733+00:00",
+  "sourceSha": "6a965e8278591f53155a5ae280f3c8db3b07146d",
+  "priorReviewedSha": "d4082276f2af3362a8e49b32c60cf17a800d8863",
+  "sourceFile": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+  "sourceFileSha256": "7fdb9ddd0d9e1be342fab74597eb71c3f66b3cdef8c1a63a9f65ff3d2f44ae37",
+  "verdict": "PASS_FOR_DISABLED_INTERNAL_CORE",
+  "findings": [],
+  "resolvedFindings": [
+    {
+      "id": "SEC-EC-01",
+      "priorPriority": "P1",
+      "status": "RESOLVED_REPRODUCED",
+      "evidence": [
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 207,
+          "detail": "Identity now binds format, tenant, publisher, generation, contract version, family and source event ID; camera and boundary are absent from unique key."
+        },
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 217,
+          "detail": "Camera and boundary are first immutable content fields. An authorized reassignment conflicts with saved content instead of adding another record."
+        },
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 280,
+          "detail": "Both authorized camera and boundary moves conflict, original receipt remains, moved scope totals remain zero."
+        },
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.mongo.spec.ts",
+          "line": 133,
+          "detail": "Actual Mongo test includes authorized camera/boundary conflict and no moved-scope contribution."
+        }
+      ]
+    },
+    {
+      "id": "SEC-EC-02",
+      "priorPriority": "P2",
+      "status": "RESOLVED_REPRODUCED",
+      "evidence": [
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 374,
+          "detail": "Unicode-mode surrogate range rejects lone UTF-16 halves while allowing valid pairs before seal or BSON encoding."
+        },
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 356,
+          "detail": "Six identifier fields reject lone high, lone low and mixed invalid sequences before insert."
+        },
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 376,
+          "detail": "Valid astral identifiers retain exact values and sealed content through the real BSON codec and replay."
+        }
+      ]
+    }
+  ],
+  "formatReview": {
+    "format": "operator-first.exact-crossing.v2",
+    "evidence": {
+      "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+      "line": 7
+    },
+    "result": "PASS",
+    "detail": "README explicitly identifies v1 as an unregistered incompatible draft, no customer v1 data or mixed-version reader/migration claimed. No handler/module/worker registration found; activation remains gated."
+  },
+  "independentExecution": {
+    "command": "PowerShell here-string piped to node -; TypeScript transpileModule in memory, isolated collection double using actual mongoose.mongo.BSON serialize/deserialize",
+    "sourceWritten": false,
+    "mongoEngineRerun": false,
+    "status": "PASS",
+    "inputs": {
+      "tenantId": "tenant",
+      "publisherId": "publisher",
+      "producerGeneration": "g1",
+      "contractVersion": 1,
+      "eventFamily": "crossing",
+      "sourceEventId": "source-1",
+      "cameraId": "camera-a",
+      "boundaryId": "boundary-a",
+      "observedAt": "2026-09-05T10:00:00Z",
+      "entryDelta": 1,
+      "exitDelta": 0
+    },
+    "results": {
+      "authorizedAssignmentConflicts": 2,
+      "forgedAssignmentsDenied": 2,
+      "malformedUnicodeInputsDeniedBeforePersistence": 24,
+      "validUnicodeBsonReplay": "PASS",
+      "fullTupleIdentityVariantsAccepted": 4,
+      "originalReceiptPreserved": true,
+      "engineArtifactSourceHashMatches": true
+    },
+    "expected": "Authorized camera/boundary changes conflict and cannot add rows; forged changes deny; all malformed identifiers reject without insertion; valid Unicode round-trips; tenant/publisher/generation/version changes remain distinct authorized identities.",
+    "actual": "All expected outcomes observed."
+  },
+  "inspectedAuthorEvidence": {
+    "reviewerExecuted": false,
+    "finalTestRun": {
+      "exitCode": 0,
+      "sourceSha": "6a965e8278591f53155a5ae280f3c8db3b07146d",
+      "finishedAt": "2026-09-05T17:30:26.7631331Z",
+      "command": "node node_modules/jest/bin/jest.js --runInBand --runTestsByPath src/operator-first/exact-crossing-ledger.spec.ts src/operator-first/exact-crossing-ledger.mongo.spec.ts --json --outputFile E:/vw/integration/.worktrees/operator-r1a-audit-data/artifacts/operator-first/local-mongo/final-jest-result.json",
+      "mongoUri": "mongodb://127.0.0.1:51888/?replicaSet=operatorFirstLocalProof"
+    },
+    "finalJestSummary": "2 suites and 53 tests passed, 0 failed; includes actual isolated local Mongo suite",
+    "engine": {
+      "engine": "MongoDB Community",
+      "version": "8.0.29",
+      "gitVersion": "559d67c651f7393e62757234a0b25cb7a8622148",
+      "setName": "operatorFirstLocalProof",
+      "isWritablePrimary": true,
+      "members": [
+        {
+          "name": "127.0.0.1:51888",
+          "stateStr": "PRIMARY",
+          "health": 1
+        }
+      ],
+      "writeConcernMajorityJournalDefault": true,
+      "uri": "mongodb://127.0.0.1:51888/?replicaSet=operatorFirstLocalProof",
+      "recordedAt": "2026-09-05T17:30:17.269Z",
+      "limitation": "Single-member isolated loopback engine observation; restart proof is recorded separately; no failover or capacity proof"
+    },
+    "restartRecovery": {
+      "command": "node artifacts/operator-first/local-mongo/restart-recovery-proof.cjs",
+      "sourceSha": "6a965e8278591f53155a5ae280f3c8db3b07146d",
+      "sourceFileSha256": "7fdb9ddd0d9e1be342fab74597eb71c3f66b3cdef8c1a63a9f65ff3d2f44ae37",
+      "format": "operator-first.exact-crossing.v2",
+      "fixtureSha256": "652e7a6f4ef95323ce804d33208f42c9b761a661a4ac9ad70222c2e4ae7fb652",
+      "databaseName": "operator_first_exact_test_74c694b5359a48c09562cec23159d4b4",
+      "uri": "mongodb://127.0.0.1:51888/?replicaSet=operatorFirstLocalProof",
+      "startedAt": "2026-09-05T17:28:54.757Z",
+      "limitation": "Single-member loopback process crash/restart; not replica failover, load capacity, provider or retention proof",
+      "beforeRestart": {
+        "acceptedEvents": 500,
+        "entryCrossings": 500,
+        "exitCrossings": 0
+      },
+      "afterRestartBeforeReplay": {
+        "acceptedEvents": 500,
+        "entryCrossings": 500,
+        "exitCrossings": 0
+      },
+      "afterFullDelivery": {
+        "acceptedEvents": 950,
+        "entryCrossings": 600,
+        "exitCrossings": 350
+      },
+      "afterWholeReplay": {
+        "acceptedEvents": 950,
+        "entryCrossings": 600,
+        "exitCrossings": 350
+      },
+      "crossTenantReadAndWrite": "DENIED",
+      "originalReceiptPreserved": true,
+      "status": "PASS",
+      "testDatabaseDropped": true,
+      "finishedAt": "2026-09-05T17:29:02.193Z"
+    },
+    "supportingFiles": [
+      "restart-recovery-proof.cjs",
+      "restart-local-mongo.ps1",
+      "restart-process.json",
+      "helper-cleanup.json"
+    ],
+    "assessment": "Restart harness compiles the exact reviewed source, uses a unique isolated test database, verifies 500 majority+journal accepted events after force-killing and restarting the verified task-owned Mongo process on the same dbpath, then proves 950/600/350 full input and unchanged whole replay. Original receipt and wrong-tenant negatives are asserted. Recorded source hash matches current reviewed core. Cleanup records dropped fixture database, stopped task helper and closed loopback port.",
+    "artifactSha256": {
+      "final-test-run.json": "a3505d4ae9bbdf6f0728553fddddda8e27ee1919c0acba0893787b2bd1eb94cc",
+      "final-jest-result.json": "1e3175bb8d5ceb4b6c4e71dd99f0920842c4aa07d2e84de998b9d78125cf0164",
+      "engine-proof.json": "a3dd2ee4a4da20860bcdffa868d3cf32fd9ff92b814a726211c119b9c9703f16",
+      "restart-recovery-result.json": "1d6a3baffca732e8a43671912f8c650e940dcf12fe2cb8fb12d5250dfa418b50",
+      "restart-recovery-proof.cjs": "ef94ef1e3c4a0ba4f61f97c7e62e96f84d04033fe56f341a08f9c337d255a5b7",
+      "restart-local-mongo.ps1": "cf2ed0bbd58a602b986dff20a85bb0f718f09619456ae48a1cd383823c09e51b",
+      "restart-process.json": "5b779016be7c0da9def2895def31fa8174e72ca2cbcbcdd66335aec74782a3f9",
+      "helper-cleanup.json": "1f3ec6bcb0d3c97e33bf63bbddee157e440b4f9555f9ba4d6b3b6d7a93f58e5d"
+    }
+  },
+  "remainingActivationGates": [
+    "Authenticated current-authority adapters and provider version/canonicalization agreement are still absent.",
+    "Collection ownership/retention/hold/purge registration and query-expiry policy must precede customer writes.",
+    "Local single-member Mongo crash/restart is not replica failover, throughput/capacity, provider completeness or retention certification.",
+    "No endpoints, active ingest, existing reset retirement, site-policy persistence, paired reader cutover, UI/design, staging deployment or human verification is certified.",
+    "This focused review resolves the two prior findings for an internal disabled core; it does not declare full R1A complete."
+  ]
+}

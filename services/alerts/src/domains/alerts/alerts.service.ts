@@ -5,12 +5,17 @@ import {
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model } from 'mongoose';
+import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
 import { AppService } from '../../app.service';
 import { AlertIngestInput } from '../../dto/media.dto';
+import { AlertEntity } from '../../models/alert.model';
+import { AlertTypeEntity } from '../../models/alert-type.model';
 import {
   AlertTypeDefaultsCategory,
   AlertTypesService,
@@ -138,6 +143,12 @@ export class AlertsDomainService {
     private readonly deliveryOutbox: DeliveryOutboxService,
     private readonly mediaOwner?: AlertsMediaOwnerService,
     @Optional() private readonly alertsOutbox?: AlertsOutboxStore,
+    @Optional()
+    @InjectModel(AlertEntity.name)
+    private readonly alertModel?: Model<AlertEntity>,
+    @Optional()
+    @InjectModel(AlertTypeEntity.name)
+    private readonly alertTypeModel?: Model<AlertTypeEntity>,
   ) {}
 
   async create(payload: CreateMessage) {
@@ -671,6 +682,35 @@ export class AlertsDomainService {
     requireInternalServiceToken(payload);
     const limit = Math.max(1, Math.min(Number(payload.limit ?? 50), 200));
     return this.requireAlertsOutbox().listFailed(limit);
+  }
+
+  /**
+   * `alerts.tenant.purge` — deletes every `alerts` and `alert_types` row scoped to this tenant.
+   *
+   * `alertTypes.tenantId` is OPTIONAL on the model: global (non-tenant) alert type rows carry no
+   * `tenantId` at all. `deleteMany({tenantId})` on an exact string only ever matches documents whose
+   * field equals that string, so a global row (missing the field) can never be swept by this filter —
+   * confirmed by the scoping test below rather than assumed from the schema.
+   */
+  async purgeTenant(
+    payload: InternalMessage & TenantPurgeRequest,
+  ): Promise<TenantPurgeResult> {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.alertModel || !this.alertTypeModel) {
+      return { ok: false, reason: 'alerts_purge_service_not_wired' };
+    }
+    const [alerts, alertTypes] = await Promise.all([
+      this.alertModel.deleteMany({ tenantId }).exec(),
+      this.alertTypeModel.deleteMany({ tenantId }).exec(),
+    ]);
+    return {
+      ok: true,
+      deleted: {
+        alerts: alerts.deletedCount ?? 0,
+        alertTypes: alertTypes.deletedCount ?? 0,
+      },
+    };
   }
 
   private requireAlertsOutbox() {

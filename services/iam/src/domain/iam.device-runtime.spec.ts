@@ -26,6 +26,7 @@ describe('IamService device runtime authority', () => {
       roleModel as never,
       rolePermissionModel as never,
       bindingModel as never,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit as never,
     );
 
@@ -76,6 +77,7 @@ describe('IamService device runtime authority', () => {
       {} as never,
       {} as never,
       bindingModel as never,
+      { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
       audit as never,
     );
 

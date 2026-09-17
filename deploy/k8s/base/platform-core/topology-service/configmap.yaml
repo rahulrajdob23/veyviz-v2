@@ -13,7 +13,12 @@ data:
   KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
   KEYCLOAK_REALM: <tenant-realm-overlay>
   IAM_CATALOG_MUTATION_ENABLED: 'true'
-  IAM_CATALOG_GOVERNANCE_TENANT: <tenant-realm-overlay>
+  # KEYCLOAK_REALM above IS the tenant realm - that is the realm a human signs in to, and it is
+  # correct. The catalog governance tenant is a different thing and must NOT follow it: the
+  # permission catalog is platform-governed, and <tenant-realm-overlay> resolves to a CUSTOMER
+  # realm (kgf-studio) in both staging and production values. The two sitting on adjacent lines
+  # with the same placeholder is how they came to be conflated.
+  IAM_CATALOG_GOVERNANCE_TENANT: platform
   IAM_ALLOW_LEGACY_PERMISSION_KEYS: 'false'
   IAM_SERVICE_HOST: 127.0.0.1
   IAM_SERVICE_PORT: '17013'
@@ -27,6 +32,18 @@ data:
   DEVICE_ID_REQUIRED: 'true'
   DEVICE_TRUST_USER_PROPERTY_ONLY: 'true'
   TENANT_WORKSPACE_CATALOG_JSON: <tenant-workspace-catalog-json>
+  # Pack-14 measurement V2 admission (ADR-009 decision 6). ONLY THE ADMISSION PAIR, because these
+  # are the only two `drawing-revisions.service.ts` reads — the rule-engine mode and the legacy
+  # adapter switch belong to analytics, and shipping a service a switch it never consults is a
+  # decoy. Both are literals at their declared defaults in every profile; an empty allowlist admits
+  # NO tenant.
+  #
+  # They were missing here until 2026-08-20, and the consequence was total rather than cosmetic:
+  # topology gates every projection-outbox write on `isMeasurementV2EnabledForTenant`, so with the
+  # keys absent the process read an unset environment, admitted nobody, and wrote no handover for
+  # any tenant on any cell. The switch existed only on analytics, which cannot turn topology on.
+  MEASUREMENT_V2_INGEST_ENABLED: 'false'
+  MEASUREMENT_V2_TENANT_ALLOWLIST: ''
   MONGO_ENDPOINT_REF: topology-mongodb
   MONGO_HOST: <topology-mongodb-host>
   MONGO_PORT: <topology-mongodb-port>

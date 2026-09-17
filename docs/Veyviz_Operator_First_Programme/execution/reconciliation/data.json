@@ -1,0 +1,3743 @@
+{
+  "schemaVersion": 1,
+  "sourceSha": "2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1",
+  "auditWorktree": "E:/vw/integration/.worktrees/operator-r1a-audit-data",
+  "programmeRoot": "E:/vw/integration/docs/Veyviz_Operator_First_Programme",
+  "assignedPacks": [
+    "FIX-D01",
+    "FIX-D02",
+    "FIX-D03",
+    "FIX-D04",
+    "FIX-D06",
+    "FIX-D08"
+  ],
+  "auditMode": "READ_ONLY_SOURCE_RECONCILIATION",
+  "evidencePathBase": "Paths without a drive are repository-relative at sourceSha. Evidence with gitRef refers to that immutable stale-branch SHA and is not code present on held HEAD.",
+  "scope": {
+    "productEdits": 0,
+    "runtimeMutations": 0,
+    "testsExecuted": [],
+    "heavyTests": "NOT_RUN_RAM_LIMIT",
+    "p0": "CLOSED_OWNER_CONFIRMED",
+    "payments": "HELD",
+    "artifactWriteLease": "artifacts/operator-first/data-reconciliation.json"
+  },
+  "statusDefinitions": {
+    "KEEP": "Existing behavior or audit safety observation is retained. It is not an assertion that the entire pack passes; completionState and blockers remain authoritative.",
+    "REIMPLEMENT": "Required behavior is missing, materially incomplete, or contradicts current code; existing reusable sub-behavior is called out rather than rebuilt.",
+    "TEST-ONLY": "Preserve this acceptance obligation or stale test idea. This does not mean the requirement passed or that implementation is unnecessary.",
+    "testCommand": null,
+    "noTestRuns": "All executable test references were source-inspected only. proposedCommand is a future command, never a command run in this audit.",
+    "sourcePreservation": "The 1000/950 fixture and its preservation-verifier assertions are source evidence only; they do not constitute application ingestion proof."
+  },
+  "summary": {
+    "rows": 87,
+    "implementationJobs": 47,
+    "verificationCases": 40,
+    "fullySatisfiedPacks": 0,
+    "criticalFindings": [
+      "Legacy footfall latestCount still stores deltaIn+deltaOut although model comment calls it the balance.",
+      "Daily server-07:00 Cron and reset-camera zero both live levels and counters and replace observed time with Date.now.",
+      "Footfall IDs/deltas collapse in a process map; five-second history sampling loses accepted crossings. Counter writes precede history dedupe and are not transactional.",
+      "Global KPI no longer falls back to internal lines; legacy getKpis still does on every valid or invalid zero. Both omit complete-boundary/baseline/availability semantics.",
+      "SiteEntity has no IANA/business-day revision. Peak/history midnight ranges disagree with reset timing.",
+      "IAM and Integration Hub are missing from canonical authorities; Legal remains PostgreSQL in register, Mongo in actual source/Helm. Purge declaration checks miss actual undeclared physical copies.",
+      "Stale phase-C has useful transaction/replay/reclaim test patterns but uses cumulative-counter first-frame loss and fixed receipt TTL; it cannot satisfy exact source-delta obligations wholesale."
+    ]
+  },
+  "rows": [
+    {
+      "source_id": "D01-T01",
+      "disposition": "REIMPLEMENT",
+      "reason": "The existing measurement-v2 name denotes a Pack-14 input observation contract, not the source MeasurementV2 metric dictionary. Define the outward metric/method/unit/scope dictionary additively; do not relabel cumulative counters as exact deltas.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 164,
+          "detail": "Freeze the metric dictionary"
+        },
+        {
+          "path": "libs/shared/src/domain/measurement-v2.ts",
+          "line": 59,
+          "detail": "Kinds are occupancy, queue_depth and line_crossing; source names area_people_count/entry_crossings/mall_occupancy_estimate are absent."
+        },
+        {
+          "path": "libs/contracts/src/measurement-v2-commands.ts",
+          "line": 1,
+          "detail": "V2 RPC names are explicitly names-only with no sender/listener."
+        }
+      ],
+      "tests": [
+        {
+          "path": "libs/shared/src/measurement-v2.contract.test.mjs",
+          "line": 220,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing contract test explicitly demands cumulative crossing counters; it does not implement the new delta contract.",
+          "proposedCommand": "node --test libs/shared/src/measurement-v2.contract.test.mjs"
+        }
+      ],
+      "blocker": "DEC-15 dictionary implementation review; DEC-17 unavailable projection contract.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Freeze the metric dictionary",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-T02",
+      "disposition": "REIMPLEMENT",
+      "reason": "Unavailable measurement representation is not implemented in the current numeric KPI response. Missing exterior rows become 0, making absence indistinguishable from a measured zero.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 168,
+          "detail": "Resolve unavailable representation explicitly"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 320,
+          "detail": "Both totalVisitors and trueOccupancy use ?? 0."
+        },
+        {
+          "path": "apps/web/app/[locale]/analytics/page.tsx",
+          "line": 152,
+          "detail": "GlobalKpis requires numeric totalVisitors/trueOccupancy without availability discriminant."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 168,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-T02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-17 is proposed, not a locked additive schema.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Resolve unavailable representation explicitly",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-T03",
+      "disposition": "REIMPLEMENT",
+      "reason": "Reuse the direct reading writer and lineage; add the typed area_people_count projection with named area, unit and direct_reading method.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 172,
+          "detail": "Write direct readings with area meaning"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1851,
+          "detail": "Tenant/id-scoped direct perimeter bulk updates already write the direct count."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 175,
+          "detail": "listPerimeters returns raw model items without the source metric envelope."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 502,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Direct perimeter correlation and item overrides are covered; no area_people_count envelope assertion.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "D01 dictionary/projection and E07 quality contract.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Write direct readings with area meaning",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-T04",
+      "disposition": "REIMPLEMENT",
+      "reason": "Crossing in/out values exist but collapse into a flush accumulator carrying only the final correlation. They are not one immutable accepted record per source delta.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 176,
+          "detail": "Write crossings as exact deltas"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 707,
+          "detail": "Multiple crossing deltas are accumulated by tenant/perimeter in memory."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 717,
+          "detail": "One pending update overwrites the previous correlation for that perimeter."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2001,
+          "detail": "Only a sampled flush is retained as history."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 375,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Covers lineage persistence for one flush; does not prove every event identity is conserved.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "DEC-01 identity lock; joint D03/D08 writer owner.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Write crossings as exact deltas",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-T05",
+      "disposition": "REIMPLEMENT",
+      "reason": "The global KPI computes entry-minus-exit from flags, but has neither an approved complete non-overlapping boundary set nor opening baseline. Keep its arithmetic, replace eligibility and unknown handling.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 180,
+          "detail": "Calculate mall estimate only from approved coverage"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 304,
+          "detail": "Only is_mall_entry boolean selects exterior lines."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 309,
+          "detail": "Difference is calculated, but missing counters are coerced to zero."
+        },
+        {
+          "path": "services/topology/src/models/site.model.ts",
+          "line": 4,
+          "detail": "Site model has only id/tenant/name/group, with no baseline/coverage policy."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 180,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-T05 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-15 site coverage/baseline setup and E07 completeness.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Calculate mall estimate only from approved coverage",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-T06",
+      "disposition": "REIMPLEMENT",
+      "reason": "No outward source MeasurementV2 route exists; existing perimeter/KPI routes return raw or numeric legacy shapes. Introduce an additive response and explicit legacy consumer boundary.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 184,
+          "detail": "Version outward responses additively"
+        },
+        {
+          "path": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+          "line": 85,
+          "detail": "Existing global-kpis handler remains a legacy analytics route."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 417,
+          "detail": "Global KPI returns bare totalVisitors/trueOccupancy/density values."
+        },
+        {
+          "path": "libs/contracts/src/measurement-v2-commands.ts",
+          "line": 1,
+          "detail": "Declared V2 internal names do not constitute an outward response version."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 184,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-T06 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-17 and DEC-27 consumer/version/cutover review.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Version outward responses additively",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-T07",
+      "disposition": "REIMPLEMENT",
+      "reason": "Current readers do not share a site business-day policy or quality envelope; pairing with D02/D04/E07/D05 is required for consistent meaning.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 188,
+          "detail": "Connect date, quality and consumers"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 395,
+          "detail": "Peak uses server-local midnight."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "Counts reset at server-local 07:00."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 460,
+          "detail": "Unit history uses midnight independently."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 188,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-T07 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D02 time owner; E07 quality; D04 R1C and D05 R1D consumers block full R1 closure.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Connect date, quality and consumers",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-T08",
+      "disposition": "REIMPLEMENT",
+      "reason": "A comparison/cutover harness for the new fact contract is absent. Existing fixture coverage tests preserve old activity meaning, so they must be retained for bounded legacy compatibility and augmented for new exact facts.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 192,
+          "detail": "Prepare safe rollout proof"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1916,
+          "detail": "Legacy writer stores activity 3+1=4."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2001,
+          "detail": "Old sampled history cannot reconstruct omitted source events."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 234,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Explicitly expects latestCount=4 for 3 in/1 out; not source estimate=230 proof.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "DEC-27 transition window; DEC-28 reset/cutover sequence; no historical exact backfill.",
+      "kind": "implementation_job",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Prepare safe rollout proof",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-V01",
+      "disposition": "TEST-ONLY",
+      "reason": "Arithmetic exists only as legacy totals subtraction; source 3/1/230 typed response with baseline/coverage is unimplemented.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 202,
+          "detail": "Exact source arithmetic — Prior totals 1242/1014 plus in=3/out=1 on a complete configured exterior set with valid baseline gives 1245/1015 and mall_occupancy_estimate=230. Response separately identifies entry_crossings=3 and exit_crossings=1."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 309,
+          "detail": "Existing subtraction can supply arithmetic after eligibility is fixed."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1916,
+          "detail": "The update still emits ambiguous activity=4."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 202,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-V01 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-15/17; D03 accepted-delta ledger.",
+      "kind": "verification_case",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Exact source arithmetic — Prior totals 1242/1014 plus in=3/out=1 on a complete configured exterior set with valid baseline gives 1245/1015 and mall_occupancy_estimate=230. Response separately identifies entry_crossings=3 and exit_crossings=1.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-V02",
+      "disposition": "TEST-ONLY",
+      "reason": "Direct reading storage is reusable, but no returned metric identifies the Food Court reading as area_people_count/direct_reading.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 203,
+          "detail": "Named area — Food Court direct reading 87 returns area_people_count=87, people unit, scope label Food Court and direct_reading method."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1851,
+          "detail": "Writes direct perimeter level."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 175,
+          "detail": "Returns unversioned raw perimeter row."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 203,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-V02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01 envelope and named scope.",
+      "kind": "verification_case",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Named area — Food Court direct reading 87 returns area_people_count=87, people unit, scope label Food Court and direct_reading method.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-V03",
+      "disposition": "TEST-ONLY",
+      "reason": "Existing strict V2 observation schema tests a different contract; it does not enforce the source outward metric/unit/calculation/scope/observedAt fields.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 204,
+          "detail": "Required contract fields — Reject a response missing metric, unit, calculation, scope or observedAt. Validate the remaining source-required version/timezone/quality/source fields through the agreed contract."
+        },
+        {
+          "path": "libs/shared/src/domain/measurement-v2.ts",
+          "line": 59,
+          "detail": "Input measurement kinds are a different vocabulary."
+        },
+        {
+          "path": "libs/contracts/src/measurement-v2-commands.ts",
+          "line": 1,
+          "detail": "No registered response route."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 204,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-V03 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-17 additive contract.",
+      "kind": "verification_case",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Required contract fields — Reject a response missing metric, unit, calculation, scope or observedAt. Validate the remaining source-required version/timezone/quality/source fields through the agreed contract.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-V04",
+      "disposition": "TEST-ONLY",
+      "reason": "Missing boundary rows still return 0; complete coverage/opening baseline negative fixture must be added.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 205,
+          "detail": "Missing baseline/coverage — Unknown opening baseline or incomplete/unconfigured boundary set never falls back to all lines or zero. Use the owner-approved unavailable representation."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 320,
+          "detail": "No-data falls through to numeric zero."
+        },
+        {
+          "path": "services/topology/src/models/site.model.ts",
+          "line": 4,
+          "detail": "No approved boundary/baseline policy persisted."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 205,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D01-V04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-15/17.",
+      "kind": "verification_case",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Missing baseline/coverage — Unknown opening baseline or incomplete/unconfigured boundary set never falls back to all lines or zero. Use the owner-approved unavailable representation.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-V05",
+      "disposition": "TEST-ONLY",
+      "reason": "The new three-field separation is absent and the existing regression explicitly preserves latestCount=4.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 206,
+          "detail": "No field conflation — The three quantities 3, 1 and 230 never share one ambiguous current-count field in the new response."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1916,
+          "detail": "Activity occupies generic latestCount."
+        },
+        {
+          "path": "services/analytics/src/models/perimeter.model.ts",
+          "line": 36,
+          "detail": "Comment still defines that same property as footfall balance."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 234,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Preserves legacy activity behavior only; no new response separation.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "D01 typed projection.",
+      "kind": "verification_case",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "No field conflation — The three quantities 3, 1 and 230 never share one ambiguous current-count field in the new response.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D01-V06",
+      "disposition": "TEST-ONLY",
+      "reason": "Tenant/camera scoping is already implemented in legacy queries and should be retained; new-version compatibility and authorization remain untested because that version is missing.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 207,
+          "detail": "Scope/compatibility — Wrong customer/camera reads are refused; existing approved legacy clients remain compatible while new consumers use only the new version."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 173,
+          "detail": "Allowed-camera filter is applied to tenant-scoped perimeter read."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 300,
+          "detail": "Global KPI query combines tenant and allowed cameras."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.spec.ts",
+          "line": 487,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing camera lens negative returns empty when outside allowed scope.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics-queries.service.spec.ts"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 1540,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing fanout test checks tenants reusing metric IDs.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "New response and full client inventory.",
+      "kind": "verification_case",
+      "pack": "FIX-D01",
+      "release": "R1A",
+      "description": "Scope/compatibility — Wrong customer/camera reads are refused; existing approved legacy clients remain compatible while new consumers use only the new version.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T01",
+      "disposition": "REIMPLEMENT",
+      "reason": "Owner has confirmed site-admin IANA authority, but actual site persistence and analytics queries have no versioned timezone/day-start policy. Implement it without asking for the already-settled authority again.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 138,
+          "detail": "Approve one reporting-day authority"
+        },
+        {
+          "path": "services/topology/src/models/site.model.ts",
+          "line": 4,
+          "detail": "No timezone, business-day boundary or policy revision on SiteEntity."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 395,
+          "detail": "Uses server Date.setHours(0,0,0,0)."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 138,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-T01 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-18 owner choice is settled; per-site values/validation and second-zone fixture need implementation.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Approve one reporting-day authority",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T02",
+      "disposition": "REIMPLEMENT",
+      "reason": "Daily flow rollup is missing on the held checkout. Counts still live in mutable perimeters, and history queries sum sampled event fields.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 142,
+          "detail": "Create separate daily flow totals"
+        },
+        {
+          "path": "services/analytics/src/models/perimeter.model.ts",
+          "line": 49,
+          "detail": "totalIn is a mutable cumulative field."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Live counters increment directly."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 409,
+          "detail": "Peak aggregates sampled countIn by $hour."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 142,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-T02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D03 immutable delta ledger and approved site policy.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Create separate daily flow totals",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T03",
+      "disposition": "REIMPLEMENT",
+      "reason": "Scheduled reset still erases direct measurements and makes the new zero look freshly observed. Remove it only in the paired tested counter/day read cutover.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 146,
+          "detail": "Replace direct-count reset with freshness"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "Active daily Cron."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2292,
+          "detail": "Resets latestCount and counters, then writes Date.now as lastUpdated."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 1657,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Current test checks tenant partition of reset broadcast, not preserved live values.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "DEC-28 controlled cutover; E07 freshness policy.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Replace direct-count reset with freshness",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T04",
+      "disposition": "REIMPLEMENT",
+      "reason": "No persisted opening baseline exists and totalIn/totalOut are zeroed daily, so the carried balance cannot survive rollover.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 150,
+          "detail": "Preserve the occupancy baseline"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2295,
+          "detail": "Daily reset zeroes both totals."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 309,
+          "detail": "Occupancy derives only those mutable totals."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 150,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-T04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-15 per-site opening baseline; D03 exact source range.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Preserve the occupancy baseline",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T05",
+      "disposition": "REIMPLEMENT",
+      "reason": "Server-local 07:00 counters and midnight peak/unit-history windows disagree. Create one UTC-range resolver from the versioned site policy and use it across readers/reports.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 154,
+          "detail": "Align every date consumer"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2283,
+          "detail": "Explicit server 07:00 reset."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 395,
+          "detail": "Peak starts midnight."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 460,
+          "detail": "Unit history separately starts midnight."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 154,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-T05 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D04/D05 consumers and DEC-18 policy.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Align every date consumer",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T06",
+      "disposition": "REIMPLEMENT",
+      "reason": "Authorized reset-camera currently zeroes stored/live values and broadcasts them; it has no recovery state or structured actor/reason/outcome record in Analytics.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 158,
+          "detail": "Redefine camera reset as recovery"
+        },
+        {
+          "path": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+          "line": 421,
+          "detail": "Existing permission analytics.camera_resets.execute must be retained."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2226,
+          "detail": "Reset writes zeros to the camera records."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2261,
+          "detail": "Broadcasts count=0 as an observed update."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 158,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-T06 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "Recovery outcome contract under DEC-17; audit owner; image/design gate for changed action.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Redefine camera reset as recovery",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T07",
+      "disposition": "REIMPLEMENT",
+      "reason": "There is no approved implementation cutover gate binding daily rollup readiness to reset retirement; the Cron remains unconditional.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 162,
+          "detail": "Coordinate phased removal"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "No flag or readiness guard around resetAll."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2307,
+          "detail": "Still loads every tenant and broadcasts fresh zeros."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 162,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-T07 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-27/28 reviewed rollout and D04 paired readers.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Coordinate phased removal",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-T08",
+      "disposition": "REIMPLEMENT",
+      "reason": "Existing reset test only verifies tenant fanout; it does not exercise two site zones, business boundary or client preservation. Add controlled-clock fixtures after policy is locked.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 166,
+          "detail": "Test multiple clocks and clients"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "One server cron controls all tenants."
+        },
+        {
+          "path": "services/topology/src/models/site.model.ts",
+          "line": 4,
+          "detail": "No authoritative time policy to vary in fixtures."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 1657,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Two tenants tested, zero business-date/timezone assertions.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "DEC-18 policy implementation; D04 UI/client migration.",
+      "kind": "implementation_job",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Test multiple clocks and clients",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-V01",
+      "disposition": "TEST-ONLY",
+      "reason": "Rollover preservation case is missing and contradicted by resetAll writing both live readings and totals to zero.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 176,
+          "detail": "Rollover — With a valid mall balance of 230 and Food Court reading 87 at 06:59, a reporting-day rollover changes daily totals but neither live quantity becomes zero solely due to time."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2292,
+          "detail": "Food Court level and mall counters are erased together."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 1657,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing reset test permits the harmful write.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "D02/D03 paired cutover.",
+      "kind": "verification_case",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Rollover — With a valid mall balance of 230 and Food Court reading 87 at 06:59, a reporting-day rollover changes daily totals but neither live quantity becomes zero solely due to time.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-V02",
+      "disposition": "TEST-ONLY",
+      "reason": "After current rollover, next 3/1 delta starts from reset counters and yields 2 rather than carried 232.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 177,
+          "detail": "Next event — After rollover, 3 in/1 out changes a retained balance by +2, not to a newly invented total of 2."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2295,
+          "detail": "Baseline totals erased."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Subsequent increments start at zero."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 177,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-V02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "Persistent baseline and daily flow separation.",
+      "kind": "verification_case",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Next event — After rollover, 3 in/1 out changes a retained balance by +2, not to a newly invented total of 2.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-V03",
+      "disposition": "TEST-ONLY",
+      "reason": "No two-timezone test can prove site behavior while SiteEntity lacks timezone/day policy and cron is global.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 178,
+          "detail": "Two timezones — Asia/Kolkata and a second timezone roll their business dates according to their own policy rather than resetting together on the server clock."
+        },
+        {
+          "path": "services/topology/src/models/site.model.ts",
+          "line": 4,
+          "detail": "Site schema lacks policy fields."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "One server-time rollover."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 178,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-V03 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "Implement DEC-18; select test second zone without declaring a universal default.",
+      "kind": "verification_case",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Two timezones — Asia/Kolkata and a second timezone roll their business dates according to their own policy rather than resetting together on the server clock.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-V04",
+      "disposition": "TEST-ONLY",
+      "reason": "No-observation freshness is contradicted by the reset writing Date.now; stale direct readings are excluded from a sum but not given an explicit unavailable fact.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 179,
+          "detail": "Freshness — No new direct reading yields Updated plus approved stale/unknown status, not a fresh zero."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2297,
+          "detail": "A zero reset is marked fresh."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 333,
+          "detail": "Stale perimeters are skipped from density sums."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 179,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-V04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "E07 stale/unknown policy and typed projection.",
+      "kind": "verification_case",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Freshness — No new direct reading yields Updated plus approved stale/unknown status, not a fresh zero.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-V05",
+      "disposition": "TEST-ONLY",
+      "reason": "Identical window case fails source inspection: peak and history use midnight while counters reset at 07:00.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 180,
+          "detail": "Identical windows — Total, peak, trend and report for one business date use exactly the same start/end range."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 395,
+          "detail": "Peak midnight."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 460,
+          "detail": "Unit history midnight."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "Reset 07:00."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 180,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-V05 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "Shared time resolver plus D04/D05 migration.",
+      "kind": "verification_case",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Identical windows — Total, peak, trend and report for one business date use exactly the same start/end range.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-V06",
+      "disposition": "TEST-ONLY",
+      "reason": "Camera recovery permission exists; outcome/audit/freshness semantics and action text are missing.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 181,
+          "detail": "Recovery action — Authorized camera recovery records an audit result and unknown_pending_sensor or the approved equivalent; it does not silently report an empty area."
+        },
+        {
+          "path": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+          "line": 421,
+          "detail": "Existing execute permission."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2230,
+          "detail": "Camera reset silently writes empty-looking values."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 181,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D02-V06 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "Recovery/audit DTO and approved screen design.",
+      "kind": "verification_case",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Recovery action — Authorized camera recovery records an audit result and unknown_pending_sensor or the approved equivalent; it does not silently report an empty area.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D02-V07",
+      "disposition": "TEST-ONLY",
+      "reason": "Legacy all-tenant reset remains executable; current test expects its fanout. Replace this expectation at the approved retirement gate.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D02.md",
+          "line": 182,
+          "detail": "Legacy broadcast — The old all-tenant zero broadcast cannot execute after the approved reset-retirement gate."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2311,
+          "detail": "Reads every tenant row and broadcasts zero."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 1702,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Calls resetAll and expects two broadcasts; not proof of retirement.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "DEC-28 cutover.",
+      "kind": "verification_case",
+      "pack": "FIX-D02",
+      "release": "R1A",
+      "description": "Legacy broadcast — The old all-tenant zero broadcast cannot execute after the approved reset-retirement gate.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-T01",
+      "disposition": "REIMPLEMENT",
+      "reason": "SourceEventId exists and Redis message identity is used as a fallback, but neither guarantees cross-transport/retry identity for every accepted delta. Lock the full event identity/fingerprint and fail exact acceptance when it is absent.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 141,
+          "detail": "Agree stable crossing identity"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 697,
+          "detail": "Footfall derives correlation from transport identity when provider id is missing."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1778,
+          "detail": "Fallback combines stream/message/kind; it identifies delivery origin, not cross-transport source identity."
+        },
+        {
+          "path": "services/analytics/src/models/perimeter-event.model.ts",
+          "line": 77,
+          "detail": "sourceEventId is optional on the persisted schema."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 1415,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Proves Redis fallback IDs only, not stable provider source ID across redelivery under a new transport ID.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "DEC-01 canonical immutable event identity/fingerprint and producer contract.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Agree stable crossing identity",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-T02",
+      "disposition": "REIMPLEMENT",
+      "reason": "The sampled perimeter event record cannot serve as an immutable crossing ledger: multiple IDs collapse into one pending entry, then only one sampled batch history is inserted. Add a separate exact delta record and owner-transaction dedupe.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 145,
+          "detail": "Create immutable crossing events"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 717,
+          "detail": "One pending update per perimeter replaces prior correlation."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2001,
+          "detail": "Five-second sampling gates crossing history."
+        },
+        {
+          "path": "services/analytics/src/models/perimeter-event.model.ts",
+          "line": 96,
+          "detail": "Unique sparse identity index exists but only after live totals have already incremented."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 145,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-T02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01 contract, DEC-01/11 and D08 durable acceptance.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Create immutable crossing events",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-T03",
+      "disposition": "REIMPLEMENT",
+      "reason": "Bounded durability is absent: pending maps clear before writes; crossing increments are sequential and partial failure deliberately drops the rest. Blind retry would double count successes.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 149,
+          "detail": "Batch without losing additions"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1817,
+          "detail": "Buffers cleared before transactionless writes."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1906,
+          "detail": "Sequential awaited counter increments."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2099,
+          "detail": "Error path explicitly refuses requeue because increments are not idempotent."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.spec.ts",
+          "line": 457,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Salvage atomic-fault fixture idea; stale implementation is cumulative, not exact-delta.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "D08 shared writer and durable commit/replay proof.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Batch without losing additions",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-T04",
+      "disposition": "KEEP",
+      "reason": "Retain the existing distinction between direct level samples and footfall deltas: perimeter history writes count=u.count under type=perimeter. D01 still owes explicit outward names/quality, but this storage distinction need not be rebuilt.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 153,
+          "detail": "Retain direct samples as samples"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1975,
+          "detail": "Direct sample branch stores type=perimeter and u.count."
+        },
+        {
+          "path": "services/analytics/src/models/perimeter-event.model.ts",
+          "line": 14,
+          "detail": "Stored type separates perimeter and footfall."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1997,
+          "detail": "Footfall-specific countIn/countOut stay in a separate history branch."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 502,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing direct-reading lineage test is retained; no test executed in this audit.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "D01/E07 projection metadata and approved sample retention remain paired obligations.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Retain direct samples as samples",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "EXISTING_PART_TO_RETAIN_UNRUN"
+    },
+    {
+      "source_id": "D03-T05",
+      "disposition": "REIMPLEMENT",
+      "reason": "No deterministic exact hour/day rollup is registered on this checkout. Current queries aggregate sampled countIn; stale phase-C rollups use UTC truncation and cumulative-counter deltas, so their calculations need reconciliation.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 157,
+          "detail": "Build deterministic hour/day rollups"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 409,
+          "detail": "Hourly peak derives from sampled history."
+        },
+        {
+          "path": "libs/contracts/src/measurement-v2-commands.ts",
+          "line": 1,
+          "detail": "Phase-A measurement names only."
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.ts",
+          "line": 1074,
+          "detail": "Stale truncate() buckets in UTC, without site policy.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 157,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-T05 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D02 versioned site range policy; DEC-11 raw/aggregate retention.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Build deterministic hour/day rollups",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-T06",
+      "disposition": "REIMPLEMENT",
+      "reason": "No single accepted-ID ledger backs the current live/history/report/export totals. Live uses every in-memory delta, history retains sampled flushes, so reconciliation can disagree by construction.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 161,
+          "detail": "Reconcile every consumer"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Live counters increment every flushed delta."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2001,
+          "detail": "History stores only sampled flush deltas."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 780,
+          "detail": "Trend sums sampled countIn/countOut."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 161,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-T06 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D04 read/export and D05 owner-report cohort; exact cutover range.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Reconcile every consumer",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-T07",
+      "disposition": "REIMPLEMENT",
+      "reason": "Current history returns legacy events with no sampled/pre-cutover quality label. The lost exact events cannot be backfilled from these rows.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 165,
+          "detail": "Label pre-cutover history"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 195,
+          "detail": "Raw history rows are returned without migration/quality annotation."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2001,
+          "detail": "Unretained five-second intervals cannot be reconstructed."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 165,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-T07 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D04/D05 export/report labels; DEC-27 cutover marker.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Label pre-cutover history",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-T08",
+      "disposition": "REIMPLEMENT",
+      "reason": "Existing sparse unique history index does not make increments atomic with acceptance or install a new exact path. New constraints, comparison gates and consumer cutover are required as one migration.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 169,
+          "detail": "Migrate safely"
+        },
+        {
+          "path": "services/analytics/src/models/perimeter-event.model.ts",
+          "line": 96,
+          "detail": "Unique source index is present only on legacy sampled events."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Counter mutation happens before history insert."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2024,
+          "detail": "History insert is a later independent write."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.spec.ts",
+          "line": 276,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Duplicate fixture from stale branch can be adapted, not imported as current proof.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "DEC-27 migration window; E12 supplier and cutover evidence.",
+      "kind": "implementation_job",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Migrate safely",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-V01",
+      "disposition": "TEST-ONLY",
+      "reason": "The five-second 5-in/1-out conservation runtime case is missing; current sampler can retain only the first eligible flush, losing later additions from history.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 179,
+          "detail": "Five-second example — Within five seconds accept 1 in, 1 in, 1 out, 2 in, 1 in. Retained history and rollups equal 5 entries and 1 exit."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 298,
+          "detail": "History sampling interval is 5000ms."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2001,
+          "detail": "Sampler discards intermediate crossing history."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 179,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-V01 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "Exact delta ledger and rollup writer.",
+      "kind": "verification_case",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Five-second example — Within five seconds accept 1 in, 1 in, 1 out, 2 in, 1 in. Retained history and rollups equal 5 entries and 1 exit.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-V02",
+      "disposition": "TEST-ONLY",
+      "reason": "Keep the bundled 1000/950/50 fixture unchanged. Its preservation verifier checks fixture cardinality/sums only; no current application test sends it through durable Analytics acceptance.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 180,
+          "detail": "1000 deliveries — Send 1000 delta deliveries containing repeated delivery of 50 source IDs: retain 950 unique accepted events, with exact sums of their quantities. The bundled generated quantities are clearly test-fixture choices, not source claims."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/sources/two_handoffs_original/fixtures/CROSSING_1000_DELIVERIES.json",
+          "line": 3,
+          "detail": "1000-delivery source fixture is present."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/sources/two_handoffs_original/verification/verify_package.py",
+          "line": 52,
+          "detail": "Verifier deduplicates an in-memory dictionary, not Veyviz runtime."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/sources/two_handoffs_original/verification/verify_package.py",
+          "line": 53,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Source preservation assertions check 1000 deliveries, 950 IDs and 600/350 authored quantities; not run here."
+        }
+      ],
+      "blocker": "D03 exact writer; controlled tenant and notification test mode.",
+      "kind": "verification_case",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "1000 deliveries — Send 1000 delta deliveries containing repeated delivery of 50 source IDs: retain 950 unique accepted events, with exact sums of their quantities. The bundled generated quantities are clearly test-fixture choices, not source claims.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-V03",
+      "disposition": "TEST-ONLY",
+      "reason": "Whole-batch replay is not protected at live-counter mutation: the same delta increments counters before a history duplicate can reject.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 181,
+          "detail": "Whole-batch replay — Resend the entire batch. Record and total counts do not change."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Unconditional $inc on every flush."
+        },
+        {
+          "path": "services/analytics/src/models/perimeter-event.model.ts",
+          "line": 96,
+          "detail": "History uniqueness does not span counter write."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.spec.ts",
+          "line": 276,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Stale duplicate transaction fixture is a useful idea; exact-delta whole-batch test remains missing.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "Owner transaction including ledger and counters.",
+      "kind": "verification_case",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Whole-batch replay — Resend the entire batch. Record and total counts do not change.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-V04",
+      "disposition": "TEST-ONLY",
+      "reason": "Consumer conservation is not implemented; live counts and sampled trends use different conserved quantities and no exact cutover marker exists.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 182,
+          "detail": "Consumer reconciliation — Live, hourly rollup, report and export sums agree for the exact cutover range."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Live counts consume every flushed delta."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 780,
+          "detail": "Trend consumes sampled countIn/countOut."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 182,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-V04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D04/D05/export owners and common date range.",
+      "kind": "verification_case",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Consumer reconciliation — Live, hourly rollup, report and export sums agree for the exact cutover range.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-V05",
+      "disposition": "TEST-ONLY",
+      "reason": "No current two-consumer/restart proof exists for exact crossing deltas. The stale tests use a fake store and cumulative counters; they are not actual failover proof.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 183,
+          "detail": "Restart/concurrency — Coordinate restart/two-consumer testing with D08; immutable accepted event sums remain the reference."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 477,
+          "detail": "Current process restarts at Redis tail."
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.ts",
+          "line": 821,
+          "detail": "Stale branch transaction pattern is reusable after reconciliation.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.spec.ts",
+          "line": 439,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Fake-store restart replay case inspected, not executed and not a two-worker runtime test.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "D08 controlled datastore/consumer harness and DEC-19 limits.",
+      "kind": "verification_case",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Restart/concurrency — Coordinate restart/two-consumer testing with D08; immutable accepted event sums remain the reference.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-V06",
+      "disposition": "TEST-ONLY",
+      "reason": "Pre-cutover reports/history do not expose non-auditable/sampled status, despite known sample loss.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 184,
+          "detail": "History labels — A pre-cutover sampled report is not presented as exact or auditable, and no missing-event backfill is fabricated."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 198,
+          "detail": "History returns raw items."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2001,
+          "detail": "Crossings intentionally sampled."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 184,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-V06 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D04/D05 quality labels; recorded cutover.",
+      "kind": "verification_case",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "History labels — A pre-cutover sampled report is not presented as exact or auditable, and no missing-event backfill is fabricated.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D03-V07",
+      "disposition": "TEST-ONLY",
+      "reason": "Raw/aggregate retention is not separated for the current path. Legacy history has a 30-day TTL and no independent exact aggregate; preserve approved Pack-14 90-day/13-month policy only for its stated classes.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 185,
+          "detail": "Retention separation — Raw-event and aggregate retention follow separate approved policies; expiring detail does not silently change a retained published aggregate."
+        },
+        {
+          "path": "services/analytics/src/models/perimeter-event.model.ts",
+          "line": 93,
+          "detail": "Legacy perimeter_events expires after 30 days."
+        },
+        {
+          "path": "context/DECISIONS.md",
+          "line": 265,
+          "detail": "RETENTION-001 explicitly approves measurement_history/minute=90 days and long rollups=13 months."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D03.md",
+          "line": 185,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D03-V07 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-11 class-specific mapping, legal holds and retained aggregate behavior.",
+      "kind": "verification_case",
+      "pack": "FIX-D03",
+      "release": "R1A",
+      "description": "Retention separation — Raw-event and aggregate retention follow separate approved policies; expiring detail does not silently change a retained published aggregate.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-T01",
+      "disposition": "REIMPLEMENT",
+      "reason": "Current outward analytics shapes remain bare numeric/raw legacy responses. Add explicit metric-specific fact metadata through the existing owner/BFF routes, not a second analytics product.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 160,
+          "detail": "Expose explicit measurements"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 417,
+          "detail": "Global KPI object lacks unit/method/scope/quality/observedAt."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 175,
+          "detail": "Raw perimeter rows are exposed."
+        },
+        {
+          "path": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+          "line": 86,
+          "detail": "Existing permission-checked global-kpis route is the extension point."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 160,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-T01 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01/17 contract; image-first gate before changed UI.",
+      "kind": "implementation_job",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Expose explicit measurements",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-T02",
+      "disposition": "REIMPLEMENT",
+      "reason": "Retain the already-fixed getGlobalKpis no-fallback behavior, but repair getKpis, which still sums every footfall line when boundary total equals zero. Both need explicit unknown/setup handling.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 164,
+          "detail": "Remove internal-crossing fallback"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 316,
+          "detail": "Global endpoint intentionally removed all-footfall fallback."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 218,
+          "detail": "Legacy getKpis still triggers all-footfall fallback on totalVisitors===0."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 320,
+          "detail": "Global absence still becomes zero."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 164,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-T02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01 coverage/availability; mobile and legacy client audit.",
+      "kind": "implementation_job",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Remove internal-crossing fallback",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-T03",
+      "disposition": "REIMPLEMENT",
+      "reason": "The current KPI sums every perimeter level and global density sums direct areas without an approved non-overlap set. Keep per-area readings; gate aggregate scope on explicit coverage.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 168,
+          "detail": "Control direct-area aggregation"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 226,
+          "detail": "getKpis current occupancy sums direct perimeter counts."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 332,
+          "detail": "densityStores/densityCommon add all non-stale perimeter values."
+        },
+        {
+          "path": "services/analytics/src/models/perimeter.model.ts",
+          "line": 57,
+          "detail": "is_mall_entry is a flag, not overlap/coverage evidence."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 168,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-T03 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-15 site coverage; E07 freshness/completeness.",
+      "kind": "implementation_job",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Control direct-area aggregation",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-T04",
+      "disposition": "REIMPLEMENT",
+      "reason": "Flow and direct-level queries are already separated internally, which should be retained. Their presentation still conflates a direct-area average named trueOccupancy with the global entry/exit balance.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 172,
+          "detail": "Separate trend meanings"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 771,
+          "detail": "getTrends separately queries footfall flow and perimeter occupancy."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 541,
+          "detail": "Unit trend trueOccupancy is average direct perimeter count."
+        },
+        {
+          "path": "apps/web/components/analytics/analytics-trend-charts.tsx",
+          "line": 275,
+          "detail": "Chart plots trueOccupancy under a shared series contract."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 172,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-T04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01 metric names; D02 shared range; D04 approved chart design.",
+      "kind": "implementation_job",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Separate trend meanings",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-T05",
+      "disposition": "REIMPLEMENT",
+      "reason": "Web and native projection still use generic occupancy/visitors names and numeric values. Source-specific labels, named scope, estimate method, coverage and update time require mapped image-first UI work.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 176,
+          "detail": "Apply source UI copy"
+        },
+        {
+          "path": "apps/web/app/[locale]/analytics/page.tsx",
+          "line": 1787,
+          "detail": "Card consumes totalVisitors number."
+        },
+        {
+          "path": "apps/web/app/[locale]/analytics/page.tsx",
+          "line": 1798,
+          "detail": "Card consumes trueOccupancy number."
+        },
+        {
+          "path": "apps/mobile/src/redesign-v2/insights/analyticsProjection.ts",
+          "line": 242,
+          "detail": "Overview label calls totalVisitors visitors counted."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 176,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-T05 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "UI_BLOCKED_DESIGN until actual generated states, mapping and approval; D01 facts.",
+      "kind": "implementation_job",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Apply source UI copy",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-T06",
+      "disposition": "REIMPLEMENT",
+      "reason": "Several real consumers remain: web GlobalKpis/realtime arithmetic, native occupancy projection, raw history and report readers. The new outward response has no versioned migration or retirement gate.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 180,
+          "detail": "Migrate all consumers additively"
+        },
+        {
+          "path": "apps/web/app/[locale]/analytics/page.tsx",
+          "line": 1151,
+          "detail": "Web patches totalVisitors and trueOccupancy with realtime deltas."
+        },
+        {
+          "path": "apps/mobile/src/redesign-v2/insights/analyticsProjection.ts",
+          "line": 538,
+          "detail": "Native occupancy reads currentOccupancy from metrics."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 198,
+          "detail": "Raw history reader remains unversioned."
+        }
+      ],
+      "tests": [
+        {
+          "path": "apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs",
+          "line": 478,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Retain mobile missing-figure behavior; it still tests the legacy metric name.",
+          "proposedCommand": "node --test apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs"
+        }
+      ],
+      "blocker": "DEC-27 consumer inventory/cutover and D05 report owner.",
+      "kind": "implementation_job",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Migrate all consumers additively",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-T07",
+      "disposition": "REIMPLEMENT",
+      "reason": "Current scope filters should be kept, while new combinations of no coverage, overlapping areas, valid zero and unauthorized subsets require explicit metadata tests.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 184,
+          "detail": "Test coverage and permissions"
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 300,
+          "detail": "Global KPI tenant/camera filter exists."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 218,
+          "detail": "Valid zero still activates legacy fallback."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 332,
+          "detail": "No overlap gate before summing direct areas."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.spec.ts",
+          "line": 487,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing camera lens unauthorized negative is reusable only for scope behavior.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics-queries.service.spec.ts"
+        }
+      ],
+      "blocker": "D01 eligibility contract and D04 UI test mapping.",
+      "kind": "implementation_job",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Test coverage and permissions",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-V01",
+      "disposition": "TEST-ONLY",
+      "reason": "Unconfigured mall is not represented as unknown/setup: one endpoint returns zero and another falls back to all footfall.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 194,
+          "detail": "Unconfigured mall — No complete exterior set returns unknown with setup guidance, never the sum of corridor/shop crossings."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 218,
+          "detail": "Legacy fallback remains."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 320,
+          "detail": "Global no-data becomes zero."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 194,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-V01 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01 availability/coverage.",
+      "kind": "verification_case",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Unconfigured mall — No complete exterior set returns unknown with setup guidance, never the sum of corridor/shop crossings.",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-V02",
+      "disposition": "TEST-ONLY",
+      "reason": "Entry-minus-exit arithmetic exists, but the expected baseline, complete coverage and response metadata are missing.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 195,
+          "detail": "Correct balance — Complete configured set, valid baseline, entries 1245/exits 1015 returns estimate 230 with method, unit, scope, quality and time."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 309,
+          "detail": "Subtracts totals."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 417,
+          "detail": "Returns bare numeric response."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 195,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-V02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-15/17 and D03 exact ledger.",
+      "kind": "verification_case",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Correct balance — Complete configured set, valid baseline, entries 1245/exits 1015 returns estimate 230 with method, unit, scope, quality and time.",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-V03",
+      "disposition": "TEST-ONLY",
+      "reason": "No overlapping-area negative exists in the inspected analytics tests; both KPI sum paths lack explicit coverage checks.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 196,
+          "detail": "Overlap — Two cameras each see 20 in overlapping atrium/corridor. Show two named readings; do not claim 40 whole-mall occupants without approved non-overlapping coverage."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 226,
+          "detail": "Direct areas are summed as current occupancy."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 332,
+          "detail": "Global direct values are accumulated per density category."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 196,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-V03 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "Approved non-overlap coverage set or per-area-only response.",
+      "kind": "verification_case",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Overlap — Two cameras each see 20 in overlapping atrium/corridor. Show two named readings; do not claim 40 whole-mall occupants without approved non-overlapping coverage.",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-V04",
+      "disposition": "TEST-ONLY",
+      "reason": "Metric names do not yet keep Food Court direct count, crossings and whole-mall estimate distinct through cards/trends/mobile.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 197,
+          "detail": "Metric distinction — Food Court 87 remains a direct named-area count; footfall is crossings. Card/trend/report labels identify different methods."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 541,
+          "detail": "Unit trend calls average direct count trueOccupancy."
+        },
+        {
+          "path": "apps/web/app/[locale]/analytics/page.tsx",
+          "line": 1798,
+          "detail": "Global card uses trueOccupancy for boundary balance."
+        },
+        {
+          "path": "apps/mobile/src/redesign-v2/insights/analyticsProjection.ts",
+          "line": 538,
+          "detail": "Native uses currentOccupancy."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 197,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-V04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01 dictionary and image-first design.",
+      "kind": "verification_case",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Metric distinction — Food Court 87 remains a direct named-area count; footfall is crossings. Card/trend/report labels identify different methods.",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-V05",
+      "disposition": "TEST-ONLY",
+      "reason": "No full consumer-version reconciliation exists; web and native consume different legacy KPI meanings and raw history remains public.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 198,
+          "detail": "Every client — Audited web/mobile/report/export/external consumers render required metadata or explicitly remain on supported legacy version during migration."
+        },
+        {
+          "path": "apps/web/app/[locale]/analytics/page.tsx",
+          "line": 1151,
+          "detail": "Web realtime arithmetic maintains global balance locally."
+        },
+        {
+          "path": "apps/mobile/src/redesign-v2/insights/analyticsProjection.ts",
+          "line": 538,
+          "detail": "Native projection reads generic currentOccupancy."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 198,
+          "detail": "Legacy history returns model rows."
+        }
+      ],
+      "tests": [
+        {
+          "path": "apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs",
+          "line": 478,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Inspected native projection test preserves missing figures, not the requested new metadata contract.",
+          "proposedCommand": "node --test apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs"
+        }
+      ],
+      "blocker": "DEC-27 client inventory; D05 reports/export; native build proof.",
+      "kind": "verification_case",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Every client — Audited web/mobile/report/export/external consumers render required metadata or explicitly remain on supported legacy version during migration.",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-V06",
+      "disposition": "TEST-ONLY",
+      "reason": "Valid-zero regression is required: getKpis specifically treats totalVisitors===0 as the all-footfall fallback condition.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 199,
+          "detail": "Valid zero — A valid complete zero is not mistaken for missing configuration and must not trigger an all-footfall fallback."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 218,
+          "detail": "Exact zero triggers fallback, regardless of whether exterior coverage was valid."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 199,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D04-V06 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D01 discriminated availability and legacy consumer repair.",
+      "kind": "verification_case",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Valid zero — A valid complete zero is not mistaken for missing configuration and must not trigger an all-footfall fallback.",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D04-V07",
+      "disposition": "TEST-ONLY",
+      "reason": "Legacy tenant/camera filter and route permission infrastructure exist. New endpoint scope negatives remain to be written and executed after response versioning.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D04.md",
+          "line": 200,
+          "detail": "Authorization — Each new endpoint/read respects authorized customer/cameras."
+        },
+        {
+          "path": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+          "line": 86,
+          "detail": "analytics.global_kpis.read permission on route."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 300,
+          "detail": "Allowed cameras intersect tenant query."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.spec.ts",
+          "line": 487,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing outside-camera lens case returns empty data; not every new metric endpoint.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics-queries.service.spec.ts"
+        }
+      ],
+      "blocker": "New response-version tests.",
+      "kind": "verification_case",
+      "pack": "FIX-D04",
+      "release": "R1C",
+      "description": "Authorization — Each new endpoint/read respects authorized customer/cameras.",
+      "assignedLane": "analytics-owner with Web/mobile consumers; D04 R1C paired migration gate",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T01",
+      "disposition": "REIMPLEMENT",
+      "reason": "Canonical owner inventory is materially stale. IAM and Integration Hub have service Mongo modules but no registry rows; Legal declares PostgreSQL while its actual module and Helm template use Mongo; Analytics underdeclares registered models.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 144,
+          "detail": "Inventory declared versus actual ownership"
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 52,
+          "detail": "Authority list lacks IAM and Integration Hub."
+        },
+        {
+          "path": "services/iam/src/config/mongo.module.ts",
+          "line": 49,
+          "detail": "Runtime default database is veyviz_iam."
+        },
+        {
+          "path": "services/integration-hub/src/config/mongo.module.ts",
+          "line": 46,
+          "detail": "Runtime pins veyviz_integration_hub."
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 312,
+          "detail": "Legal registry row declares PostgreSQL."
+        },
+        {
+          "path": "services/legal/src/config/mongo.module.ts",
+          "line": 47,
+          "detail": "Legal module opens veyviz_legal through Mongoose."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 2830,
+          "detail": "Analytics documents undeclared physical LPR copies surviving purge."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 144,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D06-T01 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-16 final physical-owner/provider mapping; deployed-state inventory is a separate steward proof.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Inventory declared versus actual ownership",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T02",
+      "disposition": "REIMPLEMENT",
+      "reason": "Legal conflict is still present in actual code. Record the existing Mongo provider and choose the canonical reconciliation explicitly; the audit does not authorize provider migration merely to satisfy the old PostgreSQL checker.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 148,
+          "detail": "Resolve Legal before migration"
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 314,
+          "detail": "Canonical Legal provider is postgresql."
+        },
+        {
+          "path": "services/legal/src/config/mongo.module.ts",
+          "line": 41,
+          "detail": "Legal uses MongooseModule.forRootAsync."
+        },
+        {
+          "path": "deploy/helm/veyviz-hub/templates/legal-service.yaml",
+          "line": 30,
+          "detail": "Helm names LEGAL_MONGO_DB."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 148,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D06-T02 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-16 provider decision required before changing the authority record or migrating data.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Resolve Legal before migration",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T03",
+      "disposition": "REIMPLEMENT",
+      "reason": "Add actual missing persistent owners and class/retention/restore/deletion/reader metadata through the steward. Current type lacks retention/classification/backup fields, and Analytics includes only two logical collections despite more registered storage.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 152,
+          "detail": "Complete canonical entries"
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 9,
+          "detail": "ServiceDatabaseAuthority type lacks required class-specific retention/backup metadata."
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 92,
+          "detail": "Analytics declares only perimeters/perimeterEvents."
+        },
+        {
+          "path": "libs/data-authority/src/service-database-config.ts",
+          "line": 104,
+          "detail": "Separate explicit config-service list also omits IAM/Integration Hub."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 152,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D06-T03 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-16 owner/collection mapping and DEC-11 policy classes; Integration Hub financial records need retention disposition while checkout remains held.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Complete canonical entries",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T04",
+      "disposition": "REIMPLEMENT",
+      "reason": "Retain the existing reference generator but extend a single canonical source into startup/deployment inventory. Today generated documentation is intentionally not loaded by runtime and startup modules hand-code database defaults.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 156,
+          "detail": "Generate rather than hand-copy"
+        },
+        {
+          "path": "tools/architecture/generate-database-env-reference.mjs",
+          "line": 6,
+          "detail": "Generator reads registry/config and writes example/docs/JSON reference files."
+        },
+        {
+          "path": "services/legal/src/config/mongo.module.ts",
+          "line": 47,
+          "detail": "Startup hardcodes database separately."
+        },
+        {
+          "path": "services/integration-hub/src/config/mongo.module.ts",
+          "line": 46,
+          "detail": "Integration Hub owns another independent database constant."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 64,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Test requires reference-only/not-loaded-into-runtime wording; existing generation does not fulfill runtime generation.",
+          "proposedCommand": "node --test tools/architecture/generate-database-env-reference.test.mjs"
+        }
+      ],
+      "blocker": "DEC-16 provider reconciliation before generated startup adoption.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Generate rather than hand-copy",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T05",
+      "disposition": "REIMPLEMENT",
+      "reason": "Current catalogue checker loops a handwritten required-service list and checks text; it cannot discover a newly persistent owner or compare Legal runtime provider. Reuse Integration Hub strict database refusal and generalize via canonical registry.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 160,
+          "detail": "Refuse mismatch at build/startup"
+        },
+        {
+          "path": "tools/architecture/check-database-authority-catalog.mjs",
+          "line": 6,
+          "detail": "Hardcoded list omits IAM/Integration Hub."
+        },
+        {
+          "path": "tools/architecture/check-database-authority-catalog.mjs",
+          "line": 34,
+          "detail": "Checker insists Legal is PostgreSQL."
+        },
+        {
+          "path": "libs/shared/src/config/service-mongo.ts",
+          "line": 48,
+          "detail": "Generic resolver accepts URI database absent an explicit conflicting DB env value; it does not compare canonical owner."
+        },
+        {
+          "path": "services/integration-hub/src/config/mongo.module.ts",
+          "line": 79,
+          "detail": "Integration Hub already rejects a resolved foreign database."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/check-database-authority-catalog.test.mjs",
+          "line": 37,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Only asserts required service names occur in checker text.",
+          "proposedCommand": "node --test tools/architecture/check-database-authority-catalog.test.mjs"
+        },
+        {
+          "path": "services/integration-hub/src/config/mongo.module.spec.ts",
+          "line": 9,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing strict foreign-database startup refusal test is reusable."
+        }
+      ],
+      "blocker": "DEC-16 provider/owner contract; startup adoption must keep current intended database.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Refuse mismatch at build/startup",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T06",
+      "disposition": "REIMPLEMENT",
+      "reason": "Service-specific credential references exist and must be preserved. There is no canonical full-service generated manifest check proving only each approved reference is mounted, particularly while Legal registry names DB_URL but Helm uses MONGO_URI.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 164,
+          "detail": "Isolate credential references"
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 319,
+          "detail": "Legal registry secretRefs are PostgreSQL references."
+        },
+        {
+          "path": "deploy/helm/veyviz-hub/templates/legal-service.yaml",
+          "line": 81,
+          "detail": "Legal workload uses LEGAL_MONGO_URI_FILE."
+        },
+        {
+          "path": "libs/shared/src/config/service-mongo.ts",
+          "line": 33,
+          "detail": "Resolver scopes URI lookup to a service env prefix."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 49,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing test checks generated documents contain no live DB values; not rendered workload isolation.",
+          "proposedCommand": "node --test tools/architecture/generate-database-env-reference.test.mjs"
+        }
+      ],
+      "blocker": "DEC-16 metadata reconciliation; render-only credential-reference tests, no payload reads or secret edits.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Isolate credential references",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T07",
+      "disposition": "REIMPLEMENT",
+      "reason": "Retain existing purge contract coverage checks, but they cover the incomplete registry plus a special IAM exception. Integration Hub is absent and Analytics physical compatibility copies remain outside declared ownership; generation must enumerate real stores before success is trustworthy.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 168,
+          "detail": "Generate complete deletion participation"
+        },
+        {
+          "path": "libs/contracts/src/tenancy-commands.ts",
+          "line": 1148,
+          "detail": "Purge list derives from authorities plus explicit IAM exception."
+        },
+        {
+          "path": "libs/contracts/src/tenancy-commands.ts",
+          "line": 1178,
+          "detail": "Current purge command list has no Integration Hub participant."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 2849,
+          "detail": "Analytics purge deletes only perimeter and perimeter-event models."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/contracts/tenancy-contract-set.test.mjs",
+          "line": 146,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Checks declared authorities have commands, not all actual persistent services.",
+          "proposedCommand": "node --test tools/contracts/tenancy-contract-set.test.mjs"
+        },
+        {
+          "path": "tools/contracts/tenancy-contract-set.test.mjs",
+          "line": 275,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Checks exact declared collections; cannot catch undeclared physical copies.",
+          "proposedCommand": "node --test tools/contracts/tenancy-contract-set.test.mjs"
+        }
+      ],
+      "blocker": "DEC-16 physical copies/owner decision; E11 retention/legal holds; Integration Hub survivor-vs-purge policy.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Generate complete deletion participation",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-T08",
+      "disposition": "REIMPLEMENT",
+      "reason": "Generated reference inventory exists but is explicitly source-only and stale; it contains no new owner acknowledgments or measured restore/readback proof for the reconciliation.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 172,
+          "detail": "Update operational evidence"
+        },
+        {
+          "path": "tools/architecture/generate-database-env-reference.mjs",
+          "line": 8,
+          "detail": "Outputs a reference Markdown and JSON inventory."
+        },
+        {
+          "path": "docs/operations/database-ownership-runbook.md",
+          "line": 1,
+          "detail": "Existing operational runbook is a baseline to reconcile, not execution proof."
+        },
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 73,
+          "detail": "Generated JSON explicitly records runtimeWiringChanged=false."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 73,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing source-only artifact assertion cannot establish backup/restore correctness.",
+          "proposedCommand": "node --test tools/architecture/generate-database-env-reference.test.mjs"
+        }
+      ],
+      "blocker": "DEC-16/26 owner acknowledgments and authorized environment verification; no restore executed.",
+      "kind": "implementation_job",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Update operational evidence",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-V01",
+      "disposition": "TEST-ONLY",
+      "reason": "Missing-owner mutation is not detected by current checker because its expected owner set is hardcoded and omits known active IAM/Integration Hub.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 182,
+          "detail": "Registry coverage — A newly added persistent service without a registry row fails the build check; IAM and Integration Hub are no longer absent."
+        },
+        {
+          "path": "tools/architecture/check-database-authority-catalog.mjs",
+          "line": 6,
+          "detail": "Fixed requiredServices list is the checker authority."
+        },
+        {
+          "path": "services/iam/src/config/mongo.module.ts",
+          "line": 49,
+          "detail": "IAM has actual Mongo persistence."
+        },
+        {
+          "path": "services/integration-hub/src/config/mongo.module.ts",
+          "line": 46,
+          "detail": "Integration Hub has actual Mongo persistence."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/check-database-authority-catalog.test.mjs",
+          "line": 37,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Test checks names inside checker, not a newly added service fixture.",
+          "proposedCommand": "node --test tools/architecture/check-database-authority-catalog.test.mjs"
+        }
+      ],
+      "blocker": "Canonical persistent-service discovery and registry rows.",
+      "kind": "verification_case",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Registry coverage — A newly added persistent service without a registry row fails the build check; IAM and Integration Hub are no longer absent.",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-V02",
+      "disposition": "TEST-ONLY",
+      "reason": "Legal provider mismatch is observable and current startup does not cross-check the canonical PostgreSQL registry. Add build and startup negative fixtures after DEC-16.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 183,
+          "detail": "Provider/database mismatch — Legal’s chosen provider/database matches both generated startup and registry. Deliberate mismatch fails build and startup."
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 314,
+          "detail": "Legal PostgreSQL declaration."
+        },
+        {
+          "path": "services/legal/src/config/mongo.module.ts",
+          "line": 41,
+          "detail": "Legal Mongoose startup."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/integration-hub/src/config/mongo.module.spec.ts",
+          "line": 9,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Strict foreign-database refusal exists for Integration Hub only; does not test Legal provider mismatch."
+        }
+      ],
+      "blocker": "DEC-16 chosen provider/database.",
+      "kind": "verification_case",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Provider/database mismatch — Legal’s chosen provider/database matches both generated startup and registry. Deliberate mismatch fails build and startup.",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-V03",
+      "disposition": "TEST-ONLY",
+      "reason": "Credential isolation needs rendered workload negatives; existing tests only inspect reference artifacts and service-specific resolver behavior.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 184,
+          "detail": "Credential isolation — Deployment-manifest tests prove each service receives only its own approved credential references."
+        },
+        {
+          "path": "libs/data-authority/src/database-authority.ts",
+          "line": 319,
+          "detail": "Legal declared DB_URL refs disagree with workload Mongo ref."
+        },
+        {
+          "path": "deploy/helm/veyviz-hub/templates/legal-service.yaml",
+          "line": 81,
+          "detail": "Actual legal workload Mongo mount."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 49,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "No-live-values test is useful privacy guard but not per-workload mount isolation.",
+          "proposedCommand": "node --test tools/architecture/generate-database-env-reference.test.mjs"
+        }
+      ],
+      "blocker": "Canonical approved secret-reference allowlist and rendered manifest proof.",
+      "kind": "verification_case",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Credential isolation — Deployment-manifest tests prove each service receives only its own approved credential references.",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-V04",
+      "disposition": "TEST-ONLY",
+      "reason": "Purge contract set checks exist, but cannot claim complete dry-run proof when Integration Hub is absent and Analytics skips its physical LPR compatibility copies.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 185,
+          "detail": "Purge dry run — One complete generated participant list with per-owner outcome exists; an omitted required owner cannot yield false overall success."
+        },
+        {
+          "path": "libs/contracts/src/tenancy-commands.ts",
+          "line": 1178,
+          "detail": "Participant list excludes Integration Hub."
+        },
+        {
+          "path": "services/analytics/src/services/analytics-queries.service.ts",
+          "line": 2850,
+          "detail": "Only two analytics models are purged."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/contracts/tenancy-contract-set.test.mjs",
+          "line": 275,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Declared collection completeness test inspected; no destructive purge or dry run executed.",
+          "proposedCommand": "node --test tools/contracts/tenancy-contract-set.test.mjs"
+        }
+      ],
+      "blocker": "DEC-16 actual owner inventory; E11 class retention/holds.",
+      "kind": "verification_case",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Purge dry run — One complete generated participant list with per-owner outcome exists; an omitted required owner cannot yield false overall success.",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-V05",
+      "disposition": "TEST-ONLY",
+      "reason": "Registry-to-reference generation exists; required registry-to-startup/runbook coherence is not implemented and is explicitly excluded by the existing tests.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 186,
+          "detail": "Generated inventory — Changing a registry row consistently updates startup/runbook inventory without an independent handwritten divergence."
+        },
+        {
+          "path": "tools/architecture/generate-database-env-reference.mjs",
+          "line": 6,
+          "detail": "Generator produces reference files."
+        },
+        {
+          "path": "services/legal/src/config/mongo.module.ts",
+          "line": 47,
+          "detail": "Runtime default remains separately coded."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 64,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing test requires not-loaded-into-runtime wording; new expectation must be additive and reviewed.",
+          "proposedCommand": "node --test tools/architecture/generate-database-env-reference.test.mjs"
+        }
+      ],
+      "blocker": "Generated startup binding and updated runbook contract.",
+      "kind": "verification_case",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Generated inventory — Changing a registry row consistently updates startup/runbook inventory without an independent handwritten divergence.",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D06-V06",
+      "disposition": "KEEP",
+      "reason": "This read-only reconciliation obeyed the safety case: only source reads and one audit artifact write, with no secret payload access, provider migration or purge. Retain generator privacy/source-only regression tests.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D06.md",
+          "line": 187,
+          "detail": "Safety — No secret payload, real provider migration or destructive purge runs merely because registry checks were requested."
+        },
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 49,
+          "detail": "Source test rejects live values in reference outputs."
+        },
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 83,
+          "detail": "Source test forbids runtime module imports in generator/checker."
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/architecture/generate-database-env-reference.test.mjs",
+          "line": 49,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Inspected only; no generator, runtime migration or purge invoked.",
+          "proposedCommand": "node --test tools/architecture/generate-database-env-reference.test.mjs"
+        }
+      ],
+      "blocker": null,
+      "kind": "verification_case",
+      "pack": "FIX-D06",
+      "release": "R1A",
+      "description": "Safety — No secret payload, real provider migration or destructive purge runs merely because registry checks were requested.",
+      "assignedLane": "data-authority-steward (contracts, owner modules, purge and deploy-reference cohort)",
+      "completionState": "AUDIT_SCOPE_OBSERVED_NO_RUNTIME_TEST"
+    },
+    {
+      "source_id": "D08-T01",
+      "disposition": "REIMPLEMENT",
+      "reason": "No owner-approved capacity/fairness targets for the new exact-delta path have been demonstrated. Existing load catalogue rates are read-journey fixtures and Pack-14 retention sizing applies to its stated load only.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 134,
+          "detail": "Agree capacity before implementation acceptance"
+        },
+        {
+          "path": "tools/load-tests/scenario-catalog.json",
+          "line": 3,
+          "detail": "Catalogue steady-state profile targets mixed reads, not exact crossing acceptance."
+        },
+        {
+          "path": "context/DECISIONS.md",
+          "line": 248,
+          "detail": "RETENTION-001 explicitly limits 100-camera sizing to that measured scenario."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 134,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-T01 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-19 measured camera/event/tenant profile, p95 limits, fairness and budget; correctness work may proceed first.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Agree capacity before implementation acceptance",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-T02",
+      "disposition": "REIMPLEMENT",
+      "reason": "Current stream reader has no consumer-group partition or durable owner handoff: each process uses XREAD from a local cursor. Salvage stale worker recovery mechanics only after the stable boundary ownership contract is chosen.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 138,
+          "detail": "Partition stable inputs"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 477,
+          "detail": "Each process starts at $. "
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 481,
+          "detail": "Plain XREAD has no group/consumer partition."
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-stream.worker.ts",
+          "line": 164,
+          "detail": "Stale XREADGROUP pattern is useful but not current implementation.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-stream.worker.spec.ts",
+          "line": 216,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Fake Redis dead-worker pending reclaim scenario is reusable.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "DEC-01/13 stable source authority and D03 exact writer; no P0 reopen.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Partition stable inputs",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-T03",
+      "disposition": "REIMPLEMENT",
+      "reason": "Durable exact acceptance is missing. Sparse history dedupe follows mutable increments; flush buffers and read cursor are process-local. Port transaction concepts rather than stale cumulative semantics.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 142,
+          "detail": "Make acceptance durable"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1817,
+          "detail": "Maps cleared before persistence."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Counter increment not joined to immutable acceptance."
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.ts",
+          "line": 821,
+          "detail": "Stale owner transaction provides a bounded reference pattern.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.spec.ts",
+          "line": 457,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Fake-store atomic rollback test is useful, not actual Mongo failure certification.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "D03 source ID ledger, DEC-01 and datastore transaction support proof.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Make acceptance durable",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-T04",
+      "disposition": "REIMPLEMENT",
+      "reason": "Footfall writes remain sequential and have no bounded durable retry/backlog path. Existing direct-reading bulkWrite reduces calls but does not protect lost accepted crossing deltas.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 146,
+          "detail": "Batch with bounded pressure"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1879,
+          "detail": "Direct readings already use unordered bulkWrite."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1906,
+          "detail": "Footfall updates await findOneAndUpdate per item."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2099,
+          "detail": "Failure drops unrecoverable batch residue."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 146,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-T04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D03 idempotent writes before retry; DEC-19 bounds/back-pressure targets.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Batch with bounded pressure",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-T05",
+      "disposition": "REIMPLEMENT",
+      "reason": "Global reset/broadcast burst still exists and contains the small-estate assumption. Retirement must be coupled to the D02 daily-total/reader gate.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 150,
+          "detail": "Remove global reset burst"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "All-tenant Cron still active."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2309,
+          "detail": "Comment explicitly assumes handful of tenants/hundreds of rows."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2311,
+          "detail": "Loads all tenant rows before broadcasting."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 150,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-T05 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-28 paired D02/D04 cutover; cannot remove the reset alone.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Remove global reset burst",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-T06",
+      "disposition": "REIMPLEMENT",
+      "reason": "Current instrumentation reports unreadable message counts and flush losses, but no durable queue-age, per-tenant delay/fairness, accepted/deduped/rejected or DB latency distribution for the exact writer.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 154,
+          "detail": "Measure customer-specific performance"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 499,
+          "detail": "Only dropped-stream-message counter/log here."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2103,
+          "detail": "Flush loss is logged with update counts."
+        },
+        {
+          "path": "tools/load-tests/scenario-catalog.json",
+          "line": 3,
+          "detail": "Existing catalogue measures mixed read journeys."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 154,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-T06 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-19 target definitions and D03/D08 instrumented acceptance path.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Measure customer-specific performance",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-T07",
+      "disposition": "REIMPLEMENT",
+      "reason": "No exact-delta two-consumer failover harness exists on held HEAD. Stale fake-store and fake-Redis restart cases are valuable test inputs but are neither current source tests nor real worker/database failover proof.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 158,
+          "detail": "Prove concurrency and failover"
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 477,
+          "detail": "Restart tail cursor remains."
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-stream.worker.ts",
+          "line": 190,
+          "detail": "Reference XAUTOCLAIM recovery exists only on unmerged branch.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-stream.worker.spec.ts",
+          "line": 195,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Fake cursor restart case inspected.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.spec.ts",
+          "line": 439,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Fake-store re-delivery case inspected.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "D03/D08 implementation and authorized isolated datastore harness.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Prove concurrency and failover",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-T08",
+      "disposition": "REIMPLEMENT",
+      "reason": "No tested profile/p95/fairness/freshness report for the new exact path exists. Existing occupancy runner can supply harness plumbing after scope review, but its presence proves no capacity result.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 162,
+          "detail": "Publish results and limits"
+        },
+        {
+          "path": "tools/load-tests/run-occupancy-validation.ps1",
+          "line": 76,
+          "detail": "Runner constructs a results directory and invokes topology occupancy validator; not an exact-delta acceptance report."
+        },
+        {
+          "path": "tools/load-tests/scenario-catalog.json",
+          "line": 3,
+          "detail": "Read-journey rates do not establish ingest capacity."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 162,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-T08 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-19 targets and authorized bounded load execution; RAM-constrained audit ran no load.",
+      "kind": "implementation_job",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Publish results and limits",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-V01",
+      "disposition": "TEST-ONLY",
+      "reason": "Current XREAD tail restart plus cleared pending maps violates recoverable exactness. Stale replay fixture must be adapted and run against actual owner store after repair.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 172,
+          "detail": "Mid-burst restart — Restart Analytics under controlled load. Exact accepted crossing totals match the immutable ledger before and after recovery."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 477,
+          "detail": "Restart loses prior stream position."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1818,
+          "detail": "Pending maps removed before commit."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-ingest.service.spec.ts",
+          "line": 439,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Fake-store after-crash delivery case inspected, not run.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "D03 exact ledger and controlled restart harness.",
+      "kind": "verification_case",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Mid-burst restart — Restart Analytics under controlled load. Exact accepted crossing totals match the immutable ledger before and after recovery.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-V02",
+      "disposition": "TEST-ONLY",
+      "reason": "Two current Analytics replicas read the same stream independently, with no group partition; per-event counter updates lack durable acceptance fencing.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 173,
+          "detail": "Two consumers — Controlled two-replica partitioning accepts each source event exactly once; duplicate delivery does not become duplicate totals."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 481,
+          "detail": "Plain XREAD is per process."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1933,
+          "detail": "Every processed crossing adds $inc."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-stream.worker.spec.ts",
+          "line": 216,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Pending reclaim test on stale fake Redis is a recovery idea; no actual two-worker proof.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "Stable logical ownership plus owner-store idempotency.",
+      "kind": "verification_case",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Two consumers — Controlled two-replica partitioning accepts each source event exactly once; duplicate delivery does not become duplicate totals.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-V03",
+      "disposition": "TEST-ONLY",
+      "reason": "Cache loss changes which direct-history samples and pending deltas survive. Tests must verify reconstructed caches cannot change ledger sums/current accepted state.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 174,
+          "detail": "Cache rebuild — Lose/rebuild process caches. Retained historical totals and current accepted state do not change simply due to cache loss."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 328,
+          "detail": "lastKnownCounts is process local."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 333,
+          "detail": "History sample clock is process local."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1843,
+          "detail": "Cache equality determines which levels are persisted."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 174,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-V03 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "D03 durable acceptance/current-state reconstruction.",
+      "kind": "verification_case",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Cache rebuild — Lose/rebuild process caches. Retained historical totals and current accepted state do not change simply due to cache loss.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-V04",
+      "disposition": "TEST-ONLY",
+      "reason": "Approved enterprise-profile verification has no target or measured result for exact delta ingestion. Existing read-load profiles are not a substitute.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 175,
+          "detail": "Approved enterprise profile — Publish actual p95 ingest delay, write time, per-customer delay/fairness and dashboard freshness for the agreed camera/event/tenant profile."
+        },
+        {
+          "path": "tools/load-tests/scenario-catalog.json",
+          "line": 3,
+          "detail": "Steady state drives mixedReadJourney."
+        },
+        {
+          "path": "context/DECISIONS.md",
+          "line": 248,
+          "detail": "Cell sizing depends on specific measured usage."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 175,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-V04 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-19 approved targets/profile; publish measured p95/DB/fairness/freshness.",
+      "kind": "verification_case",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Approved enterprise profile — Publish actual p95 ingest delay, write time, per-customer delay/fairness and dashboard freshness for the agreed camera/event/tenant profile.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-V05",
+      "disposition": "TEST-ONLY",
+      "reason": "No per-tenant fairness mechanism or tenant-surge SLO result is present on the sequential shared writer path.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 176,
+          "detail": "Tenant surge — One tenant’s surge cannot push another beyond the agreed freshness/latency target."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1906,
+          "detail": "One sequential footfall loop handles all pending tenants."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 1817,
+          "detail": "One process-wide pending map feeds the loop."
+        }
+      ],
+      "tests": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 176,
+          "command": null,
+          "status": "SOURCE_CASE_INSPECTED_EXECUTABLE_TEST_MISSING",
+          "detail": "Required acceptance for D08-V05 remains unimplemented in the inspected application; no runtime test run. See row reason for the specific missing behavior."
+        }
+      ],
+      "blocker": "DEC-19 fair-share targets, bounded queues and controlled uneven-tenant load.",
+      "kind": "verification_case",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Tenant surge — One tenant’s surge cannot push another beyond the agreed freshness/latency target.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-V06",
+      "disposition": "TEST-ONLY",
+      "reason": "Reset-removed acceptance is not met: daily Cron still zeroes every tenant and performs the full broadcast. Existing source test asserts fanout instead of reset retirement.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 177,
+          "detail": "Reset removed — After approved D02 cutover there is no all-tenant live-zero reset/broadcast burst."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2285,
+          "detail": "Daily reset present."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2311,
+          "detail": "All-tenant load/broadcast still present."
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/analytics.service.spec.ts",
+          "line": 1702,
+          "command": null,
+          "status": "SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Existing test calls resetAll and expects broadcast; must be revised at cutover.",
+          "proposedCommand": "pnpm --filter @veyviz/analytics exec jest --runInBand src/services/analytics.service.spec.ts"
+        }
+      ],
+      "blocker": "D02 daily rollups/consumer gate and DEC-28.",
+      "kind": "verification_case",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Reset removed — After approved D02 cutover there is no all-tenant live-zero reset/broadcast burst.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    },
+    {
+      "source_id": "D08-V07",
+      "disposition": "TEST-ONLY",
+      "reason": "Slow store currently yields dropped batch remainder, not a bounded retryable backlog. Stale worker leaves failed inbox entries pending, a useful reference requiring exact-writer and trim/reclaim/version checks.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D08.md",
+          "line": 178,
+          "detail": "Back-pressure — A slow owner store produces bounded observable backlog/retry behavior with no lost accepted delta or fabricated success."
+        },
+        {
+          "path": "services/analytics/src/services/analytics.service.ts",
+          "line": 2099,
+          "detail": "No requeue because partial $inc would double count."
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-stream.worker.ts",
+          "line": 226,
+          "detail": "Stale worker only permits ACK after ingest returns.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "tests": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-stream.worker.spec.ts",
+          "line": 234,
+          "command": null,
+          "status": "STALE_BRANCH_SOURCE_INSPECTED_NOT_RUN",
+          "detail": "Fake Redis test leaves transaction failure pending; no slow real owner-store proof.",
+          "gitRef": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636"
+        }
+      ],
+      "blocker": "D03 idempotency; DEC-19 backlog bounds and deployed Redis compatibility.",
+      "kind": "verification_case",
+      "pack": "FIX-D08",
+      "release": "R1A",
+      "description": "Back-pressure — A slow owner store produces bounded observable backlog/retry behavior with no lost accepted delta or fabricated success.",
+      "assignedLane": "analytics-owner (single D01/D02/D03/D08 writer; contracts/topology via steward)",
+      "completionState": "REQUIREMENT_NOT_SATISFIED"
+    }
+  ],
+  "staleBranchReconciliation": [
+    {
+      "branch": "mtp/vip1-analytics",
+      "sha": "71e595977acd255803245a1c53b2979d2896e979",
+      "disposition": "DROP",
+      "reason": "Branch has no analytics implementation beyond its old programme baseline. Do not launch it as an already-built repair lane."
+    },
+    {
+      "branch": "mtp/drawing-analytics-repair-v1",
+      "sha": "d8f72e2ed21627d404a7b5614c5d0c75015a3b2a",
+      "disposition": "KEEP",
+      "reason": "Triple-dot diff against held HEAD is empty; relevant global-fallback and internal flow/direct-query separation is already in HEAD. Keep existing fixes; no branch merge required."
+    },
+    {
+      "branch": "mtp/pack14-phase-c-ingest",
+      "sha": "8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636",
+      "disposition": "TEST-ONLY",
+      "reason": "8,013-line stale cohort spans contracts/analytics/topology/gateway. Transaction, dedupe, fault and pending-reclaim tests are useful reference ideas. Its cumulative epoch counter makes first observation contribute nothing (ingest:483), history is sampled, UTC truncation ignores site policy (ingest:1074), receipt TTL is 172800 seconds (model:107), and old V1 stream losses remain explicitly untouched. Reimplement exact deltas and reconciled policy; never wholesale merge."
+    }
+  ],
+  "r1aRepairRecommendation": {
+    "firstBoundedImplementation": {
+      "name": "Additive analytics fact/time contract plus durable exact-delta owner core behind a disabled transition",
+      "primaryOwner": "One analytics writer for FIX-D01/FIX-D02/FIX-D03/FIX-D08. Shared contract changes and Topology site-policy changes require the steward; do not assign concurrent editors to analytics.service.ts.",
+      "independentlyImplementableNow": [
+        "Inventory and freeze the outward metric dictionary; implement a separate versioned fact union for available numeric zero versus unavailable with explicit reason. Keep existing Pack-14 observation schema identified as an input contract, not silently repurposed.",
+        "Implement pure IANA site-policy validation and a UTC [start,end) business-date range resolver with policy revision. Test Asia/Kolkata and a DST-observing second zone. Site-admin authority is already confirmed; no universal day-start value should be invented.",
+        "Implement the exact-delta owner core with required full source identity/canonical fingerprint, immutable ledger unique key, transactional accepted/deduplicated/conflict outcome, current counter updates and deterministic per-site rollups. Default new writer/read path off until provider identity/policy gate is satisfied.",
+        "Adapt the supplied 1000-delivery fixture to the exact owner core; require 950 unique records, authored 600-entry/350-exit sums, identical replay result, and no mutation on changed-body conflict or store failure. Keep direct level sampling separate.",
+        "Add a read-only persistent-owner inventory/gap test that discovers IAM, Integration Hub and actual model registrations rather than trusting the current hardcoded list. Do not migrate Legal or alter secret payloads to make it pass."
+      ],
+      "exactPathScope": [
+        "libs/shared/src/domain/measurement-v2.ts (inspect/reuse input contracts; new outward contract should be additive and separately named by steward)",
+        "services/analytics/src/services/analytics.service.ts (adapter integration only after durable core passes)",
+        "services/analytics/src/models/perimeter-event.model.ts (legacy reference; new exact owner record must not reuse sampled semantics)",
+        "services/analytics/src/services/analytics-queries.service.ts (comparison projection and common range adapter)",
+        "services/topology/src/models/site.model.ts and associated schema/service owner (versioned admin-confirmed time policy)",
+        "libs/data-authority/src/database-authority.ts and tools/architecture/check-database-authority-catalog.mjs (inventory-first steward cohort)"
+      ],
+      "explicitNonChangesUntilPairedGate": [
+        "Do not remove resetAll/resetCamera semantics or change legacy numeric fields until daily totals/common ranges and audited web/mobile/report readers can consume the replacement.",
+        "Do not activate a whole-mall estimate from is_mall_entry flags alone; missing baseline or unapproved/incomplete/overlapping exterior coverage remains unavailable.",
+        "Do not patch Redis P0 ingestion or launch a broad restart/load programme. Any analytics consumer transition is a separately bounded D03/D08 acceptance migration with verified receipt/reclaim behavior.",
+        "Do not merge the stale phase-C branch or import its 48-hour inbox TTL as a default.",
+        "Do not change customer screens before required generated images, element mapping, design approval and image-to-code proof exist."
+      ],
+      "focusedTestGates": [
+        "New fact union rejects missing metric/unit/calculation/scope/observedAt and distinguishes available zero from unavailable.",
+        "Five-second source case retains 5 entries/1 exit; full fixture conserves 950 IDs and replay; two writers cannot both increment one event.",
+        "Failure injected after ledger insertion but before rollup write rolls back the whole owner transaction; retry returns one acceptance.",
+        "Business-day boundary changes daily flow partition only; retained 230 baseline becomes 232 on next 3/1 delta, direct Food Court 87 remains until an actual observation/freshness transition.",
+        "Coverage-negative, overlap, valid-zero and unauthorized camera-subset projections yield correct typed results without aggregate leaks.",
+        "Later isolated actual Mongo/Redis harness must prove durable transaction support, pending recovery and gap-safe cursor progression; mocks do not close the runtime gate."
+      ]
+    },
+    "cohortDependencies": [
+      {
+        "packs": [
+          "FIX-D01",
+          "FIX-D02",
+          "FIX-D03",
+          "FIX-D08",
+          "FIX-E07"
+        ],
+        "why": "Metric identity, exact ledger, business date, current-state freshness, receipt/replay and rollups share one acceptance writer."
+      },
+      {
+        "packs": [
+          "FIX-D04",
+          "FIX-D05",
+          "FIX-D09",
+          "FIX-E10"
+        ],
+        "why": "D04 is registered R1C and report/answer work later, but R1A reset/read cutover cannot be called complete while those consumers use contradictory metric/date/quality semantics."
+      },
+      {
+        "packs": [
+          "FIX-D06",
+          "FIX-E11"
+        ],
+        "why": "Real owner collection mapping, retention/holds, complete purge participants and credential-reference declarations must move together."
+      }
+    ],
+    "activationBlockers": [
+      "DEC-01 full source event identity/fingerprint is still a proposal; provider stable IDs and retry semantics have no confirmation.",
+      "DEC-15 per-site complete exterior boundary set and opening baseline need real setup; owner intent is settled, values cannot be guessed.",
+      "DEC-17 additive unavailable representation needs contract lock before consumers depend on it.",
+      "DEC-11 must map actual retention classes. Existing RETENTION-001 already approves Pack-14 measurement history/minute 90 days and long rollups 13 months; it does not authorize new exact-delta receipt TTL or blanket disk sizing.",
+      "DEC-16 Legal provider/physical copy ownership and Integration Hub retention participation require reconciliation; no secret or data migration in this audit.",
+      "DEC-19 capacity/fairness targets and per-tenant results remain unmeasured; correctness tests can run independently.",
+      "DEC-27/28 must record exact reader/reset cutover gates and bounded rollback before customer-facing transition."
+    ],
+    "rollback": "For this audit, remove/revert the single JSON artifact. For the proposed implementation, leave new path disabled until comparison gates; preserve exact facts on rollback and never present lost legacy history as exact.",
+    "releaseClaimLimit": "R1A can deliver independently tested foundations, but no claim of complete R1A live-number correction or R2 activation until paired reader/reset, provider, design and runtime gates pass."
+  },
+  "externalObservations": [
+    {
+      "source": "Parent steward message only; not measured by this audit lane",
+      "stagingHelmRevision": 30,
+      "relevantImageSourceSha": "aa1588014190618e5b75692c3d3f12c09afd0c84",
+      "status": "STEWARDS_OBSERVATION_NOT_LANE_VERIFIED",
+      "providerConfirmation": "NONE"
+    }
+  ],
+  "verification": {
+    "sourceReads": "Git/source/pack inspection only.",
+    "artifactCoverage": "PASS: 87 unique assigned IDs matched SOURCE_JOB_TEST_TRACE.csv; 47 implementation jobs and 40 verification cases. Audit-structure check only.",
+    "sourcePaths": "PASS after correcting three out-of-range legacy event-index references: all source/test paths and line numbers resolve at held HEAD or the explicit stale-branch SHA. This is citation integrity, not runtime proof.",
+    "runtimeTests": "NOT_RUN",
+    "supplierTests": "NOT_RUN",
+    "stagingTests": "NOT_RUN",
+    "manualUI": "NOT_RUN"
+  }
+}

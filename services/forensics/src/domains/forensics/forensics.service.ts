@@ -38,7 +38,9 @@ import {
 } from '../../services/forensics.types';
 import { requireInternalServiceJwt, type InternalMessage } from '../internal-service-jwt';
 import type { InternalServiceJwtClaims } from '../internal-service-jwt';
+import type { TenantPurgeResult } from '@veyviz/contracts';
 import { ForensicsStore } from '../../services/forensics.store';
+import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
 import {
   ForensicsOwnerFacade,
   type ForensicsPrincipalContext,
@@ -67,6 +69,10 @@ type CallbackMessage = InternalMessage & {
   requestId?: string;
 };
 
+type TenantPurgeMessage = InternalMessage & {
+  purgeId?: string;
+};
+
 @Injectable()
 export class ForensicsDomainService {
   private readonly logger = new Logger(ForensicsDomainService.name);
@@ -75,6 +81,7 @@ export class ForensicsDomainService {
     private readonly processor: ForensicsProcessorAdapterService,
     private readonly dispatchOutbox: ForensicsDispatchOutboxStore,
     private readonly facade: ForensicsOwnerFacade,
+    private readonly tenantPurge: ForensicsTenantPurgeService,
   ) {}
 
   async startSearch(payload: StartSearchMessage): Promise<{ data: ForensicsPublicProjection }> {
@@ -366,6 +373,21 @@ export class ForensicsDomainService {
         this.logger.debug(`forensics realtime publish dropped searchId=${projected.id}`),
       );
     return { data: publicStatus };
+  }
+
+  /**
+   * `forensics.tenant.purge` — same guard as every other internal handler on this class: a signed
+   * internal-service JWT, purpose-pinned, tenant-bound. `bindVerifiedContext` also requires a
+   * verified `requestedBy` principal, exactly as `startSearch`/`getSearch`/`ingestCallback` do; this
+   * command carries no human-facing body, so there is nothing else to validate once the tenant and
+   * the principal are bound.
+   */
+  async purgeTenant(payload: TenantPurgeMessage): Promise<TenantPurgeResult> {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.tenant.purge',
+    });
+    const { tenantId } = this.bindVerifiedContext(payload, claims);
+    return this.tenantPurge.purgeTenant(tenantId);
   }
 
   private buildTask(person: ForensicsSearchPerson, nowIso: string): ForensicsSearchTask {

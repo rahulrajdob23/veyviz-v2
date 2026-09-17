@@ -3,13 +3,90 @@
   "gcpProjectId": "veyviz-staging",
   "region": "asia-south1",
   "zone": "asia-south1-b",
+  "networkProfile": "fixed-four-ip-private-cost-cell",
   "hubDomain": "staging.veyviz.com",
   "ingestDomain": "ingest-staging.veyviz.com",
+  "streamIngestDomain": "stream-ingest-staging.veyviz.com",
+  "mqttIngestDomain": "mqtt-ingest-staging.veyviz.com",
   "displayName": "Veyviz Staging",
   "tailnetDomain": "tail4507f4.ts.net",
   "operatorIamMember": "user:product.services@veyviz.com",
   "infrastructureAlertEmail": "product.services@veyviz.com",
+  "smtpFromAddress": "product.services@veyviz.com",
+  "tenancyPlanCatalogue": [
+    {
+      "planId": "starter",
+      "catalogueRevision": 1,
+      "displayName": "Starter",
+      "entitlements": {
+        "capabilities": [],
+        "cameraHours": {
+          "kind": "unlimited",
+          "window": { "unit": "month", "count": 1 }
+        }
+      },
+      "commercialTerms": {
+        "billingCadence": "monthly",
+        "amountMinor": 50000,
+        "currency": "INR",
+        "gstInvoicing": {
+          "treatment": "exclusive",
+          "rateBasisPoints": 1800,
+          "invoicePolicyRef": "pack-13-section-9"
+        }
+      },
+      "renewalFailurePolicy": {
+        "resolution": "captured_for_later_billing_lifecycle_lane",
+        "gracePeriodHours": 72,
+        "degradationWindowHours": 0,
+        "degradedEntitlements": {
+          "capabilities": ["platform-core"],
+          "cameraHours": {
+            "kind": "capped",
+            "hours": 0,
+            "window": { "unit": "month", "count": 1 }
+          }
+        }
+      }
+    },
+    {
+      "planId": "business",
+      "catalogueRevision": 1,
+      "displayName": "Business",
+      "entitlements": {
+        "capabilities": ["reports", "integrations"],
+        "cameraHours": {
+          "kind": "unlimited",
+          "window": { "unit": "month", "count": 1 }
+        }
+      },
+      "commercialTerms": {
+        "billingCadence": "monthly",
+        "amountMinor": 250000,
+        "currency": "INR",
+        "gstInvoicing": {
+          "treatment": "exclusive",
+          "rateBasisPoints": 1800,
+          "invoicePolicyRef": "pack-13-section-9"
+        }
+      },
+      "renewalFailurePolicy": {
+        "resolution": "captured_for_later_billing_lifecycle_lane",
+        "gracePeriodHours": 72,
+        "degradationWindowHours": 0,
+        "degradedEntitlements": {
+          "capabilities": ["platform-core"],
+          "cameraHours": {
+            "kind": "capped",
+            "hours": 0,
+            "window": { "unit": "month", "count": 1 }
+          }
+        }
+      }
+    }
+  ],
   "zonalCluster": true,
   "spotSurgePool": true,
-  "publicMachineIngress": true
+  "publicMachineIngress": true,
+  "turnTcpProxy": true
 }

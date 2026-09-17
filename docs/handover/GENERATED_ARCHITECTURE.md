@@ -26353,7 +26353,7 @@
 
 ### deploy
 
-- **Root:** `tools/deploy/invoke-safe-production-rollback.ps1`
+- **Root:** `tools/deploy/invoke-safe-staging-rollback.ps1`
 - **Files:** 1
 - **Lines:** 33
 - **Cohesion:** 1.00

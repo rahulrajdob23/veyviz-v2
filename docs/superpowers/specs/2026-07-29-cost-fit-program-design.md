@@ -1,3 +1,10 @@
+> **SUPERSEDED — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer true: the claim that hitting the monthly ceiling requires public nodes — the decided end
+> state keeps a manual Cloud NAT on its own reserved regional address, so removing NAT is not one of
+> the levers, and the savings are taken on the media path instead.
+> Kept as history. Do not implement from this document.
+
 # Cost & fit program — design
 
 Date: 2026-07-29. Product Owner constraints (recorded):

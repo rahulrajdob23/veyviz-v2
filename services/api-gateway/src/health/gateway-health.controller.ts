@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import {
+  HEALTH_DEEP_COMMAND,
   HEALTH_DEEP_PATH,
   HEALTH_LIVE_PATH,
   HEALTH_READY_PATH,
@@ -16,6 +17,14 @@ import { createInternalTcpClient } from '../common/internal-tcp-client';
 
 const WATCHLIST_PROJECTION_STALE_AFTER_SECONDS = 60;
 const WATCHLIST_PROJECTION_RPC_TIMEOUT_MS = 1_500;
+const REPORTS_DEEP_RPC_TIMEOUT_MS = 1_500;
+/**
+ * Bounded retry, exported so the spec asserts the count rather than restating it. Two would be
+ * enough to tell a blip from a death; three keeps one spare for the second or two after a pod
+ * accepts connections but before its RPC server is listening. Worst case is
+ * 3 x 1.5 s = 4.5 s, which is why the smoke's latency budget for this path is 8 s.
+ */
+export const REPORTS_DEEP_RPC_ATTEMPTS = 3;
 
 @Controller()
 export class GatewayHealthController {
@@ -44,19 +53,146 @@ export class GatewayHealthController {
     }
 
     if (this.reportsRouteGroupActive()) {
-      checks.push({
-        name: 'api-gateway.downstream.reports.deep',
-        status: 'warn',
-        criticality: 'optional',
-        reasonCode: 'reports-deep-check-not-implemented',
-        metadata: {
-          dependency: 'reports-service',
-          mode: 'metadata-only',
-        },
-      });
+      checks.push(await this.reportsDeepCheck());
     }
 
     return this.response('deep', 'metadata-only', checks);
+  }
+
+  /**
+   * T4-10. This used to substitute a fixed `warn` / `optional` /
+   * `reports-deep-check-not-implemented` placeholder, so the gateway's own deep surface
+   * reported the same answer whether reports was healthy or dead, and the post-deploy smoke
+   * that reads through here could never go red over a broken reporting service.
+   *
+   * It now asks reports for its real deep verdict, over the same internal RPC seam the
+   * watchlist projection check uses. The warn/fail distinction is deliberate and is the whole
+   * point of the fix:
+   *   - reports answers `fail`  -> fail / required. A deploy over this must not be green.
+   *   - reports answers `warn`  -> warn / optional. Degraded is not dead.
+   *   - unreachable for every one of REPORTS_DEEP_RPC_ATTEMPTS tries, or an answer that is not
+   *     a readable verdict -> fail / required, each with its own reason code.
+   *
+   * That last line used to read warn / optional, and it was wrong in the one shape that matters.
+   * A reports pod that is down, crash-looping, or not yet accepting connections is the commonest
+   * form of "actually broken" in the minutes after a rollout - and warn aggregates to warn,
+   * summarises to HTTP 200, and the post-deploy smoke read PASS over it. That is green over a
+   * dead component, the exact class the Helm liveness assertion closed one layer down. Reports is
+   * a REQUIRED route group wherever this check runs at all (`reportsRouteGroupActive`), so silence
+   * from it is not a verdict. The bounded retry is what keeps a single dropped connection from
+   * reddening a rollout: a blip recovers on attempt two and reports its real answer; only a
+   * downstream that is still silent after every attempt fails.
+   */
+  private async reportsDeepCheck(): Promise<HealthCheckResult> {
+    const metadata = {
+      dependency: 'reports-service',
+      mode: 'metadata-only',
+    } as const;
+    const name = 'api-gateway.downstream.reports.deep';
+    let answer: Partial<HealthResponse> | undefined;
+    let reached = false;
+
+    for (let attempt = 0; attempt < REPORTS_DEEP_RPC_ATTEMPTS; attempt += 1) {
+      const client = createInternalTcpClient({
+        hostEnvKeys: ['REPORTS_SERVICE_HOST', 'REPORTS_HOST'],
+        portEnvKeys: ['REPORTS_SERVICE_PORT', 'REPORTS_PORT'],
+      });
+
+      try {
+        const payload = {
+          internalToken: process.env.INTERNAL_SERVICE_TOKEN?.trim(),
+        };
+        answer = await firstValueFrom(
+          client
+            .send<
+              Partial<HealthResponse>
+            >({ cmd: HEALTH_DEEP_COMMAND }, payload)
+            .pipe(timeout(REPORTS_DEEP_RPC_TIMEOUT_MS)),
+        );
+        reached = true;
+        break;
+      } catch {
+        // Keep trying. Only exhausting every attempt is a failure.
+      } finally {
+        await Promise.resolve(client.close?.()).catch(() => undefined);
+      }
+    }
+
+    if (!reached) {
+      return {
+        name,
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'reports-deep-unreachable',
+        metadata,
+      };
+    }
+
+    // An owner that answers with null, {} or a renamed command must not read as healthy -
+    // the same trap the watchlist projection check was fixed for.
+    if (
+      !answer ||
+      (answer.status !== 'pass' &&
+        answer.status !== 'warn' &&
+        answer.status !== 'fail')
+    ) {
+      return {
+        name,
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'reports-deep-unreadable',
+        metadata,
+      };
+    }
+
+    if (answer.status === 'fail') {
+      return {
+        name,
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'reports-deep-fail',
+        // Metadata keys are a closed allowlist (HealthSafeMetadataKey) so a health answer
+        // cannot grow a field that leaks tenant data. The failing check names stay out of it
+        // deliberately - the operator reads them from reports' own /health/deep.
+        metadata,
+      };
+    }
+
+    return {
+      name,
+      status: answer.status === 'warn' ? 'warn' : 'pass',
+      criticality: answer.status === 'warn' ? 'optional' : 'required',
+      reasonCode:
+        answer.status === 'warn'
+          ? 'reports-deep-degraded'
+          : 'reports-deep-pass',
+      metadata,
+    };
+  }
+
+  /**
+   * The public, ingress-routed answer the post-deploy smoke reads. `/api/healthz` stays an
+   * unconditional 200 because Kubernetes probes point at it and a downstream failure must not
+   * restart the gateway; this path carries no probe and therefore CAN say no. 503 when a
+   * required check fails, 200 when everything is pass or merely warn.
+   */
+  async publicDeepSummary(): Promise<{
+    status: HealthStatus;
+    failing: { name: string; reasonCode: string }[];
+  }> {
+    const body = await this.deep();
+    return {
+      status: body.status,
+      failing: body.checks
+        .filter(
+          (check) =>
+            check.status === 'fail' && check.criticality === 'required',
+        )
+        .map((check) => ({
+          name: check.name,
+          reasonCode: check.reasonCode ?? '',
+        })),
+    };
   }
 
   private response(

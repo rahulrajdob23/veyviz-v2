@@ -211,6 +211,10 @@ for (const fragment of [
 ]) {
   includes(ingestService, fragment, INGEST_SERVICE_PATH);
 }
+// These three read the LIVE chart, not the frozen 12I artifact, so they carry the renamed edge
+// hostname. Everything above that names a hostname is compared against
+// artifacts/architecture/phase-12i-*.json, which records what actually ran before the rename and
+// is exempt from it by design (tools/repo/check-hostname-rename.mjs). Do not unify the two.
 for (const fragment of [
   'INGEST_API_BASE: {{ printf "https://%s/ingest-api" .Values.tenant.domains.ingest | quote }}',
   'INGEST_BOOTSTRAP_BASE: {{ printf "https://%s/ingest-bootstrap" .Values.tenant.domains.ingest | quote }}',

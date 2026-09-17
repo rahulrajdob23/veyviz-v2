@@ -3,6 +3,7 @@ import {
   clearEffectiveAccessCache,
   EFFECTIVE_ACCESS_CACHE_TTL_MS,
   EFFECTIVE_ACCESS_IAM_MUTATION_EVENT,
+  EFFECTIVE_ACCESS_MAX_STALE_MS,
   invalidateEffectiveAccessCache,
   invalidateEffectiveAccessAfterIamMutation,
   peekEffectiveAccessCache,
@@ -89,6 +90,73 @@ describe('effective access cache', () => {
     invalidateEffectiveAccessAfterIamMutation();
 
     expect(peekEffectiveAccessCache('tenant-a|scope')).toBeNull();
+  });
+
+  it('serves the last good summary while a failed refresh is inside the staleness ceiling', async () => {
+    // Last-known-good is the right answer for a transient failure. `fetchedAt` must NOT advance,
+    // or a run of failures walks the ceiling forward and the bound never arrives.
+    const nowSpy = jest.spyOn(Date, 'now');
+    nowSpy.mockReturnValue(1_000);
+    const paying = {
+      principalType: 'user' as const,
+      principalIds: ['u1'],
+      roles: ['admin'],
+      permissions: ['iam.permissions.read'],
+    };
+    const fetcher = jest
+      .fn()
+      .mockResolvedValueOnce(paying)
+      .mockRejectedValue(new Error('network down'));
+
+    try {
+      await resolveEffectiveAccessSummary('tenant-a|scope', fetcher);
+      nowSpy.mockReturnValue(1_000 + EFFECTIVE_ACCESS_MAX_STALE_MS);
+
+      await expect(resolveEffectiveAccessSummary('tenant-a|scope', fetcher)).rejects.toThrow(
+        'network down',
+      );
+
+      expect(peekEffectiveAccessCache('tenant-a|scope')?.access).toEqual(paying);
+      expect(peekEffectiveAccessCache('tenant-a|scope')?.fetchedAt).toBe(1_000);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('stops serving a summary a failed refresh has held past the staleness ceiling', async () => {
+    // The MEDIUM from round 3: without a ceiling this entry is served for as long as the fetch
+    // keeps failing, so a customer who lapsed keeps their pre-lapse permissions indefinitely.
+    // Dropping the entry is the fail-closed side — access-denied, not a screen they no longer buy.
+    const nowSpy = jest.spyOn(Date, 'now');
+    nowSpy.mockReturnValue(1_000);
+    const fetcher = jest
+      .fn()
+      .mockResolvedValueOnce({
+        principalType: 'user' as const,
+        principalIds: ['u1'],
+        roles: ['admin'],
+        permissions: ['iam.permissions.read'],
+      })
+      .mockRejectedValue(new Error('network down'));
+
+    try {
+      await resolveEffectiveAccessSummary('tenant-a|scope', fetcher);
+      nowSpy.mockReturnValue(1_000 + EFFECTIVE_ACCESS_MAX_STALE_MS + 1);
+
+      await expect(resolveEffectiveAccessSummary('tenant-a|scope', fetcher)).rejects.toThrow(
+        'network down',
+      );
+
+      expect(peekEffectiveAccessCache('tenant-a|scope')).toBeNull();
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('bounds the ceiling to a stated multiple of the TTL', () => {
+    // A ceiling that is not larger than the TTL would delete the entry on the first failed
+    // refresh, which is a lockout on one dropped packet rather than a bound on staleness.
+    expect(EFFECTIVE_ACCESS_MAX_STALE_MS).toBe(5 * EFFECTIVE_ACCESS_CACHE_TTL_MS);
   });
 
   it('refreshes cached access after the cache TTL expires', async () => {

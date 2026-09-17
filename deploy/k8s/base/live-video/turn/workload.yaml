@@ -16,6 +16,9 @@ data:
     tls-listening-port=5349
     min-port=49152
     max-port=50175
+    total-quota=1024
+    user-quota=12
+    stale-nonce=600
     external-ip=<turn-external-ip-overlay-only>
     cert=/run/secrets/veyviz/live-video/TURN_TLS_CERT
     pkey=/run/secrets/veyviz/live-video/TURN_TLS_KEY
@@ -24,6 +27,9 @@ data:
     fingerprint
     no-loopback-peers
     no-multicast-peers
+    denied-peer-ip=10.0.0.0-10.255.255.255
+    denied-peer-ip=100.64.0.0-100.127.255.255
+    denied-peer-ip=169.254.0.0-169.254.255.255
     denied-peer-ip=172.16.0.0-172.31.255.255
     denied-peer-ip=192.168.0.0-192.168.255.255
 ---

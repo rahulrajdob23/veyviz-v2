@@ -9,6 +9,8 @@ import {
 import { WatchlistService } from '../../services/watchlist.service';
 import { WatchlistAlertPolicyService } from '../../services/watchlist-alert-policy.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
+import { WatchlistTenantPurgeService } from './tenant-purge.service';
+import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 
 type WatchlistMessage = InternalMessage & {
   id?: string;
@@ -32,6 +34,7 @@ export class WatchlistDomainService {
   constructor(
     private readonly watchlist: WatchlistService,
     private readonly alertPolicy: WatchlistAlertPolicyService,
+    private readonly tenantPurge: WatchlistTenantPurgeService,
   ) {}
 
   async list(payload: WatchlistMessage) {
@@ -148,6 +151,18 @@ export class WatchlistDomainService {
     }
     const policy = WatchlistAlertPolicyUpdateSchema.parse(payload.body);
     return this.alertPolicy.update(tenantId, policy);
+  }
+
+  /**
+   * `watchlist.tenant.purge` — `TenantPurgeRequest` is flat `{tenantId, purgeId}` on the wire, not
+   * this domain's `{tenantId, body}` convention, because it is a cross-service contract every
+   * owner answers the same way. `purgeId` is advisory for the owner's own idempotency and this
+   * handler does not need it, so it is read off the envelope and otherwise ignored.
+   */
+  async purgeTenant(payload: InternalMessage & TenantPurgeRequest): Promise<TenantPurgeResult> {
+    requireInternalServiceToken(payload, 'watchlist service');
+    const tenantId = this.requireTenant(payload);
+    return this.tenantPurge.purgeTenant(tenantId);
   }
 
   /** No tenant in the payload and none in the answer: counts and an age only. */

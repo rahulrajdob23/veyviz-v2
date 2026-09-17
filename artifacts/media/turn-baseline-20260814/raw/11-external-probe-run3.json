@@ -1,0 +1,102 @@
+{
+  "measuredAt": "2026-08-14T11:30:05.053Z",
+  "from": "operator workstation (outside the cluster) — traverses the real Google forwarding rule",
+  "target": "34.47.148.169",
+  "sni": "turn-staging.veyviz.com",
+  "credentialSupplied": true,
+  "credentialUser": "1786707305:signaling",
+  "probes": [
+    {
+      "label": "UDP 3478  (turn-udp door, ICE turn:...?transport=udp + stun:)",
+      "binding": {
+        "ok": true,
+        "reflexive": "49.47.194.14:56464"
+      },
+      "allocate": {
+        "ok": true,
+        "relayed": "34.47.148.169:49790",
+        "mapped": "49.47.194.14:56464",
+        "lifetimeSec": 600,
+        "roundTripMs": 96
+      },
+      "tls": null,
+      "error": null,
+      "connectMs": 12,
+      "challenge": {
+        "type": "0x113",
+        "code": 401,
+        "realm": "veyviz.com",
+        "noncePresent": true
+      }
+    },
+    {
+      "label": "TCP 3478  (turn-tcp door, ICE turn:...?transport=tcp)",
+      "binding": {
+        "ok": true,
+        "reflexive": "10.50.0.43:60527"
+      },
+      "allocate": {
+        "ok": true,
+        "relayed": "34.47.148.169:49991",
+        "mapped": "10.50.0.43:60527",
+        "lifetimeSec": 600,
+        "roundTripMs": 84
+      },
+      "tls": null,
+      "error": null,
+      "connectMs": 47,
+      "challenge": {
+        "type": "0x113",
+        "code": 401,
+        "realm": "veyviz.com",
+        "noncePresent": true
+      }
+    },
+    {
+      "label": "TLS 5349  (turn-tcp door, ICE turns:...?transport=tcp)",
+      "binding": {
+        "ok": true,
+        "reflexive": "10.50.0.43:60528"
+      },
+      "allocate": {
+        "ok": true,
+        "relayed": "34.47.148.169:49899",
+        "mapped": "10.50.0.43:60528",
+        "lifetimeSec": 600,
+        "roundTripMs": 78
+      },
+      "tls": {
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "subject": {
+          "O": "Veyviz",
+          "CN": "turn.veyviz.com"
+        },
+        "issuer": {
+          "O": "Veyviz",
+          "CN": "veyviz-staging live-video device CA"
+        },
+        "altNames": "DNS:turn.veyviz.com, DNS:turn, DNS:turn.veyviz-staging, DNS:turn.veyviz-staging.svc",
+        "validTo": "Aug  9 14:17:16 2027 GMT",
+        "authorized": false,
+        "authorizationError": "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
+      },
+      "error": null,
+      "connectMs": 98,
+      "challenge": {
+        "type": "0x113",
+        "code": 401,
+        "realm": "veyviz.com",
+        "noncePresent": true
+      }
+    },
+    {
+      "label": "TCP 8555  (machine-ingress door — control, expect no STUN)",
+      "binding": null,
+      "allocate": null,
+      "tls": null,
+      "error": "no reply in 8s",
+      "connectMs": 50
+    }
+  ]
+}

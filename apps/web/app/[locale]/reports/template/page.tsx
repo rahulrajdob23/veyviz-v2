@@ -36,6 +36,15 @@ type Filters = {
   site: string;
 };
 
+/** Why a preview could not be shown. Held as a copy key so no raw error text ever reaches a reader. */
+type LoadFailure = 'reportUnavailable' | 'previewUnavailable' | 'loadFailedGeneric';
+
+const CLAIM_STATUS_LABEL_KEYS = {
+  supported: 'claimSupported',
+  partial: 'claimPartial',
+  unavailable: 'claimUnavailable',
+} as const;
+
 function formatNumber(value?: number | null) {
   if (value === undefined || value === null || Number.isNaN(value)) {
     return '-';
@@ -106,7 +115,7 @@ function buildSummary(data: ReportData | null) {
 }
 
 function TemplateInner() {
-  const t = useTranslations('reports.page');
+  const t = useTranslations('reports.template');
   const { status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canPreviewTemplate = hasAccess(access, REPORT_TEMPLATE_ACCESS);
@@ -126,7 +135,7 @@ function TemplateInner() {
   const [filters, setFilters] = useState<Filters>({ windowMinutes: '60', site: '' });
   const [data, setData] = useState<ReportData | null>(null);
   const [html, setHtml] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadFailure | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
 
@@ -178,17 +187,22 @@ function TemplateInner() {
       const nextHtml = typeof htmlJson?.html === 'string' ? htmlJson.html : '';
 
       if (!dataRes.ok || !payload) {
-        throw new Error(`Template data request failed with status ${dataRes.status}`);
+        throw new Error('reportUnavailable');
       }
       if (!htmlRes.ok || !nextHtml) {
-        throw new Error(`Template HTML request failed with status ${htmlRes.status}`);
+        throw new Error('previewUnavailable');
       }
 
       setData(payload);
       setHtml(nextHtml);
       setLastRefreshedAt(new Date().toLocaleString());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('requestFailed'));
+      const reason = err instanceof Error ? err.message : '';
+      setError(
+        reason === 'reportUnavailable' || reason === 'previewUnavailable'
+          ? reason
+          : 'loadFailedGeneric',
+      );
     } finally {
       setLoading(false);
     }
@@ -209,15 +223,15 @@ function TemplateInner() {
   };
 
   if (status === 'loading' || accessLoading) {
-    return <div className="text-muted-foreground p-8 text-sm">{t('loadingPreview')}</div>;
+    return <div className="text-muted-foreground p-8 text-sm">{t('loading')}</div>;
   }
 
   if (status !== 'authenticated') {
     return (
       <AccessDeniedState
-        title="Sign in required"
-        message="Use your Hub session to view report templates."
-        actionLabel="Go to login"
+        title={t('signInTitle')}
+        message={t('signInMessage')}
+        actionLabel={t('signInAction')}
         actionHref="/login"
       />
     );
@@ -226,16 +240,16 @@ function TemplateInner() {
   if (!canPreviewTemplate) {
     return (
       <AccessDeniedState
-        title="Report template access denied"
-        message="Your account does not have permission to view report template data."
-        actionLabel="Return to reports"
+        title={t('noAccessTitle')}
+        message={t('noAccessMessage')}
+        actionLabel={t('noAccessAction')}
         actionHref="/reports"
       />
     );
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">Failed to load report data: {error}</div>;
+    return <div className="p-8 text-sm text-red-600">{t(error)}</div>;
   }
 
   return (
@@ -244,12 +258,12 @@ function TemplateInner() {
         <header className="mx-auto mb-4 flex max-w-[1680px] flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-              {t('qaWorkspace')}
+              {t('eyebrow')}
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">
-              {t('previewTitle')}
+              {t('title')}
             </h1>
-            <p className="mt-1 max-w-3xl text-sm text-slate-600">{t('previewDescription')}</p>
+            <p className="mt-1 max-w-3xl text-sm text-slate-600">{t('description')}</p>
           </div>
           <div className="flex items-center gap-2">
             {lastRefreshedAt ? (
@@ -269,10 +283,8 @@ function TemplateInner() {
           <aside className="space-y-4">
             <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
               <div>
-                <h2 className="text-sm font-semibold text-slate-950">
-                  {t('previewControlsTitle')}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">{t('previewControlsDescription')}</p>
+                <h2 className="text-sm font-semibold text-slate-950">{t('controlsTitle')}</h2>
+                <p className="mt-1 text-xs text-slate-500">{t('controlsDescription')}</p>
               </div>
               <div className="mt-4 space-y-3">
                 <Input
@@ -293,7 +305,7 @@ function TemplateInner() {
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Button type="button" onClick={() => void loadPreview()} disabled={loading}>
-                    {loading ? t('loadingPreview') : t('refreshPreview')}
+                    {loading ? t('loading') : t('refresh')}
                   </Button>
                   <Button type="button" variant="outline" onClick={handlePrint} disabled={!html}>
                     {t('print')}
@@ -303,7 +315,7 @@ function TemplateInner() {
             </section>
 
             <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-slate-950">{t('reportWindow')}</h2>
+              <h2 className="text-sm font-semibold text-slate-950">{t('periodTitle')}</h2>
               <dl className="mt-3 space-y-3 text-sm">
                 <div>
                   <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
@@ -334,10 +346,8 @@ function TemplateInner() {
           <Tabs defaultValue="preview" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <div>
-                <h2 className="text-sm font-semibold text-slate-950">
-                  {t('enterpriseHtmlPreview')}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">{t('htmlPreviewDescription')}</p>
+                <h2 className="text-sm font-semibold text-slate-950">{t('documentTitle')}</h2>
+                <p className="mt-1 text-xs text-slate-500">{t('documentDescription')}</p>
               </div>
               <div className="flex items-center gap-2">
                 <TabsList>
@@ -354,7 +364,7 @@ function TemplateInner() {
               <div className="mb-3 grid gap-3 md:grid-cols-4">
                 <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
                   <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
-                    {t('reportId')}
+                    {t('reference')}
                   </div>
                   <div className="mt-1 truncate font-mono text-xs font-semibold text-slate-950">
                     {data?.meta.reportId ?? '-'}
@@ -389,7 +399,7 @@ function TemplateInner() {
                 <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-300 shadow-sm">
                   <iframe
                     ref={iframeRef}
-                    title={t('enterpriseReportPreviewTitle')}
+                    title={t('documentFrameTitle')}
                     srcDoc={html}
                     sandbox="allow-same-origin allow-modals"
                     className="h-[calc(100vh-11rem)] min-h-[760px] w-full bg-white"
@@ -397,7 +407,7 @@ function TemplateInner() {
                 </div>
               ) : (
                 <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-                  {t('loadingPreview')}
+                  {t('loading')}
                 </div>
               )}
             </TabsContent>
@@ -455,7 +465,7 @@ function TemplateInner() {
           <aside className="space-y-4">
             <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-950">{t('reportFacts')}</h2>
+                <h2 className="text-sm font-semibold text-slate-950">{t('factsTitle')}</h2>
                 <Badge variant="secondary">
                   {t('coverageBadge', { pct: summary?.coveragePct ?? '-' })}
                 </Badge>
@@ -497,15 +507,15 @@ function TemplateInner() {
             </section>
 
             <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-slate-950">{t('executiveSummary')}</h2>
+              <h2 className="text-sm font-semibold text-slate-950">{t('summaryTitle')}</h2>
               <p className="mt-3 text-sm leading-6 text-slate-700">
-                {data?.summary.text || t('noExecutiveSummary')}
+                {data?.summary.text || t('noSummary')}
               </p>
             </section>
 
             <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-950">{t('evidence')}</h2>
+                <h2 className="text-sm font-semibold text-slate-950">{t('evidenceTitle')}</h2>
                 <Badge variant="outline">
                   {t('supportedClaims', { count: data?.evidence?.coverage.supported ?? 0 })}
                 </Badge>
@@ -516,14 +526,14 @@ function TemplateInner() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs text-slate-500">{claim.id}</span>
                       <Badge variant={claim.status === 'supported' ? 'default' : 'secondary'}>
-                        {claim.status}
+                        {t(CLAIM_STATUS_LABEL_KEYS[claim.status])}
                       </Badge>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-slate-700">{claim.text}</p>
                   </div>
                 ))}
                 {data?.evidence?.claims?.length ? null : (
-                  <p className="text-sm text-slate-500">{t('evidenceAppendixMissing')}</p>
+                  <p className="text-sm text-slate-500">{t('noEvidence')}</p>
                 )}
               </div>
             </section>
@@ -535,8 +545,10 @@ function TemplateInner() {
 }
 
 export default function ReportTemplatePage() {
+  const t = useTranslations('reports.template');
+
   return (
-    <Suspense fallback={<div className="p-8 text-slate-500">Loading preview...</div>}>
+    <Suspense fallback={<div className="p-8 text-slate-500">{t('loading')}</div>}>
       <TemplateInner />
     </Suspense>
   );

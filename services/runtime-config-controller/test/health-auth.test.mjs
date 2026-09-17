@@ -270,3 +270,79 @@ test('a rejected ai_hd delivery value answers 400, not 503', async (t) => {
   assert.equal(rejected.status, 400);
   assert.equal(rejected.body.error, 'runtime_config_aiHdDelivery_invalid');
 });
+
+// The tenant-purge door. `services/topology` is the only caller (see src/tenant-purge.ts), and the
+// two things worth pinning are that an unauthenticated caller cannot reach a delete at all, and that
+// a refusal comes back INSIDE a 200 body — the purge step has to tell "this store refused" apart from
+// "this controller is unreachable", and an HTTP fault would collapse the two.
+async function startPurgeServer(t, purgeTenant) {
+  const server = createHealthServer({
+    startedAt: new Date().toISOString(),
+    lastStatus: null,
+    internalToken: 'internal-test-token',
+    reconcileNow: async () => undefined,
+    controller: { purgeTenant },
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(
+    () =>
+      new Promise((resolve) => {
+        server.closeAllConnections?.();
+        server.close(resolve);
+      }),
+  );
+  return async (body, { authenticate = true } = {}) => {
+    const response = await fetch(
+      `http://127.0.0.1:${server.address().port}/runtime-config/tenant-purge`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(authenticate ? { 'x-veyviz-internal-token': 'internal-test-token' } : {}),
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    return { status: response.status, body: await response.json() };
+  };
+}
+
+test('tenant-purge fails closed without the internal token, and never reaches the store', async (t) => {
+  const seen = [];
+  const post = await startPurgeServer(t, async (tenantId) => {
+    seen.push(tenantId);
+    return { ok: true, deleted: {} };
+  });
+
+  const denied = await post({ tenantId: 'kgf-studio' }, { authenticate: false });
+  assert.equal(denied.status, 401);
+  assert.deepEqual(seen, [], 'an unauthenticated caller must not reach a delete');
+
+  const allowed = await post({ tenantId: 'kgf-studio' });
+  assert.equal(allowed.status, 200);
+  assert.deepEqual(seen, ['kgf-studio']);
+});
+
+test('tenant-purge relays a refusal in a 200 body rather than as an HTTP fault', async (t) => {
+  const post = await startPurgeServer(t, async () => ({
+    ok: false,
+    reason: 'runtime_config_purge_store_unavailable: connection refused',
+    retryable: true,
+  }));
+
+  const response = await post({ tenantId: 'kgf-studio' });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.result.ok, false);
+  assert.equal(response.body.result.retryable, true);
+});
+
+test('tenant-purge forwards a missing tenantId as an empty string, and the store decides', async (t) => {
+  const seen = [];
+  const post = await startPurgeServer(t, async (tenantId) => {
+    seen.push(tenantId);
+    return { ok: false, reason: 'runtime_config_purge_tenant_id_required' };
+  });
+
+  await post({});
+  assert.deepEqual(seen, [''], 'no guessing at the door — one validator, in the purge function');
+});

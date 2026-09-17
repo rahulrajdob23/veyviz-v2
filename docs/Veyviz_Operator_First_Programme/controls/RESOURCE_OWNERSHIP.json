@@ -1,0 +1,79 @@
+{
+  "contracts": [
+    "libs/contracts/**",
+    "libs/shared/src/domain/**",
+    "libs/data-authority/**"
+  ],
+  "analytics": [
+    "services/analytics/**",
+    "services/api-gateway/src/api/analytics/**"
+  ],
+  "alerts": [
+    "services/alerts/**",
+    "services/api-gateway/src/api/alerts/**",
+    "services/api-gateway/src/api/alert-types/**",
+    "services/mobile-experience/src/services/mobile-push*"
+  ],
+  "evidence": [
+    "services/recordings/**",
+    "services/api-gateway/src/api/media/**"
+  ],
+  "reports": [
+    "services/reports/**",
+    "services/api-gateway/src/api/reports/**"
+  ],
+  "forensics": [
+    "services/forensics/**",
+    "services/api-gateway/src/api/forensics/**"
+  ],
+  "topology": [
+    "services/topology/**",
+    "services/api-gateway/src/api/topology/**"
+  ],
+  "identity": [
+    "services/iam/**",
+    "services/device-identity/**",
+    "services/integration-hub/**"
+  ],
+  "intelligence": [
+    "services/intelligence/**",
+    "services/api-gateway/src/api/intelligence/**"
+  ],
+  "platform": [
+    "services/tenancy/**",
+    "services/api-gateway/src/api/platform/**"
+  ],
+  "web": [
+    "apps/web/**"
+  ],
+  "native_mobile": [
+    "apps/mobile/**"
+  ],
+  "connector_linux": [
+    "EXTERNAL_CONNECTOR_LINUX_REPO"
+  ],
+  "connector_windows": [
+    "EXTERNAL_CONNECTOR_WINDOWS_REPO"
+  ],
+  "deploy": [
+    "deploy/**",
+    "tools/deploy/**",
+    "cloudbuild*.yaml"
+  ],
+  "integration": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "global module registrations",
+    "permission catalog generators"
+  ],
+  "qa": [
+    "verification/**",
+    "artifacts/**",
+    "tests/isolated-harness/**"
+  ],
+  "design": [
+    "ui/**",
+    "design artifacts only"
+  ]
+}

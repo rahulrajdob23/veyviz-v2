@@ -9,11 +9,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
-    "test": "pnpm --filter @veyviz/runtime-config run build && pnpm run build && node --test test/*.test.mjs",
+    "test": "pnpm --filter @veyviz/contracts run build && pnpm --filter @veyviz/runtime-config run build && pnpm run build && node --test test/*.test.mjs",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {
     "@kubernetes/client-node": "^1.4.0",
+    "@veyviz/contracts": "workspace:*",
     "@veyviz/runtime-config": "workspace:*",
     "ioredis": "^5.8.2",
     "mongodb": "^6.20.0"

@@ -1,0 +1,40 @@
+{
+  "status": "PROPOSED_DESIGN_BASELINE_TO_VERIFY_AGAINST_EXISTING_THEME",
+  "identity": "Use actual approved Veyviz assets. No invented mark. Extract existing theme tokens first.",
+  "spacing": {
+    "unitPx": 4,
+    "desktopPagePaddingPx": 24,
+    "mobilePagePaddingPx": 16,
+    "panelGapPx": 24,
+    "fieldGroupGapPx": 16,
+    "labelToControlPx": 8,
+    "minimumTouchTargetPx": 44
+  },
+  "layout": {
+    "desktopCanvas": "12-column with existing navigation; drawing editor and side inspector",
+    "mobileCanvas": "full-width drawing with collapsible bottom inspector; no miniature desktop form",
+    "maximumFormWidthPx": 720,
+    "rightInspectorWidthPx": 400
+  },
+  "font": {
+    "bodyPx": 16,
+    "fieldLabelPx": 14,
+    "sectionTitlePx": 20,
+    "pageTitlePx": 28,
+    "family": "Existing product font; do not ship a new font asset by assumption"
+  },
+  "breakpoints": "Use existing Tailwind configuration; screenshot acceptance fixtures at 390px,768px,1440px.",
+  "color": "Use semantic existing tokens and separate state label/icon; colour alone never communicates readiness/severity.",
+  "rtl": "Use logical spacing and RTL text; image/camera geometry remains physical coordinates, controls position checked independently.",
+  "offline": "Never cache private API/media in service worker. Show unavailable/offline; do not present last view as live. Reauthorize on reconnect.",
+  "requiredArtifacts": [
+    "actual generated image per agreed state",
+    "element map",
+    "approved design ID/revision",
+    "exact installed image-to-code skill invocation",
+    "implemented browser screenshots",
+    "comparison notes/acceptance",
+    "automated action tests",
+    "manual reviewer record"
+  ]
+}

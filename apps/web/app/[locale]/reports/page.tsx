@@ -9,12 +9,12 @@ import { Input } from '@/components/ui/input';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { Link } from '@/i18n/navigation';
 import {
+  customerDeliveryState,
   customerRecipientLabel,
-  formatCustomerDeliveryTruth,
+  type CustomerDeliveryState,
   type DeliveryProof,
 } from '@/lib/delivery-truth';
 import {
-  formatReportJobState,
   pollDashboardReportDelivery,
   resolveReportDeliveryVerdict,
 } from '@/lib/report-delivery-status';
@@ -42,6 +42,48 @@ function toJson(value: unknown) {
     return String(value);
   }
 }
+
+/**
+ * Only sentences this screen wrote itself are ever shown to a customer. Anything else that reaches
+ * a catch block — a network fault, an error page from further in that is not JSON — carries wording
+ * nobody wrote for a reader, so it is replaced by the plain sentence for what the person was doing.
+ */
+const OWN_MESSAGE = 'reports.page';
+
+function ownError(message: string) {
+  return Object.assign(new Error(message), { cause: OWN_MESSAGE });
+}
+
+function readableError(reason: unknown) {
+  return reason instanceof Error && reason.cause === OWN_MESSAGE ? reason.message : null;
+}
+
+/** Where the report itself has got to, in the words a customer reads. */
+const PROGRESS_KEYS: Record<string, string> = {
+  queued: 'stateWaitingToStart',
+  generating: 'stateGenerating',
+  generated: 'stateReady',
+  submitting: 'stateSending',
+  submitted: 'stateSentAwaitingConfirmation',
+  delivered: 'stateArrived',
+  test_only: 'stateTestOnly',
+  test_mode: 'stateTestOnly',
+  retrying: 'stateTryingAgain',
+  failed: 'stateCouldNotSend',
+};
+
+/** The same words, for one recipient's copy of the report. */
+const DELIVERY_KEYS: Record<CustomerDeliveryState, string> = {
+  test_only: 'stateTestOnly',
+  queued: 'stateWaitingToSend',
+  sending: 'stateSending',
+  submitted: 'stateSentAwaitingConfirmation',
+  delivered: 'stateArrived',
+  read: 'stateOpened',
+  retrying: 'stateTryingAgain',
+  failed: 'stateCouldNotSend',
+  unknown: 'stateUnknown',
+};
 
 export default function ReportsPage() {
   const t = useTranslations('reports.page');
@@ -82,7 +124,7 @@ export default function ReportsPage() {
       { headers: { Accept: 'application/json' } },
     );
     if (!deliveryResponse.ok) {
-      throw new Error('Unable to load report status (' + deliveryResponse.status + ')');
+      throw ownError(t('progressCheckFailed'));
     }
     const deliveryPayload = (await deliveryResponse.json()) as { data?: DeliveryProof[] };
     const rows = Array.isArray(deliveryPayload.data) ? deliveryPayload.data : [];
@@ -119,7 +161,7 @@ export default function ReportsPage() {
       const text = await res.text();
       const parsed = text ? JSON.parse(text) : {};
       if (!res.ok) {
-        throw new Error(`Status ${res.status}: ${toJson(parsed)}`);
+        throw ownError(mode === 'run' ? t('runFailed') : t('summaryFailed'));
       }
       setResponseText(toJson(parsed));
       const reportId =
@@ -136,10 +178,10 @@ export default function ReportsPage() {
         });
       } else if (mode === 'run') {
         setReportId(null);
-        throw new Error('Report reference is missing');
+        throw ownError(t('reportReferenceMissing'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('requestFailed'));
+      setError(readableError(err) ?? (mode === 'run' ? t('runFailed') : t('summaryFailed')));
       if (mode === 'run') {
         setJobState('failed');
         toast({
@@ -207,9 +249,9 @@ export default function ReportsPage() {
         { method: 'POST', headers: { Accept: 'application/json' } },
       );
       const text = await response.text();
-      const parsed = text ? JSON.parse(text) : {};
+      if (text) JSON.parse(text);
       if (!response.ok) {
-        throw new Error(`Status ${response.status}: ${toJson(parsed)}`);
+        throw ownError(t('retrySendFailed'));
       }
       toast({
         title: t('reportRetryingTitle'),
@@ -218,7 +260,7 @@ export default function ReportsPage() {
       await loadDeliveries(reportId);
     } catch (reason) {
       setJobState('failed');
-      setError(reason instanceof Error ? reason.message : t('requestFailed'));
+      setError(readableError(reason) ?? t('retrySendFailed'));
     }
   };
 
@@ -233,9 +275,9 @@ export default function ReportsPage() {
   if (status !== 'authenticated') {
     return (
       <AccessDeniedState
-        title="Sign in required"
-        message="Use your Hub session to view reports."
-        actionLabel="Go to login"
+        title={t('signInRequiredTitle')}
+        message={t('signInRequiredMessage')}
+        actionLabel={t('signInAction')}
         actionHref="/login"
       />
     );
@@ -244,9 +286,9 @@ export default function ReportsPage() {
   if (!canAccessReports) {
     return (
       <AccessDeniedState
-        title="Reports access denied"
-        message="Your account does not have permission to open reports."
-        actionLabel="Return to dashboard"
+        title={t('noAccessTitle')}
+        message={t('noAccessMessage')}
+        actionLabel={t('noAccessAction')}
         actionHref="/"
       />
     );
@@ -319,7 +361,7 @@ export default function ReportsPage() {
               variant="outline"
               onClick={() =>
                 void loadDeliveries(reportId).catch((reason) =>
-                  setError(reason instanceof Error ? reason.message : t('requestFailed')),
+                  setError(readableError(reason) ?? t('progressCheckFailed')),
                 )
               }
             >
@@ -350,7 +392,9 @@ export default function ReportsPage() {
       {jobState ? (
         <section className="bg-card rounded-xl border p-4" aria-live="polite">
           <h2 className="mb-1 font-semibold">{t('reportStatus')}</h2>
-          <p className="text-muted-foreground text-sm">{formatReportJobState(jobState)}</p>
+          <p className="text-muted-foreground text-sm">
+            {t(PROGRESS_KEYS[jobState] ?? 'stateUnknown')}
+          </p>
         </section>
       ) : null}
 
@@ -380,7 +424,9 @@ export default function ReportsPage() {
                 key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
               >
                 <dt className="text-muted-foreground">{customerRecipientLabel(delivery)}</dt>
-                <dd className="min-w-0 break-words">{formatCustomerDeliveryTruth(delivery)}</dd>
+                <dd className="min-w-0 break-words">
+                  {t(DELIVERY_KEYS[customerDeliveryState(delivery)])}
+                </dd>
               </div>
             ))}
           </dl>

@@ -12,6 +12,8 @@ resources:
   - topology-service
   - device-identity
   - operations-ledger
+  - tenancy
+  - integration-hub
   - keycloak
 labels:
   - includeSelectors: false

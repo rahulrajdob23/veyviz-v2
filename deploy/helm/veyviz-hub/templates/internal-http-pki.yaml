@@ -12,6 +12,10 @@
 {{- $rotation := .Values.internalHttpPki.rotation | default dict -}}
 {{- $rotationEnabled := $rotation.enabled | default false -}}
 {{- $rotationNonce := $rotation.nonce | default "" | toString | trim -}}
+{{- $services := without .Values.internalHttpPki.services "integration-hub-service" -}}
+{{- if .Values.integrationHub.enabled -}}
+{{- $services = append $services "integration-hub-service" -}}
+{{- end -}}
 {{- $expectedCaSha256 := .Values.internalHttpPki.expectedCaSha256 | default "" | toString | trim | lower -}}
 {{- if and $expectedCaSha256 (not (regexMatch "^[a-f0-9]{64}$" $expectedCaSha256)) -}}
 {{- fail "internalHttpPki.expectedCaSha256 must be a lowercase 64-character SHA-256 fingerprint" -}}
@@ -100,7 +104,7 @@ data:
 {{- if $redisPublisherGatewayTailnetHost }}
   redis-publisher-gateway-tailnet-host: {{ $redisPublisherGatewayTailnetHost | b64enc | quote }}
 {{- end }}
-{{- range $service := .Values.internalHttpPki.services }}
+{{- range $service := $services }}
 {{- $dns := list $service (printf "%s.%s" $service $.Release.Namespace) (printf "%s.%s.svc" $service $.Release.Namespace) (printf "%s.%s.svc.cluster.local" $service $.Release.Namespace) -}}
 {{- if and (eq $service "redis-publisher-gateway") $redisPublisherGatewayTailnetHostname -}}
 {{- $dns = append $dns $redisPublisherGatewayTailnetHostname -}}

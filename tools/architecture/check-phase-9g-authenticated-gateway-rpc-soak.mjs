@@ -193,7 +193,7 @@ if (result) {
   );
   requireExactValue(
     result.authenticatedPublicRoute?.url,
-    'https://hub.veyviz.com/api/alert-types',
+    'https://app.veyviz.com/api/alert-types',
     'authenticatedPublicRoute.url',
   );
   requireExactValue(

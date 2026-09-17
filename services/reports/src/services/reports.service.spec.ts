@@ -1289,3 +1289,142 @@ describe('ReportsService regression coverage', () => {
     });
   });
 });
+
+/* -------------------------------------------------------------------------------------------
+ * The runtime tenant catalog (loose end T1-1, pack 03 WI-4 consumer 3).
+ *
+ * `REPORT_TENANT_CATALOG_JSON` is a deploy-time ConfigMap, so a customer created by the
+ * provisioning saga is invisible to scheduled reports until somebody redeploys. These tests pin
+ * what flipping `REPORT_TENANT_CATALOG_SOURCE=catalog` changes — the SOURCE of the tenant map —
+ * and, just as importantly, what it does not change.
+ * ------------------------------------------------------------------------------------------- */
+describe('runtime tenant catalog source', () => {
+  const SCHEDULED_SETTINGS = {
+    emails: ['ops@example.com'],
+    delivery: {
+      email: { enabled: true, recipients: ['ops@example.com'], useConfiguredRecipients: true },
+    },
+    schedule: { enabled: true, cron: '* * * * *', timezone: 'UTC' },
+  };
+
+  function catalogReader(current: Record<string, unknown> | undefined) {
+    return { refresh: jest.fn(async () => {}), current: jest.fn(() => current) };
+  }
+
+  function scheduledFixture(tenantCatalog?: ReturnType<typeof catalogReader>) {
+    const { service } = createReportsServiceFixture({ tenantCatalog });
+    const access = reportsTestAccess(service);
+    access.logger = testLogger();
+    access.reportSettings = { getSettings: jest.fn(async () => SCHEDULED_SETTINGS) };
+    const runSpy = jest.spyOn(service, 'run').mockResolvedValue({
+      reportId: 'scheduled-report-run',
+      filename: 'scheduled.pdf',
+      link: null,
+      window: { from: FIXED_FROM, to: FIXED_NOW },
+      site: 'all',
+    } as never);
+    return { service, runSpy, access };
+  }
+
+  // THE WHOLE POINT OF T1-1: a customer the saga created ten minutes ago is enumerated without a
+  // redeploy, while the tenant the ConfigMap names keeps running.
+  //
+  // The catalog is a SUPERSET of the deployed list rather than a replacement for it, and that is
+  // not a test convenience — `TenantReportCatalogReader` refuses to adopt a catalog that omits a
+  // deployed tenant, so a served map that dropped 'tenant-1' would never reach this seam at all.
+  //
+  // MUTATION PROOF: read `parseTenantReportCatalog()` in `resolveTenantIdsFromReportCatalog` and
+  // this goes red — only 'tenant-1' runs and the new customer is never scheduled.
+  it('enumerates the tenants the runtime catalog carries, including ones the ConfigMap has never seen', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const reader = catalogReader({
+      'tenant-1': { siteScope: 'live-site' },
+      'tenant-9': { siteScope: 'nine-site' },
+    });
+    const { service, runSpy } = scheduledFixture(reader);
+
+    await withEnv(
+      { REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': { siteScope: 'stale-site' } }) },
+      async () => {
+        await service.runScheduled();
+      },
+    );
+
+    expect(reader.refresh).toHaveBeenCalled();
+    expect(runSpy).toHaveBeenCalledTimes(2);
+    expect(runSpy.mock.calls.map((call) => call[3])).toEqual(['tenant-1', 'tenant-9']);
+    // The deployed tenant keeps running, and it runs on the CATALOG's scope, not the stale one.
+    expect(runSpy.mock.calls.map((call) => call[1])).toEqual(['live-site', 'nine-site']);
+  });
+
+  // The bootstrap fallback, and the reason the flag is safe to merge: a reader that has not
+  // answered yet leaves every existing behaviour exactly where it was.
+  //
+  // MUTATION PROOF: drop the `?? this.parseTenantReportCatalog()` fallback and this goes red —
+  // the scheduler finds no tenants at all and logs 'no tenants found'.
+  it('falls back to the deployed catalog while the runtime catalog has never answered', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const { service, runSpy } = scheduledFixture(catalogReader(undefined));
+
+    await withEnv(
+      {
+        REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': { siteScope: 'deployed-site' } }),
+      },
+      async () => {
+        await service.runScheduled();
+      },
+    );
+
+    expect(runSpy).toHaveBeenCalledTimes(1);
+    expect(runSpy.mock.calls[0][3]).toBe('tenant-1');
+    expect(runSpy.mock.calls[0][1]).toBe('deployed-site');
+  });
+
+  // FLIPPING THE FLAG MUST CHANGE WHERE THE VALUE COMES FROM AND NOTHING ELSE. The report identity
+  // rules — per-field fallback to the legacy envs, then to a derived name — are untouched, and a
+  // catalog entry with no `siteName` still produces a legible report rather than a blank header.
+  it('takes report identity from the catalog entry and keeps every per-field fallback', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const reader = catalogReader({
+      'tenant-1': { siteName: 'Catalog Mall', preparedFor: 'Catalog Ops' },
+    });
+    const { service } = createReportsServiceFixture({ tenantCatalog: reader });
+
+    await withEnv(
+      {
+        REPORT_TENANT_CATALOG_JSON: JSON.stringify({
+          'tenant-1': { siteName: 'Deployed Mall', siteLocation: 'Deployed City' },
+        }),
+        REPORT_SITE_LOCATION: 'Legacy City',
+      },
+      async () => {
+        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+        expect(data.meta).toMatchObject({
+          siteName: 'Catalog Mall',
+          preparedFor: 'Catalog Ops',
+          // Absent from the catalog entry, so it falls back per field exactly as it always has —
+          // to the legacy env, NOT to the deploy-time catalog the flag replaced.
+          siteLocation: 'Legacy City',
+        });
+      },
+    );
+
+    expect(reader.refresh).toHaveBeenCalled();
+  });
+
+  // The catalog is a wire document, so its strings are whatever a producer put there. They go
+  // through the same normalisation the deploy-time JSON does, or a padded name reaches a customer's
+  // PDF header from one source and not the other.
+  //
+  // MUTATION PROOF: adopt the catalog map without normalising and this goes red with the padding
+  // and the newline still in the site name.
+  it('normalises catalog identity fields exactly as the deployed catalog is normalised', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const reader = catalogReader({ 'tenant-1': { siteName: '  Spaced\n  Mall  ' } });
+    const { service } = createReportsServiceFixture({ tenantCatalog: reader });
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+
+    expect(data.meta.siteName).toBe('Spaced Mall');
+  });
+});

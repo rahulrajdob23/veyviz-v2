@@ -56,16 +56,17 @@ const FORBIDDEN_VALUE =
   /-----BEGIN [A-Z ]+-----|(?:mongodb(?:\+srv)?|redis|rediss|postgres(?:ql)?):\/\/[^\s/]+:[^\s@]+@/i;
 
 export function parseArgs(argv) {
-  const args = { input: '', out: '', errors: [] };
+  const args = { input: '', mediaInput: '', out: '', errors: [] };
 
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
-    if (value === '--input' || value === '--out') {
+    if (value === '--input' || value === '--media-input' || value === '--out') {
       const next = argv[index + 1] ?? '';
       if (!next || next.startsWith('--')) {
         args.errors.push(`${value} requires a path`);
       } else {
-        args[value.slice(2)] = next;
+        const key = value === '--media-input' ? 'mediaInput' : value.slice(2);
+        args[key] = next;
         index += 1;
       }
       continue;
@@ -78,12 +79,22 @@ export function parseArgs(argv) {
   return args;
 }
 
-export function buildHelmRuntimeValues(terraformOutput) {
+export function buildHelmRuntimeValues(terraformOutput, mediaTerraformOutput = null) {
   const issues = [];
   const wrapper = terraformOutput?.helm_runtime_values;
   const runtime = isObject(wrapper) ? wrapper.value : terraformOutput;
+  const mediaWrapper = terraformOutput?.helm_media_runtime_values;
+  const mediaRuntime =
+    mediaTerraformOutput !== null
+      ? mediaTerraformOutput
+      : isObject(mediaWrapper)
+        ? mediaWrapper.value
+        : null;
   if (isObject(wrapper) && wrapper.sensitive !== false) {
     issues.push('helm_runtime_values must be explicitly non-sensitive');
+  }
+  if (isObject(mediaWrapper) && mediaWrapper.sensitive !== false) {
+    issues.push('helm_media_runtime_values must be explicitly non-sensitive');
   }
   if (!isObject(runtime)) {
     return failure(
@@ -95,6 +106,13 @@ export function buildHelmRuntimeValues(terraformOutput) {
     if (!ALLOWED_RUNTIME_KEYS.has(key)) issues.push(`unexpected helm_runtime_values key ${key}`);
   }
   findUnsafeData(runtime, 'helm_runtime_values.value', issues);
+  if (mediaRuntime !== null) {
+    if (!isObject(mediaRuntime)) {
+      issues.push('helm_media_runtime_values.value must be an object');
+    } else {
+      findUnsafeData(mediaRuntime, 'helm_media_runtime_values.value', issues);
+    }
+  }
 
   const projectId = requiredString(runtime.project_id, 'project_id', issues);
   const namespace = requiredString(runtime.namespace, 'namespace', issues);
@@ -120,6 +138,9 @@ export function buildHelmRuntimeValues(terraformOutput) {
   addRedis(values.runtimePlaceholders, runtime.redis, issues);
   addCloudSql(values.runtimePlaceholders, runtime.cloud_sql, issues);
   addTurn(values.runtimePlaceholders, runtime.turn, issues);
+  if (isObject(mediaRuntime)) {
+    addFixedFourIpMedia(values, mediaRuntime, runtime.turn, { projectId, namespace }, issues);
+  }
   addNegs(values.runtimePlaceholders, runtime.backend_neg_names, issues);
 
   const browserIpName = optionalString(runtime.browser_ip?.name, 'browser_ip.name', issues);
@@ -213,6 +234,92 @@ function addTurn(placeholders, turn, issues) {
   }
 }
 
+function addFixedFourIpMedia(values, mediaRuntime, legacyTurn, environment, issues) {
+  const allowedKeys = new Set(['shared_media_ip', 'cloud_nat_ip']);
+  for (const key of Object.keys(mediaRuntime)) {
+    if (!allowedKeys.has(key)) {
+      issues.push(`unexpected helm_media_runtime_values key ${key}`);
+    }
+  }
+
+  const sharedName = requiredString(
+    mediaRuntime.shared_media_ip?.name,
+    'helm_media_runtime_values.shared_media_ip.name',
+    issues,
+  );
+  const sharedAddress = requiredIpv4(
+    mediaRuntime.shared_media_ip?.address,
+    'helm_media_runtime_values.shared_media_ip.address',
+    issues,
+  );
+  optionalString(
+    mediaRuntime.cloud_nat_ip?.name,
+    'helm_media_runtime_values.cloud_nat_ip.name',
+    issues,
+  );
+  optionalIpv4(
+    mediaRuntime.cloud_nat_ip?.address,
+    'helm_media_runtime_values.cloud_nat_ip.address',
+    issues,
+  );
+
+  const legacyName = optionalString(legacyTurn?.name, 'turn.name', issues);
+  const legacyAddress = optionalIpv4(legacyTurn?.ip, 'turn.ip', issues);
+  if (legacyName && sharedName && legacyName !== sharedName) {
+    issues.push('legacy turn name must not differ from shared media name');
+  }
+  if (legacyAddress && sharedAddress && legacyAddress !== sharedAddress) {
+    issues.push('legacy turn address must not differ from shared media address');
+  }
+
+  const serviceNames = mediaServiceNames(environment.projectId, issues);
+  if (!sharedName || !sharedAddress || !serviceNames) return;
+
+  values.machineIngress = {
+    publicLb: {
+      annotations: {
+        'networking.gke.io/load-balancer-ip-addresses': sharedName,
+      },
+    },
+    tailscale: {
+      rtspPublicBase: `rtsps://${serviceNames.stream}:8555`,
+      mqttPublicUrl: `mqtts://${serviceNames.mqtt}:8883`,
+    },
+  };
+
+  values.runtimePlaceholders['turn-static-ip-name-overlay-only'] = sharedName;
+  values.runtimePlaceholders['turn-external-ip-overlay-only'] = sharedAddress;
+  values.runtimePlaceholders['stun-uris-overlay'] = `stun:${serviceNames.turn}:3478`;
+  values.runtimePlaceholders['turn-uris-overlay'] = [
+    `turn:${serviceNames.turn}:3478?transport=udp`,
+    `turn:${serviceNames.turn}:3478?transport=tcp`,
+    `turns:${serviceNames.turn}:5349?transport=tcp`,
+  ].join(',');
+  values.runtimePlaceholders['mediamtx-webrtc-turn-url-overlay'] =
+    `turn:turn.${environment.namespace}.svc.cluster.local:3478?transport=tcp`;
+}
+
+function mediaServiceNames(projectId, issues) {
+  if (projectId === 'veyviz-product') {
+    return {
+      stream: 'stream-ingest.veyviz.com',
+      mqtt: 'mqtt-ingest.veyviz.com',
+      turn: 'turn.veyviz.com',
+    };
+  }
+  if (projectId === 'veyviz-staging') {
+    return {
+      stream: 'stream-ingest-staging.veyviz.com',
+      mqtt: 'mqtt-ingest-staging.veyviz.com',
+      turn: 'turn-staging.veyviz.com',
+    };
+  }
+  issues.push(
+    'fixed-four-IP media DNS names are not declared for project_id ' + JSON.stringify(projectId),
+  );
+  return null;
+}
+
 function addNegs(placeholders, negNames, issues) {
   if (!isObject(negNames)) {
     issues.push('backend_neg_names must be an object');
@@ -270,6 +377,29 @@ function optionalPort(value, name, issues) {
   return String(value);
 }
 
+function requiredIpv4(value, name, issues) {
+  const result = optionalIpv4(value, name, issues);
+  if (!result) issues.push(`${name} is required`);
+  return result;
+}
+
+function optionalIpv4(value, name, issues) {
+  const result = optionalString(value, name, issues);
+  if (!result) return '';
+  const octets = result.split('.');
+  if (
+    octets.length !== 4 ||
+    octets.some(
+      (octet) =>
+        !/^[0-9]{1,3}$/u.test(octet) || String(Number(octet)) !== octet || Number(octet) > 255,
+    )
+  ) {
+    issues.push(`${name} must be a concrete IPv4 address`);
+    return '';
+  }
+  return result;
+}
+
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -284,7 +414,10 @@ async function main() {
 
   const inputPath = path.resolve(repoRoot, args.input);
   const terraformOutput = JSON.parse(await fs.readFile(inputPath, 'utf8'));
-  const result = buildHelmRuntimeValues(terraformOutput);
+  const mediaTerraformOutput = args.mediaInput
+    ? JSON.parse(await fs.readFile(path.resolve(repoRoot, args.mediaInput), 'utf8'))
+    : null;
+  const result = buildHelmRuntimeValues(terraformOutput, mediaTerraformOutput);
   if (!result.valid) return reportFailure(result.issues, 1);
 
   const outputPath = path.resolve(repoRoot, args.out);

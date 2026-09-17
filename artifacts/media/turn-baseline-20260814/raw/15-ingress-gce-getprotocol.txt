@@ -1,0 +1,19 @@
+			if ix == len(ports)-1 {
+				ranges = append(ranges, fmt.Sprintf("%d", current))
+			}
+			// reset start element
+			start = current
+		}
+		prev = current
+	}
+	return ranges
+}
+
+func GetProtocol(svcPorts []api_v1.ServicePort) api_v1.Protocol {
+	if len(svcPorts) == 0 {
+		return api_v1.ProtocolTCP
+	}
+
+	return svcPorts[0].Protocol
+}
+

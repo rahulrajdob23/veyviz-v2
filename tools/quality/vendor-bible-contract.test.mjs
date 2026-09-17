@@ -132,7 +132,7 @@ test('vendor bible documents alert notification and report recipient boundaries'
   assert.match(bible, /alertEmailRecipientsEnv/);
   assert.match(
     bible,
-    /POST https:\/\/ingest\.veyviz\.com\/ingest-api\/api\/media\/alerts\/upload-url/,
+    /POST https:\/\/hubingest\.veyviz\.com\/ingest-api\/api\/media\/alerts\/upload-url/,
   );
   assert.match(bible, /VEYVIZ_ALERT_EMAIL_CANARY_EVIDENCE/);
   assert.match(bible, /VEYVIZ_ALERT_WHATSAPP_CANARY_EVIDENCE/);
@@ -189,7 +189,7 @@ test('vendor bible pins current KGF tenant and callback values', () => {
   assert.match(bible, /Approved AI service base URL\s+\|\s+`https:\/\/kgfaiservices\.veyviz\.com`/);
   assert.match(
     bible,
-    /Veyviz forensics callback URL sent to AI\s+\|\s+`https:\/\/ingest\.veyviz\.com\/ingest-api\/api\/forensics\/callbacks\/search-results`/,
+    /Veyviz forensics callback URL sent to AI\s+\|\s+`https:\/\/hubingest\.veyviz\.com\/ingest-api\/api\/forensics\/callbacks\/search-results`/,
   );
   assert.match(bible, /`kgf` and `https:\/\/kgf\.veyviz\.com` are not valid values/);
   assert.match(bible, /X-Veyviz-Tenant-Id: kgf-studio/);
@@ -262,6 +262,6 @@ test('vendor docs make camera identity and stream payload contract authoritative
       /If a `watchlist_match` omits a stable Watchlist person id, Veyviz treats the alert only as unlinked evidence and does not create or count a Watchlist person match/i,
     );
     assert.match(doc, /full-screen-cinemas-ground-cam-03/);
-    assert.match(doc, /pukalakkatt-builders-edappally-cam-01/);
+    assert.match(doc, /pukalakkatt-builders-edappally-stairs-cam-01/);
   }
 });

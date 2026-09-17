@@ -1,3 +1,10 @@
+> **SUPERSEDED — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer true: public nodes with no Cloud NAT is not the end-state cluster shape and is not the
+> cost lever this plan is built on — the decided end state is four fixed public IPv4 addresses, the
+> fourth of which is a regional address reserved for a manual Cloud NAT that stays.
+> Kept as history. Do not implement from this plan.
+
 # Track C — infra cost execution plan (2026-07-29)
 
 Spec: `docs/superpowers/specs/2026-07-29-cost-fit-program-design.md` §Track C.

@@ -63,6 +63,7 @@ const IMAGE_KEYS = new Map([
   ['forensics-service:phase-1-scaffold', 'forensics-service'],
   ['haproxy:3.1-alpine', 'haproxy'],
   ['integration-dispatcher:phase-1-scaffold', 'integration-dispatcher'],
+  ['integration-hub-service:phase-1-scaffold', 'integration-hub-service'],
   ['live-transcoder:phase-1-scaffold', 'live-transcoder'],
   ['mqtt-bridge:phase-1-scaffold', 'mqtt-bridge'],
   ['mobile-experience-service:phase-1-scaffold', 'mobile-experience-service'],
@@ -73,6 +74,7 @@ const IMAGE_KEYS = new Map([
   ['reports-service:phase-1-scaffold', 'reports-service'],
   ['runtime-config-controller:phase-1-scaffold', 'runtime-config-controller'],
   ['signaling:phase-1-scaffold', 'signaling'],
+  ['tenancy-service:phase-1-scaffold', 'tenancy-service'],
   ['topology-service:phase-1-scaffold', 'topology-service'],
   ['vernemq/vernemq:1.13.0', 'vernemq'],
   ['watchlist-service:phase-1-scaffold', 'watchlist-service'],
@@ -101,9 +103,21 @@ const HELM_HELPER_PLACEHOLDERS = new Map([
 ]);
 
 const HELM_VALUE_PLACEHOLDERS = new Map([
+  ['tenant-ingest-api-base', 'printf "https://%s/ingest-api" .Values.tenant.domains.ingest'],
+  ['tenant-connector-api-base', 'printf "https://%s/connector-api" .Values.tenant.domains.ingest'],
+  [
+    'tenant-connector-bootstrap-base',
+    'printf "https://%s/connector-bootstrap" .Values.tenant.domains.ingest',
+  ],
+  [
+    'tenant-ingest-bootstrap-base',
+    'printf "https://%s/ingest-bootstrap" .Values.tenant.domains.ingest',
+  ],
   ['device-identity-rollout-nonce', '.Values.deviceIdentity.rolloutNonce'],
   ['mongodb-authority-rollout-nonce', '.Values.mongodb.auth.rolloutNonce'],
   ['operations-ledger-rollout-nonce', '.Values.operationsLedger.rolloutNonce'],
+  ['tenancy-rollout-nonce', '.Values.tenancy.rolloutNonce'],
+  ['tenancy-operator-assertion-active-kid', '.Values.tenancy.operatorAssertionActiveKid'],
   ['api-gateway-rollout-nonce', '.Values.apiGateway.rolloutNonce'],
   ['api-rate-limit-enabled', '.Values.runtime.apiRateLimitEnabled'],
   ['live-transcoder-ownership-required', '.Values.runtime.liveTranscoderOwnershipRequired'],
@@ -129,6 +143,10 @@ const HELM_QUOTED_VALUE_PLACEHOLDERS = new Set([
   'device-identity-rollout-nonce',
   'mongodb-authority-rollout-nonce',
   'operations-ledger-rollout-nonce',
+  'tenancy-rollout-nonce',
+  // Quoted so an empty value renders `value: ''` rather than a YAML null, which is
+  // not a legal container env value.
+  'tenancy-operator-assertion-active-kid',
 ]);
 
 const ALERT_MEDIA_UPLOAD_GCS_CHECKSUM_EXPRESSION = [
@@ -139,6 +157,27 @@ const ALERT_MEDIA_UPLOAD_GCS_CHECKSUM_EXPRESSION = [
   '"signedUrlTtlSec" "300")',
   '| sha256sum',
 ].join(' ');
+
+// PLATFORM_OPERATOR_REALM arrives by optional configMapKeyRef, and an env var is FIXED AT
+// CONTAINER START. annotateConfigMapDependencyChecksums cannot cover it: it hashes ConfigMaps
+// present in the BUNDLE, and platform-operator-realm is a standalone chart template that renders
+// only when the value is non-empty, so the dependency is filtered out and no checksum is emitted.
+// Without this annotation, turning the operator realm on is a values-only change that alters no
+// pod template: `helm upgrade` reports success, nothing restarts, and web, the gateway and IAM all
+// keep running with the variable absent. The console stays 404/403 while every signal says
+// converged. Hashing the value here puts it back in the pod template, so setting it rolls the pods
+// that read it.
+const PLATFORM_OPERATOR_REALM_CHECKSUM_EXPRESSION =
+  '.Values.platformOperator.realm | default "" | sha256sum';
+
+const TENANT_INGEST_DOMAIN_CONFIG_MAPS = new Set([
+  'api-gateway-alerts-config',
+  'api-gateway-core-config',
+  'device-identity-config',
+]);
+
+const TENANT_INGEST_DOMAIN_CHECKSUM_EXPRESSION =
+  '.Values.tenant.domains.ingest | default "" | sha256sum';
 
 const PRODUCTION_SECRET_PROVIDER_CLASS_ADOPTION_NAMES = new Map([
   ['api-gateway-alerts-secret-manager-placeholder', 'api-gateway-alerts-secret-manager-owner-v2'],
@@ -193,6 +232,26 @@ export const HPA_MANAGED_DEPLOYMENTS = new Set([
   'watchlist-service',
   'web',
 ]);
+
+// Every Deployment in the bundle gets this, and it is not a performance knob.
+//
+// The Runtime phase installs in two passes. Pass 1 brings up EVERY application
+// Deployment while MongoDB is still sealed behind
+// `mongodb.networkPolicy.mode=closed`, so the ~10 Mongo-owning services cannot
+// reach their database and crashloop for the whole bootstrap window - measured at
+// ~40 minutes and 81 restarts on veyviz-staging. Kubernetes defaults
+// progressDeadlineSeconds to 600, so long before pass 2 flips the policy open
+// those Deployments carry a Progressing=False / ProgressDeadlineExceeded
+// condition. Helm's kstatus-based waiter reads that reason as terminal Failed,
+// not as "still trying", so pass 2's `--atomic --wait` aborted and rolled the
+// release back to the sealed pass-1 state. No fresh install could ever converge.
+//
+// 4200s = pass 1's own 30m helm timeout + pass 2's 30m `--wait` + 10 minutes of
+// slack. It does not license a slow rollout: `--timeout 30m` on pass 2 is still
+// the real bound, and a rollout that is genuinely broken still fails there. This
+// only stops Kubernetes writing a terminal verdict during a window the deploy
+// script deliberately opened and is about to close.
+export const DEPLOYMENT_PROGRESS_DEADLINE_SECONDS = 4200;
 
 const CRITICAL_SCHEDULING_DEPLOYMENTS = new Set([
   'api-gateway-alerts',
@@ -454,6 +513,10 @@ function annotateConfigMapDependencyChecksums(documents) {
       '{{ toJson .Values.runtimePlaceholders | sha256sum }}';
     podTemplate.metadata.annotations['checksum.veyviz.com/tenant-catalog'] =
       '{{ toJson .Values.tenantCatalog | sha256sum }}';
+    if (dependencies.some((name) => TENANT_INGEST_DOMAIN_CONFIG_MAPS.has(name))) {
+      podTemplate.metadata.annotations['checksum.veyviz.com/tenant-ingest-domain'] =
+        `{{ ${TENANT_INGEST_DOMAIN_CHECKSUM_EXPRESSION} }}`;
+    }
     for (const name of [...new Set(dependencies)].sort()) {
       podTemplate.metadata.annotations[configMapChecksumAnnotation(name)] =
         configMapHashes.get(name);
@@ -731,6 +794,9 @@ function rewriteDeploymentApplyCompatibility(document) {
   const selectorLabels = deploymentSelectorLabels(name);
   document.spec ??= {};
   document.spec.selector = { matchLabels: selectorLabels };
+  // See DEPLOYMENT_PROGRESS_DEADLINE_SECONDS. Applied here, with the selector,
+  // because this is the one place every Deployment in the bundle passes through.
+  document.spec.progressDeadlineSeconds = DEPLOYMENT_PROGRESS_DEADLINE_SECONDS;
   document.spec.template ??= {};
   document.spec.template.metadata ??= {};
   document.spec.template.metadata.labels = {
@@ -1526,6 +1592,59 @@ function wrapRedisCoreEgress(dumped, document) {
   return lines.join('\n');
 }
 
+function wrapTurnTcpIngressOwnership(dumped, document) {
+  if (
+    document?.kind !== 'NetworkPolicy' ||
+    document?.metadata?.name !== 'live-video-turn-ingress'
+  ) {
+    return dumped;
+  }
+
+  const lines = dumped.split('\n');
+  const rules = [];
+  for (let start = 0; start < lines.length; start += 1) {
+    if (!/^ {4}- from:$/u.test(lines[start])) continue;
+    let end = start + 1;
+    while (end < lines.length && !/^ {4}- from:$/u.test(lines[end])) {
+      if (/^ {2}\S/u.test(lines[end])) break;
+      end += 1;
+    }
+    rules.push({ start, end, body: lines.slice(start, end).join('\n') });
+  }
+
+  const publicTcp = rules.filter(
+    ({ body }) =>
+      body.includes('cidr: 0.0.0.0/0') &&
+      body.includes('protocol: TCP') &&
+      !body.includes('protocol: UDP'),
+  );
+  const machineIngressTcp = rules.filter(({ body }) =>
+    body.includes('app.kubernetes.io/name: machine-ingress-tcp-gateway'),
+  );
+  if (publicTcp.length !== 1 || machineIngressTcp.length !== 1) {
+    throw new Error(
+      `live-video-turn-ingress must contain one public TCP rule and one machine-ingress TCP rule; found ${publicTcp.length} and ${machineIngressTcp.length}`,
+    );
+  }
+
+  const wrappedRules = [
+    {
+      ...publicTcp[0],
+      condition:
+        'and .Values.machineIngress.turnTcpProxy.standaloneServiceEnabled (not (.Values.machineIngress.turnTcpProxy.enabled | default false))',
+    },
+    {
+      ...machineIngressTcp[0],
+      condition: '.Values.machineIngress.turnTcpProxy.enabled | default false',
+    },
+  ].sort((left, right) => right.start - left.start);
+  for (const rule of wrappedRules) {
+    lines.splice(rule.end, 0, '    {{ end }}');
+    lines.splice(rule.start, 0, `    {{ if ${rule.condition} }}`);
+  }
+  return lines.join('\n');
+}
+
 function wrapOptionalProviderBindings(dumped, document) {
   const documentName = document?.metadata?.name ?? '';
   const bindingKey = `${document?.kind ?? ''}/${documentName}`;
@@ -1553,12 +1672,37 @@ function wrapOptionalProviderBindings(dumped, document) {
       ['name: REPORT_SUMMARY_LLM_API_KEY_FILE', 'report-summary-llm-enabled'],
       ['name: REPORTS_DELIVERY_CALLBACK_V1_SECRET_FILE', 'provider-delivery-callback-v1-enabled'],
     ],
+    // The only creator of `tenancy-operator-assertion-runtime-secrets` is the
+    // materializer Job, and that Job is itself gated on `.Values.tenancy.enabled`
+    // (templates/gke-csi-runtime-secret-materializer.yaml). A required secretKeyRef
+    // that renders unconditionally would therefore leave the gateway demanding a
+    // Secret nothing creates on any cell that does not run tenancy -- the gateway
+    // would never start, which is the front door. Gate the consumer on the same
+    // value that gates the producer.
+    //
+    // Deliberate failure mode: with tenancy ENABLED this stays a REQUIRED
+    // secretKeyRef, so a missing key stops the pod instead of letting it serve
+    // and refuse every operator approval one request at a time. `optional: true`
+    // was rejected for exactly that reason -- a broken deployment must not render
+    // as a healthy pod.
+    //
+    // The active kid rides the same gate. It names a key of that ring, so on a cell
+    // with no ring it would name nothing; keeping both halves of the seam on one
+    // condition is also what lets the "tenancy off" assertion check the whole seam
+    // by name rather than by hope.
+    'Deployment/api-gateway-core': [
+      ['name: TENANCY_OPERATOR_ASSERTION_SECRETS', '.Values.tenancy.enabled'],
+      ['name: TENANCY_OPERATOR_ASSERTION_ACTIVE_KID', '.Values.tenancy.enabled'],
+    ],
   }[bindingKey];
   if (!bindings) return dumped;
 
   const lines = dumped.split('\n');
-  for (const [marker, runtimeValueName] of bindings) {
-    wrapYamlListItem(lines, marker, optionalProviderCondition(runtimeValueName), documentName);
+  for (const [marker, gate] of bindings) {
+    // A gate starting with `.` is a raw Helm value path; anything else names a
+    // runtimePlaceholder whose "true" string enables the binding.
+    const condition = gate.startsWith('.') ? gate : optionalProviderCondition(gate);
+    wrapYamlListItem(lines, marker, condition, documentName);
   }
   return lines.join('\n');
 }
@@ -1579,6 +1723,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
       dumped = wrapRedisCoreEgress(dumped, document);
+      dumped = wrapTurnTcpIngressOwnership(dumped, document);
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;
@@ -1598,6 +1743,13 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
 }
 
 function helmConditionForRuntimeDocument(document) {
+  // In a fixed-quota public-machine-ingress cell, HAProxy carries TURN TCP on
+  // the existing machine-ingress forwarding rule and passes it through to the
+  // internal `turn` Service. Keep this standalone public Service for every
+  // other profile, but do not render the duplicate TCP rule in that shape.
+  if (document?.kind === 'Service' && document?.metadata?.name === 'turn-tcp') {
+    return '{{- if and .Values.machineIngress.turnTcpProxy.standaloneServiceEnabled (not (.Values.machineIngress.turnTcpProxy.enabled | default false)) }}';
+  }
   if (
     ['ServiceAccount', 'ConfigMap', 'Deployment'].includes(document?.kind) &&
     ['cloud-processor', 'cloud-processor-config'].includes(document?.metadata?.name)
@@ -1609,6 +1761,20 @@ function helmConditionForRuntimeDocument(document) {
   // cloud-processor is gated.
   if (String(document?.metadata?.name ?? '').startsWith('operations-ledger')) {
     return '{{- if .Values.operationsLedger.enabled }}';
+  }
+  // Same reason as operations-ledger: tenancy ships under the always-on
+  // `platform-core` service pack, so the label gate below can never drop it.
+  // Default-off in values.yaml -- production does not run it yet.
+  if (String(document?.metadata?.name ?? '').startsWith('tenancy')) {
+    return '{{- if .Values.tenancy.enabled }}';
+  }
+  // Same reason again: the integration hub (pack 12/13 -- payment adapters, provider
+  // webhook intake, money ledger) ships under the always-on `platform-core` service
+  // pack. Default-off in values.yaml and off in every rendered environment -- no
+  // billing code exists to run yet. The prefix cannot catch `integration-dispatcher`,
+  // which is a different service in the `integrations` pack with its own module gate.
+  if (String(document?.metadata?.name ?? '').startsWith('integration-hub')) {
+    return '{{- if .Values.integrationHub.enabled }}';
   }
   // The forensics workload-identity ServiceAccount carries no service-pack label,
   // so it survived every forensics gate. Tie it to the same one its Deployment uses.
@@ -1695,6 +1861,9 @@ function helmExpressionForPlaceholder(name, quoted) {
   }
   if (name === 'alert-media-upload-gcs-config-checksum') {
     return `'{{ ${ALERT_MEDIA_UPLOAD_GCS_CHECKSUM_EXPRESSION} }}'`;
+  }
+  if (name === 'platform-operator-realm-checksum') {
+    return `'{{ ${PLATFORM_OPERATOR_REALM_CHECKSUM_EXPRESSION} }}'`;
   }
 
   const mobileBooleanValues = new Map([

@@ -36,6 +36,39 @@ describe('ApiDomainModule route wiring', () => {
     expect(providerNames).not.toContain('RedisLiveSdTranscodeLeaseStore');
   });
 
+  it('carries the platform operator console in core, so no capability flag can drop it', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'core';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildRouteBundle } = await import('./api-domain.module');
+
+    const core = buildRouteBundle(['core']);
+    expect(core.controllers.map((item) => item.name)).toContain(
+      'PlatformTenantsController',
+    );
+    expect(core.providers.map((item) => item.name)).toContain(
+      'PlatformTenantsService',
+    );
+    // THE STAFF SURFACE IS CORE FOR THE SAME REASON, and pinned here rather than assumed. Put in a
+    // capability group it would be absent from any cell that does not license that capability, and
+    // the console's Staff screen would 404 on a deployment where every other operator function
+    // works — the shape that is hardest to diagnose, because nothing is broken except one flag.
+    expect(core.controllers.map((item) => item.name)).toContain(
+      'PlatformOperatorsController',
+    );
+    expect(core.providers.map((item) => item.name)).toContain(
+      'PlatformOperatorsService',
+    );
+
+    const alertsOnly = buildRouteBundle(['alerts']);
+    expect(alertsOnly.controllers.map((item) => item.name)).not.toContain(
+      'PlatformTenantsController',
+    );
+    expect(alertsOnly.controllers.map((item) => item.name)).not.toContain(
+      'PlatformOperatorsController',
+    );
+  });
+
   it('exposes health on an alerts-only gateway for load balancer checks', async () => {
     process.env.API_GATEWAY_ROUTE_GROUPS = 'alerts';
     process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';

@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { readNextAuthToken } from '@/lib/auth/nextauth-token';
 import { isLocalE2EAuthEnabled } from '@/lib/auth/local-e2e-auth';
+// `operator-realm`, not `operator-portal`: the portal module imports `zod` and declares twenty
+// schemas, and nothing else in this middleware's graph reaches `zod`. Same functions either way —
+// the portal re-exports these — so there is still one notion of who an operator is.
+import { confineOperatorSession } from '@/lib/platform/operator-realm';
 import {
   DEFAULT_LOCALE,
   extractLocaleFromPathname,
@@ -249,6 +253,28 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // BILL-001: a signed-in visitor must never REACH `/register`. The screen auto-starts a Keycloak
+  // registration on mount (`app/[locale]/register/register-client.tsx:45-50`), and the shell's
+  // pay-only redirect cannot stop it: `payOnly` is false while the access summary is still loading
+  // (`components/layout/app-shell.tsx:102-106`) and `/register` is chrome-free, so its children
+  // render inside that window and the handoff has already left for Keycloak before `/billing`
+  // replaces anything. Removing `/register` from PAY_ONLY_EXEMPT_PREFIXES was necessary and is not
+  // sufficient on its own, and the window cannot be closed in the shell either: a cold load starts
+  // at `status === 'loading'`, where `isAuthenticated` is false as well, so no shell expression is
+  // true early enough. Middleware holds the session cookie before any of that renders, so here the
+  // window does not exist.
+  //
+  // This must sit ABOVE the public-path branch: `/register` is public when registration is enabled,
+  // and that branch returns.
+  //
+  // `/` and not `/billing`, because middleware knows there is a session and not whether it has
+  // lapsed. A paying customer lands on the product; a lapsed one is routed on to `/billing` by the
+  // shell; a stale or errored token re-enters the session checks below on the next request, because
+  // `/` is not public. The query string is dropped — `?tenant=` only ever fed the signup form.
+  if (token && isPathMatch(normalizedPathname, '/register')) {
+    return redirectWithLocale(req, locale, '/', '');
+  }
+
   if (isPublicPathname(normalizedPathname)) {
     if (!pathLocale && shouldLocalizePath(normalizedPathname)) {
       return redirectWithLocale(req, locale, normalizedPathname);
@@ -305,6 +331,50 @@ export async function middleware(req: NextRequest) {
     response.cookies.set('vv_tenant', '', { path: '/', maxAge: 0 });
     clearAuthCookies(req, response);
     return applyLocale(response, req, locale);
+  }
+
+  // A MEMBER OF VEYVIZ STAFF NEVER ARRIVES ON A CUSTOMER SCREEN. Owner report: "its operator console
+  // not product users so clicking the logo icon shouldnt show the dashboard tab and access denied".
+  //
+  // The refusal they saw is `PlatformRealmGuard` confining the operator realm to `/api/platform/**`,
+  // which is correct and stays. What was wrong is that the browser was ever sent somewhere that ends
+  // in a refusal. Fixing the logo's `href` would fix one of twenty-one product routes and none of the
+  // next ones, so the ARRIVAL is refused instead — the same shape, and for the same stated reason, as
+  // the `/register` refusal above: this is the only place with the answer before anything renders.
+  //
+  // `token.tenant` ONLY — never `resolveTenant`, which falls back to the `vv_tenant` cookie and the
+  // `x-veyviz-tenant` header. Both are client-settable, so reading them here would let a staff session
+  // clear one cookie and walk out of its own confinement.
+  //
+  // AFTER the session checks, so a broken or errored staff session still goes to sign-in rather than
+  // being bounced to a console it cannot load. And `confineOperatorSession` yields nothing at all when
+  // the operator realm is unconfigured or unreadable, so the failure mode is "staff are not
+  // redirected", never "a customer cannot reach the product" — see its own note.
+  // BROWSER PAGES ONLY, AND WITHOUT THAT CLAUSE THIS BROKE THE ENTIRE CONSOLE. `config.matcher` below
+  // matches `/web-api/**` — the two early returns at the top of this function are direct evidence of
+  // that — and `isPlatformAreaPath('/web-api/platform/tenants')` is false, because the console's URL
+  // prefix is `/platform` and its BFF's is `/web-api/platform`. So an operator's own data calls were
+  // 307'd to `/en/platform`; `operator-client.ts` follows redirects, so every one came back as the
+  // console's HTML at 200, `JSON.parse` threw, and the payload was `null`. The Customers screen showed
+  // "could not be reached" with no rows and Approve reported "we could not tell whether this went
+  // through" WITHOUT THE REQUEST EVER LEAVING THE BROWSER — strictly worse than the navigation problem
+  // this confinement was added to fix.
+  //
+  // `shouldLocalizePath` is the repo's OWN "is this a browser page" predicate, already used twice above
+  // to decide whether a path gets a locale segment, and it already answers false for `/api` and
+  // `/web-api`. Reusing it rather than adding a third carve-out is the point: a fourth API prefix added
+  // later gets the locale rule and this rule together, instead of one of them.
+  //
+  // A REDIRECT IS THE WRONG TOOL FOR AN API PATH REGARDLESS of which prefixes exist. The gateway's
+  // `PlatformRealmGuard` is the fence for those, it answers with a status a client can read, and a
+  // fetch cannot follow a redirect to HTML and learn anything true.
+  const sessionRealm = typeof token.tenant === 'string' ? token.tenant : null;
+  const confinedTo = shouldLocalizePath(normalizedPathname)
+    ? confineOperatorSession(sessionRealm, normalizedPathname)
+    : null;
+  if (confinedTo) {
+    // The query string is dropped: it belonged to the customer screen they are being taken off.
+    return redirectWithLocale(req, locale, confinedTo, '');
   }
 
   return continueWithLocale(req, locale);

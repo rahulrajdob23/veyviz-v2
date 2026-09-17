@@ -1,3 +1,10 @@
+> **SUPERSEDED IN PART — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer true: the day-one cluster shape recorded below — public nodes with `create_cloud_nat`
+> unset — because the decided end state reserves a fourth fixed public IPv4 address for a manual
+> Cloud NAT that stays. Do not build a project from this document's networking table until it is
+> rewritten; the rest of the buildout and per-site cutover sequence still applies.
+
 # New GCP account buildout and per-site cutover runbook
 
 Status: **source document, not an authorization.** The release verdict is

@@ -22,6 +22,10 @@ spec:
         veyviz.io/service-pack: platform-core
       annotations:
         bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        # PLATFORM_OPERATOR_REALM is an optional configMapKeyRef and env is fixed at container
+        # start, so without this the operator realm can be switched on by a values-only
+        # `helm upgrade` that rolls nothing and leaves /platform a real Next 404.
+        checksum.veyviz.com/platform-operator-realm: <platform-operator-realm-checksum>
         config.veyviz.com/configmap-ref: web-config
         config.veyviz.com/public-ws-config-version: v1
         config.veyviz.com/ref-kind: platform-core-config-ref
@@ -74,6 +78,20 @@ spec:
               value: /run/secrets/veyviz/AUTH_REDIS_URL
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            # Keycloak realm a Veyviz operator signs in to. Gates the whole /platform
+            # console: platformOperatorRealm() returns null when this is absent, empty
+            # or whitespace, and the route answers a real Next 404. Optional on purpose
+            # — absent is the fail-closed default and the ConfigMap exists only when the
+            # chart value platformOperator.realm is set. Deliberately NOT a web-config
+            # key: every key in that ConfigMap is always present, which would make the
+            # default an empty string rather than an absent variable, and a
+            # <placeholder> form there would force every environment to declare a value.
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-operator-realm
+                  key: realm
+                  optional: true
           ports:
             - name: http
               containerPort: 3000

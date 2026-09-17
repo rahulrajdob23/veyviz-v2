@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "reviewType": "Independent correctness/security review",
+  "baseSha": "e6ce62ba",
+  "sourceSha": "e8a3c2f2fb002d6c23b3e2a25a91de1b0c764a82",
+  "sourceRoot": "E:/vw/integration/.worktrees/operator-r1a-audit-edge",
+  "compiledTestCopy": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/dist/operator-facts.js",
+  "scope": [
+    "libs/contracts/src/operator-facts.ts",
+    "libs/contracts/src/operator-facts.test.mjs",
+    "libs/contracts/src/index.ts",
+    "libs/contracts/package.json"
+  ],
+  "verdict": "CHANGES_REQUESTED",
+  "activation": "Disabled contract foundation only; no endpoints activated and no complete R1A claim",
+  "productWrites": false,
+  "findings": [
+    {
+      "id": "SEC-OF-01",
+      "priority": "P2",
+      "title": "Validate real calendar dates on the fact projection",
+      "file": "libs/contracts/src/operator-facts.ts",
+      "start": 62,
+      "end": 62,
+      "problem": "OperatorFactSchema accepts an available good-quality fact with businessDate='2026-02-30' because this field checks only the YYYY-MM-DD shape. The same date is rejected by businessWindowForDate. A malformed fact can therefore cross the contract boundary and later fail report/window generation or be grouped under an impossible date.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 62,
+          "detail": "Only a regular expression validates the fact businessDate."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 166,
+          "detail": "parseDate already round-trips a real calendar date and rejects impossible dates, but the fact schema does not use equivalent validation."
+        }
+      ],
+      "reproduction": {
+        "fixture": "Use the valid fact() fixture in libs/contracts/src/operator-facts.test.mjs, replacing only businessDate with '2026-02-30'.",
+        "expression": "OperatorFactSchema.safeParse(fact({businessDate:'2026-02-30'})).success",
+        "actual": true,
+        "expected": false,
+        "status": "REPRODUCED"
+      },
+      "requestedChange": "Reuse a real date validator in commonFact.businessDate; reject invalid day/month and non-leap February 29 through the outward schema. Add a schema regression test, not only the current businessWindowForDate test.",
+      "activationImpact": "Fix before treating parsed fact projections as trusted report/day-grouping inputs."
+    },
+    {
+      "id": "SEC-OF-02",
+      "priority": "P2",
+      "title": "Canonicalize boundary IDs before duplicate coverage checks",
+      "file": "libs/contracts/src/operator-facts.ts",
+      "start": 241,
+      "end": 247,
+      "problem": "The ID validator trims strings, but approved and actual boundary Sets are built from raw strings and the later id.parse(boundaryId) result is discarded. Consequently 'door' and ' door ' pass the duplicate/set checks as two boundaries although they normalize to one contract ID. Their counters are both added, so an approved mall balance can double-count one boundary.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 5,
+          "detail": "The shared ID schema trims strings before accepting them."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 241,
+          "detail": "Both coverage Sets are constructed before ID normalization."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 255,
+          "detail": "id.parse returns a normalized ID but its result is ignored during arithmetic."
+        }
+      ],
+      "reproduction": {
+        "input": {
+          "openingBalance": 0,
+          "exteriorCoverageConfirmed": true,
+          "approvedBoundaryIds": [
+            "door",
+            " door "
+          ],
+          "boundaries": [
+            {
+              "boundaryId": "door",
+              "entries": 10,
+              "exits": 0
+            },
+            {
+              "boundaryId": " door ",
+              "entries": 10,
+              "exits": 0
+            }
+          ]
+        },
+        "actual": {
+          "status": "available",
+          "value": 20
+        },
+        "expected": "Reject the noncanonical IDs or return unavailable for duplicate canonical coverage; never add this one boundary twice.",
+        "status": "REPRODUCED"
+      },
+      "requestedChange": "Parse/canonicalize all approved and actual boundary IDs before constructing Sets, or reject any noncanonical ID outright. Perform duplicate and exact coverage equality checks on those canonical values and add the whitespace-variant duplicate regression fixture.",
+      "activationImpact": "Fix before the helper computes trusted operational balances."
+    }
+  ],
+  "executedValidation": [
+    {
+      "command": "node E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.test.mjs",
+      "status": "PASS",
+      "result": "15 tests passed, 0 failed; direct Node execution, no test-runner child process and no source writes."
+    },
+    {
+      "command": "node -e $reviewProbe",
+      "status": "REPRODUCED_FINDINGS",
+      "inputs": "Valid operator fact with businessDate 2026-02-30; approved/actual boundary IDs door and space-padded door with entries 10 each.",
+      "result": "Invalid date accepted=true; duplicate canonical boundary balance returned available 20."
+    },
+    {
+      "command": "node -e $reviewProbe",
+      "status": "PASS",
+      "inputs": "Australia/Lord_Howe, midnight business boundary, dates 2026-04-05 and 2026-10-04; effective policy since 2020.",
+      "result": "Half-hour DST transitions returned contiguous 24.5-hour and 23.5-hour business windows respectively."
+    },
+    {
+      "command": "git -C E:/vw/integration/.worktrees/operator-r1a-contracts rev-parse HEAD",
+      "status": "PASS",
+      "result": "Compiled-copy worktree source is e8a3c2f2fb002d6c23b3e2a25a91de1b0c764a82. Compilation was performed by root; this reviewer did not compile/write source."
+    }
+  ],
+  "reviewedAreas": {
+    "calendar": "Existing 23/25-hour New York, ambiguous boundary selection, gap rejection, strict UTC instants and policy effectiveness tests passed. Independent half-hour DST checks passed. Projection date validation has SEC-OF-01.",
+    "arithmetic": "BigInt accumulation preserves cancellation/order and checks positive overflow before number conversion; negative balance becomes unavailable. Canonical boundary identity has SEC-OF-02.",
+    "unitsAndAvailability": "Metric unit matching, nonnegative safe integer counts, bounded percentages, explicit unavailable null and degraded-quality reasons are enforced and existing tests passed.",
+    "authorization": "This module describes outward tenant/site/scope data and is not an authorization implementation. No endpoint or access-control completion is claimed.",
+    "malformedInputAndLimits": "Runtime schemas are strict objects with finite-number checks. The arithmetic helper is a typed internal function rather than an HTTP input schema; callers still need transport validation and actual approved query/payload limits. No arbitrary missing numeric limit was invented as a review requirement.",
+    "wiring": "Additive index export and named package test script inspected. New package test builds contracts then runs the suite; no existing endpoint activation introduced."
+  },
+  "disposition": "Resolve the two reproduced contract issues and rerun the focused suite plus both regression inputs. This review does not certify staging, supplier contracts, data migration or R1A completion."
+}

@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express from 'express';
+import express, { type Response as ExpressResponse } from 'express';
 import { createServer, type IncomingMessage } from 'http';
 import { v4 as uuid } from 'uuid';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
+import { closeSocketWhenTicketExpires } from '@veyviz/shared/dist/ws/socket-expiry';
 import { isAllowedOrigin, parseAllowedOrigins, validateWsOriginHeader } from './ws-origin-policy';
 import {
   CONNECTOR_PEER_READ_PERMISSION,
@@ -20,6 +21,7 @@ import {
 import {
   activePrincipalPermissions,
   PrincipalPermissionResolver,
+  realmAdmissionFrom,
 } from './principal-permissions.js';
 import {
   createWsMessagePolicyState,
@@ -135,12 +137,34 @@ const KEYCLOAK_CLIENT_ID_API = process.env.KEYCLOAK_CLIENT_ID_API;
 if (!KEYCLOAK_CLIENT_ID_API) {
   throw new Error('CRITICAL FATAL: KEYCLOAK_CLIENT_ID_API is required for signaling auth.');
 }
+// Declared up here rather than beside its three other callers below because `admitRealm` takes it
+// EAGERLY: `realmAdmissionFrom(...)` is called while this module is still initialising, so a
+// declaration further down is a temporal-dead-zone crash on boot, not a style nit. `tsc` refuses it.
+const principalPermissionResolver = new PrincipalPermissionResolver();
+
 const SIGNALING_TOKEN_VERIFIER = new KeycloakTenantTokenVerifier({
   primaryIssuer: KEYCLOAK_ISSUER,
   primaryJwksUrl: KEYCLOAK_JWKS_URL,
   keycloakBaseUrl: KEYCLOAK_BASE_URL,
   audience: KEYCLOAK_CLIENT_ID_API,
   allowedTenants: parseAllowedTenants(process.env.KEYCLOAK_ALLOWED_TENANTS || KEYCLOAK_REALM),
+  // A 200 from `/api/iam/me` means the gateway's own `OidcGuard` cryptographically verified THIS
+  // bearer, so its realm is one the platform admits — which is the fact the static
+  // `KEYCLOAK_ALLOWED_TENANTS` list is a stale deploy-time copy of. It reuses a call this service
+  // already makes on this path, over a base URL it already defaults, with the caller's own bearer
+  // and no credential of its own. That is why this is the seam and not a new roster endpoint: no
+  // secret mount, no chart change. The verifier holds the answer per realm for 30s, so this is not
+  // one extra call per request — see `admitRealmMemoized`.
+  //
+  // EVERY non-200 IS A NON-ADMISSION, suspension included, so a suspended catalog customer is
+  // refused here as well — at 401 rather than the 403 `tenant_suspended` a static-list customer
+  // gets, because the reason is not threaded back through the verifier.
+  // ponytail: refusal is correct, the code is just less specific. Thread the reason through only
+  // if the log noise ever matters.
+  //
+  // The mapping is a named, tested function rather than an arrow written here: nothing tests this
+  // file, so an arrow here could be replaced by `async () => true` with every suite still green.
+  admitRealm: realmAdmissionFrom(principalPermissionResolver),
 });
 const SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN = resolveSecretEnvValue({
   fileKeys: ['SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE'],
@@ -319,8 +343,6 @@ type TenantAwareWebSocket = WebSocket & {
   // already stale. See principal-permissions.ts for the exact window.
   principalPermissionsExpireAtMs?: number;
 };
-
-const principalPermissionResolver = new PrincipalPermissionResolver();
 
 const rooms = new Map<string, Map<string, Participant>>();
 const sockets = new WeakMap<WebSocket, Participant>();
@@ -845,8 +867,71 @@ function normalizeTenantId(value?: string) {
   return value?.trim().toLowerCase() || '';
 }
 
+/**
+ * Thrown when the customer this bearer belongs to has been SUSPENDED by an operator. Distinct from
+ * every other verification failure because the answer to the caller is different: 403 and stop,
+ * rather than 401 and try again with a fresh token. A fresh token would work perfectly.
+ */
+class TenantSuspendedError extends Error {
+  constructor() {
+    super('tenant_suspended');
+  }
+}
+
+/**
+ * The ONE bearer choke point in this service. `/signaling/ice`, `/signaling/ws-ticket` and
+ * `/signaling/offer` all pass through it, and the websocket upgrade is ticket-only and those tickets
+ * are minted by `/signaling/ws-ticket`. So one check here closes every bearer-authenticated way in.
+ *
+ * WHY THE CHECK IS HERE AT ALL. `/signaling` IS ITS OWN PUBLIC EDGE BACKEND — the browser URL map
+ * routes `prefix_match = "/signaling"` straight to this process (`global-edge/main.tf`, priority
+ * 50), so the api-gateway is not in this path and none of its guards run. The token verifier below
+ * starts from the STATIC `KEYCLOAK_ALLOWED_TENANTS`, which Helm renders once per deploy and which
+ * therefore still names a customer an operator suspended an hour ago. Live video was reachable with
+ * every gateway door already shut.
+ *
+ * THE VERIFIER'S `admitRealm` PORT DOES NOT REPLACE THIS CHECK. That port lets a realm the static
+ * list has never heard of be verified at all — a customer provisioned since the last deploy — and
+ * it is fed by this same gateway call, so a SUSPENDED catalog customer is never admitted and never
+ * reaches the line below. The check below is what refuses a suspended customer who IS on the static
+ * list, which is every customer this cell was deployed with, and it stays.
+ *
+ * IT ASKS THE GATEWAY, WHICH IS WHERE THE ANSWER ALREADY LIVES. This is a plain Node process with no
+ * NestJS and no internal-RPC client, so it cannot read `tenancy.catalog.get` itself — the same
+ * reason `principal-permissions.ts` exists and asks the gateway for permissions rather than asking
+ * IAM. That call carries the CALLER'S OWN BEARER, so the gateway's `OidcGuard` answers 403
+ * `tenant_suspended` for a suspended customer and this service needs no credential and no second
+ * copy of the rule. A suspension is enforced here because it is enforced there.
+ *
+ * ONLY `tenant_suspended` REFUSES. An unreachable, unconfigured or unreadable gateway serves, which
+ * is the same availability-safe call the gateway itself makes on an unreadable catalog: this socket
+ * carries live video for every tenant, and a control-plane outage must not black it out.
+ *
+ * ponytail: the gateway is asked once per resolve site this path crosses — here, and again in
+ * `issueSignalingWsTicket` which needs the permission list anyway, and once more inside the
+ * verifier for a CATALOG realm whose admission answer is not currently held. So it is a derivation
+ * off the path taken, not a fixed count: a static-list session never pays the third, and a catalog
+ * session pays it at most once per realm per admission TTL. Thread the resolved result through if
+ * it ever shows up in a latency budget; these are per session, not per frame.
+ */
 async function verifySignalingBearerJwt(bearer: string): Promise<VerifiedUser> {
-  return SIGNALING_TOKEN_VERIFIER.verifyBearerJwt(bearer);
+  const user = await SIGNALING_TOKEN_VERIFIER.verifyBearerJwt(bearer);
+  const resolved = await principalPermissionResolver.resolve(bearer);
+  if (!resolved.ok && resolved.reason === 'tenant_suspended') {
+    log('warn', 'signaling_bearer_tenant_suspended', {
+      tenantId: normalizeTenantId(user.tenantId),
+    });
+    throw new TenantSuspendedError();
+  }
+  return user;
+}
+
+/** One refusal shape for all three bearer endpoints, so they cannot drift apart. */
+function refuseSignalingBearer(res: ExpressResponse, error: unknown): ExpressResponse {
+  if (error instanceof TenantSuspendedError) {
+    return res.status(403).json({ error: 'tenant suspended', code: 'tenant_suspended' });
+  }
+  return res.status(401).json({ error: 'token verification failed' });
 }
 
 function extractBearer(value: string | string[] | undefined): string | undefined {
@@ -966,6 +1051,15 @@ async function issueSignalingWsTicket(
       scope,
       reason: resolved.reason,
     });
+  }
+  // THE ONE FAILURE THAT MUST NOT DEGRADE. Everything above deliberately turns an unresolved
+  // permission source into an empty permission set and mints the ticket anyway, because this ticket
+  // also carries live video and alerts and one refused connector introduction must not black those
+  // out. A SUSPENDED customer arriving through the same door inherited that generosity and kept
+  // their video. `verifySignalingBearerJwt` already refused them one layer up; this is here so the
+  // two cannot drift apart, and because the degradation above is exactly the shape that hid it.
+  if (!resolved.ok && resolved.reason === 'tenant_suspended') {
+    throw new TenantSuspendedError();
   }
   const permissions = resolved.ok
     ? resolved.permissions.filter((permission) => SIGNALING_TICKET_PERMISSIONS.includes(permission))
@@ -1146,8 +1240,8 @@ app.get('/signaling/ice', async (req, res) => {
   }
   try {
     await verifySignalingBearerJwt(bearer);
-  } catch {
-    return res.status(401).json({ error: 'token verification failed' });
+  } catch (error) {
+    return refuseSignalingBearer(res, error);
   }
   const iceServers = buildIceServers();
   log('info', 'ice_request', {
@@ -1169,8 +1263,8 @@ app.post('/signaling/ws-ticket', async (req, res) => {
   let user: VerifiedUser;
   try {
     user = await verifySignalingBearerJwt(bearer);
-  } catch {
-    return res.status(401).json({ error: 'token verification failed' });
+  } catch (error) {
+    return refuseSignalingBearer(res, error);
   }
 
   const scope =
@@ -1181,6 +1275,9 @@ app.post('/signaling/ws-ticket', async (req, res) => {
     const issued = await issueSignalingWsTicket(user, bearer, scope, ttlMs);
     return res.json({ ticket: issued.ticket, expiresInMs: issued.expiresInMs });
   } catch (error) {
+    if (error instanceof TenantSuspendedError) {
+      return refuseSignalingBearer(res, error);
+    }
     if (error instanceof Error && error.message === 'tenant_required') {
       return res.status(403).json({ error: 'tenant required' });
     }
@@ -1199,8 +1296,8 @@ app.post('/signaling/offer', async (req, res) => {
   let verifiedUser: VerifiedUser;
   try {
     verifiedUser = await verifySignalingBearerJwt(bearer);
-  } catch {
-    return res.status(401).json({ error: 'token verification failed' });
+  } catch (error) {
+    return refuseSignalingBearer(res, error);
   }
   const tenantId = normalizeTenantId(verifiedUser.tenantId);
   if (!tenantId) {
@@ -1385,6 +1482,11 @@ server.on('upgrade', (req, socket, head) => {
         (ws as TenantAwareWebSocket).principalPermissions = validation.permissions;
         (ws as TenantAwareWebSocket).principalPermissionsExpireAtMs =
           validation.permissionsExpireAtMs;
+        // The socket does not outlive the ticket that opened it. It used to: the permission claim
+        // expired on schedule and NOTHING closed the connection, so a browser tab left open kept
+        // receiving signalling events for as long as the client cared to hold it -- long after an
+        // operator had suspended the customer. `permissionsExpireAtMs` is the ticket's own `exp`.
+        closeSocketWhenTicketExpires(ws, validation.permissionsExpireAtMs);
         wss.emit('connection', ws, req);
       });
     })().catch(() => {
@@ -1403,6 +1505,10 @@ server.on('upgrade', (req, socket, head) => {
       }
       alertsWss.handleUpgrade(req, socket, head, (ws) => {
         (ws as TenantAwareWebSocket).tenantId = validation.tenantId;
+        // Same bound. This path is not reachable through the public edge today (`/ws/alerts` routes
+        // to the api-gateway), but it is the same ticket and the same socket, and an unbounded one
+        // here is a hole waiting for a routing change nobody would connect to this file.
+        closeSocketWhenTicketExpires(ws, validation.permissionsExpireAtMs);
         alertsWss.emit('connection', ws, req);
       });
     })().catch(() => {

@@ -179,11 +179,11 @@ test('published vendor return checklist carries current KGF production contract 
   );
 
   assert.match(checklist, /Tenant ID\s+\|\s+`kgf-studio`/);
-  assert.match(checklist, /Browser\/bootstrap host\s+\|\s+`https:\/\/app\.veyviz\.com`/);
-  assert.match(checklist, /Ingest\/callback host\s+\|\s+`https:\/\/ingest\.veyviz\.com`/);
+  assert.match(checklist, /Browser\/bootstrap host\s+\|\s+`https:\/\/hub\.veyviz\.com`/);
+  assert.match(checklist, /Ingest\/callback host\s+\|\s+`https:\/\/hubingest\.veyviz\.com`/);
   assert.match(
     checklist,
-    /Forensics callback URL\s+\|\s+`https:\/\/ingest\.veyviz\.com\/ingest-api\/api\/forensics\/callbacks\/search-results`/,
+    /Forensics callback URL\s+\|\s+`https:\/\/hubingest\.veyviz\.com\/ingest-api\/api\/forensics\/callbacks\/search-results`/,
   );
   assert.match(checklist, /Topology sync decision must be one of these two options/);
   assert.match(
@@ -209,7 +209,7 @@ test('published vendor return checklist carries authoritative camera identity ex
   assert.match(checklist, /`floor\.id` equals the same topology camera `agentId`/);
   assert.match(checklist, /camera\.id=full-screen-cinemas-ground-cam-03/);
   assert.match(checklist, /camera\.id=cam-03` with `floor\.id=full-screen-cinemas-ground/);
-  assert.match(checklist, /camera\.id=pukalakkatt-builders-edappally-cam-01/);
+  assert.match(checklist, /camera\.id=pukalakkatt-builders-edappally-stairs-cam-01/);
   assert.match(checklist, /camera\.id=cam-01` with `floor\.id=pukalakkatt-builders-edappally/);
   assert.match(checklist, /Must include `tenant_id`, `agent_id`, and `camera_id`/);
   assert.match(
@@ -219,7 +219,12 @@ test('published vendor return checklist carries authoritative camera identity ex
   assert.match(checklist, /omitted person id is unlinked alert evidence only/);
 });
 
-test('AI-team correction packet carries current KGF production contract instructions', () => {
+// The correction packet is a DATED record of what was sent to the AI team on 2026-06-26, and
+// tools/repo/check-hostname-rename.mjs exempts docs/vendor/** from the edge-hostname rename for
+// exactly that reason: rewriting a record of what actually went out falsifies it. So this test
+// asserts the hostnames the packet CARRIES, which are the pre-rename ones. Do not "modernise"
+// them - that would be asserting a document we never sent.
+test('AI-team correction packet carries the KGF contract instructions that were sent', () => {
   const correctionPacket = readFileSync(
     'docs/vendor/ai-owned-api-team-required-corrections-2026-06-26.md',
     'utf8',
@@ -303,7 +308,7 @@ test('fillable corrected vendor return template does not pass until vendor choos
   assert.match(correctedTemplate, /liveCanaryEvidence\.forensicsProcessor/);
   assert.match(correctedTemplate, /camera\.id = topology\.cameras\[\]\.id/);
   assert.match(correctedTemplate, /full-screen-cinemas-ground-cam-03/);
-  assert.match(correctedTemplate, /pukalakkatt-builders-edappally-cam-01/);
+  assert.match(correctedTemplate, /pukalakkatt-builders-edappally-stairs-cam-01/);
   assert.match(correctedTemplate, /tenant_id, agent_id, and camera_id are present/);
   assert.match(correctedTemplate, /registryId, cameraId, calibrationVersion/);
 });
@@ -320,11 +325,11 @@ test('vendor return correction report converts failed checks into send-back inst
 
   assert.match(report, /VERDICT: REJECTED/);
   assert.match(report, /Tenant ID: kgf-studio/);
-  assert.match(report, /Browser\/bootstrap host: https:\/\/app\.veyviz\.com/);
-  assert.match(report, /Ingest\/callback host: https:\/\/ingest\.veyviz\.com/);
+  assert.match(report, /Browser\/bootstrap host: https:\/\/hub\.veyviz\.com/);
+  assert.match(report, /Ingest\/callback host: https:\/\/hubingest\.veyviz\.com/);
   assert.match(
     report,
-    /Forensics callback URL: https:\/\/ingest\.veyviz\.com\/ingest-api\/api\/forensics\/callbacks\/search-results/,
+    /Forensics callback URL: https:\/\/hubingest\.veyviz\.com\/ingest-api\/api\/forensics\/callbacks\/search-results/,
   );
   assert.match(
     report,

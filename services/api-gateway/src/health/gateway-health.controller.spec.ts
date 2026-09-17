@@ -6,7 +6,10 @@ import {
 } from '@veyviz/contracts';
 import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
-import { GatewayHealthController } from './gateway-health.controller';
+import {
+  GatewayHealthController,
+  REPORTS_DEEP_RPC_ATTEMPTS,
+} from './gateway-health.controller';
 
 jest.mock('../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
@@ -60,6 +63,12 @@ describe('GatewayHealthController', () => {
   });
 
   it('returns bounded metadata-only readiness and deep health', async () => {
+    // Reports answers `warn`, so the deep aggregate is warn: degraded, not dead.
+    createInternalTcpClientMock.mockReturnValue({
+      send: jest.fn().mockReturnValue(of({ status: 'warn', checks: [] })),
+      close: jest.fn(),
+    });
+
     const ready = controller.ready();
     const deep = await controller.deep();
 
@@ -139,24 +148,127 @@ describe('GatewayHealthController', () => {
     );
   });
 
-  it('marks deep reports dependency as pending instead of unproven pass', async () => {
-    const response = await controller.deep();
+  describe('reports deep check', () => {
+    const withReportsAnswer = (answer: unknown) => {
+      createInternalTcpClientMock.mockReturnValue({
+        send: jest.fn().mockReturnValue(of(answer)),
+        close: jest.fn(),
+      });
+    };
 
-    expect(response.status).toBe('warn');
-    expect(response.checks).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
+    const reportsCheck = async () =>
+      (await controller.deep()).checks.find(
+        (check) => check.name === 'api-gateway.downstream.reports.deep',
+      );
+
+    it('passes when reports answers pass', async () => {
+      withReportsAnswer({ status: 'pass', checks: [] });
+
+      expect(await reportsCheck()).toMatchObject({
+        status: 'pass',
+        criticality: 'required',
+        reasonCode: 'reports-deep-pass',
+      });
+      expect((await controller.deep()).status).toBe('pass');
+    });
+
+    // The whole point of T4-10: a deploy must not report green over a dead component.
+    it('fails, and fails the aggregate, when reports answers fail', async () => {
+      withReportsAnswer({
+        status: 'fail',
+        checks: [{ name: 'reports.mongo', status: 'fail' }],
+      });
+
+      expect(await reportsCheck()).toMatchObject({
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'reports-deep-fail',
+      });
+      expect((await controller.deep()).status).toBe('fail');
+    });
+
+    // The other half: degraded must not be promoted into a hard failure.
+    it('warns without failing the aggregate when reports answers warn', async () => {
+      withReportsAnswer({ status: 'warn', checks: [] });
+
+      expect(await reportsCheck()).toMatchObject({
+        status: 'warn',
+        criticality: 'optional',
+        reasonCode: 'reports-deep-degraded',
+      });
+      expect((await controller.deep()).status).toBe('warn');
+    });
+
+    // Was `warn`/`optional`, which meant `{}` - a renamed command, or an owner answering with
+    // nothing - aggregated to `warn`, summarised to 200, and the post-deploy smoke read PASS.
+    // Reports is a REQUIRED route group here; an answer we cannot read is not a verdict.
+    it('fails, and fails the aggregate, when reports answers nothing readable', async () => {
+      withReportsAnswer({});
+
+      expect(await reportsCheck()).toMatchObject({
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'reports-deep-unreadable',
+      });
+      expect((await controller.deep()).status).toBe('fail');
+    });
+
+    // THE defect this check exists to catch: a reports pod that is down, crash-looping, or not
+    // yet accepting connections in the minutes after a rollout. It used to answer
+    // warn/optional -> aggregate warn -> HTTP 200 -> smoke PASS, i.e. green over a dead
+    // component, which is exactly the hole the Helm liveness assertion closed one layer down.
+    it('fails, and fails the aggregate, when reports stays unreachable', async () => {
+      const send = jest
+        .fn()
+        .mockReturnValue(throwError(() => new Error('ECONNREFUSED')));
+      createInternalTcpClientMock.mockReturnValue({ send, close: jest.fn() });
+
+      const response = await controller.deep();
+
+      expect(
+        response.checks.find(
+          (check) => check.name === 'api-gateway.downstream.reports.deep',
+        ),
+      ).toMatchObject({
+        status: 'fail',
+        criticality: 'required',
+        reasonCode: 'reports-deep-unreachable',
+      });
+      expect(response.status).toBe('fail');
+      // Bounded retry, not one shot: a single dropped connection must not red a rollout.
+      expect(send).toHaveBeenCalledTimes(REPORTS_DEEP_RPC_ATTEMPTS);
+    });
+
+    // The other side of that retry: one blip, then a real answer, is not a dead service.
+    it('recovers without failing when a single attempt blips and the retry answers', async () => {
+      const send = jest
+        .fn()
+        .mockReturnValueOnce(throwError(() => new Error('ECONNRESET')))
+        .mockReturnValue(of({ status: 'pass', checks: [] }));
+      createInternalTcpClientMock.mockReturnValue({ send, close: jest.fn() });
+
+      expect(await reportsCheck()).toMatchObject({
+        status: 'pass',
+        criticality: 'required',
+        reasonCode: 'reports-deep-pass',
+      });
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports only failing required checks in the public deep summary', async () => {
+      withReportsAnswer({ status: 'fail', checks: [] });
+
+      const summary = await controller.publicDeepSummary();
+
+      expect(summary.status).toBe('fail');
+      expect(summary.failing).toEqual([
+        {
           name: 'api-gateway.downstream.reports.deep',
-          status: 'warn',
-          criticality: 'optional',
-          reasonCode: 'reports-deep-check-not-implemented',
-          metadata: {
-            dependency: 'reports-service',
-            mode: 'metadata-only',
-          },
-        }),
-      ]),
-    );
+          reasonCode: 'reports-deep-fail',
+        },
+      ]);
+      expect(JSON.stringify(summary)).not.toContain('test-internal-token');
+    });
   });
 
   describe('watchlist projection deep check', () => {
@@ -174,6 +286,11 @@ describe('GatewayHealthController', () => {
       );
 
     it('is absent when the watchlist route group is not served', async () => {
+      createInternalTcpClientMock.mockReturnValue({
+        send: jest.fn().mockReturnValue(of({ status: 'pass', checks: [] })),
+        close: jest.fn(),
+      });
+
       expect(await watchlistCheck()).toBeUndefined();
     });
 
@@ -204,12 +321,19 @@ describe('GatewayHealthController', () => {
 
     it('warns without failing readiness when watchlist cannot be reached', async () => {
       process.env.API_GATEWAY_ROUTE_GROUPS = 'core,reports,watchlist';
-      createInternalTcpClientMock.mockReturnValue({
-        send: jest
-          .fn()
-          .mockReturnValue(throwError(() => new Error('ECONNREFUSED'))),
-        close: jest.fn(),
-      });
+      // Only watchlist is unreachable here. Reports answers normally, because an unreachable
+      // REQUIRED downstream now fails the aggregate on purpose and would mask the thing this
+      // case is actually about: watchlist is OPTIONAL and must never drag the aggregate down.
+      createInternalTcpClientMock.mockImplementation(
+        (options: { hostEnvKeys: string[] }) => ({
+          send: options.hostEnvKeys.includes('WATCHLIST_SERVICE_HOST')
+            ? jest
+                .fn()
+                .mockReturnValue(throwError(() => new Error('ECONNREFUSED')))
+            : jest.fn().mockReturnValue(of({ status: 'pass', checks: [] })),
+          close: jest.fn(),
+        }),
+      );
 
       const response = await controller.deep();
 

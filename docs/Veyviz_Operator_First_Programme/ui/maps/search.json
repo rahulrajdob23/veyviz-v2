@@ -1,0 +1,141 @@
+{
+  "status": "IMPLEMENTATION_SPEC_NOT_GENERATED_IMAGE",
+  "elements": [
+    {
+      "elementId": "SE01",
+      "label": "Describe person, vehicle or event",
+      "component": "TextInput + microphone",
+      "dataOwnerOrContract": "transcript/text only, no credentials",
+      "userAction": "Type/speak",
+      "nextStep": "Editable transcript then typed query plan",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se01"
+    },
+    {
+      "elementId": "SE02",
+      "label": "Interpreted search",
+      "component": "Editable filter chips/time range",
+      "dataOwnerOrContract": "validated SearchPlan + site time",
+      "userAction": "Correct time/color/bag/location",
+      "nextStep": "Recompile allowlisted owner query",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se02"
+    },
+    {
+      "elementId": "SE03",
+      "label": "Search coverage",
+      "component": "Status banner",
+      "dataOwnerOrContract": "index watermark/retention/authorized source coverage",
+      "userAction": "Read unavailable period",
+      "nextStep": "Do not claim no event when not indexed",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se03"
+    },
+    {
+      "elementId": "SE04",
+      "label": "Possible matches",
+      "component": "Cards/list with thumbnail",
+      "dataOwnerOrContract": "Forensics authorized tracks",
+      "userAction": "Open track",
+      "nextStep": "Time/camera/match reasons/evidence",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se04"
+    },
+    {
+      "elementId": "SE05",
+      "label": "Why this result",
+      "component": "Structured attributes",
+      "dataOwnerOrContract": "same accessory predicate + attribute provenance",
+      "userAction": "Read match basis",
+      "nextStep": "No internal numeric similarity",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se05"
+    },
+    {
+      "elementId": "SE06",
+      "label": "Play recording",
+      "component": "Existing playback action",
+      "dataOwnerOrContract": "authorized recording ref",
+      "userAction": "Play interval",
+      "nextStep": "No scanning all live cameras",
+      "permissionAction": "recording.read",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se06"
+    },
+    {
+      "elementId": "SE07",
+      "label": "Event story",
+      "component": "Detail action",
+      "dataOwnerOrContract": "case/baseRef lookup via ownerAPI",
+      "userAction": "Open associated event",
+      "nextStep": "Original/review/actions/notifications timeline",
+      "permissionAction": "alert.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se07"
+    },
+    {
+      "elementId": "SE08",
+      "label": "Next results",
+      "component": "Cursor pagination",
+      "dataOwnerOrContract": "opaque bounded cursor",
+      "userAction": "Load next page",
+      "nextStep": "Stable sort no duplicates/forbidden counts",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "se08"
+    }
+  ]
+}

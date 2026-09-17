@@ -112,6 +112,54 @@ describe('redis publisher helpers', () => {
     expect(handoffText).not.toContain('passwordSha256Hex');
   });
 
+  it('hands a v2 publisher the publisher-scoped key its own ACL actually grants', () => {
+    const handoff = normalizeRedisPublisherHandoff({
+      data: {
+        tenantId: 'tenant-a',
+        publisherId: 'vendor-ai-prod',
+        username: 'redis_vendor_ai_prod_writer',
+        redisHost: 'redis.example.test',
+        redisPort: 16379,
+        redisDb: 0,
+        allowedStreams: ['analytics:lnpr'],
+        tlsRequired: true,
+        caCertificateRecommended: true,
+        keySchema: 'v2',
+      },
+    });
+
+    expect(handoff?.keySchema).toBe('v2');
+
+    const handoffText = buildRedisPublisherHandoffText(handoff!);
+    expect(handoffText).toContain(
+      'tenant:tenant-a:publisher:redis_vendor_ai_prod_writer:analytics:lnpr',
+    );
+    expect(handoffText).not.toContain('Every XADD must include publisher_username');
+    expect(handoffText).toContain('A publisher_username field in the payload is ignored');
+    expect(handoffText).not.toContain('"publisher_username":');
+  });
+
+  it('refuses a handoff whose keySchema is neither v1 nor v2 instead of downgrading it to v1', () => {
+    const base = {
+      tenantId: 'tenant-a',
+      publisherId: 'vendor-ai-prod',
+      username: 'redis_vendor_ai_prod_writer',
+      redisHost: 'redis.example.test',
+      redisPort: 16379,
+      redisDb: 0,
+      allowedStreams: ['analytics:lnpr'],
+      tlsRequired: true,
+      caCertificateRecommended: true,
+    };
+
+    // A typo in the direct-database cutover must not print v1 instructions for a v2 publisher.
+    expect(normalizeRedisPublisherHandoff({ data: { ...base, keySchema: 'v22' } })).toBeNull();
+    expect(normalizeRedisPublisherHandoff({ data: { ...base, keySchema: '' } })).toBeNull();
+    expect(normalizeRedisPublisherHandoff({ data: { ...base, keySchema: null } })).toBeNull();
+    // Absent is the one legitimate downgrade: rows predating WI-1 have no field.
+    expect(normalizeRedisPublisherHandoff({ data: base })?.keySchema).toBe('v1');
+  });
+
   it('normalizes downloadable Redis CA certificates without private key material', () => {
     const cert = normalizeRedisPublisherCaCertificate({
       data: {

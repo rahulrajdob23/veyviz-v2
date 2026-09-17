@@ -114,6 +114,7 @@ import {
   isForbiddenErrorMessage,
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import {
   ALERT_CATEGORIES,
   countAlertCategories,
@@ -1806,19 +1807,22 @@ function buildFloors(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const initialMall: MallStats = {
-  name: resolveInitialDashboardWorkspaceTitle(dashboardConfig.mallName),
+// Built per-session, because the heading is the CUSTOMER's name and module scope cannot see which
+// customer is signed in. As a module constant it fell through to a product string for everyone.
+const buildInitialMall = (workspace: string | undefined): MallStats => ({
+  name: resolveInitialDashboardWorkspaceTitle(dashboardConfig.mallName, workspace),
   capacity: dashboardConfig.mallCapacity,
   occupancy: 0,
   camerasLive: 0,
   camerasTotal: 0,
-};
+});
 
 export function HubDashboardExperience() {
   const locale = useLocale();
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
   const { access } = useEffectiveAccess();
+  const menuConfig = useMenuConfig();
   const {
     agents,
     loading: agentsLoading,
@@ -1869,7 +1873,7 @@ export function HubDashboardExperience() {
   const setSiteOptions = useFiltersStore((state) => state.setSiteOptions);
   const setSiteId = useFiltersStore((state) => state.setSiteId);
 
-  const [mall, setMall] = useState<MallStats>(initialMall);
+  const [mall, setMall] = useState<MallStats>(() => buildInitialMall(menuConfig.tenant));
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -1954,7 +1958,7 @@ export function HubDashboardExperience() {
     const ts = snapshot.ts && snapshot.ts > 0 ? snapshot.ts : Date.now();
     setMall((prev) => ({
       ...prev,
-      name: resolveDashboardWorkspaceTitle(snapshot),
+      name: resolveDashboardWorkspaceTitle(snapshot, menuConfig.tenant),
       capacity: snapshot.mallCapacity,
       occupancy: snapshot.peopleCount,
       camerasLive: snapshot.camerasOnline,
@@ -2024,7 +2028,9 @@ export function HubDashboardExperience() {
         timelineConfig.bucketMs.camera,
       ),
     );
-  }, [snapshot]);
+    // `menuConfig.tenant` is the heading fallback when the snapshot names no workspace — the
+    // customer's own identity, which must re-render if the session moves to another workspace.
+  }, [snapshot, menuConfig.tenant]);
 
   useEffect(() => {
     if (!history) {

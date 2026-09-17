@@ -1,0 +1,175 @@
+{
+  "status": "IMPLEMENTATION_SPEC_NOT_GENERATED_IMAGE",
+  "elements": [
+    {
+      "elementId": "AD01",
+      "label": "Original camera finding",
+      "component": "Immutable summary/time/source",
+      "dataOwnerOrContract": "saved source event and alert snapshot",
+      "userAction": "Read or open authorized source evidence",
+      "nextStep": "No edit/delete to replace AI finding",
+      "permissionAction": "alert.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad01"
+    },
+    {
+      "elementId": "AD02",
+      "label": "Picture Review",
+      "component": "Separate status/description panel",
+      "dataOwnerOrContract": "qualified review projection",
+      "userAction": "Read approved review; permitted attempts panel",
+      "nextStep": "Confirmed/rejected/timeout never closes source alert",
+      "permissionAction": "alert.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad02"
+    },
+    {
+      "elementId": "AD03",
+      "label": "Evidence",
+      "component": "Existing private image/video viewer",
+      "dataOwnerOrContract": "verified artifact and playback owner",
+      "userAction": "Play/expand",
+      "nextStep": "Same authorized media proxy; missing/expired explicit",
+      "permissionAction": "recording.read",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad03"
+    },
+    {
+      "elementId": "AD04",
+      "label": "Condition now",
+      "component": "Status badge",
+      "dataOwnerOrContract": "Analytics episode or provider lifecycle",
+      "userAction": "Open rule context",
+      "nextStep": "Active/cleared/evidence-lost distinct workflow",
+      "permissionAction": "alert.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad04"
+    },
+    {
+      "elementId": "AD05",
+      "label": "Team status",
+      "component": "Workflow Select/actions",
+      "dataOwnerOrContract": "Alerts case summary expectedVersion",
+      "userAction": "Acknowledge/investigate/resolve/reopen",
+      "nextStep": "Append staff action; conflict reload if outdated",
+      "permissionAction": "incident.acknowledge / incident.resolve",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad05"
+    },
+    {
+      "elementId": "AD06",
+      "label": "Assigned to",
+      "component": "Tenant team member Select",
+      "dataOwnerOrContract": "allowed team/principal list",
+      "userAction": "Assign permitted user",
+      "nextStep": "Append assignment action; selected actor must see case",
+      "permissionAction": "incident.assign",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad06"
+    },
+    {
+      "elementId": "AD07",
+      "label": "Reason and note",
+      "component": "Reason Select + bounded Textarea",
+      "dataOwnerOrContract": "staff action payload",
+      "userAction": "Submit action",
+      "nextStep": "Immutable action timeline with author/time",
+      "permissionAction": "incident.resolve",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad07"
+    },
+    {
+      "elementId": "AD08",
+      "label": "Team activity",
+      "component": "Chronological event list",
+      "dataOwnerOrContract": "staff_actions and delivery/review events",
+      "userAction": "Expand item",
+      "nextStep": "Safe provenance and receipt detail",
+      "permissionAction": "alert.view",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad08"
+    },
+    {
+      "elementId": "AD09",
+      "label": "Description",
+      "component": "Pending/available attribute panel",
+      "dataOwnerOrContract": "track enrichment projection",
+      "userAction": "Open matching track",
+      "nextStep": "Structured search candidate, no overwritten source text",
+      "permissionAction": "search.execute",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad09"
+    },
+    {
+      "elementId": "AD10",
+      "label": "Export evidence",
+      "component": "Separate action button",
+      "dataOwnerOrContract": "retention/hold/export authorization",
+      "userAction": "Request export",
+      "nextStep": "Audited bounded export job; no raw URL",
+      "permissionAction": "evidence.export",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "ad10"
+    }
+  ]
+}

@@ -1,6 +1,19 @@
 {{- $auth := .Values.mongodb.auth | default dict -}}
 {{- $proof := $auth.proofJob | default dict -}}
+{{- $reconcile := .Values.mongodb.userReconcile | default dict -}}
 {{- if and .Values.mongodb.enabled (eq ($auth.phase | default "disabled") "enforced") $proof.enabled }}
+{{- /*
+  The expected authority count is a PROFILE-DECLARED number, deliberately not derived from the
+  loop below. Deriving it would make the runtime check tautological -- PROVEN is incremented once
+  per rendered user, so a derived expectation can never disagree with it, and the check that
+  exists to catch "the values silently lost an authority" would silently stop catching anything.
+  It was a chart-wide literal 14 until 2026-08-13, which matched exactly one profile: the moment
+  the tenancy authority was added to the product/staging profiles they rendered 15, every enforced
+  upgrade failed on this hook, and --atomic rolled staging back onto images the registry had
+  already deleted. tools/deploy/mongodb-authority-count.test.mjs ties this number to the user list
+  of every profile that enables the job, so the two cannot drift apart again unattended.
+*/ -}}
+{{- $expectedAuthorities := required "mongodb.userReconcile.expectedAuthorities must be declared by any profile that enables the Mongo authority proof job" $reconcile.expectedAuthorities -}}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -58,8 +71,8 @@ spec:
               PROVEN=$((PROVEN + 1))
               {{- end }}
               {{- end }}
-              if [ "$PROVEN" -ne 14 ]; then
-                echo "expected 14 service authorities; proven=${PROVEN}" >&2
+              if [ "$PROVEN" -ne {{ $expectedAuthorities }} ]; then
+                echo "expected {{ $expectedAuthorities }} service authorities; proven=${PROVEN}" >&2
                 exit 1
               fi
           resources:

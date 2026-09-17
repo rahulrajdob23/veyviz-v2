@@ -12,7 +12,10 @@ import { timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { IncomingHttpHeaders } from 'node:http';
 import { consumeWsTicket } from '../ws/ws-ticket-store';
-import { getRequestAuditMetadata } from '../common/request-audit';
+import {
+  getRequestAuditMetadata,
+  readRequestPath,
+} from '../common/request-audit';
 import { JwtAssertionVerifierService } from '../security/jwt-assertion-verifier.service';
 import { PermissionsResolverService } from './permissions-resolver.service';
 import { RevocationsResolverService } from './revocations-resolver.service';
@@ -20,6 +23,12 @@ import type { RequestUser } from './types';
 import { resolveDeviceMtlsIdentity } from './device-mtls-identity';
 import { MtlsCertificateStatusService } from './mtls-certificate-status.service';
 import { resolveServiceClientMtlsIdentity } from './service-client-mtls-identity';
+import { tenantState, tenantSuspendedException } from './tenant-state';
+// The same reader PlatformRealmGuard uses. Imported rather than re-spelled: a second reading of
+// PLATFORM_OPERATOR_REALM is how the issuer this guard trusts and the realm that guard demands
+// drift apart, and they must be the same string or an operator is admitted by one and refused by
+// the other.
+import { readPlatformOperatorRealm } from '../api/platform/platform-realm.guard';
 
 type ClaimsSource = JWTRawClaims | undefined | null;
 
@@ -67,6 +76,11 @@ const PUBLIC_PATHS = new Set([
   '/health/deep',
   '/api/health',
   '/api/healthz',
+  // The post-deploy smoke reads this with no credentials. Deliberate: an unauthenticated caller
+  // can read the failing check NAMES and reason codes (never tenant data, never metadata beyond
+  // the closed HealthSafeMetadataKey allowlist). Accepted so deploy verification can see a dead
+  // downstream at all - the alternative is a smoke that must hold an operator credential.
+  '/api/healthz/deep',
   '/api/device/bootstrap-cert',
   '/api/legal/public/current',
   '/api/service-clients/bootstrap-cert',
@@ -82,6 +96,10 @@ const INTERNAL_BYPASS_PATHS = new Set([
   '/api/internal/audit',
   '/api/internal/iam/demo-access-bootstrap',
   '/api/internal/iam/tenant-discovery',
+  // The web app's realm fence, asked before any session exists. Same guard as the line above
+  // (`InternalServiceGuard`, `x-internal-token`) and it cannot be session-gated for the same
+  // reason: it is consulted while deciding which realm a sign-in is even for.
+  '/api/internal/iam/tenant-realm-admission',
   '/api/internal/live-transcoder/read-ticket',
   '/api/internal/live-transcoder/publish-ticket',
   '/api/internal/live-transcoder/ready-sources',
@@ -126,8 +144,27 @@ export class OidcGuard implements CanActivate {
     const req = context
       .switchToHttp()
       .getRequest<Request & { user?: RequestUser }>();
-    const path = (req.url ?? '').split('?')[0]?.toLowerCase() ?? '';
+    // Routed path, never `req.url`/`req.originalUrl`. Under an absolute-form request line those
+    // two hold `http://host/...`, so every classifier below missed. Most of those misses were
+    // over-refusals (a public path, an internal bypass, a device- or service-client mTLS path or
+    // the dashboard ticket path stopped being recognised and fell through to bearer verification),
+    // but `isBrowserBffViolation` failed OPEN: its `!path.startsWith('/api/')` short-circuit let a
+    // browser call `/api/*` directly and skip the BFF-only rule.
+    const path = readRequestPath(req);
 
+    // Fail CLOSED, the same way `PlatformRealmGuard` does, and for the same reason: a request whose
+    // route cannot be determined cannot be shown to be exempt from anything decided below. Express
+    // always populates `req.path`, so this is a guard against a future adapter, not a live branch.
+    if (path === undefined) {
+      this.auditAuthRejection(req, {
+        action: 'auth.request_path.reject',
+        reason: 'request_path_could_not_be_determined',
+      });
+      throw new UnauthorizedException('request path could not be determined');
+    }
+
+    // Stays on `req.url`: this one wants the QUERY STRING, not the path, and `new URL()` parses
+    // the absolute form correctly, so it was never affected.
     if (this.hasForbiddenQueryParams(req.url ?? '')) {
       this.auditAuthRejection(req, {
         action: 'auth.query_token.reject',
@@ -137,8 +174,8 @@ export class OidcGuard implements CanActivate {
     }
 
     if (
-      this.isPublicPath(req.url ?? '') ||
-      this.isInternalBypassPath(req.url ?? '') ||
+      this.isPublicPath(path) ||
+      this.isInternalBypassPath(path) ||
       req.method === 'OPTIONS'
     ) {
       return true;
@@ -278,7 +315,7 @@ export class OidcGuard implements CanActivate {
     }
 
     const dashboardTicket = this.extractDashboardTicket(req.headers);
-    if (this.isDashboardEventsPath(req.url ?? '')) {
+    if (this.isDashboardEventsPath(path)) {
       if (!dashboardTicket) {
         this.auditAuthRejection(req, {
           action: 'auth.dashboard_ticket.reject',
@@ -295,6 +332,11 @@ export class OidcGuard implements CanActivate {
         });
         throw new UnauthorizedException('invalid dashboard ticket');
       }
+      await this.enforceTenantNotStopped(
+        req,
+        consumed.tenantId,
+        consumed.sub || 'unknown',
+      );
       await this.enforceNotRevoked(
         req,
         consumed.tenantId,
@@ -342,7 +384,7 @@ export class OidcGuard implements CanActivate {
     const unverifiedClaims = this.decodeTokenClaims(auth);
     let oidcTarget: OidcVerificationTarget | undefined;
     try {
-      oidcTarget = this.resolveOidcVerificationTarget(unverifiedClaims);
+      oidcTarget = await this.resolveOidcVerificationTarget(unverifiedClaims);
     } catch {
       this.auditAuthRejection(req, {
         action: 'auth.bearer.reject',
@@ -428,6 +470,12 @@ export class OidcGuard implements CanActivate {
 
     this.enforceTenantHostMatch(req.headers, tenantId);
 
+    await this.enforceTenantNotStopped(
+      req,
+      tenantId,
+      typeof payload.sub === 'string' ? payload.sub : 'unknown',
+    );
+
     await this.enforceNotRevoked(
       req,
       tenantId,
@@ -452,9 +500,9 @@ export class OidcGuard implements CanActivate {
     return true;
   }
 
-  private resolveOidcVerificationTarget(
+  private async resolveOidcVerificationTarget(
     unverifiedClaims: ClaimsSource,
-  ): OidcVerificationTarget | undefined {
+  ): Promise<OidcVerificationTarget | undefined> {
     const issuer = process.env.KEYCLOAK_ISSUER?.trim();
     const audience = process.env.KEYCLOAK_CLIENT_ID_API?.trim();
     const jwksUrl = process.env.KEYCLOAK_JWKS_URL?.trim();
@@ -467,7 +515,7 @@ export class OidcGuard implements CanActivate {
         ? unverifiedClaims.iss.trim()
         : '';
     const candidateTenant = this.resolveTenantId({ iss: candidateIssuer });
-    const allowedTenants = this.parseAllowedTenants();
+    const allowedTenants = await this.verifiableRealms();
     if (
       candidateIssuer &&
       candidateTenant &&
@@ -487,6 +535,71 @@ export class OidcGuard implements CanActivate {
     }
 
     return { issuer, audience, jwksUrl };
+  }
+
+  /**
+   * The realms this gateway will select a per-realm issuer and JWKS for: the static customer
+   * allowlist, plus the Veyviz operator realm when one is configured, plus every realm the
+   * PUBLISHED TENANT CATALOG names.
+   *
+   * WHY THE CATALOG IS IN HERE AT ALL. `KEYCLOAK_ALLOWED_TENANTS` is rendered once per deploy, so a
+   * customer provisioned after the last rollout was in no list this method consulted — the branch
+   * below never matched, the token silently fell back to the PRIMARY realm's issuer, and the
+   * verifier rejected it as `JWKSNoMatchingKey`. A brand-new customer's first sign-in returned 401
+   * `jwt_verification_failed`, and the only cure was a redeploy. The catalog is already in this pod
+   * on a 30 s cache for suspension enforcement, so this costs no network on the hot path.
+   *
+   * THE UNION IS AGAINST THE LIFECYCLE MAP'S KEYS — EVERY STATE — AND NOT AGAINST THE `ACTIVE`-only
+   * sign-in roster (`catalogDiscoveryTenants`). That is a decision, taken deliberately, and it is
+   * the difference between two refusals that look alike and are not:
+   *   - Against the ACTIVE-only roster, a SUSPENDED customer's token would fail to select its own
+   *     issuer, fall back to the primary realm, and come back 401 "invalid authorization token" —
+   *     a lie. The credential is genuine; the workspace is stopped.
+   *   - Against the lifecycle keys, that same token selects the correct issuer, verifies, and is
+   *     then refused by `enforceTenantNotStopped` with the stable 403 `tenant_suspended` code the
+   *     mobile client branches on (`apps/web/lib/auth/tenant-suspension.ts`).
+   * A realm in the DELETION chain rides the same rule. Issuer selection answers only "is this a
+   * realm this cell has heard of"; `enforceTenantNotStopped` stays the SINGLE lifecycle authority,
+   * and admitting a realm here grants it nothing.
+   *
+   * AN UNREADABLE CATALOG CONTRIBUTES NOTHING — `catalogRealms()` returns `undefined`, not `[]`,
+   * and `undefined` adds no names. So a control-plane outage leaves the static list and the
+   * operator realm exactly as they were: every existing customer keeps signing in, and a realm this
+   * deploy has never heard of fails closed until the read succeeds.
+   *
+   * THE OPERATOR REALM IS DELIBERATELY NOT IN `KEYCLOAK_ALLOWED_TENANTS`, and adding it there is
+   * the wrong repair. That variable is the CUSTOMER catalogue — the rollout validator requires a
+   * discovery entry, a workspace-catalog entry, a reports-catalog entry and an operations-ledger
+   * tenant config for every name in it, and `signaling-config` carries the same list while the
+   * public edge routes `/signaling` past this gateway entirely. Putting the operator realm there
+   * fails the deploy and exposes operator tokens on a customer live-video surface. It was tried
+   * on this lane and reverted; `tools/deploy/helm-runtime-chart.test.mjs` now fails if it returns.
+   *
+   * So the two lists are joined HERE, at the one place that needs both, and nowhere else.
+   *
+   * This admits the realm to ISSUER SELECTION ONLY. It grants no permission and bypasses nothing:
+   * `PlatformRealmGuard` still requires the caller's realm to equal the operator realm on
+   * `/api/platform/*`, IAM still refuses `platform.*` outside it, and the tenant-claim/issuer
+   * agreement check above is unchanged. Without this, a valid operator token was verified against
+   * the PRIMARY realm's issuer and rejected — the console rendered and refused every call it made.
+   *
+   * Exact match, never case-folded, for the reason `platformOperatorRealm()` records: folding
+   * admits a whole family of realms on one configured value.
+   */
+  private async verifiableRealms(): Promise<string[]> {
+    const realms = new Set(this.parseAllowedTenants());
+    // Same refusal the customer list gets, and for the same reason: these values are interpolated
+    // into a JWKS URL. Dropped rather than thrown so a malformed operator realm — or one bad row
+    // in a published catalog — cannot take customer sign-in down with it. The bad name is refused,
+    // everyone else is unaffected.
+    const operatorRealm = readPlatformOperatorRealm();
+    if (operatorRealm && this.isSafeRealmName(operatorRealm)) {
+      realms.add(operatorRealm);
+    }
+    for (const realm of (await tenantState.catalogRealms()) ?? []) {
+      if (this.isSafeRealmName(realm)) realms.add(realm);
+    }
+    return [...realms];
   }
 
   private parseAllowedTenants(): string[] {
@@ -688,6 +801,39 @@ export class OidcGuard implements CanActivate {
       if (clientId) values.add(clientId);
     }
     return [...values];
+  }
+
+  /**
+   * Pack 06 WI-1. An operator-suspended customer is refused HERE, on every request, which is what
+   * makes it cover a session that was already open when the suspension landed — a token minted
+   * before the operator pressed the button is still cryptographically valid and always will be.
+   * Nothing is revoked and no certificate is touched: suspension is not deletion.
+   *
+   * IT RUNS BEFORE `enforceNotRevoked` because that one calls IAM over the network and this one is
+   * an in-memory cache read. A stopped customer should not cost the cell an owner round-trip.
+   *
+   * The mTLS device and service-client branches above return before reaching this line, and that is
+   * a ruling rather than an omission: `TENANT_SUSPEND_STEPS` states that suspension touches no
+   * device and no certificate, because revoking a lapsed site's hardware means an engineer visit to
+   * every camera before the customer can be brought back. Cutting a machine identity here would be
+   * that revocation by another route. What suspension stops is PEOPLE.
+   */
+  private async enforceTenantNotStopped(
+    req: Request & { user?: RequestUser; id?: string },
+    tenantId: string,
+    actorId: string,
+  ) {
+    const verdict = await tenantState.verdictFor(tenantId);
+    if (verdict.decision !== 'stop') return;
+
+    this.auditAuthRejection(req, {
+      tenantId,
+      actorId,
+      action: 'auth.tenant_state.reject',
+      reason: 'tenant_suspended',
+      context: { lifecycleState: verdict.lifecycleState },
+    });
+    throw tenantSuspendedException();
   }
 
   private async enforceNotRevoked(

@@ -1,7 +1,4 @@
-import {
-  REDIS_PUBLISHER_ALLOWED_STREAMS,
-  REDIS_PUBLISHER_DEFAULT_COMMANDS,
-} from '@veyviz/shared';
+import { REDIS_PUBLISHER_ALLOWED_STREAMS, REDIS_PUBLISHER_DEFAULT_COMMANDS } from '@veyviz/shared';
 
 export type RedisPublisherStatus = 'active' | 'revoked' | string;
 
@@ -58,6 +55,8 @@ export type RedisPublisherHandoff = {
   allowedStreams: string[];
   tlsRequired: boolean;
   caCertificateRecommended: boolean;
+  /** v2 keys carry the publisher username; absent or v1 is the old tenant-only key shape. */
+  keySchema?: 'v1' | 'v2';
   redisUrlExample?: string;
   runtimeStatus?: RedisPublisherRuntimeStatus;
 };
@@ -269,6 +268,12 @@ export function normalizeRedisPublisherHandoff(value: unknown): RedisPublisherHa
   const publisherId = asString(obj.publisherId);
   const username = asString(obj.username);
   if (!publisherId || !username) return null;
+  // Only an absent field means v1. Coercing an unrecognised value to v1 would print the vendor
+  // a v1 stream key their own v2 ACL denies, and tell them to keep sending the payload
+  // publisher_username the bridge no longer trusts. Refuse the handoff instead: the caller
+  // surfaces the failure, so nobody hands out instructions built from a guess.
+  const keySchema = obj.keySchema === undefined ? 'v1' : asString(obj.keySchema);
+  if (keySchema !== 'v1' && keySchema !== 'v2') return null;
 
   return {
     tenantId: asString(obj.tenantId) || undefined,
@@ -280,6 +285,7 @@ export function normalizeRedisPublisherHandoff(value: unknown): RedisPublisherHa
     allowedStreams: normalizeStringArray(obj.allowedStreams),
     tlsRequired: asBoolean(obj.tlsRequired, true),
     caCertificateRecommended: asBoolean(obj.caCertificateRecommended, true),
+    keySchema,
     redisUrlExample: sanitizeRedisUrlExample(asString(obj.redisUrlExample), username),
     runtimeStatus: normalizeRedisPublisherRuntimeStatus(obj.runtimeStatus) ?? undefined,
   };
@@ -444,11 +450,17 @@ export function buildRedisPublisherHandoffText(handoff: RedisPublisherHandoff): 
     handoff.redisUrlExample ??
     `rediss://${encodeURIComponent(handoff.username)}:<shown-once-password>@${handoff.redisHost}:${handoff.redisPort}/${handoff.redisDb}`;
   const tenantId = handoff.tenantId?.trim();
+  // v2 publishers may only write under their own username prefix; showing the v1 key would
+  // hand the vendor a key their own Redis ACL denies.
+  const toStreamKey = (stream: string) =>
+    handoff.keySchema === 'v2'
+      ? `tenant:${tenantId}:publisher:${handoff.username}:${stream}`
+      : `tenant:${tenantId}:${stream}`;
   const allowedStreams = handoff.allowedStreams
-    .map((stream) => (tenantId ? `tenant:${tenantId}:${stream}` : stream))
+    .map((stream) => (tenantId ? toStreamKey(stream) : stream))
     .join(', ');
   const exampleStream = tenantId
-    ? `tenant:${tenantId}:${handoff.allowedStreams[0] ?? '<allowed-stream>'}`
+    ? toStreamKey(handoff.allowedStreams[0] ?? '<allowed-stream>')
     : '<tenant-scoped-stream>';
   return [
     'Veyviz Redis external publisher handoff',
@@ -466,7 +478,9 @@ export function buildRedisPublisherHandoffText(handoff: RedisPublisherHandoff): 
     '',
     'Write only to tenant-scoped Redis streams returned in this handoff.',
     'Do not write to raw shared streams such as analytics:lnpr or img:stream.',
-    `Every XADD must include publisher_username="${handoff.username}" so Veyviz can map the stream entry back to the registered publisher.`,
+    handoff.keySchema === 'v2'
+      ? 'Veyviz maps the stream entry back to the registered publisher from the stream key prefix. A publisher_username field in the payload is ignored.'
+      : `Every XADD must include publisher_username="${handoff.username}" so Veyviz can map the stream entry back to the registered publisher.`,
     `Example XADD stream: ${exampleStream}`,
     '',
     'Use the Redis CA certificate downloaded from the Veyviz Redis publisher screen.',
@@ -488,6 +502,8 @@ export function buildRedisPublisherHandoffText(handoff: RedisPublisherHandoff): 
     '    decode_responses=True,',
     ')',
     'print(r.ping())',
-    `r.xadd("${exampleStream}", {"publisher_username": "${handoff.username}", "meta": "{...json payload...}"})`,
+    handoff.keySchema === 'v2'
+      ? `r.xadd("${exampleStream}", {"meta": "{...json payload...}"})`
+      : `r.xadd("${exampleStream}", {"publisher_username": "${handoff.username}", "meta": "{...json payload...}"})`,
   ].join('\n');
 }

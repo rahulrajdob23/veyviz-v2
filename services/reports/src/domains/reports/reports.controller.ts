@@ -1,10 +1,19 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ReportsDomainService } from './reports.service';
+import { ReportsTenantPurgeService } from './tenant-purge.service';
 
 @Controller()
 export class ReportsDomainController {
-  constructor(private readonly reportsService: ReportsDomainService) {}
+  constructor(
+    private readonly reportsService: ReportsDomainService,
+    private readonly tenantPurge: ReportsTenantPurgeService,
+  ) {}
+
+  @MessagePattern({ cmd: 'reports.tenant.purge' })
+  purgeTenant(@Payload() payload: Record<string, unknown>) {
+    return this.tenantPurge.purgeTenant(payload);
+  }
 
   @MessagePattern({ cmd: 'report-settings.getEmails' })
   reportSettingsGet(@Payload() payload: Record<string, unknown>) {

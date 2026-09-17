@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "reviewType": "Independent correctness/security review",
+  "sourceSha": "d4082276f2af3362a8e49b32c60cf17a800d8863",
+  "baseSha": "e6ce62ba74049fd95c5c02698659fc79a745d06b",
+  "sourceRoot": "E:/vw/integration/.worktrees/operator-r1a-audit-edge",
+  "scope": [
+    "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+    "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+    "services/analytics/src/operator-first/exact-crossing-ledger.mongo.spec.ts",
+    "services/analytics/src/operator-first/README.md",
+    "services/analytics/src/operator-first/VALIDATION.json"
+  ],
+  "verdict": "CHANGES_REQUESTED",
+  "activation": "Unregistered internal exact-crossing core only. No provider/source endpoint activation, cutover or complete R1A claim.",
+  "productEdits": false,
+  "findings": [
+    {
+      "id": "SEC-EC-01",
+      "priority": "P1",
+      "title": "Keep camera and boundary in immutable content, outside the full source uniqueness tuple",
+      "file": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+      "start": 206,
+      "end": 215,
+      "problem": "The ledger ID includes cameraId and boundaryId in addition to tenant/publisher/generation/version/family/sourceEventId. Sending one already accepted source event again under another legitimately authorized assignment therefore creates a different _id and is accepted again. The content_conflict branch is never reached and the same source event contributes another exact delta.",
+      "reproduction": {
+        "inputA": {
+          "tenantId": "tenant",
+          "publisherId": "publisher",
+          "producerGeneration": "g1",
+          "contractVersion": 1,
+          "eventFamily": "crossing",
+          "sourceEventId": "event-1",
+          "cameraId": "camera-a",
+          "boundaryId": "boundary-a",
+          "observedAt": "2026-09-05T10:00:00Z",
+          "entryDelta": 1,
+          "exitDelta": 0
+        },
+        "inputBChanges": {
+          "cameraId": "camera-b",
+          "boundaryId": "boundary-b"
+        },
+        "access": "Each call receives a legitimate CrossingWriterAccess matching its own camera/boundary; tenant/publisher/generation/version/source ID are unchanged.",
+        "actual": {
+          "first": "accepted",
+          "second": "accepted",
+          "rowCount": 2,
+          "differentLedgerIds": true
+        },
+        "expected": "Second call yields content_conflict and leaves exactly one accepted immutable event.",
+        "status": "REPRODUCED_WITH_COLLECTION_DOUBLE"
+      },
+      "evidence": [
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 214,
+          "detail": "Assignment fields are hashed into unique identity rather than only canonical immutable content."
+        },
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+          "line": 391,
+          "detail": "Existing scope test changes camera under the same source ID and expects another accepted row, pinning the disputed identity behavior."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-E02.md",
+          "line": 117,
+          "detail": "Shared association source specifies publisher/version/family/source-event tuple and camera association validation."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-E02.md",
+          "line": 186,
+          "detail": "Changed camera/content under the same source event must preserve original and produce conflict."
+        }
+      ],
+      "sourceNuance": "FIX-D03:106/143 preserves tenant/boundary/sourceEventId uniqueness as an example or approved equivalent. This core has adopted the broader E02 publisher/generation envelope. Keep both source passages visible and align the adopted identity with E02 changed-camera conflict; do not silently use the D03 example to weaken it.",
+      "requestedChange": "Hash only the adopted stable full source tuple for ledgerId. Include cameraId/boundaryId in canonicalContent so changed assignment conflicts after normal authorization checks. Add separately authorized changed-camera and changed-boundary conflict regressions and preserve existing forged-assignment refusal tests.",
+      "risk": "Exact source-event conservation is broken even when both assignments are authorized. No current live impact is claimed because the core remains unregistered."
+    },
+    {
+      "id": "SEC-EC-02",
+      "priority": "P2",
+      "title": "Reject ill-formed Unicode before sealing identity fields",
+      "file": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+      "start": 366,
+      "end": 375,
+      "problem": "identifier accepts lone UTF-16 surrogates. JSON canonicalization preserves their escaped form, but BSON UTF-8 serialization replaces them with U+FFFD. The immutable stored source identity therefore differs from the accepted/sealed input, and distinct malformed IDs can appear as the same sourceEventId in reads.",
+      "reproduction": {
+        "inputChange": {
+          "sourceEventId": "bad-\ud800"
+        },
+        "method": "Accept through the actual core using an in-memory collection whose insertOne round-trips documents through mongoose.mongo.BSON.serialize/deserialize.",
+        "actual": {
+          "status": "accepted",
+          "sentCodeUnits": [
+            "0062",
+            "0061",
+            "0064",
+            "002d",
+            "d800"
+          ],
+          "storedCodeUnits": [
+            "0062",
+            "0061",
+            "0064",
+            "002d",
+            "fffd"
+          ],
+          "storedEqualsSent": false,
+          "canonicalContentStillSealsOriginalEscape": true
+        },
+        "expected": "invalid_input before insert for malformed Unicode; valid Unicode including valid surrogate-pair characters stays unchanged.",
+        "status": "REPRODUCED_WITH_REAL_BSON_CODEC_NO_DATABASE"
+      },
+      "evidence": [
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 366,
+          "detail": "Validation checks string, trimming, control characters and UTF-8 byte length but not well-formed Unicode."
+        },
+        {
+          "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+          "line": 205,
+          "detail": "Acceptance promises identity strings are not normalized/coerced; BSON roundtrip disproves that promise for currently admitted malformed strings."
+        }
+      ],
+      "requestedChange": "Reject ill-formed Unicode scalar sequences before hashing or persistence. Add lone-high/lone-low surrogate negatives plus a positive valid Unicode roundtrip; do not normalize distinct valid IDs together.",
+      "risk": "Accepted identity and outward stored source fields can disagree, undermining replay/link/correlation audits."
+    }
+  ],
+  "executedValidation": [
+    {
+      "command": "node -e $reviewProbe",
+      "method": "Read source at d4082276, transpileModule to CommonJS in memory using installed TypeScript, Module._compile without emit; load installed mongoose BSON only. No Mongo connection or filesystem test artifacts.",
+      "status": "REPRODUCED",
+      "result": "Same source tuple moved to another authorized assignment was accepted twice with two different IDs."
+    },
+    {
+      "command": "node -e $reviewProbe",
+      "method": "Same in-memory harness with real mongoose Mongo BSON serialization/deserialization on insert.",
+      "status": "REPRODUCED",
+      "result": "sourceEventId bad-\\ud800 accepted; BSON stored bad-\\ufffd while canonicalContent retained the original escape."
+    }
+  ],
+  "inspectedNotExecuted": [
+    {
+      "path": "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts",
+      "line": 163,
+      "status": "INSPECTED_NOT_EXECUTED_BY_REVIEWER",
+      "detail": "Fixture/replay, majority-readback, conflicts, authorization, pagination and overflow collection-double tests inspected. Author artifact records 42 passing tests; this reviewer does not reclassify that as independently executed."
+    },
+    {
+      "path": "services/analytics/src/operator-first/exact-crossing-ledger.mongo.spec.ts",
+      "line": 15,
+      "status": "INSPECTED_NOT_EXECUTED_BY_REVIEWER",
+      "detail": "Opt-in loopback-only Mongo proof inspected; another assigned reviewer is running actual Mongo tests. No database or load test run here."
+    }
+  ],
+  "reviewedAreas": {
+    "authorization": "Writer event fields are compared to caller-supplied authenticated scope before write. Reader filters use tenant and exact authorized camera/boundary pairs, avoiding Cartesian scope widening. Actual owner-authority distribution remains an explicit activation dependency.",
+    "numericExactness": "Accepted deltas are nonnegative safe integers, persisted as Long and aggregated as Decimal128; unsafe totals are refused. The constructor bounds aggregate/page +1 arithmetic.",
+    "durability": "Single majority+journal insert and majority primary duplicate readback are appropriate core boundaries. Ambiguous failure yields no receipt. Actual replica recovery/durability proof is outside this source review.",
+    "pagination": "Keyset cursor binds exact request scope/range; limits and simple collation are explicit. Documentation accurately distinguishes ordered pagination from frozen snapshots.",
+    "errorsAndLifecycle": "Storage exceptions are mapped to safe typed errors. Retention/purge/owner registration, source completeness, providers, reset/reader cutover and source activation remain explicitly blocked.",
+    "practicalLimits": "Caller must provide positive safe integer identity/page/range/query/event bounds. No supplier capacity claims or guessed retention introduced."
+  },
+  "requiredFollowup": "Fix the two reproduced identity issues; rerun focused collection-double tests plus these inputs, then combine with the separately assigned actual Mongo proof. Do not activate source writers or claim R1A complete from this review."
+}

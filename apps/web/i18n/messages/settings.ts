@@ -10,6 +10,8 @@ export const SETTINGS_MESSAGES = {
         title: 'System Settings',
         description:
           'Manage notification routing, report recipients, alert taxonomy, and LPR defaults.',
+        reportsCardTitle: 'Reports',
+        reportsCardDescription: 'Run a report and choose who receives it on a schedule.',
         iamCardTitle: 'Access Control',
         iamCardDescription: 'Open roles, permissions, bindings, and session controls.',
         serviceClientCardTitle: 'Service-client onboarding',
@@ -217,6 +219,8 @@ export const SETTINGS_MESSAGES = {
         title: 'إعدادات النظام',
         description:
           'إدارة مسارات الإشعارات ومستلمي التقارير وتصنيف التنبيهات وإعدادات LPR الافتراضية.',
+        reportsCardTitle: 'التقارير',
+        reportsCardDescription: 'شغّل تقريرًا واختر من يستلمه وفق جدول زمني.',
         iamCardTitle: 'التحكم في الوصول',
         iamCardDescription: 'افتح الأدوار والأذونات والارتباطات وضوابط الجلسات.',
         serviceClientCardTitle: 'إعداد عملاء الخدمة',

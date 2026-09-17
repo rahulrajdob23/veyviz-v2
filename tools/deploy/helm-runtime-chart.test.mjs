@@ -2,17 +2,24 @@ import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import fs from 'node:fs';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import yaml from 'js-yaml';
 
 import {
   analyzeRenderedManifests,
+  buildHelmTemplateArgs,
+  countTargetZones,
+  parseArgs,
   resolveDeclaredDigestPolicy,
+  validateGcpTurnForwardingRuleCoverage,
+  validateTopologySpreadConstraints,
 } from './validate-helm-runtime-chart.mjs';
 import {
   filterRuntimeDocuments,
   materializeRuntimePlaceholders,
   renderBundle,
 } from './render-helm-runtime-bundle.mjs';
+import { detectTurnTcpOwnership } from './detect-turn-tcp-ownership.mjs';
 
 const MQTT_BRIDGE_BASELINE_RULES = [
   'topic read tenants/+/agents/+/heartbeats',
@@ -31,9 +38,16 @@ const CONTROLLER_OWNED_RUNTIME_CONFIGMAPS = [
 
 const helmRenderCache = new Map();
 
-function renderHelmChart({ production = false, upgrade = false, cloudProcessorEnabled, set } = {}) {
+function renderHelmChart({
+  production = false,
+  staging = false,
+  upgrade = false,
+  cloudProcessorEnabled,
+  set,
+} = {}) {
+  assert.equal(production && staging, false, 'choose one product values profile');
   const cacheKey =
-    `${production ? 'production' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
+    `${production ? 'production' : staging ? 'staging' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
     `${cloudProcessorEnabled === undefined ? 'profile' : cloudProcessorEnabled}-` +
     `${(set ?? []).join(',')}`;
   if (helmRenderCache.has(cacheKey)) return helmRenderCache.get(cacheKey);
@@ -49,6 +63,9 @@ function renderHelmChart({ production = false, upgrade = false, cloudProcessorEn
   ];
   if (production) {
     args.push('-f', 'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml');
+  }
+  if (staging) {
+    args.push('-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml');
   }
   if (upgrade) args.push('--is-upgrade');
   if (cloudProcessorEnabled !== undefined) {
@@ -82,6 +99,63 @@ function renderedRuntimeConfigMaps(options) {
       CONTROLLER_OWNED_RUNTIME_CONFIGMAPS.includes(document.metadata?.name),
   );
 }
+
+test('committed staging workloads never demand more strict zone domains than staging has', () => {
+  const tfvars = JSON.parse(
+    fs.readFileSync('deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json', 'utf8'),
+  );
+  const targetZoneCount = countTargetZones(tfvars);
+  assert.equal(targetZoneCount, 1);
+  assert.deepEqual(
+    validateTopologySpreadConstraints(renderHelmChart({ staging: true }), targetZoneCount),
+    [],
+  );
+});
+
+test('production keeps strict two-zone spread because its app pool spans two zones', () => {
+  const tfvars = JSON.parse(
+    fs.readFileSync('deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json', 'utf8'),
+  );
+  const targetZoneCount = countTargetZones(tfvars);
+  const documents = renderHelmChart({ production: true });
+  assert.equal(targetZoneCount, 2);
+  assert.deepEqual(validateTopologySpreadConstraints(documents, targetZoneCount), []);
+
+  const strict = documents
+    .filter((document) => document?.kind === 'Deployment')
+    .flatMap((document) => document?.spec?.template?.spec?.topologySpreadConstraints ?? [])
+    .filter((constraint) => constraint?.topologyKey === 'topology.kubernetes.io/zone');
+  assert.ok(strict.length > 0, 'production must retain strict zone spreading');
+  assert.ok(
+    strict.every(
+      (constraint) =>
+        constraint.minDomains === 2 && constraint.whenUnsatisfiable === 'DoNotSchedule',
+    ),
+  );
+});
+
+test('strict two-zone scheduling goes red for a one-zone target', () => {
+  const documents = yaml.loadAll(`
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+      containers:
+        - name: web
+          image: example.invalid/web:test
+`);
+  const issues = validateTopologySpreadConstraints(documents, 1);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /requires 2 .* target node pools span only 1 zone/u);
+});
 
 test('QA pre-onboarding values reject degraded outbox fallback and historical prod Cloud SQL refs', () => {
   const values = yaml.load(
@@ -133,19 +207,28 @@ test('seeded Keycloak passwords can be preserved across a Helm upgrade', () => {
           )?.value,
       );
 
-  // Default, and production, keep the historical re-seed-every-upgrade behaviour.
+  // Pack 04 WI-6 (2026-08-05): every committed environment preserves operator
+  // passwords across upgrades - an upgrade must never reset a password a
+  // customer set themselves. The re-seed-every-upgrade default is history.
   const byDefault = envOf(renderHelmChart({ production: true }));
   assert.ok(byDefault.length >= 1, 'no keycloak bootstrap Job rendered');
-  assert.deepEqual(new Set(byDefault), new Set(['false']));
+  assert.deepEqual(new Set(byDefault), new Set(['true']));
 
-  // Every bootstrap Job honours the switch, not just the default realm's.
-  const preserved = envOf(
+  // The bare values.yaml default deliberately stays false: local/dev flows
+  // re-seed demo accounts on purpose, and real environments opt in explicitly.
+  const bareDefault = envOf(renderHelmChart({}));
+  assert.ok(bareDefault.length >= 1, 'no keycloak bootstrap Job rendered for bare defaults');
+  assert.deepEqual(new Set(bareDefault), new Set(['false']));
+
+  // The switch still changes behaviour in both directions (not a decoy key),
+  // and every bootstrap Job honours it, not just the default realm's.
+  const reseeding = envOf(
     renderHelmChart({
       production: true,
-      set: ['keycloakBootstrap.preserveExistingPasswords=true'],
+      set: ['keycloakBootstrap.preserveExistingPasswords=false'],
     }),
   );
-  assert.deepEqual(new Set(preserved), new Set(['true']));
+  assert.deepEqual(new Set(reseeding), new Set(['false']));
 });
 
 test('production-candidate Helm values reject standalone Mongo outbox fallback', () => {
@@ -297,6 +380,28 @@ test('camera stream policy runtime belongs to runtime config and admits only sco
       livePolicy ?? '',
       /app\.kubernetes\.io\/name: runtime-config-controller[\s\S]*?- port: 4000/,
     );
+  }
+});
+
+test('analytics camera online threshold is supplied and matches topology in both profiles', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const documents = fs.readFileSync(templatePath, 'utf8').split(/\r?\n---\r?\n/);
+    const analyticsConfig = documents.find(
+      (document) =>
+        /kind: ConfigMap/.test(document) && /name: analytics-service-config/.test(document),
+    );
+    const topologyConfig = documents.find(
+      (document) =>
+        /kind: ConfigMap/.test(document) && /name: topology-service-config/.test(document),
+    );
+    assert.ok(analyticsConfig, `${templatePath} should render analytics-service-config`);
+    assert.match(analyticsConfig, /^  CAMERA_ONLINE_THRESHOLD_MS: '60000'$/m);
+    // Not a shared value by construction (topology's source does not read this key today),
+    // but the two committed literals must not drift apart silently - see the fix commit.
+    assert.match(topologyConfig ?? '', /^  CAMERA_ONLINE_THRESHOLD_MS: '60000'$/m);
   }
 });
 
@@ -1341,6 +1446,53 @@ test('runtime config skeleton grants only the bridge baseline reads before autho
   assert.match(skeleton, /if \$root\.Release\.IsInstall/);
 });
 
+test('the install-time skeleton hooks carry the ownership metadata the next pass adopts them by', () => {
+  // The skeletons install as pre-install hooks and survive (resource-policy: keep), then the
+  // second helm pass renders them as ordinary release members. Helm does not write ownership
+  // annotations onto hook resources, so without these the second pass of every fresh install
+  // dies on "exists and cannot be imported into the current release" -- observed on the
+  // veyviz-staging install, not reasoned about.
+  const installed = renderHelmChart({ production: true }).filter(
+    (document) =>
+      document.kind === 'ConfigMap' &&
+      document.metadata?.annotations?.['runtime.veyviz.com/helm-skeleton'] === 'true',
+  );
+  assert.ok(installed.length >= 3, 'the three runtime-config skeletons must render on install');
+
+  for (const skeleton of installed) {
+    const annotations = skeleton.metadata.annotations;
+    assert.equal(annotations['helm.sh/hook'], 'pre-install', `${skeleton.metadata.name} is a hook`);
+    assert.ok(
+      annotations['meta.helm.sh/release-name'],
+      `${skeleton.metadata.name} needs meta.helm.sh/release-name or the next pass cannot adopt it`,
+    );
+    assert.ok(
+      annotations['meta.helm.sh/release-namespace'],
+      `${skeleton.metadata.name} needs meta.helm.sh/release-namespace or the next pass cannot adopt it`,
+    );
+    assert.equal(
+      skeleton.metadata.labels['app.kubernetes.io/managed-by'],
+      'Helm',
+      'adoption also requires the managed-by label',
+    );
+  }
+
+  // On upgrade they are plain members: Helm stamps the annotations itself, and carrying the
+  // hook annotation there would take them back out of the release.
+  const upgraded = renderHelmChart({ production: true, upgrade: true }).filter(
+    (document) =>
+      document.kind === 'ConfigMap' &&
+      document.metadata?.annotations?.['runtime.veyviz.com/helm-skeleton'] === 'true',
+  );
+  for (const skeleton of upgraded) {
+    assert.equal(
+      skeleton.metadata.annotations['helm.sh/hook'],
+      undefined,
+      `${skeleton.metadata.name} must not be a hook on upgrade`,
+    );
+  }
+});
+
 test('operations ledger SecretProviderClass only mounts ledger DB and internal token', () => {
   const rendered = fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml', 'utf8');
   const operationsLedgerSpc = rendered.match(
@@ -1371,6 +1523,119 @@ test('runtime bundle keeps analytics probes and secrets tenant-scoped', () => {
   assert.doesNotMatch(analyticsDeployment, /\/run\/secrets\/qa-runtime/);
   assert.doesNotMatch(analyticsDeployment, /\/run\/secrets\/qa-analytics-mongo/);
 });
+
+/**
+ * Pack-14 ADR-009 decision 6: the four measurement-V2 switches must be off IN THE MANIFEST THAT
+ * SHIPS, not merely in the source constant that describes them.
+ *
+ * Round-1 counterexample, measured by the reviewer rather than argued: flipping
+ * `MEASUREMENT_V2_INGEST_ENABLED` to `'true'` in the kustomize base and regenerating both bundles
+ * left every gate green — parity, this file, both contract suites — because the only tests naming
+ * these flags pinned `MEASUREMENT_V2_FLAG_DEFAULTS` in SOURCE and nothing connected that constant
+ * to the RENDERED value. That is this repository's dominant defect class: a control that pins what
+ * the author believes instead of what deploys.
+ *
+ * The expected values are DERIVED from the constant. A restated literal here would be the same
+ * defect wearing a different hat — it would agree with the author and say nothing about the render.
+ */
+function measurementV2ExpectedConfigMapEntries() {
+  const source = fs.readFileSync('libs/shared/src/domain/measurement-v2-flags.ts', 'utf8');
+  const objectLiteral = (marker) => {
+    const start = source.indexOf(marker);
+    assert.notEqual(start, -1, `measurement-v2-flags.ts no longer declares ${marker}`);
+    const end = source.indexOf('\n}', start);
+    assert.notEqual(end, -1, `${marker} is unterminated`);
+    return source.slice(start + marker.length, end);
+  };
+
+  const names = Object.fromEntries(
+    [
+      ...objectLiteral('export const MEASUREMENT_V2_FLAG_NAMES = {').matchAll(
+        /^ {2}(\w+): '([^']+)',$/gm,
+      ),
+    ].map((match) => [match[1], match[2]]),
+  );
+  const entries = [
+    ...objectLiteral('export const MEASUREMENT_V2_FLAG_DEFAULTS: MeasurementV2Flags = {').matchAll(
+      /^ {2}(\w+): (.+),$/gm,
+    ),
+  ].map(([, flag, literal]) => {
+    assert.ok(names[flag], `${flag} declares a default but no environment variable name`);
+    // The literal read as data: `false` -> 'false', `'off'` -> 'off', `[]` -> '' (an empty
+    // allowlist admits nobody). A ConfigMap carries strings, so this is the conversion the render
+    // has to perform, never a second opinion about what the default is.
+    const value = JSON.parse(literal.replace(/'/g, '"'));
+    return [names[flag], Array.isArray(value) ? value.join(',') : String(value)];
+  });
+
+  // Guard the guard: a parse that silently found nothing would make every assertion below vacuous.
+  assert.equal(
+    entries.length,
+    Object.keys(names).length,
+    'every measurement-V2 flag must declare both a name and a default',
+  );
+  assert.ok(entries.length >= 4, `parsed only ${entries.length} measurement-V2 flags`);
+  return entries;
+}
+
+/**
+ * WHICH SERVICE GETS WHICH SWITCH, and `null` means all four.
+ *
+ * `topology-service` gates every projection-outbox write on `isMeasurementV2EnabledForTenant`,
+ * which reads exactly two of the four. It had NONE of them until 2026-08-20 and the effect was
+ * total rather than cosmetic: the process read an unset environment, admitted no tenant, and wrote
+ * no handover for anyone — while the switch that was supposed to turn it on sat on the analytics
+ * ConfigMap, which cannot reach it. Nothing compared a service's flag READS against its rendered
+ * env, so nothing failed.
+ *
+ * The other two flags are deliberately NOT shipped to topology: it never consults them, and a
+ * switch a service ignores is a decoy for whoever throws it next.
+ */
+const MEASUREMENT_V2_CONFIGMAP_SCOPE = {
+  'analytics-service-config': null,
+  'topology-service-config': ['MEASUREMENT_V2_INGEST_ENABLED', 'MEASUREMENT_V2_TENANT_ALLOWLIST'],
+};
+
+for (const [profile, options] of [
+  ['default', {}],
+  ['cost-cell', { staging: true }],
+]) {
+  test(`the ${profile} runtime bundle ships every measurement-V2 switch at its declared default`, () => {
+    const rendered = renderHelmChart(options);
+    const declared = measurementV2ExpectedConfigMapEntries();
+
+    for (const [name, only] of Object.entries(MEASUREMENT_V2_CONFIGMAP_SCOPE)) {
+      const configMap = rendered.find(
+        (document) => document.kind === 'ConfigMap' && document.metadata?.name === name,
+      );
+      assert.ok(configMap?.data, `${name} should render for the ${profile} profile`);
+
+      // The subset is named, so guard it: a renamed flag must fail here rather than silently
+      // shrink what this test checks to nothing.
+      const expected = only ? declared.filter(([key]) => only.includes(key)) : declared;
+      assert.equal(
+        expected.length,
+        only ? only.length : declared.length,
+        `${name} names a measurement-V2 flag that MEASUREMENT_V2_FLAG_NAMES no longer declares`,
+      );
+
+      for (const [key, value] of expected) {
+        // Presence first, and separately: a key DROPPED from the render leaves the service on its
+        // compiled-in default, which happens to match today and would stop matching the moment one
+        // of them changes. A value-only assertion would call that absence a pass.
+        assert.ok(
+          Object.prototype.hasOwnProperty.call(configMap.data, key),
+          `${key} is missing from the rendered ${name} (${profile} profile)`,
+        );
+        assert.equal(
+          configMap.data[key],
+          value,
+          `${key} must ship at the default MEASUREMENT_V2_FLAG_DEFAULTS declares in ${name} (${profile} profile)`,
+        );
+      }
+    }
+  });
+}
 
 test('runtime bundle keeps runtime-config-controller probes TCP-only', () => {
   const rendered = fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml', 'utf8');
@@ -1869,6 +2134,378 @@ test('rendered bundle is gated by runtimeBundle.enabled', () => {
   assert.match(bundle, /kind: Service/);
 });
 
+test('standalone TURN TCP Service supports an explicit ownership-transition gap', () => {
+  const bundle = renderBundle([
+    {
+      apiVersion: 'v1',
+      kind: 'Service',
+      metadata: {
+        name: 'turn-tcp',
+        labels: { 'veyviz.io/service-pack': 'live-video' },
+      },
+      spec: { type: 'LoadBalancer', ports: [{ name: 'turn-tcp', port: 3478 }] },
+    },
+  ]);
+
+  assert.match(
+    bundle,
+    /if and \.Values\.machineIngress\.turnTcpProxy\.standaloneServiceEnabled \(not \(\.Values\.machineIngress\.turnTcpProxy\.enabled \| default false\)\)/u,
+  );
+  assert.match(bundle, /name: turn-tcp/u);
+});
+
+test('TURN TCP ingress ownership follows the selected public listener', () => {
+  const bundle = renderBundle([
+    {
+      apiVersion: 'networking.k8s.io/v1',
+      kind: 'NetworkPolicy',
+      metadata: { name: 'live-video-turn-ingress' },
+      spec: {
+        ingress: [
+          {
+            from: [{ ipBlock: { cidr: '0.0.0.0/0' } }],
+            ports: [
+              { port: 3478, protocol: 'UDP' },
+              { port: 5349, protocol: 'UDP' },
+            ],
+          },
+          {
+            from: [{ ipBlock: { cidr: '0.0.0.0/0' } }],
+            ports: [
+              { port: 3478, protocol: 'TCP' },
+              { port: 5349, protocol: 'TCP' },
+            ],
+          },
+          {
+            from: [
+              {
+                podSelector: {
+                  matchLabels: {
+                    'app.kubernetes.io/name': 'machine-ingress-tcp-gateway',
+                    'app.kubernetes.io/part-of': 'veyviz-hub',
+                  },
+                },
+              },
+            ],
+            ports: [
+              { port: 3478, protocol: 'TCP' },
+              { port: 5349, protocol: 'TCP' },
+            ],
+          },
+        ],
+      },
+    },
+  ]);
+
+  assert.match(
+    bundle,
+    /if and \.Values\.machineIngress\.turnTcpProxy\.standaloneServiceEnabled \(not \(\.Values\.machineIngress\.turnTcpProxy\.enabled \| default false\)\)[\s\S]*cidr: 0\.0\.0\.0\/0[\s\S]*protocol: TCP/u,
+  );
+  assert.match(
+    bundle,
+    /if \.Values\.machineIngress\.turnTcpProxy\.enabled \| default false[\s\S]*app\.kubernetes\.io\/name: machine-ingress-tcp-gateway[\s\S]*protocol: TCP/u,
+  );
+});
+
+function turnOwnershipService(name, ports) {
+  return {
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: { name },
+    spec: { ports: ports.map((port) => ({ port, protocol: 'TCP' })) },
+  };
+}
+
+test('detects each valid TURN TCP owner and the declarative transition gap', () => {
+  assert.equal(
+    detectTurnTcpOwnership([
+      turnOwnershipService('machine-ingress-public', [8555, 8883, 3478, 5349]),
+    ]).owner,
+    'machine-ingress',
+  );
+  assert.equal(
+    detectTurnTcpOwnership([turnOwnershipService('turn-tcp', [3478, 5349])]).owner,
+    'standalone',
+  );
+  assert.equal(
+    detectTurnTcpOwnership([turnOwnershipService('machine-ingress-public', [8555, 8883])]).owner,
+    'none',
+  );
+});
+
+test('refuses dual or partial TURN TCP ownership', () => {
+  assert.throws(
+    () =>
+      detectTurnTcpOwnership([
+        turnOwnershipService('machine-ingress-public', [8555, 8883, 3478, 5349]),
+        turnOwnershipService('turn-tcp', [3478, 5349]),
+      ]),
+    /both machine-ingress-public and turn-tcp/u,
+  );
+  assert.throws(
+    () =>
+      detectTurnTcpOwnership([turnOwnershipService('machine-ingress-public', [8555, 8883, 3478])]),
+    /partial TURN TCP ownership/u,
+  );
+});
+
+test('staging consolidates TURN TCP onto the protected machine-ingress TCP door', () => {
+  const documents = renderHelmChart({ staging: true });
+  const machineIngress = documents.find(
+    (document) =>
+      document?.kind === 'Service' && document?.metadata?.name === 'machine-ingress-public',
+  );
+  const standaloneTurnTcp = documents.find(
+    (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-tcp',
+  );
+  const config = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' &&
+      document?.metadata?.name === 'machine-ingress-tcp-gateway-config',
+  );
+  const gateway = documents.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'machine-ingress-tcp-gateway',
+  );
+  const turnIngress = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' && document?.metadata?.name === 'live-video-turn-ingress',
+  );
+
+  assert.ok(machineIngress);
+  assert.equal(standaloneTurnTcp, undefined);
+  assert.ok(
+    machineIngress.spec.ports.some((entry) => entry.port === 3478 && entry.protocol === 'TCP'),
+  );
+  assert.ok(
+    machineIngress.spec.ports.some((entry) => entry.port === 5349 && entry.protocol === 'TCP'),
+  );
+  assert.match(config.data['haproxy.cfg'], /bind \*:3478[\s\S]*turn\.[^\s:]+:3478/u);
+  assert.match(config.data['haproxy.cfg'], /bind \*:5349[\s\S]*turn\.[^\s:]+:5349/u);
+  assert.equal(
+    machineIngress.metadata.annotations['connectivity.veyviz.com/turn-tcp-forwarding-owner'],
+    'machine-ingress-tcp-gateway',
+  );
+  assert.equal(
+    machineIngress.metadata.annotations['connectivity.veyviz.com/turn-tcp-reconcile-nonce'],
+    'unspecified',
+  );
+  assert.equal(gateway.spec.template.metadata.labels['veyviz.io/service-pack'], undefined);
+  const publicTurnPorts = turnIngress.spec.ingress
+    .filter((rule) => rule.from?.some((peer) => peer.ipBlock?.cidr === '0.0.0.0/0'))
+    .flatMap((rule) => rule.ports ?? []);
+  assert.equal(
+    publicTurnPorts.some((entry) => entry.protocol === 'TCP'),
+    false,
+  );
+  assert.equal(
+    publicTurnPorts.some((entry) => entry.protocol === 'UDP' && entry.port === 3478),
+    true,
+  );
+  for (const port of [3478, 5349]) {
+    assert.equal(
+      turnIngress.spec.ingress.some(
+        (rule) =>
+          rule.from?.some(
+            (peer) =>
+              peer.podSelector?.matchLabels?.['app.kubernetes.io/name'] ===
+                'machine-ingress-tcp-gateway' &&
+              peer.podSelector?.matchLabels?.['app.kubernetes.io/part-of'] === 'veyviz-hub',
+          ) && rule.ports?.some((entry) => entry.protocol === 'TCP' && entry.port === port),
+      ),
+      true,
+    );
+    assert.equal(
+      turnIngress.spec.ingress.some(
+        (rule) =>
+          rule.from?.some(
+            (peer) => peer.podSelector?.matchLabels?.['veyviz.io/service-pack'] === 'live-video',
+          ) && rule.ports?.some((entry) => entry.protocol === 'TCP' && entry.port === port),
+      ),
+      false,
+    );
+  }
+  assert.equal(
+    turnIngress.spec.ingress.some(
+      (rule) =>
+        rule.from?.some(
+          (peer) =>
+            peer.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'mediamtx' &&
+            peer.podSelector?.matchLabels?.['app.kubernetes.io/component'] === 'live-video' &&
+            peer.podSelector?.matchLabels?.['app.kubernetes.io/part-of'] === 'veyviz-hub',
+        ) && rule.ports?.some((entry) => entry.protocol === 'TCP' && entry.port === 3478),
+    ),
+    true,
+  );
+  assert.equal(
+    turnIngress.spec.ingress.some(
+      (rule) =>
+        rule.from?.some(
+          (peer) => peer.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'mediamtx',
+        ) && rule.ports?.some((entry) => entry.protocol === 'TCP' && entry.port === 5349),
+    ),
+    false,
+  );
+  assert.deepEqual(
+    analyzeRenderedManifests(
+      documents.map((document) => yaml.dump(document)).join('---\n'),
+    ).issues.filter((issue) => /machine-ingress-public|TURN TCP|turn-tcp/u.test(issue)),
+    [],
+  );
+  const unsafeTurnTcpRules = [
+    {
+      name: 'whole live-video service pack',
+      rule: {
+        from: [{ podSelector: { matchLabels: { 'veyviz.io/service-pack': 'live-video' } } }],
+        ports: [{ protocol: 'TCP', port: 3478 }],
+      },
+      expectedPort: 3478,
+    },
+    {
+      name: 'empty pod selector',
+      rule: {
+        from: [{ podSelector: {} }],
+        ports: [{ protocol: 'TCP', port: 3478 }],
+      },
+      expectedPort: 3478,
+    },
+    {
+      name: 'missing from allowlist',
+      rule: { ports: [{ protocol: 'TCP', port: 3478 }] },
+      expectedPort: 3478,
+    },
+    {
+      name: 'MediaMTX on TURNS',
+      rule: {
+        from: [
+          {
+            podSelector: {
+              matchLabels: {
+                'app.kubernetes.io/name': 'mediamtx',
+                'app.kubernetes.io/component': 'live-video',
+                'app.kubernetes.io/part-of': 'veyviz-hub',
+              },
+            },
+          },
+        ],
+        ports: [{ protocol: 'TCP', port: 5349 }],
+      },
+      expectedPort: 5349,
+    },
+    {
+      name: 'namespace-wide source',
+      rule: {
+        from: [{ namespaceSelector: {} }],
+        ports: [{ protocol: 'TCP', port: 'turn-tcp' }],
+      },
+      expectedPort: 3478,
+    },
+    {
+      name: 'alternate public source while HAProxy owns TCP',
+      rule: {
+        from: [{ ipBlock: { cidr: '203.0.113.0/24' } }],
+        ports: [{ protocol: 'TCP', port: 3478 }],
+      },
+      expectedPort: 3478,
+    },
+    {
+      name: 'approved machine-ingress source with all ports',
+      rule: {
+        from: [
+          {
+            podSelector: {
+              matchLabels: {
+                'app.kubernetes.io/name': 'machine-ingress-tcp-gateway',
+                'app.kubernetes.io/part-of': 'veyviz-hub',
+              },
+            },
+          },
+        ],
+      },
+      expectedPort: 3478,
+      expectedIssue: /must name each approved TURN TCP port explicitly/u,
+    },
+    {
+      name: 'approved machine-ingress source with all TCP ports',
+      rule: {
+        from: [
+          {
+            podSelector: {
+              matchLabels: {
+                'app.kubernetes.io/name': 'machine-ingress-tcp-gateway',
+                'app.kubernetes.io/part-of': 'veyviz-hub',
+              },
+            },
+          },
+        ],
+        ports: [{ protocol: 'TCP' }],
+      },
+      expectedPort: 3478,
+      expectedIssue: /must name each approved TURN TCP port explicitly/u,
+    },
+    {
+      name: 'approved machine-ingress source with a TCP range',
+      rule: {
+        from: [
+          {
+            podSelector: {
+              matchLabels: {
+                'app.kubernetes.io/name': 'machine-ingress-tcp-gateway',
+                'app.kubernetes.io/part-of': 'veyviz-hub',
+              },
+            },
+          },
+        ],
+        ports: [{ protocol: 'TCP', port: 3478, endPort: 5349 }],
+      },
+      expectedPort: 3478,
+      expectedIssue: /must name TURN TCP 3478 and 5349 individually/u,
+    },
+  ];
+  for (const unsafe of unsafeTurnTcpRules) {
+    const mutatedDocuments = structuredClone(documents);
+    const mutatedTurnIngress = mutatedDocuments.find(
+      (document) =>
+        document?.kind === 'NetworkPolicy' &&
+        document?.metadata?.name === 'live-video-turn-ingress',
+    );
+    mutatedTurnIngress.spec.ingress.push(unsafe.rule);
+    assert.match(
+      analyzeRenderedManifests(
+        mutatedDocuments.map((document) => yaml.dump(document)).join('---\n'),
+      ).issues.join('\n'),
+      unsafe.expectedIssue ??
+        new RegExp(
+          `not approved for TURN TCP ${unsafe.expectedPort}|allows TURN TCP ${unsafe.expectedPort} from every source`,
+          'u',
+        ),
+      unsafe.name,
+    );
+  }
+
+  const standaloneDocuments = structuredClone(documents);
+  standaloneDocuments.push({
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: { name: 'turn-tcp' },
+    spec: { type: 'LoadBalancer', ports: [{ name: 'turn-tcp', protocol: 'TCP', port: 3478 }] },
+  });
+  const standaloneTurnIngress = standaloneDocuments.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' && document?.metadata?.name === 'live-video-turn-ingress',
+  );
+  standaloneTurnIngress.spec.ingress.push({
+    from: [{ ipBlock: { cidr: '0.0.0.0/0' } }],
+  });
+  assert.match(
+    analyzeRenderedManifests(
+      standaloneDocuments.map((document) => yaml.dump(document)).join('---\n'),
+    ).issues.join('\n'),
+    /must name each approved TURN TCP port explicitly/u,
+    'approved standalone public owner with all ports',
+  );
+});
+
 test('runtime bundle gates forensics migration hook behind explicit migration flag', () => {
   const bundle = renderBundle([
     {
@@ -2113,6 +2750,10 @@ test('runtime placeholders become Helm value lookups', () => {
       '  TENANT_WORKSPACE_CATALOG_JSON: <tenant-workspace-catalog-json>',
       '  RTSP_PUBLISH_PUBLIC_BASE: <rtsp-publish-public-base>',
       '  CONNECTOR_MQTT_PUBLIC_URL: <connector-mqtt-public-url>',
+      '  INGEST_API_BASE: <tenant-ingest-api-base>',
+      '  CONNECTOR_API_BASE: <tenant-connector-api-base>',
+      '  CONNECTOR_BOOTSTRAP_BASE: <tenant-connector-bootstrap-base>',
+      '  INGEST_BOOTSTRAP_BASE: <tenant-ingest-bootstrap-base>',
     ].join('\n'),
   );
 
@@ -2129,6 +2770,80 @@ test('runtime placeholders become Helm value lookups', () => {
   assert.match(rendered, /veyviz-hub\.tenantWorkspaceCatalogJson" \. \| quote/);
   assert.match(rendered, /veyviz-hub\.machineIngressRtspPublicBase" \. \| quote/);
   assert.match(rendered, /veyviz-hub\.machineIngressMqttPublicUrl" \. \| quote/);
+  assert.match(
+    rendered,
+    /INGEST_API_BASE: \{\{ printf "https:\/\/%s\/ingest-api" \.Values\.tenant\.domains\.ingest/,
+  );
+  assert.match(
+    rendered,
+    /CONNECTOR_API_BASE: \{\{ printf "https:\/\/%s\/connector-api" \.Values\.tenant\.domains\.ingest/,
+  );
+  assert.match(
+    rendered,
+    /CONNECTOR_BOOTSTRAP_BASE: \{\{ printf "https:\/\/%s\/connector-bootstrap" \.Values\.tenant\.domains\.ingest/,
+  );
+  assert.match(
+    rendered,
+    /INGEST_BOOTSTRAP_BASE: \{\{ printf "https:\/\/%s\/ingest-bootstrap" \.Values\.tenant\.domains\.ingest/,
+  );
+});
+
+test('staging derives ingest URLs and targeted rollouts from its declared ingest domain', () => {
+  const staging = renderHelmChart({ staging: true });
+  const canary = renderHelmChart({
+    staging: true,
+    set: ['tenant.domains.ingest=ingest-canary.veyviz.com'],
+  });
+
+  const config = (documents, name) =>
+    documents.find(
+      (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === name,
+    );
+  const deployment = (documents, name) =>
+    documents.find(
+      (document) => document?.kind === 'Deployment' && document?.metadata?.name === name,
+    );
+
+  assert.equal(
+    config(staging, 'api-gateway-alerts-config')?.data?.INGEST_API_BASE,
+    'https://ingest-staging.veyviz.com/ingest-api',
+  );
+  assert.deepEqual(
+    {
+      INGEST_API_BASE: config(staging, 'api-gateway-core-config')?.data?.INGEST_API_BASE,
+      CONNECTOR_API_BASE: config(staging, 'api-gateway-core-config')?.data?.CONNECTOR_API_BASE,
+      CONNECTOR_BOOTSTRAP_BASE: config(staging, 'api-gateway-core-config')?.data
+        ?.CONNECTOR_BOOTSTRAP_BASE,
+    },
+    {
+      INGEST_API_BASE: 'https://ingest-staging.veyviz.com/ingest-api',
+      CONNECTOR_API_BASE: 'https://ingest-staging.veyviz.com/connector-api',
+      CONNECTOR_BOOTSTRAP_BASE: 'https://ingest-staging.veyviz.com/connector-bootstrap',
+    },
+  );
+  assert.deepEqual(
+    {
+      INGEST_API_BASE: config(staging, 'device-identity-config')?.data?.INGEST_API_BASE,
+      INGEST_BOOTSTRAP_BASE: config(staging, 'device-identity-config')?.data?.INGEST_BOOTSTRAP_BASE,
+    },
+    {
+      INGEST_API_BASE: 'https://ingest-staging.veyviz.com/ingest-api',
+      INGEST_BOOTSTRAP_BASE: 'https://ingest-staging.veyviz.com/ingest-bootstrap',
+    },
+  );
+
+  const checksumKey = 'checksum.veyviz.com/tenant-ingest-domain';
+  for (const name of ['api-gateway-alerts', 'api-gateway-core', 'device-identity-service']) {
+    const before = deployment(staging, name)?.spec?.template?.metadata?.annotations?.[checksumKey];
+    const after = deployment(canary, name)?.spec?.template?.metadata?.annotations?.[checksumKey];
+    assert.match(before ?? '', /^[a-f0-9]{64}$/u, `${name} must hash the ingest domain`);
+    assert.notEqual(after, before, `${name} must roll when the ingest domain changes`);
+  }
+  assert.equal(
+    deployment(staging, 'web')?.spec?.template?.metadata?.annotations?.[checksumKey],
+    undefined,
+    'unrelated workloads must not roll for an ingest-domain-only change',
+  );
 });
 
 test('chart validator rejects config-only Helm output', () => {
@@ -2186,6 +2901,35 @@ spec:
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /unresolved placeholders/);
   assert.deepEqual(result.placeholders, ['<env>', '<project-id>']);
+});
+
+test('chart validator rejects the Terraform output sentinel in strict mode', () => {
+  const result = analyzeRenderedManifests(
+    `
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: media-runtime
+data:
+  turn-external-ip: TERRAFORM_OUTPUT_REQUIRED
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      containers:
+        - name: web
+          image: web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+`,
+    { rejectPlaceholders: true },
+  );
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /unresolved placeholders/);
+  assert.deepEqual(result.placeholders, ['TERRAFORM_OUTPUT_REQUIRED']);
 });
 
 test('chart validator rejects api-gateway-core without day-one product route groups', () => {
@@ -3559,11 +4303,28 @@ spec:
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /webrtcLocalUDPAddress: ''/);
   assert.match(result.issues.join('\n'), /webrtcLocalTCPAddress: ''/);
-  assert.match(result.issues.join('\n'), /MTX_WEBRTCICESERVERS2_0_URL/);
+  // Pack B split the public TURN URL from the internal MediaMTX-to-coturn URL, so
+  // this issue no longer restates the env var name; it states the rule the value
+  // has to satisfy. The check still keys on MTX_WEBRTCICESERVERS2_0_URL, and the
+  // assertion below still pins that env var family by name.
+  assert.match(
+    result.issues.join('\n'),
+    /MediaMTX TURN URL must use the internal Kubernetes Service on TCP 3478/,
+  );
+  assert.match(result.issues.join('\n'), /MTX_WEBRTCICESERVERS2_0_USERNAME/);
   assert.match(result.issues.join('\n'), /TURN_STATIC_AUTH_SECRET/);
 });
 
 test('chart validator accepts MediaMTX WebRTC with TURN-only relay wiring', () => {
+  // A correct wiring carries the whole coturn relay range on the Service, not the
+  // two endpoint numbers. Built here the same way the renderer builds it, so this
+  // fixture cannot drift into asserting that endpoints-only is acceptable.
+  const relayPortLines = [];
+  for (let port = 49152; port <= 50175; port += 1) {
+    relayPortLines.push(
+      `    - { name: relay-${port}, protocol: UDP, port: ${port}, targetPort: ${port} }`,
+    );
+  }
   const result = analyzeRenderedManifests(`
 apiVersion: v1
 kind: ConfigMap
@@ -3603,6 +4364,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: turn-udp
+  annotations:
+    connectivity.veyviz.com/turn-relay-port-range: 49152-50175/udp
 spec:
   type: LoadBalancer
   ports:
@@ -3612,12 +4375,7 @@ spec:
     - name: turns-udp
       port: 5349
       protocol: UDP
-    - name: relay-49152
-      port: 49152
-      protocol: UDP
-    - name: relay-50175
-      port: 50175
-      protocol: UDP
+${relayPortLines.join('\n')}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -3683,7 +4441,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: live-video-private-first-boundary
+  name: live-video-turn-ingress
 spec:
   ingress:
     - from:
@@ -3704,7 +4462,9 @@ spec:
     - from:
         - podSelector:
             matchLabels:
-              veyviz.io/service-pack: live-video
+              app.kubernetes.io/name: mediamtx
+              app.kubernetes.io/component: live-video
+              app.kubernetes.io/part-of: veyviz-hub
       ports:
         - port: 3478
           protocol: TCP
@@ -4963,4 +5723,3026 @@ test('a placeholder that would reach the cluster still fails', () => {
   const result = analyzeRenderedManifests(rendered, { rejectPlaceholders: true });
 
   assert.match(result.issues.join('\n'), /unresolved placeholders: <cluster>, <uuid>/u);
+});
+
+// --- Tenancy deploy wiring (services/tenancy) ------------------------------
+
+// Both runtime bundles are regenerated from one kustomize source, so a SEMANTIC
+// defect in that source regenerates byte-identically into both files and bundle
+// parity stays green: parity proves a faithful regeneration, never a correct one.
+// Every tenancy assertion below therefore runs against both profiles -- covering
+// only the cost-cell path leaves the identical mutation in runtime-bundle.yaml
+// entirely unobserved.
+const TENANCY_RUNTIME_PROFILES = [
+  { profile: 'cost-cell', set: [] },
+  { profile: 'default', set: ['runtimeBundle.profile=default'] },
+];
+
+for (const { profile, set } of TENANCY_RUNTIME_PROFILES) {
+  test(`tenancy renders only behind its own enable flag (${profile} bundle)`, () => {
+    // veyviz-staging is the only deployment target and is the profile that runs
+    // tenancy; the product profile is the unbuilt config that leaves it off.
+    const off = renderHelmChart({ production: true, set });
+    assert.equal(
+      off.filter((document) => String(document?.metadata?.name ?? '').startsWith('tenancy')).length,
+      0,
+      'the product profile must not render tenancy while the release verdict is NOT_READY',
+    );
+    // The materializer Job that creates `tenancy-operator-assertion-runtime-secrets`
+    // is gated on the same value, so a consumer that rendered unconditionally would
+    // demand a Secret nothing on this cell creates and the gateway would never start.
+    // Both halves of the seam are checked by name -- the ring and the kid that selects
+    // one of its entries -- because half a seam is how one of them silently loses its
+    // gate while the other keeps it.
+    for (const key of [
+      'TENANCY_OPERATOR_ASSERTION_SECRETS',
+      'TENANCY_OPERATOR_ASSERTION_ACTIVE_KID',
+    ]) {
+      assert.equal(
+        off.filter((document) => JSON.stringify(document).includes(key)).length,
+        0,
+        `nothing may reference ${key} on a cell that does not run tenancy`,
+      );
+    }
+
+    const on = renderHelmChart({ staging: true, set });
+    assertTenancyWiring(on, 'veyviz-staging-asia-south1');
+  });
+}
+
+function assertTenancyWiring(on, expectedCellId) {
+  const byKind = new Map(
+    on
+      .filter((document) => String(document?.metadata?.name ?? '').startsWith('tenancy'))
+      .map((document) => [`${document.kind}/${document.metadata.name}`, document]),
+  );
+  for (const key of [
+    'ServiceAccount/tenancy-service',
+    'ConfigMap/tenancy-config',
+    'Service/tenancy-service',
+    'Deployment/tenancy-service',
+    'SecretProviderClass/tenancy-service-secret-manager-placeholder',
+    'NetworkPolicy/tenancy-service-ingress-boundary',
+  ]) {
+    assert.ok(byKind.has(key), `tenancy.enabled=true must render ${key}`);
+  }
+
+  const deployment = byKind.get('Deployment/tenancy-service');
+  const container = deployment.spec.template.spec.containers.find(
+    (entry) => entry.name === 'tenancy-service',
+  );
+  // TCP only. The service serves no HTTP at all -- health is an RPC message
+  // pattern -- so an httpGet probe would fail-close a healthy pod forever.
+  assert.deepEqual(
+    container.ports.map((port) => port.containerPort),
+    [7015],
+  );
+  for (const probe of [container.readinessProbe, container.livenessProbe]) {
+    assert.equal(probe.tcpSocket?.port, 'tcp');
+    assert.equal(probe.httpGet, undefined);
+  }
+  assert.deepEqual(
+    byKind.get('Service/tenancy-service').spec.ports.map((port) => port.port),
+    [7015],
+  );
+
+  const env = new Map(container.env.map((entry) => [entry.name, entry.value]));
+  assert.equal(env.get('TENANCY_MONGO_URI_FILE'), '/run/secrets/veyviz/MONGO_URI');
+  assert.equal(
+    env.get('INTERNAL_SERVICE_TOKEN_FILE'),
+    '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN',
+  );
+  // Tenancy provisions a tenant's realm, clients and roles through IAM over internal RPC
+  // (pack 03 steps 4 and 5). All three keys are load-bearing together:
+  // iam-identity-provisioner.ts:84-85 reads host and port, and readIamToken() at :469-489
+  // THROWS when neither IAM_INTERNAL_SERVICE_TOKEN_FILE nor IAM_INTERNAL_SERVICE_TOKEN is
+  // set, so an address without a token fails closed at the first provision rather than
+  // sending an empty credential. Contract request l1-2 records why.
+  assert.equal(
+    env.get('IAM_INTERNAL_SERVICE_TOKEN_FILE'),
+    '/run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN',
+  );
+  assert.equal(
+    env.get('TENANCY_OPERATOR_ASSERTION_SECRETS_FILE'),
+    '/run/secrets/veyviz/TENANCY_OPERATOR_ASSERTION_SECRETS',
+  );
+  assert.equal(byKind.get('ConfigMap/tenancy-config').data.IAM_SERVICE_HOST, 'iam-service');
+  assert.equal(byKind.get('ConfigMap/tenancy-config').data.IAM_SERVICE_PORT, '7013');
+  // services/tenancy refuses to boot against any other database.
+  assert.equal(byKind.get('ConfigMap/tenancy-config').data.TENANCY_MONGO_DB, 'veyviz_tenancy');
+  assert.equal(byKind.get('ConfigMap/tenancy-config').data.TENANCY_SERVICE_PORT, '7015');
+  // Placement records this on the tenant aggregate, so a cell that renders the wrong
+  // identity makes every tenant it placed diverge. Pinned by name, not by shape.
+  assert.equal(byKind.get('ConfigMap/tenancy-config').data.TENANCY_CELL_ID, expectedCellId);
+
+  // THE LAST MILE OF PROVISIONING, AND ITS ABSENCE IS WHY NO CUSTOMER HAD EVER GONE LIVE.
+  //
+  // `createHttpTenantVerificationPort` returns `undefined` when this key is unset, so
+  // `runTenantVerification` answers `could-not-check` and the `verify` step PARKS. The park is the
+  // right disposition — recording it as SUCCEEDED would activate a tenant nobody checked, and
+  // recording it as FAILED would spend eight attempts on a deploy and leave a terminal operation the
+  // claim query never selects again — but it clears only when a deploy supplies this value, and no
+  // chart ever did. Measured on the cell: every tenant reached `verify` and stopped there for ever.
+  //
+  // A RENDER ASSERTION RATHER THAN A BOOT REFUSAL, and that is deliberate. Making the tenancy pod
+  // refuse to start without the key would turn a missing string into a 30-minute whole-cell rollback:
+  // the deploy runs `helm upgrade --wait --wait-for-jobs --timeout 30m --rollback-on-failure`, so a
+  // profile that had not grown the key would fail the entire release rather than one workload. This
+  // fails at render time instead, in front of an operator, before anything is applied — and it fails
+  // for BOTH rendered bundles because both call this function.
+  //
+  // THE VALUE IS PINNED, NOT MERELY ITS PRESENCE. A base pointing at any other identity surface that
+  // happens to answer 200 would report a tenant verified on the strength of a stranger's realm list —
+  // the positive probe cannot tell which Keycloak answered it. The `/keycloak` suffix is load-bearing:
+  // without it the port resolves both probes against the host root, both 404, and `foldVerification`
+  // reads the refused positive as a retryable FAILURE naming the tenant's REALM rather than the URL —
+  // so every new customer would land in a verification failure pointing at the wrong thing.
+  assert.equal(
+    byKind.get('ConfigMap/tenancy-config').data.TENANCY_VERIFICATION_BASE_URL,
+    'http://keycloak:8080/keycloak',
+  );
+  // The surface it names has to be the one the rest of the cell talks to. Read off a DIFFERENT
+  // ConfigMap rather than restated, so the two cannot drift into agreeing with each other's mistake:
+  // if iam-service is ever moved to another Keycloak address, this assertion is what notices that
+  // verification was left behind pointing at the old one.
+  assert.equal(
+    byKind.get('ConfigMap/tenancy-config').data.TENANCY_VERIFICATION_BASE_URL,
+    on.find(
+      (document) =>
+        document?.kind === 'ConfigMap' && document?.metadata?.name === 'iam-service-config',
+    )?.data?.KEYCLOAK_BASE_URL,
+  );
+
+  // A KEY IN A CONFIGMAP NO CONTAINER LOADS IS NOT WIRING, and the assertion above could not tell the
+  // difference. Concrete mutation it survived: delete this `envFrom` from the tenancy container in
+  // both bundles, and the pin above stays green while `process.env.TENANCY_VERIFICATION_BASE_URL` is
+  // unset, `createHttpTenantVerificationPort` returns `undefined`, and every verify parks -- the exact
+  // defect this block was written for, with its own gate green. Same shape as the SMTP gate's recorded
+  // finding, which read a login out of a rendered ConfigMap without proving a container loads it.
+  assert.ok(
+    (container.envFrom ?? []).some((source) => source.configMapRef?.name === 'tenancy-config'),
+    'the tenancy container must load tenancy-config, or every key asserted above reaches no process',
+  );
+
+  // ADMISSION, NOT CONFIGURATION -- and the distinction is what round 1 of this lane got wrong. The
+  // key above was added and nothing a packet can feel changed: `platform-core-ingress-boundary`
+  // selects keycloak, tenancy's pod labels satisfied none of its peers, so every probe was dropped at
+  // the policy layer. `foldVerification` then answered `unreachable` instead of `notConfigured` --
+  // the SAME park, on a different word, re-driven every 30 s for ever. No customer reaches `ACTIVE`.
+  //
+  // EVERY TERM IS DERIVED FROM THE RENDER RATHER THAN NAMED HERE. The host and the port come out of
+  // the URL pinned above; the workload that serves it is found through the Service that host names;
+  // the client labels come off the tenancy Deployment's own pod template. So a changed URL, a renamed
+  // Service, a relabelled pod or a narrowed policy each redden this, instead of shipping a verifier
+  // pointed at something it cannot open a socket to.
+  const probe = new URL(byKind.get('ConfigMap/tenancy-config').data.TENANCY_VERIFICATION_BASE_URL);
+  const probePort = Number(probe.port);
+  assert.ok(
+    Number.isInteger(probePort),
+    `the verification base URL must name a port: ${probe.href}`,
+  );
+  const probeService = on.find(
+    (document) => document?.kind === 'Service' && document?.metadata?.name === probe.hostname,
+  );
+  assert.ok(
+    probeService,
+    `no Service named ${probe.hostname} renders; the probe resolves to nothing`,
+  );
+  const probeTarget = on.find(
+    (document) =>
+      (document?.kind === 'Deployment' || document?.kind === 'StatefulSet') &&
+      labelsMatch(probeService.spec.selector, document.spec?.template?.metadata?.labels),
+  );
+  assert.ok(probeTarget, `no workload satisfies the ${probe.hostname} Service selector`);
+
+  const guards = ingressPoliciesGuarding(on, probeTarget.spec.template.metadata.labels);
+  // Asserted rather than skipped-if-absent: keycloak IS guarded on this cell and must stay guarded.
+  // An unguarded identity surface would make the admission check below vacuously satisfiable.
+  assert.ok(guards.length > 0, `no ingress policy guards ${probe.hostname}`);
+  const tenancyPodLabels = deployment.spec.template.metadata.labels;
+  assert.ok(
+    podPeerAdmitsPort(guards, tenancyPodLabels, probePort),
+    `no policy guarding ${probe.hostname} (${guards
+      .map((policy) => policy.metadata.name)
+      .join(', ')}) admits tenancy's labels ${JSON.stringify(
+      tenancyPodLabels,
+    )} on ${probePort} — the verify step's probes are dropped and every customer parks at VERIFYING`,
+  );
+
+  const secrets = yaml.load(
+    byKind.get('SecretProviderClass/tenancy-service-secret-manager-placeholder').spec.parameters
+      .secrets,
+  );
+  // The resource name matters as much as the path: a mount that resolves the wrong secret
+  // still produces a file at the right place, so asserting paths alone cannot catch it.
+  assert.match(
+    secrets.find((entry) => entry.path === 'IAM_INTERNAL_SERVICE_TOKEN').resourceName,
+    /-iam-internal-service-token\/versions\//u,
+  );
+  assert.match(
+    secrets.find((entry) => entry.path === 'TENANCY_OPERATOR_ASSERTION_SECRETS').resourceName,
+    /-tenancy-operator-assertion-secrets\/versions\//u,
+  );
+  assert.deepEqual(
+    secrets.map((entry) => entry.path),
+    [
+      'MONGO_URI',
+      'INTERNAL_SERVICE_TOKEN',
+      'IAM_INTERNAL_SERVICE_TOKEN',
+      'TENANCY_OPERATOR_ASSERTION_SECRETS',
+    ],
+  );
+  assert.match(secrets[0].resourceName, /-tenancy-mongo-uri\/versions\//u);
+  assert.match(secrets[1].resourceName, /-api-internal-service-token\/versions\//u);
+
+  // The other half of the operator-assertion seam. The gateway SIGNS the assertion and
+  // tenancy VERIFIES it, so the two must read the same ring -- but they read it through
+  // different mechanisms, and NEITHER picks a new Secret Manager version up while it is
+  // running:
+  //   tenancy  -> CSI file, re-read per approval, so no CODE restart is needed; the
+  //               MOUNT is projected at pod start and GKE's automatic refresh is opt-in
+  //               (`rotation_config` inside `secret_manager_config`, which
+  //               deploy/terraform/modules/gke-foundation/main.tf:563-565 omits).
+  //   gateway  -> secretKeyRef env, FIXED AT CONTAINER START (its hydrateFileBackedEnv
+  //               list in services/api-gateway/src/main.ts does not carry this key), off
+  //               a Kubernetes Secret only the post-upgrade materializer Job refreshes.
+  // A rotation therefore partitions signer from verifier until BOTH sides restart, which
+  // is why the new key is published BESIDE the old one and why the two levers below are
+  // load-bearing. Procedure: "Rotating the operator-assertion key ring" in
+  // docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md.
+  const gateway = on.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'api-gateway-core',
+  );
+  assert.ok(gateway, 'the gateway must render alongside tenancy');
+  const gatewayRing = gateway.spec.template.spec.containers
+    .find((entry) => entry.name === 'api-gateway-core')
+    .env.find((entry) => entry.name === 'TENANCY_OPERATOR_ASSERTION_SECRETS');
+  assert.equal(
+    gatewayRing?.valueFrom?.secretKeyRef?.name,
+    'tenancy-operator-assertion-runtime-secrets',
+  );
+  assert.equal(gatewayRing.valueFrom.secretKeyRef.key, 'TENANCY_OPERATOR_ASSERTION_SECRETS');
+  // Deliberately REQUIRED where tenancy runs. `optional: true` would let the gateway
+  // start with no signing key and refuse every operator approval one request at a
+  // time -- a broken deployment wearing a healthy pod.
+  assert.equal(gatewayRing.valueFrom.secretKeyRef.optional, undefined);
+
+  // WHICH entry of that ring the gateway signs with is the thing that decides whether a
+  // rotation takes approvals down, and the two assertions above do not touch it. Two
+  // properties carry it, and neither is cosmetic:
+  //
+  //   1. The kid is NAMED. Left unset, the signer falls back to the FIRST entry of the
+  //      ring (services/api-gateway/src/common/internal-service-jwt.ts:169). Ring order
+  //      lives in Secret Manager, which no chart assertion can see -- so an unset kid
+  //      moves the decision somewhere nothing here can keep correct, and the retirement
+  //      step of a rotation then deletes the key the gateway is still signing with.
+  //   2. It is INLINE on the pod template. That is what makes the switchover atomic: the
+  //      value change rolls the Deployment by itself. A configMapKeyRef would not, for a
+  //      narrower reason than "a ConfigMap never rolls a pod":
+  //      annotateConfigMapDependencyChecksums (render-helm-runtime-bundle.mjs:454) hashes
+  //      ConfigMap content at BUNDLE-RENDER time, before Helm substitutes any value -- so
+  //      a literal source edit would roll the pod once regenerated, but the per-cell
+  //      values override that actually drives a rotation would not. The kid would change
+  //      under a running pod that carried on signing the retired one long after the
+  //      operator believed the switch had landed, wearing a green deploy.
+  const gatewayActiveKid = gateway.spec.template.spec.containers
+    .find((entry) => entry.name === 'api-gateway-core')
+    .env.find((entry) => entry.name === 'TENANCY_OPERATOR_ASSERTION_ACTIVE_KID');
+  assert.ok(
+    gatewayActiveKid,
+    'the gateway must be told which kid to sign operator assertions with, not left to pick by ring position',
+  );
+  assert.equal(
+    gatewayActiveKid.valueFrom,
+    undefined,
+    'the active kid must be an inline pod-template value: a ConfigMap or Secret ref changes without rolling the gateway, so it would keep signing with the retired kid',
+  );
+  // NOT pinned to the literal `primary`, and that is the correction rather than a
+  // relaxation. A literal here asserted the CURRENT VALUE, not an invariant: it made
+  // step 3 of the rotation procedure -- set a new kid on the cell -- redden this gate,
+  // so the test forbade the operation the runbook prescribes. It also took its fact
+  // from Terraform's initial seed rather than from the artifact under test.
+  //
+  // What a chart render CAN establish is asserted, in two places:
+  //   here            -- whatever kid a cell sets, it is one tenancy's ring grammar
+  //                      could name at all (assertUsableOperatorAssertionKid).
+  //   the test below  -- the chart DEFAULT equals the kid Terraform seeds, read out of
+  //                      the module rather than retyped, so an unrotated cell's signer
+  //                      and its seeded ring agree on day one.
+  //
+  // What it CANNOT establish, stated rather than faked: that the Secret Manager ring in
+  // front of a running cell contains this kid. Nothing rendered from this chart reads
+  // Secret Manager, and `versions/latest` means even the version is not knowable here.
+  // Only step 4 of the procedure -- approve a tenant and watch it succeed -- proves it,
+  // and that is a rehearsal against a live cell, not a gate.
+  assertUsableOperatorAssertionKid(gatewayActiveKid.value);
+
+  // Both nonces stay, and they are the rotation's DELIVERY levers rather than leftovers.
+  // Neither side picks a new Secret Manager version up while running, so every ring
+  // change is a pod restart forced with no chart value to change: tenancy's nonce
+  // re-projects its CSI mount, the gateway's drops a retired secret out of its container
+  // environment once the materializer Job has replaced the Kubernetes Secret.
+  assert.ok(
+    'rollout.veyviz.com/nonce' in (gateway.spec.template.metadata.annotations ?? {}),
+    'the gateway must keep a rollout nonce so an operator can restart it without changing a value',
+  );
+  assert.ok(
+    'rollout.veyviz.com/nonce' in (deployment.spec.template.metadata.annotations ?? {}),
+    'tenancy must keep a rollout nonce: its CSI mount only re-reads Secret Manager at pod start',
+  );
+
+  assertTenantPurgeFanOutWiring(on, deployment);
+}
+
+/**
+ * The owners named by `TENANT_PURGE_COMMANDS`, PARSED FROM THE CONTRACT rather than listed here.
+ *
+ * A list retyped in this file would answer "does the chart wire the owners this file remembers",
+ * which is the question that stays green while a fourteenth owner joins the fan-out unwired. Parsed,
+ * it answers "does the chart wire the owners the contract names", and adding a data authority --
+ * which `tools/contracts/tenancy-contract-set.test.mjs` already forces into `TENANT_PURGE_COMMANDS`
+ * -- reddens this gate until its address and its two policy halves exist.
+ */
+const TENANT_PURGE_OWNERS = (() => {
+  const source = fs.readFileSync('libs/contracts/src/tenancy-commands.ts', 'utf8');
+  const start = source.indexOf('export const TENANT_PURGE_COMMANDS = [');
+  assert.notEqual(start, -1, 'TENANT_PURGE_COMMANDS must be declared in libs/contracts');
+  const block = source.slice(start, source.indexOf('] as const;', start));
+  return [...block.matchAll(/'([a-z0-9-]+)\.tenant\.purge'/gu)].map((match) => match[1]);
+})();
+
+/**
+ * The owners this chart does NOT wire an address for, and why each is correct rather than owed.
+ *
+ * ONE RULE COVERS ALL FOUR: an address is wired only where the packet both ARRIVES and is
+ * ACCEPTED. Where the owner would refuse it, the address is left unset on purpose, because the
+ * failure taxonomy makes absence and refusal opposite outcomes rather than equivalent ones -- an
+ * unset pair raises `TenantPurgeTargetUnconfiguredError` BEFORE the send, which is a
+ * `CONFIGURATION_BLOCKED_CODES` member and PARKS the step (no attempt spent, re-driven every 30 s,
+ * cleared automatically by the deploy that later supplies what is missing), while anything that
+ * comes back FROM a send classifies as `unreachable`, which is RETRYABLE and burns the operation's
+ * attempt budget to nothing. A purge that exhausts its budget is terminal in `PURGING`, and
+ * `LIFECYCLE_ACTION_FROM_STATES.purge` admits DELETION_REQUESTED and FROZEN only -- there is no
+ * console action that re-drives it. The walk is ordered, so it is worse than a stalled step: every
+ * owner BEFORE the refusing one has already destroyed its data.
+ *
+ * `iam` is wired already, through `IAM_SERVICE_HOST`/`_PORT` and its own token -- the block above
+ * asserts both, and `iam-service-boundary` has admitted tenancy on 7013 since pack 03.
+ *
+ * `runtime-config` USED TO BE ON THIS LIST AND IS NOT AN OWNER AT ALL ANY MORE (2026-08-18).
+ * `services/runtime-config-controller` is a plain Kubernetes controller: zero `@MessagePattern`, no
+ * internal-RPC listener, and its only Service (`runtime-config-controller`, 4012) is HTTP. An
+ * address would have aimed a Nest TCP frame at an HTTP server -- the socket OPENS, so the driver
+ * reads `unreachable`, RETRYABLE, and the purge spends its whole attempt budget before parking.
+ * Unset, the step parked at once instead. But that park was the one no deploy could ever clear, so
+ * a customer's deletion could not reach `DELETED` at all: unlike the two below, nothing was missing
+ * that a credential would supply. The authority now declares `tenantPurgeDelegatedTo: 'topology'`
+ * and its collections are carried by `topology.tenant.purge`, which this list's own wiring
+ * assertions cover under `topology`. The tenancy ConfigMap comment records why the key pair stays
+ * absent; nothing reads it now.
+ *
+ * `device-identity` REFUSES THE ONLY CREDENTIAL TENANCY CAN SEND. `rpc-purge.port.ts`
+ * `tokenEnvKeys()` has two answers -- `iam` gets `IAM_INTERNAL_SERVICE_TOKEN`, everything else gets
+ * the shared `INTERNAL_SERVICE_TOKEN` -- and `services/device-identity/src/auth/internal-auth.ts`
+ * reads ONLY `DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN[_FILE]`, a separately generated secret the
+ * tenancy pod does not mount. Chart admission is not the problem: the packet reaches 7012 and comes
+ * back a `ForbiddenException`, which is `unreachable`/retryable. This owner is
+ * `TENANT_PURGE_COMMANDS[2]`, so wired-and-refused destroys alerts and analytics first and strands
+ * the customer.
+ *
+ * `forensics` REFUSES IT TOO, and needs more than a secret.
+ * `services/forensics/src/domains/internal-auth.ts` delegates to `requireInternalServiceJwt`: a
+ * SIGNED JWT, issuer `veyviz-api-gateway`, audience `veyviz-forensics-service`, carrying a
+ * `purpose` claim and a verified principal. Tenancy has no minter and no signing key, so there is
+ * no value that could be put in a ConfigMap to fix it. It is `TENANT_PURGE_COMMANDS[3]`.
+ *
+ * WIRING EITHER ONE BACK IS THE REAL FIX, and it is a bigger change than this list: a third case in
+ * `tokenEnvKeys()`, the dedicated token mounted on the tenancy pod, edits to the pinned caller
+ * lists in `tools/deploy/owner-internal-token-boundaries.test.mjs`, and for forensics a JWT minter
+ * in tenancy. Until that lands, the assertion below is what keeps a plausible-looking ConfigMap
+ * edit from turning an immediate park into a half-completed deletion.
+ */
+const TENANT_PURGE_OWNERS_WITHOUT_A_WIRED_ADDRESS = ['iam', 'device-identity', 'forensics'];
+
+/**
+ * The owner services that NO ingress policy in the release selects, and are therefore reachable by
+ * absence rather than by allowance.
+ *
+ * PINNED AS A SET, NOT SKIPPED. A per-owner "if it has no guard, move on" would be the vacuous
+ * check this file already warns about two blocks up: it would stay green the day something starts
+ * guarding one of these without admitting tenancy, which is precisely when the purge begins timing
+ * out. Held as an exact set instead, so BOTH directions redden -- a new guard over `lpr-service`
+ * that forgets tenancy, and an owner that silently loses the guard it has.
+ *
+ * `lpr-service` is the only member: `analytics-ingress-boundary` selects
+ * `name: analytics-service` + `component: analytics`, and lpr-service carries the analytics
+ * SERVICE-PACK under a different name, so it satisfies no policy's podSelector.
+ */
+const TENANT_PURGE_OWNERS_GUARDED_BY_NOTHING = ['lpr'];
+
+/**
+ * THE PURGE FAN-OUT, ASSERTED AS ADMISSION RATHER THAN AS CONFIGURATION.
+ *
+ * The distinction is the one the keycloak block above records paying for: a `<OWNER>_SERVICE_HOST`
+ * key can be added, read by the container, and still reach nothing, because a NetworkPolicy drops
+ * the packet before the owner sees it. Measured before this lane: tenancy had no egress policy at
+ * all and NO owner's ingress admitted it, so twelve of the thirteen purge commands would have
+ * failed at the socket -- `unreachable`, retryable, re-driven until the attempt budget was gone and
+ * the customer's deletion parked with every owner's data still in place.
+ *
+ * EVERY TERM IS DERIVED FROM THE RENDER. The owner list comes out of the contract; the env key
+ * names are computed by the same upper-snake rule `purgeTargetEnvKeys()` uses, so a key spelled any
+ * other way is a key nothing reads and this cannot agree with it by restating it; the host and port
+ * come out of the rendered ConfigMap; the workload is found through the Service that host names; the
+ * client labels come off tenancy's own pod template. A renamed Service, a relabelled pod, a moved
+ * port or a narrowed policy each redden here.
+ *
+ * THE POLICY PORT IS THE POD PORT, NOT THE SERVICE PORT, and legal-service is why that is resolved
+ * rather than assumed. Its Service publishes 7001 and forwards to container port 7007, so
+ * `LEGAL_SERVICE_PORT` is correctly 7001 -- that is what the client dials -- while the policy that
+ * decides whether the packet survives must say 7007. The cell runs GKE Dataplane V2
+ * (`datapath_provider = "ADVANCED_DATAPATH"` in deploy/terraform/modules/gke-foundation), where
+ * egress policy is evaluated AFTER service translation, against the backend pod. Asserting the
+ * ConfigMap's number on both halves would have passed while legal's purge was dropped.
+ */
+function assertTenantPurgeFanOutWiring(on, deployment) {
+  // A parser that matched nothing would make every assertion below vacuous, so it is checked before
+  // it is used -- against anchors rather than a count, which would go stale the next time an owner
+  // is added legitimately. `runtime-config` was an anchor here until 2026-08-18; it is no longer an
+  // owner, and an anchor naming a service that has left the list asserts the opposite of what it
+  // was for. `topology` replaces it because it is the owner that now carries the delegated
+  // collections, so it is the one whose absence would be worth catching.
+  for (const anchor of ['iam', 'topology', 'alerts']) {
+    assert.ok(
+      TENANT_PURGE_OWNERS.includes(anchor),
+      `TENANT_PURGE_COMMANDS parsed as [${TENANT_PURGE_OWNERS}] — the parser is broken, not the chart`,
+    );
+  }
+
+  const config = on.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'tenancy-config',
+  ).data;
+  const tenancyPodLabels = deployment.spec.template.metadata.labels;
+  const egressPolicies = on.filter(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      (document.spec?.policyTypes ?? []).includes('Egress') &&
+      labelsMatch(document.spec?.podSelector?.matchLabels, tenancyPodLabels),
+  );
+  assert.ok(
+    egressPolicies.length > 0,
+    'no egress policy selects tenancy: its outbound is unrestricted, so every egress assertion below would be vacuously satisfiable',
+  );
+
+  const unguarded = [];
+  for (const owner of TENANT_PURGE_OWNERS) {
+    const keys = purgeTargetEnvKeys(owner);
+    if (TENANT_PURGE_OWNERS_WITHOUT_A_WIRED_ADDRESS.includes(owner)) {
+      if (owner === 'iam') continue; // wired, and asserted by name above.
+      for (const key of [keys.host, keys.port]) {
+        assert.equal(
+          config[key],
+          undefined,
+          `${key} must stay unset: ${owner}.tenant.purge cannot be completed by any value this key could hold — see TENANT_PURGE_OWNERS_WITHOUT_A_WIRED_ADDRESS for which credential or listener is missing. An address here turns an immediate park into a retryable refusal that burns the operation's attempt budget and strands the customer in PURGING with every earlier owner's data already destroyed`,
+        );
+      }
+      continue;
+    }
+
+    const host = config[keys.host];
+    const servicePort = Number(config[keys.port]);
+    assert.ok(
+      host,
+      `${keys.host} is unset, so ${owner}.tenant.purge parks at TenantPurgeTargetUnconfiguredError and the customer's deletion never completes`,
+    );
+    assert.ok(
+      Number.isInteger(servicePort),
+      `${keys.port} must name a port, got ${JSON.stringify(config[keys.port])}`,
+    );
+
+    const service = on.find(
+      (document) => document?.kind === 'Service' && document?.metadata?.name === host,
+    );
+    assert.ok(
+      service,
+      `${keys.host}=${host} names no rendered Service; the purge resolves nothing`,
+    );
+    const workload = on.find(
+      (document) =>
+        (document?.kind === 'Deployment' || document?.kind === 'StatefulSet') &&
+        labelsMatch(service.spec.selector, document.spec?.template?.metadata?.labels),
+    );
+    assert.ok(workload, `no workload satisfies the ${host} Service selector`);
+    const podPort = resolveServicePodPort(service, servicePort, workload, keys.port);
+    const ownerPodLabels = workload.spec.template.metadata.labels;
+
+    // The caller half. Without it the packet never leaves tenancy.
+    assert.ok(
+      podPeerEgressAdmitsPort(egressPolicies, ownerPodLabels, podPort),
+      `no egress policy on tenancy (${egressPolicies
+        .map((policy) => policy.metadata.name)
+        .join(
+          ', ',
+        )}) admits ${host} on pod port ${podPort} — ${owner}.tenant.purge is dropped on the way out and reported as unreachable`,
+    );
+
+    // The callee half. Without it the packet leaves and is dropped on arrival — the same
+    // `unreachable`, one hop later, and indistinguishable from the owner being down.
+    const guards = ingressPoliciesGuarding(on, ownerPodLabels);
+    if (guards.length === 0) {
+      unguarded.push(owner);
+      continue;
+    }
+    assert.ok(
+      podPeerAdmitsPort(guards, tenancyPodLabels, podPort),
+      `no policy guarding ${host} (${guards
+        .map((policy) => policy.metadata.name)
+        .join(', ')}) admits tenancy's labels ${JSON.stringify(
+        tenancyPodLabels,
+      )} on pod port ${podPort} — ${owner}.tenant.purge is dropped at the owner and the customer's data survives the deletion`,
+    );
+  }
+
+  assert.deepEqual(
+    unguarded.sort(),
+    [...TENANT_PURGE_OWNERS_GUARDED_BY_NOTHING].sort(),
+    'the set of purge owners no ingress policy selects changed: an owner that gained a guard needs tenancy admitted on it, and an owner that lost one is a boundary that silently disappeared',
+  );
+}
+
+/**
+ * `<OWNER>_SERVICE_HOST` / `_PORT`, computed by the same rule `purgeTargetEnvKeys()` uses in
+ * `services/tenancy/src/purge/rpc-purge.port.ts` — owner upper-snake-cased. Restated here because a
+ * node:test file cannot import the service's TypeScript; kept honest by the fact that a key spelled
+ * any other way is a key the running service never reads, so a drift here fails the deploy it was
+ * meant to protect rather than passing it.
+ */
+function purgeTargetEnvKeys(owner) {
+  const prefix = owner.toUpperCase().replace(/-/gu, '_');
+  return { host: `${prefix}_SERVICE_HOST`, port: `${prefix}_SERVICE_PORT` };
+}
+
+/**
+ * The port a NetworkPolicy has to name for traffic aimed at `servicePort` to survive: the BACKEND
+ * pod's port, resolved through the Service's `targetPort` — by name when it is a name, which is how
+ * every Service in this chart writes it.
+ */
+function resolveServicePodPort(service, servicePort, workload, portKeyName) {
+  const entry = (service.spec?.ports ?? []).find((port) => port.port === servicePort);
+  assert.ok(
+    entry,
+    `${portKeyName}=${servicePort} is not a port the ${service.metadata.name} Service publishes (${(
+      service.spec?.ports ?? []
+    )
+      .map((port) => port.port)
+      .join(', ')}) — the purge dials a closed door`,
+  );
+  const target = entry.targetPort ?? entry.port;
+  if (typeof target === 'number') return target;
+  const named = (workload.spec?.template?.spec?.containers ?? [])
+    .flatMap((container) => container.ports ?? [])
+    .find((port) => port.name === target);
+  assert.ok(named, `no container port named ${target} on ${workload.metadata.name}`);
+  return named.containerPort;
+}
+
+/**
+ * The mirror of `podPeerAdmitsPort` on the caller's side of the pair, and it exists because half a
+ * pair is the failure this whole block is about: an owner that admits tenancy while tenancy's own
+ * egress boundary does not name it produces a dropped packet with a green ingress check behind it.
+ *
+ * A `to` peer carrying a `namespaceSelector` is NOT a match for a workload in this namespace — that
+ * shape means "pods in some other namespace", and reading it as a match would let the DNS rules
+ * satisfy an owner. As with ingress, a rule with no `ports` admits every port, which is the
+ * Kubernetes rule rather than a convenience.
+ */
+function podPeerEgressAdmitsPort(policies, targetLabels, port) {
+  return policies.some((policy) =>
+    (policy.spec?.egress ?? []).some(
+      (rule) =>
+        (rule.to ?? []).some(
+          (peer) =>
+            peer?.podSelector &&
+            !peer.namespaceSelector &&
+            labelsMatch(peer.podSelector.matchLabels, targetLabels),
+        ) &&
+        (rule.ports === undefined ||
+          rule.ports.some((entry) => entry.port === port && (entry.protocol ?? 'TCP') === 'TCP')),
+    ),
+  );
+}
+
+/**
+ * The kid Terraform seeds into `<secret-prefix>-tenancy-operator-assertion-secrets`, read
+ * out of the module rather than retyped here, so renaming the seed without moving the
+ * chart default is what reddens the gate -- not the rotation the runbook prescribes.
+ */
+function terraformSeededOperatorAssertionKid() {
+  const module = fs.readFileSync('deploy/terraform/modules/tenant-cell/main.tf', 'utf8');
+  const seed = /-tenancy-operator-assertion-secrets"\s*=\s*"([^=",]+)=/u.exec(module);
+  assert.ok(seed, 'tenant-cell must seed the operator-assertion ring with a named kid');
+  return seed[1];
+}
+
+/**
+ * An INDEPENDENT RESTATEMENT of tenancy's ring parser, not a call into it. The authority is
+ * `parseKeyRing` (`services/tenancy/src/operator-assertion.ts`); this is JavaScript in a
+ * node:test file and cannot import the service's TypeScript, so the two are kept together
+ * by convention alone and can drift. Say so rather than let a "derived from" comment imply
+ * a link that does not exist.
+ *
+ * Restated: entries split on `,`, each entry on its FIRST `=`, then trimmed, and an empty
+ * kid refuses the WHOLE ring rather than dropping one entry. So a kid carrying either
+ * separator, or nothing but whitespace, cannot name a ring entry whatever Secret Manager
+ * holds -- and an empty one additionally reinstates the positional fallback at the signer
+ * (internal-service-jwt.ts:169) that naming the kid exists to remove.
+ *
+ * It is deliberately STRICTER than the authority on one point: tenancy TRIMS a kid, so
+ * `  primary  ` would in fact match, and the last assertion below rejects it anyway. That
+ * can only false-reject a committed chart default, never admit an unusable one, which is
+ * why the difference is tolerated -- but it is a difference, not a derivation. Do not
+ * describe a padded kid as "a different kid": both the gateway and tenancy trim it, so it
+ * is the SAME kid, refused here only because a value whose printed form differs from the
+ * value that matches is not worth carrying through a rotation.
+ */
+function assertUsableOperatorAssertionKid(kid) {
+  assert.equal(typeof kid, 'string', 'the active kid must be an inline string value');
+  assert.notEqual(
+    kid.trim(),
+    '',
+    'an empty active kid reinstates the first-entry fallback at the signer, which no chart assertion can see',
+  );
+  assert.doesNotMatch(
+    kid,
+    /[,=]/u,
+    'a kid carrying a ring separator can never match an entry tenancy parsed out of the ring',
+  );
+  assert.equal(
+    kid,
+    kid.trim(),
+    'tenancy trims kids, so this is stricter than the authority on purpose -- it can only false-reject, never admit a kid the ring cannot hold',
+  );
+}
+
+test('the chart default operator-assertion kid is the kid Terraform seeds', () => {
+  // The one ring-membership fact this repository actually holds: on a FRESH cell the ring
+  // is exactly what tenant-cell seeded, so the unrotated chart default must name that
+  // entry or the very first operator approval fails closed. Both sides are read from the
+  // artifacts -- the module and values.yaml -- so this stays true through a rename and
+  // does not forbid a per-cell rotation override, which is asserted separately.
+  const values = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  const seededKid = terraformSeededOperatorAssertionKid();
+  assertUsableOperatorAssertionKid(seededKid);
+  assert.equal(
+    values.tenancy.operatorAssertionActiveKid,
+    seededKid,
+    'the gateway would sign a fresh cell assertion with a kid the seeded ring does not contain',
+  );
+});
+
+test('a rotation override actually moves the kid the gateway signs with', () => {
+  // Every other assertion in this file renders the DEFAULT configuration, so all of them
+  // stay green against a template that hardcoded `primary` back into the env value and
+  // ignored tenancy.operatorAssertionActiveKid entirely. That is the whole rotation
+  // silently failing while the gate that exists to guard it reports success: step 3 would
+  // report a clean deploy, the gateway would carry on signing the retired kid, and step 4
+  // would then delete that kid out of the ring and take every operator approval down.
+  //
+  // Only a render WITH the override can see it, so this is the one place that sets one.
+  // Deliberately not `newkid` from the runbook: an assertion that passes for the value the
+  // documentation prints is one copy-paste away from passing for the wrong reason.
+  const rotatedKid = 'rotated-2026w33';
+  assertUsableOperatorAssertionKid(rotatedKid);
+  // Both profiles, per this file's own policy above -- and here it is load-bearing rather
+  // than ceremonial. The gateway Deployment comes from two mutually exclusive generated
+  // templates selected by `runtimeBundle.profile`: `runtime-bundle.yaml` (default) and
+  // `runtime-bundle-cost-cell.yaml` (cost-cell), and a staging render only ever reaches the
+  // second. A `primary` hardcoded back into the default template alone is invisible to a
+  // cost-cell-only assertion AND to bundle parity, which proves a faithful regeneration and
+  // never a correct one. The previous verifier's refutation of exactly this was wrong.
+  for (const { profile, set } of TENANCY_RUNTIME_PROFILES) {
+    const rendered = renderHelmChart({
+      staging: true,
+      set: [...set, `tenancy.operatorAssertionActiveKid=${rotatedKid}`],
+    });
+    const gateway = rendered.find(
+      (document) =>
+        document?.kind === 'Deployment' && document?.metadata?.name === 'api-gateway-core',
+    );
+    const activeKid = gateway.spec.template.spec.containers
+      .find((entry) => entry.name === 'api-gateway-core')
+      .env.find((entry) => entry.name === 'TENANCY_OPERATOR_ASSERTION_ACTIVE_KID');
+    assert.equal(
+      activeKid?.value,
+      rotatedKid,
+      `setting tenancy.operatorAssertionActiveKid must change the kid the gateway signs with in the ${profile} bundle; a template that ignores it makes step 3 of the rotation a no-op wearing a green deploy`,
+    );
+    // The switchover is only atomic because this value is inline on the pod template, so it
+    // has to still be inline in the rotated render, not just in the default one.
+    assert.equal(activeKid.valueFrom, undefined);
+  }
+
+  // The deploy orchestrator passes the same override to THIS validator so the render it
+  // inspects is the render that deploys -- that is what puts the operator's typed kid in
+  // front of --reject-placeholders. An unknown argument here is exit code 2 at Runtime, so
+  // the two sides of that handshake are pinned together rather than assumed.
+  const parsed = parseArgs(['--set-string', `tenancy.operatorAssertionActiveKid=${rotatedKid}`]);
+  assert.deepEqual(parsed.errors, []);
+  assert.deepEqual(parsed.setStrings, [`tenancy.operatorAssertionActiveKid=${rotatedKid}`]);
+  assert.deepEqual(parseArgs(['--set-string', 'novalue']).errors, [
+    '--set-string requires key=value',
+  ]);
+
+  // `--set` as well, and NOT as an alias of `--set-string`. The orchestrator passes both, and
+  // the operator-realm bootstrap switch is the case that needs the typed form:
+  // `operatorRealmBootstrap.enabled=true` must reach the chart as a BOOLEAN, because the
+  // template tests it as one. Measured on 2026-08-15: the flag's first real run died here with
+  // `unknown argument --set` at Runtime -- exit code 2, after the mail gate had passed and
+  // after the tailscale release had already upgraded. No committed profile sets it, so nothing
+  // in this suite had ever produced one, and the two sides of that handshake were never pinned.
+  const bootstrapSet = parseArgs([
+    '--set',
+    'operatorRealmBootstrap.enabled=true',
+    '--set-string',
+    'operatorRealmBootstrap.adminEmail=operator@example.com',
+  ]);
+  assert.deepEqual(bootstrapSet.errors, []);
+  assert.deepEqual(bootstrapSet.sets, ['operatorRealmBootstrap.enabled=true']);
+  assert.deepEqual(bootstrapSet.setStrings, [
+    'operatorRealmBootstrap.adminEmail=operator@example.com',
+  ]);
+  assert.deepEqual(parseArgs(['--set', 'novalue']).errors, ['--set requires key=value']);
+
+  // Parsed is not rendered. The override has to reach the helm invocation the validator
+  // makes, or --reject-placeholders inspects the default render and is blind to the one
+  // input a human types by hand: `<newkid>` copied literally out of the runbook. Asserted
+  // through the CLI, against the placeholder list the run actually prints.
+  const cli = (extra) =>
+    childProcess.spawnSync(
+      process.execPath,
+      [
+        'tools/deploy/validate-helm-runtime-chart.mjs',
+        '-f',
+        'deploy/helm/veyviz-hub/values.yaml',
+        '-f',
+        'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+        '--reject-placeholders',
+        ...extra,
+      ],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    );
+  // Both runs fail: a bare checkout has no Terraform overlay. The FACT under test is
+  // whether `<newkid>` joins the placeholder list, not whether the run passes.
+  assert.match(
+    `${cli(['--set-string', 'tenancy.operatorAssertionActiveKid=<newkid>']).stderr}`,
+    /unresolved placeholders:[^\r\n]*<newkid>/u,
+    'the validator must render WITH the override, or a placeholder kid reaches the cluster',
+  );
+  assert.doesNotMatch(`${cli([]).stderr}`, /<newkid>/u);
+
+  // Parsing `--set` is not forwarding it. This asserts through the CLI that the flag is
+  // ACCEPTED (no `unknown argument`) and that the run gets past argument parsing -- the exact
+  // failure that stopped a Runtime phase at exit 2 with the images already built, the mail
+  // gate already passed and the tailscale release already upgraded.
+  const bootstrapCli = cli(['--set', 'operatorRealmBootstrap.enabled=true']);
+  assert.doesNotMatch(
+    `${bootstrapCli.stderr}`,
+    /unknown argument --set\b/u,
+    '--set must be accepted; the orchestrator passes it for the operator-realm bootstrap switch',
+  );
+  assert.doesNotMatch(`${bootstrapCli.stderr}`, /--set requires key=value/u);
+
+  // THE DISCRIMINATING CONTROL, asserted against THIS FILE'S argument list rather than against
+  // Helm. A first attempt at this test rendered through `helm` directly and stayed GREEN while
+  // the forwarding was mutated to `--set-string` -- it proved what Helm does, not what the
+  // validator does. That is the vacuous-assertion shape this repository keeps finding, caught
+  // here by a mutation rather than by review.
+  //
+  // Why the distinction is worth a control at all: `--set-string` forces a string, so
+  // `operatorRealmBootstrap.enabled=false` becomes the non-empty string "false", which Helm's
+  // `if` treats as TRUE -- rendering an authorised-only Job on a routine upgrade, the exact
+  // thing that chart's own header says must never happen.
+  const forwarded = buildHelmTemplateArgs(
+    parseArgs([
+      '--set',
+      'operatorRealmBootstrap.enabled=false',
+      '--set-string',
+      'operatorRealmBootstrap.adminEmail=operator@example.com',
+    ]),
+  );
+  const setIndex = forwarded.indexOf('operatorRealmBootstrap.enabled=false');
+  assert.notEqual(setIndex, -1, 'the --set override must reach the helm template arguments');
+  assert.equal(
+    forwarded[setIndex - 1],
+    '--set',
+    'the override must be forwarded as --set; as --set-string, "false" is a truthy string',
+  );
+  const emailIndex = forwarded.indexOf('operatorRealmBootstrap.adminEmail=operator@example.com');
+  assert.equal(forwarded[emailIndex - 1], '--set-string', 'an address is never a typed value');
+});
+
+test('the tenancy port is opened by a tenancy-owned policy, never by the shared boundary', () => {
+  // The shared platform-core boundary selects EVERY service-pack pod and renders in
+  // every profile, so a 7015 allowance there would broaden gateway ingress to all
+  // platform-core pods even where tenancy is disabled.
+  const shared = renderHelmChart({ production: true }).find(
+    (document) =>
+      document.kind === 'NetworkPolicy' &&
+      document.metadata?.name === 'platform-core-ingress-boundary',
+  );
+  for (const rule of shared.spec.ingress) {
+    assert.ok(
+      !(rule.ports ?? []).some((port) => port.port === 7015),
+      'the shared platform-core boundary must not carry the tenancy port',
+    );
+  }
+
+  // WIDENED FROM ONE CALLER TO TWO, DELIBERATELY, AND STILL AN EXACT LIST. IAM reads a
+  // tenant's entitlement snapshot over internal RPC while it runs
+  // `iam.tenant.bootstrap-roles` (services/iam/src/clients/tenancy-entitlements.client.ts
+  // dials TENANCY_SERVICE_HOST:7015). Without this source, that read cannot leave the IAM
+  // pod and no customer's product roles are ever created -- the failure is silent at the
+  // policy layer and surfaces as a parked saga.
+  //
+  // WHAT THE WIDENING COSTS, STATED RATHER THAN SMOOTHED OVER. A NetworkPolicy is port-level
+  // and cannot distinguish commands, so this admits IAM to EVERY command on
+  // `services/tenancy/src/tenancy-command.controller.ts` -- tenant.create, tenant.approve,
+  // tenant.list, tenant.get, operation.get, operation.list -- and those sit behind the shared
+  // internal token every pod in the cell already holds. IAM goes from admitted to nothing, to
+  // admitted to the whole tenancy control plane. An earlier version of this comment claimed the
+  // dedicated policy means "nothing else in the mesh can reach the tenancy control plane"; that
+  // was port-level reasoning wearing command-level clothes and it is withdrawn.
+  //
+  // What the list still buys is WHICH PODS may open the socket at all, so it stays EXACT rather
+  // than becoming a membership check: a NEW caller must redden it. Order is the rendered
+  // order, so a reordering reddens too and is re-pinned on purpose rather than sorted away.
+  //
+  // `api-gateway-alerts` WAS ADDED DELIBERATELY, and this gate reddened first, which is the whole
+  // point of pinning the set. It is not a widening of who may talk to tenancy — it is the same
+  // gateway process, split across two Deployments by route group, and the split is what removed it.
+  // Since the catalog-realm change every gateway pod MUST read the tenant catalog to know which
+  // realms are verifiable; a pod that cannot falls back to the primary realm's JWKS and answers 401
+  // to every console-created customer on its route groups. That shipped at revision 25 and took the
+  // Alerts page, alert evidence, the alert taxonomy, watchlist alert routing and the notification
+  // half of Settings down for every catalog tenant. The companion test
+  // `every api-gateway workload is admitted to the tenant catalog on 7015` DERIVES the gateway set
+  // from the render, so a future route-group split reddens there without anyone remembering to
+  // update this literal.
+  //
+  // BOTH BUNDLE PROFILES ARE CHECKED. The policy is emitted twice, once into
+  // runtime-bundle.yaml (profile `default`) and once into runtime-bundle-cost-cell.yaml
+  // (profile `cost-cell`), and the product values file selects cost-cell. Asserting only the
+  // product render left a third caller added to the default bundle green.
+  for (const profile of [{ production: true }, {}]) {
+    const dedicated = renderHelmChart({ ...profile, set: ['tenancy.enabled=true'] }).find(
+      (document) =>
+        document.kind === 'NetworkPolicy' &&
+        document.metadata?.name === 'tenancy-service-ingress-boundary',
+    );
+    const label = profile.production ? 'cost-cell bundle' : 'default bundle';
+    assert.ok(dedicated, `${label}: tenancy.enabled=true must render the dedicated ingress policy`);
+    assert.equal(
+      dedicated.spec.podSelector.matchLabels['app.kubernetes.io/name'],
+      'tenancy-service',
+      `${label}: the dedicated policy must select only tenancy pods`,
+    );
+    const [rule, ...extraRules] = dedicated.spec.ingress;
+    assert.equal(
+      extraRules.length,
+      0,
+      `${label}: exactly one ingress rule: the internal callers on 7015`,
+    );
+    assert.deepEqual(
+      rule.from.map((source) => source.podSelector?.matchLabels?.['app.kubernetes.io/name']),
+      ['api-gateway-core', 'api-gateway-alerts', 'iam-service'],
+      `${label}: only the gateway workloads and IAM may reach tenancy`,
+    );
+    assert.deepEqual(
+      rule.ports.map((port) => port.port),
+      [7015],
+      `${label}: the dedicated policy opens exactly the tenancy port`,
+    );
+  }
+});
+
+test('the gateway can actually reach tenancy: endpoint env and a signed server cert', () => {
+  const documents = renderHelmChart({ production: true });
+
+  // The gateway resolves tenancy from TENANCY_SERVICE_HOST/PORT and derives the TLS
+  // flag key from them; a missing endpoint here is a route that 502s forever.
+  const gatewayConfig = documents.find(
+    (document) =>
+      document.kind === 'ConfigMap' && document.metadata?.name === 'api-gateway-core-config',
+  );
+  assert.equal(gatewayConfig.data.TENANCY_SERVICE_HOST, 'tenancy-service');
+  assert.equal(gatewayConfig.data.TENANCY_SERVICE_PORT, '7015');
+  assert.equal(
+    gatewayConfig.data.TENANCY_SERVICE_TLS_ENABLED,
+    'true',
+    'the tenancy TLS flag must resolve from the runtime placeholder, not render as a literal tag',
+  );
+
+  // The tenancy listener fails loud at boot without tenancy-service.crt/.key in the
+  // internal PKI secret; the cert list lives in values.internalHttpPki.services.
+  const pki = documents.find(
+    (document) => document.kind === 'Secret' && document.metadata?.name === 'internal-http-pki',
+  );
+  assert.ok(pki, 'the internal-http-pki secret must render');
+  for (const key of ['tenancy-service.crt', 'tenancy-service.key']) {
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(pki.data ?? {}, key),
+      `internal-http-pki must carry ${key} or the tenancy pod crash-loops at boot`,
+    );
+  }
+});
+
+// --- Integration hub deploy wiring (services/integration-hub, T3-7) ---------
+//
+// EVERY FACT BELOW IS TIED TO A SECOND, INDEPENDENT SOURCE. The chart cannot know what
+// port the process binds, what database it refuses to start against, or which cert file
+// it opens -- so those are read out of services/integration-hub and compared with what
+// the chart renders. A rename on EITHER side reddens here instead of producing a pod
+// that starts and answers nothing, or one that cannot start at all. Assertions that
+// compare two chart constants which move together are deliberately absent: they would
+// pass through exactly the rename they exist to catch.
+//
+// The service is READ, never imported: this is a node:test .mjs file and the service is
+// TypeScript. Reading source text is the weaker of the two, and it is chosen knowingly --
+// a regex that stops matching is a loud failure ("could not read X from Y"), whereas a
+// hand-retyped 7016 is a silent one.
+
+/** The RPC port services/integration-hub/src/main.ts actually binds. */
+function integrationHubDeclaredPort() {
+  const main = fs.readFileSync('services/integration-hub/src/main.ts', 'utf8');
+  const declared = /defaultPort:\s*(\d+)/u.exec(main);
+  assert.ok(declared, 'services/integration-hub/src/main.ts must declare a defaultPort');
+  // The Dockerfile is a THIRD source and it is what the image actually publishes, so a
+  // main.ts-only change that left EXPOSE behind is caught before it reaches a cell.
+  const dockerfile = fs.readFileSync('services/integration-hub/Dockerfile', 'utf8');
+  const exposed = /^EXPOSE\s+(\d+)\s*$/mu.exec(dockerfile);
+  assert.ok(exposed, 'services/integration-hub/Dockerfile must EXPOSE its RPC port');
+  assert.equal(
+    exposed[1],
+    declared[1],
+    'the Dockerfile and main.ts disagree about the integration hub port',
+  );
+  return Number(declared[1]);
+}
+
+/** The one database services/integration-hub/src/config/mongo.module.ts will boot against. */
+function integrationHubDeclaredDatabase() {
+  const module = fs.readFileSync('services/integration-hub/src/config/mongo.module.ts', 'utf8');
+  const declared = /INTEGRATION_HUB_DATABASE\s*=\s*'([^']+)'/u.exec(module);
+  assert.ok(declared, 'integration-hub must declare the database it is the authority for');
+  return declared[1];
+}
+
+/** The cert basename services/integration-hub/src/main.ts opens out of the internal PKI mount. */
+function integrationHubDeclaredTlsCertName() {
+  const main = fs.readFileSync('services/integration-hub/src/main.ts', 'utf8');
+  const declared = /tlsCertName:\s*'([^']+)'/u.exec(main);
+  assert.ok(declared, 'services/integration-hub/src/main.ts must name its TLS cert');
+  return declared[1];
+}
+
+/** Absolute Node path provided by the digest-pinned runner image and used by its CMD. */
+function integrationHubImageProbeExecutable() {
+  const dockerfile = fs.readFileSync('services/integration-hub/Dockerfile', 'utf8');
+  assert.match(
+    dockerfile,
+    /^FROM node@sha256:[a-f0-9]{64} AS runner$/mu,
+    'integration-hub must use the digest-pinned Node runner that ships /usr/local/bin/node',
+  );
+  const command = /^CMD\s+(\[[^\r\n]+\])$/mu.exec(dockerfile);
+  assert.ok(command, 'integration-hub Dockerfile must declare its runtime CMD');
+  const [executable] = JSON.parse(command[1]);
+  assert.equal(executable, 'node', 'integration-hub runtime CMD must use the shipped Node binary');
+  return '/usr/local/bin/node';
+}
+
+const INTEGRATION_HUB_RUNTIME_PROFILES = [
+  { profile: 'cost-cell', set: [] },
+  { profile: 'default', set: ['runtimeBundle.profile=default'] },
+];
+
+for (const { profile, set } of INTEGRATION_HUB_RUNTIME_PROFILES) {
+  test(`the integration hub renders only behind its own enable flag (${profile} bundle)`, () => {
+    // Both bundles are regenerated from ONE kustomize source, so a semantic defect
+    // regenerates byte-identically into both files and bundle parity stays green:
+    // parity proves a faithful regeneration, never a correct one.
+    for (const values of [{ production: true }, { staging: true }]) {
+      const off = renderHelmChart({ ...values, set });
+      assert.equal(
+        off.filter((document) =>
+          String(document?.metadata?.name ?? '').startsWith('integration-hub-'),
+        ).length,
+        0,
+        'no environment may render the integration hub: pack 13 has no code to run and no image is built',
+      );
+      // The Mongo authority it would mount is created by no Terraform module today
+      // (tenant-cell mints one <name>-mongo-uri per mongodb_service_authorities entry
+      // and integration-hub is not one). Nothing may name that secret while the switch
+      // is off, or the CSI driver fails a mount for a workload nobody asked for.
+      assert.equal(
+        off.filter((document) => JSON.stringify(document).includes('integration-hub-mongo-uri'))
+          .length,
+        0,
+        'nothing may reference the integration hub Mongo secret on a cell that does not run it',
+      );
+      // Switched on in the SAME values profile that was just proved to render nothing, so
+      // a wiring defect that only exists in one product profile cannot hide behind the
+      // other. The two profiles carry different project ids and secret prefixes, which is
+      // exactly where a rendered secret reference drifts.
+      assertIntegrationHubWiring(
+        renderHelmChart({ ...values, set: [...set, 'integrationHub.enabled=true'] }),
+        values.production
+          ? 'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml'
+          : 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+      );
+    }
+  });
+}
+
+const INTEGRATION_HUB_STAGING_VALUES =
+  'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml';
+
+function integrationHubMutationFixture() {
+  return {
+    documents: structuredClone(
+      renderHelmChart({ staging: true, set: ['integrationHub.enabled=true'] }),
+    ),
+    productValuesFile: INTEGRATION_HUB_STAGING_VALUES,
+  };
+}
+
+function integrationHubDocument(documents, kind, name) {
+  const document = documents.find(
+    (candidate) => candidate.kind === kind && candidate.metadata?.name === name,
+  );
+  assert.ok(document, `mutation fixture must render ${kind}/${name}`);
+  return document;
+}
+
+function sharedIntegrationHubIngressPort(documents) {
+  const policy = integrationHubDocument(
+    documents,
+    'NetworkPolicy',
+    'platform-core-ingress-boundary',
+  );
+  const portEntry = policy.spec.ingress
+    .flatMap((rule) => rule.ports ?? [])
+    .find((entry) => entry.protocol === 'TCP' && entry.port === 7001);
+  assert.ok(portEntry, 'mutation fixture must carry the shared TCP/7001 ingress entry');
+  return portEntry;
+}
+
+test('integration hub ingress gate rejects a range that ends on the RPC port', () => {
+  const { documents, productValuesFile } = integrationHubMutationFixture();
+  sharedIntegrationHubIngressPort(documents).endPort = integrationHubDeclaredPort();
+
+  assert.throws(
+    () => assertIntegrationHubWiring(documents, productValuesFile),
+    /integration hub ingress port .*endPort/u,
+    'the ingress union gate must reject endPort before classifying the starting port',
+  );
+});
+
+test('integration hub ingress gate rejects a named port that resolves to the RPC port', () => {
+  const { documents, productValuesFile } = integrationHubMutationFixture();
+  const deployment = integrationHubDocument(documents, 'Deployment', 'integration-hub-service');
+  sharedIntegrationHubIngressPort(documents).port =
+    deployment.spec.template.spec.containers[0].ports[0].name;
+
+  assert.throws(
+    () => assertIntegrationHubWiring(documents, productValuesFile),
+    /integration hub ingress port .*non-numeric/u,
+    'the ingress union gate must reject named ports before comparing port numbers',
+  );
+});
+
+test('integration hub Service selector gate rejects deleting the workload name', () => {
+  const { documents, productValuesFile } = integrationHubMutationFixture();
+  const service = integrationHubDocument(documents, 'Service', 'integration-hub-service');
+  delete service.spec.selector['app.kubernetes.io/name'];
+
+  assert.throws(
+    () => assertIntegrationHubWiring(documents, productValuesFile),
+    /Service must select exactly/u,
+    'the Service selector gate must reject a broad component-only selector',
+  );
+});
+
+for (const policyName of [
+  'integration-hub-service-ingress-boundary',
+  'integration-hub-service-egress-boundary',
+]) {
+  test(`integration hub selector gate rejects an extra label on ${policyName}`, () => {
+    const { documents, productValuesFile } = integrationHubMutationFixture();
+    const policy = integrationHubDocument(documents, 'NetworkPolicy', policyName);
+    policy.spec.podSelector.matchLabels['app.kubernetes.io/component'] = 'platform-core';
+
+    assert.throws(
+      () => assertIntegrationHubWiring(documents, productValuesFile),
+      new RegExp(`${policyName} must select exactly`, 'u'),
+      `${policyName} must use the exact workload-name selector, not any matching superset`,
+    );
+  });
+}
+
+test('integration hub readiness gate rejects a blank exec command element', () => {
+  const { documents, productValuesFile } = integrationHubMutationFixture();
+  const deployment = integrationHubDocument(documents, 'Deployment', 'integration-hub-service');
+  deployment.spec.template.spec.containers[0].readinessProbe = {
+    exec: { command: [''] },
+  };
+
+  assert.throws(
+    () => assertIntegrationHubWiring(documents, productValuesFile),
+    /every exec readiness command element must be a non-empty string/u,
+    'the readiness gate must reject command arrays whose only element cannot run',
+  );
+});
+
+test('integration hub readiness gate rejects an executable the image does not ship', () => {
+  const { documents, productValuesFile } = integrationHubMutationFixture();
+  const deployment = integrationHubDocument(documents, 'Deployment', 'integration-hub-service');
+  deployment.spec.template.spec.containers[0].readinessProbe = {
+    exec: { command: ['/not-in-the-image/integration-hub-readiness'] },
+  };
+
+  assert.throws(
+    () => assertIntegrationHubWiring(documents, productValuesFile),
+    /exec readiness must use the executable the integration hub image ships/u,
+    'the readiness gate must bind its executable to the image instead of accepting any path',
+  );
+});
+
+test('a disabled integration hub mints no PKI key pair on a fresh install', () => {
+  const documents = renderHelmChart({ staging: true });
+  const pki = integrationHubDocument(documents, 'Secret', 'internal-http-pki');
+  for (const suffix of ['crt', 'key']) {
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(pki.data ?? {}, `integration-hub-service.${suffix}`),
+      false,
+      `integrationHub.enabled=false must not generate integration-hub-service.${suffix}`,
+    );
+  }
+});
+
+function assertIntegrationHubWiring(on, productValuesFile) {
+  const port = integrationHubDeclaredPort();
+  const byKind = new Map(
+    on
+      .filter((document) => String(document?.metadata?.name ?? '').startsWith('integration-hub-'))
+      .map((document) => [`${document.kind}/${document.metadata.name}`, document]),
+  );
+  for (const key of [
+    'ServiceAccount/integration-hub-service',
+    'ConfigMap/integration-hub-config',
+    'Service/integration-hub-service',
+    'Deployment/integration-hub-service',
+    'SecretProviderClass/integration-hub-service-secret-manager-placeholder',
+    'NetworkPolicy/integration-hub-service-ingress-boundary',
+    'NetworkPolicy/integration-hub-service-egress-boundary',
+  ]) {
+    assert.ok(byKind.has(key), `integrationHub.enabled=true must render ${key}`);
+  }
+
+  const deployment = byKind.get('Deployment/integration-hub-service');
+  const container = deployment.spec.template.spec.containers.find(
+    (entry) => entry.name === 'integration-hub-service',
+  );
+
+  // THE IMAGE IS THIS WORKLOAD'S OWN. The chart falls through to
+  // `<key>:phase-1-scaffold` while no digest is published, and every sibling entry in
+  // IMAGE_KEYS (tools/deploy/render-helm-runtime-bundle.mjs) is one line away, so a
+  // copy-paste puts a DIFFERENT service inside the hub's Deployment, its NetworkPolicy
+  // and its Mongo authority -- a running pod that answers the wrong commands. Compared
+  // with the container name rather than a retyped literal, so a digest-pinned values
+  // file (registry host, repository path, `@sha256:`) still satisfies it.
+  assert.equal(
+    container.image.split('@')[0].split(':')[0].split('/').pop(),
+    container.name,
+    'the integration hub Deployment must run the integration hub image, not a sibling service',
+  );
+
+  // SELECTORS ARE EXACTLY THE WORKLOAD-NAME LABEL THE CONTAINER DEFINES, never a retyped
+  // constant and never merely a matching subset of the pod labels. A selector that keeps
+  // only `component: platform-core` still matches this pod, so membership-only checks pass,
+  // but it also selects every sibling in the pack. A second label is refused for the same
+  // reason: future label churn must not silently widen or empty the Service or either policy.
+  //
+  // Only the Service and the two hub NetworkPolicies are checked, and that is measured rather than
+  // assumed: rewriteDeploymentApplyCompatibility in
+  // tools/deploy/render-helm-runtime-bundle.mjs writes the Deployment's own selector AND
+  // spreads the same object into the pod template labels, so those two cannot disagree
+  // and asserting it would be a test that cannot fail. The Service is NOT in that
+  // renderer's SERVICE_SELECTOR_ALIGNED_TO_DEPLOYMENT set, so its selector stays
+  // hand-authored in deploy/k8s/base while the pod's label is generated -- which is
+  // exactly the seam that drifts.
+  const podLabels = deployment.spec.template.metadata.labels;
+  const workloadSelector = { 'app.kubernetes.io/name': container.name };
+  assert.deepEqual(
+    byKind.get('Service/integration-hub-service').spec.selector,
+    workloadSelector,
+    `the Service must select exactly ${JSON.stringify(workloadSelector)}`,
+  );
+
+  // ONE PORT AND ONE PORT NAME, EVERY PLACE. The NUMBER comes from main.ts; the NAME is
+  // read off the container, because the Service targetPort and both probes address the
+  // port by name and kubelet resolves that name against this list alone. Rename it here
+  // only and the Service forwards to a port nothing publishes while the probes cannot
+  // resolve a port at all -- neither of which the port NUMBER can see.
+  const [containerPort, ...extraPorts] = container.ports;
+  assert.equal(extraPorts.length, 0, 'the integration hub opens exactly one port');
+  assert.equal(containerPort.containerPort, port);
+  const portName = containerPort.name;
+  assert.deepEqual(
+    byKind.get('Service/integration-hub-service').spec.ports,
+    [{ name: portName, port, targetPort: portName }],
+    'the Service must publish the declared port and forward to the container port by name',
+  );
+
+  const configMap = byKind.get('ConfigMap/integration-hub-config');
+  const config = configMap.data;
+  // AND THE POD MUST ACTUALLY CONSUME IT. Every key asserted below is inert if envFrom
+  // names a ConfigMap nothing renders: the container starts, reads none of it and falls
+  // back to its compiled defaults -- including the bind port and the one database it
+  // refuses to boot against.
+  assert.deepEqual(
+    (container.envFrom ?? []).map((entry) => entry.configMapRef?.name),
+    [configMap.metadata.name],
+    'the pod must load the ConfigMap this chart renders, not one nothing creates',
+  );
+  assert.equal(config.INTEGRATION_HUB_SERVICE_PORT, String(port));
+  // The key NAME is read from main.ts too: portEnvKeys is what the process looks up, and
+  // a ConfigMap spelling a key the process never reads leaves it on its compiled default.
+  const main = fs.readFileSync('services/integration-hub/src/main.ts', 'utf8');
+  for (const key of ['INTEGRATION_HUB_SERVICE_PORT', 'INTEGRATION_HUB_HOST']) {
+    assert.ok(main.includes(`'${key}'`), `${key} must be a key services/integration-hub reads`);
+    assert.ok(key in config, `integration-hub-config must carry ${key}`);
+  }
+
+  // Liveness is a TCP accept and that is correct for as long as the service exists: it
+  // asks whether the process is running, and nothing more.
+  assert.equal(container.livenessProbe.tcpSocket?.port, portName);
+  assert.equal(container.livenessProbe.httpGet, undefined);
+
+  // READINESS IS DELIBERATELY NOT PINNED TO tcpSocket, AND THAT IS A RECORDED GAP RATHER
+  // THAN A PREFERENCE. `health.ready`
+  // (services/integration-hub/src/health/integration-hub-health.controller.ts) runs a
+  // bounded `{ ping: 1 }` and FAILS on a stale connection; a TCP accept on this port sees
+  // none of that, so after a successful boot the Mongo authority behind the money ledger
+  // can go away while the pod stays Ready and keeps taking traffic. Closing it needs a
+  // compiled probe entrypoint inside the image -- services/integration-hub/Dockerfile
+  // copies only `dist`, so nothing an exec probe could call is shipped today -- which is
+  // `services/**` and not this lane's to write. It is registered as an enablement blocker
+  // in docs/platform/multi-tenant-provisioning/delivery/contract-requests/l10-1.md.
+  //
+  // What is asserted here is true of ANY probe this pod may use, so landing the real one
+  // does not require relaxing a test first: it must exist, it must not be httpGet (the
+  // service opens no HTTP listener at all), and while it stays a TCP probe it must name
+  // the port the container declares.
+  //
+  // "NOT httpGet" IS NOT THE SAME AS "USABLE", which is what leaving the gap open at that
+  // width cost. A probe is a discriminated union of exactly one handler, and `{}`, a
+  // handler key Kubernetes does not define, or two handlers at once are all "not httpGet":
+  // the first two leave the pod NotReady for ever with no probe to read, the third is
+  // rejected by the API server, and all three would land as a failed rollout that this
+  // gate called fine. `grpc` is named and refused on its own: it is a real handler and a
+  // plausible next guess, and it would be answered by nothing -- this process opens one
+  // Nest TCP listener (services/integration-hub/src/bootstrap-microservice.ts).
+  assert.ok(container.readinessProbe, 'the integration hub must declare a readiness probe');
+  assert.equal(
+    container.readinessProbe.httpGet,
+    undefined,
+    'integration-hub serves no HTTP: an httpGet probe fail-closes a healthy pod forever',
+  );
+  const readinessHandlers = ['exec', 'grpc', 'httpGet', 'tcpSocket'].filter(
+    (handler) => container.readinessProbe[handler] !== undefined,
+  );
+  assert.equal(
+    readinessHandlers.length,
+    1,
+    `a readiness probe carries exactly one handler; this one carries [${readinessHandlers.join(', ')}]`,
+  );
+  const [readinessHandler] = readinessHandlers;
+  assert.ok(
+    ['tcpSocket', 'exec'].includes(readinessHandler),
+    `${readinessHandler} readiness cannot be answered by a Nest TCP listener: use tcpSocket, or an exec probe once one is shipped in the image`,
+  );
+  // NAMING A HANDLER IS NOT CONFIGURING ONE, and the two ways of getting that wrong both
+  // read as "exactly one handler, and not httpGet". `tcpSocket: null` is refused outright by
+  // the API server, so the rollout fails; `exec: {}` is ACCEPTED and then never satisfied,
+  // so the pod stays NotReady for ever with no probe output to read and the deploy reports a
+  // rollout timeout naming nothing. The falsey-skip this replaced -- `if (probe.tcpSocket)`
+  // -- validated neither, because both are falsey or empty. So the handler's CONTENTS are
+  // checked here, not merely its name.
+  const readinessHandlerValue = container.readinessProbe[readinessHandler];
+  assert.ok(
+    readinessHandlerValue !== null && typeof readinessHandlerValue === 'object',
+    `the ${readinessHandler} readiness handler is ${JSON.stringify(readinessHandlerValue)}, which is not a probe kubelet can run`,
+  );
+  if (readinessHandler === 'tcpSocket') {
+    assert.equal(
+      readinessHandlerValue.port,
+      portName,
+      'a tcpSocket readiness probe must name the port the container declares, or kubelet has no port to dial',
+    );
+  } else {
+    const command = readinessHandlerValue.command;
+    assert.ok(
+      Array.isArray(command) && command.length > 0,
+      'an exec readiness probe with no command is never satisfied: the pod stays NotReady for ever',
+    );
+    assert.ok(
+      command.every((entry) => typeof entry === 'string' && entry.trim().length > 0),
+      'every exec readiness command element must be a non-empty string',
+    );
+    assert.equal(
+      command[0],
+      integrationHubImageProbeExecutable(),
+      'exec readiness must use the executable the integration hub image ships at /usr/local/bin/node',
+    );
+  }
+
+  // THE UID THE POD ASKS FOR AND THE UID THE IMAGE SHIPS. runAsNonRoot is on, so uid 0
+  // does not start at all, and any other non-root uid cannot read the 10001-owned app
+  // tree -- both are a pod that never runs, reported by the deploy as a rollout timeout.
+  const dockerfileUser = /^USER\s+(\d+)/mu.exec(
+    fs.readFileSync('services/integration-hub/Dockerfile', 'utf8'),
+  );
+  assert.ok(dockerfileUser, 'services/integration-hub/Dockerfile must run as a fixed uid');
+  const podSecurity = deployment.spec.template.spec.securityContext;
+  assert.equal(podSecurity.runAsNonRoot, true);
+  assert.equal(
+    String(podSecurity.runAsUser),
+    dockerfileUser[1],
+    'the uid the pod requests and the uid the image ships must agree',
+  );
+
+  // The database the process compares its resolved authority against and STOPS on a
+  // mismatch. Read from mongo.module.ts, not retyped: renaming the constant there
+  // without moving this value is a boot loop, not a config drift.
+  assert.equal(config.INTEGRATION_HUB_MONGO_DB, integrationHubDeclaredDatabase());
+
+  // THE MOUNT AND THE FILE THE PROCESS OPENS, TIED ACROSS TWO DOCUMENTS. The env values
+  // are literal paths in the Deployment; the file that appears at each path is decided by
+  // the SecretProviderClass `path`. Asserting either alone passes for a pod that reads a
+  // file nothing writes.
+  const env = new Map(container.env.map((entry) => [entry.name, entry.value]));
+  const csiVolume = deployment.spec.template.spec.volumes.find(
+    (volume) => volume.csi?.driver === 'secrets-store-gke.csi.k8s.io',
+  );
+  assert.equal(
+    csiVolume.csi.volumeAttributes.secretProviderClass,
+    'integration-hub-service-secret-manager-placeholder',
+    'the pod must mount the class this chart renders, not one nothing creates',
+  );
+  const mountPath = container.volumeMounts.find((mount) => mount.name === csiVolume.name).mountPath;
+  assert.equal(mountPath, config.SECRET_MOUNT_PATH);
+  const secrets = yaml.load(
+    byKind.get('SecretProviderClass/integration-hub-service-secret-manager-placeholder').spec
+      .parameters.secrets,
+  );
+  const pathFor = (fileName) => `${mountPath}/${fileName}`;
+  assert.equal(env.get('INTEGRATION_HUB_MONGO_URI_FILE'), pathFor('MONGO_URI'));
+  // bootstrap-microservice.ts THROWS without a token, so this is the difference between
+  // an RPC owner that fails closed at boot and one that never starts for a reason nobody
+  // can read off a probe.
+  assert.equal(env.get('INTERNAL_SERVICE_TOKEN_FILE'), pathFor('INTERNAL_SERVICE_TOKEN'));
+  assert.deepEqual(
+    secrets.map((entry) => entry.path),
+    ['MONGO_URI', 'INTERNAL_SERVICE_TOKEN'],
+    'exactly two mounted secrets: no payment-provider key may appear here without an owner decision',
+  );
+  // The resource NAME matters as much as the path: a mount resolving the wrong secret
+  // still produces a file at the right place, so asserting paths alone cannot catch it.
+  assert.match(secrets[0].resourceName, /-integration-hub-mongo-uri\/versions\//u);
+  assert.match(secrets[1].resourceName, /-api-internal-service-token\/versions\//u);
+
+  assert.equal(
+    deployment.spec.template.spec.serviceAccountName,
+    byKind.get('ServiceAccount/integration-hub-service').metadata.name,
+    'the pod must name a service account this chart actually renders',
+  );
+
+  // THE TLS SEAM, ACROSS THREE SOURCES. main.ts names the cert basename and defaults TLS
+  // ON, bootstrap-microservice.ts THROWS when the pair is missing rather than falling back
+  // to plaintext, the pod mounts the PKI secret at INTERNAL_SERVICE_CERT_DIR, and the key
+  // pair only exists when internal-http-pki.yaml appends this service under the same enable
+  // flag as the workload. Break that condition and either a disabled install mints an unused
+  // private key or an enabled pod crash-loops at boot with the deploy reporting success.
+  const certName = integrationHubDeclaredTlsCertName();
+  const certDir =
+    /DEFAULT_INTERNAL_SERVICE_CERT_DIR[\s\S]*?'([^']+)'/u.exec(
+      fs.readFileSync('services/integration-hub/src/bootstrap-microservice.ts', 'utf8'),
+    )?.[1] ?? '';
+  assert.ok(certDir.startsWith('/'), 'integration-hub must declare its internal PKI cert dir');
+  const chartValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  // The SAME resolution the chart performs: `veyviz-hub.runtimeValue` reads
+  // .Values.runtimePlaceholders (deploy/helm/veyviz-hub/templates/_helpers.tpl), and helm
+  // merges that map key-by-key across the -f files, so the product profile's entry wins over
+  // the base one. Reading only values.yaml would compare this cell's rendered resolver
+  // address against a DIFFERENT cell's -- the two files disagree on cluster-dns-ip today.
+  const placeholders = {
+    ...(chartValues.runtimePlaceholders ?? {}),
+    ...(yaml.load(fs.readFileSync(productValuesFile, 'utf8')).runtimePlaceholders ?? {}),
+  };
+  const pki = on.find(
+    (document) => document.kind === 'Secret' && document.metadata?.name === 'internal-http-pki',
+  );
+  // THE MOUNT, THE VOLUME AND THE SECRET, TIED. The mount path alone cannot see which
+  // Secret shows up there, and a volume naming a Secret nothing renders is a pod stuck in
+  // ContainerCreating -- the same outcome as a missing cert, reached a different way and
+  // invisible to every path-only assertion.
+  const pkiMount = container.volumeMounts.find((mount) => mount.mountPath === certDir);
+  assert.ok(
+    pkiMount,
+    `the pod must mount the internal PKI at ${certDir}, which is where the process opens ${certName}.crt`,
+  );
+  const pkiVolume = deployment.spec.template.spec.volumes.find(
+    (volume) => volume.name === pkiMount.name,
+  );
+  assert.equal(
+    pkiVolume?.secret?.secretName,
+    pki?.metadata?.name,
+    'the PKI mount must be backed by the internal-http-pki Secret this chart renders',
+  );
+  // NODE_EXTRA_CA_CERTS is what makes the mounted bundle trusted at all. A path outside
+  // the mount, or one naming a file this Secret does not carry, leaves Node on the public
+  // trust store, so every internal TLS peer becomes unverifiable while the pod boots
+  // cleanly and reports Ready.
+  const caCertsPath = env.get('NODE_EXTRA_CA_CERTS') ?? '';
+  assert.ok(
+    caCertsPath.startsWith(`${certDir}/`),
+    `NODE_EXTRA_CA_CERTS must sit inside the mounted PKI at ${certDir}, not at ${caCertsPath}`,
+  );
+  assert.ok(
+    Object.prototype.hasOwnProperty.call(pki?.data ?? {}, caCertsPath.slice(certDir.length + 1)),
+    `internal-http-pki must carry ${caCertsPath.slice(certDir.length + 1)} or NODE_EXTRA_CA_CERTS names a file nothing writes`,
+  );
+  for (const key of [`${certName}.crt`, `${certName}.key`]) {
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(pki?.data ?? {}, key),
+      `internal-http-pki must carry ${key} or the integration hub pod crash-loops at boot`,
+    );
+  }
+
+  // EXACT LIST, not a membership check: a second caller must be added deliberately. The
+  // hub owns the money ledger and the provider webhook intake, and the whole point of
+  // pack 12 is that the webhook arrives at the gateway and is forwarded over internal
+  // RPC -- the hub opens no public listener of its own.
+  const policy = byKind.get('NetworkPolicy/integration-hub-service-ingress-boundary');
+  const egressPolicy = byKind.get('NetworkPolicy/integration-hub-service-egress-boundary');
+  for (const candidate of [policy, egressPolicy]) {
+    assert.deepEqual(
+      candidate.spec.podSelector.matchLabels,
+      workloadSelector,
+      `${candidate.metadata.name} must select exactly ${JSON.stringify(workloadSelector)}`,
+    );
+  }
+  const [rule, ...extraRules] = policy.spec.ingress;
+  assert.equal(extraRules.length, 0, 'exactly one ingress rule: the gateway on the RPC port');
+  // THE WHOLE PEER, not the app label read out of it. A peer keeps every field it carries, and
+  // `namespaceSelector: {}` beside this podSelector means "a pod with that label in ANY
+  // namespace" -- which is how a peer that reads as one in-cell service silently becomes every
+  // namespace in the cluster. Projecting the label out of it maps that peer to the same string
+  // as a correct one, so the projection could never see it.
+  const gatewayPeer = {
+    podSelector: { matchLabels: { 'app.kubernetes.io/name': 'api-gateway-core' } },
+  };
+  assert.deepEqual(rule.from, [gatewayPeer], 'only the gateway may reach the integration hub');
+  // Protocol AND port. A NetworkPolicy port entry with the wrong protocol admits nothing
+  // on the RPC socket while still reading as an allowance, so the gateway is dropped by a
+  // rule that looks like it opens the door.
+  assert.deepEqual(
+    rule.ports,
+    [{ protocol: 'TCP', port }],
+    'the one allowed port is the TCP RPC port',
+  );
+
+  // The shared platform-core boundary selects EVERY service-pack pod and renders in every
+  // profile, so an allowance for this port there would open it on all of them -- including
+  // cells that do not run the hub at all.
+  const shared = on.find(
+    (document) =>
+      document.kind === 'NetworkPolicy' &&
+      document.metadata?.name === 'platform-core-ingress-boundary',
+  );
+  for (const sharedRule of shared.spec.ingress) {
+    // AN OMITTED `ports` IS NOT A NARROW RULE, IT IS EVERY PORT. Reading `ports ?? []` as
+    // "carries no allowance" inverts the Kubernetes meaning: a rule with no ports admits its
+    // peers on ALL ports of every pod this shared policy selects, the hub included. So the
+    // absence has to be refused before the contents are examined, or the widest possible rule
+    // is the one shape that passes a test written to forbid exactly it.
+    assert.ok(
+      Array.isArray(sharedRule.ports) && sharedRule.ports.length > 0,
+      'a shared platform-core ingress rule with no ports admits every port on every platform-core pod, the integration hub included',
+    );
+    assert.ok(
+      !sharedRule.ports.some((entry) => entry.port === port),
+      'the shared platform-core boundary must not carry the integration hub port',
+    );
+  }
+
+  // THE EFFECTIVE UNION, NOT ONE DOCUMENT AT A TIME. Kubernetes takes the union of every
+  // NetworkPolicy whose podSelector matches a pod, so a rule proved narrow in the hub's own
+  // policy is not narrow in the cell if a second policy widens it -- and a DIRECTION named by
+  // no policy at all is unrestricted, which is the opposite of what reading one policy
+  // suggests. Both halves are checked here against the pod labels that actually render.
+  const selectsHubPod = (candidate) =>
+    Object.entries(candidate.spec?.podSelector?.matchLabels ?? {}).every(
+      ([key, value]) => podLabels?.[key] === value,
+    );
+  const selecting = on.filter(
+    (document) => document.kind === 'NetworkPolicy' && selectsHubPod(document),
+  );
+  for (const selector of selecting) {
+    for (const ingressRule of selector.spec.ingress ?? []) {
+      for (const portEntry of ingressRule.ports ?? []) {
+        const unreviewedPortFields = Object.keys(portEntry).filter(
+          (key) => key !== 'protocol' && key !== 'port',
+        );
+        assert.deepEqual(
+          unreviewedPortFields,
+          [],
+          `integration hub ingress port ${JSON.stringify(portEntry)} carries ${unreviewedPortFields.join(', ')}: endPort turns one reviewed port into a RANGE`,
+        );
+        assert.ok(
+          Number.isInteger(portEntry.port),
+          `integration hub ingress port ${JSON.stringify(portEntry.port)} is non-numeric; a named port can resolve to the hub RPC socket`,
+        );
+      }
+      const admitsRpcPort =
+        !Array.isArray(ingressRule.ports) ||
+        ingressRule.ports.length === 0 ||
+        ingressRule.ports.some(
+          (entry) => entry.port === port && (entry.protocol ?? 'TCP') === 'TCP',
+        );
+      if (!admitsRpcPort) continue;
+      assert.deepEqual(
+        ingressRule.from,
+        [gatewayPeer],
+        `${selector.metadata.name} admits the integration hub RPC port from something other than the gateway`,
+      );
+    }
+  }
+
+  // EGRESS. Without a policy naming it, this pod -- which holds the Mongo URI for the money
+  // ledger and the cell's shared internal service token -- may open a connection to anywhere
+  // on the internet. That is the state a NetworkPolicy review of the ingress document alone
+  // reports as "one caller, one port".
+  //
+  // AND `policyTypes` IS DERIVED HERE, NEVER READ RAW, because Kubernetes fills the field in
+  // when it is omitted: Ingress always, plus Egress whenever the policy carries egress rules.
+  // So a policy written with no `policyTypes` and `egress: [{}]` is an EFFECTIVE Egress policy
+  // whose one rule names no destination and no port -- the widest outbound allowance there is
+  // -- while a check reading the literal field sees no Egress policy at all and skips it. That
+  // is the exact shape this block exists to catch, so it cannot be the shape it cannot see.
+  const effectivePolicyTypes = (candidate) =>
+    Array.isArray(candidate.spec?.policyTypes) && candidate.spec.policyTypes.length > 0
+      ? candidate.spec.policyTypes
+      : ['Ingress', ...((candidate.spec?.egress ?? []).length > 0 ? ['Egress'] : [])];
+  const restrictsEgress = (candidate) => effectivePolicyTypes(candidate).includes('Egress');
+  assert.ok(
+    selecting.some(restrictsEgress),
+    'no policy selecting the integration hub restricts Egress, so the pod holding the money ledger credentials can reach anything',
+  );
+  const egressRules = selecting.flatMap((candidate) =>
+    restrictsEgress(candidate) ? (candidate.spec.egress ?? []) : [],
+  );
+
+  // THE RESOLVERS THIS CELL ACTUALLY RUNS, resolved the way the chart resolves them rather
+  // than retyped: the ipBlock is a `veyviz-hub.runtimeValue` lookup, and the two product
+  // profiles disagree on cluster-dns-ip, so a retyped literal would be wrong in one of the
+  // two renders this test drives. Both kube-system forms are present because which one a
+  // cell uses depends on its Dataplane and NodeLocal DNSCache settings -- see the comment on
+  // deploy/k8s/base/platform-core/integration-hub/network-policy.yaml.
+  //
+  // EVERY ENTRY NAMES A RESOLVER. `<cluster-pod-cidr>` and a bare
+  // `kubernetes.io/metadata.name: kube-system` namespaceSelector used to be admitted here
+  // too, and neither is a resolver destination: the first is EVERY POD IN THE CLUSTER and the
+  // second is every pod in kube-system. Port 53 does not make a destination safe -- any
+  // listener that binds it inside either set receives whatever the hub sends, and the hub
+  // holds the money ledger's Mongo URI, the cell's shared internal service token and, once
+  // pack 12 lands, payment-provider credentials. A gate that refuses 0.0.0.0/0 and then
+  // approves the whole pod network on one port has renamed the exfiltration path, not closed
+  // it. Both shapes were removed from the policy in the same commit as from this list.
+  const kubeSystem = { matchLabels: { 'kubernetes.io/metadata.name': 'kube-system' } };
+  const dnsPeers = [
+    { ipBlock: { cidr: `${placeholders['cluster-dns-ip']}/32` } },
+    ...['kube-dns', 'node-local-dns'].map((app) => ({
+      namespaceSelector: kubeSystem,
+      podSelector: { matchLabels: { 'k8s-app': app } },
+    })),
+  ];
+  const approvedEgressPeer = {
+    namespaceSelector: {
+      matchLabels: { 'platform.veyviz.com/namespace-role': 'approved-egress' },
+    },
+    podSelector: { matchLabels: { 'app.kubernetes.io/name': 'approved-webhook-egress' } },
+  };
+
+  // THE CLOSED ALLOWLIST, AND ITS UNIT IS ONE (peer, protocol, port) TRIPLE. Kubernetes takes
+  // the CROSS PRODUCT of a rule's `to` and its `ports`, so the triple is the thing that is
+  // actually granted and therefore the thing that has to be approved -- never a port number
+  // on its own, which names no destination and no protocol. Classified on the number alone,
+  // three different doors read as the three approved ones: `8.8.8.8/32` on 53 is not the
+  // cluster resolver, it is DNS exfiltration to a public server; UDP 27017 is not a Mongo
+  // connection at all, it is an open UDP door wearing Mongo's number; and port 80 to every
+  // pod in an approved-egress namespace is neither the gateway nor TLS.
+  //
+  // Classifying the RULE by its whole port set -- the previous form, which compared the
+  // sorted set against the literal string `TCP/53 UDP/53` -- was ALSO wrong in the harmless
+  // direction: two rules each carrying one protocol to kube-dns grant exactly what one rule
+  // carrying both grants, and it refused both because neither set equalled that string. The
+  // triple has no opinion about how the rules are split.
+  //
+  // The TCP/443 number and the approved-egress workload name stay hand-maintained on purpose:
+  // a NEW outbound class should cost a deliberate edit here, not slip in behind a pattern.
+  const allowances = [
+    ...dnsPeers.flatMap((peer) => [
+      { peer, protocol: 'UDP', port: 53 },
+      { peer, protocol: 'TCP', port: 53 },
+    ]),
+    {
+      peer: {
+        podSelector: { matchLabels: { 'app.kubernetes.io/name': chartValues.mongodb.name } },
+      },
+      protocol: 'TCP',
+      port: chartValues.mongodb.port,
+    },
+    { peer: approvedEgressPeer, protocol: 'TCP', port: 443 },
+  ];
+
+  for (const egressRule of egressRules) {
+    // Same inversion as above, in the other direction: an egress rule with no `to` reaches
+    // every destination and one with no `ports` reaches every port on the ones it names.
+    assert.ok(
+      Array.isArray(egressRule.to) && egressRule.to.length > 0,
+      'an integration hub egress rule with no `to` reaches every destination in the cluster and outside it',
+    );
+    assert.ok(
+      Array.isArray(egressRule.ports) && egressRule.ports.length > 0,
+      'an integration hub egress rule with no `ports` reaches every port on the destinations it names',
+    );
+    for (const peer of egressRule.to) {
+      assert.notEqual(
+        peer.ipBlock?.cidr,
+        '0.0.0.0/0',
+        'the integration hub must not carry an unrestricted egress ipBlock',
+      );
+    }
+    for (const portEntry of egressRule.ports) {
+      // A NetworkPolicyPort IS NOT (protocol, port): it also carries `endPort`, and reading
+      // the starting port alone discards the only field that says how far the allowance
+      // reaches. `{protocol: TCP, port: 53, endPort: 65535}` normalises to the same `TCP/53`
+      // as the reviewed entry and opens every TCP port above 52 on every destination the
+      // rule names. Nothing below can see that, so the whole entry is refused unless it is
+      // exactly the two fields every allowance in this list is written with -- which also
+      // refuses any future NetworkPolicyPort field rather than silently dropping it.
+      const unreviewedPortFields = Object.keys(portEntry).filter(
+        (key) => key !== 'protocol' && key !== 'port',
+      );
+      assert.deepEqual(
+        unreviewedPortFields,
+        [],
+        `integration hub egress port ${JSON.stringify(portEntry)} carries ${unreviewedPortFields.join(', ')}: endPort turns one reviewed port into a RANGE, and every allowance here is a single port`,
+      );
+      const protocol = portEntry.protocol ?? 'TCP';
+      for (const peer of egressRule.to) {
+        assert.ok(
+          allowances.some(
+            (approved) =>
+              approved.protocol === protocol &&
+              approved.port === portEntry.port &&
+              isDeepStrictEqual(approved.peer, peer),
+          ),
+          `integration hub egress ${protocol}/${portEntry.port} to ${JSON.stringify(peer)} is neither a resolver this cell renders, the Mongo authority, nor the approved-egress gateway`,
+        );
+      }
+    }
+  }
+}
+
+/**
+ * Every top-level document in a rendered runtime bundle, paired with the stack of column-0
+ * `{{- if ... }}` conditions that actually enclose it.
+ *
+ * WHY A PARSER AND NOT A `split()`. The gate is applied by NAME PREFIX in
+ * render-helm-runtime-bundle.mjs, so a resource added to the hub's kustomize source under a
+ * name that does not start with `integration-hub` renders UNCONDITIONALLY. The previous form
+ * of this check cut the file on `{{- if .Values.` and skipped the whole chunk that began with
+ * the hub's gate -- which swallowed everything between that gate's `{{- end }}` and the NEXT
+ * `.Values` conditional, so an ungated document sitting exactly there was never examined. It
+ * was also blind by construction: it looked for the same `integration-hub` string that the
+ * misnamed resource does not carry.
+ *
+ * The renderer emits one document per `---`, each either bare or wrapped as
+ * `{{- if COND }}` / body / `{{- end }}`, and every block directive it writes at column 0 is
+ * that pair (measured at this commit: 87 openers and 87 closers in each bundle, all `{{- `;
+ * the seventh integration-hub document moved it from the 86 an earlier revision counted, so
+ * re-measure rather than trusting the number). Directives written INSIDE a
+ * document by wrapEgressRule/wrapOptionalProviderBindings are indented, so the column-0 anchor
+ * is what separates document structure from field structure. kind/name are read the same cheap
+ * way tools/deploy/audit-helm-runtime-bundle-parity.mjs reads them, because the body is a Helm
+ * template and `cidr: {{ ... }}/32` is not loadable YAML.
+ */
+function runtimeBundleDocuments(bundlePath) {
+  const lines = fs.readFileSync(bundlePath, 'utf8').replace(/\r\n/gu, '\n').split('\n');
+  const documents = [];
+  const gates = [];
+  let body = [];
+  let bodyGates = [];
+
+  const flush = () => {
+    const kind = /^kind:\s*(\S+)\s*$/mu.exec(body.join('\n'))?.[1];
+    const metadataIndex = body.findIndex((line) => /^metadata:\s*$/u.test(line));
+    let name;
+    for (let index = metadataIndex + 1; metadataIndex >= 0 && index < body.length; index += 1) {
+      if (body[index] && !body[index].startsWith(' ')) break;
+      name ??= body[index].match(/^ {2}name:\s*(\S+)\s*$/u)?.[1];
+    }
+    if (kind && name) documents.push({ key: `${kind}/${name}`, gates: bodyGates });
+    body = [];
+  };
+
+  for (const line of lines) {
+    const opener = /^\{\{-\s*if\s+(.+?)\s*\}\}$/u.exec(line);
+    if (opener) {
+      gates.push(opener[1]);
+      continue;
+    }
+    if (/^\{\{-\s*end\s*\}\}$/u.test(line)) {
+      assert.ok(gates.length > 0, `${bundlePath} has a {{- end }} that closes nothing`);
+      gates.pop();
+      continue;
+    }
+    if (/^---\s*$/u.test(line)) {
+      flush();
+      continue;
+    }
+    if (body.length === 0) {
+      if (!line.trim()) continue;
+      bodyGates = [...gates];
+    }
+    body.push(line);
+  }
+  flush();
+  assert.equal(gates.length, 0, `${bundlePath} leaves a {{- if }} unclosed`);
+  return documents;
+}
+
+/**
+ * The documents the integration hub's kustomize source produces, DERIVED rather than listed.
+ * Four come straight out of `resources:`; the ServiceAccount and the SecretProviderClass are
+ * materialized by the renderer from the Deployment's own annotations, so their names are read
+ * from those annotations rather than retyped. Add a file to that directory under any name at
+ * all and this set grows -- which is what makes the gate assertion below able to fail.
+ */
+function integrationHubSourceDocuments() {
+  const directory = 'deploy/k8s/base/platform-core/integration-hub';
+  const kustomization = yaml.load(fs.readFileSync(`${directory}/kustomization.yaml`, 'utf8'));
+  const sources = (kustomization.resources ?? []).flatMap((resource) =>
+    yaml.loadAll(fs.readFileSync(`${directory}/${resource}`, 'utf8')).filter(Boolean),
+  );
+  assert.ok(sources.length > 0, 'the integration hub kustomization must list its resources');
+  const keys = sources.map((document) => `${document.kind}/${document.metadata.name}`);
+
+  const deployment = sources.find((document) => document.kind === 'Deployment');
+  assert.ok(deployment, 'the integration hub source must carry a Deployment');
+  const annotations = deployment.spec.template.metadata.annotations ?? {};
+  for (const [kind, annotation] of [
+    ['ServiceAccount', 'identity.veyviz.com/service-account-ref'],
+    ['SecretProviderClass', 'secrets.veyviz.com/placeholder-ref'],
+  ]) {
+    const name = annotations[annotation];
+    assert.ok(name, `the integration hub Deployment must carry ${annotation}`);
+    keys.push(`${kind}/${name}`);
+  }
+  return keys.sort();
+}
+
+test('every integration hub runtime document is inside the integrationHub gate', () => {
+  const expected = integrationHubSourceDocuments();
+  for (const bundle of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const documents = runtimeBundleDocuments(bundle);
+    const gated = documents.filter((document) =>
+      document.gates.includes('.Values.integrationHub.enabled'),
+    );
+    // EXACT SET, DERIVED ON BOTH SIDES. Expected comes from the kustomize source directory and
+    // actual from the committed template, so a resource added to that directory under a name
+    // the renderer's prefix does not match appears on the left and not on the right and this
+    // reddens naming it -- the failure the previous prefix-cut form could not produce. It fails
+    // the other way too: a hub document that stops rendering at all is a missing entry here.
+    assert.deepEqual(
+      gated.map((document) => document.key).sort(),
+      expected,
+      `${bundle} must gate exactly the integration hub's own source documents; anything on one side only is either ungated, misnamed or no longer rendered`,
+    );
+    for (const document of documents) {
+      if (gated.includes(document)) continue;
+      assert.ok(
+        !document.key.split('/')[1].startsWith('integration-hub'),
+        `${bundle} renders ${document.key} outside the integrationHub gate`,
+      );
+    }
+  }
+
+  // Off in the chart default, which is what makes every cell off: no environment values
+  // file overrides it, and the profile generator has no transform that flips it.
+  const chartValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  assert.equal(chartValues.integrationHub.enabled, false);
+  for (const file of [
+    'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml',
+    'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+  ]) {
+    const values = yaml.load(fs.readFileSync(file, 'utf8'));
+    assert.equal(
+      values.integrationHub?.enabled ?? false,
+      false,
+      `${file} must not switch the integration hub on: no image is built for it`,
+    );
+  }
+});
+
+// --- IAM Keycloak provisioner configuration (contract request l2-1) ---------
+
+test('iam-service carries the app host and SMTP block the Keycloak provisioner reads', () => {
+  const config = renderHelmChart({ production: true }).find(
+    (document) => document.kind === 'ConfigMap' && document.metadata?.name === 'iam-service-config',
+  );
+  const values = yaml.load(
+    fs.readFileSync('deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml', 'utf8'),
+  );
+
+  // The redirect URIs of a realm's web client are an open-redirect surface, so the
+  // host is the deployment's, never a caller's -- and it must agree with the value
+  // the Keycloak bootstrap Job asserts.
+  assert.equal(config.data.APP_HOST, values.tenant.domains.hub);
+
+  // One relay identity per cell: the same runtimePlaceholders alerts and reports read.
+  assert.equal(config.data.SMTP_HOST, values.runtimePlaceholders['smtp-host']);
+  assert.equal(config.data.SMTP_PORT, values.runtimePlaceholders['smtp-port']);
+  assert.equal(config.data.SMTP_SECURE, values.runtimePlaceholders['smtp-secure']);
+  assert.equal(config.data.SMTP_FROM, values.runtimePlaceholders['smtp-from-address']);
+  assert.equal(config.data.SMTP_USER, values.runtimePlaceholders['alerts-smtp-user']);
+  assert.equal(config.data.SMTP_FROM_DISPLAY_NAME, 'Veyviz');
+});
+
+test('iam-service mounts the Keycloak client secrets and the SMTP hash key as files', () => {
+  const rendered = renderHelmChart({ production: true });
+  const provider = rendered.find(
+    (document) =>
+      document.kind === 'SecretProviderClass' &&
+      document.metadata?.name === 'iam-service-secret-manager',
+  );
+  const mounted = new Map(
+    yaml.load(provider.spec.parameters.secrets).map((entry) => [entry.path, entry.resourceName]),
+  );
+
+  // Names read off the workloads that already sync them, not invented here.
+  const expected = {
+    KEYCLOAK_CLIENT_SECRET_API: 'keycloak-api-client-secret',
+    KEYCLOAK_CLIENT_SECRET_WEB: 'web-oidc-client-secret',
+    MOBILE_OIDC_NATIVE_CLIENT_SECRET: 'keycloak-mobile-native-direct-client-secret',
+    SMTP_PASS: 'keycloak-smtp-password',
+    IAM_KEYCLOAK_SMTP_HASH_KEY: 'iam-keycloak-smtp-hash-key',
+  };
+  const container = rendered
+    .find((document) => document.kind === 'Deployment' && document.metadata?.name === 'iam-service')
+    .spec.template.spec.containers.find((entry) => entry.name === 'iam-service');
+  const env = new Map(container.env.map((entry) => [entry.name, entry.value]));
+
+  for (const [path, secretSuffix] of Object.entries(expected)) {
+    assert.ok(mounted.has(path), `iam-service must mount ${path}`);
+    assert.match(mounted.get(path), new RegExp(`-${secretSuffix}/versions/`, 'u'));
+    // A CSI file nobody points an env var at is a file the service never reads.
+    assert.equal(env.get(`${path}_FILE`), `/run/secrets/veyviz/${path}`);
+  }
+
+  // AUTH-001: no client secret ever becomes a plain environment variable.
+  for (const path of Object.keys(expected)) {
+    assert.equal(env.get(path), undefined, `${path} must arrive as a file mount, not an env var`);
+  }
+});
+
+test('the Keycloak bootstrap Job cannot re-assert a rotated client secret', () => {
+  const bootstrap = fs
+    .readFileSync('deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml', 'utf8')
+    .replace(/\r\n/gu, '\n');
+  assert.match(
+    bootstrap,
+    /function existingClientUpdateRepresentation\(representation\) \{[\s\S]{0,600}?secret: _secret,[\s\S]{0,120}?\.\.\.update/u,
+    'a blind PUT that carries `secret` overwrites an operator-rotated client secret',
+  );
+});
+
+// One TURN edge, described three times: what coturn will allocate, what the public
+// Service carries, and what the annotation claims. renderTurnEdgeManifests lets a
+// test move exactly one of those and assert the gate notices.
+function renderTurnEdgeManifests({
+  coturnMin = 49152,
+  coturnMax = 50175,
+  serviceMin = 49152,
+  serviceMax = 50175,
+  skipPort = null,
+  declaredRange = '49152-50175/udp',
+} = {}) {
+  const relayPorts = [];
+  for (let port = serviceMin; port <= serviceMax; port += 1) {
+    if (port === skipPort) continue;
+    relayPorts.push(
+      `    - { name: relay-${port}, protocol: UDP, port: ${port}, targetPort: ${port} }`,
+    );
+  }
+  return `
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: turn-config
+data:
+  turnserver.conf: |-
+    min-port=${coturnMin}
+    max-port=${coturnMax}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: turn-udp
+  annotations:
+    connectivity.veyviz.com/turn-relay-port-range: ${declaredRange}
+    networking.gke.io/load-balancer-ip-addresses: shared-media-ip
+spec:
+  type: LoadBalancer
+  loadBalancerClass: networking.gke.io/l4-regional-external
+  ports:
+    - { name: turn-udp, protocol: UDP, port: 3478, targetPort: 3478 }
+    - { name: turns-udp, protocol: UDP, port: 5349, targetPort: 5349 }
+${relayPorts.join('\n')}
+`;
+}
+
+test('Pack B relay gate rejects one missing interior UDP port', () => {
+  const result = analyzeRenderedManifests(renderTurnEdgeManifests({ skipPort: 49613 }));
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /missing UDP relay port 49613/);
+});
+
+test('relay gate reports one issue, not one per absent port', () => {
+  // The whole range absent used to emit 1024 near-identical issues, 55 KB of them,
+  // which buried every other finding in the same run. It must stay one line.
+  const result = analyzeRenderedManifests(
+    renderTurnEdgeManifests({ serviceMin: 49152, serviceMax: 49151 }),
+  );
+
+  const relayIssues = result.issues.filter((issue) => /missing UDP relay port/u.test(issue));
+  assert.equal(relayIssues.length, 1);
+  assert.match(relayIssues[0], /missing UDP relay port 49152 and 1023 more/);
+});
+
+test('relay gate goes red when coturn allocates above what the Service carries', () => {
+  // coturn still hands out up to 50175; the public path stops at 49999. Every
+  // allocation above 50000 is a silent black hole that no health check sees.
+  const result = analyzeRenderedManifests(
+    renderTurnEdgeManifests({ serviceMax: 49999, declaredRange: '49152-50175/udp' }),
+  );
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /missing UDP relay port 50000 and 175 more/);
+});
+
+test('relay gate goes red when the Service carries ports coturn will never allocate', () => {
+  // The other direction: coturn narrowed, Service left wide. Nothing breaks in the
+  // field, but the two descriptions disagree, and the next narrowing is the one
+  // that does break it.
+  const result = analyzeRenderedManifests(
+    renderTurnEdgeManifests({ coturnMax: 49999, declaredRange: '49152-49999/udp' }),
+  );
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /relay ports outside 49152-49999: 50000/);
+  assert.match(result.issues.join('\n'), /turn-config must keep coturn relay range at 49152-50175/);
+});
+
+test('relay gate goes red when the range annotation disagrees with coturn', () => {
+  const result = analyzeRenderedManifests(
+    renderTurnEdgeManifests({ declaredRange: '49152-49999/udp' }),
+  );
+
+  assert.equal(result.valid, false);
+  assert.match(
+    result.issues.join('\n'),
+    /relay-port-range annotation must read 49152-50175\/udp .* not 49152-49999\/udp/u,
+  );
+});
+
+test('relay gate accepts a TURN edge whose three descriptions agree', () => {
+  const result = analyzeRenderedManifests(renderTurnEdgeManifests());
+
+  assert.deepEqual(
+    result.issues.filter((issue) => /relay port|relay ports|relay-port-range/u.test(issue)),
+    [],
+  );
+});
+
+test('Pack B public media allow-list excludes plain RTSP and the mutation gate goes red', () => {
+  const values = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  assert.deepEqual(values.machineIngress.publicLb.ports, ['rtsps', 'mqtts']);
+
+  const mutated = analyzeRenderedManifests(`
+apiVersion: v1
+kind: Service
+metadata:
+  name: machine-ingress-public
+spec:
+  type: LoadBalancer
+  ports:
+    - { name: rtsp, port: 8554, protocol: TCP }
+`);
+  assert.equal(mutated.valid, false);
+  assert.match(mutated.issues.join('\n'), /publishes plain RTSP 8554/);
+});
+
+test('Pack B keeps one coturn replica in cost cells and supports two in HA profiles', () => {
+  const base = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  const cost = yaml.load(
+    fs.readFileSync('deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml', 'utf8'),
+  );
+  assert.equal(base.autoscaling.hpa.workloads.turn.minReplicas, 2);
+  assert.ok(base.autoscaling.hpa.workloads.turn.maxReplicas >= 2);
+  assert.equal(cost.autoscaling.hpa.enabled, true);
+  assert.equal(cost.autoscaling.hpa.workloads.turn.minReplicas, 1);
+});
+
+test('Pack B media edge has bounded connections, timeouts, and health probes', () => {
+  const ingress = fs.readFileSync('deploy/helm/veyviz-hub/templates/machine-ingress.yaml', 'utf8');
+  assert.match(ingress, /maxconn 4096/);
+  assert.match(ingress, /timeout connect 5s/);
+  assert.match(ingress, /timeout client 1h/);
+  assert.match(ingress, /readinessProbe:/);
+  assert.match(ingress, /livenessProbe:/);
+
+  const turn = fs.readFileSync('deploy/k8s/base/live-video/turn/workload.yaml', 'utf8');
+  assert.match(turn, /total-quota=1024/);
+  assert.match(turn, /user-quota=12/);
+  assert.match(turn, /stale-nonce=600/);
+  assert.match(turn, /readinessProbe:/);
+  assert.match(turn, /livenessProbe:/);
+});
+
+test('Pack B GCP forwarding-rule snapshot covers every TURN allocation port', () => {
+  const issues = validateGcpTurnForwardingRuleCoverage(
+    {
+      IPAddress: '203.0.113.9',
+      IPProtocol: 'UDP',
+      ports: ['3478', '5349', '49152-50175'],
+    },
+    '203.0.113.9',
+  );
+  assert.deepEqual(issues, []);
+});
+
+test('Pack B GCP forwarding-rule gate goes red when only relay endpoints are present', () => {
+  const issues = validateGcpTurnForwardingRuleCoverage(
+    {
+      IPAddress: '203.0.113.9',
+      IPProtocol: 'UDP',
+      ports: ['3478', '5349', '49152', '50175'],
+    },
+    '203.0.113.9',
+  );
+  assert.match(issues.join('\n'), /missing UDP relay port 49153/);
+});
+
+test('Pack B TURN relay egress must exclude cluster, link-local, and tailnet ranges', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-turn-edge-public-relay-egress
+spec:
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: UDP
+`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /must exclude.*10\.0\.0\.0\/8.*100\.64\.0\.0\/10/s);
+});
+
+test('Pack B public and internal TURN URLs cannot share one trust boundary', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mediamtx-config
+data:
+  mediamtx.yml: |-
+    authMethod: http
+    authHTTPAddress: http://api-gateway-core:3001/api/internal/rtsp-auth/mediamtx
+    authHTTPExclude:
+      - action: api
+    protocols: [tcp]
+    webrtc: yes
+    webrtcLocalUDPAddress: ''
+    webrtcLocalTCPAddress: ''
+    webrtcICEServers2: []
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mediamtx
+spec:
+  template:
+    metadata:
+      annotations:
+        checksum.veyviz.com/configmap-mediamtx-config: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    spec:
+      containers:
+        - name: mediamtx
+          image: mediamtx@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          env:
+            - name: MTX_WEBRTCICESERVERS2_0_URL
+              value: turn:turn.veyviz-product.svc.cluster.local:3478?transport=tcp
+            - name: MTX_WEBRTCICESERVERS2_0_USERNAME
+              value: AUTH_SECRET
+            - name: MTX_WEBRTCICESERVERS2_0_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: live-video-runtime-secrets
+                  key: TURN_STATIC_AUTH_SECRET
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: signaling-config
+data:
+  ICE_TURNS: turn:turn.veyviz.com:3478?transport=udp,turns:turn.veyviz.com:5349?transport=tcp
+`);
+
+  assert.doesNotMatch(
+    result.issues.join('\n'),
+    /MediaMTX TURN URL must use the internal Kubernetes Service/,
+  );
+  assert.doesNotMatch(
+    result.issues.join('\n'),
+    /served ICE TURN URLs must use the public turn service name/,
+  );
+});
+
+test('Pack B rendered media manifests reject literal secret material', () => {
+  const result = analyzeRenderedManifests(`
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: turn-config
+data:
+  TURN_TLS_KEY: |-
+    -----BEGIN PRIVATE KEY-----
+    not-a-real-key
+    -----END PRIVATE KEY-----
+`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /rendered media manifests must not contain secret values/);
+});
+
+// The operator console (/platform) is gated on PLATFORM_OPERATOR_REALM, and the gate is
+// a plain string equality against the caller's realm. There was no chart-level assertion
+// on it at all: the only fail-closed tests live in the code (platform-realm.guard.spec.ts,
+// tenancy-contract-set.test.mjs), so the chart could have shipped the variable set — or,
+// worse, set to the customer realm kgf-studio — with every gate still green.
+function webDeployment(options) {
+  const deployment = renderHelmChart(options).find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'web',
+  );
+  assert.ok(deployment, 'the chart must render a web Deployment');
+  return deployment;
+}
+
+function platformOperatorRealmConfigMaps(options) {
+  return renderHelmChart(options).filter(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'platform-operator-realm',
+  );
+}
+
+function platformOperatorRealmEnv(options) {
+  const container = webDeployment(options).spec?.template?.spec?.containers?.find(
+    (candidate) => candidate?.name === 'web',
+  );
+  assert.ok(container, 'the web Deployment must have a container named web');
+  return (container.env ?? []).find((entry) => entry?.name === 'PLATFORM_OPERATOR_REALM');
+}
+
+test('web reads PLATFORM_OPERATOR_REALM, and it is absent rather than empty by default', () => {
+  for (const profile of [{}, { staging: true }, { production: true }]) {
+    const env = platformOperatorRealmEnv(profile);
+    assert.ok(env, 'the web Deployment must plumb PLATFORM_OPERATOR_REALM at all');
+    // optional: true is what makes absence legal. Without it the pod CrashLoops on a
+    // missing ConfigMap instead of quietly leaving the console switched off.
+    assert.deepEqual(env.valueFrom?.configMapKeyRef, {
+      name: 'platform-operator-realm',
+      key: 'realm',
+      optional: true,
+    });
+    assert.equal(
+      env.value,
+      undefined,
+      'a literal value would make the variable present-but-empty, not absent',
+    );
+    // The fail-closed default is a property of the CHART, and it stayed one when the committed
+    // cell profiles switched the console on: an empty realm renders no ConfigMap, so the optional
+    // configMapKeyRef above resolves to an absent variable rather than an empty string.
+    assert.deepEqual(
+      platformOperatorRealmConfigMaps({ ...profile, set: ['platformOperator.realm='] }),
+      [],
+      'no ConfigMap may render while platformOperator.realm is empty — that is the fail-closed default',
+    );
+  }
+});
+
+// TWO unrelated names, deliberately. A single input paired with the same string as the
+// expectation is satisfied by a template that hardcodes it and never reads the value at all,
+// which is exactly the class of bug this file exists to catch.
+const OPERATOR_REALM_PROBES = ['veyviz-operators', 'veyviz-platform-ops-alt'];
+
+test('setting platformOperator.realm renders the ConfigMap the web env points at', () => {
+  for (const realm of OPERATOR_REALM_PROBES) {
+    const configMaps = platformOperatorRealmConfigMaps({
+      set: [`platformOperator.realm=${realm}`],
+    });
+    assert.equal(configMaps.length, 1);
+    assert.equal(configMaps[0].data?.realm, realm);
+  }
+});
+
+// Every realm a committed profile declares as belonging to a CUSTOMER, read out of the profile
+// rather than listed here. A hardcoded list of "the customer realms we know about" is exactly the
+// gate that goes stale the day a fifth customer is onboarded, and the failure would be silent:
+// the new customer's realm would simply not be checked.
+function customerRealmsIn(values) {
+  const realms = new Set();
+  for (const tenant of values?.tenantCatalog?.tenants ?? []) {
+    const realm = tenant?.realm ?? tenant?.id;
+    if (realm) realms.add(String(realm).trim());
+  }
+  const bootstrap = values?.keycloakBootstrap ?? {};
+  for (const extra of bootstrap.extraRealms ?? []) {
+    if (extra?.realm) realms.add(String(extra.realm).trim());
+  }
+  // The cell's own primary realm, which is a customer realm on every cell that exists.
+  const overlay = values?.runtimePlaceholders?.['tenant-realm-overlay'];
+  if (overlay) realms.add(String(overlay).trim());
+  return realms;
+}
+
+test('no committed values profile points the operator console at a customer realm', () => {
+  for (const profile of [
+    'deploy/helm/veyviz-hub/values.yaml',
+    'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml',
+    'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+  ]) {
+    const values = yaml.load(fs.readFileSync(profile, 'utf8'));
+    const realm = values?.platformOperator?.realm;
+    if (realm === undefined || realm === '') continue; // fail-closed: the console does not exist
+
+    // THE property, and it is why an empty value is no longer demanded. isPlatformOperatorTenant()
+    // and PlatformRealmGuard admit any session whose realm string-equals this, so naming a customer
+    // realm would make every admin of that realm a Veyviz operator over every other tenant.
+    assert.ok(
+      !customerRealmsIn(values).has(String(realm).trim()),
+      `${profile}: platformOperator.realm is ${JSON.stringify(realm)}, which the same file declares as a customer realm — every admin of it would become a Veyviz operator`,
+    );
+    // OperatorRealmBootstrapService refuses realmNotCanonical for a name that is not already
+    // lower-case, because the provisioner folds case and the guards do not: a configured
+    // `Veyviz-Operators` would create the realm `veyviz-operators` and then refuse everyone who
+    // signed in to it. Caught in the values file rather than at deploy time.
+    assert.equal(
+      String(realm),
+      String(realm).trim().toLowerCase(),
+      `${profile}: platformOperator.realm must be a canonical lower-case realm name, or iam.operator-realm.bootstrap refuses it`,
+    );
+  }
+});
+
+// THE OPERATOR REALM MUST STAY OUT OF EVERY CUSTOMER LIST THE CHART RENDERS, AND THIS IS THE
+// INVERSE OF WHAT THIS FILE ASSERTED FOR ONE ROUND. Round 1 of this lane appended it to
+// `veyviz-hub.allowedTenants`, reasoning that web and api-gateway both refuse a realm outside
+// KEYCLOAK_ALLOWED_TENANTS. That reasoning about the two READERS was right and is unchanged. What
+// it got wrong is what the LIST means: four independent places in this repository treat every
+// entry in it as a paying customer, and the append broke all four at once —
+//
+//   * `veyviz-hub.allowedTenants` also feeds OPERATIONS_LEDGER_TENANT_IDS, and
+//     validate-helm-runtime-chart.mjs requires every id there to exist in
+//     OPERATIONS_LEDGER_TENANT_CONFIG_JSON, which is customer-catalogue-only. The canonical
+//     rollout runs that validator BEFORE any chart operation, so the deploy would have failed.
+//   * the same validator requires every allowed tenant to have a TENANT_DISCOVERY_CONFIG_JSON
+//     entry, a TENANT_WORKSPACE_CATALOG_JSON entry and a REPORT_TENANT_CATALOG_JSON entry.
+//   * signaling-config carries the list too, and `/signaling` is routed by the public edge
+//     STRAIGHT to that service, bypassing the gateway — so the append made operator tokens
+//     selectable on a customer live-video surface (`/signaling/ice`, `/offer`, `/ws-ticket`).
+//   * discovery is public, and offering the operator realm as a workspace to a stranger is a
+//     disclosure this lane had already pinned against — the append contradicted its own gate.
+//
+// So the list is "the customers this cell serves", never "the realms this cell will accept a
+// token from". The sign-in gap the append tried to close is real and still open; it is recorded
+// in delivery/contract-requests/l3-2.md, because closing it belongs in apps/web and
+// services/api-gateway, which read PLATFORM_OPERATOR_REALM already and are not this lane's.
+test('the operator realm is in no customer list the chart renders', () => {
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    const documents = renderHelmChart(render);
+    const configured = documents.find(
+      (document) =>
+        document?.kind === 'ConfigMap' && document?.metadata?.name === 'platform-operator-realm',
+    )?.data?.realm;
+    assert.ok(configured, `${label}: expected the operator realm to be configured`);
+
+    // Every CSV key whose entries this repository treats as customer realms. Named rather than
+    // pattern-matched: a rule that guessed from the key name would miss the next one, and
+    // OPERATIONS_LEDGER_TENANT_IDS is the one that would have failed the deploy.
+    const CUSTOMER_LISTS = [
+      'KEYCLOAK_ALLOWED_TENANTS',
+      'OPERATIONS_LEDGER_TENANT_IDS',
+      'MOBILE_API_V1_ALLOWED_TENANTS',
+      'MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS',
+    ];
+    let carriers = 0;
+    for (const key of CUSTOMER_LISTS) {
+      for (const document of documents) {
+        const value = document?.data?.[key];
+        if (value === undefined) continue;
+        carriers += 1;
+        assert.ok(
+          !String(value)
+            .split(',')
+            .map((entry) => entry.trim())
+            .includes(configured),
+          `${label}/${document.metadata.name}: ${key} carries the operator realm ${configured}. Every consumer of that list treats its entries as customers — the rollout validator demands a catalogue entry for each, and signaling is reachable from the public edge without the gateway.`,
+        );
+      }
+    }
+    // Guards the guard: if the keys are ever renamed, the loop above passes over an empty set
+    // and this whole test becomes decoration.
+    assert.ok(carriers > 0, `${label}: no customer list rendered, so nothing above was checked`);
+
+    // Public workspace discovery, which is a different shape (JSON, not CSV) and a different
+    // audience (unauthenticated). An operator realm offered here is a disclosure, not a widening.
+    let discoveries = 0;
+    for (const document of documents) {
+      const discovery = document?.data?.TENANT_DISCOVERY_CONFIG_JSON;
+      if (discovery === undefined) continue;
+      discoveries += 1;
+      assert.ok(
+        !JSON.parse(discovery).tenants?.some((tenant) => tenant?.realm === configured),
+        `${label}/${document.metadata.name}: the operator realm is offered by public workspace discovery`,
+      );
+    }
+    assert.ok(discoveries > 0, `${label}: no discovery config rendered, so nothing was checked`);
+  }
+});
+
+// The ban above is worth nothing if it is satisfied by the realm simply being absent from the
+// values file. Setting a DIFFERENT operator realm must leave every customer list untouched, which
+// is what says the lists are derived from the tenant catalogue and not from the operator value.
+test('changing the operator realm changes no customer list', () => {
+  // Only the documents that CARRY a customer list. Comparing every ConfigMap instead would fail
+  // on the platform-operator-realm ConfigMap itself, which is supposed to appear and change —
+  // and a test that fails for the reason the feature works is a test that gets deleted.
+  const listsFor = (options) =>
+    renderHelmChart(options)
+      .filter(
+        (document) =>
+          document?.kind === 'ConfigMap' &&
+          (document.data?.KEYCLOAK_ALLOWED_TENANTS !== undefined ||
+            document.data?.OPERATIONS_LEDGER_TENANT_IDS !== undefined),
+      )
+      .map(
+        (document) =>
+          `${document.metadata.name}|${document.data?.KEYCLOAK_ALLOWED_TENANTS ?? ''}|${document.data?.OPERATIONS_LEDGER_TENANT_IDS ?? ''}`,
+      )
+      .sort();
+
+  const off = listsFor({ staging: true, set: ['platformOperator.realm='] });
+  assert.ok(off.length > 0, 'expected ConfigMaps to render');
+  for (const realm of OPERATOR_REALM_PROBES) {
+    assert.deepEqual(
+      listsFor({ staging: true, set: [`platformOperator.realm=${realm}`] }),
+      off,
+      `setting platformOperator.realm=${realm} changed a customer list`,
+    );
+  }
+});
+
+// THE JOB THAT STANDS THE OPERATOR REALM UP. Until it existed, `iam.operator-realm.bootstrap` had
+// no sender anywhere in the repository and the runbook asked an operator to invent a Nest TCP
+// client — a manual procedure our own code can perform.
+function operatorBootstrapJob(options) {
+  return renderHelmChart(options).find(
+    (document) =>
+      document?.kind === 'Job' && document?.metadata?.name === 'operator-realm-bootstrap',
+  );
+}
+
+test('the operator bootstrap Job renders only when it is deliberately switched on', () => {
+  // Creating a Veyviz operator is an authorised act, not something a routine upgrade does on its
+  // way past. Every committed profile must leave it off, including the chart default.
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    assert.equal(
+      operatorBootstrapJob(render),
+      undefined,
+      `${label}: the operator bootstrap Job renders without being switched on`,
+    );
+  }
+  assert.equal(operatorBootstrapJob({}), undefined);
+  assert.ok(
+    operatorBootstrapJob({
+      staging: true,
+      set: [
+        'operatorRealmBootstrap.enabled=true',
+        'operatorRealmBootstrap.adminEmail=ops@veyviz.com',
+      ],
+    }),
+    'switching it on must render the Job',
+  );
+});
+
+test('the operator bootstrap Job runs an entrypoint that actually exists in the image', () => {
+  // THE ASSERTION THAT MATTERS, and it caught a real bug in this Job before it shipped. The iam
+  // Dockerfile copies `services/iam/dist` to `/app/dist`, so the entrypoint is `dist/<name>.js`.
+  // day-one-topology-bootstrap's image has a DIFFERENT layout (`dist/services/topology/src/...`),
+  // and copying its path verbatim renders a Job that starts, cannot find its module, and
+  // CrashLoops — a green deploy over a component that never ran.
+  //
+  // The path is mapped BACK to a source file rather than compared to a literal, so it fails if the
+  // entrypoint is renamed, moved, or never written.
+  const job = operatorBootstrapJob({
+    staging: true,
+    set: [
+      'operatorRealmBootstrap.enabled=true',
+      'operatorRealmBootstrap.adminEmail=ops@veyviz.com',
+    ],
+  });
+  const container = job.spec.template.spec.containers[0];
+  assert.deepEqual(container.command.slice(0, 1), ['node']);
+
+  const entrypoint = container.command[1];
+  assert.match(entrypoint, /^dist\/[^/]+\.js$/u, `unexpected entrypoint shape: ${entrypoint}`);
+  const source = `services/iam/src/${entrypoint.replace(/^dist\//u, '').replace(/\.js$/u, '.ts')}`;
+  assert.ok(
+    fs.existsSync(source),
+    `the Job runs ${entrypoint}, which would be built from ${source} — that file does not exist`,
+  );
+
+  // Derived from the Dockerfile, so a later change to the image layout reddens here instead of at
+  // 3am. `COPY --from=builder .../services/iam/dist ./dist` is what makes `dist/<name>.js` right.
+  const dockerfile = fs.readFileSync('services/iam/Dockerfile', 'utf8');
+  assert.match(
+    dockerfile,
+    /COPY.*\/app\/services\/iam\/dist \.\/dist/u,
+    'the iam image no longer copies services/iam/dist to ./dist, so the Job entrypoint path is wrong',
+  );
+});
+
+// SELECTOR REACHABILITY. Nothing in this repository asserted that a rendered workload's LABELS
+// satisfy the NetworkPolicies guarding what it talks to — so a pod could ship with a service
+// account that grants it everything and labels that grant it nothing, and every gate stayed green.
+// That is exactly what happened to this Job: it carried `veyviz-hub.labels`, which renders
+// `app.kubernetes.io/name: veyviz-hub`, while `mongodb-ingress` admits only
+// `{component: iam, name: iam-service}`. It could not have opened a single connection.
+//
+// NetworkPolicy selects on labels; a ServiceAccount does not enter into it. Conflating the two is
+// what made the earlier claim that the Job "is" the iam-service principal wrong for the network.
+function labelsMatch(matchLabels, labels) {
+  return Object.entries(matchLabels ?? {}).every(([key, value]) => labels?.[key] === value);
+}
+
+/** Every Ingress policy in the release that selects the target pod. */
+function ingressPoliciesGuarding(documents, targetLabels) {
+  return documents.filter(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      (document.spec?.policyTypes ?? []).includes('Ingress') &&
+      labelsMatch(document.spec?.podSelector?.matchLabels, targetLabels),
+  );
+}
+
+/**
+ * The same question as `podPeerAdmits`, ON A PORT — and the port is why it is a second function
+ * rather than an optional argument. `podPeerAdmits` answers "may this pod open a socket at all",
+ * which is the question the bootstrap Job asks because it talks to two targets on unknown ports. A
+ * client wired to ONE address needs the stronger answer: an ingress rule admits a peer only for the
+ * ports IT lists, so a peer admitted on 7001 and probed on 8080 is a dropped packet with a green
+ * membership check behind it.
+ *
+ * A rule with NO `ports` admits every port, which is the Kubernetes rule rather than a convenience:
+ * reading an absent list as "no ports" would report a wide-open policy as closed.
+ */
+function podPeerAdmitsPort(policies, clientLabels, port) {
+  return policies.some((policy) =>
+    (policy.spec?.ingress ?? []).some(
+      (rule) =>
+        (rule.from ?? []).some(
+          (peer) => peer?.podSelector && labelsMatch(peer.podSelector.matchLabels, clientLabels),
+        ) &&
+        (rule.ports === undefined ||
+          rule.ports.some((entry) => entry.port === port && (entry.protocol ?? 'TCP') === 'TCP')),
+    ),
+  );
+}
+
+/** True when `clientLabels` satisfies at least one pod peer of at least one guarding policy. */
+function podPeerAdmits(policies, clientLabels) {
+  return policies.some((policy) =>
+    (policy.spec?.ingress ?? []).some((rule) =>
+      (rule.from ?? []).some(
+        (peer) => peer?.podSelector && labelsMatch(peer.podSelector.matchLabels, clientLabels),
+      ),
+    ),
+  );
+}
+
+/**
+ * EVERY api-gateway WORKLOAD MUST BE ADMITTED TO THE TENANT CATALOG, and the set is DERIVED from the
+ * render rather than listed here, because a hardcoded list is exactly what shipped the outage.
+ *
+ * Since the catalog-realm change, `OidcGuard` unions the static `KEYCLOAK_ALLOWED_TENANTS` with the
+ * realms the tenancy catalog names, and a FAILED catalog read contributes nothing -- correctly
+ * fail-closed. A gateway pod that cannot open tenancy:7015 therefore cannot learn that a
+ * console-created customer's realm exists, falls back to the primary realm's JWKS, and answers 401
+ * to that customer on every route group it serves. Measured on the cell at revision 25:
+ * `api-gateway-alerts` was split out of `api-gateway-core`, was never added to
+ * `tenancy-service-ingress-boundary`, and every catalog tenant got 401 on `/api/alerts/**`,
+ * `/api/media/alerts/**` and `/api/alert-types/**` -- the Alerts page, alert evidence, the alert
+ * taxonomy, watchlist alert routing and the notification half of Settings -- while the four static
+ * tenants were unaffected, which is what made it read as a sign-in fault rather than a network rule.
+ *
+ * The failure mode is silent by construction: splitting a route group INVENTS A NEW POD NAME, and
+ * the policy matches on the name, so the split narrows the admitted set without editing the policy.
+ * Deriving the subjects here is what makes the next split redden a gate instead of taking alerting
+ * down for new customers. Asserting the gateway set is non-empty keeps this from passing vacuously
+ * if the render or the naming convention ever moves.
+ */
+test('every api-gateway workload is admitted to the tenant catalog on 7015', () => {
+  // `veyviz-product` renders no tenancy-service — it has no tenant catalog to read, so its gateways
+  // have nothing to be admitted to and every realm comes from the static list. Recorded as an
+  // asserted set rather than a silent `continue`: a profile that STOPS rendering tenancy would
+  // otherwise make this gate pass by having no subject, which is the same vacuous-pass shape the
+  // gate exists to prevent.
+  const withoutCatalog = [];
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    const documents = renderHelmChart(render);
+    const tenancy = documents.find(
+      (document) =>
+        document?.kind === 'Deployment' && document?.metadata?.name === 'tenancy-service',
+    );
+    if (!tenancy) {
+      withoutCatalog.push(label);
+      continue;
+    }
+    const tenancyPodLabels = tenancy.spec.template.metadata.labels;
+    const guards = ingressPoliciesGuarding(documents, tenancyPodLabels);
+    assert.ok(guards.length > 0, `${label}: no ingress policy guards tenancy-service`);
+
+    const gateways = documents.filter(
+      (document) =>
+        document?.kind === 'Deployment' &&
+        typeof document?.metadata?.name === 'string' &&
+        document.metadata.name.startsWith('api-gateway-'),
+    );
+    assert.ok(
+      gateways.length > 0,
+      `${label}: no api-gateway workload rendered — this gate would pass vacuously`,
+    );
+
+    for (const gateway of gateways) {
+      assert.ok(
+        podPeerAdmitsPort(guards, gateway.spec.template.metadata.labels, 7015),
+        `${label}: no policy guarding tenancy-service (${guards
+          .map((policy) => policy.metadata.name)
+          .join(', ')}) admits ${gateway.metadata.name} on 7015 — its catalog read times out, ` +
+          `every console-created customer's token falls back to the wrong realm's JWKS, and that ` +
+          `gateway answers 401 to them on every route group it serves`,
+      );
+    }
+  }
+
+  assert.deepEqual(
+    withoutCatalog.sort(),
+    ['veyviz-product'],
+    'the set of profiles rendering no tenancy-service changed: a profile that gained one needs its gateways admitted on 7015, and a profile that lost one silently removed this gate’s subject',
+  );
+});
+
+test('the operator bootstrap Job is admitted by the policies guarding what it talks to', () => {
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    const documents = renderHelmChart({
+      ...render,
+      set: ['operatorRealmBootstrap.enabled=true', 'operatorRealmBootstrap.adminEmail=o@v.com'],
+    });
+    const job = documents.find(
+      (document) =>
+        document?.kind === 'Job' && document?.metadata?.name === 'operator-realm-bootstrap',
+    );
+    const jobLabels = job.spec.template.metadata.labels;
+
+    // The targets are found by rendering, not named by hand: the Job boots a Nest context that
+    // connects to Mongo and calls Keycloak, and both are guarded.
+    for (const targetName of ['mongodb', 'keycloak']) {
+      const target = documents.find(
+        (document) =>
+          (document?.kind === 'StatefulSet' || document?.kind === 'Deployment') &&
+          document?.metadata?.name === targetName,
+      );
+      if (!target) continue;
+      const policies = ingressPoliciesGuarding(documents, target.spec.template.metadata.labels);
+      if (policies.length === 0) continue; // unguarded target: nothing to satisfy
+      assert.ok(
+        podPeerAdmits(policies, jobLabels),
+        `${label}: no ingress policy guarding ${targetName} (${policies
+          .map((policy) => policy.metadata.name)
+          .join(
+            ', ',
+          )}) admits the bootstrap Job's labels ${JSON.stringify(jobLabels)} — the Job cannot connect and its Nest context cannot start`,
+      );
+    }
+  }
+});
+
+test('the operator bootstrap Job does not become an endpoint of the iam-service Service', () => {
+  // THE PRIMARY PROPERTY IS NOW LABEL EXCLUSION, not port naming, and that is a deliberate change.
+  // The Job wears iam-service's labels so the NetworkPolicies admit it, but omits
+  // `app.kubernetes.io/part-of` — which no policy peer requires and BOTH the iam-service Service
+  // selector and the iam-service Deployment selector do. So the pod is excluded from the Service's
+  // endpoints outright, and from the HPA's scaling metrics with it.
+  //
+  // The earlier version relied on the Service targeting a NAMED port the Job does not declare.
+  // That was true but fragile in two ways: a numeric `targetPort` needs no declared port at all,
+  // and an init container's ports were never examined. Both are still checked below, as defence
+  // for the day someone re-adds the label — but they are no longer what makes this safe.
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    const documents = renderHelmChart({
+      ...render,
+      set: ['operatorRealmBootstrap.enabled=true', 'operatorRealmBootstrap.adminEmail=o@v.com'],
+    });
+    const job = documents.find(
+      (document) =>
+        document?.kind === 'Job' && document?.metadata?.name === 'operator-realm-bootstrap',
+    );
+    const service = documents.find(
+      (document) => document?.kind === 'Service' && document?.metadata?.name === 'iam-service',
+    );
+    assert.ok(service, `${label}: expected an iam-service Service`);
+    const jobLabels = job.spec.template.metadata.labels;
+
+    assert.ok(
+      !labelsMatch(service.spec.selector, jobLabels),
+      `${label}: the Job's labels satisfy the iam-service Service selector, so this pod joins its endpoints and receives live RPC it does not serve`,
+    );
+
+    // Same reasoning for the Deployment whose replicas the HPA scales: a matching Job pod's CPU
+    // would be averaged into the scaling decision for a workload it is not part of.
+    const deployment = documents.find(
+      (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'iam-service',
+    );
+    if (deployment) {
+      assert.ok(
+        !labelsMatch(deployment.spec.selector.matchLabels, jobLabels),
+        `${label}: the Job's labels satisfy the iam-service Deployment selector, so its CPU feeds the IAM HorizontalPodAutoscaler`,
+      );
+    }
+
+    // AND IT SERVES NOTHING, asserted unconditionally rather than as a fallback. An earlier
+    // version made the port check conditional on the label match, which made it unreachable: the
+    // assertion above already fails in exactly the case the fallback was written for, so it could
+    // never run in a passing suite. Dead defence reads like coverage and is not.
+    //
+    // "declares no ports at all" is stronger than "declares no port the Service targets", covers
+    // the named form, the numeric form and the absent-targetPort default at once, and needs no
+    // knowledge of the Service. A one-shot Job that listens on nothing cannot be routed to by
+    // anything, whatever a selector later decides.
+    for (const container of [
+      ...(job.spec.template.spec.containers ?? []),
+      ...(job.spec.template.spec.initContainers ?? []),
+    ]) {
+      assert.deepEqual(
+        container.ports ?? [],
+        [],
+        `${label}: container "${container.name}" declares a port; this Job serves nothing and must not be routable`,
+      );
+    }
+  }
+});
+
+test('the operator bootstrap Job takes its secret from the CSI mount and never from an argument', () => {
+  const job = operatorBootstrapJob({
+    staging: true,
+    set: [
+      'operatorRealmBootstrap.enabled=true',
+      'operatorRealmBootstrap.adminEmail=ops@veyviz.com',
+    ],
+  });
+  const container = job.spec.template.spec.containers[0];
+
+  // A credential on a command line reaches the pod spec, `ps`, and any log that echoes argv. The
+  // command must carry nothing but the interpreter and the module.
+  assert.equal(
+    container.command.length,
+    2,
+    `the command takes no arguments: ${JSON.stringify(container.command)}`,
+  );
+  assert.equal(container.args, undefined, 'the Job must pass no args');
+
+  const env = container.env ?? [];
+  const fileEnv = env.find((entry) => entry?.name === 'IAM_OPERATOR_BOOTSTRAP_SECRET_FILE');
+  assert.ok(fileEnv?.value, 'the bootstrap secret must arrive as a file path');
+  // The direct form would make the secret readable from the pod spec by anything that can read
+  // it, which is the whole reason readKeycloakSecret prefers the mount.
+  for (const entry of env) {
+    assert.notEqual(entry?.name, 'IAM_OPERATOR_BOOTSTRAP_SECRET');
+    assert.notEqual(entry?.valueFrom?.secretKeyRef?.key, 'IAM_OPERATOR_BOOTSTRAP_SECRET');
+  }
+
+  // Same identity as the Deployment, because that is the only principal the secret is bound to.
+  assert.equal(job.spec.template.spec.serviceAccountName, 'iam-service');
+  const mount = (container.volumeMounts ?? []).find((entry) =>
+    fileEnv.value.startsWith(`${entry.mountPath}/`),
+  );
+  assert.ok(mount, `nothing is mounted at the directory holding ${fileEnv.value}`);
+  const volume = (job.spec.template.spec.volumes ?? []).find((entry) => entry?.name === mount.name);
+  assert.equal(volume?.csi?.driver, 'secrets-store-gke.csi.k8s.io');
+
+  // THE SUCCESS EVIDENCE MUST SURVIVE. `hook-succeeded` deletes the Job the instant it succeeds,
+  // taking its pod and its logs with it — and the runbook tells an operator to read exactly those
+  // logs to confirm the realm was created, so `kubectl logs job/...` would answer NotFound on the
+  // one step where a human confirms the thing worked.
+  //
+  // Added because the mutation sweep put `hook-succeeded` back and every test stayed GREEN: the
+  // fix was real and nothing was pinning it. `before-hook-creation` must remain, or a re-run
+  // collides with the Job left behind by the previous one.
+  const deletePolicy = String(job.metadata.annotations['helm.sh/hook-delete-policy'])
+    .split(',')
+    .map((entry) => entry.trim());
+  assert.ok(
+    !deletePolicy.includes('hook-succeeded'),
+    'hook-succeeded deletes the Job on success, so the operator cannot read the line that proves it worked',
+  );
+  assert.ok(deletePolicy.includes('before-hook-creation'), 'a re-run must clear the previous Job');
+
+  // The realm arrives optional, so an unconfigured cell refuses with a reason code instead of the
+  // pod failing to start — the fail-closed state has to stay legible.
+  const realmEnv = env.find((entry) => entry?.name === 'PLATFORM_OPERATOR_REALM');
+  assert.deepEqual(realmEnv?.valueFrom?.configMapKeyRef, {
+    name: 'platform-operator-realm',
+    key: 'realm',
+    optional: true,
+  });
+});
+
+// iam.operator-realm.bootstrap is the command that stands the operator realm up, and it needs
+// two things from a deploy that nothing delivered: the realm name, and a secret that is NOT the
+// mesh token. IAM_INTERNAL_SERVICE_TOKEN is one key mounted into every pod in the cell, so while
+// that was the only credential in front of this command, anything that compromised any workload
+// could mint a Veyviz operator over every customer. Both halves are chart-level facts with no
+// code-level test that can see them, which is how the gap survived.
+const COMMITTED_CELL_PROFILES = [
+  {
+    label: 'veyviz-product',
+    render: { production: true },
+    tfvars: 'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
+  },
+  {
+    label: 'veyviz-staging',
+    render: { staging: true },
+    tfvars: 'deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json',
+  },
+];
+
+// Deployment and container share a name for every workload named here.
+function renderedDeployment(options, name) {
+  const deployment = renderHelmChart(options).find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === name,
+  );
+  assert.ok(deployment, `the chart must render a ${name} Deployment`);
+  return deployment;
+}
+
+function renderedContainer(options, name) {
+  const container = renderedDeployment(options, name).spec?.template?.spec?.containers?.find(
+    (candidate) => candidate?.name === name,
+  );
+  assert.ok(container, `the ${name} Deployment must have a container named ${name}`);
+  return container;
+}
+
+function iamServiceContainer(options) {
+  return renderedContainer(options, 'iam-service');
+}
+
+// Walks the delivery chain the kubelet actually walks, rather than looking the SecretProviderClass
+// up by a name this test already knows: file env -> mountPath -> pod volume -> CSI provider class
+// -> the entry whose `path` is the file the env names. Every link is read out of the manifest
+// under test, so breaking any one of them is red here instead of being a pod that cannot start.
+function operatorBootstrapSecretDelivery(options, label) {
+  const documents = renderHelmChart(options);
+  const deployment = renderedDeployment(options, 'iam-service');
+  const container = iamServiceContainer(options);
+
+  const fileEnv = (container.env ?? []).find(
+    (candidate) => candidate?.name === 'IAM_OPERATOR_BOOTSTRAP_SECRET_FILE',
+  );
+  assert.ok(fileEnv?.value, `${label}: iam-service must read the bootstrap secret from a file`);
+  const separator = fileEnv.value.lastIndexOf('/');
+  const mountPath = fileEnv.value.slice(0, separator);
+  const fileName = fileEnv.value.slice(separator + 1);
+
+  const volumeMount = (container.volumeMounts ?? []).find(
+    (candidate) => candidate?.mountPath === mountPath,
+  );
+  assert.ok(volumeMount, `${label}: nothing is mounted at ${mountPath}, so the file cannot exist`);
+
+  const volume = (deployment.spec?.template?.spec?.volumes ?? []).find(
+    (candidate) => candidate?.name === volumeMount.name,
+  );
+  assert.ok(volume, `${label}: volumeMount ${volumeMount.name} has no matching pod volume`);
+  assert.equal(
+    volume.csi?.driver,
+    'secrets-store-gke.csi.k8s.io',
+    `${label}: ${mountPath} must come from the Secret Manager CSI driver`,
+  );
+  const className = volume.csi?.volumeAttributes?.secretProviderClass;
+  assert.ok(className, `${label}: the CSI volume names no SecretProviderClass`);
+
+  const provider = documents.find(
+    (document) =>
+      document?.kind === 'SecretProviderClass' && document?.metadata?.name === className,
+  );
+  assert.ok(provider, `${label}: the chart must render SecretProviderClass ${className}`);
+  const entry = yaml
+    .load(provider.spec?.parameters?.secrets ?? '[]')
+    .find((candidate) => candidate?.path === fileName);
+  assert.ok(entry, `${label}: ${className} projects no entry at path ${fileName}`);
+  return entry;
+}
+
+test('iam-service reads PLATFORM_OPERATOR_REALM, absent rather than empty by default', () => {
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    const env = (iamServiceContainer(render).env ?? []).find(
+      (entry) => entry?.name === 'PLATFORM_OPERATOR_REALM',
+    );
+    // Without this variable iam.service.ts platformOperatorRealm() returns null and refuses
+    // every platform.* permission — so the operator realm can be bootstrapped and still grant
+    // nobody anything. It is the same ConfigMap the web pod reads, so one value switches the
+    // console and the permission authority on together and they cannot disagree.
+    assert.ok(env, `${label}: the iam-service Deployment must plumb PLATFORM_OPERATOR_REALM`);
+    assert.deepEqual(env.valueFrom?.configMapKeyRef, {
+      name: 'platform-operator-realm',
+      key: 'realm',
+      optional: true,
+    });
+    assert.equal(
+      env.value,
+      undefined,
+      'a literal value would make the variable present-but-empty, not absent',
+    );
+  }
+});
+
+// The one independent literal in this area. Chart, tfvars and Terraform are each checked
+// against THIS, never against each other: a coordinated chart+tfvars rename would otherwise
+// stay green while Terraform kept minting the old name, and the mounted secret would have no
+// version — which is a pod that never starts, not a feature that quietly misbehaves.
+const OPERATOR_BOOTSTRAP_SECRET_SUFFIX = 'iam-operator-bootstrap-secret';
+const TENANT_CELL_MAIN_TF = 'deploy/terraform/modules/tenant-cell/main.tf';
+
+function randomRuntimeSecretNamesBlock() {
+  const text = fs.readFileSync(TENANT_CELL_MAIN_TF, 'utf8');
+  const start = text.indexOf('random_runtime_secret_names = setunion(toset([');
+  assert.notEqual(
+    start,
+    -1,
+    `${TENANT_CELL_MAIN_TF} no longer declares random_runtime_secret_names`,
+  );
+  const end = text.indexOf(']), local.keycloak_realm_bootstrap_secret_names)', start);
+  assert.notEqual(end, -1, `${TENANT_CELL_MAIN_TF}: random_runtime_secret_names does not close`);
+  // Scoped to the list on purpose. main.tf carries operator_owned_runtime_secret_names too, and
+  // a validation forbids the two intersecting, so a whole-file search would accept a secret that
+  // had been moved into the list Terraform does NOT generate material for.
+  return text.slice(start, end);
+}
+
+test('the operator bootstrap secret is delivered to iam-service by file, and to nobody else', () => {
+  const generated = randomRuntimeSecretNamesBlock();
+  assert.match(
+    generated,
+    new RegExp(`"\\$\\{local\\.secret_prefix\\}-${OPERATOR_BOOTSTRAP_SECRET_SUFFIX}"`),
+    `${TENANT_CELL_MAIN_TF} must generate material for -${OPERATOR_BOOTSTRAP_SECRET_SUFFIX}, or the CSI mount has no version to project and iam-service cannot start`,
+  );
+
+  for (const { label, render, tfvars } of COMMITTED_CELL_PROFILES) {
+    const entry = operatorBootstrapSecretDelivery(render, label);
+
+    const secretName = /\/secrets\/([^/]+)\/versions\//.exec(entry.resourceName)?.[1];
+    assert.ok(secretName, `${label}: unparseable resourceName ${entry.resourceName}`);
+    assert.ok(
+      secretName.endsWith(`-${OPERATOR_BOOTSTRAP_SECRET_SUFFIX}`),
+      `${label}: the chart mounts ${secretName}, which is not a -${OPERATOR_BOOTSTRAP_SECRET_SUFFIX}`,
+    );
+
+    const declared = JSON.parse(fs.readFileSync(tfvars, 'utf8'));
+    assert.ok(
+      declared.secret_names.includes(secretName),
+      `${label}: ${secretName} is mounted by the chart but not declared in ${tfvars}`,
+    );
+    // Sole accessor. Widening this list is the whole defect the dedicated secret exists to
+    // close — a second holder is a second population that can mint a Veyviz operator.
+    assert.deepEqual(declared.secret_access_bindings[secretName], ['iam-service']);
+
+    // File delivery only. An env var is readable by anything that can exec into the pod or read
+    // its spec, and readKeycloakSecret would happily accept the direct key if one existed, so
+    // the absence of a plaintext env is the property, not an implementation detail.
+    for (const candidate of iamServiceContainer(render).env ?? []) {
+      assert.notEqual(
+        candidate?.name,
+        'IAM_OPERATOR_BOOTSTRAP_SECRET',
+        `${label}: the bootstrap secret must never be an env var, only ${'IAM_OPERATOR_BOOTSTRAP_SECRET_FILE'}`,
+      );
+      assert.notEqual(
+        candidate?.valueFrom?.secretKeyRef?.key,
+        'IAM_OPERATOR_BOOTSTRAP_SECRET',
+        `${label}: ${candidate?.name} delivers the bootstrap secret through a Secret, not the CSI file`,
+      );
+    }
+  }
+});
+
+// FINDING 1 (l10 review). api-gateway-core was left out of the realm plumbing, so an operator
+// could reach the console the web pod serves and then be refused by PlatformRealmGuard on every
+// /api/platform/* call it made — a dead feature behind a healthy rollout.
+test('api-gateway-core reads PLATFORM_OPERATOR_REALM, absent rather than empty by default', () => {
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    const env = (renderedContainer(render, 'api-gateway-core').env ?? []).find(
+      (entry) => entry?.name === 'PLATFORM_OPERATOR_REALM',
+    );
+    assert.ok(env, `${label}: api-gateway-core must plumb PLATFORM_OPERATOR_REALM`);
+    assert.deepEqual(env.valueFrom?.configMapKeyRef, {
+      name: 'platform-operator-realm',
+      key: 'realm',
+      optional: true,
+    });
+    assert.equal(
+      env.value,
+      undefined,
+      'a literal value would make the variable present-but-empty, not absent',
+    );
+  }
+});
+
+// FINDING 2 (l10 review). The realm arrives by env, and env is fixed at container start. Turning
+// the operator realm on is a values-only change, so unless it moves the POD TEMPLATE the upgrade
+// reports success, nothing restarts, and web, the gateway and IAM all keep running with the
+// variable absent: the console stays dead while every signal says converged.
+//
+// Pinned as the property that matters — the template DIFFERS — not as the presence of an
+// annotation, which a constant would satisfy. The second, different realm is what proves the
+// annotation is derived from the value rather than from "configured at all".
+const PLATFORM_OPERATOR_REALM_READERS = ['web', 'api-gateway-core', 'iam-service'];
+
+test('setting platformOperator.realm rolls every pod that reads it', () => {
+  for (const { label, render } of COMMITTED_CELL_PROFILES) {
+    for (const workload of PLATFORM_OPERATOR_REALM_READERS) {
+      // Element 0 is the console explicitly OFF, not the profile's own value. It used to be the
+      // profile default, which was the same thing while every profile left the realm empty — and
+      // stopped being it the day the cell profiles switched the console on, at which point the
+      // first comparison was a realm against itself and could never fail.
+      const templates = [
+        { ...render, set: ['platformOperator.realm='] },
+        ...OPERATOR_REALM_PROBES.map((realm) => ({
+          ...render,
+          set: [`platformOperator.realm=${realm}`],
+        })),
+      ].map((options) => JSON.stringify(renderedDeployment(options, workload).spec?.template));
+
+      assert.notEqual(
+        templates[0],
+        templates[1],
+        `${label}/${workload}: setting the operator realm changes no pod template, so helm upgrade would report success without restarting the pod and the variable would stay absent`,
+      );
+      assert.notEqual(
+        templates[1],
+        templates[2],
+        `${label}/${workload}: two different operator realms produce the same pod template, so the marker is a constant and re-pointing the realm would not roll the pod`,
+      );
+    }
+  }
 });

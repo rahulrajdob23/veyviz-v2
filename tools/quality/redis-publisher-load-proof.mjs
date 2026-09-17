@@ -7,6 +7,10 @@ const DEFAULTS = {
   outputDir: 'artifacts/redis-publisher',
   tenantId: 'pukalakkatt-builders',
   stream: 'img:stream',
+  // From the publisher's handoff. A v2 publisher's ACL only grants
+  // `tenant:<t>:publisher:<username>:<stream>`, so a v1 key here is denied with NOPERM and no
+  // load evidence can be produced. Absent means v1, matching publishers created before WI-1.
+  keySchema: 'v1',
   redisUrlEnv: 'VEYVIZ_REDIS_PUBLISHER_LOAD_REDIS_URL',
   internalRedisUrlEnv: 'VEYVIZ_REDIS_PUBLISHER_INTERNAL_REDIS_URL',
   caCertFileEnv: 'VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE',
@@ -41,6 +45,8 @@ function parseArgs(argv) {
     if (arg === '--out-dir') options.outputDir = argv[++index];
     if (arg === '--tenant-id') options.tenantId = argv[++index];
     if (arg === '--stream') options.stream = argv[++index];
+    // `?? ''` so `--key-schema` with nothing after it is a blank value, not an absent one.
+    if (arg === '--key-schema') options.keySchema = argv[++index] ?? '';
     if (arg === '--redis-url-env') options.redisUrlEnv = argv[++index];
     if (arg === '--internal-redis-url-env') options.internalRedisUrlEnv = argv[++index];
     if (arg === '--ca-cert-file-env') options.caCertFileEnv = argv[++index];
@@ -140,6 +146,13 @@ function buildFields(username, payload) {
   return ['publisher_username', username, 'meta', JSON.stringify(payload)];
 }
 
+/** Mirrors the lifecycle ACL builder and the bridge stream parser. */
+function tenantStreamKey(keySchema, tenantId, username, stream) {
+  return keySchema === 'v2'
+    ? `tenant:${tenantId}:publisher:${username}:${stream}`
+    : `tenant:${tenantId}:${stream}`;
+}
+
 async function waitForVisibility({ redis, internalStream, sent, timeoutMs, intervalMs }) {
   const remaining = new Map(sent.map((item) => [item.messageId, item]));
   const deadline = Date.now() + timeoutMs;
@@ -161,11 +174,27 @@ async function waitForVisibility({ redis, internalStream, sent, timeoutMs, inter
 
 function validateOptions({ checks, options, env, clients }) {
   if (!options.runLive && !clients) {
-    addCheck(checks, false, 'live load proof explicitly enabled', 'Pass --run-live after setting Redis URLs in the operator environment.');
+    addCheck(
+      checks,
+      false,
+      'live load proof explicitly enabled',
+      'Pass --run-live after setting Redis URLs in the operator environment.',
+    );
   }
   for (const envName of [options.redisUrlEnv, options.internalRedisUrlEnv]) {
-    addCheck(checks, Boolean(clients || envValue(env, envName)), `${envName} configured`, `${envName} must be set in the operator environment.`);
+    addCheck(
+      checks,
+      Boolean(clients || envValue(env, envName)),
+      `${envName} configured`,
+      `${envName} must be set in the operator environment.`,
+    );
   }
+  addCheck(
+    checks,
+    options.keySchema === 'v1' || options.keySchema === 'v2',
+    'key schema is v1 or v2',
+    `keySchema=${options.keySchema || '<missing>'}; pass --key-schema from the Veyviz Redis publisher handoff.`,
+  );
   for (const [name, value] of [
     ['event-count', options.eventCount],
     ['batch-size', options.batchSize],
@@ -175,7 +204,12 @@ function validateOptions({ checks, options, env, clients }) {
     ['poll-interval-ms', options.pollIntervalMs],
     ['max-p95-visibility-ms', options.maxP95VisibilityMs],
   ]) {
-    addCheck(checks, Number.isFinite(value) && value > 0, `${name} valid`, `${name} must be a positive number.`);
+    addCheck(
+      checks,
+      Number.isFinite(value) && value > 0,
+      `${name} valid`,
+      `${name} must be a positive number.`,
+    );
   }
   addCheck(
     checks,
@@ -197,9 +231,12 @@ async function buildLiveClients(options, env) {
 }
 
 async function publishLoad({ gatewayRedis, options, username }) {
-  const streamKey = `tenant:${options.tenantId}:${options.stream}`;
+  const streamKey = tenantStreamKey(options.keySchema, options.tenantId, username, options.stream);
   const sent = [];
-  const batchPauseMs = Math.max(0, Math.round((options.batchSize / options.targetRatePerSecond) * 1000));
+  const batchPauseMs = Math.max(
+    0,
+    Math.round((options.batchSize / options.targetRatePerSecond) * 1000),
+  );
   for (let sequence = 0; sequence < options.eventCount; sequence += options.batchSize) {
     const batch = [];
     for (
@@ -249,6 +286,7 @@ function summarize({ sent, options }) {
   return {
     tenantId: options.tenantId,
     stream: options.stream,
+    keySchema: options.keySchema,
     eventCount: options.eventCount,
     batchSize: options.batchSize,
     cameraCount: options.cameraCount,
@@ -272,6 +310,12 @@ function summarize({ sent, options }) {
 export async function runRedisPublisherLoadProof(rawOptions = {}) {
   const options = { ...DEFAULTS, ...rawOptions };
   options.runId = String(options.runId || defaultRunId(rawOptions.now || new Date())).trim();
+  // ABSENT means v1. Present-but-blank is an operator who meant to pass a schema, so it is
+  // left blank and fails the check below rather than being coerced into a v1 run.
+  options.keySchema =
+    options.keySchema === undefined || options.keySchema === null
+      ? 'v1'
+      : String(options.keySchema).trim();
   const env = rawOptions.env || process.env;
   const checks = [];
   validateOptions({ checks, options, env, clients: rawOptions.clients });

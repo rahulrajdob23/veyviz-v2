@@ -26,6 +26,14 @@ test('Signaling focused build is provenance-bound to veyviz-product', () => {
     ),
     true,
   );
-  assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules\/npm/);
-  assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules\/corepack/);
+  // The removals moved out of the Dockerfile into docker/strip-package-managers.sh, which
+  // is STRICTER than the inlined `rm -rf` this used to assert: it also exits non-zero if
+  // any package manager is still on PATH afterwards. So the check follows them rather than
+  // being dropped - the runner stage must run the script, and the script must do the work.
+  // This file was in no script and no workflow, so nothing failed when the refactor landed.
+  assert.match(dockerfile, /sh \/strip-package-managers\.sh/);
+  assert.match(dockerfile, /source=docker\/strip-package-managers\.sh/);
+  const strip = fs.readFileSync('docker/strip-package-managers.sh', 'utf8');
+  assert.match(strip, /rm -rf[\s\S]*\/usr\/local\/lib\/node_modules\/npm/);
+  assert.match(strip, /rm -rf[\s\S]*\/usr\/local\/lib\/node_modules\/corepack/);
 });

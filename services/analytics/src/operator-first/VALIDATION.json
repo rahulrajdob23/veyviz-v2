@@ -1,0 +1,68 @@
+{
+  "baseSha": "b6aa4580",
+  "testedSourceSha": "6a965e8278591f53155a5ae280f3c8db3b07146d",
+  "scope": "Unregistered internal Mongo exact-delta owner core; no existing route, worker, reset, global contract or runtime change",
+  "command": "node node_modules/jest/bin/jest.js --runInBand --runTestsByPath src/operator-first/exact-crossing-ledger.spec.ts src/operator-first/exact-crossing-ledger.mongo.spec.ts",
+  "workingDirectory": "services/analytics",
+  "exitCode": 0,
+  "unitTestsPassed": 52,
+  "actualMongoTestsPassed": 1,
+  "actualMongoTestsSkipped": 0,
+  "actualMongoReason": "Official SHA256-verified portable MongoDB Community 8.0.29 ran as an isolated loopback single-member replica set; no service installed or staging datastore used. Task helper stopped and loopback port closed after tests.",
+  "evidenceClass": "SOURCE_TESTED_REAL_LOCAL_MONGO_AND_SINGLE_MEMBER_PROCESS_RESTART",
+  "internalFormat": "operator-first.exact-crossing.v2",
+  "reviewRepairs": [
+    "Camera and boundary are immutable canonical content; authorized reassignment under the same full source identity conflicts and does not change counts",
+    "Unpaired UTF-16 surrogates are rejected in every identifier before hashing/BSON serialization; valid pairs survive an actual BSON codec round trip"
+  ],
+  "actualMongoEvidence": {
+    "engineVersion": "8.0.29",
+    "engineGitVersion": "559d67c651f7393e62757234a0b25cb7a8622148",
+    "packageSha256": "4b1fc74acbd7fbdc3bb9a70dc7f133cf401488196a9d6e6a3ee8471c58eea44b",
+    "evidenceRoot": "artifacts/operator-first/local-mongo",
+    "focusedResult": "artifacts/operator-first/local-mongo/final-jest-result.json",
+    "restartResult": "artifacts/operator-first/local-mongo/restart-recovery-result.json",
+    "helperCleanup": "artifacts/operator-first/local-mongo/helper-cleanup.json",
+    "restartCommand": "node artifacts/operator-first/local-mongo/restart-recovery-proof.cjs",
+    "restartResultStatus": "PASS",
+    "restartFacts": "500 majority+journal accepted facts survived verified task-process abrupt termination; fresh connection/core retained the original receipt and full replay converged to 950/600/350; wrong-tenant read/write denied",
+    "limitation": "Single-member process crash/restart is not replica failover, consumer pending recovery, capacity, provider or retention proof"
+  },
+  "fixtureSha256": "652e7a6f4ef95323ce804d33208f42c9b761a661a4ac9ad70222c2e4ae7fb652",
+  "conservation": {
+    "deliveries": 1000,
+    "uniqueEvents": 950,
+    "entryCrossings": 600,
+    "exitCrossings": 350,
+    "wholeReplay": "unchanged",
+    "realMongo": "PASS",
+    "singleMemberProcessCrashRestart": "PASS"
+  },
+  "sourceCoverage": {
+    "implementationPartial": ["D03-T01", "D03-T02", "D03-T03", "D08-T03"],
+    "unitCases": ["D03-V01", "D03-V02", "D03-V03"],
+    "partialOnly": ["D03-V05", "D08-V01", "D08-V02", "D08-V03", "D08-V07"],
+    "notClaimed": [
+      "end-to-end consumer reconciliation",
+      "hour/day site rollup integration",
+      "multi-member database failover or worker pending recovery",
+      "capacity or tenant fairness",
+      "provider certification",
+      "retention/hold/purge completion",
+      "reset/reader cutover",
+      "R1A completion"
+    ]
+  },
+  "blockers": [
+    "Provider identity/delta/receipt contract and active-authority integration",
+    "Canonical data owner registration, retention/holds/query expiry and purge before any customer data",
+    "Owner adapter and outward fact/site business window integration",
+    "Multi-member Mongo failure/recovery, consumer pending recovery, Redis version/trim and bounded worker admission proof",
+    "Paired D04/D05 reader/report and DEC-27/28 reset/cutover gate"
+  ],
+  "testSourceHashes": {
+    "exact-crossing-ledger.spec.ts": "18ba085aa0bd49b8b1fe2da242a13920171f267327a87ecb11a7141b36c749b5",
+    "exact-crossing-ledger.ts": "7fdb9ddd0d9e1be342fab74597eb71c3f66b3cdef8c1a63a9f65ff3d2f44ae37",
+    "exact-crossing-ledger.mongo.spec.ts": "f068bc0adaae086f519627db432996e344dac2e700ab78a962cd82177f95afbb"
+  }
+}

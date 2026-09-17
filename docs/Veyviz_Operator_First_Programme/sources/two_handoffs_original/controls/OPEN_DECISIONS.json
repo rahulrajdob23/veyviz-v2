@@ -1,0 +1,254 @@
+[
+  {
+    "id": "DEC-01",
+    "title": "Exact message identity, versions and content fingerprints",
+    "source_gap": "The sources require stable identity and changed-body conflicts but do not supply complete field types, canonical serialization, fingerprint algorithm or maximum sizes for every event family.",
+    "decision_needed": "Approve the versioned base/review/measurement/health/fact/receipt envelopes, canonical immutable fields, comparison algorithm and replay response. Never replace full identity with camera name/time.",
+    "affected_packs": "E01,E02,E03,E07,D03,D08",
+    "source": "EDGE \u00a74 association and \u00a78 pseudocode; DATA P0-3",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-02",
+    "title": "Full event identity versus abbreviated review pseudocode",
+    "source_gap": "EDGE \u00a74 requires full customer/publisher/version/family/event identity, while \u00a78 findSourceEvent(customer, baseEventNumber) and reviewKey omit some dimensions.",
+    "decision_needed": "Retain both source passages unchanged. Obtain an explicit full base-reference/review-key design consistent with the required association behavior; record how the shorthand is expanded.",
+    "affected_packs": "E01,E02,E03",
+    "source": "EDGE R2, \u00a74, \u00a78",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-03",
+    "title": "One durable acceptance across actual Veyviz data owners",
+    "source_gap": "The handoff requires one durable save for source/alert/evidence link/notification work and separately rejects copying a vendor single-database layout.",
+    "decision_needed": "Approve the actual owner/transaction boundary after repository inspection. Do not claim multiple independent writes are atomic. Block acceptance enablement until the chosen mechanism and failure proof meet both requirements.",
+    "affected_packs": "E01,E05,E08,E12",
+    "source": "EDGE R1,R5,R8 and \u00a78/\u00a710",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-04",
+    "title": "Early-review holding, retries and deadlines",
+    "source_gap": "The handoff allows bounded holding OR retry-later, but does not set duration, retry count or expiry policy.",
+    "decision_needed": "Select the strategy, time limit, waiting-state owner and quarantine outcome. Tests use the approved values, not an invented four-second timeout.",
+    "affected_packs": "E02,E03",
+    "source": "EDGE R2, \u00a74",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-05",
+    "title": "Who starts Picture Review and supplies its selected image",
+    "source_gap": "The handoff specifies review intake/storage/display but does not define dispatch ownership, trigger selection, reviewer image access or the job-start request.",
+    "decision_needed": "Decide whether the vendor or Veyviz starts reviews, which alerts qualify, how the selected image is authorized, and who implements/proves the requester. Intake work may proceed; do not claim the end-to-end review process exists without this decision.",
+    "affected_packs": "E03,E05,E12",
+    "source": "EDGE R3, \u00a75\u2013\u00a78; absence of a dispatch specification",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-06",
+    "title": "Approved review model, text limits and certainty scale",
+    "source_gap": "Safe bounded descriptions and qualified customer output are required; approved models/prompts, length limits, content policy and numeric certainty scale are unspecified.",
+    "decision_needed": "Name allowed model/prompt versions, qualification evidence, text bounds and display/validation rules. Certainty is never labelled measured accuracy.",
+    "affected_packs": "E03,E10,E11",
+    "source": "EDGE R3,R10,R11",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-07",
+    "title": "Multiple review attempts and follow-up notifications",
+    "source_gap": "Review numbers are required but latest-versus-all attempts, supersession and notification after a review are not specified.",
+    "decision_needed": "Choose multi-attempt customer presentation and whether any follow-up message is in scope. Do not create another alert or enable follow-up sends by assumption.",
+    "affected_packs": "E03,E08,E10",
+    "source": "EDGE R2\u2013R3; no follow-up notification rule supplied",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-08",
+    "title": "Missing, timed-out and local-advisory review meaning",
+    "source_gap": "The source enumerates states but leaves exact timing, missing-result representation and customer display permission partly undefined.",
+    "decision_needed": "Approve state transitions/wording and who records timeout or missing when a reviewer never sends. Local advisory remains non-authoritative absent separate approved contract and qualification.",
+    "affected_packs": "E03,E10",
+    "source": "EDGE R3 and \u00a710",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-09",
+    "title": "Incident grouping, staff transitions, assignment and recipient policy",
+    "source_gap": "The eleven-observation example is not a universal grouping window; allowed staff transitions/roles, assignment fields and episode notification timing are not fully supplied.",
+    "decision_needed": "Approve grouping/clear/reopen/suppress behavior, expected-version conflict response, staff rights and notification policy. Decide the explicitly noted assignment gap without inventing a full workflow.",
+    "affected_packs": "E04,E08,E10",
+    "source": "EDGE R4,R8 and \u00a712",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-10",
+    "title": "Severity metrics, comparison and custom-row migration",
+    "source_gap": "DATA provides unit bounds and an example versioned profile, but exact per-metric policies, migration mappings for custom rows and comparison/band semantics need agreement.",
+    "decision_needed": "Approve known-row maps and validator contract. Unknown custom rows are quarantined for operator review, never guessed.",
+    "affected_packs": "D07,E04,E08",
+    "source": "DATA P1-7",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-11",
+    "title": "Retention, legal holds and deletion records",
+    "source_gap": "Neither handoff supplies retention durations, legal-hold lifecycle or exact audit-retention rules for every data class.",
+    "decision_needed": "Choose policies for raw crossings, direct samples, rollups, source events, reviews, evidence, report snapshots and audit; approve hold authorization/release and orphan grace. No infinite retention or 48-hour receipt rule is imported from the ZIP.",
+    "affected_packs": "E01,E05,E11,E12,D03,D05,D06",
+    "source": "EDGE R5,R11,\u00a79; DATA leadership decision3",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-12",
+    "title": "Evidence integrity and local-delete receipt semantics",
+    "source_gap": "Evidence type/size/fingerprint and receipt-based local deletion are required, but exact size limits, integrity algorithm, receipt durability point and cleanup timing are unspecified.",
+    "decision_needed": "Agree upload-validation contract and the receipt that permits local deletion. Preserve retryable pending proof and legal holds; never delete at HTTP-connect success alone.",
+    "affected_packs": "E05,E11,E12",
+    "source": "EDGE R5,\u00a75,\u00a79",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-13",
+    "title": "Publisher ownership and setup-receipt sequencing",
+    "source_gap": "One authoritative base publisher and requested/applied versions are required; transfer of ownership and out-of-order receipt rules are unspecified.",
+    "decision_needed": "Approve source authority registration/change and receipt ordering/version behavior. Preserve the old working setup when new setup is rejected.",
+    "affected_packs": "E02,E04,E06,E10",
+    "source": "EDGE R2,R6,R12,\u00a74",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-14",
+    "title": "Health cadence, freshness, complete-through and controlled restart",
+    "source_gap": "The source requires these states/markers but gives no universal cadence, lateness threshold or proof of target-map live reload.",
+    "decision_needed": "Agree expected source set, reporting cadence, late-data rule, complete-through calculation and stale/offline limits. Target-map change remains a controlled restart until separate live-reload proof is accepted.",
+    "affected_packs": "E06,E07,E10",
+    "source": "EDGE R6\u2013R7",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-15",
+    "title": "Metric dictionary, exterior boundaries and opening balance",
+    "source_gap": "The data handoff requires Product-signed meaning, a complete non-overlapping exterior set and explicit opening baseline, without defining a customer-specific policy.",
+    "decision_needed": "Approve metric dictionary and per-site boundary/baseline setup. Until valid, mall estimate is unknown; never choose all-footfall or arbitrary area sums.",
+    "affected_packs": "D01,D02,D04,E07,D09",
+    "source": "DATA P0-1,P0-4,Delivery Phase0,Leadership1",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-16",
+    "title": "Canonical ownership, Legal provider and actual service interfaces",
+    "source_gap": "DATA names Legal provider conflict and missing IAM/Integration Hub rows; the final provider decision and full runtime inventory must be measured/approved.",
+    "decision_needed": "Choose canonical registry/provider decision and actual snapshot/acceptance owners. Do not migrate Legal data or update secrets merely to make a checker pass.",
+    "affected_packs": "D06,D05,E01,E05,E08,E11,E12",
+    "source": "DATA P1-6,Leadership2; EDGE final instruction",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-17",
+    "title": "Unavailable numerical value in the provided type",
+    "source_gap": "MeasurementV2 declares value:number but later requires unknown/unavailable results; its quality states also differ from EDGE provisional/offline vocabulary.",
+    "decision_needed": "Approve the additive representation and mapping while preserving distinctions. Do not silently use0, omit value, add null or coerce every state to good. Preserve the original source type as supplied.",
+    "affected_packs": "D01,D02,D04,E07,E09,E10,D05,D09",
+    "source": "DATA target contract/P0-1; EDGE R7,R10",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-18",
+    "title": "Authoritative timezone and business-day start",
+    "source_gap": "Asia/Kolkata is an example; the source requires a tenant/site authority but does not select a default boundary or resolve conflicting site settings.",
+    "decision_needed": "Approve the IANA timezone/day-start authority, opening-baseline/time-range handling and second-zone acceptance fixture. Total, peak, trend and report must share the same range.",
+    "affected_packs": "D01,D02,D03,D04,D05,D09",
+    "source": "DATA P0-2 and Delivery Phase0",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-19",
+    "title": "Capacity, retention-backed replay and operating limits",
+    "source_gap": "Cameras2000, flush 500 ms and history 30 days describe examples/current behavior, not a chosen future service target.",
+    "decision_needed": "Agree cameras/events/second/tenants, p95 delay/freshness, fair-share bounds, batching/back-pressure limits and retention sufficient for accepted replay. Record measured results against targets.",
+    "affected_packs": "D08,D03,E07,E11,E12",
+    "source": "DATA P1-8 and Leadership3\u20134",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-20",
+    "title": "Partial-data report example versus narrative-suppression rule",
+    "source_gap": "EDGE R9 freezes a 7-of-8-camera example and describes a writer result, but its engineering requirement says missing data suppresses writer text; \u00a78 uses quality.isUnsafeToDescribe.",
+    "decision_needed": "Product must decide whether any incomplete report may contain narrative and what quality policy permits it. Until resolved do not enable partial-data narrative or silently choose the permissive reading. Preserve report facts/coverage.",
+    "affected_packs": "E09,D05,E10,E12",
+    "source": "EDGE R9 and \u00a78 report-writing pseudocode",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-21",
+    "title": "Report fact seal format and frozen-input contract",
+    "source_gap": "The handoff requires an echoed exact seal but does not specify canonicalization, provider response schema, scope of the sealed content or late responses.",
+    "decision_needed": "Approve canonical safe fact package, seal/version, output schema and immutable run association. Missing/mismatched seal hides writer text.",
+    "affected_packs": "E09,D05",
+    "source": "EDGE R9,\u00a76,\u00a78",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-22",
+    "title": "What validates a same-seal unsupported report sentence",
+    "source_gap": "The sources require checked facts and call saveValidatedWriterSummary but do not supply an arbitrary-prose claim-check algorithm. A correct echoed seal associates inputs; it alone does not establish truth of every sentence.",
+    "decision_needed": "Record the missing validation scope and obtain an approved method or constrained output. Do not claim the later v8 ZIP\u2019s separate number/causal validation plan is already part of these two handoffs.",
+    "affected_packs": "E09",
+    "source": "EDGE R9,\u00a76,\u00a78; source gap",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-23",
+    "title": "Model/provider selection and numeric-answer evaluation limits",
+    "source_gap": "The sources permit a lightweight model, a larger model trade-off and deterministic templates; no required model/provider or p95 cost/latency target is supplied.",
+    "decision_needed": "Select approved writer/retrieval provider, tool limits and latency/cost targets. Keep report writer non-interactive even if another product assistant has a fact tool. Exact numeric matching and authorization gates are already mandatory.",
+    "affected_packs": "D09,E09,E12",
+    "source": "DATA P2-9; EDGE report writer boundary",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-24",
+    "title": "Stable pagination and safe error contracts",
+    "source_gap": "EDGE traceability references stable feeds, safe errors and request references but the underlying detailed appendix/page contract is not included.",
+    "decision_needed": "Define versions, cursor/order, safe error fields and request correlation using the actual application conventions. No arbitrary limit/page-size is asserted as source requirement.",
+    "affected_packs": "E10,D04",
+    "source": "EDGE \u00a711 rows5.8 and7.6",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-25",
+    "title": "Exact UI/role coverage and privacy wording",
+    "source_gap": "The sources require web/mobile and named screen states but do not prescribe the v8 94-screen inventory, language rollout or a full role matrix.",
+    "decision_needed": "Approve actual routes/surfaces and role permissions, state wording and privacy labels for this scoped work. Keep required named screens and states; do not import other redesign scope.",
+    "affected_packs": "E10,E11,E12",
+    "source": "EDGE R10\u2013R11 and \u00a7\u00a77,12",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-26",
+    "title": "Live environment authorization, supplier evidence and missing underlying references",
+    "source_gap": "The handoff explicitly authorizes no deployment/cloud/vendor activation. It summarizes an external contract\u2019s sections/appendices without supplying that full external contract or edge code.",
+    "decision_needed": "Name the selected repo/environment and explicitly allowed tests/mutations. Obtain vendor outbox/masking/delete/restart/corruption proof and any needed full appendix. Never represent local mocks or source coverage as vendor/runtime certification.",
+    "affected_packs": "E11,E12,D06,D08,D09",
+    "source": "EDGE Status,\u00a711,\u00a712; DATA Scope/Release gates",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-27",
+    "title": "API transition, retention/rollback window and removal date",
+    "source_gap": "Both sources preserve old clients until audit. DATA requires an explicit versioning window/removal date and retirement only after reconciliation/retention/rollback conditions.",
+    "decision_needed": "Inventory clients and approve additive contract rollout and retirement date. Old readers/writers are removed only after their specific gates, not when a lane\u2019s tests happen to pass.",
+    "affected_packs": "E12,D01\u2013D07",
+    "source": "EDGE R12; DATA Delivery and Leadership5",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  },
+  {
+    "id": "DEC-28",
+    "title": "Exact cutover timing for resets and reader migration",
+    "source_gap": "DATA correction says remove the live reset; its Delivery Phase3 schedules final retirement. EDGE lists read migration before one-camera canary, whereas DATA Phase2 describes canaries before switching reads.",
+    "decision_needed": "Preserve both descriptions and approve the operational controlled-test versus customer-read sequence. Specify when live-reset stop and legacy-read retirement become safe; no replacement execution schedule is imposed here.",
+    "affected_packs": "E12,D02,D08",
+    "source": "EDGE R12/\u00a79; DATA P0-2 and Delivery Phases1\u20133",
+    "status": "UNRESOLVED_NOT_GUESSED"
+  }
+]

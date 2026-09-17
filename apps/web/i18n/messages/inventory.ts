@@ -47,6 +47,7 @@ const INVENTORY_COPY = {
       noTabsTitle: 'No Site Topology views enabled',
       noTabsDescription:
         'This tenant does not currently expose any Site Topology tabs for your account.',
+      openDrawingTool: 'Open drawing tool',
     },
     tabs: {
       sites: 'Sites',
@@ -320,6 +321,7 @@ const INVENTORY_COPY = {
       description: 'إدارة المواقع والطوابق والمناطق والكاميرات.',
       noTabsTitle: 'لا توجد أقسام مفعّلة في هيكل الموقع',
       noTabsDescription: 'هذا المستأجر لا يعرض حاليًا أي أقسام لهيكل الموقع لحسابك.',
+      openDrawingTool: 'فتح أداة الرسم',
     },
     tabs: {
       sites: 'المواقع',

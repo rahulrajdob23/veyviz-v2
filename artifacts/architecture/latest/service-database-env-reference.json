@@ -11,6 +11,7 @@
       "description": "Development-only escape hatch for shared-dev-database."
     }
   ],
+  "referenceAssumptions": "Logical users, cluster references and example credential paths are reference assumptions, not observed roles, clusters or mounts. Required env keys describe schema-only scaffolding, not current startup requirements. Catalog credential references are metadata, never secret values.",
   "services": [
     {
       "serviceId": "mobile-experience",
@@ -18,6 +19,10 @@
       "logicalDatabaseName": "veyviz_mobile_experience",
       "logicalUserName": "veyviz_mobile_experience_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "MOBILE_EXPERIENCE_MONGO_URI_FILE",
+        "MOBILE_EXPERIENCE_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "MOBILE_EXPERIENCE_DATABASE_ISOLATION_MODE",
@@ -57,6 +62,10 @@
       "logicalDatabaseName": "veyviz_alerts",
       "logicalUserName": "veyviz_alerts_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "ALERTS_MONGO_URI_FILE",
+        "ALERTS_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "ALERTS_DATABASE_ISOLATION_MODE",
@@ -96,6 +105,10 @@
       "logicalDatabaseName": "veyviz_analytics",
       "logicalUserName": "veyviz_analytics_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "ANALYTICS_MONGO_URI_FILE",
+        "ANALYTICS_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "ANALYTICS_DATABASE_ISOLATION_MODE",
@@ -135,6 +148,10 @@
       "logicalDatabaseName": "veyviz_lpr",
       "logicalUserName": "veyviz_lpr_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "LPR_MONGO_URI_FILE",
+        "LPR_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "LPR_DATABASE_ISOLATION_MODE",
@@ -174,6 +191,10 @@
       "logicalDatabaseName": "veyviz_operations_ledger",
       "logicalUserName": "veyviz_operations_ledger_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "OPERATIONS_LEDGER_MONGO_URI_FILE",
+        "OPERATIONS_LEDGER_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "OPERATIONS_LEDGER_DATABASE_ISOLATION_MODE",
@@ -213,6 +234,10 @@
       "logicalDatabaseName": "veyviz_topology",
       "logicalUserName": "veyviz_topology_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "TOPOLOGY_MONGO_URI_FILE",
+        "TOPOLOGY_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "TOPOLOGY_DATABASE_ISOLATION_MODE",
@@ -252,6 +277,10 @@
       "logicalDatabaseName": "veyviz_device_identity",
       "logicalUserName": "veyviz_device_identity_app",
       "clusterRef": "shared-managed-postgresql",
+      "catalogSecretRefs": [
+        "DEVICE_IDENTITY_DB_URL_FILE",
+        "DEVICE_IDENTITY_DB_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "DEVICE_IDENTITY_DATABASE_ISOLATION_MODE",
@@ -291,6 +320,10 @@
       "logicalDatabaseName": "veyviz_runtime_config",
       "logicalUserName": "veyviz_runtime_config_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "RUNTIME_CONFIG_MONGO_URI_FILE",
+        "RUNTIME_CONFIG_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "RUNTIME_CONFIG_DATABASE_ISOLATION_MODE",
@@ -330,6 +363,10 @@
       "logicalDatabaseName": "veyviz_watchlist",
       "logicalUserName": "veyviz_watchlist_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "WATCHLIST_MONGO_URI_FILE",
+        "WATCHLIST_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "WATCHLIST_DATABASE_ISOLATION_MODE",
@@ -369,6 +406,10 @@
       "logicalDatabaseName": "veyviz_recordings",
       "logicalUserName": "veyviz_recordings_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "RECORDINGS_MONGO_URI_FILE",
+        "RECORDINGS_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "RECORDINGS_DATABASE_ISOLATION_MODE",
@@ -408,6 +449,10 @@
       "logicalDatabaseName": "veyviz_reports",
       "logicalUserName": "veyviz_reports_app",
       "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "REPORTS_MONGO_URI_FILE",
+        "REPORTS_MONGO_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "REPORTS_DATABASE_ISOLATION_MODE",
@@ -447,6 +492,9 @@
       "logicalDatabaseName": "forensics",
       "logicalUserName": "forensics",
       "clusterRef": "forensics-postgresql",
+      "catalogSecretRefs": [
+        "FORENSICS_DB_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "FORENSICS_DATABASE_ISOLATION_MODE",
@@ -482,10 +530,13 @@
     },
     {
       "serviceId": "legal",
-      "provider": "postgresql",
+      "provider": "mongodb",
       "logicalDatabaseName": "veyviz_legal",
       "logicalUserName": "veyviz_legal_app",
-      "clusterRef": "shared-managed-postgresql",
+      "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "LEGAL_MONGO_URI_FILE"
+      ],
       "env": [
         {
           "key": "LEGAL_DATABASE_ISOLATION_MODE",
@@ -494,28 +545,28 @@
         },
         {
           "key": "LEGAL_DATABASE_CLUSTER_REF",
-          "value": "shared-managed-postgresql",
+          "value": "shared-managed-mongodb",
           "description": "Operator-owned database cluster reference."
         },
         {
-          "key": "LEGAL_DB_URL_FILE",
-          "value": "/var/run/secrets/veyviz/db/legal-db-url",
-          "description": "File path containing the service PostgreSQL URL."
+          "key": "LEGAL_MONGO_URI_FILE",
+          "value": "/var/run/secrets/veyviz/db/legal-mongo-uri",
+          "description": "File path containing the service Mongo URI."
         },
         {
-          "key": "LEGAL_DB_NAME",
+          "key": "LEGAL_MONGO_DB",
           "value": "veyviz_legal",
-          "description": "Service-owned PostgreSQL database name."
+          "description": "Service-owned Mongo database name."
         },
         {
-          "key": "LEGAL_DB_USER",
+          "key": "LEGAL_MONGO_USER",
           "value": "veyviz_legal_app",
-          "description": "Least-privilege PostgreSQL user."
+          "description": "Least-privilege Mongo user."
         },
         {
-          "key": "LEGAL_DB_PASSWORD_FILE",
-          "value": "/var/run/secrets/veyviz/db/legal-db-password",
-          "description": "File path containing the service PostgreSQL credential."
+          "key": "LEGAL_MONGO_PASSWORD_FILE",
+          "value": "/var/run/secrets/veyviz/db/legal-mongo-password",
+          "description": "File path containing the service Mongo credential."
         }
       ]
     },
@@ -525,6 +576,10 @@
       "logicalDatabaseName": "veyviz_policy_audit",
       "logicalUserName": "veyviz_policy_audit_app",
       "clusterRef": "shared-managed-postgresql",
+      "catalogSecretRefs": [
+        "POLICY_AUDIT_DB_URL_FILE",
+        "POLICY_AUDIT_DB_PASSWORD_FILE"
+      ],
       "env": [
         {
           "key": "POLICY_AUDIT_DATABASE_ISOLATION_MODE",
@@ -555,6 +610,49 @@
           "key": "POLICY_AUDIT_DB_PASSWORD_FILE",
           "value": "/var/run/secrets/veyviz/db/policy-audit-db-password",
           "description": "File path containing the service PostgreSQL credential."
+        }
+      ]
+    },
+    {
+      "serviceId": "tenancy",
+      "provider": "mongodb",
+      "logicalDatabaseName": "veyviz_tenancy",
+      "logicalUserName": "veyviz_tenancy_app",
+      "clusterRef": "shared-managed-mongodb",
+      "catalogSecretRefs": [
+        "TENANCY_MONGO_URI_FILE",
+        "TENANCY_MONGO_PASSWORD_FILE"
+      ],
+      "env": [
+        {
+          "key": "TENANCY_DATABASE_ISOLATION_MODE",
+          "value": "logical-db-per-service",
+          "description": "Service-specific isolation mode override."
+        },
+        {
+          "key": "TENANCY_DATABASE_CLUSTER_REF",
+          "value": "shared-managed-mongodb",
+          "description": "Operator-owned database cluster reference."
+        },
+        {
+          "key": "TENANCY_MONGO_URI_FILE",
+          "value": "/var/run/secrets/veyviz/db/tenancy-mongo-uri",
+          "description": "File path containing the service Mongo URI."
+        },
+        {
+          "key": "TENANCY_MONGO_DB",
+          "value": "veyviz_tenancy",
+          "description": "Service-owned Mongo database name."
+        },
+        {
+          "key": "TENANCY_MONGO_USER",
+          "value": "veyviz_tenancy_app",
+          "description": "Least-privilege Mongo user."
+        },
+        {
+          "key": "TENANCY_MONGO_PASSWORD_FILE",
+          "value": "/var/run/secrets/veyviz/db/tenancy-mongo-password",
+          "description": "File path containing the service Mongo credential."
         }
       ]
     }
@@ -634,10 +732,10 @@
     "FORENSICS_DB_PASSWORD_FILE",
     "LEGAL_DATABASE_ISOLATION_MODE",
     "LEGAL_DATABASE_CLUSTER_REF",
-    "LEGAL_DB_URL_FILE",
-    "LEGAL_DB_NAME",
-    "LEGAL_DB_USER",
-    "LEGAL_DB_PASSWORD_FILE",
+    "LEGAL_MONGO_URI_FILE",
+    "LEGAL_MONGO_DB",
+    "LEGAL_MONGO_USER",
+    "LEGAL_MONGO_PASSWORD_FILE",
     "POLICY_AUDIT_DATABASE_ISOLATION_MODE",
     "POLICY_AUDIT_DATABASE_CLUSTER_REF",
     "POLICY_AUDIT_DB_URL_FILE",

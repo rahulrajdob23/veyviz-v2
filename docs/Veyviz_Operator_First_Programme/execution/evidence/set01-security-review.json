@@ -1,0 +1,165 @@
+{
+  "review": "Independent SET-01 execution record consistency review",
+  "reviewedAtUtc": "2026-09-05T17:31:38.666500+00:00",
+  "sourceSha": "2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1",
+  "recordRoot": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/execution",
+  "verdict": "PASS_FOR_EXECUTION_RECORD_CONSISTENCY_ONLY",
+  "findings": [],
+  "coverage": {
+    "sourceRows": 318,
+    "implementationJobs": 169,
+    "verificationCases": 149,
+    "missingIds": [],
+    "duplicateOrUnexpectedIds": [],
+    "kindOrPackMismatches": [],
+    "dispositions": {
+      "REIMPLEMENT": 131,
+      "TEST-ONLY": 159,
+      "REBASE": 17,
+      "KEEP": 11,
+      "DROP": 0
+    },
+    "auditorRows": {
+      "data": 87,
+      "edge": 85,
+      "rest": 146
+    },
+    "auditorMergeDifferences": [],
+    "decisions": 28,
+    "originalDecisionDispositionMismatches": [],
+    "referenceCount": 1406,
+    "referencesByOrigin": {
+      "baseGitEvidence": 710,
+      "baseGitTest": 305,
+      "suppliedProgrammeEvidence": 235,
+      "suppliedProgrammeTest": 134,
+      "explicitOldGitRefEvidence": 6,
+      "explicitOldGitRefTest": 11,
+      "explicitDirtyWorktreeEvidence": 5
+    },
+    "invalidPathsOrLines": [],
+    "manifestEntries": 371,
+    "manifestMismatches": []
+  },
+  "executedChecks": [
+    {
+      "command": "python - (inline read-only validator using csv/json, Counter, git show <reference>:<path>, line-range checks and exact decision-disposition comparison)",
+      "result": "PASS",
+      "detail": "Every evidence and test reference resolved against the held base, its explicit gitRef, the supplied programme, or its explicitly preserved dirty worktree; no application tests run by this audit."
+    },
+    {
+      "command": "python - (compare source reconciliation auditor rows with merged record)",
+      "result": "PASS",
+      "detail": "All dispositions, reasons, evidence, tests, blockers and assigned lanes match the three imported reconciliation files."
+    },
+    {
+      "command": "python - (SHA-256 check of supplied MANIFEST.sha256)",
+      "result": "371 matched, 0 mismatches"
+    },
+    {
+      "command": "python - (in-memory verify_execution.py with only its generated-output write removed)",
+      "result": "17 passed, 0 failed",
+      "evidenceClass": "EXECUTION_RECORD_CHECK_ONLY",
+      "detail": "Execution records were not modified. Additionally verified actual decision-disposition equality and all path/line references independently; built-in presence checks alone do not establish those facts."
+    }
+  ],
+  "policyEvidence": [
+    {
+      "policy": "Contacts",
+      "path": "services/alerts/src/services/notification-routing.service.ts",
+      "line": 42,
+      "detail": "Initial settings load imports existing contacts; documented import logic at lines64-107 supports retaining one address book."
+    },
+    {
+      "policy": "Perimeter retention observation",
+      "path": "services/analytics/src/models/perimeter-event.model.ts",
+      "line": 93,
+      "detail": "30-day TTL is current source configuration, expressly not a new exact-ledger hold policy."
+    },
+    {
+      "policy": "Heartbeat retention observation",
+      "path": "services/analytics/src/models/heartbeat.model.ts",
+      "line": 44,
+      "detail": "172800-second TTL exists."
+    },
+    {
+      "policy": "Delivery retention observation",
+      "path": "deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml",
+      "line": 952,
+      "detail": "180-day setting exists; no customer approval inferred."
+    },
+    {
+      "policy": "Tenant retention metadata",
+      "path": "services/tenancy/src/tenancy.service.ts",
+      "line": 2554,
+      "detail": "Creation records standard-30d; tenant model declares retentionPolicy at line368."
+    },
+    {
+      "policy": "Time policy owner decision",
+      "path": "docs/Veyviz_Operator_First_Programme/controls/DECISION_DISPOSITION.md",
+      "detail": "DEC-18 remains OWNER_CONFIRMED; execution preserves missing persisted policy and reader migration."
+    },
+    {
+      "policy": "Observed Legal database",
+      "path": "artifacts/operator-first/staging-owner-config-before.json",
+      "detail": "Sanitized live config readback identifies Legal Mongo database; metadata repair remains separate from provider migration and secret writes."
+    }
+  ],
+  "inspectedRunEvidence": [
+    {
+      "path": "artifacts/operator-first/operator-facts-tests.txt",
+      "result": "18 passed, 0 failed",
+      "reviewerExecuted": false
+    },
+    {
+      "path": "artifacts/operator-first/staging-baseline-auth-entry.txt",
+      "result": "9 passed",
+      "reviewerExecuted": false
+    },
+    {
+      "path": "artifacts/operator-first/staging-baseline-prod-matrix.txt",
+      "result": "2 passed, 1 failed: Missing viewer username env",
+      "reviewerExecuted": false
+    },
+    {
+      "path": "artifacts/operator-first/local-compose-check.txt",
+      "result": "Failed: missing .env.local.vm",
+      "reviewerExecuted": false
+    }
+  ],
+  "qualifications": [
+    "Not every reference is present at the held base: 17 references explicitly name old gitRef 8722597fc20bdebc2d9aed4bfd9fcc7fddbbe636 and 5 explicitly identify preserved dirty Forensics work. Their existence was verified in those stated origins; none was counted as current-base implementation.",
+    "D03-V02 has only package fixture/verifier evidence at base, and expressly records its missing application acceptance test. This is honest absence evidence, not runtime completion.",
+    "Reconciliation test entries are all inspected, located, source-requirement-only or unrun. KEEP means retain the cited existing part; it does not mark the whole source obligation passed.",
+    "The supplied package manifest and structural checks do not prove behavior, supplier agreement, throughput, notification isolation or customer permissions.",
+    "PROGRAM_STATE has no completed application packs, no changed screens, no deployed release, no generated/approved images and no human verification. Its limited source-test and baseline staging claims are supported by inspected logs.",
+    "This is a snapshot of execution records while other explicitly leased work continues. It does not certify later edits or sign off R1A. New additive contracts/core are post-base work and remain separately reviewed and disabled."
+  ],
+  "executionFileSha256": {
+    "build_execution_records.py": "97c9a59fee4cfa7bc4d554c1ab9984f3c6fc8f078ef6e88231682f473a80c4ac",
+    "CURRENT_POLICIES.md": "91dd61d118976bd9bb876f14c01f3b86d9bc5838413c0897e2a0b08b2c136ee3",
+    "DECISIONS.json": "f33d582bbd021eb7062853fa7cd1a4734a23da5d108a4fe365ec9901b5d17550",
+    "EXECUTION_CHECK_RESULTS.json": "0e4063e4c2a744e256887f7a25f5056c36b2b0ce128f22a9462cc4db7a35983d",
+    "FIXTURE_BINDINGS.json": "6ffbaafdcd3dcc817c70844c28119dc1229a4fac360ea6d861c3f12936bb40b3",
+    "HUMAN_UI_VERIFICATION.md": "e8f3bbb0da0d918df4cd6e6f93546928c4fa0d1a7eed03ff072268d7d439318f",
+    "LEASES.json": "d429b7f3ddcebe7cdcdc90bf124c224a31d9c670cd400010d356e54912a07064",
+    "PROGRAM_STATE.json": "61578649f5f80446d4d059aa0fe3510af34842cc76dbba0bb0fba2c990c92046",
+    "SET-01_BASELINE.md": "e52c39085e745fb91a9782e2a188076352135534a59f7dc85718da07c5c68ccb",
+    "SOURCE_RECONCILIATION.json": "95453ad189c1a2cc97547d21c63ff35c08e96e0663a2fdd9baa506cfb687e7aa",
+    "verify_execution.py": "00af3cac4d0b53a9afbaeadcfebb6202ae44536098d4d70616cfb62b5d984157",
+    "evidence/analytics-product-review.json": "090aedbcd443dfa76f35caeb5230c10e47381b5b88a6eceaf0fc6d2dde0e3adb",
+    "evidence/analytics-security-review.json": "c04bd8b07395e571beaea22454f631976370b73c02d8c05241847eec82a1ca09",
+    "evidence/contracts-product-review-final.json": "4da033c40e252f1ab6f6563593a63792c0cd98fce15482d930abbe2478239de5",
+    "evidence/contracts-product-review.json": "a2de1ebc33b450ae9f3bf1bffac06a5ca9be536b448b07522428712744be3b4c",
+    "evidence/contracts-security-review-final.json": "e84a08fb9b40d2f71e7586ad7ca18cd5754a91998ec3ed73d0bb54a3defa7fbd",
+    "evidence/contracts-security-review.json": "749616a768fc5f5e756cef4aa5dc283f30675916516d6073b70c36a5298f55ff",
+    "evidence/staging-deployments-before.json": "1d9f14d40813517e0e296a8dff3329a57df0eb57abe24caae0816d96cb59c362",
+    "evidence/staging-flags-before.json": "5b184bfd7fa19a185729cea49b7b50d7c7d4e0bf2180e0b1981fb2095f51490d",
+    "evidence/staging-image-provenance-before.json": "83879c01cf74dd69a84c086d22c790604ec6b86dbd769d49e367fba841e0f513",
+    "evidence/staging-owner-config-before.json": "cfb091e5d7c37657717db36aefc4a6148e92b7d268d65ce1c1fc784334920752",
+    "evidence/staging-runtime-baseline.json": "36a8819008fd8bd8c25adb1c7fe29d65a99ed654f55fdb768698b8786c6c327c",
+    "reconciliation/data.json": "97a02b5829ec08ec4e4994a47b2cb6b4e3533fa2035aeefac7696a79f68667bb",
+    "reconciliation/edge.json": "a7bf44b6f00f56d1368020b7ec8c50eba17153169f1bf5571cd76594c2a92e2e",
+    "reconciliation/rest.json": "298d9e33992a860a79e41410c3fbd68db663b4c6b72f3c56e70f3003f257aa1d"
+  }
+}

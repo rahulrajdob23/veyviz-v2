@@ -1,3 +1,5 @@
+import type { TenantPurgeResult } from '@veyviz/contracts';
+
 export const RUNTIME_CONFIG_GLOBAL_STATE_ID = 'global';
 
 export const RUNTIME_CONFIG_REFRESH_SERVICE_OPTIONS = 'RUNTIME_CONFIG_REFRESH_SERVICE_OPTIONS';
@@ -85,6 +87,15 @@ export interface RuntimeConfigRefreshBackend {
   publishTopologySnapshot?(
     input: RuntimeConfigTopologySnapshotEnvelope,
   ): Promise<{ idempotent?: boolean; version?: number }>;
+  /**
+   * The runtime-config half of `topology.tenant.purge`. See `tenant-purge.service.ts` for why the
+   * runtime-config store is emptied through topology rather than by a purge command of its own.
+   *
+   * Returns the owner's own `TenantPurgeResult`, unedited: the counts belong to the runtime-config
+   * store and topology relays them rather than restating them. Optional like
+   * `publishTopologySnapshot`, so a test backend that only cares about refreshes stays small.
+   */
+  purgeTenant?(tenantId: string): Promise<TenantPurgeResult>;
 }
 
 export type RuntimeConfigRefreshServiceOptions = {

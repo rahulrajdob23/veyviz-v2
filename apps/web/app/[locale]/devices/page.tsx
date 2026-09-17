@@ -142,12 +142,34 @@ const EMPTY_BOOTSTRAP: BootstrapDraft = {
   ttlMinutes: '10',
 };
 
-function pretty(value: unknown) {
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return String(value);
-  }
+/**
+ * Every banner this screen shows is a translation key under `settings.devices`, never a raw
+ * response body and never a JavaScript error message. `failureKey` turns a refused request into
+ * the sentence that describes it, and `errorKey` keeps everything else (a dropped connection, a
+ * body that will not parse) on the caller's own plain fallback instead of leaking it to the
+ * customer. The screen used to render `JSON.stringify(body)` into the red banner.
+ */
+function failureKey(statusCode: number) {
+  if (statusCode === 401 || statusCode === 403) return 'errors.notAllowed';
+  if (statusCode === 404) return 'errors.notFound';
+  if (statusCode === 409) return 'errors.conflict';
+  if (statusCode >= 500) return 'errors.serviceUnavailable';
+  return 'errors.rejected';
+}
+
+function errorKey(error: unknown, fallback: string) {
+  return error instanceof Error && error.message.startsWith('errors.') ? error.message : fallback;
+}
+
+/**
+ * The refusal reason is free text written by whichever service refused the send, so there is no
+ * fixed list to translate. Underscores become spaces and the first letter is capitalised; nothing
+ * is invented and nothing is dropped.
+ */
+function humanizeReason(reason?: string) {
+  const words = reason?.replace(/[_-]+/gu, ' ').trim();
+  if (!words) return '';
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 async function parseResponseJson(res: Response) {
@@ -156,6 +178,7 @@ async function parseResponseJson(res: Response) {
 }
 
 export default function DevicesPage() {
+  const t = useTranslations('settings.devices');
   const { status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canAccessDevices = hasAccess(access, DEVICES_NAV_ACCESS);
@@ -167,9 +190,9 @@ export default function DevicesPage() {
   if (status === 'authenticated' && !canAccessDevices) {
     return (
       <AccessDeniedState
-        title="Devices Access Denied"
-        message="Your account does not have the permissions required to manage device identity or certificates."
-        actionLabel="Return to dashboard"
+        title={t('accessDenied.title')}
+        message={t('accessDenied.message')}
+        actionLabel={t('accessDenied.action')}
         actionHref="/"
       />
     );
@@ -183,7 +206,6 @@ function AuthorizedDevicesPage() {
   const [rows, setRows] = useState<DeviceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<string>('');
 
   const [enrollDraft, setEnrollDraft] = useState<EnrollDraft>(EMPTY_ENROLL);
   const [csrDraft, setCsrDraft] = useState<CertificateDraft>(EMPTY_CERT);
@@ -225,7 +247,7 @@ function AuthorizedDevicesPage() {
     try {
       const res = await fetch(`${DEVICE_API_BASE}?limit=200`, { cache: 'no-store' });
       if (!res.ok) {
-        throw new Error(`Device list failed (${res.status})`);
+        throw new Error(failureKey(res.status));
       }
       const json = (await res.json()) as DeviceListResponse;
       const nextRows = Array.isArray(json.data) ? json.data : [];
@@ -237,7 +259,7 @@ function AuthorizedDevicesPage() {
         return nextRows[0]?.deviceId ?? '';
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load devices');
+      setError(errorKey(err, 'errors.loadList'));
     } finally {
       setLoading(false);
     }
@@ -255,11 +277,11 @@ function AuthorizedDevicesPage() {
       });
       const parsed = (await parseResponseJson(res)) as DeviceMappingsResponse;
       if (!res.ok) {
-        throw new Error(pretty(parsed));
+        throw new Error(failureKey(res.status));
       }
       setMappings(parsed.data ?? { deviceId, agents: [], cameras: [] });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load mappings');
+      setError(errorKey(err, 'errors.loadMappings'));
       setMappings(null);
     } finally {
       setMappingsLoading(false);
@@ -274,11 +296,11 @@ function AuthorizedDevicesPage() {
       });
       const parsed = (await parseResponseJson(res)) as DeviceMappingViolationResponse;
       if (!res.ok) {
-        throw new Error(pretty(parsed));
+        throw new Error(failureKey(res.status));
       }
       setViolationRows(Array.isArray(parsed.data) ? parsed.data : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load mapping violations');
+      setError(errorKey(err, 'errors.loadChecks'));
     } finally {
       setViolationsLoading(false);
     }
@@ -297,7 +319,7 @@ function AuthorizedDevicesPage() {
     () =>
       rows.map((row) => ({
         ...row,
-        lastSeenLabel: row.lastSeen ? new Date(row.lastSeen).toLocaleString() : '-',
+        lastSeenLabel: row.lastSeen ? new Date(row.lastSeen).toLocaleString() : '',
       })),
     [rows],
   );
@@ -315,6 +337,7 @@ function AuthorizedDevicesPage() {
     path: string,
     payload: Record<string, unknown>,
     mode: 'enroll' | 'csr' | 'rotate',
+    fallbackErrorKey: string,
   ) => {
     setSubmitting(mode);
     setError(null);
@@ -324,15 +347,13 @@ function AuthorizedDevicesPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const parsed = await parseResponseJson(res);
       if (!res.ok) {
-        throw new Error(pretty(parsed));
+        throw new Error(failureKey(res.status));
       }
-      setResult(pretty(parsed));
       await load();
       await loadMappings(selectedDeviceId || enrollDraft.deviceId.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Request failed');
+      setError(errorKey(err, fallbackErrorKey));
     } finally {
       setSubmitting(null);
     }
@@ -340,7 +361,7 @@ function AuthorizedDevicesPage() {
 
   const submitMapping = async (mode: string, request: () => Promise<void>) => {
     if (!selectedDeviceId) {
-      setError('Select a device first');
+      setError('errors.chooseConnector');
       return;
     }
     setMappingBusy(mode);
@@ -350,7 +371,7 @@ function AuthorizedDevicesPage() {
       await loadMappings(selectedDeviceId);
       await loadViolations();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Mapping request failed');
+      setError(errorKey(err, 'errors.mappingNotSaved'));
     } finally {
       setMappingBusy(null);
     }
@@ -359,7 +380,7 @@ function AuthorizedDevicesPage() {
   const onEnroll = async (e: FormEvent) => {
     e.preventDefault();
     if (!enrollDraft.deviceId.trim()) {
-      setError('deviceId is required for enroll');
+      setError('errors.nameRequired');
       return;
     }
     await submitJson(
@@ -374,6 +395,7 @@ function AuthorizedDevicesPage() {
         mqttUsername: enrollDraft.mqttUsername.trim() || undefined,
       },
       'enroll',
+      'errors.enrollFailed',
     );
     setEnrollDraft((prev) => ({ ...prev, fingerprint: '' }));
   };
@@ -381,7 +403,7 @@ function AuthorizedDevicesPage() {
   const onCsr = async (e: FormEvent) => {
     e.preventDefault();
     if (!csrDraft.deviceId.trim() || !csrDraft.csr.trim()) {
-      setError('deviceId and csr are required for CSR submit');
+      setError('errors.certificateRequestIncomplete');
       return;
     }
     await submitJson(
@@ -391,13 +413,14 @@ function AuthorizedDevicesPage() {
         csr: csrDraft.csr.trim(),
       },
       'csr',
+      'errors.certificateRequestFailed',
     );
   };
 
   const onRotate = async (e: FormEvent) => {
     e.preventDefault();
     if (!rotateDraft.deviceId.trim() || !rotateDraft.csr.trim()) {
-      setError('deviceId and csr are required for cert rotation');
+      setError('errors.renewIncomplete');
       return;
     }
     await submitJson(
@@ -407,6 +430,7 @@ function AuthorizedDevicesPage() {
         csr: rotateDraft.csr.trim(),
       },
       'rotate',
+      'errors.renewFailed',
     );
   };
 
@@ -414,7 +438,7 @@ function AuthorizedDevicesPage() {
     e.preventDefault();
     const deviceId = bootstrapDraft.deviceId.trim() || selectedDeviceId.trim();
     if (!deviceId) {
-      setError('deviceId is required to create enrollment package');
+      setError('errors.packageNeedsConnector');
       return;
     }
     setSubmitting('bootstrap');
@@ -431,13 +455,12 @@ function AuthorizedDevicesPage() {
       });
       const parsed = (await parseResponseJson(res)) as BootstrapPackageResponse;
       if (!res.ok) {
-        throw new Error(pretty(parsed));
+        throw new Error(failureKey(res.status));
       }
       setBootstrapPackage(parsed.data ?? null);
       setBootstrapDraft((prev) => ({ ...prev, deviceId }));
-      setResult(pretty(parsed));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate enrollment package');
+      setError(errorKey(err, 'errors.packageFailed'));
       setBootstrapPackage(null);
     } finally {
       setSubmitting(null);
@@ -465,20 +488,19 @@ function AuthorizedDevicesPage() {
       });
       const parsed = (await parseResponseJson(res)) as ActiveCertificateResponse;
       if (!res.ok) {
-        throw new Error(pretty(parsed));
+        throw new Error(failureKey(res.status));
       }
       const cert = parsed.data?.certificatePem?.trim() ?? '';
       if (!cert) {
-        throw new Error('Active certificate PEM is missing in response');
+        throw new Error('errors.noActiveCertificate');
       }
       const chain = parsed.data?.certificateChainPem ?? [];
       downloadTextFile(`${deviceId}-certificate.pem`, `${cert}\n`);
       if (chain.length) {
         downloadTextFile(`${deviceId}-chain.pem`, `${chain.join('\n')}\n`);
       }
-      setResult(pretty(parsed));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to download certificate');
+      setError(errorKey(err, 'errors.certificateDownloadFailed'));
     } finally {
       setDownloadingDeviceId(null);
     }
@@ -486,10 +508,10 @@ function AuthorizedDevicesPage() {
 
   const onRevokeActiveCertificate = async () => {
     if (!selectedDeviceId) {
-      setError('Select a device first');
+      setError('errors.chooseConnector');
       return;
     }
-    if (!window.confirm(`Revoke the active certificate for ${selectedDeviceId}?`)) {
+    if (!window.confirm(t('confirm.revoke', { name: selectedDeviceId }))) {
       return;
     }
     setDeviceActionBusy('revoke-cert');
@@ -499,16 +521,14 @@ function AuthorizedDevicesPage() {
         `${DEVICE_API_BASE}/${encodeURIComponent(selectedDeviceId)}/revoke-active-certificate`,
         { method: 'POST' },
       );
-      const parsed = await parseResponseJson(res);
       if (!res.ok) {
-        throw new Error(pretty(parsed));
+        throw new Error(failureKey(res.status));
       }
-      setResult(pretty(parsed));
       setBootstrapPackage(null);
       await load();
       await loadMappings(selectedDeviceId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to revoke active certificate');
+      setError(errorKey(err, 'errors.revokeFailed'));
     } finally {
       setDeviceActionBusy(null);
     }
@@ -516,13 +536,10 @@ function AuthorizedDevicesPage() {
 
   const onDeleteDevice = async () => {
     if (!selectedDeviceId) {
-      setError('Select a device first');
+      setError('errors.chooseConnector');
       return;
     }
-    const confirmation = window.prompt(
-      `Type ${selectedDeviceId} to permanently delete this device and its certificates, bootstrap tokens, mappings, and runtime IAM bindings.`,
-      '',
-    );
+    const confirmation = window.prompt(t('confirm.remove', { name: selectedDeviceId }), '');
     if (confirmation !== selectedDeviceId) {
       return;
     }
@@ -532,17 +549,15 @@ function AuthorizedDevicesPage() {
       const res = await fetch(`${DEVICE_API_BASE}/${encodeURIComponent(selectedDeviceId)}`, {
         method: 'DELETE',
       });
-      const parsed = await parseResponseJson(res);
       if (!res.ok) {
-        throw new Error(pretty(parsed));
+        throw new Error(failureKey(res.status));
       }
-      setResult(pretty(parsed));
       setBootstrapPackage(null);
       setMappings(null);
       await load();
       await loadViolations();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete device');
+      setError(errorKey(err, 'errors.removeFailed'));
     } finally {
       setDeviceActionBusy(null);
     }
@@ -551,7 +566,7 @@ function AuthorizedDevicesPage() {
   const onAddAgentMapping = async () => {
     const nextAgent = agentDraft.trim();
     if (!nextAgent) {
-      setError('agentId is required');
+      setError('errors.floorRequired');
       return;
     }
     await submitMapping('add-agent', async () => {
@@ -563,9 +578,7 @@ function AuthorizedDevicesPage() {
           body: JSON.stringify({ agentIds: [nextAgent] }),
         },
       );
-      const parsed = await parseResponseJson(res);
-      if (!res.ok) throw new Error(pretty(parsed));
-      setResult(pretty(parsed));
+      if (!res.ok) throw new Error(failureKey(res.status));
       setAgentDraft('');
     });
   };
@@ -574,11 +587,11 @@ function AuthorizedDevicesPage() {
     const nextCamera = cameraDraft.trim();
     const nextAgent = cameraAgentDraft.trim();
     if (!nextCamera) {
-      setError('cameraId is required');
+      setError('errors.cameraRequired');
       return;
     }
     if (!nextAgent) {
-      setError('agentId is required for camera mapping');
+      setError('errors.cameraFloorRequired');
       return;
     }
     await submitMapping('add-camera', async () => {
@@ -598,9 +611,7 @@ function AuthorizedDevicesPage() {
           }),
         },
       );
-      const parsed = await parseResponseJson(res);
-      if (!res.ok) throw new Error(pretty(parsed));
-      setResult(pretty(parsed));
+      if (!res.ok) throw new Error(failureKey(res.status));
       setCameraDraft('');
       setCameraAgentDraft('');
       setCameraSiteDraft('');
@@ -615,9 +626,7 @@ function AuthorizedDevicesPage() {
         )}`,
         { method: 'DELETE' },
       );
-      const parsed = await parseResponseJson(res);
-      if (!res.ok) throw new Error(pretty(parsed));
-      setResult(pretty(parsed));
+      if (!res.ok) throw new Error(failureKey(res.status));
     });
   };
 
@@ -629,15 +638,13 @@ function AuthorizedDevicesPage() {
         )}`,
         { method: 'DELETE' },
       );
-      const parsed = await parseResponseJson(res);
-      if (!res.ok) throw new Error(pretty(parsed));
-      setResult(pretty(parsed));
+      if (!res.ok) throw new Error(failureKey(res.status));
     });
   };
 
   const onResolve = async () => {
     if (!resolveAgentId.trim() && !resolveCameraId.trim()) {
-      setError('Enter agentId or cameraId for resolve');
+      setError('errors.checkNeedsInput');
       return;
     }
     setResolveLoading(true);
@@ -650,36 +657,29 @@ function AuthorizedDevicesPage() {
         cache: 'no-store',
       });
       const parsed = (await parseResponseJson(res)) as MappingResolveResponse;
-      if (!res.ok) throw new Error(pretty(parsed));
+      if (!res.ok) throw new Error(failureKey(res.status));
       setResolveResult(parsed.data ?? null);
-      setResult(pretty(parsed));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Resolve failed');
+      setError(errorKey(err, 'errors.checkFailed'));
     } finally {
       setResolveLoading(false);
     }
   };
 
+  const allowedConnectors = resolveResult?.allowedDeviceIds ?? [];
+
   return (
     <section className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-16">
       <header>
-        <h1 className="text-3xl font-bold tracking-tight">Devices</h1>
-        <p className="text-muted-foreground">
-          Manage device identity lifecycle, ownership mapping, and ingest policy audit.
-        </p>
+        <h1 className="text-3xl font-bold tracking-tight">{t('page.title')}</h1>
+        <p className="text-muted-foreground">{t('page.description')}</p>
       </header>
 
       <div className="bg-card rounded-xl border p-4">
-        <h2 className="font-semibold">First-run bootstrap and manual fallback</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Preferred path: enroll the device, generate one enrollment package below, embed that
-          package into a locked connector build, and let the connector create its own key, CSR, and
-          first certificate on startup. Manual CSR submission remains available only as an advanced
-          recovery path.
-        </p>
+        <h2 className="font-semibold">{t('setup.title')}</h2>
+        <p className="text-muted-foreground mt-1 text-sm">{t('setup.description')}</p>
         <pre className="bg-muted/30 mt-3 overflow-auto rounded-md p-3 text-xs">
-          {`# Manual fallback only: generate a CSR on the device machine
-openssl genrsa -out cam-gw-01.key 2048
+          {`openssl genrsa -out cam-gw-01.key 2048
 openssl req -new -key cam-gw-01.key -out cam-gw-01.csr \\
   -subj "/CN=cam-gw-01/O=Veyviz"
 cat cam-gw-01.csr`}
@@ -688,40 +688,40 @@ cat cam-gw-01.csr`}
 
       {error && (
         <div className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-          {error}
+          {t(error)}
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <form onSubmit={onEnroll} className="bg-card space-y-3 rounded-xl border p-4">
-          <h2 className="font-semibold">Enroll Device</h2>
+          <h2 className="font-semibold">{t('enroll.title')}</h2>
           <Input
-            placeholder="deviceId (required)"
+            placeholder={t('enroll.namePlaceholder')}
             value={enrollDraft.deviceId}
             onChange={(e) => setEnrollDraft((prev) => ({ ...prev, deviceId: e.target.value }))}
           />
           <Input
-            placeholder="siteId (optional)"
+            placeholder={t('enroll.sitePlaceholder')}
             value={enrollDraft.siteId}
             onChange={(e) => setEnrollDraft((prev) => ({ ...prev, siteId: e.target.value }))}
           />
           <Input
-            placeholder="cameraId (optional)"
+            placeholder={t('enroll.cameraPlaceholder')}
             value={enrollDraft.cameraId}
             onChange={(e) => setEnrollDraft((prev) => ({ ...prev, cameraId: e.target.value }))}
           />
           <Input
-            placeholder="status (default active)"
+            placeholder={t('enroll.statusPlaceholder')}
             value={enrollDraft.status}
             onChange={(e) => setEnrollDraft((prev) => ({ ...prev, status: e.target.value }))}
           />
           <Input
-            placeholder="fingerprint (optional)"
+            placeholder={t('enroll.checkCodePlaceholder')}
             value={enrollDraft.fingerprint}
             onChange={(e) => setEnrollDraft((prev) => ({ ...prev, fingerprint: e.target.value }))}
           />
           <Input
-            placeholder="mqtt username (optional; must match deviceId for mTLS)"
+            placeholder={t('enroll.messagingNamePlaceholder')}
             value={enrollDraft.mqttUsername}
             onChange={(e) => setEnrollDraft((prev) => ({ ...prev, mqttUsername: e.target.value }))}
           />
@@ -736,50 +736,51 @@ cat cam-gw-01.csr`}
                 }))
               }
             />
-            Enable MQTT identity controls for this device
+            {t('enroll.messagingToggle')}
           </label>
-          <p className="text-muted-foreground text-xs">
-            MQTT broker identity is derived from the device certificate and must match{' '}
-            <code>deviceId</code>.
-          </p>
+          <p className="text-muted-foreground text-xs">{t('enroll.messagingHelp')}</p>
           <Button type="submit" disabled={submitting === 'enroll'}>
-            {submitting === 'enroll' ? 'Saving...' : 'Enroll'}
+            {submitting === 'enroll' ? t('enroll.submitting') : t('enroll.submit')}
           </Button>
         </form>
 
         <form onSubmit={onCsr} className="bg-card space-y-3 rounded-xl border p-4">
-          <h2 className="font-semibold">Submit CSR</h2>
+          <h2 className="font-semibold">{t('certificate.requestTitle')}</h2>
           <Input
-            placeholder="deviceId (required)"
+            placeholder={t('certificate.namePlaceholder')}
             value={csrDraft.deviceId}
             onChange={(e) => setCsrDraft((prev) => ({ ...prev, deviceId: e.target.value }))}
           />
           <textarea
             className="border-border/60 bg-background h-36 w-full rounded-md border p-2 text-sm"
-            placeholder="CSR content (required)"
+            placeholder={t('certificate.requestPlaceholder')}
             value={csrDraft.csr}
             onChange={(e) => setCsrDraft((prev) => ({ ...prev, csr: e.target.value }))}
           />
           <Button type="submit" disabled={submitting === 'csr'}>
-            {submitting === 'csr' ? 'Submitting...' : 'Submit CSR'}
+            {submitting === 'csr'
+              ? t('certificate.requestSubmitting')
+              : t('certificate.requestSubmit')}
           </Button>
         </form>
 
         <form onSubmit={onRotate} className="bg-card space-y-3 rounded-xl border p-4">
-          <h2 className="font-semibold">Rotate Certificate</h2>
+          <h2 className="font-semibold">{t('certificate.renewTitle')}</h2>
           <Input
-            placeholder="deviceId (required)"
+            placeholder={t('certificate.namePlaceholder')}
             value={rotateDraft.deviceId}
             onChange={(e) => setRotateDraft((prev) => ({ ...prev, deviceId: e.target.value }))}
           />
           <textarea
             className="border-border/60 bg-background h-36 w-full rounded-md border p-2 text-sm"
-            placeholder="New CSR content (required)"
+            placeholder={t('certificate.renewPlaceholder')}
             value={rotateDraft.csr}
             onChange={(e) => setRotateDraft((prev) => ({ ...prev, csr: e.target.value }))}
           />
           <Button type="submit" disabled={submitting === 'rotate'}>
-            {submitting === 'rotate' ? 'Rotating...' : 'Rotate'}
+            {submitting === 'rotate'
+              ? t('certificate.renewSubmitting')
+              : t('certificate.renewSubmit')}
           </Button>
         </form>
 
@@ -788,20 +789,20 @@ cat cam-gw-01.csr`}
           onSubmit={onBootstrapToken}
           className="bg-card space-y-3 rounded-xl border p-4"
         >
-          <h2 className="font-semibold">Generate Enrollment Package</h2>
+          <h2 className="font-semibold">{t('enrollment.title')}</h2>
           <Input
-            placeholder="deviceId (defaults to selected device)"
+            placeholder={t('enrollment.namePlaceholder')}
             value={bootstrapDraft.deviceId}
             onChange={(e) => setBootstrapDraft((prev) => ({ ...prev, deviceId: e.target.value }))}
           />
           <Input
-            placeholder="ttlMinutes (default 10)"
+            placeholder={t('enrollment.minutesPlaceholder')}
             value={bootstrapDraft.ttlMinutes}
             onChange={(e) => setBootstrapDraft((prev) => ({ ...prev, ttlMinutes: e.target.value }))}
           />
           <p className="text-muted-foreground text-xs">{t('enrollment.recoveryDescription')}</p>
           <Button type="submit" disabled={submitting === 'bootstrap'}>
-            {submitting === 'bootstrap' ? 'Generating...' : 'Generate Package'}
+            {submitting === 'bootstrap' ? t('enrollment.submitting') : t('enrollment.submit')}
           </Button>
         </form>
       </div>
@@ -810,9 +811,9 @@ cat cam-gw-01.csr`}
         <div className="bg-card space-y-3 rounded-xl border p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="font-semibold">Latest Enrollment Package</h2>
+              <h2 className="font-semibold">{t('enrollment.latestTitle')}</h2>
               <p className="text-muted-foreground mt-1 text-sm">
-                Save this JSON once. The bootstrap token is not re-readable later.
+                {t('enrollment.latestDescription')}
               </p>
             </div>
             <Button
@@ -826,26 +827,35 @@ cat cam-gw-01.csr`}
                 )
               }
             >
-              Download JSON
+              {t('enrollment.download')}
             </Button>
           </div>
           <div className="text-muted-foreground grid gap-2 text-sm sm:grid-cols-2">
-            <div>Device: {bootstrapPackage.deviceId ?? '-'}</div>
             <div>
-              Expires:{' '}
+              {t('enrollment.connectorLabel')}: {bootstrapPackage.deviceId || t('list.notSet')}
+            </div>
+            <div>
+              {t('enrollment.expiresLabel')}:{' '}
               {bootstrapPackage.expiresAt
                 ? new Date(bootstrapPackage.expiresAt).toLocaleString()
-                : '-'}
+                : t('list.notSet')}
             </div>
-            <div>Bootstrap endpoint: {bootstrapPackage.bootstrapEndpoint ?? '-'}</div>
-            <div>Publish-ticket endpoint: {bootstrapPackage.publishTicketEndpoint ?? '-'}</div>
             <div>
-              Mapped cameras:{' '}
+              {t('enrollment.setupAddressLabel')}:{' '}
+              {bootstrapPackage.bootstrapEndpoint || t('list.notSet')}
+            </div>
+            <div>
+              {t('enrollment.streamAddressLabel')}:{' '}
+              {bootstrapPackage.publishTicketEndpoint || t('list.notSet')}
+            </div>
+            <div>
+              {t('enrollment.camerasLabel')}:{' '}
               {Array.isArray(bootstrapPackage.mappedCameras)
                 ? bootstrapPackage.mappedCameras.length
                 : 0}
             </div>
           </div>
+          <p className="text-muted-foreground text-xs">{t('enrollment.fileContentsHelp')}</p>
           <pre className="bg-muted/30 overflow-auto rounded-md p-3 text-xs">
             {JSON.stringify(bootstrapPackage, null, 2)}
           </pre>
@@ -854,15 +864,15 @@ cat cam-gw-01.csr`}
 
       <div className="bg-card rounded-xl border">
         <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-semibold">Enrolled Devices</h2>
+          <h2 className="font-semibold">{t('list.title')}</h2>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            {loading ? 'Refreshing...' : 'Refresh'}
+            {loading ? t('list.refreshing') : t('list.refresh')}
           </Button>
         </div>
         <div className="space-y-3 p-4 sm:hidden">
           {tableRows.length === 0 ? (
             <div className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-sm">
-              {loading ? 'Loading devices...' : 'No devices enrolled yet.'}
+              {loading ? t('list.loading') : t('list.empty')}
             </div>
           ) : (
             tableRows.map((row) => (
@@ -880,7 +890,8 @@ cat cam-gw-01.csr`}
                       {row.deviceId}
                     </button>
                     <div className="text-muted-foreground mt-1 text-xs">
-                      Status: <span className="capitalize">{row.status ?? '-'}</span>
+                      {t('list.statusLabel')}:{' '}
+                      <span className="capitalize">{row.status || t('list.notSet')}</span>
                     </div>
                   </div>
                   <div className="flex flex-wrap justify-end gap-2">
@@ -897,16 +908,25 @@ cat cam-gw-01.csr`}
                       onClick={() => void onDownloadActiveCert(row.deviceId)}
                       disabled={downloadingDeviceId === row.deviceId}
                     >
-                      {downloadingDeviceId === row.deviceId ? 'Downloading...' : 'Cert'}
+                      {downloadingDeviceId === row.deviceId
+                        ? t('list.downloading')
+                        : t('list.downloadCertificateShort')}
                     </Button>
                   </div>
                 </div>
                 <div className="text-muted-foreground mt-3 grid grid-cols-1 gap-2 text-sm">
-                  <div>Site: {row.siteId ?? '-'}</div>
-                  <div>Camera: {row.cameraId ?? '-'}</div>
-                  <div>Last seen: {row.lastSeenLabel}</div>
                   <div>
-                    MQTT identity: {row.mqttIdentityEnabled === false ? 'disabled' : row.deviceId}
+                    {t('list.siteLabel')}: {row.siteId || t('list.notSet')}
+                  </div>
+                  <div>
+                    {t('list.cameraLabel')}: {row.cameraId || t('list.notSet')}
+                  </div>
+                  <div>
+                    {t('list.lastSeenLabel')}: {row.lastSeenLabel || t('list.neverSeen')}
+                  </div>
+                  <div>
+                    {t('list.messagingLabel')}:{' '}
+                    {row.mqttIdentityEnabled === false ? t('list.messagingOff') : row.deviceId}
                   </div>
                 </div>
               </div>
@@ -918,25 +938,25 @@ cat cam-gw-01.csr`}
             <thead className="bg-muted/50">
               <tr>
                 <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
-                  Device
+                  {t('list.columnName')}
                 </th>
                 <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
-                  Status
+                  {t('list.columnStatus')}
                 </th>
                 <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
-                  Site
+                  {t('list.columnSite')}
                 </th>
                 <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
-                  Camera
+                  {t('list.columnCamera')}
                 </th>
                 <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
-                  Last Seen
+                  {t('list.columnLastSeen')}
                 </th>
                 <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
-                  MQTT Identity
+                  {t('list.columnMessaging')}
                 </th>
                 <th className="text-muted-foreground px-4 py-3 text-left text-sm font-semibold">
-                  Certificate
+                  {t('list.columnCertificate')}
                 </th>
               </tr>
             </thead>
@@ -944,7 +964,7 @@ cat cam-gw-01.csr`}
               {tableRows.length === 0 ? (
                 <tr>
                   <td className="text-muted-foreground px-4 py-4 text-sm" colSpan={7}>
-                    {loading ? 'Loading devices...' : 'No devices enrolled yet.'}
+                    {loading ? t('list.loading') : t('list.empty')}
                   </td>
                 </tr>
               ) : (
@@ -966,12 +986,16 @@ cat cam-gw-01.csr`}
                         {row.deviceId}
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-sm capitalize">{row.status ?? '-'}</td>
-                    <td className="px-4 py-3 text-sm">{row.siteId ?? '-'}</td>
-                    <td className="px-4 py-3 text-sm">{row.cameraId ?? '-'}</td>
-                    <td className="text-muted-foreground px-4 py-3 text-sm">{row.lastSeenLabel}</td>
+                    <td className="px-4 py-3 text-sm capitalize">
+                      {row.status || t('list.notSet')}
+                    </td>
+                    <td className="px-4 py-3 text-sm">{row.siteId || t('list.notSet')}</td>
+                    <td className="px-4 py-3 text-sm">{row.cameraId || t('list.notSet')}</td>
+                    <td className="text-muted-foreground px-4 py-3 text-sm">
+                      {row.lastSeenLabel || t('list.neverSeen')}
+                    </td>
                     <td className="px-4 py-3 text-xs">
-                      {row.mqttIdentityEnabled === false ? 'disabled' : row.deviceId}
+                      {row.mqttIdentityEnabled === false ? t('list.messagingOff') : row.deviceId}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="flex flex-wrap gap-2">
@@ -995,8 +1019,8 @@ cat cam-gw-01.csr`}
                           disabled={downloadingDeviceId === row.deviceId}
                         >
                           {downloadingDeviceId === row.deviceId
-                            ? 'Downloading...'
-                            : 'Download active cert'}
+                            ? t('list.downloading')
+                            : t('list.downloadCertificate')}
                         </Button>
                       </div>
                     </td>
@@ -1010,11 +1034,11 @@ cat cam-gw-01.csr`}
 
       <div className="bg-card space-y-4 rounded-xl border p-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-semibold">Ownership Mapping</h2>
+          <h2 className="font-semibold">{t('mapping.title')}</h2>
           <div className="flex flex-col gap-2 sm:items-end">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <label className="text-muted-foreground text-xs" htmlFor="device-action-target">
-                Action target
+                {t('mapping.targetLabel')}
               </label>
               <select
                 id="device-action-target"
@@ -1022,7 +1046,7 @@ cat cam-gw-01.csr`}
                 value={selectedDeviceId}
                 onChange={(event) => setSelectedDeviceId(event.target.value)}
               >
-                <option value="">Select a device</option>
+                <option value="">{t('mapping.selectPlaceholder')}</option>
                 {rows.map((row) => (
                   <option key={row.deviceId} value={row.deviceId}>
                     {row.deviceId}
@@ -1032,8 +1056,8 @@ cat cam-gw-01.csr`}
             </div>
             <div className="text-muted-foreground text-xs">
               {selectedDeviceId
-                ? `Selected device: ${selectedDeviceId}`
-                : 'Choose a device above or from the table'}
+                ? t('mapping.selected', { name: selectedDeviceId })
+                : t('mapping.chooseHint')}
             </div>
             {selectedDeviceId ? (
               <div className="flex flex-wrap gap-2">
@@ -1043,7 +1067,9 @@ cat cam-gw-01.csr`}
                   onClick={() => void onRevokeActiveCertificate()}
                   disabled={Boolean(deviceActionBusy)}
                 >
-                  {deviceActionBusy === 'revoke-cert' ? 'Revoking...' : 'Revoke Active Cert'}
+                  {deviceActionBusy === 'revoke-cert'
+                    ? t('actions.revoking')
+                    : t('actions.revokeCertificate')}
                 </Button>
                 <Button
                   variant="outline"
@@ -1051,21 +1077,23 @@ cat cam-gw-01.csr`}
                   onClick={() => void onDeleteDevice()}
                   disabled={Boolean(deviceActionBusy)}
                 >
-                  {deviceActionBusy === 'delete-device' ? 'Deleting...' : 'Delete Device'}
+                  {deviceActionBusy === 'delete-device'
+                    ? t('actions.removing')
+                    : t('actions.removeConnector')}
                 </Button>
               </div>
             ) : null}
           </div>
         </div>
         {mappingsLoading ? (
-          <p className="text-muted-foreground text-sm">Loading mappings...</p>
+          <p className="text-muted-foreground text-sm">{t('mapping.loading')}</p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3 rounded-lg border p-3">
-              <h3 className="text-sm font-semibold">Allowed Agents</h3>
+              <h3 className="text-sm font-semibold">{t('mapping.floorsTitle')}</h3>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
-                  placeholder="agentId (example: veyviz_mall_floor1)"
+                  placeholder={t('mapping.floorPlaceholder')}
                   value={agentDraft}
                   onChange={(e) => setAgentDraft(e.target.value)}
                 />
@@ -1074,12 +1102,12 @@ cat cam-gw-01.csr`}
                   disabled={!selectedDeviceId || mappingBusy === 'add-agent'}
                   className="sm:self-start"
                 >
-                  {mappingBusy === 'add-agent' ? 'Adding...' : 'Add'}
+                  {mappingBusy === 'add-agent' ? t('mapping.adding') : t('mapping.add')}
                 </Button>
               </div>
               <div className="space-y-2">
                 {mappingAgents.length === 0 ? (
-                  <p className="text-muted-foreground text-xs">No agent mappings</p>
+                  <p className="text-muted-foreground text-xs">{t('mapping.noFloors')}</p>
                 ) : (
                   mappingAgents.map((agentId) => (
                     <div
@@ -1093,7 +1121,7 @@ cat cam-gw-01.csr`}
                         onClick={() => void onDeleteAgentMapping(agentId)}
                         disabled={Boolean(mappingBusy)}
                       >
-                        Remove
+                        {t('actions.remove')}
                       </Button>
                     </div>
                   ))
@@ -1102,20 +1130,20 @@ cat cam-gw-01.csr`}
             </div>
 
             <div className="space-y-3 rounded-lg border p-3">
-              <h3 className="text-sm font-semibold">Allowed Cameras</h3>
+              <h3 className="text-sm font-semibold">{t('mapping.camerasTitle')}</h3>
               <Input
-                placeholder="cameraId (example: cam-f2-escalator)"
+                placeholder={t('mapping.cameraPlaceholder')}
                 value={cameraDraft}
                 onChange={(e) => setCameraDraft(e.target.value)}
               />
               <div className="grid gap-2 md:grid-cols-2">
                 <Input
-                  placeholder="agentId (required)"
+                  placeholder={t('mapping.cameraFloorPlaceholder')}
                   value={cameraAgentDraft}
                   onChange={(e) => setCameraAgentDraft(e.target.value)}
                 />
                 <Input
-                  placeholder="siteId (optional)"
+                  placeholder={t('mapping.cameraSitePlaceholder')}
                   value={cameraSiteDraft}
                   onChange={(e) => setCameraSiteDraft(e.target.value)}
                 />
@@ -1125,11 +1153,11 @@ cat cam-gw-01.csr`}
                 disabled={!selectedDeviceId || mappingBusy === 'add-camera'}
                 className="w-full sm:w-auto"
               >
-                {mappingBusy === 'add-camera' ? 'Adding...' : 'Add Camera'}
+                {mappingBusy === 'add-camera' ? t('mapping.addingCamera') : t('mapping.addCamera')}
               </Button>
               <div className="space-y-2">
                 {mappingCameras.length === 0 ? (
-                  <p className="text-muted-foreground text-xs">No camera mappings</p>
+                  <p className="text-muted-foreground text-xs">{t('mapping.noCameras')}</p>
                 ) : (
                   mappingCameras.map((row) => (
                     <div key={row.cameraId} className="space-y-1 rounded-md border p-2 text-sm">
@@ -1141,11 +1169,14 @@ cat cam-gw-01.csr`}
                           onClick={() => void onDeleteCameraMapping(row.cameraId)}
                           disabled={Boolean(mappingBusy)}
                         >
-                          Remove
+                          {t('actions.remove')}
                         </Button>
                       </div>
                       <div className="text-muted-foreground text-xs">
-                        agent: {row.agentId || '-'} | site: {row.siteId || '-'}
+                        {t('mapping.cameraDetail', {
+                          floor: row.agentId || t('list.notSet'),
+                          site: row.siteId || t('list.notSet'),
+                        })}
                       </div>
                     </div>
                   ))
@@ -1157,18 +1188,16 @@ cat cam-gw-01.csr`}
       </div>
 
       <div className="bg-card space-y-3 rounded-xl border p-4">
-        <h2 className="font-semibold">Mapping Resolve (Debug)</h2>
-        <p className="text-muted-foreground text-sm">
-          Test if a given agentId/cameraId pair has mapped devices.
-        </p>
+        <h2 className="font-semibold">{t('check.title')}</h2>
+        <p className="text-muted-foreground text-sm">{t('check.description')}</p>
         <div className="grid gap-2 md:grid-cols-3">
           <Input
-            placeholder="agentId"
+            placeholder={t('check.floorPlaceholder')}
             value={resolveAgentId}
             onChange={(e) => setResolveAgentId(e.target.value)}
           />
           <Input
-            placeholder="cameraId"
+            placeholder={t('check.cameraPlaceholder')}
             value={resolveCameraId}
             onChange={(e) => setResolveCameraId(e.target.value)}
           />
@@ -1177,31 +1206,39 @@ cat cam-gw-01.csr`}
             disabled={resolveLoading}
             className="w-full md:w-auto"
           >
-            {resolveLoading ? 'Resolving...' : 'Resolve'}
+            {resolveLoading ? t('check.running') : t('check.run')}
           </Button>
         </div>
-        {resolveResult && (
-          <pre className="bg-muted/30 max-h-72 overflow-auto rounded-md p-3 text-xs">
-            {pretty(resolveResult)}
-          </pre>
-        )}
+        {resolveResult &&
+          (allowedConnectors.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t('check.none')}</p>
+          ) : (
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">{t('check.allowed')}</p>
+              <ul className="text-muted-foreground list-disc space-y-1 pl-5">
+                {allowedConnectors.map((deviceId) => (
+                  <li key={deviceId}>{deviceId}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
       </div>
 
       <div className="bg-card space-y-3 rounded-xl border p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Violation Audit</h2>
+          <h2 className="font-semibold">{t('attempts.title')}</h2>
           <Button
             variant="outline"
             size="sm"
             onClick={() => void loadViolations()}
             disabled={violationsLoading}
           >
-            {violationsLoading ? 'Refreshing...' : 'Refresh'}
+            {violationsLoading ? t('attempts.refreshing') : t('attempts.refresh')}
           </Button>
         </div>
         <div className="space-y-2">
           {violationRows.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No device mapping violations logged.</p>
+            <p className="text-muted-foreground text-sm">{t('attempts.empty')}</p>
           ) : (
             violationRows.map((row, index) => (
               <div
@@ -1209,27 +1246,26 @@ cat cam-gw-01.csr`}
                 className="rounded-md border p-3 text-sm"
               >
                 <div className="font-medium">
-                  {row.reason || 'unknown_reason'} ({row.decision || 'allow'})
+                  {row.decision === 'deny' ? t('attempts.blocked') : t('attempts.allowed')}
                 </div>
                 <div className="text-muted-foreground text-xs">
-                  {row.createdAt ? new Date(row.createdAt).toLocaleString() : '-'} | actor:{' '}
-                  {row.actorId || '-'}
+                  {t('attempts.detail', {
+                    time: row.createdAt
+                      ? new Date(row.createdAt).toLocaleString()
+                      : t('attempts.timeUnknown'),
+                    connector: row.actorId || t('attempts.connectorUnknown'),
+                  })}
                 </div>
-                <pre className="bg-muted/30 mt-2 overflow-auto rounded p-2 text-xs">
-                  {pretty(row.context ?? {})}
-                </pre>
+                <div className="text-muted-foreground mt-1 text-xs">
+                  {t('attempts.reason', {
+                    reason: humanizeReason(row.reason) || t('attempts.reasonUnknown'),
+                  })}
+                </div>
               </div>
             ))
           )}
         </div>
       </div>
-
-      {result && (
-        <div className="bg-card rounded-xl border p-4">
-          <h2 className="mb-2 font-semibold">Last API Response</h2>
-          <pre className="bg-muted/30 max-h-80 overflow-auto rounded-md p-3 text-xs">{result}</pre>
-        </div>
-      )}
     </section>
   );
 }

@@ -31,6 +31,15 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    # The callee half of `reports.tenant.purge`; caller half is `tenancy-service-egress-boundary`
+    # plus `REPORTS_SERVICE_HOST`/`_PORT` in deploy/k8s/base/platform-core/tenancy/.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 7001
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -1,0 +1,79 @@
+[
+  {
+    "id": "GH01",
+    "kind": "branch",
+    "path": "integration/mtp",
+    "observed": "2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1",
+    "consequence": "GitHub branch read 2026-09-05; code evidence, not a deployed revision"
+  },
+  {
+    "id": "GH02",
+    "kind": "existing_route",
+    "path": "apps/web/app/[locale]/admin/tools/drawing/page.tsx",
+    "observed": "DrawingToolPage renders VideoCanvasOverlay, existing Tabs, next-intl and effective-access guard",
+    "consequence": "Reuse this route and drawing surface"
+  },
+  {
+    "id": "GH03",
+    "kind": "existing_schema",
+    "path": "libs/shared/src/domain/alert-type.ts",
+    "observed": "Custom type label/category; whatsapp/email recipients; notifyOnSeverities; legacy thresholds/defaultSeverity",
+    "consequence": "Extend Alert Taxonomy; do not build a competing catalogue"
+  },
+  {
+    "id": "GH04",
+    "kind": "existing_backend",
+    "path": "services/topology/src/services/drawing-revisions.service.ts",
+    "observed": "Geometry snapshots of published calibration; binding and rule revisions; transaction wrapper; optimistic concurrency",
+    "consequence": "Reuse rather than rewrite the V2 backend"
+  },
+  {
+    "id": "GH05",
+    "kind": "existing_component",
+    "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+    "observed": "next-intl, effective-access, existing Card/Sheet/playback components; occupancy/floor types",
+    "consequence": "Modularize current dashboard and reuse secure playback"
+  },
+  {
+    "id": "GH06",
+    "kind": "existing_console",
+    "path": "apps/web/components/platform/",
+    "observed": "create-tenant-dialog; plan-features-section; tenant-detail-workspace; tenant-inventory-workspace; tenant-lifecycle-action-dialog",
+    "consequence": "Operator-controlled feature granting now"
+  },
+  {
+    "id": "GH07",
+    "kind": "existing_permissions",
+    "path": "apps/web/lib/access-control.ts",
+    "observed": "dashboard snapshots/history/events; alerts.alerts.read; analytics.*; camera.streams.read; recording.files.read; forensics.searches.execute",
+    "consequence": "Map new action-specific keys into existing permission catalogue; no role-name shortcuts"
+  },
+  {
+    "id": "ZIP01",
+    "kind": "source_handoff",
+    "path": "sources/enterprise-data-corrections-handoff-20260904.md",
+    "observed": "Source-audited at 2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1; not a live database inspection",
+    "consequence": "9 data-correction requirements"
+  },
+  {
+    "id": "ZIP02",
+    "kind": "source_handoff",
+    "path": "sources/Veyviz_Edge_AI_Integration_Engineering_Handoff_v1.0.docx",
+    "observed": "Keep current alert/evidence upload; source events; separate review; facts/report; user actions",
+    "consequence": "12 edge-integration requirements"
+  },
+  {
+    "id": "OWNER01",
+    "kind": "owner_status",
+    "path": "latest message",
+    "observed": "P0 ingest fixed",
+    "consequence": "CLOSED_OWNER_CONFIRMED; regression checks only"
+  },
+  {
+    "id": "OWNER02",
+    "kind": "owner_priority",
+    "path": "latest message",
+    "observed": "ZIP issues -> dashboard -> drawing/rules/taxonomy/alerts/notifications -> remaining tasks; self-service commerce held",
+    "consequence": "Overrides earlier P0-first and payment-first schedules"
+  }
+]

@@ -68,6 +68,8 @@ metadata:
 data:
   IAM_HOST: 0.0.0.0
   IAM_PORT: "7013"
+  TENANCY_SERVICE_HOST: tenancy-service
+  TENANCY_SERVICE_PORT: "7015"
   IAM_MONGO_DB: {{ $iam.databaseName | default "veyviz_iam" | quote }}
   IAM_CATALOG_GOVERNANCE_TENANT: "platform"
   IAM_CATALOG_MUTATION_ENABLED: "true"
@@ -82,6 +84,20 @@ data:
   SIGNALING_INTERNAL_BASE_URL: http://signaling:5000
   SIGNALING_INTERNAL_ALLOWED_BASE_URLS: http://signaling:5000
   TOPOLOGY_SERVICE_PORT: "17001"
+  # The realm clients' redirect URIs, web origins and root URL are built from this.
+  # Same value the Keycloak bootstrap Job uses (keycloak-prod-bootstrap.yaml APP_HOST)
+  # so a realm the saga converges cannot disagree with one the Job bootstrapped.
+  APP_HOST: {{ .Values.tenant.domains.hub | quote }}
+  # Realm SMTP block. Same runtimePlaceholders the alerts and reports services read
+  # (deploy/k8s/base/alerts/alerts-service/configmap.yaml,
+  # deploy/k8s/base/reports/reports-service/configmap.yaml) -- one relay identity per
+  # cell, not a second copy that can drift.
+  SMTP_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-host") | quote }}
+  SMTP_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-port") | quote }}
+  SMTP_SECURE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-secure") | quote }}
+  SMTP_FROM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-from-address") | quote }}
+  SMTP_USER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-smtp-user") | quote }}
+  SMTP_FROM_DISPLAY_NAME: "Veyviz"
 ---
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
@@ -114,6 +130,24 @@ spec:
         path: "KEYCLOAK_ADMIN"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-admin-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "KEYCLOAK_ADMIN_PASSWORD"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-api-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_CLIENT_SECRET_API"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-web-oidc-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_CLIENT_SECRET_WEB"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-mobile-native-direct-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "MOBILE_OIDC_NATIVE_CLIENT_SECRET"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-smtp-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "SMTP_PASS"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-keycloak-smtp-hash-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_KEYCLOAK_SMTP_HASH_KEY"
+      # Authorizes iam.operator-realm.bootstrap and nothing else. Deliberately NOT the mesh
+      # token: IAM_INTERNAL_SERVICE_TOKEN is one key mounted into every pod in the cell, so
+      # anything that compromised any workload could otherwise mint a Veyviz operator over
+      # every customer. Only iam-service is bound to this one (secret_access_bindings), and
+      # OperatorRealmBootstrapService refuses with operator_bootstrap_authorization_unconfigured
+      # while it is absent — never falling back to another key.
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-operator-bootstrap-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_OPERATOR_BOOTSTRAP_SECRET"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -140,6 +174,12 @@ spec:
         checksum.veyviz.com/iam-keycloak-discovery-secret-contract: v1
         checksum.veyviz.com/iam-live-reader-signing-secret-contract: v2
         checksum.veyviz.com/iam-catalog-governance: v2
+        # PLATFORM_OPERATOR_REALM arrives by optional configMapKeyRef and an env var is fixed at
+        # container start. Without this annotation, setting platformOperator.realm is a values-only
+        # change that alters no pod template: `helm upgrade` succeeds, iam-service never restarts,
+        # platformOperatorRealm() keeps returning null and NOBODY may hold a platform.* permission
+        # — the deploy goes green while the feature stays dead.
+        checksum.veyviz.com/platform-operator-realm: '{{ .Values.platformOperator.realm | default "" | sha256sum }}'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         db.veyviz.com/authority-rollout: {{ (.Values.mongodb.auth.rolloutNonce | default "") | quote }}
         secrets.veyviz.com/delivery: csi-file-mount
@@ -178,6 +218,35 @@ spec:
               value: /run/secrets/veyviz/KEYCLOAK_ADMIN
             - name: KEYCLOAK_ADMIN_PASSWORD_FILE
               value: /run/secrets/veyviz/KEYCLOAK_ADMIN_PASSWORD
+            # readKeycloakSecret(directKey, fileKey) accepts either form; CSI file
+            # mounts are the AUTH-001 preference, so no client secret is ever an env var.
+            - name: KEYCLOAK_CLIENT_SECRET_API_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_API
+            - name: KEYCLOAK_CLIENT_SECRET_WEB_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_WEB
+            - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
+              value: /run/secrets/veyviz/MOBILE_OIDC_NATIVE_CLIENT_SECRET
+            - name: SMTP_PASS_FILE
+              value: /run/secrets/veyviz/SMTP_PASS
+            - name: IAM_KEYCLOAK_SMTP_HASH_KEY_FILE
+              value: /run/secrets/veyviz/IAM_KEYCLOAK_SMTP_HASH_KEY
+            # readKeycloakSecret(directKey, fileKey) again — the file form only, so the
+            # bootstrap secret is never an env var. Absence is a refusal, not a fallback.
+            - name: IAM_OPERATOR_BOOTSTRAP_SECRET_FILE
+              value: /run/secrets/veyviz/IAM_OPERATOR_BOOTSTRAP_SECRET
+            # The realm a Veyviz operator signs in to. iam.service.ts platformOperatorRealm()
+            # returns null when this is absent, empty or whitespace, and NOBODY may then hold a
+            # platform.* permission — including a would-be operator. Optional on purpose: the
+            # platform-operator-realm ConfigMap renders only when platformOperator.realm is set,
+            # so absent is the fail-closed day-one state rather than a CrashLoop. There is no
+            # fallback to IAM_CATALOG_GOVERNANCE_TENANT — that is the catalog-write authority,
+            # a different population from operators.
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-operator-realm
+                  key: realm
+                  optional: true
             - name: NODE_EXTRA_CA_CERTS
               value: /run/internal-http-pki/node-extra-ca-bundle.crt
           envFrom:
@@ -304,6 +373,12 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: device-identity-service
+        # Tenancy converges a new tenant's realm, clients and roles through IAM
+        # during provisioning (pack 03 steps 4 and 5). Converge-only and
+        # binding-free: it creates no principal and holds no user credential.
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
       ports:
         - port: 7013
           protocol: TCP
@@ -337,6 +412,25 @@ spec:
               app.kubernetes.io/name: topology-service
       ports:
         - port: 7001
+          protocol: TCP
+    # Tenancy holds the entitlement snapshot IAM reads while bootstrapping a new
+    # customer's roles (`TenantRoleBootstrapService`, pack 03 step 5). WITHOUT THIS RULE
+    # EVERY CUSTOMER CREATION FAILS, and it fails in the least legible way available:
+    # `connect ETIMEDOUT <tenancy>:7015` retried eight times, surfacing to the operator as
+    # `iam_converge_incomplete` / "Provisioning failed" with nothing naming the network.
+    # Measured on 2026-08-17 against two real customers created from the console.
+    #
+    # THE OTHER HALF OF THIS DOOR WAS ALREADY OPEN, which is why the gap survived review:
+    # `tenancy-service-ingress-boundary` admits `iam-service` on 7015. Ingress was granted
+    # and the matching egress was never added, so each policy looked correct in isolation.
+    # A NetworkPolicy pair is one decision written in two files; changing either alone is
+    # how you get a door that is open on one side.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - port: 7015
           protocol: TCP
     - to:
         - podSelector:

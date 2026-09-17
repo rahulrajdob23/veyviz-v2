@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import type { TenantPurgeResult } from '@veyviz/contracts';
 import { createHash } from 'crypto';
 import type { Model } from 'mongoose';
 import { LegalAcceptanceEntity } from './models/legal-acceptance.model';
@@ -260,6 +261,37 @@ export class LegalService {
         sessionId: row.sessionId,
       })),
     };
+  }
+
+  /**
+   * `legal.tenant.purge` — owned collections are `legalDocuments` and `legalAcceptances`
+   * (`TENANT_PURGE_OWNED_COLLECTIONS.legal`).
+   *
+   * `legalDocuments` IS REPORTED AS A HARD ZERO, NEVER QUERIED. `LegalDocumentEntity` carries no
+   * `tenantId` at all — it is the global three-document catalogue (terms, privacy policy, AI
+   * acceptable-use policy) every tenant accepts the same rows of. There is nothing tenant-owned to
+   * delete there; a `deleteMany({tenantId})` against it would happen to match zero today only
+   * because the field doesn't exist, which is exactly the shape of filter that silently deletes
+   * everything if the field is ever added. Hardcoding the zero makes that impossible.
+   *
+   * `legalAcceptances` IS THE ONLY TENANT-SCOPED DATA THIS SERVICE OWNS, deleted by an exact
+   * `{tenantId}` match on the indexed field (`legal-acceptance.model.ts`).
+   */
+  async purgeTenant(tenantId: string): Promise<TenantPurgeResult> {
+    const tenant = normalizeString(tenantId);
+    if (!tenant) return { ok: false, reason: 'legal_purge_tenant_id_required' };
+    try {
+      const result = await this.acceptanceModel.deleteMany({ tenantId: tenant }).exec();
+      return {
+        ok: true,
+        deleted: {
+          legalDocuments: 0,
+          legalAcceptances: result?.deletedCount ?? 0,
+        },
+      };
+    } catch {
+      return { ok: false, reason: 'legal_purge_store_unavailable' };
+    }
   }
 
   private async ensureDefaultDocuments() {

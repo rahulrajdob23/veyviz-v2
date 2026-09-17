@@ -90,10 +90,10 @@ const requiredEnvKeys = [
   'FORENSICS_DB_PASSWORD_FILE',
   'LEGAL_DATABASE_ISOLATION_MODE',
   'LEGAL_DATABASE_CLUSTER_REF',
-  'LEGAL_DB_URL_FILE',
-  'LEGAL_DB_NAME',
-  'LEGAL_DB_USER',
-  'LEGAL_DB_PASSWORD_FILE',
+  'LEGAL_MONGO_URI_FILE',
+  'LEGAL_MONGO_DB',
+  'LEGAL_MONGO_USER',
+  'LEGAL_MONGO_PASSWORD_FILE',
   'POLICY_AUDIT_DATABASE_ISOLATION_MODE',
   'POLICY_AUDIT_DATABASE_CLUSTER_REF',
   'POLICY_AUDIT_DB_URL_FILE',
@@ -133,6 +133,10 @@ const requiredSchemaFragments = [
 ];
 
 const forbiddenActiveRequiredNameFragments = [
+  'LEGAL_DB_URL_FILE',
+  'LEGAL_DB_NAME',
+  'LEGAL_DB_USER',
+  'LEGAL_DB_PASSWORD_FILE',
   "_DATABASE_ISOLATION'",
   '_DATABASE_ISOLATION`',
   '"_DATABASE_ISOLATION"',
@@ -225,6 +229,10 @@ function listFiles(path) {
 
 const schemaSource = readRequiredFile(schemaPath);
 const indexSource = readRequiredFile(indexPath);
+
+if (!/legal:\s*mongoEnv\('LEGAL'\)/.test(schemaSource)) {
+  errors.push('Legal reference schema must match the active Mongo owner.');
+}
 
 if (!schemaSource.includes('SERVICE_DATABASE_CONFIG_SCHEMAS')) {
   errors.push('Schema module must export SERVICE_DATABASE_CONFIG_SCHEMAS.');

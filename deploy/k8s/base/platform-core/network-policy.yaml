@@ -139,6 +139,38 @@ spec:
           port: 7001
         - protocol: TCP
           port: 8080
+    # The other half of TENANCY_VERIFICATION_BASE_URL: the verify step probes keycloak's
+    # realm discovery document, keycloak is selected by this boundary, and tenancy's pod
+    # labels matched none of its peers -- so every probe was dropped and the step parked
+    # forever on `unreachable`. A NetworkPolicy pair is one decision written in two files.
+    #
+    # 7001 AND 7012 ARE THE OTHER HALF OF THE TENANT PURGE FAN-OUT, and this ONE rule covers FOUR
+    # owner services because this boundary selects by `service-pack` rather than by name:
+    # topology-service, mobile-experience-service and operations-ledger-service serve their purge
+    # command on 7001, device-identity-service serves its on 7012. Their `<OWNER>_SERVICE_HOST`
+    # pairs are in `platform-core/tenancy/configmap.yaml` and the caller half is
+    # `tenancy-service-egress-boundary` in `platform-core/tenancy/network-policy.yaml`.
+    #
+    # WHAT THIS COSTS, STATED PLAINLY, because the header comment on `tenancy/network-policy.yaml`
+    # makes the same point in the other direction: a NetworkPolicy is a PORT-level boundary and
+    # cannot distinguish commands, so admitting tenancy on 7001 admits it to EVERY command those
+    # three services serve, not only `<owner>.tenant.purge`. Those commands are behind the shared
+    # internal token this pod already holds for its own inbound guard, so nothing at this layer
+    # narrows it further. What the rule still buys is which PODS may open the socket at all.
+    #
+    # keycloak is also selected by this boundary and does NOT serve 7001 or 7012, so widening this
+    # rule opens no new surface on it -- there is nothing listening there to reach.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 7012
     - from:
         - podSelector:
             matchLabels:

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { signIn, useSession } from 'next-auth/react';
 import { History, KeyRound, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -38,14 +39,38 @@ type SecurityHistoryRow = {
   writeSource?: string;
 };
 
-function formatTimestamp(value?: string): string {
-  if (!value) return '-';
+function formatTimestamp(value: string | undefined, fallback: string): string {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
+  if (Number.isNaN(date.getTime())) return fallback;
   return date.toLocaleString();
 }
 
+/** The audit trail records open-ended action names; only the family is shown to the customer. */
+function historyActionKey(action?: string): string {
+  const value = action ?? '';
+  if (value.startsWith('iam.session.')) return 'session';
+  if (value.startsWith('iam.revocations.')) return 'revocation';
+  if (value.startsWith('auth.service_client_mtls.') || value.startsWith('device.mtls.')) {
+    return 'connectedSystem';
+  }
+  if (value.startsWith('auth.')) return 'signIn';
+  return 'other';
+}
+
+function historyDecisionKey(decision?: string): string {
+  if (decision === 'allow') return 'allow';
+  if (decision === 'deny') return 'deny';
+  return 'other';
+}
+
+// ponytail: a reason with no whitespace is a machine code, so it is hidden rather than shown raw.
+function readableReason(reason?: string): string | undefined {
+  return reason && /\s/u.test(reason) ? reason : undefined;
+}
+
 export default function AccountSecurityPage() {
+  const t = useTranslations('accountSecurity');
   const { status, data: session } = useSession();
   const searchParams = useSearchParams();
   const [rows, setRows] = useState<SessionRow[]>([]);
@@ -73,22 +98,22 @@ export default function AccountSecurityPage() {
         return;
       }
       if (!response.ok) {
-        throw new Error(payload.error || `Request failed (${response.status})`);
+        throw new Error('session-security-read-failed');
       }
       setRows(Array.isArray(payload.data) ? payload.data : []);
       setHistoryRows(Array.isArray(payload.history) ? payload.history : []);
       setCurrentSessionId(payload.currentSessionId);
       setReauthRequired(false);
-    } catch (error) {
+    } catch {
       toast({
-        title: 'Session security load failed',
-        description: error instanceof Error ? error.message : undefined,
+        title: t('toasts.loadFailedTitle'),
+        description: t('toasts.loadFailedDescription'),
         variant: 'destructive',
       });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (status === 'authenticated') {
@@ -99,23 +124,23 @@ export default function AccountSecurityPage() {
   useEffect(() => {
     if (securityAction === 'password-updated') {
       toast({
-        title: 'Password updated',
-        description: 'Terminate other active sessions if this password change was precautionary.',
+        title: t('toasts.passwordTitle'),
+        description: t('toasts.passwordDescription'),
       });
     }
     if (securityAction === 'mfa-updated') {
       toast({
-        title: 'MFA updated',
-        description: 'Terminate other active sessions to invalidate sessions established before this change.',
+        title: t('toasts.mfaTitle'),
+        description: t('toasts.mfaDescription'),
       });
     }
     if (reauthComplete) {
       toast({
-        title: 'Re-authentication complete',
-        description: 'You can now inspect and terminate active sessions.',
+        title: t('toasts.reauthTitle'),
+        description: t('toasts.reauthDescription'),
       });
     }
-  }, [reauthComplete, securityAction]);
+  }, [reauthComplete, securityAction, t]);
 
   const otherSessions = useMemo(
     () => rows.filter((row) => row.id !== currentSessionId),
@@ -156,7 +181,7 @@ export default function AccountSecurityPage() {
           return;
         }
         if (!response.ok || payload.success === false) {
-          throw new Error(payload.error || `Request failed (${response.status})`);
+          throw new Error('session-security-sign-out-failed');
         }
         if (payload.endsCurrentSession) {
           await performLogout({
@@ -167,17 +192,17 @@ export default function AccountSecurityPage() {
           return;
         }
         await loadSessions();
-      } catch (error) {
+      } catch {
         toast({
-          title: 'Session update failed',
-          description: error instanceof Error ? error.message : undefined,
+          title: t('toasts.signOutFailedTitle'),
+          description: t('toasts.signOutFailedDescription'),
           variant: 'destructive',
         });
       } finally {
         setBusy(false);
       }
     },
-    [loadSessions, session?.authMode, session?.idToken, session?.tenant],
+    [loadSessions, session?.authMode, session?.idToken, session?.tenant, t],
   );
 
   if (status === 'loading') {
@@ -186,39 +211,30 @@ export default function AccountSecurityPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <header className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <header className="border-border bg-card rounded-2xl border p-6 shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            <div className="border-primary/20 bg-primary/5 text-primary mb-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Account Security
+              {t('badge')}
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Re-authenticate before inspecting or terminating sessions
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              High-risk account operations are gated behind a fresh Keycloak authentication.
-              Password and MFA changes return here so you can invalidate older sessions immediately.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+            <p className="text-muted-foreground mt-2 max-w-2xl text-sm">{t('description')}</p>
           </div>
           <Button
             variant="outline"
-            onClick={() =>
-              void beginStepUp('/account/security?reauth=complete')
-            }
+            onClick={() => void beginStepUp('/account/security?reauth=complete')}
           >
             <KeyRound className="mr-2 h-4 w-4" />
-            Re-authenticate
+            {t('reauthAction')}
           </Button>
         </div>
       </header>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h2 className="text-base font-semibold">Password</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Use the Keycloak account flow that requires current-password verification before setting a new password.
-          </p>
+        <div className="border-border bg-card rounded-2xl border p-5 shadow-sm">
+          <h2 className="text-base font-semibold">{t('password.title')}</h2>
+          <p className="text-muted-foreground mt-1 text-sm">{t('password.description')}</p>
           <Button
             className="mt-4"
             onClick={() =>
@@ -228,37 +244,30 @@ export default function AccountSecurityPage() {
               )
             }
           >
-            Change password
+            {t('password.action')}
           </Button>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <h2 className="text-base font-semibold">Multi-factor authentication</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Configure or rotate TOTP from the identity provider and then invalidate older sessions from this page.
-          </p>
+        <div className="border-border bg-card rounded-2xl border p-5 shadow-sm">
+          <h2 className="text-base font-semibold">{t('mfa.title')}</h2>
+          <p className="text-muted-foreground mt-1 text-sm">{t('mfa.description')}</p>
           <Button
             className="mt-4"
             onClick={() =>
-              void beginStepUp(
-                '/account/security?securityAction=mfa-updated',
-                'CONFIGURE_TOTP',
-              )
+              void beginStepUp('/account/security?securityAction=mfa-updated', 'CONFIGURE_TOTP')
             }
           >
             <Smartphone className="mr-2 h-4 w-4" />
-            Configure MFA
+            {t('mfa.action')}
           </Button>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <section className="border-border bg-card rounded-2xl border p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">Active sessions</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Viewing and terminating sessions requires a recent re-authentication.
-            </p>
+            <h2 className="text-lg font-semibold">{t('sessions.title')}</h2>
+            <p className="text-muted-foreground mt-1 text-sm">{t('sessions.description')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -266,57 +275,57 @@ export default function AccountSecurityPage() {
               onClick={() => void loadSessions()}
               disabled={loading || busy}
             >
-              Refresh
+              {t('sessions.refresh')}
             </Button>
             <Button
               variant="destructive"
               onClick={() => void mutateSessions('others')}
               disabled={busy || reauthRequired || otherSessions.length === 0}
             >
-              Sign out other sessions
+              {t('sessions.signOutOthers')}
             </Button>
             <Button
               variant="destructive"
               onClick={() => void mutateSessions('all')}
               disabled={busy || reauthRequired || rows.length === 0}
             >
-              Sign out all sessions
+              {t('sessions.signOutAll')}
             </Button>
           </div>
         </div>
 
         {reauthRequired ? (
           <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
-            A fresh authentication is required before this page can reveal active sessions.
+            {t('sessions.reauthRequired')}
           </div>
         ) : null}
 
         <div className="mt-5 space-y-3">
           {loading ? (
-            <div className="text-sm text-muted-foreground">Loading sessions...</div>
+            <div className="text-muted-foreground text-sm">{t('sessions.loading')}</div>
           ) : rows.length ? (
             rows.map((row) => {
               const isCurrent = row.id === currentSessionId;
               return (
-                <div
-                  key={row.id}
-                  className="rounded-xl border border-border p-4"
-                >
+                <div key={row.id} className="border-border rounded-xl border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="font-mono text-sm">{row.id}</div>
-                      <div className="text-sm text-muted-foreground">
-                        IP {row.ipAddress ?? '-'} | started {formatTimestamp(row.start)} | last access{' '}
-                        {formatTimestamp(row.lastAccess)}
+                      <div className="text-sm font-medium">
+                        {t('sessions.signedInFrom', {
+                          network: row.ipAddress ?? t('sessions.unknownNetwork'),
+                        })}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        Clients: {row.clients?.join(', ') || '-'}
+                      <div className="text-muted-foreground text-sm">
+                        {t('sessions.timing', {
+                          started: formatTimestamp(row.start, t('sessions.notRecorded')),
+                          lastUsed: formatTimestamp(row.lastAccess, t('sessions.notRecorded')),
+                        })}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       {isCurrent ? (
-                        <span className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary">
-                          Current session
+                        <span className="border-primary/20 bg-primary/5 text-primary rounded-full border px-2.5 py-1 text-xs font-medium">
+                          {t('sessions.currentBadge')}
                         </span>
                       ) : null}
                       <Button
@@ -326,7 +335,7 @@ export default function AccountSecurityPage() {
                         disabled={busy || reauthRequired}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        {isCurrent ? 'Sign out this session' : 'Terminate session'}
+                        {isCurrent ? t('sessions.signOutCurrent') : t('sessions.signOutOther')}
                       </Button>
                     </div>
                   </div>
@@ -334,46 +343,52 @@ export default function AccountSecurityPage() {
               );
             })
           ) : (
-            <div className="text-sm text-muted-foreground">
-              No active sessions were returned.
-            </div>
+            <div className="text-muted-foreground text-sm">{t('sessions.empty')}</div>
           )}
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <section className="border-border bg-card rounded-2xl border p-6 shadow-sm">
         <div className="flex items-center gap-2">
-          <History className="h-4 w-4 text-primary" />
-          <h2 className="text-lg font-semibold">Security history</h2>
+          <History className="text-primary h-4 w-4" />
+          <h2 className="text-lg font-semibold">{t('history.title')}</h2>
         </div>
         <div className="mt-4 space-y-3">
           {historyRows.length ? (
-            historyRows.map((row, index) => (
-              <div
-                key={row._id ?? row.id ?? `${row.action}-${index}`}
-                className="rounded-xl border border-border p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-medium">{row.action ?? 'security.event'}</div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {formatTimestamp(row.createdAt ?? row.updatedAt)} | {row.writeSource ?? 'audit'} |{' '}
-                      {row.sourceIp ?? 'unknown IP'}
+            historyRows.map((row, index) => {
+              const reason = readableReason(row.reason);
+              return (
+                <div
+                  key={row._id ?? row.id ?? `${row.action}-${index}`}
+                  className="border-border rounded-xl border p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-medium">
+                        {t(`history.actions.${historyActionKey(row.action)}`)}
+                      </div>
+                      <div className="text-muted-foreground mt-1 text-xs">
+                        {t('history.entryDetail', {
+                          when: formatTimestamp(
+                            row.createdAt ?? row.updatedAt,
+                            t('history.timeUnknown'),
+                          ),
+                          network: row.sourceIp ?? t('history.unknownNetwork'),
+                        })}
+                      </div>
                     </div>
+                    <span className="border-border rounded-full border px-2.5 py-1 text-xs font-medium">
+                      {t(`history.decisions.${historyDecisionKey(row.decision)}`)}
+                    </span>
                   </div>
-                  <span className="rounded-full border border-border px-2.5 py-1 text-xs font-medium">
-                    {row.decision ?? 'recorded'}
-                  </span>
+                  {reason ? (
+                    <div className="text-muted-foreground mt-2 text-sm">{reason}</div>
+                  ) : null}
                 </div>
-                {row.reason ? (
-                  <div className="mt-2 text-sm text-muted-foreground">{row.reason}</div>
-                ) : null}
-              </div>
-            ))
+              );
+            })
           ) : (
-            <div className="text-sm text-muted-foreground">
-              No durable security history was returned.
-            </div>
+            <div className="text-muted-foreground text-sm">{t('history.empty')}</div>
           )}
         </div>
       </section>

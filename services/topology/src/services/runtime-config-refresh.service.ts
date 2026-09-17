@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { TenantPurgeResult } from '@veyviz/contracts';
 import { RuntimeConfigRefreshOwnerBackend } from './runtime-config-refresh.owner';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
@@ -71,6 +72,23 @@ export class RuntimeConfigRefreshService {
 
   async getState(forceFresh = false) {
     return this.ownerBackend.getState(forceFresh);
+  }
+
+  /**
+   * The runtime-config half of `topology.tenant.purge`. See `tenant-purge.service.ts` for why it
+   * runs from here.
+   *
+   * A BACKEND WITH NO `purgeTenant` IS A REFUSAL, NOT A SKIP. `readPurgeResult` needs a count for
+   * every declared collection, so quietly returning nothing here would have topology report a
+   * success covering three collections nobody looked at — the fake-handler shape the whole contract
+   * exists to refuse. The production backend has the method; a double that omits it is stating a
+   * true fact about itself and gets a refusal that says so.
+   */
+  async purgeTenant(tenantId: string): Promise<TenantPurgeResult> {
+    if (!this.ownerBackend.purgeTenant) {
+      return { ok: false, reason: 'runtime_config_owner_backend_cannot_purge' };
+    }
+    return this.ownerBackend.purgeTenant(tenantId);
   }
 
   async waitForAppliedGeneration(

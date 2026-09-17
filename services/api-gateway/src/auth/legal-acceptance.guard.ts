@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { LegalService } from '../api/legal/legal.service';
-import { getRequestAuditMetadata } from '../common/request-audit';
+import { readPlatformOperatorRealm } from '../api/platform/platform-realm.guard';
+import {
+  getRequestAuditMetadata,
+  readRequestPath,
+} from '../common/request-audit';
 import type { RequestUser } from './types';
 
 const ALLOWED_EXACT_PATHS = new Set([
@@ -16,8 +20,11 @@ const ALLOWED_EXACT_PATHS = new Set([
   '/health/deep',
   '/api/health',
   '/api/healthz',
+  '/api/healthz/deep',
   '/api/legal/current',
   '/api/legal/me',
+  // Reachable by staff too — see the operator exemption below for why the inverse fence in
+  // `PlatformRealmGuard` is the only thing stopping a staff POST here, and must stay that way.
   '/api/legal/accept',
   '/api/legal/public/current',
   '/api/iam/me',
@@ -41,9 +48,22 @@ export class LegalAcceptanceGuard implements CanActivate {
     const req = context
       .switchToHttp()
       .getRequest<Request & { user?: RequestUser; id?: string }>();
-    const path = this.requestPath(req);
+    // `undefined` means the routed path could not be determined. Both remaining early exits below
+    // are EXEMPTIONS from the gate, so "I could not tell" has to fall on the GATED side — it must
+    // decline the exemption, not grant it.
+    //
+    // Note the polarity, because it is the opposite of a naive fail-closed guard: "closed" here is
+    // *withhold the exemption and run the acceptance check*, never *reject the request*. Turning
+    // an unclassifiable path into a refusal would 428 every non-/api/ route, which are deliberately
+    // ungated. This is exactly the direction the bug got wrong — reading `originalUrl`, an
+    // absolute-form request line looked like `http://host/api/...`, failed `startsWith('/api/')`
+    // and took the non-API exemption, skipping the acceptance gate on every API route.
+    const path = readRequestPath(req);
 
-    if (req.method === 'OPTIONS' || this.isAllowedBeforeAcceptance(path)) {
+    if (req.method === 'OPTIONS') {
+      return true;
+    }
+    if (path !== undefined && this.isAllowedBeforeAcceptance(path)) {
       return true;
     }
 
@@ -55,7 +75,57 @@ export class LegalAcceptanceGuard implements CanActivate {
     if (principalType !== 'user') {
       return true;
     }
-    if (!path.startsWith('/api/')) {
+
+    // STAFF ARE NOT CUSTOMERS, so the customer legal gate does not apply to them.
+    //
+    // The three documents this gate enforces are CUSTOMER END-USER TERMS — privacy policy, AI
+    // acceptable use, terms and conditions — written for the party that operates cameras on their
+    // own site ("Use Veyviz only for authorized business security..."). A Veyviz staff member
+    // signing in to the operator console has no cameras, no site and no customers; their
+    // obligations to Veyviz are contractual, not click-through.
+    //
+    // Seeding those documents onto the operator realm was considered and REFUSED by the owner. It
+    // would not merely be tidy-looking: `legal_acceptances` is an audit record, and a row saying
+    // "this staff member accepted the customer end-user terms" is a false statement about a party
+    // that never agreed to them, written into the one table whose value is that it is true.
+    //
+    // If Veyviz ever wants staff-specific terms, that is a NEW document type with its own
+    // acceptance flow, and this exemption NARROWS to "exempt from the customer documents" rather
+    // than disappearing.
+    //
+    // Keyed on the CONFIGURED operator realm — the same reader `PlatformRealmGuard` uses, so the
+    // realm gate and this exemption cannot drift apart — and never on a role, a path, or an email
+    // domain, each of which a customer tenant can hold or reach.
+    //
+    // FAIL CLOSED in this guard's own sense of the word, stated above: an unset, empty or
+    // whitespace realm yields `undefined`, no request matches, and every caller is gated exactly as
+    // they are today. A cell that forgot the key loses the exemption, never the gate.
+    //
+    // EXACT MATCH. NEVER CASE-FOLDED, and here that is not merely the tidy choice `PlatformRealmGuard`
+    // makes for the same reason (`platform-realm.guard.ts:128-129`) — folding is CONSTRUCTIBLE ABUSE.
+    // Keycloak realm names are case-sensitive and `OidcGuard.isSafeRealmName` admits mixed case, so a
+    // CUSTOMER realm may legally be named `Veyviz-Operators` while this cell is configured
+    // `veyviz-operators`. Such a token verifies (its realm is in the customer allowlist), passes the
+    // inverse fence (an exact `!==`, so no 403), reaches here — and under a folded comparison EVERY
+    // USER IN THAT CUSTOMER TENANT is exempted from the compliance gate across the whole customer API
+    // surface, invisibly, since they never touch the operator console.
+    //
+    // Surrounding whitespace needs no handling and no test: `readPlatformOperatorRealm` trims
+    // (`platform-realm.guard.ts:33`) and `OidcGuard.resolveTenantId` trims both the `tenant_id` claim
+    // and the issuer-derived realm (`oidc.guard.ts:664-678`), so a padded value cannot exist on
+    // either side of this comparison.
+    //
+    // DO NOT "FIX" THE INVERSE FENCE TO LET STAFF REACH `/api/legal/accept`. That path is in
+    // `ALLOWED_EXACT_PATHS` above, so `PlatformRealmGuard`'s non-platform refusal is the ONLY thing
+    // stopping a staff POST to it — and that POST would write exactly the false `legal_acceptances`
+    // row the owner refused: a staff member recorded as having accepted customer end-user terms.
+    // The console has no reason to call it; opening the fence for "completeness" reintroduces the
+    // whole defect this exemption exists to avoid.
+    const operatorRealm = readPlatformOperatorRealm();
+    if (operatorRealm !== undefined && user.tenantId === operatorRealm) {
+      return true;
+    }
+    if (path !== undefined && !path.startsWith('/api/')) {
       return true;
     }
 
@@ -98,10 +168,5 @@ export class LegalAcceptanceGuard implements CanActivate {
       ALLOWED_EXACT_PATHS.has(path) ||
       ALLOWED_PREFIXES.some((prefix) => path.startsWith(prefix))
     );
-  }
-
-  private requestPath(req: Request) {
-    const raw = req.originalUrl ?? req.url ?? '';
-    return raw.split('?')[0]?.trim().toLowerCase() || '/';
   }
 }

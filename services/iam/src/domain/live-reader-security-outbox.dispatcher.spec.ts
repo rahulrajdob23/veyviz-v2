@@ -57,12 +57,37 @@ describe('LiveReaderSecurityOutboxDispatcher', () => {
     model.updateMany.mockReturnValue(execResult({ modifiedCount: 2 }));
     const dispatcher = new LiveReaderSecurityOutboxDispatcher(model as never, undefined);
 
-    await expect(dispatcher.recoverExpiredClaims(new Date('2026-07-17T00:00:01Z'))).resolves.toBe(2);
+    await expect(dispatcher.recoverExpiredClaims(new Date('2026-07-17T00:00:01Z'))).resolves.toBe(
+      2,
+    );
     await expect(dispatcher.dispatchOne()).resolves.toEqual({ status: 'idle' });
     expect(model.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'claimed' }),
       expect.objectContaining({ $set: expect.objectContaining({ status: 'pending' }) }),
     );
+  });
+
+  // C8/F2. Nest starts every provider's onModuleInit concurrently
+  // (@nestjs/core@10.4.20 hooks/on-module-init.hook.js:22 and :43), so this hook has to gate
+  // itself on the transaction-path guard rather than trust registration order.
+  it('waits for the Mongo transaction-path guard before recovering claims, and writes nothing when it refuses', async () => {
+    const model = modelMock([]);
+    const securityOutbox = {
+      verifyTransactionPathOnce: jest
+        .fn()
+        .mockRejectedValue(new Error('iam_mongo_transactions_unsupported')),
+    };
+    const dispatcher = new LiveReaderSecurityOutboxDispatcher(
+      model as never,
+      undefined,
+      securityOutbox as never,
+    );
+
+    await expect(dispatcher.onModuleInit()).rejects.toThrow('iam_mongo_transactions_unsupported');
+    expect(securityOutbox.verifyTransactionPathOnce).toHaveBeenCalledTimes(1);
+    expect(model.updateMany).not.toHaveBeenCalled();
+
+    dispatcher.onModuleDestroy();
   });
 });
 

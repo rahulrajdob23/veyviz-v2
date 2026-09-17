@@ -37,18 +37,23 @@ Use HTTPS for API/auth/media workflows. Running the app locally does not establi
 ## Building An Installable App
 
 There is no one-command release build, and the reason is an operator gap, not a missing script:
-store distribution needs an Expo account/project, a Play Console entry, an Android signing key
-and an Apple Developer Program membership, none of which have been supplied. `eas.json` already
-declares the three profiles (`development-simulator`, `preview`, `production`); `submit.production`
-is deliberately empty until those exist. Nothing in CI compiles the app, so **the app is not
+store distribution needs a Play Console entry and an Apple Developer Program membership, neither of
+which has been supplied. An Expo account exists (`eas whoami` answers), but no EAS project has been
+created for this app yet — `eas project:info` reports `EAS project not configured` — so `app.json`
+carries no `extra.eas.projectId` and nothing can be built through EAS. `eas.json` already declares
+the three profiles (`development-simulator`, `preview`, `production`); `submit.production` is
+deliberately empty until those exist. Nothing in CI compiles the app, so **the app is not
 compile-proven anywhere** — treat "tests pass" as saying nothing about whether it builds.
 
-**All three profiles point at `https://hub.veyviz.com`, and that host does not answer yet.** The
-repo-wide rename to `hub.veyviz.com` landed in source under an explicit "no deploy", so the edge
-cutover has not happened: the name resolves but the TLS handshake is reset before any certificate
-is presented, while the pre-rename host it replaced still serves normally. An app built from these
-profiles today cannot reach the API at all. No installable build may be produced from them until
-the cutover is proven live — `/api/healthz` 200, tenant OIDC discovery, mobile login, signaling.
+**Only the `production` profile points at `https://hub.veyviz.com`, and that host does not answer
+yet.** The repo-wide rename to `hub.veyviz.com` landed in source under an explicit "no deploy", so
+the edge cutover has not happened: the name resolves but the TLS handshake is reset before any
+certificate is presented. An app built from that profile cannot reach the API at all, and no
+installable build may be produced from it until the cutover is proven live — `/api/healthz` 200,
+tenant OIDC discovery, mobile login, signaling. `development-simulator` and `preview` were moved to
+`https://staging.veyviz.com`, which is the only environment and does serve;
+`tools/buildProfiles.contract.test.mjs` is what holds each profile to the host it claims. This
+paragraph said "all three" long after two of them had moved.
 
 The one path that does work today produces an Android APK for internal proof only. It is signed
 with a debug certificate and must never be handed to a customer.
@@ -57,8 +62,12 @@ with a debug certificate and must never be handed to a customer.
 # 1. Copy this app to a SHORT path. Building inside the monorepo worktree fails:
 #    the React Native CMake step exceeds the Windows path-length limit and dies
 #    with an error that does not mention paths. E:\vz is the working convention.
-#    Copy src/, plugins/, tools/, tests/, assets/, App.tsx, app.json, index.js,
-#    package.json, eas.json, babel.config.js and the jest configs.
+#    Copy src/, plugins/, tools/, tests/, assets/, App.tsx, app.json,
+#    app.config.js, index.js, package.json, eas.json, babel.config.js and the
+#    jest configs. app.config.js is not optional: without it Expo resolves
+#    app.json alone, so the copy carries no push credential wiring and none of
+#    its refusals - prebuild and gradle both succeed and nothing says why the
+#    APK cannot receive a notification.
 #    Do NOT copy apps/mobile/metro.config.js across with it — it resolves the pnpm
 #    workspace root as ../.., which from a drive-root folder is the drive itself,
 #    and Node's ESM loader rejects the resulting paths. Use a plain
@@ -78,6 +87,33 @@ cd android; .\gradlew.bat assembleRelease
 
 Record the SHA-256 of any APK put on a device. Two builds of "the same" commit are not
 interchangeable evidence.
+
+## Push Notifications (Android Only)
+
+There is no Apple developer account, so nothing here configures an iOS or APNs credential.
+Android needs two credentials and neither is committed:
+
+- **The Firebase android config.** `app.config.js` reads its location from `GOOGLE_SERVICES_JSON`
+  and puts it on `android.googleServicesFile`. That is the name EAS Build gives a file-type
+  environment variable — EAS writes the file onto the build machine and sets the variable to where
+  it landed. Locally, export the same variable pointing at your own copy before `expo prebuild`.
+- **The Google service-account key for FCM V1.** This one never enters a build at all: it is
+  uploaded once to EAS with `eas credentials` so Expo's push service can call FCM on our behalf.
+  `eas.json` has no field for it, and the one service-account path it does define
+  (`submit.<profile>.android.serviceAccountKeyPath`) is the Play Store upload key, which is a
+  different credential for a different, unauthorised job.
+
+Both paths are supplied out of band and must never be written into a tracked file.
+`tools/pushCredentials.contract.test.mjs` fails if one is, or if the credential's own contents are.
+
+**Push is still off, and turning it on is more than config.** The app only registers a handset when
+`EXPO_PUBLIC_MOBILE_PUSH_ENABLED` is `true` _and_ `EXPO_PUBLIC_EAS_PROJECT_ID` is set
+(`src/redesign-v2/push/registerDeviceForPush.ts`). No EAS project exists yet — `eas project:info`
+reports `EAS project not configured` — so there is no project id to set, and no build profile sets
+either variable. Switching push on without the Firebase config — or without the project id, or with
+the variable pointed at the service-account key instead — now fails the config read rather than
+producing an app that asks for notification permission and then receives nothing. Registering a
+handset is also not delivery: the server side is `no-send`, and no notification has ever been sent.
 
 ## Verification
 

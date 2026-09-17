@@ -33,7 +33,7 @@ const requiredCheckerFragments = [
   'healthChecksQueryTenantData',
   'mongoose-not-connected',
   'topology-deep-dependency-check-not-implemented',
-  'alerts-deep-dependency-check-not-implemented',
+  'alerts-deep-warnings-classified',
   'recordings-deep-dependency-check-not-implemented',
   'BEGIN PRIVATE KEY',
   'eyJ',

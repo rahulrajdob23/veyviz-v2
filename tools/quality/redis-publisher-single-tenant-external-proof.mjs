@@ -54,6 +54,10 @@ const DEFAULTS = {
   expectedHost: '',
   expectedPort: '',
   expectedUsername: '',
+  // From the publisher's handoff. A v2 publisher's ACL grants only
+  // `tenant:<t>:publisher:<username>:<stream>`, so a v1 key here is denied with NOPERM and
+  // the drill cannot run at all. Absent means v1, matching every publisher created before WI-1.
+  keySchema: 'v1',
   redisUrlEnv: 'VEYVIZ_REDIS_PUBLISHER_EXTERNAL_URL',
   caCertFileEnv: 'VEYVIZ_REDIS_PUBLISHER_CA_CERT_FILE',
   internalRedisUrlEnv: 'VEYVIZ_REDIS_PUBLISHER_INTERNAL_REDIS_URL',
@@ -85,6 +89,8 @@ function parseArgs(argv) {
     else if (arg === '--expected-host') options.expectedHost = argv[++index];
     else if (arg === '--expected-port') options.expectedPort = argv[++index];
     else if (arg === '--expected-username') options.expectedUsername = argv[++index];
+    // `?? ''` so `--key-schema` with nothing after it is a blank value, not an absent one.
+    else if (arg === '--key-schema') options.keySchema = argv[++index] ?? '';
     else if (arg === '--redis-url-env') options.redisUrlEnv = argv[++index];
     else if (arg === '--ca-cert-file-env') options.caCertFileEnv = argv[++index];
     else if (arg === '--internal-redis-url-env') options.internalRedisUrlEnv = argv[++index];
@@ -102,6 +108,13 @@ function parseArgs(argv) {
 
 function envValue(env, name) {
   return String(env?.[name] || '').trim();
+}
+
+/** Mirrors the lifecycle ACL builder and the bridge stream parser. */
+function tenantStreamKey(keySchema, tenantId, username, stream) {
+  return keySchema === 'v2'
+    ? `tenant:${tenantId}:publisher:${username}:${stream}`
+    : `tenant:${tenantId}:${stream}`;
 }
 
 function addCheck(checks, ok, name, detail) {
@@ -196,7 +209,14 @@ async function closeClient(client) {
   if (typeof client.disconnect === 'function') client.disconnect();
 }
 
-async function waitForInternalForward(redis, stream, sourceMessageId, publisherId, sourceStream, options) {
+async function waitForInternalForward(
+  redis,
+  stream,
+  sourceMessageId,
+  publisherId,
+  sourceStream,
+  options,
+) {
   const deadline = Date.now() + options.pollTimeoutMs;
   while (Date.now() <= deadline) {
     const entries = await redis.xrevrange(stream, '+', '-', 'COUNT', 100);
@@ -246,11 +266,22 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
   const expectedHost = String(options.expectedHost || '').trim();
   const expectedPort = String(options.expectedPort || '').trim();
   const expectedUsername = String(options.expectedUsername || '').trim();
+  // ABSENT means v1. Present-but-blank is an operator who meant to pass a schema, so it is
+  // left blank and fails the check below rather than being coerced into a v1 run.
+  const keySchema =
+    options.keySchema === undefined || options.keySchema === null
+      ? 'v1'
+      : String(options.keySchema).trim();
   const configuredTlsServername =
     envValue(env, options.tlsServernameEnv) || String(options.defaultTlsServername || '').trim();
   const tlsServername = configuredTlsServername || metadata.host;
 
-  addCheck(checks, options.runLive, 'live mutation explicitly enabled', 'Pass --run-live to write canary events.');
+  addCheck(
+    checks,
+    options.runLive,
+    'live mutation explicitly enabled',
+    'Pass --run-live to write canary events.',
+  );
   addCheck(checks, Boolean(options.tenantId), 'tenant id supplied', 'Pass --tenant-id.');
   addCheck(
     checks,
@@ -258,24 +289,90 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
     'wrong tenant id supplied',
     'Pass --wrong-tenant-id to prove Redis ACL and bridge tenant rejection.',
   );
-  addCheck(checks, Boolean(redisUrl), `${options.redisUrlEnv} configured`, redisUrl ? `url=${redactRedisUrl(redisUrl)}` : 'Set external Redis URL in environment.');
-  addCheck(checks, !error, 'external Redis URL parses', error ? `Redis URL is invalid: ${error}` : `url=${redactRedisUrl(redisUrl)}`);
-  addCheck(checks, metadata.scheme === 'rediss', 'external Redis URL uses rediss', `scheme=${metadata.scheme || '<missing>'}`);
-  addCheck(checks, Boolean(metadata.username), 'external Redis URL includes username', metadata.username ? `username=${metadata.username}` : 'URL username is required.');
-  addCheck(checks, Boolean(parsed?.password), 'external Redis URL includes password', parsed?.password ? 'password=<redacted>' : 'URL password is required.');
-  addCheck(checks, Boolean(caFile), `${options.caCertFileEnv} configured`, caFile ? `caFile=${caFile}` : 'Set Redis CA certificate file path.');
-  addCheck(checks, Boolean(expectedHost), 'expected Redis handoff host supplied', expectedHost || 'Pass --expected-host from the Veyviz Redis publisher handoff.');
-  addCheck(checks, Boolean(expectedPort), 'expected Redis handoff port supplied', expectedPort || 'Pass --expected-port from the Veyviz Redis publisher handoff.');
-  addCheck(checks, Boolean(expectedUsername), 'expected Redis handoff username supplied', expectedUsername || 'Pass --expected-username from the Veyviz Redis publisher handoff.');
+  addCheck(
+    checks,
+    Boolean(redisUrl),
+    `${options.redisUrlEnv} configured`,
+    redisUrl ? `url=${redactRedisUrl(redisUrl)}` : 'Set external Redis URL in environment.',
+  );
+  addCheck(
+    checks,
+    !error,
+    'external Redis URL parses',
+    error ? `Redis URL is invalid: ${error}` : `url=${redactRedisUrl(redisUrl)}`,
+  );
+  addCheck(
+    checks,
+    metadata.scheme === 'rediss',
+    'external Redis URL uses rediss',
+    `scheme=${metadata.scheme || '<missing>'}`,
+  );
+  addCheck(
+    checks,
+    Boolean(metadata.username),
+    'external Redis URL includes username',
+    metadata.username ? `username=${metadata.username}` : 'URL username is required.',
+  );
+  addCheck(
+    checks,
+    Boolean(parsed?.password),
+    'external Redis URL includes password',
+    parsed?.password ? 'password=<redacted>' : 'URL password is required.',
+  );
+  addCheck(
+    checks,
+    Boolean(caFile),
+    `${options.caCertFileEnv} configured`,
+    caFile ? `caFile=${caFile}` : 'Set Redis CA certificate file path.',
+  );
+  addCheck(
+    checks,
+    Boolean(expectedHost),
+    'expected Redis handoff host supplied',
+    expectedHost || 'Pass --expected-host from the Veyviz Redis publisher handoff.',
+  );
+  addCheck(
+    checks,
+    Boolean(expectedPort),
+    'expected Redis handoff port supplied',
+    expectedPort || 'Pass --expected-port from the Veyviz Redis publisher handoff.',
+  );
+  addCheck(
+    checks,
+    Boolean(expectedUsername),
+    'expected Redis handoff username supplied',
+    expectedUsername || 'Pass --expected-username from the Veyviz Redis publisher handoff.',
+  );
+  addCheck(
+    checks,
+    keySchema === 'v1' || keySchema === 'v2',
+    'key schema is v1 or v2',
+    `keySchema=${keySchema || '<missing>'}; pass --key-schema from the Veyviz Redis publisher handoff.`,
+  );
 
   if (expectedHost) {
-    addCheck(checks, metadata.host === expectedHost, 'external Redis URL host matches handoff', `expected=${expectedHost} actual=${metadata.host || '<missing>'}`);
+    addCheck(
+      checks,
+      metadata.host === expectedHost,
+      'external Redis URL host matches handoff',
+      `expected=${expectedHost} actual=${metadata.host || '<missing>'}`,
+    );
   }
   if (expectedPort) {
-    addCheck(checks, metadata.port === expectedPort, 'external Redis URL port matches handoff', `expected=${expectedPort} actual=${metadata.port || '<missing>'}`);
+    addCheck(
+      checks,
+      metadata.port === expectedPort,
+      'external Redis URL port matches handoff',
+      `expected=${expectedPort} actual=${metadata.port || '<missing>'}`,
+    );
   }
   if (expectedUsername) {
-    addCheck(checks, metadata.username === expectedUsername, 'external Redis URL username matches handoff', `expected=${expectedUsername} actual=${metadata.username || '<missing>'}`);
+    addCheck(
+      checks,
+      metadata.username === expectedUsername,
+      'external Redis URL username matches handoff',
+      `expected=${expectedUsername} actual=${metadata.username || '<missing>'}`,
+    );
   }
 
   const writes = [];
@@ -320,7 +417,12 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
     addCheck(checks, ping === 'PONG', 'external Redis PING through Tailnet', `ping=${ping}`);
 
     for (const item of DEFAULT_STREAMS) {
-      const externalStream = `tenant:${options.tenantId}:${item.stream}`;
+      const externalStream = tenantStreamKey(
+        keySchema,
+        options.tenantId,
+        metadata.username,
+        item.stream,
+      );
       const sourceMessageId = await external.xadd(
         externalStream,
         'MAXLEN',
@@ -335,12 +437,17 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
         sourceMessageId,
       });
     }
-    addCheck(checks, writes.length === DEFAULT_STREAMS.length, 'allowed tenant streams accepted', `writes=${writes.length}`);
+    addCheck(
+      checks,
+      writes.length === DEFAULT_STREAMS.length,
+      'allowed tenant streams accepted',
+      `writes=${writes.length}`,
+    );
 
     for (const attempt of [
       {
         name: 'wrong-tenant',
-        stream: `tenant:${options.wrongTenantId}:img:stream`,
+        stream: tenantStreamKey(keySchema, options.wrongTenantId, metadata.username, 'img:stream'),
         payloadTenantId: options.wrongTenantId,
       },
       {
@@ -369,10 +476,21 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
         });
       }
     }
-    addCheck(checks, denials.every((item) => item.denied), 'Redis ACL denies wrong-tenant and raw streams', `denials=${denials.map((item) => `${item.name}:${item.denied}`).join(',')}`);
+    addCheck(
+      checks,
+      denials.every((item) => item.denied),
+      'Redis ACL denies wrong-tenant and raw streams',
+      `denials=${denials.map((item) => `${item.name}:${item.denied}`).join(',')}`,
+    );
 
+    const mismatchStream = tenantStreamKey(
+      keySchema,
+      options.tenantId,
+      metadata.username,
+      'analytics:lnpr',
+    );
     const mismatchSourceMessageId = await external.xadd(
-      `tenant:${options.tenantId}:analytics:lnpr`,
+      mismatchStream,
       'MAXLEN',
       '~',
       20000,
@@ -386,11 +504,16 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
     );
     mismatch = {
       sourceMessageId: mismatchSourceMessageId,
-      sourceStream: `tenant:${options.tenantId}:analytics:lnpr`,
+      sourceStream: mismatchStream,
       deadLetterStream: `tenant:${options.tenantId}:redis-publisher:dead-letter`,
       reason: 'payload_tenant_mismatch',
     };
-    addCheck(checks, Boolean(mismatch.sourceMessageId), 'payload tenant mismatch write accepted for bridge rejection', `sourceMessageId=${mismatch.sourceMessageId}`);
+    addCheck(
+      checks,
+      Boolean(mismatch.sourceMessageId),
+      'payload tenant mismatch write accepted for bridge rejection',
+      `sourceMessageId=${mismatch.sourceMessageId}`,
+    );
 
     if (internalRedisUrl) {
       internal = await buildRedisClient(RedisCtor, internalRedisUrl);
@@ -445,7 +568,12 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
       );
     }
   } catch (proofError) {
-    addCheck(checks, false, 'single-tenant external proof completed', `${proofError.code || proofError.name || 'Error'}:${proofError.message}`);
+    addCheck(
+      checks,
+      false,
+      'single-tenant external proof completed',
+      `${proofError.code || proofError.name || 'Error'}:${proofError.message}`,
+    );
   } finally {
     await closeClient(external);
     await closeClient(internal);
@@ -466,6 +594,7 @@ export async function runRedisPublisherSingleTenantExternalProof(rawOptions = {}
       tenantId: options.tenantId,
       wrongTenantId: options.wrongTenantId,
       publisherId: options.publisherId || null,
+      keySchema,
     },
     checks,
     failed: checks.filter((check) => !check.ok),

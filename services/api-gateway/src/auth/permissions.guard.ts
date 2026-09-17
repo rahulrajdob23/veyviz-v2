@@ -19,12 +19,14 @@ import {
 } from './permission-aliases';
 import {
   getRequestAuditMetadata,
+  readRequestPath,
   resolveRequestSourceIp,
 } from '../common/request-audit';
 
 type RequestHeaders = Record<string, string | string[] | undefined>;
 type PermissionRequest = {
   user?: RequestUser;
+  path?: unknown;
   url?: string;
   params?: Record<string, unknown>;
   query?: Record<string, unknown>;
@@ -60,7 +62,13 @@ export class PermissionsGuard implements CanActivate {
     const tenantId = req.user.tenantId;
     const principalType = req.user.principalType ?? 'user';
     const permissionContext = this.extractPermissionResolveContext(req);
-    const path = this.requestPath(req.url);
+    // Empty string when the path is unclassifiable, and that is already the safe direction here:
+    // nothing below *grants* on an unmatched path. `path` only ever enables the scoped-binding
+    // fallback, the IAM bootstrap allowance and the 'admin' cache label, so failing to classify
+    // can only refuse, never admit. Reading `req.url` did the same thing by accident on an
+    // absolute-form request line — correct outcome, wrong reason, and it took the fallback and the
+    // bootstrap allowance out on legitimate proxy-form traffic.
+    const path = readRequestPath(req) ?? '';
     const requestAudit = getRequestAuditMetadata(req);
     const userAgent = requestAudit.userAgent;
     const auditSourceIp = permissionContext?.sourceIp ?? requestAudit.sourceIp;
@@ -82,6 +90,7 @@ export class PermissionsGuard implements CanActivate {
           context: permissionContext,
           method: requestAudit.method,
           path,
+          requestTarget: requestAudit.requestTarget,
         },
         requestId: requestAudit.requestId,
         sourceIp: auditSourceIp,
@@ -179,6 +188,9 @@ export class PermissionsGuard implements CanActivate {
         context: permissionContext,
         method: requestAudit.method,
         path,
+        // Undefined unless the request line disagreed with the routed path, i.e. an absolute-form
+        // probe. `path` above stays the routed value so the record still answers "which route".
+        requestTarget: requestAudit.requestTarget,
         tokenPermissionCount: tokenPermissions.length,
         bindingPermissionCount: boundPermissions.length,
         hasAnyIamPermission,
@@ -237,10 +249,6 @@ export class PermissionsGuard implements CanActivate {
 
   private allowAdminIamBootstrap(): boolean {
     return process.env.IAM_ALLOW_ADMIN_IAM_BOOTSTRAP === 'true';
-  }
-
-  private requestPath(url?: string): string {
-    return (url ?? '').split('?')[0]?.toLowerCase() ?? '';
   }
 
   private isIamRoute(path: string): boolean {
@@ -339,7 +347,10 @@ export class PermissionsGuard implements CanActivate {
   private extractPermissionResolveContext(
     req: PermissionRequest,
   ): PermissionResolveContext | undefined {
-    const path = (req.url ?? '').split('?')[0]?.toLowerCase() ?? '';
+    // Same routed-path rule. This one is NOT merely a refusal risk: an absolute-form request line
+    // made `/api/topology/cameras/` miss, which skipped the camera-scope mismatch check below —
+    // a body `cameraId` disagreeing with the one in the path stopped being a 403.
+    const path = readRequestPath(req) ?? '';
     const topologyPathCameraId = path.startsWith('/api/topology/cameras/')
       ? (this.firstNonEmptyString(req.params?.registryId) ??
         this.cameraIdFromTopologyCameraPath(path))

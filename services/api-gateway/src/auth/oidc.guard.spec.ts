@@ -1,3 +1,7 @@
+import { PATH_METADATA } from '@nestjs/common/constants';
+import { HealthController } from '../api/health/health.controller';
+import { InternalIamBootstrapController } from '../api/internal/iam-bootstrap.controller';
+
 describe('OidcGuard', () => {
   const originalApiClientId = process.env.KEYCLOAK_CLIENT_ID_API;
   const originalIssuer = process.env.KEYCLOAK_ISSUER;
@@ -23,8 +27,30 @@ describe('OidcGuard', () => {
     jest.clearAllMocks();
   });
 
+  /**
+   * The published tenant catalog, stubbed for every case in this file.
+   *
+   * STUBBED EVEN WHEN A CASE DOES NOT CARE, and that is not tidiness: `verifiableRealms()` now
+   * reads the catalog, and the real reader builds an internal TCP client the moment this process
+   * happens to carry an `INTERNAL_SERVICE_TOKEN`. A unit suite must not depend on an environment
+   * variable being absent to stay offline.
+   *
+   * Imported in the SAME module-registry generation as the guard, before it, so the guard's
+   * module-singleton import resolves to this spied instance. `afterEach`'s `jest.resetModules()`
+   * discards both together.
+   *
+   * The default is `undefined` — the catalog-unavailable answer — so every pre-existing case in
+   * this file measures exactly what it measured before the union landed.
+   */
+  async function stubCatalogRealms(realms?: string[]) {
+    const { tenantState } = await import('./tenant-state');
+    jest.spyOn(tenantState, 'catalogRealms').mockResolvedValue(realms);
+    return tenantState;
+  }
+
   async function createGuard() {
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
+    await stubCatalogRealms();
     const { OidcGuard } = await import('./oidc.guard');
     const revocations: any = {
       isRevoked: jest.fn().mockResolvedValue(false),
@@ -42,8 +68,12 @@ describe('OidcGuard', () => {
     return new OidcGuard(revocations, audit, verifier);
   }
 
-  async function createGuardWithVerifierMock(payload: Record<string, unknown>) {
+  async function createGuardWithVerifierMock(
+    payload: Record<string, unknown>,
+    catalogRealms?: string[],
+  ) {
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
+    const tenantState = await stubCatalogRealms(catalogRealms);
     const { OidcGuard } = await import('./oidc.guard');
     const revocations: any = {
       isRevoked: jest.fn().mockResolvedValue(false),
@@ -59,10 +89,18 @@ describe('OidcGuard', () => {
       }),
     };
     const guard = new OidcGuard(revocations, audit, verifier);
-    return { guard, verifier, revocations, audit };
+    return { guard, verifier, revocations, audit, tenantState };
   }
 
   function createContext(req: Record<string, unknown>) {
+    // Express always populates `req.path` (`parseurl(req).pathname`), so a fixture carrying only
+    // `url` is a shape the wire never produces — and OidcGuard now refuses a request whose route
+    // it cannot name. Derived here, once, so every case below reaches the guard the way a real
+    // request does. Pass an explicit `path` to override.
+    // In place, not a copy: the guard writes `req.user` and callers assert on it.
+    if (typeof req.path !== 'string') {
+      req.path = new URL(String(req.url ?? '/'), 'http://localhost').pathname;
+    }
     return {
       switchToHttp: () => ({
         getRequest: () => req,
@@ -75,6 +113,261 @@ describe('OidcGuard', () => {
       Buffer.from(JSON.stringify(value)).toString('base64url');
     return `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode(claims)}.signature`;
   }
+
+  // THE OPERATOR REALM IS NOT A CUSTOMER, SO IT IS NOT IN KEYCLOAK_ALLOWED_TENANTS — that list is
+  // the customer catalogue and four separate rollout rules treat it that way. Before this,
+  // resolveOidcVerificationTarget selected the per-realm issuer/JWKS only for a realm on that list
+  // and SILENTLY fell back to the primary realm's issuer for anything else, so an operator's
+  // perfectly good token was verified against kgf-studio and 401'd on every /api/platform/* call.
+  //
+  // Asserted on the ISSUER AND JWKS ACTUALLY HANDED TO THE VERIFIER, not on a helper's return
+  // value. The helper is private and a test that called it directly would keep passing if the
+  // guard stopped consulting it.
+  describe('operator realm issuer selection', () => {
+    const OPERATOR_REALM = 'veyviz-operators';
+
+    function configureRealms(operatorRealm?: string) {
+      process.env.KEYCLOAK_CLIENT_ID_API = 'hub-api';
+      process.env.KEYCLOAK_ISSUER =
+        'https://staging.veyviz.com/keycloak/realms/kgf-studio';
+      process.env.KEYCLOAK_JWKS_URL =
+        'http://keycloak:8080/keycloak/realms/kgf-studio/protocol/openid-connect/certs';
+      process.env.KEYCLOAK_BASE_URL = 'http://keycloak:8080/keycloak';
+      process.env.KEYCLOAK_ALLOWED_TENANTS = 'kgf-studio,sparemate';
+      if (operatorRealm === undefined)
+        delete process.env.PLATFORM_OPERATOR_REALM;
+      else process.env.PLATFORM_OPERATOR_REALM = operatorRealm;
+    }
+
+    async function runGuardForRealm(
+      realm: string,
+      operatorRealm?: string,
+      catalogRealms?: string[],
+    ) {
+      configureRealms(operatorRealm);
+      const issuer = `https://staging.veyviz.com/keycloak/realms/${realm}`;
+      const { guard, verifier, tenantState } =
+        await createGuardWithVerifierMock(
+          {
+            iss: issuer,
+            tenant_id: realm,
+            sub: 'operator-1',
+            aud: 'hub-api',
+          },
+          catalogRealms,
+        );
+      const error = await guard
+        .canActivate(
+          createContext({
+            url: '/api/platform/tenants',
+            headers: {
+              authorization: `Bearer ${bearerTokenWithClaims({ iss: issuer })}`,
+            },
+          }) as any,
+        )
+        .then(() => undefined)
+        .catch((thrown: unknown) => thrown);
+      return {
+        target: verifier.verifyAssertion.mock.calls[0][0],
+        error,
+        tenantState,
+      };
+    }
+
+    async function verificationTargetFor(
+      realm: string,
+      operatorRealm?: string,
+      catalogRealms?: string[],
+    ) {
+      return (await runGuardForRealm(realm, operatorRealm, catalogRealms))
+        .target;
+    }
+
+    it('verifies an operator token against the OPERATOR realm, not the primary realm', async () => {
+      const target = await verificationTargetFor(
+        OPERATOR_REALM,
+        OPERATOR_REALM,
+      );
+      expect(target.issuer).toBe(
+        `https://staging.veyviz.com/keycloak/realms/${OPERATOR_REALM}`,
+      );
+      expect(target.jwksUrl).toBe(
+        `http://keycloak:8080/keycloak/realms/${OPERATOR_REALM}/protocol/openid-connect/certs`,
+      );
+    });
+
+    it('an unreadable catalog admits nobody new and disturbs nobody old', async () => {
+      // WAS "still refuses a realm that is neither a customer nor the operator realm", and the
+      // rename is the whole point: that sentence is no longer true unconditionally. A realm the
+      // published catalog names IS now admitted to issuer selection (see the case below). What
+      // stays true is what this one measures — `undefined` means "could not read", never "the
+      // catalog says nobody", so it contributes NOTHING in either direction.
+      //
+      // ALL THREE DIRECTIONS IN ONE TEST, because the interesting failure is them coming apart:
+      // an unreadable catalog that admits everything opens the door this lane must not open, and
+      // one read as an authoritative empty list would strip the static realms and take every
+      // existing customer's sign-in down with the control plane.
+      const stranger = await verificationTargetFor(
+        'some-other-realm',
+        OPERATOR_REALM,
+        undefined,
+      );
+      expect(stranger.issuer).toBe(
+        'https://staging.veyviz.com/keycloak/realms/kgf-studio',
+      );
+
+      // The realm the case below proves IS admitted when the catalog can be read. New realms fail
+      // closed during a control-plane outage rather than open.
+      const wouldBeAdmitted = await verificationTargetFor(
+        'newly-provisioned',
+        OPERATOR_REALM,
+        undefined,
+      );
+      expect(wouldBeAdmitted.issuer).toBe(
+        'https://staging.veyviz.com/keycloak/realms/kgf-studio',
+      );
+
+      const staticRealm = await verificationTargetFor(
+        'sparemate',
+        OPERATOR_REALM,
+        undefined,
+      );
+      expect(staticRealm.issuer).toBe(
+        'https://staging.veyviz.com/keycloak/realms/sparemate',
+      );
+      expect(staticRealm.jwksUrl).toBe(
+        'http://keycloak:8080/keycloak/realms/sparemate/protocol/openid-connect/certs',
+      );
+    });
+
+    it('verifies a catalog-provisioned realm against ITS OWN issuer, not the primary realm', async () => {
+      // THE DEFECT THIS LANE EXISTS FOR. `KEYCLOAK_ALLOWED_TENANTS` is rendered once per deploy, so
+      // a customer provisioned afterwards was in no list the guard consulted: the token fell back
+      // to kgf-studio's issuer and came back 401 `jwt_verification_failed` from JWKSNoMatchingKey.
+      // The only cure was a redeploy. Asserted on the issuer and JWKS HANDED TO THE VERIFIER.
+      const target = await verificationTargetFor(
+        'newly-provisioned',
+        OPERATOR_REALM,
+        ['kgf-studio', 'newly-provisioned'],
+      );
+      expect(target.issuer).toBe(
+        'https://staging.veyviz.com/keycloak/realms/newly-provisioned',
+      );
+      expect(target.jwksUrl).toBe(
+        'http://keycloak:8080/keycloak/realms/newly-provisioned/protocol/openid-connect/certs',
+      );
+    });
+
+    it('a SUSPENDED catalog realm still selects its own issuer, and is still refused 403', async () => {
+      // THE LIFECYCLE-KEYS DECISION, PINNED. The union is against every realm the catalog names,
+      // not against the ACTIVE-only sign-in roster, so a suspended customer's token verifies
+      // against its own realm and is then refused by enforceTenantNotStopped with the stable code
+      // the mobile client branches on. Against the ACTIVE-only roster the realm would vanish, the
+      // issuer would fall back, and the customer would be told their credential is invalid — a
+      // 401 that says the wrong thing and that re-authenticating cannot fix.
+      //
+      // BOTH HALVES IN ONE TEST ON PURPOSE: admitting the realm to issuer selection and NOT
+      // bypassing suspension are the two things this decision claims, and asserting only the first
+      // would leave "the union quietly opened a door" unmeasured.
+      const suspended = 'suspended-customer';
+      const { target, tenantState } = await runGuardForRealm(
+        suspended,
+        OPERATOR_REALM,
+        ['kgf-studio', suspended],
+      );
+      expect(target.issuer).toBe(
+        `https://staging.veyviz.com/keycloak/realms/${suspended}`,
+      );
+
+      jest.spyOn(tenantState, 'verdictFor').mockResolvedValue({
+        decision: 'stop',
+        lifecycleState: 'SUSPENDED',
+        reason: 'SUSPENDED',
+      });
+      const { error } = await runGuardForRealm(suspended, OPERATOR_REALM, [
+        'kgf-studio',
+        suspended,
+      ]);
+      expect((error as { getStatus(): number }).getStatus()).toBe(403);
+      expect((error as { getResponse(): unknown }).getResponse()).toMatchObject(
+        {
+          code: 'tenant_suspended',
+        },
+      );
+    });
+
+    it('never interpolates a non-URL-safe CATALOG realm into the JWKS url', async () => {
+      // Same refusal the env list and the operator realm already get, for the same reason: this
+      // value is interpolated into a JWKS URL. Dropped rather than thrown — one bad row in a
+      // published document must not take every customer's sign-in down with it.
+      const target = await verificationTargetFor(
+        'bad realm/../evil',
+        OPERATOR_REALM,
+        ['kgf-studio', 'bad realm/../evil'],
+      );
+      expect(target.jwksUrl).toBe(
+        'http://keycloak:8080/keycloak/realms/kgf-studio/protocol/openid-connect/certs',
+      );
+      expect(target.jwksUrl).not.toContain('evil');
+    });
+
+    it('refuses the operator realm when the console is not configured', async () => {
+      const target = await verificationTargetFor(OPERATOR_REALM, undefined);
+      expect(target.issuer).toBe(
+        'https://staging.veyviz.com/keycloak/realms/kgf-studio',
+      );
+    });
+
+    it('does not admit four derived case variants of the operator realm', async () => {
+      // platformOperatorRealm() trims and deliberately does NOT case-fold, because folding would
+      // admit a whole family of realms on one configured value.
+      //
+      // The variants are DERIVED from the configured realm, not hardcoded. A single hardcoded
+      // spelling is a test that only catches the one capitalisation its author happened to think
+      // of: a mutation injecting `Veyviz-operators` walked past an assertion probing
+      // `Veyviz-Operators` and this suite stayed green. Found by the mutation sweep, not by review.
+      //
+      // FOUR shapes, not "any" — named for what it measures rather than what it aspires to. A
+      // fifth capitalisation nobody listed would still pass; closing that needs the comparison
+      // itself to be asserted, not a longer list of probes.
+      const variants = [
+        OPERATOR_REALM.toUpperCase(),
+        OPERATOR_REALM.charAt(0).toUpperCase() + OPERATOR_REALM.slice(1),
+        OPERATOR_REALM.replace(
+          /-([a-z])/gu,
+          (_, c: string) => `-${c.toUpperCase()}`,
+        ),
+        [...OPERATOR_REALM]
+          .map((c, i) => (i % 2 ? c.toUpperCase() : c))
+          .join(''),
+      ];
+      for (const variant of variants) {
+        expect(variant).not.toBe(OPERATOR_REALM);
+        const target = await verificationTargetFor(variant, OPERATOR_REALM);
+        expect(target.issuer).toBe(
+          'https://staging.veyviz.com/keycloak/realms/kgf-studio',
+        );
+      }
+    });
+
+    it('never interpolates a non-URL-safe operator realm into the JWKS url', async () => {
+      // parseAllowedTenants() throws on an unsafe entry because the value is interpolated into a
+      // JWKS URL. The operator realm reaches the same interpolation and must get the same
+      // treatment; without it a malformed env value becomes a fetch to an attacker-chosen path.
+      //
+      // Asserted on the URL the verifier was handed, NOT on `rejects.toThrow()`: this request is
+      // refused anyway because the token is not real, so a throw assertion would pass whether or
+      // not the realm was ever admitted — a test that cannot fail on the thing it names.
+      const target = await verificationTargetFor(
+        'bad realm/../evil',
+        'bad realm/../evil',
+      );
+      expect(target.jwksUrl).toBe(
+        'http://keycloak:8080/keycloak/realms/kgf-studio/protocol/openid-connect/certs',
+      );
+      expect(target.jwksUrl).not.toContain('evil');
+    });
+  });
 
   it('only includes realm roles and API client roles', async () => {
     process.env.KEYCLOAK_CLIENT_ID_API = 'hub-api';
@@ -303,6 +596,56 @@ describe('OidcGuard', () => {
     ).rejects.toMatchObject({ name: 'UnauthorizedException' });
   });
 
+  /**
+   * THE FENCE'S OWN DOOR, DERIVED FROM THE ROUTE NEST REGISTERS RATHER THAN RETYPED.
+   *
+   * `pages/api/auth/[...nextauth].ts` asks this route whether the published catalog admits a realm
+   * BEFORE any session exists, so the route has to be on the internal bypass list or the question
+   * can never be answered. Nothing pinned that: point the bypass entry at a path Nest does not
+   * serve and every gateway suite stays green while every catalog-realm sign-in answers 503,
+   * because the fence reads an unreachable endpoint as "could not check" and fails closed.
+   *
+   * Composed from `PATH_METADATA` on the controller and on the handler — the same metadata
+   * `RouterExplorer` composes the served route from — and lowercased the way
+   * `isInternalBypassPath` lowercases before comparing. A literal retyped here would agree with a
+   * renamed route and disagree with the running one, which is the whole failure being closed.
+   *
+   * Asserted through `canActivate`, not against the path set, so it is the guard's real decision.
+   */
+  it('bypasses the realm-admission route the sign-in fence actually calls', async () => {
+    const guard = await createGuard();
+    const controllerPrefix =
+      (Reflect.getMetadata(PATH_METADATA, InternalIamBootstrapController) as
+        | string
+        | undefined) ?? '';
+    const handlerPath =
+      (Reflect.getMetadata(
+        PATH_METADATA,
+        InternalIamBootstrapController.prototype.admitTenantRealm,
+      ) as string | undefined) ?? '';
+
+    // Read out loud: a derivation that silently produced nothing would fail below as a missing
+    // bypass, which is a different fact from the one this test exists to report.
+    expect(controllerPrefix).toBeTruthy();
+    expect(handlerPath).toBeTruthy();
+
+    const route = `/${[controllerPrefix, handlerPath]
+      .join('/')
+      .split('/')
+      .filter(Boolean)
+      .join('/')}`.toLowerCase();
+
+    await expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: route,
+          headers: {},
+        }) as never,
+      ),
+    ).resolves.toBe(true);
+  });
+
   it('keeps public bypass routes exact and exposes only the read-only legal document endpoint', async () => {
     const guard = await createGuard();
 
@@ -345,6 +688,40 @@ describe('OidcGuard', () => {
         }) as never,
       ),
     ).rejects.toMatchObject({ name: 'UnauthorizedException' });
+  });
+
+  // The post-deploy smoke calls the gateway's health routes with no credentials at all.
+  // `isPublicPath` is exact Set membership, so a health route added to the controller without a
+  // matching PUBLIC_PATHS entry answers 401 and turns the smoke into a guaranteed deploy failure -
+  // which is what `/api/healthz/deep` did. Enumerated from the controller rather than restated as a
+  // literal list, so the NEXT health route added is covered by this test the day it lands.
+  it('leaves every HealthController route reachable without credentials', async () => {
+    const guard = await createGuard();
+    const paths = Object.getOwnPropertyNames(HealthController.prototype)
+      .filter((key) => key !== 'constructor')
+      .map((key) =>
+        Reflect.getMetadata(
+          'path',
+          (HealthController.prototype as unknown as Record<string, unknown>)[
+            key
+          ] as object,
+        ),
+      )
+      .filter((path): path is string => typeof path === 'string');
+
+    expect(paths).toContain('api/healthz/deep');
+
+    for (const path of paths) {
+      await expect(
+        guard.canActivate(
+          createContext({
+            method: 'GET',
+            url: `/${path}`,
+            headers: {},
+          }) as never,
+        ),
+      ).resolves.toBe(true);
+    }
   });
 
   it('derives tenant context from the issuer realm when tenant_id is absent', async () => {

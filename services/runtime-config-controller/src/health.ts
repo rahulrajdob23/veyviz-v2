@@ -142,6 +142,40 @@ export function createHealthServer(state: HealthServerState): http.Server {
         .catch((error) => writeError(res, error));
       return;
     }
+    /**
+     * The runtime-config half of a tenant purge. `services/topology` calls this from inside
+     * `topology.tenant.purge`; see `tenant-purge.ts` for why the caller is topology and not the
+     * tenancy purge driver.
+     *
+     * ALWAYS 200, WITH THE RESULT IN THE BODY. A refusal is a `{ok: false, reason}` the purge step
+     * has to read and record, not an HTTP fault: relaying it as 4xx/5xx would make "this store
+     * refused" and "this controller is unreachable" the same fact at the caller, and only one of
+     * those may spend an attempt.
+     *
+     * The reconcile is fired and not awaited, exactly as the stream-policy route does. Deleting the
+     * snapshot is what removes a purged tenant's devices from the rendered MQTT ACL; the reconcile
+     * is when the render catches up, and the periodic loop gets there anyway.
+     */
+    if (req.method === 'POST' && req.url === '/runtime-config/tenant-purge') {
+      if (!authorized(req, state.internalToken)) return writeUnauthorized(res);
+      void readJsonBody(req)
+        .then(async (body) => {
+          if (!state.controller) {
+            writeJson(res, 503, { ok: false, error: 'runtime_config_controller_not_ready' });
+            return;
+          }
+          const result = await state.controller.purgeTenant(
+            typeof body.tenantId === 'string' ? body.tenantId : '',
+          );
+          if (result.ok) {
+            void state.reconcileNow?.().catch((error) => logReconcileFailed(error, {}));
+          }
+          writeJson(res, 200, { ok: true, result });
+        })
+        .catch((error) => writeError(res, error));
+      return;
+    }
+
     if (req.method === 'POST' && req.url === '/runtime-config/camera-stream-policies') {
       if (!authorized(req, state.internalToken)) return writeUnauthorized(res);
       void readJsonBody(req)

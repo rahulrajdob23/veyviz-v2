@@ -6,6 +6,15 @@ name: size-guardrails
 # no workflow and no hook ran either of them, so a bundle could double and no gate
 # would notice.
 
+# This job is also the repo's ONLY web compile gate, which is why its trigger matters
+# more than its name suggests. `next build` is the only thing that type-checks apps/web
+# at all: the package has no `typecheck` script, and `typedRoutes: true`
+# (apps/web/next.config.mjs) is enforced by nothing else. On 2026-08-14 a template-literal
+# href with no `Route` cast reached Cloud Build and failed step 27 roughly 40 minutes into
+# a paid Builds phase. Measured here on that exact break, before this edit: `next build`
+# exits 1, `pnpm exec eslint --max-warnings=0` (what pre-commit runs) exits 0, and
+# apps/web's jest suite is 96/96 green. Only the build sees it.
+
 on:
   pull_request:
     paths:
@@ -14,6 +23,10 @@ on:
       - 'libs/contracts/**'
       - 'services/legal/**'
       - 'services/policy-audit/**'
+      # apps/web/tsconfig.json extends this, so it is a real input to `next build`.
+      # It was missing from both filters: a change here could break the web compile
+      # without triggering the only job that compiles it.
+      - 'tsconfig.base.json'
       - 'tools/quality/size-budget-check.mjs'
       - 'tools/quality/size-budget-check.test.mjs'
       - 'tools/quality/size-budget-baseline.json'
@@ -21,15 +34,27 @@ on:
       - '.github/workflows/size-guardrails.yml'
   workflow_dispatch:
   push:
-    # See the same note in mobile.yml: work lands on codex/* branches by direct push,
-    # so naming one branch left every other lane unchecked.
-    branches: ['codex/**']
+    # Work lands by direct push, not through pull requests — this repo has had exactly one
+    # PR in its history, merged 2026-07-07, so the `pull_request:` block above fires for
+    # nothing. The branch namespace has moved since that was written: trunk is
+    # `integration/mtp` and lanes are `mtp/*`. `codex/**` matched neither, which is why
+    # nothing ran here between 2026-08-05 and 2026-08-14 — including every lane merged in
+    # that window and the deploy that failed. `codex/**` is kept so the old trunk stays
+    # covered; it costs nothing while nobody pushes to it.
+    #
+    # `mtp/**` is included deliberately, not just `integration/mtp`: the 2026-08-14 break
+    # merged in through a lane, so the lane push is the earliest place it can be caught,
+    # and the merge train is local — by the time it is on trunk it is already merged.
+    # Affordable because this job is path-filtered to the inputs of `next build`, measured
+    # green end to end on 9948a900, and `cancel-in-progress` below drops superseded runs.
+    branches: ['codex/**', 'integration/mtp', 'mtp/**']
     paths:
       - 'apps/web/**'
       - 'libs/shared/**'
       - 'libs/contracts/**'
       - 'services/legal/**'
       - 'services/policy-audit/**'
+      - 'tsconfig.base.json'
       - 'tools/quality/size-budget-check.mjs'
       - 'tools/quality/size-budget-check.test.mjs'
       - 'tools/quality/size-budget-baseline.json'
@@ -61,6 +86,10 @@ jobs:
       # Only the three bundles the baseline can actually measure. The 25 image
       # entries need Docker builds and stay unrecorded rather than guessed at.
       # @veyviz/shared is built first because apps/web imports it from dist/.
+      #
+      # The `@veyviz/web` line is load-bearing beyond this job: see the header. It is the
+      # repo's only web compile gate, so it must not be dropped as a mere size
+      # prerequisite even if the bundle baseline stops needing it.
       - name: Build the measured bundles
         run: |
           pnpm --filter @veyviz/shared run build

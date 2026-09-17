@@ -122,7 +122,31 @@ test('checker requires 60 rounds and rejects token-like evidence/spec write help
       }),
     'Bearer ',
   );
+  // THE REALISTIC WRITE, not the obvious one. The spec drives everything through
+  // requestJson -> page.evaluate -> fetch and never touches Playwright's APIRequestContext, so
+  // the old `request.post(` rule could not fire. Appending a POST beside the asserted GET left
+  // the checker at 5/5 pass, exit 0.
   expectFailure((paths) => {
-    writeFileSync(paths.spec, `${readFileSync(paths.spec, 'utf8')}\nawait request.post('/x');\n`);
-  }, 'request.post');
+    writeFileSync(
+      paths.spec,
+      `${readFileSync(paths.spec, 'utf8')}\nawait requestJson(page, '/web-api/alert-types', 'POST');\n`,
+    );
+  }, 'non-read request');
+  // Any other route, any other verb - not just the alert-types path the soak names.
+  expectFailure((paths) => {
+    writeFileSync(
+      paths.spec,
+      `${readFileSync(paths.spec, 'utf8')}\nawait requestJson(page, '/web-api/cameras', 'DELETE');\n`,
+    );
+  }, 'non-read request');
+  // The read-only reading of every two-argument call depends on the helper defaulting to GET.
+  expectFailure((paths) => {
+    writeFileSync(
+      paths.spec,
+      readFileSync(paths.spec, 'utf8').replace(
+        "method: 'GET' | 'POST' = 'GET',",
+        "method: 'GET' | 'POST' = 'POST',",
+      ),
+    );
+  }, "method: 'GET' | 'POST' = 'GET',");
 });

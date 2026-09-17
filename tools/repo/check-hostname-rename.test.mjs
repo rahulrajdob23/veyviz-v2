@@ -70,6 +70,41 @@ test('historical evidence is ignored even when it carries a legacy hostname', ()
   assert.deepEqual(hits, []);
 });
 
+// A closed-phase proof reads a frozen artifact, and the artifact is exempt from the rename by
+// design, so the checker must be allowed to name the pre-rename host it compares against.
+// Without this the repo held two rules in direct contradiction over the same 18 files.
+test('closed-phase proof checkers may quote the frozen host their artifact records', () => {
+  for (const file of [
+    'tools/architecture/check-phase-9h-public-api-ingress-routing.mjs',
+    'tools/architecture/check-phase-12o-admin-superadmin-rbac-readiness.mjs',
+    'tools/architecture/check-phase-8l-r2-chrome-load-soak-rerun.test.mjs',
+  ]) {
+    assert.equal(isExempt(file), true, `${file} should be exempt`);
+  }
+  assert.deepEqual(
+    scanEntries([
+      {
+        file: 'tools/architecture/check-phase-9h-public-api-ingress-routing.mjs',
+        text: `exact(artifact.domain, '${legacyApp}', 'domain');\n`,
+      },
+    ]),
+    [],
+  );
+});
+
+// The exemption is for closed-phase proofs, not for tools/ at large.
+test('live tooling outside the closed-phase proofs is still required to rename', () => {
+  for (const file of [
+    'tools/quality/runtime-slo-security-check.mjs',
+    'tools/deploy/invoke-veyviz-staging-deploy.ps1',
+    'tools/architecture/generate-architecture-inventory.mjs',
+    'tools/repo/check-tools-test-registration.mjs',
+  ]) {
+    assert.equal(isExempt(file), false, `${file} should not be exempt`);
+    assert.equal(scanEntries([{ file, text: `const base = 'https://${legacyApp}';\n` }]).length, 1);
+  }
+});
+
 test('a live document inside a historical directory is still required to rename', () => {
   for (const file of [
     'docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md',

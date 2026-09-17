@@ -308,6 +308,10 @@ mongodb:
       memory: 2Gi
   userReconcile:
     enabled: true
+    # Count of service authorities below (entries with no `roles:` key). This cell has no
+    # tenancy service, which is why it is 14 where the product/staging profiles are 15.
+    # tools/deploy/mongodb-authority-count.test.mjs fails if this drifts from the list.
+    expectedAuthorities: 14
     users:
       - name: analytics
         secretSuffix: mongodb-bootstrap-analytics-uri
@@ -914,6 +918,7 @@ operationsLedgerSeed:
                 maxOccupancy: 25
 
 keycloakBootstrap:
+  preserveExistingPasswords: true
   adminUsername: kgf-studio-admin@veyviz.com
   viewerUsername: kgf-studio-user@veyviz.com
   lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com

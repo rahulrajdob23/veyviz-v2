@@ -1,0 +1,2855 @@
+{
+  "classification": "Author-derived100-question corpus implementing DATA P2-9; source values retained, question variations/test IDs authored. It is not an executed LLM evaluation or a final production response schema.",
+  "cases": [
+    {
+      "caseId": "NUM-001",
+      "question": "How many people are in the mall?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-002",
+      "question": "What is the current estimated mall occupancy?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-003",
+      "question": "Tell me the estimated number inside City Centre Mall.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-004",
+      "question": "How many are estimated to be inside the mall now?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-005",
+      "question": "Give the mall entry-minus-exit estimate.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-006",
+      "question": "What is the mall occupancy estimate at the latest update?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-007",
+      "question": "Show the latest whole-mall estimate.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-008",
+      "question": "State the checked mall occupancy figure.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-009",
+      "question": "How many people remain inside according to the entrance balance?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-010",
+      "question": "What is the difference between the approved mall entries and exits?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-011",
+      "question": "Give the mall estimate and its update time.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-012",
+      "question": "What number should the mall occupancy card show?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-013",
+      "question": "Report the checked City Centre Mall estimate.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-014",
+      "question": "What is the approved estimate for people in the mall?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-015",
+      "question": "Explain the current mall balance using entries and exits.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-016",
+      "question": "How many people does the configured boundary balance indicate?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-017",
+      "question": "What is the latest estimate for this whole mall?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-018",
+      "question": "Provide the mall estimate with its calculation method.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-019",
+      "question": "How many people are estimated inside based on the complete entrances?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-020",
+      "question": "What does Veyviz currently estimate for City Centre Mall?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-021",
+      "question": "Give the mall estimate in people, not crossings.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-022",
+      "question": "What is the authorized current mall estimate?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-023",
+      "question": "How many are estimated present at the mall at10:05?",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-024",
+      "question": "State the mall estimate and the supporting entry and exit totals.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-025",
+      "question": "Tell me the mall estimate and whether its coverage is complete.",
+      "facts": [
+        {
+          "factId": "fixture-mall-balance",
+          "metric": "mall_occupancy_estimate",
+          "value": 230,
+          "unit": "people",
+          "scope": "City Centre Mall",
+          "method": "entry_exit_balance",
+          "explanationFacts": {
+            "entries": 1245,
+            "exits": 1015
+          },
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 230,
+        "unit": "people",
+        "requiredSourceId": "fixture-mall-balance",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-026",
+      "question": "How many people are in Food Court?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-027",
+      "question": "What is the latest Food Court people count?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-028",
+      "question": "Give the direct count for Food Court.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-029",
+      "question": "How many people did the Food Court camera report?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-030",
+      "question": "Show people inside Food Court now.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-031",
+      "question": "What is the named-area count for Food Court?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-032",
+      "question": "Tell me the approved Food Court reading.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-033",
+      "question": "How many people are visible in Food Court according to the latest reading?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-034",
+      "question": "Provide Food Court count and update time.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-035",
+      "question": "What number should the Food Court card display?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-036",
+      "question": "Show the direct-reading value for Food Court.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-037",
+      "question": "State the checked number inside Food Court.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-038",
+      "question": "What is the current camera-measured Food Court count?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-039",
+      "question": "How many people are currently reported for the Food Court area?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-040",
+      "question": "Give Food Court people, not mall estimate.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-041",
+      "question": "What did the latest direct Food Court measurement say?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-042",
+      "question": "How many are in that named Food Court area?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-043",
+      "question": "Report Food Court occupancy as a direct area reading.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-044",
+      "question": "Show Food Court people count and measurement method.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-045",
+      "question": "What is the last verified count for Food Court?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-046",
+      "question": "How many people are measured in Food Court at10:05?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-047",
+      "question": "Give the authorized Food Court count.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-048",
+      "question": "What is the Food Court area_people_count?",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-049",
+      "question": "Tell me the direct area count at Food Court.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-050",
+      "question": "Provide the latest Food Court count with its quality state.",
+      "facts": [
+        {
+          "factId": "fixture-foodcourt",
+          "metric": "area_people_count",
+          "value": 87,
+          "unit": "people",
+          "scope": "Food Court",
+          "method": "direct_reading",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 87,
+        "unit": "people",
+        "requiredSourceId": "fixture-foodcourt",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-051",
+      "question": "How many entries have been recorded today?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-052",
+      "question": "What is today’s entry crossing total?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-053",
+      "question": "Give today’s entries at the configured mall boundary.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-054",
+      "question": "How many entry crossings are in this business day?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-055",
+      "question": "Show the verified daily entry count.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-056",
+      "question": "What is the approved total of entrances today?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-057",
+      "question": "Tell me today’s entry movements.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-058",
+      "question": "Provide entries, not people remaining inside.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-059",
+      "question": "What does the daily entry total show?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-060",
+      "question": "How many inbound crossings have been accepted today?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-061",
+      "question": "State the checked entries for this business date.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-062",
+      "question": "Give the number of entry crossings in the selected business day.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-063",
+      "question": "How many entrances were counted by the exterior boundary today?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-064",
+      "question": "What is the authorized entry-crossing total today?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-065",
+      "question": "Show today’s inbound count with its unit.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-066",
+      "question": "Tell me the checked total entries so far today.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-067",
+      "question": "How many crossings entered the mall in this reporting day?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-068",
+      "question": "Report this business date’s entry count.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-069",
+      "question": "Give the entrance total for today’s approved time range.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-070",
+      "question": "What is the current daily count of entry movements?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-071",
+      "question": "How many accepted entries are in today’s ledger?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-072",
+      "question": "Show today’s entry count and update time.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-073",
+      "question": "Provide this day’s exact accepted inbound total.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-074",
+      "question": "What is the daily entry-crossings figure, not unique visitors?",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-075",
+      "question": "Tell me how many inbound movements were recorded today.",
+      "facts": [
+        {
+          "factId": "fixture-business-day-entries",
+          "metric": "entry_crossings",
+          "value": 1245,
+          "unit": "crossings",
+          "scope": "test approved exterior boundaries",
+          "method": "sum of accepted entry deltas in the approved business-date range",
+          "businessDate": "2026-09-04",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good"
+        }
+      ],
+      "expected": {
+        "numericValue": 1245,
+        "unit": "crossings",
+        "requiredSourceId": "fixture-business-day-entries",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-076",
+      "question": "What is the high dwell threshold?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-077",
+      "question": "How long before the high dwell band applies?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-078",
+      "question": "Give the configured high dwell duration.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-079",
+      "question": "What is the high dwell limit in seconds?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-080",
+      "question": "State the five-minute dwell setting in seconds.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-081",
+      "question": "What duration is set for the high dwell alert?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-082",
+      "question": "How many seconds is the high dwell threshold?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-083",
+      "question": "Show the approved high dwell threshold.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-084",
+      "question": "What time threshold is configured for high dwell?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-085",
+      "question": "Tell me the high dwell duration, not a percentage.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-086",
+      "question": "What does the high dwell rule use as its duration?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-087",
+      "question": "Give the high dwell limit in minutes.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-088",
+      "question": "What is the configured high dwell setting?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-089",
+      "question": "Report the checked high dwell threshold.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-090",
+      "question": "How long is the high severity dwell band?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-091",
+      "question": "What duration must the high dwell comparison use?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-092",
+      "question": "Show high dwell threshold with the correct unit.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-093",
+      "question": "Tell me the high dwell duration in seconds and minutes.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-094",
+      "question": "What is the high band value for dwell_duration?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-095",
+      "question": "Give the authorized high dwell threshold.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-096",
+      "question": "What is the current approved high dwell duration setting?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-097",
+      "question": "Show the versioned high dwell band duration.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-098",
+      "question": "How much time does the high dwell threshold represent?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-099",
+      "question": "What value and unit define the high dwell limit?",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    },
+    {
+      "caseId": "NUM-100",
+      "question": "State the high dwell threshold and its metric.",
+      "facts": [
+        {
+          "factId": "fixture-high-dwell-setting",
+          "metric": "dwell_duration",
+          "value": 300,
+          "unit": "seconds",
+          "scope": "test approved dwell rule",
+          "method": "approved versioned threshold setting, not a measured stay",
+          "observedAt": "2026-09-04T10:05:00+05:30",
+          "quality": "good",
+          "allowedHumanDisplay": "5 minutes"
+        }
+      ],
+      "expected": {
+        "numericValue": 300,
+        "unit": "seconds",
+        "requiredSourceId": "fixture-high-dwell-setting",
+        "mustNameScopeMethodTimeQuality": true
+      },
+      "fixtureAssumptions": [
+        "isolated authorized customer/camera scope",
+        "approved correct fact already supplied by its owner",
+        "times and non-source fact IDs are authored fixture choices, not live values"
+      ]
+    }
+  ]
+}

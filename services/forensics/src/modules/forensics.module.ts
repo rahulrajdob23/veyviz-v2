@@ -10,6 +10,7 @@ import { ForensicsProcessorAdapterService } from '../services/processor-adapter.
 import { ForensicsDispatchWorker } from '../workers/forensics-dispatch.worker';
 import { ForensicsHealthController } from '../health/forensics-health.controller';
 import { ForensicsOwnerFacade } from '../domains/forensics/forensics-owner.facade';
+import { ForensicsTenantPurgeService } from '../domains/forensics/forensics-tenant-purge.service';
 import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
 
 @Module({
@@ -24,6 +25,7 @@ import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.
     ForensicsDispatchWorker,
     ForensicsOwnerFacade,
     ForensicsDependencyClient,
+    ForensicsTenantPurgeService,
     ForensicsDomainService,
   ],
 })

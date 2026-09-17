@@ -1,0 +1,33 @@
+# mtp/l2-admin-binding (2046d57e) — codex gpt-5.6-sol verdict (read-only, xhigh)
+
+Reviewed from E:/vw/review-l2-inv pinned at 2046d57e · 2026-08-12 · verdict: block
+Raw run: E:/vw/.review-scratch/l2-admin-binding-verdict.txt (1047612 bytes)
+
+## Verdict
+
+block
+
+## Findings
+
+Yes: tenant and principal remain correctly scoped, but role can differ from role actually accepted. New acceptances cannot lose debt marker; pre-field accepted rows can.
+
+- **BLOCK — resend/acceptance race can upgrade viewer to administrator.** Resend writes new requested role and old `userId` into row before recycling account or updating Keycloak role ([tenant-invitation.service.ts:444](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:444), [tenant-invitation.service.ts:462](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:462), [tenant-invitation.service.ts:487](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:487), [tenant-invitation.service.ts:537](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:537)). Schedule: existing viewer link; resend requests `admin` and wins row claim; pause before recycle; human redeems old viewer link; `status()` accepts newly rewritten row; binding maps stored `admin` to `prod.admin` ([tenant-invitation.service.ts:1117](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:1117), [tenant-invitation.service.ts:1135](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:1135)). Resend then sees binding and refuses deletion ([tenant-invitation.service.ts:923](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:923)). Result: account that accepted viewer generation retains Keycloak `viewer` but receives IAM `prod.admin`; admin role contains all entitled permissions while viewer contains read-only subset ([tenant-role-bootstrap.service.ts:451](E:/vw/review-l2-inv/services/iam/src/domain/tenant-role-bootstrap.service.ts:451)). Over-grant meets blocking bar. Fix must bind role/account generation accepted—simplest closure: refuse role changes on resend.
+
+- **LOW under stated bar — “cannot orphan row it writes” is too strong.** `assertNoAuthorizationState` is count, not lock. Resend can pass zero count; acceptance binding can pass destroyed-principal check; resend can then tombstone/delete account before binding transaction commits because destroyed check is outside binding transaction ([tenant-invitation.service.ts:927](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:927), [iam.service.ts:1661](E:/vw/review-l2-inv/services/iam/src/domain/iam.service.ts:1661), [iam.service.ts:1706](E:/vw/review-l2-inv/services/iam/src/domain/iam.service.ts:1706)). Dead binding can land and debt clear ([tenant-invitation.service.ts:1159](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:1159)). Orphan candidate/tombstone still records problem, so no effective grant and no silent debt. Explicit LOW judgment under requested bar.
+
+- **LOW under stated bar — reconciler can starve later debts.** Unsatisfied rows remain eligible; query has unsorted `.limit(25)` ([tenant-invitation-reconciler.service.ts:99](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation-reconciler.service.ts:99)). Twenty-five permanently unmapped/refusable rows can monopolize every cycle, leaving later valid administrators unprocessed. Their markers remain, so not blocking under supplied threshold. This is more than log noise: head-of-line starvation.
+
+- **LOW under stated bar — new binding does not actually emit security-outbox invalidation.** Invitation supplies no explicit binding ID. `previousBinding` is populated only through explicit-ID lookup, and invalidation sits inside `if (previousBinding)` ([iam.service.ts:1714](E:/vw/review-l2-inv/services/iam/src/domain/iam.service.ts:1714), [iam.service.ts:1736](E:/vw/review-l2-inv/services/iam/src/domain/iam.service.ts:1736)). Initial natural-key insert emits no expansion event. Cached empty permission snapshot can therefore deny for up to 15 seconds ([iam-authorization-cache.ts:6](E:/vw/review-l2-inv/services/api-gateway/src/auth/iam-authorization-cache.ts:6)). Transient under-grant only.
+
+- **LOW under stated empty-cluster premise — no migration.** Old accepted rows have `undefined`, schema defaults false, and view reports false ([iam-invitation.model.ts:227](E:/vw/review-l2-inv/services/iam/src/models/iam-invitation.model.ts:227), [tenant-invitation.service.ts:1638](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:1638)). If any existed, this would be exactly “accepted, no binding, no debt marker.” Given feature has never been deployed and collection is absent, no migration is reasonable. Emptiness remains rollout precondition.
+
+Other rulings:
+
+- Tenant and principal scoping sound: accepted row supplies `userId`; same `tenantId` scopes invitation lookup, role validation, binding, and natural key ([tenant-invitation.service.ts:1117](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:1117), [iam.service.ts:1665](E:/vw/review-l2-inv/services/iam/src/domain/iam.service.ts:1665)).
+- Normal refused binding retains marker and self-completes after role appears, subject to starvation/deleted-principal exceptions above.
+- Acceptance timing correct; revocation change unnecessary. Removing unfalsifiable debt-clear `rev`/`userId` fence was right for terminal accepted state.
+- Activation verdict belongs tenancy `verify`; it is currently explicit failing stub ([tenant-operation.engine.ts:704](E:/vw/review-l2-inv/services/tenancy/src/tenant-operation.engine.ts:704)). Refusing to invent IAM-side activation state was right.
+- Built-ins confirmed: device publisher plus three forensics roles only; no tenant administrator ([iam.service.ts:299](E:/vw/review-l2-inv/services/iam/src/domain/iam.service.ts:299)).
+- `invitation_account_in_use` adds no refusal to a legitimate unaccepted path; it becomes reachable after acceptance/binding race.
+- No credential creation, storage, URL placement, or credential-bearing log found. New logs contain tenant, Keycloak UUID, role ID, and error text—not email, password, token, or action URL ([tenant-invitation.service.ts:1123](E:/vw/review-l2-inv/services/iam/src/domain/tenant-invitation.service.ts:1123)).
+- No tests run here: `node_modules` absent. Archived focused baseline shows 2 suites/79 tests; mutation archive supports 10 RED, 0 green, 0 errored. Full IAM/API-gateway/tenancy/typecheck/guardrail counts remain reported claims, not independently reproduced.

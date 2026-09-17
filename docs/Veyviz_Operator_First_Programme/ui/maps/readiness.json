@@ -1,0 +1,107 @@
+{
+  "status": "IMPLEMENTATION_SPEC_NOT_GENERATED_IMAGE",
+  "elements": [
+    {
+      "elementId": "RD01",
+      "label": "Assigned feature",
+      "component": "Feature/recipe/model safe labels",
+      "dataOwnerOrContract": "operator grant + configuration",
+      "userAction": "Review assignment",
+      "nextStep": "Only granted provider-certified choices",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rd01"
+    },
+    {
+      "elementId": "RD02",
+      "label": "Check camera",
+      "component": "Button",
+      "dataOwnerOrContract": "trial/check command TARGET until registered",
+      "userAction": "Run check",
+      "nextStep": "Progress with partial producer results",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rd02"
+    },
+    {
+      "elementId": "RD03",
+      "label": "Actual checks",
+      "component": "Measured vs required rows",
+      "dataOwnerOrContract": "provider-approved readiness profile and results",
+      "userAction": "Inspect failure",
+      "nextStep": "Specific remedy, not general error",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rd03"
+    },
+    {
+      "elementId": "RD04",
+      "label": "Applied setup",
+      "component": "Revision state label",
+      "dataOwnerOrContract": "provider configuration acknowledgement",
+      "userAction": "Retry or correct config",
+      "nextStep": "Pending/rejected/applied/drift",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rd04"
+    },
+    {
+      "elementId": "RD05",
+      "label": "Activation trial",
+      "component": "Start trial + expected observation",
+      "dataOwnerOrContract": "approved trial plan and evidence",
+      "userAction": "Run bounded test",
+      "nextStep": "Pass/fail with data/readback proof",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rd05"
+    },
+    {
+      "elementId": "RD06",
+      "label": "Activate",
+      "component": "Guarded button",
+      "dataOwnerOrContract": "Hub grant/check/config/trial state",
+      "userAction": "Activate when all hard gates pass",
+      "nextStep": "Feature active per camera; audit actor/time",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rd06"
+    }
+  ]
+}

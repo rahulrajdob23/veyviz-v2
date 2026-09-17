@@ -1,0 +1,16 @@
+
+> veyviz-hub@0.0.1 release:docker:verify E:\vw\integration\.worktrees\operator-first-integration
+> powershell -File tools/release/deploy-verify.ps1
+
+==> Docker compose up
+couldn't find env file: E:\vw\integration\.worktrees\operator-first-integration\.env.local.vm
+==> Capture release evidence
+C:\Program Files\nodejs\node.exe: .env.local.vm: not found
+docker compose up failed
+At E:\vw\integration\.worktrees\operator-first-integration\tools\release\deploy-verify.ps1:101 char:32
++     if ($LASTEXITCODE -ne 0) { throw "docker compose up failed" }
++                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (docker compose up failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : docker compose up failed
+ 
+ ELIFECYCLE  Command failed with exit code 1.

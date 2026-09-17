@@ -9,6 +9,7 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import {
   getFirstEnabledTopLevelRoute,
   getFirstAllowedTopLevelRoute,
+  isTopLevelMenuVisible,
   type TopLevelMenuId,
 } from '@/lib/menu-config';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
@@ -34,26 +35,37 @@ export function MenuRouteGate({
     [menuConfig],
   );
   const redirectRoute = firstAllowedRoute ?? firstEnabledRoute;
+  // THE DOOR NOW ASKS THE SAME QUESTION THE SIDEBAR ASKS, which it did not before: it read
+  // `menuConfig.topLevel[menuId]` alone and ignored the permission matcher entirely, while
+  // `isTopLevelMenuVisible` is config AND matcher. So a page whose sidebar entry was correctly
+  // hidden still RENDERED when its URL was typed, and failed later as a wall of 403s from its own
+  // API calls -- Operations Ledger, Service Clients and Redis Publishers all reach a customer that
+  // way today. Refusing at the boundary is the difference between "you do not have this" and a
+  // screen that looks broken.
+  //
+  // `loading` is respected rather than folded in: `hasAccess(null, matcher)` is FALSE, so deciding
+  // before the summary arrives would bounce every user off every page on first paint. Undecided
+  // renders the children, exactly as the config-only version did.
+  const permitted = React.useMemo(
+    () => isTopLevelMenuVisible(menuConfig, access, menuId),
+    [access, menuConfig, menuId],
+  );
 
   React.useEffect(() => {
     if (status !== 'authenticated') {
       return;
     }
-    if (menuConfig.topLevel[menuId]) {
+    if (loading || permitted) {
       return;
     }
-    if (loading || !redirectRoute) {
+    if (!redirectRoute) {
       return;
     }
     router.replace(redirectRoute);
-  }, [loading, menuConfig, menuId, redirectRoute, router, status]);
+  }, [loading, permitted, redirectRoute, router, status]);
 
-  if (status !== 'authenticated' || menuConfig.topLevel[menuId]) {
+  if (status !== 'authenticated' || loading || permitted) {
     return <>{children}</>;
-  }
-
-  if (loading && !redirectRoute) {
-    return null;
   }
 
   if (redirectRoute) {

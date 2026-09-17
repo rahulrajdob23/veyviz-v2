@@ -22,7 +22,8 @@ const PROTECTED_ROOT = args.get('--protected-root') ?? '.';
 
 const REQUIRED_RECORDINGS_MODULE_FRAGMENTS = [
   'resolveRecordingsMongoConnectionOptions',
-  "from '@veyviz/shared'",
+  // Deep path is deliberate: the barrel is `export *` CommonJS, ~14 MB RSS per process.
+  "from '@veyviz/shared/dist/config/service-mongo'",
   'resolveServiceMongoAuthority',
   "serviceName: 'Recordings'",
   "envPrefix: 'RECORDINGS'",

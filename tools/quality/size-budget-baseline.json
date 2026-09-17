@@ -17,9 +17,9 @@
     "25 step ids to /workspace/image-sizes.json, then a node:20 step would run",
     "node tools/quality/size-budget-check.mjs --observations=/workspace/image-sizes.json --update-baseline and publish the rewritten",
     "file as a build artifact. Never auto-commit it — a human commits, which is what makes the increase reviewable. The check rejects an",
-    "observations file that is malformed, names an unknown or non-image id, carries a non-positive size, or omits any of the 25 images",
+    "observations file that is malformed, names an unknown or non-image id, carries a non-positive size, or omits any of the 26 images",
     "(pass --partial-observations for a deliberately partial run).",
-    "On a workstation with a live engine: docker pull all 25 (about 5-6 GB), then run --update-baseline with SIZE_BUDGET_IMAGE_REPO and",
+    "On a workstation with a live engine: docker pull all 26 (about 5-6 GB), then run --update-baseline with SIZE_BUDGET_IMAGE_REPO and",
     "SIZE_BUDGET_IMAGE_TAG set to the registry and tag you pulled."
   ],
   "unit": "bytes",
@@ -189,6 +189,17 @@
       "measured": true,
       "note": "placeholder — no image of this service has been built and measured in this repo yet",
       "measuredAt": "2026-08-01T14:47:30.130Z"
+    },
+    {
+      "id": "image:tenancy-service",
+      "kind": "image",
+      "label": "tenancy-service",
+      "imageName": "tenancy-service",
+      "dockerfile": "services/tenancy/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder - no image of this service has been built and measured in this repo yet",
+      "measuredAt": null
     },
     {
       "id": "image:policy-audit-service",

@@ -327,3 +327,80 @@ describe('AnalyticsDomainService operations ledger messages', () => {
     );
   });
 });
+
+describe('AnalyticsDomainService.purgeTenant', () => {
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+
+  beforeEach(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+  });
+
+  afterAll(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  });
+
+  function makeServiceWithQueries(analyticsQueries: Record<string, jest.Mock>) {
+    return new AnalyticsDomainService(
+      analyticsQueries as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+  }
+
+  it('refuses a call with the wrong internal token, without touching the store', async () => {
+    const analyticsQueries = { purgeTenant: jest.fn() };
+    const service = makeServiceWithQueries(analyticsQueries);
+
+    await expect(
+      service.purgeTenant({
+        internalToken: 'wrong-token',
+        tenantId: 'tenant-a',
+        purgeId: 'purge-1',
+      }),
+    ).rejects.toThrow('invalid internal token');
+    expect(analyticsQueries.purgeTenant).not.toHaveBeenCalled();
+  });
+
+  it('delegates to the store and wraps the counts as {ok:true, deleted}', async () => {
+    const analyticsQueries = {
+      purgeTenant: jest.fn().mockResolvedValue({ perimeters: 3, perimeterEvents: 5 }),
+    };
+    const service = makeServiceWithQueries(analyticsQueries);
+
+    await expect(
+      service.purgeTenant({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+        purgeId: 'purge-1',
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      deleted: { perimeters: 3, perimeterEvents: 5 },
+    });
+    expect(analyticsQueries.purgeTenant).toHaveBeenCalledWith('tenant-a');
+  });
+
+  // A STORE FAILURE MUST NOT ESCAPE AS AN RPC FAULT. The driver reads a thrown fault as
+  // `unreachable`, which is RETRYABLE, so the operation re-drives against a database that will not
+  // answer any differently and burns its whole attempt budget before parking. Every other owner
+  // returns a terminal `*_store_unavailable`; analytics is the SECOND command in the walk, so this
+  // is the failure shape of the most destructive fan-out in the product. MUTATION PROOF: delete the
+  // try/catch and this goes red on the rejection escaping.
+  it('answers a terminal ok:false when the store fails, rather than throwing', async () => {
+    const analyticsQueries = {
+      purgeTenant: jest.fn().mockRejectedValue(new Error('mongo connection closed')),
+    };
+    const service = makeServiceWithQueries(analyticsQueries);
+
+    await expect(
+      service.purgeTenant({
+        internalToken: 'test-token',
+        tenantId: 'tenant-a',
+        purgeId: 'purge-1',
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'analytics_purge_store_unavailable' });
+  });
+});

@@ -90,10 +90,20 @@ locals {
   )
 }
 
+# Read at the root, deliberately outside the global_edge module. A module-level
+# depends_on defers every data source declared inside that module until apply,
+# which makes the project number unknown at plan time and forces a spurious
+# replacement of the ingest ServerTlsPolicy. Read here, it is always known.
+data "google_project" "edge_host" {
+  project_id = var.gcp_project_id
+}
+
 module "global_edge" {
   count      = var.create_global_edge ? 1 : 0
   depends_on = [google_compute_global_address.browser_admin]
   source     = "../../modules/global-edge"
+
+  gcp_project_number = data.google_project.edge_host.number
 
   backend_destination_ranges                     = var.edge_backend_destination_ranges
   backend_max_rate_per_endpoint                  = var.edge_backend_max_rate_per_endpoint

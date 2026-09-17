@@ -255,6 +255,47 @@ export class IamService {
     return this.sendIam('iam.user-sessions.logout-all', { tenantId });
   }
 
+  /**
+   * Pack 04 WI-2. The tenant travels in the envelope, never in the body — the IAM owner takes
+   * the realm from `tenantId` and refuses a body that names one.
+   */
+  createTenantUser(tenantId: string, body: Record<string, unknown>) {
+    return this.sendIam('iam.users.create', { tenantId, body });
+  }
+
+  inviteTenantUser(
+    tenantId: string,
+    body: Record<string, unknown>,
+    actorId?: string,
+  ) {
+    return this.sendIam('iam.users.invite', { tenantId, actorId, body });
+  }
+
+  /**
+   * Every invitation in one realm, each converged by the owner before it answers.
+   *
+   * The realm travels in the envelope, never in a body — the same rule `createTenantUser` above
+   * states, and the one thing the operator-staff route must not get wrong.
+   */
+  listTenantInvitations(tenantId: string) {
+    return this.sendIam('iam.users.invitations.list', { tenantId });
+  }
+
+  getTenantInvitation(tenantId: string, email: string) {
+    return this.sendIam('iam.users.invitation.get', {
+      tenantId,
+      body: { email },
+    });
+  }
+
+  revokeTenantInvitation(tenantId: string, email: string, actorId?: string) {
+    return this.sendIam('iam.users.invitation.revoke', {
+      tenantId,
+      actorId,
+      body: { email },
+    });
+  }
+
   disableUser(tenantId: string, userId: string) {
     return this.sendIam('iam.users.disable', { tenantId, body: { userId } });
   }

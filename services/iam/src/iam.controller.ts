@@ -4,6 +4,7 @@ import {
   IAM_DEMO_ACCESS_BOOTSTRAP_COMMAND,
   IAM_DEVICE_RUNTIME_DELETE_COMMAND,
   IAM_DEVICE_RUNTIME_RECONCILE_COMMAND,
+  IAM_INTERNAL_COMMANDS,
   type IamCommandEnvelope,
   type IamDemoAccessBootstrapInput,
   type IamPrincipalType,
@@ -21,6 +22,11 @@ import {
   AuthorizationSnapshotSigner,
   parseAuthorizationSnapshotContext,
 } from './domain/authorization-snapshot-signer';
+import { KeycloakProvisionerService } from './domain/keycloak-provisioner.service';
+import { TenantRoleBootstrapService } from './domain/tenant-role-bootstrap.service';
+import { TenantInvitationService } from './domain/tenant-invitation.service';
+import { OperatorRealmBootstrapService } from './domain/operator-realm-bootstrap.service';
+import { TenantPurgeService } from './domain/tenant-purge.service';
 
 @Controller()
 export class IamController {
@@ -29,9 +35,201 @@ export class IamController {
     private readonly revocations: SessionRevocationsService,
     private readonly cameraReferences: TopologyCameraReferencesClient,
     private readonly keycloak: KeycloakAdminService,
-    private readonly authorizationSnapshots: AuthorizationSnapshotSigner =
-      new AuthorizationSnapshotSigner(),
+    private readonly keycloakProvisioner: KeycloakProvisionerService,
+    private readonly authorizationSnapshots: AuthorizationSnapshotSigner = new AuthorizationSnapshotSigner(),
+    // Appended last on purpose: `iam.controller.spec.ts` pins `design:paramtypes[4]` and `[5]`, and
+    // inserting ahead of the signer would move them. Optional in TYPE only — the module provides
+    // it, and the one handler that uses it refuses rather than proceeding without it.
+    private readonly tenantRoles?: TenantRoleBootstrapService,
+    // Appended after `tenantRoles` for the same reason it was: `design:paramtypes[4]`/`[5]` are
+    // pinned by `iam.controller.spec.ts`, so nothing may be inserted ahead of them.
+    private readonly invitations?: TenantInvitationService,
+    // Appended last for the third time and the same reason: `iam.controller.spec.ts` pins
+    // `design:paramtypes[4]`/`[5]`, so nothing may be inserted ahead of them.
+    private readonly operatorRealm?: OperatorRealmBootstrapService,
+    // Appended last for the FOURTH time and the same reason. `iam.controller.spec.ts` pins
+    // `design:paramtypes[4]`/`[5]`; every optional service since has gone on the end, and this one
+    // does too rather than sitting beside the provisioner it is related to.
+    private readonly tenantPurge?: TenantPurgeService,
   ) {}
+
+  // Keycloak runtime provisioner (pack 03 WI-2). Converge-only and tenant-scoped: the realm
+  // is the tenant, taken from the envelope tenantId the internal-RPC adapter already
+  // cross-checks, never from a free field in the body. None of the three touches a user or
+  // a password — see the module header for why that is a structural property, not a habit.
+  //
+  // The command names are spelled as literals here, not as the exported constants, because
+  // `tools/architecture/generate-architecture-inventory.mjs` only resolves literal `cmd:`
+  // values. A constant reference is silently skipped, which is why `iam.demo-access.bootstrap`
+  // and both `iam.device-runtime.*` commands are absent from the generated catalog today
+  // despite having handlers right here. The constants stay exported for callers to import.
+
+  @MessagePattern({ cmd: 'iam.keycloak.ensure-realm' })
+  ensureKeycloakRealm(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    return this.keycloakProvisioner.ensureRealm({
+      tenantId: this.tenant(payload),
+      displayName: this.requiredString(body.displayName, 'displayName'),
+    });
+  }
+
+  @MessagePattern({ cmd: 'iam.keycloak.ensure-clients' })
+  ensureKeycloakClients(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    return this.keycloakProvisioner.ensureClients({
+      tenantId: this.tenant(payload),
+      nativeCredentialLoginEnabled: body.nativeCredentialLoginEnabled === true,
+    });
+  }
+
+  @MessagePattern({ cmd: 'iam.keycloak.ensure-realm-roles' })
+  ensureKeycloakRealmRoles(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    const roles = this.stringList(body.roles);
+    if (!roles.length) throw new BadRequestException('roles is required');
+    return this.keycloakProvisioner.ensureRealmRoles({
+      tenantId: this.tenant(payload),
+      roles,
+    });
+  }
+
+  /**
+   * Pack 03 step 5. The body is a CLOSED set: the three fields below and nothing else.
+   *
+   * The four derived names keep their own message because it tells the caller why — a caller that
+   * sends `roles` believes it is deciding what a tenant's admin may do. But refusing only those
+   * four and ignoring everything else was the same defect one layer out (RCA class 4): a body
+   * `tenantId` was silently dropped while the realm came off the envelope, so an envelope naming
+   * tenant A with a body naming tenant B mutated A and answered OK. An unknown field is a caller
+   * who believes something, and the honest answer is no.
+   */
+  @MessagePattern({ cmd: IAM_INTERNAL_COMMANDS.tenantBootstrapRoles })
+  bootstrapTenantRoles(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    for (const derived of ['roles', 'permissionIds', 'permissions', 'entitlements'] as const) {
+      if (body[derived] !== undefined) {
+        throw new BadRequestException(
+          `${derived} is derived from the entitlement snapshot and cannot be supplied by the caller`,
+        );
+      }
+    }
+    const accepted = new Set<string>([
+      'tenantAggregateId',
+      'planId',
+      'entitlementRevision',
+      // Relayed to the entitlement resolver untouched. NOT validated here beyond being a string:
+      // the authority that minted it is the only thing that can judge it, and a shape check here
+      // would answer an authorization question in the wrong service.
+      'entitlementReadCapability',
+    ]);
+    const unknown = Object.keys(body).filter((field) => !accepted.has(field));
+    if (unknown.length) {
+      throw new BadRequestException(
+        `unknown fields in iam.tenant.bootstrap-roles body: ${unknown.sort().join(', ')}`,
+      );
+    }
+    const entitlementRevision = this.optionalNumber(body.entitlementRevision);
+    if (entitlementRevision === undefined)
+      throw new BadRequestException('entitlementRevision is required');
+    if (!this.tenantRoles) throw new Error('tenant role bootstrap is not wired into this process');
+    return this.tenantRoles.bootstrapRoles({
+      tenantId: this.tenant(payload),
+      tenantAggregateId: this.requiredString(body.tenantAggregateId, 'tenantAggregateId'),
+      planId: this.requiredString(body.planId, 'planId'),
+      entitlementRevision,
+      entitlementReadCapability:
+        typeof body.entitlementReadCapability === 'string'
+          ? body.entitlementReadCapability
+          : undefined,
+    });
+  }
+
+  /**
+   * `iam.operator-realm.bootstrap` — pack 02. The realm an operator signs in to, the OIDC clients
+   * they sign in through, the first operator account (by INVITATION, never by a password this
+   * platform mints) and the role carrying `OPERATOR_PERMISSION_IDS` — every `platform.*` key the
+   * gateway's platform routes enforce, and no other. Named as the constant rather than spelled out:
+   * this line listed `view/create/approve` and stayed that way after the suspension lane added a
+   * fourth, so the sentence said the opposite of what shipped. The list is derived from the
+   * gateway's registered routes by a test, not maintained by hand here.
+   *
+   * THE CMD IS A LITERAL, like the three provisioning handlers above. Both a literal and the
+   * dotted `IAM_INTERNAL_COMMANDS.x` idiom are resolved by
+   * `tools/architecture/generate-architecture-inventory.mjs`, so this command DOES enter the
+   * governed catalog and `pnpm run contracts:catalog` is owed as its own commit once this lane
+   * merges — deliberately not run inside it, because other lanes are mid-flight in the generated
+   * files. What is NOT done is hiding it behind a bare imported constant, which the generator
+   * cannot resolve and which is why `iam.demo-access.bootstrap` and both `iam.device-runtime.*`
+   * commands are missing from the catalog today: that would keep `contracts:check` green by
+   * dropping a live handler out of the very catalog the check exists to keep honest.
+   *
+   * THE BODY IS A CLOSED SET OF TWO. An unknown field is refused rather than dropped — a caller
+   * that sends `realm` or `permissions` believes it is deciding something, and silently ignoring
+   * it is the same defect one layer out. The realm stays on the ENVELOPE, where the internal-RPC
+   * adapter already cross-checks it, and the service asserts it against `PLATFORM_OPERATOR_REALM`
+   * rather than trusting it.
+   *
+   * `bootstrapAuthorization` IS NOT VALIDATED HERE, only carried. The class-level guard proves the
+   * caller is inside the mesh, which every pod in the cell can do; the assertion proves the
+   * deployment authority approved THIS realm and THIS address, and it is verified in the service
+   * against the configured realm — a value this controller does not read and must not have to.
+   * Refusing it here would put the one authorization decision in two places, and the weaker copy
+   * would be the one a later handler is written against.
+   */
+  /**
+   * Pack 06 WI-4's purge command for IAM — the one that closes the hole where a deleted customer's
+   * realm survives and their people can still authenticate.
+   *
+   * `this.tenant(payload)` IS THE WHOLE ENVELOPE CONTRACT HERE, and it is what makes the realm come
+   * off the envelope the internal-RPC adapter already cross-checks rather than out of a free field.
+   * It also runs `authorize`, so an unauthenticated caller is refused before any realm name is read.
+   *
+   * NO `this.body(payload)`, and the asymmetry with the three `ensure-*` commands above is
+   * deliberate rather than an oversight. `TenantPurgeRequest` in `@veyviz/contracts` is a
+   * CROSS-SERVICE shape that fourteen owner services answer, and it is flat — `{tenantId, purgeId}`
+   * — because that is what every other owner in this platform reads. IAM's `{tenantId, body}`
+   * envelope is IAM's own convention and does not extend to a contract it shares. `purgeId` is
+   * advisory (an owner may key on it for its own idempotency) and this handler does not need it, so
+   * it is not read at all rather than read and ignored.
+   *
+   * REFUSES RATHER THAN 500s WHEN THE SERVICE IS UNWIRED. The provider is registered
+   * unconditionally, so absent means a build that did not register it — and a `TypeError` reaching
+   * the caller would classify as an unreadable reply, which is right but says nothing. This says
+   * what is wrong.
+   */
+  @MessagePattern({ cmd: 'iam.tenant.purge' })
+  purgeTenant(@Payload() payload: IamCommandEnvelope) {
+    const tenantId = this.tenant(payload);
+    if (!this.tenantPurge) {
+      return { ok: false as const, reason: 'iam_purge_service_not_wired' };
+    }
+    return this.tenantPurge.purgeTenant(tenantId);
+  }
+
+  @MessagePattern({ cmd: 'iam.operator-realm.bootstrap' })
+  bootstrapOperatorRealm(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    const unknown = Object.keys(body).filter(
+      (field) => field !== 'adminEmail' && field !== 'bootstrapAuthorization',
+    );
+    if (unknown.length) {
+      throw new BadRequestException(
+        `unsupported fields for iam.operator-realm.bootstrap: ${unknown.sort().join(', ')}`,
+      );
+    }
+    if (!this.operatorRealm) {
+      throw new Error('operator realm bootstrap is not wired into this process');
+    }
+    return this.operatorRealm.bootstrap({
+      tenantId: this.tenant(payload),
+      adminEmail: this.requiredString(body.adminEmail, 'adminEmail'),
+      actorId: this.actor(payload),
+      // Relayed as-is, including absent. A missing assertion must refuse with the command's own
+      // reason code, not with a 400 about a field shape.
+      bootstrapAuthorization:
+        typeof body.bootstrapAuthorization === 'string' ? body.bootstrapAuthorization : undefined,
+    });
+  }
 
   @MessagePattern({ cmd: IAM_DEVICE_RUNTIME_RECONCILE_COMMAND })
   reconcileDeviceRuntime(@Payload() payload: IamCommandEnvelope) {
@@ -70,7 +268,11 @@ export class IamController {
   @MessagePattern({ cmd: 'iam.permissions.list' })
   listPermissions(@Payload() payload: IamCommandEnvelope) {
     this.authorize(payload);
-    return this.iam.listPermissions();
+    // The tenant is FORWARDED, not required. The catalog is global and the service withholds the
+    // operator-reserved keys from anyone who is not the operator realm; using this.tenant() here
+    // would turn a missing tenantId into a 400 on a read that has never needed one. Forwarding it
+    // makes a missing tenantId resolve to "not the operator realm", which is the safe answer.
+    return this.iam.listPermissions(payload.tenantId);
   }
 
   @MessagePattern({ cmd: 'iam.permissions.upsert' })
@@ -144,16 +346,10 @@ export class IamController {
     });
     return this.authorizationSnapshots.attach(
       response,
-      this.snapshotBinding(
-        body.authorizationContext,
-        tenantId,
-        principalType,
-        principalId,
-        [
-          ...requiredPermissions.map((permission) => `permission:${permission}`),
-          ...(sourceIp ? [`source-ip:${sourceIp}`] : []),
-        ],
-      ),
+      this.snapshotBinding(body.authorizationContext, tenantId, principalType, principalId, [
+        ...requiredPermissions.map((permission) => `permission:${permission}`),
+        ...(sourceIp ? [`source-ip:${sourceIp}`] : []),
+      ]),
     );
   }
 
@@ -210,10 +406,7 @@ export class IamController {
         tenantId,
         principalType,
         principalIds.length === 1 ? principalIds[0] : '',
-        [
-          `permission:${permissionId}`,
-          ...(sourceIp ? [`source-ip:${sourceIp}`] : []),
-        ],
+        [`permission:${permissionId}`, ...(sourceIp ? [`source-ip:${sourceIp}`] : [])],
       ),
     );
   }
@@ -306,6 +499,90 @@ export class IamController {
   @MessagePattern({ cmd: 'iam.revocations.list' })
   listRevocations(@Payload() payload: IamCommandEnvelope) {
     return this.revocations.list(this.tenant(payload));
+  }
+
+  /**
+   * Pack 04 WI-2. The realm is the envelope tenant, never a body field — same rule as every
+   * command above it, and for the reason `bootstrapTenantRoles` records: an envelope naming
+   * tenant A with a body naming tenant B once mutated A and answered OK.
+   *
+   * Spelled as string literals, like the other 30, because
+   * `tools/architecture/generate-architecture-inventory.mjs` resolves a `cmd:` only from a
+   * literal or from a dotted member of a `*_INTERNAL_COMMANDS` const in `libs/contracts/src`.
+   * A bare imported constant is silently skipped, which is why three IAM commands are ungoverned
+   * today.
+   */
+  @MessagePattern({ cmd: 'iam.users.create' })
+  createUser(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    return this.keycloak.createUser(this.tenant(payload), {
+      email: this.requiredString(body.email, 'email'),
+      firstName: this.optionalString(body.firstName),
+      lastName: this.optionalString(body.lastName),
+      // AN OMITTED `roles` STAYS OMITTED. Turning it into `[]` here was the first half of a defect
+      // whose second half was `assignRealmRoles` treating `[]` as "do nothing": between them, this
+      // command answered success while leaving privileges nobody had asked for on the account.
+      // `undefined` now means "not specified" and `[]` means "converge to no product role", and
+      // the internal HTTP route refuses `[]` so only a deliberate RPC caller can ask for it.
+      realmRoles: Array.isArray(body.roles) ? this.stringList(body.roles) : undefined,
+    });
+  }
+
+  /**
+   * Creates the account if absent, mails the one-time link, records the invitation. One call
+   * rather than two so the saga has one failure mode; `iam.users.create` stays separate for an
+   * operator adding a user to an existing tenant.
+   *
+   * Calling it again on a `pending` invitation is the RESEND, and it REPLACES the previous link
+   * rather than adding one. Keycloak's admin API cannot invalidate a link it already mailed, so
+   * the resend deletes the account and rebuilds it, which retires every token minted for the old
+   * UUID — see `TenantInvitationService`'s header for the measurement that stands behind that.
+   */
+  @MessagePattern({ cmd: 'iam.users.invite' })
+  inviteUser(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    if (!this.invitations) throw new Error('invitations are not wired into this process');
+    return this.invitations.invite({
+      tenantId: this.tenant(payload),
+      email: this.requiredString(body.email, 'email'),
+      role: this.requiredString(body.role, 'role'),
+      createdByOperationId: this.optionalString(body.createdByOperationId),
+      actorId: this.optionalString(payload.actorId),
+    });
+  }
+
+  /** The saga's activation step reads this (`pack-04:80-85`). Tenancy owns the question. */
+  @MessagePattern({ cmd: 'iam.users.invitation.get' })
+  getInvitation(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    if (!this.invitations) throw new Error('invitations are not wired into this process');
+    return this.invitations.status(this.tenant(payload), this.requiredString(body.email, 'email'));
+  }
+
+  /**
+   * Every invitation this realm has, each converged. The operator console's staff list reads it.
+   *
+   * The realm comes from `this.tenant(payload)` — the envelope — like every other command here, so
+   * a caller cannot name one in a body. The gateway pins it to `PLATFORM_OPERATOR_REALM` and this
+   * command has no opinion about which realm is being asked for: it is the same listing whether the
+   * subject is staff or a customer's administrators, and giving it an opinion would put a second
+   * copy of the platform-realm rule in a service that does not enforce it.
+   */
+  @MessagePattern({ cmd: 'iam.users.invitations.list' })
+  listInvitations(@Payload() payload: IamCommandEnvelope) {
+    if (!this.invitations) throw new Error('invitations are not wired into this process');
+    return this.invitations.list(this.tenant(payload));
+  }
+
+  @MessagePattern({ cmd: 'iam.users.invitation.revoke' })
+  revokeInvitation(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload);
+    if (!this.invitations) throw new Error('invitations are not wired into this process');
+    return this.invitations.revoke(
+      this.tenant(payload),
+      this.requiredString(body.email, 'email'),
+      this.optionalString(payload.actorId),
+    );
   }
 
   @MessagePattern({ cmd: 'iam.users.list' })

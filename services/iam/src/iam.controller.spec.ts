@@ -1,5 +1,8 @@
+import { IAM_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import { IamController } from './iam.controller';
 import { AuthorizationSnapshotSigner } from './domain/authorization-snapshot-signer';
+import { KeycloakProvisionerService } from './domain/keycloak-provisioner.service';
+import { IAM_OPERATOR_REALM_BOOTSTRAP_COMMAND } from './domain/operator-realm-bootstrap.service';
 
 describe('IamController owner boundary', () => {
   const originalToken = process.env.IAM_INTERNAL_SERVICE_TOKEN;
@@ -24,11 +27,17 @@ describe('IamController owner boundary', () => {
     discoverTenantsByUserEmail: jest.fn(),
     resolveUserDisplayName: jest.fn(),
     listUserSessions: jest.fn(),
+    createUser: jest.fn(),
     logoutOwnSessions: jest.fn(),
     logoutUserSessions: jest.fn(),
     logoutAllSessions: jest.fn(),
     disableUser: jest.fn(),
     deleteUser: jest.fn(),
+  };
+  const keycloakProvisioner = {
+    ensureRealm: jest.fn(),
+    ensureClients: jest.fn(),
+    ensureRealmRoles: jest.fn(),
   };
 
   beforeEach(() => {
@@ -43,7 +52,8 @@ describe('IamController owner boundary', () => {
   it('emits the concrete snapshot signer token for Nest runtime injection', () => {
     const parameterTypes = Reflect.getMetadata('design:paramtypes', IamController) as unknown[];
 
-    expect(parameterTypes[4]).toBe(AuthorizationSnapshotSigner);
+    expect(parameterTypes[4]).toBe(KeycloakProvisionerService);
+    expect(parameterTypes[5]).toBe(AuthorizationSnapshotSigner);
   });
 
   it('preserves tenant scoping for human role reads', async () => {
@@ -53,6 +63,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
 
     await controller.listRoles({ tenantId: 'tenant-a', internalToken: 'internal-token' });
@@ -67,6 +78,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
 
     await controller.reconcileDeviceRuntime({
@@ -91,6 +103,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
 
     await controller.resolvePermissions({
@@ -125,6 +138,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
 
     await controller.bootstrapDemoAccess({
@@ -154,6 +168,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
 
     await expect(
@@ -178,6 +193,45 @@ describe('IamController owner boundary', () => {
     );
   });
 
+  /**
+   * HIGH: `iam.users.create` could answer SUCCESS while leaving privileges nobody requested.
+   *
+   * This half of it lived here. An omitted `roles` was turned into `[]` before it ever reached the
+   * owner, and the owner then treated `[]` as "do nothing" — so a caller who specified no roles was
+   * told the account's roles were exactly what it asked for while every existing one stayed on it.
+   * `undefined` has to survive as `undefined`: it is what means "not specifying roles", and it is a
+   * different request from "converge to none".
+   */
+  it('passes an omitted role list through as omitted, never as an empty set', async () => {
+    keycloak.createUser.mockResolvedValue({ success: true, userId: 'user-1' });
+    const controller = new IamController(
+      iam as never,
+      revocations as never,
+      cameraReferences as never,
+      keycloak as never,
+      keycloakProvisioner as never,
+    );
+    const envelope = { tenantId: 'tenant-a', internalToken: 'internal-token' };
+
+    await controller.createUser({ ...envelope, body: { email: 'first@acme.example' } });
+    expect(keycloak.createUser).toHaveBeenCalledWith('tenant-a', {
+      email: 'first@acme.example',
+      firstName: undefined,
+      lastName: undefined,
+      realmRoles: undefined,
+    });
+
+    // And a list that WAS specified still arrives as the set that was asked for.
+    await controller.createUser({
+      ...envelope,
+      body: { email: 'first@acme.example', roles: ['admin'] },
+    });
+    expect(keycloak.createUser).toHaveBeenLastCalledWith(
+      'tenant-a',
+      expect.objectContaining({ realmRoles: ['admin'] }),
+    );
+  });
+
   it('owns Keycloak user and session administration commands', async () => {
     keycloak.listUsers.mockResolvedValue({ data: [] });
     keycloak.logoutOwnSessions.mockImplementation(
@@ -192,6 +246,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
     const envelope = { tenantId: 'tenant-a', internalToken: 'internal-token' };
 
@@ -236,6 +291,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
     const envelope = { tenantId: 'tenant-a', internalToken: 'internal-token' };
 
@@ -289,6 +345,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
 
     await expect(
@@ -307,6 +364,7 @@ describe('IamController owner boundary', () => {
       revocations as never,
       cameraReferences as never,
       keycloak as never,
+      keycloakProvisioner as never,
     );
 
     await expect(
@@ -317,5 +375,365 @@ describe('IamController owner boundary', () => {
       }),
     ).rejects.toThrow('invalid session logout mode');
     expect(keycloak.logoutOwnSessions).not.toHaveBeenCalled();
+  });
+
+  it('scopes the Keycloak provisioner commands to the envelope tenant', async () => {
+    const controller = new IamController(
+      iam as never,
+      revocations as never,
+      cameraReferences as never,
+      keycloak as never,
+      keycloakProvisioner as never,
+    );
+    keycloakProvisioner.ensureRealm.mockResolvedValue({ success: true });
+    keycloakProvisioner.ensureClients.mockResolvedValue({ success: true });
+    keycloakProvisioner.ensureRealmRoles.mockResolvedValue({ success: true });
+
+    // Every body carries a hostile tenantId. The realm these commands converge is the
+    // envelope tenant the internal-RPC adapter cross-checks, and a body field must never
+    // be able to steer a converge at another customer's realm.
+    const envelope = { tenantId: 'tenant-a', internalToken: 'internal-token' };
+    await controller.ensureKeycloakRealm({
+      ...envelope,
+      body: { tenantId: 'tenant-b', displayName: 'Tenant A' },
+    });
+    await controller.ensureKeycloakClients({ ...envelope, body: { tenantId: 'tenant-b' } });
+    await controller.ensureKeycloakRealmRoles({
+      ...envelope,
+      body: { tenantId: 'tenant-b', roles: ['admin'] },
+    });
+
+    expect(keycloakProvisioner.ensureRealm).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      displayName: 'Tenant A',
+    });
+    expect(keycloakProvisioner.ensureClients).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      nativeCredentialLoginEnabled: false,
+    });
+    expect(keycloakProvisioner.ensureRealmRoles).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      roles: ['admin'],
+    });
+  });
+
+  it('refuses provisioner commands with no internal token, no tenant or no body', async () => {
+    const controller = new IamController(
+      iam as never,
+      revocations as never,
+      cameraReferences as never,
+      keycloak as never,
+      keycloakProvisioner as never,
+    );
+
+    // These refusals are synchronous by design: the payload is judged before any Keycloak
+    // work is scheduled, so the provisioner is never reached at all.
+    expect(() =>
+      controller.ensureKeycloakRealm({ tenantId: 'tenant-a', body: { displayName: 'A' } }),
+    ).toThrow('invalid internal token');
+    expect(() =>
+      controller.ensureKeycloakClients({ internalToken: 'internal-token', body: {} }),
+    ).toThrow('tenantId is required');
+    expect(() =>
+      controller.ensureKeycloakRealm({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-token',
+        body: {},
+      }),
+    ).toThrow('displayName is required');
+    expect(() =>
+      controller.ensureKeycloakRealmRoles({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-token',
+        body: { roles: [] },
+      }),
+    ).toThrow('roles is required');
+
+    expect(keycloakProvisioner.ensureRealm).not.toHaveBeenCalled();
+    expect(keycloakProvisioner.ensureClients).not.toHaveBeenCalled();
+    expect(keycloakProvisioner.ensureRealmRoles).not.toHaveBeenCalled();
+  });
+
+  describe('iam.tenant.bootstrap-roles', () => {
+    const tenantRoles = { bootstrapRoles: jest.fn() };
+
+    function bootstrapController() {
+      return new IamController(
+        iam as never,
+        revocations as never,
+        cameraReferences as never,
+        keycloak as never,
+        keycloakProvisioner as never,
+        undefined as never,
+        tenantRoles as never,
+      );
+    }
+
+    it('forwards only the entitlement snapshot pointer, with the realm off the envelope', async () => {
+      tenantRoles.bootstrapRoles.mockResolvedValue({
+        success: true,
+        realm: 'tenant-a',
+        results: [],
+      });
+
+      await bootstrapController().bootstrapTenantRoles({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-token',
+        body: {
+          tenantAggregateId: 'aggregate-1',
+          planId: 'premium-shared',
+          entitlementRevision: 7,
+        },
+      });
+
+      expect(tenantRoles.bootstrapRoles).toHaveBeenCalledWith({
+        tenantId: 'tenant-a',
+        tenantAggregateId: 'aggregate-1',
+        planId: 'premium-shared',
+        entitlementRevision: 7,
+      });
+    });
+
+    it('refuses an unknown body field rather than ignoring it', () => {
+      tenantRoles.bootstrapRoles.mockClear();
+      const controller = bootstrapController();
+      const pointer = {
+        tenantAggregateId: 'aggregate-1',
+        planId: 'premium-shared',
+        entitlementRevision: 7,
+      };
+
+      // The one that mattered: the realm comes off the ENVELOPE, so a body `tenantId` used to be
+      // silently dropped. An envelope naming tenant A with a body naming tenant B mutated A and
+      // answered OK — a routing mismatch reported as a success.
+      expect(() =>
+        controller.bootstrapTenantRoles({
+          tenantId: 'tenant-a',
+          internalToken: 'internal-token',
+          body: { ...pointer, tenantId: 'tenant-b' },
+        }),
+      ).toThrow('unknown fields in iam.tenant.bootstrap-roles body: tenantId');
+      expect(() =>
+        controller.bootstrapTenantRoles({
+          tenantId: 'tenant-a',
+          internalToken: 'internal-token',
+          body: { ...pointer, somethingElse: 1 },
+        }),
+      ).toThrow('unknown fields in iam.tenant.bootstrap-roles body: somethingElse');
+
+      expect(tenantRoles.bootstrapRoles).not.toHaveBeenCalled();
+    });
+
+    // A command-name constant nobody imports pins nothing. This reads what Nest actually
+    // registered, so a hand-written literal creeping back into the decorator turns it red — which
+    // a comparison between the two constants could not, once both import the same one.
+    it('registers the shared command-name constant, not a literal of its own', () => {
+      const pattern = Reflect.getMetadata(
+        'microservices:pattern',
+        IamController.prototype.bootstrapTenantRoles,
+      );
+
+      expect(pattern).toEqual([{ cmd: IAM_INTERNAL_COMMANDS.tenantBootstrapRoles }]);
+    });
+
+    it('refuses a caller-supplied role or permission list rather than ignoring it', () => {
+      // Ignoring the field would make it a configuration surface that changes nothing: the caller
+      // believes it decided what the tenant's admin may do, and nothing says otherwise.
+      for (const derived of ['roles', 'permissionIds', 'permissions', 'entitlements']) {
+        expect(() =>
+          bootstrapController().bootstrapTenantRoles({
+            tenantId: 'tenant-a',
+            internalToken: 'internal-token',
+            body: {
+              tenantAggregateId: 'aggregate-1',
+              planId: 'premium-shared',
+              entitlementRevision: 7,
+              [derived]: ['prod.admin'],
+            },
+          }),
+        ).toThrow(`${derived} is derived from the entitlement snapshot`);
+      }
+    });
+
+    it('refuses a payload with no token, no tenant, or an incomplete snapshot pointer', () => {
+      tenantRoles.bootstrapRoles.mockClear();
+      const controller = bootstrapController();
+      const envelope = { tenantId: 'tenant-a', internalToken: 'internal-token' };
+
+      expect(() =>
+        controller.bootstrapTenantRoles({
+          tenantId: 'tenant-a',
+          body: { tenantAggregateId: 'a', planId: 'p', entitlementRevision: 1 },
+        }),
+      ).toThrow('invalid internal token');
+      expect(() =>
+        controller.bootstrapTenantRoles({
+          ...envelope,
+          body: { planId: 'p', entitlementRevision: 1 },
+        }),
+      ).toThrow('tenantAggregateId is required');
+      expect(() =>
+        controller.bootstrapTenantRoles({
+          ...envelope,
+          body: { tenantAggregateId: 'a', entitlementRevision: 1 },
+        }),
+      ).toThrow('planId is required');
+      expect(() =>
+        controller.bootstrapTenantRoles({
+          ...envelope,
+          body: { tenantAggregateId: 'a', planId: 'p' },
+        }),
+      ).toThrow('entitlementRevision is required');
+
+      expect(tenantRoles.bootstrapRoles).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('iam.operator-realm.bootstrap', () => {
+    const operatorRealm = { bootstrap: jest.fn() };
+
+    function operatorController() {
+      return new IamController(
+        iam as never,
+        revocations as never,
+        cameraReferences as never,
+        keycloak as never,
+        keycloakProvisioner as never,
+        undefined as never,
+        undefined as never,
+        undefined as never,
+        operatorRealm as never,
+      );
+    }
+
+    it('forwards the address, with the realm off the envelope and the actor off the envelope', async () => {
+      operatorRealm.bootstrap.mockResolvedValue({
+        success: true,
+        realm: 'veyviz-operators',
+        results: [],
+      });
+
+      await operatorController().bootstrapOperatorRealm({
+        tenantId: 'veyviz-operators',
+        actorId: 'operator-1',
+        internalToken: 'internal-token',
+        body: { adminEmail: 'owner@veyviz.com' },
+      });
+
+      expect(operatorRealm.bootstrap).toHaveBeenCalledWith({
+        tenantId: 'veyviz-operators',
+        adminEmail: 'owner@veyviz.com',
+        actorId: 'operator-1',
+        bootstrapAuthorization: undefined,
+      });
+    });
+
+    it('carries the bootstrap assertion through without inspecting it', async () => {
+      // The class-level guard proves the caller is inside the mesh — which every pod in the cell
+      // can do. The assertion proves the deployment authority approved this realm and this
+      // address, and it is verified in the service against the CONFIGURED realm, a value this
+      // controller does not read. Two copies of that decision would mean the weaker one is what a
+      // later handler gets written against.
+      operatorRealm.bootstrap.mockResolvedValue({ success: true, realm: 'x', results: [] });
+
+      await operatorController().bootstrapOperatorRealm({
+        tenantId: 'veyviz-operators',
+        actorId: 'operator-1',
+        internalToken: 'internal-token',
+        body: { adminEmail: 'owner@veyviz.com', bootstrapAuthorization: 'deadbeef' },
+      });
+
+      expect(operatorRealm.bootstrap).toHaveBeenCalledWith(
+        expect.objectContaining({ bootstrapAuthorization: 'deadbeef' }),
+      );
+    });
+
+    it('relays a non-string assertion as absent, so the service refuses with its own code', async () => {
+      // `{ bootstrapAuthorization: true }` must not become the string `"true"` and must not throw a
+      // 400 about a field shape: the refusal an operator has to act on is
+      // `operator_bootstrap_authorization_invalid`, which names what to go and fix.
+      operatorRealm.bootstrap.mockResolvedValue({ success: false, realm: 'x', results: [] });
+
+      await operatorController().bootstrapOperatorRealm({
+        tenantId: 'veyviz-operators',
+        actorId: 'operator-1',
+        internalToken: 'internal-token',
+        body: { adminEmail: 'owner@veyviz.com', bootstrapAuthorization: 12345 },
+      });
+
+      expect(operatorRealm.bootstrap).toHaveBeenCalledWith(
+        expect.objectContaining({ bootstrapAuthorization: undefined }),
+      );
+    });
+
+    it('refuses without the internal service token, and calls nothing', () => {
+      expect(() =>
+        operatorController().bootstrapOperatorRealm({
+          tenantId: 'veyviz-operators',
+          actorId: 'operator-1',
+          body: { adminEmail: 'owner@veyviz.com' },
+        }),
+      ).toThrow('invalid internal token');
+
+      expect(operatorRealm.bootstrap).not.toHaveBeenCalled();
+    });
+
+    it('decides the token BEFORE it parses the body, so an unauthenticated caller learns nothing', () => {
+      // Reading the token later still refuses the call, so the test above stayed green when the
+      // check moved. What it stopped protecting is this: an unauthenticated caller would be told
+      // which body fields the command accepts, learning its shape from a request it was never
+      // entitled to make.
+      expect(() =>
+        operatorController().bootstrapOperatorRealm({
+          tenantId: 'veyviz-operators',
+          actorId: 'operator-1',
+          body: { realm: 'kgf-studio', permissionIds: ['platform.break_glass.execute'] },
+        }),
+      ).toThrow('invalid internal token');
+
+      expect(operatorRealm.bootstrap).not.toHaveBeenCalled();
+    });
+
+    it('refuses a body field it does not accept rather than dropping it', () => {
+      const envelope = {
+        tenantId: 'veyviz-operators',
+        actorId: 'operator-1',
+        internalToken: 'internal-token',
+      };
+
+      // A caller that sends `realm` believes it is choosing which realm gets an operator console.
+      // Dropping that silently is the same defect the tenant bootstrap refuses one layer out.
+      expect(() =>
+        operatorController().bootstrapOperatorRealm({
+          ...envelope,
+          body: { adminEmail: 'owner@veyviz.com', realm: 'kgf-studio' },
+        }),
+      ).toThrow('unsupported fields for iam.operator-realm.bootstrap: realm');
+      expect(() =>
+        operatorController().bootstrapOperatorRealm({
+          ...envelope,
+          body: { adminEmail: 'owner@veyviz.com', permissionIds: ['platform.break_glass.execute'] },
+        }),
+      ).toThrow('unsupported fields for iam.operator-realm.bootstrap: permissionIds');
+      expect(() => operatorController().bootstrapOperatorRealm({ ...envelope, body: {} })).toThrow(
+        'adminEmail is required',
+      );
+
+      expect(operatorRealm.bootstrap).not.toHaveBeenCalled();
+    });
+
+    // The decorator carries a LITERAL, because the architecture-inventory generator resolves a
+    // literal and silently skips a bare imported constant. This reads what Nest actually
+    // registered and compares it to the constant callers import, so the two cannot drift and the
+    // governed catalog entry cannot change without turning this red.
+    it('registers the command name callers import', () => {
+      const pattern = Reflect.getMetadata(
+        'microservices:pattern',
+        IamController.prototype.bootstrapOperatorRealm,
+      );
+
+      expect(pattern).toEqual([{ cmd: IAM_OPERATOR_REALM_BOOTSTRAP_COMMAND }]);
+      expect(IAM_OPERATOR_REALM_BOOTSTRAP_COMMAND).toBe('iam.operator-realm.bootstrap');
+    });
   });
 });

@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: integration-hub-config
+  annotations:
+    bindings.veyviz.com/profile: platform-core-config-secret-bindings
+    config.veyviz.com/overlay-fill: managed-mongodb-endpoint
+    db.veyviz.com/endpoint-refs: integration-hub-mongodb
+data:
+  CONFIG_PROFILE: platform-core
+  # services/integration-hub/src/main.ts reads INTEGRATION_HUB_HOST and
+  # INTEGRATION_HUB_SERVICE_PORT (defaultPort 7016, the next free internal-RPC port
+  # after tenancy's 7015). The same 7016 is the container port, the Service port and
+  # the only port this service's NetworkPolicy opens.
+  INTEGRATION_HUB_HOST: '0.0.0.0'
+  INTEGRATION_HUB_SERVICE_PORT: '7016'
+  # A LITERAL, not an overlay placeholder, and that is the difference from tenancy's
+  # TENANCY_MONGO_DB. Two reasons, both measured:
+  #   1. services/integration-hub/src/config/mongo.module.ts compares the resolved
+  #      database against INTEGRATION_HUB_DATABASE ('veyviz_integration_hub') and stops
+  #      the process at boot on any mismatch. A per-cell override could therefore only
+  #      break the service, never configure it -- there is nothing to fill in.
+  #   2. Every runtimePlaceholders key is inside
+  #      `checksum.veyviz.com/runtime-placeholders` (toJson .Values.runtimePlaceholders
+  #      | sha256sum), which sits on every workload pod template. Adding one key for a
+  #      switched-off service would roll every pod in the cell on the next upgrade.
+  INTEGRATION_HUB_MONGO_DB: veyviz_integration_hub
+  PHASE1_DURABLE_AUTHORITY: managed-mongodb
+  SECRET_MOUNT_PATH: /run/secrets/veyviz
+  SECRETS_DELIVERY_MODE: csi-file-mount
+  WORKLOAD_IDENTITY_REQUIRED: 'true'

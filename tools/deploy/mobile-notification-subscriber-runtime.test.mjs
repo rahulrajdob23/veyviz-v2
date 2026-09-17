@@ -74,9 +74,12 @@ test('notification subscriber credential is Terraform-generated and least-privil
   const terraform = fs.readFileSync(terraformSourcePath, 'utf8');
   const tfvars = JSON.parse(fs.readFileSync(tfvarsPath, 'utf8'));
 
+  // `setunion(toset([...` since the list gained a second source. The rule is unchanged -
+  // the token must be Terraform-generated - only the expression around it moved, and this
+  // file was in no script and no workflow so nothing failed when it did.
   assert.match(
     terraform,
-    /random_runtime_secret_names\s*=\s*toset\(\[[\s\S]*mobile-notification-subscriber-token/,
+    /random_runtime_secret_names\s*=\s*(?:setunion\()?toset\(\[[\s\S]*mobile-notification-subscriber-token/,
   );
   assert.doesNotMatch(
     terraform.match(/operator_owned_runtime_secret_names\s*=\s*toset\(\[[\s\S]*?\]\)/)?.[0] ?? '',

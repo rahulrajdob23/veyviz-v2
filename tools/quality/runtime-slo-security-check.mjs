@@ -27,6 +27,28 @@ const checks = [
     maxMs: 1500,
   },
   {
+    // T4-10. `gateway-health` above calls /api/healthz, which returns an unconditional 200 by
+    // design because a Kubernetes probe hangs off it. So deploy verification used to pass over
+    // a `fail` on ANY service's deep surface - the observer half of the same hole the Helm
+    // liveness assertion closed at the workload layer.
+    //
+    // This one reads the gateway's aggregated deep verdict. The gateway answers 503 when a
+    // REQUIRED deep check has failed and 200 when everything is pass or merely warn, and the
+    // body check below refuses `status: "fail"` even if the code ever stopped agreeing with it.
+    // Degraded must not red a rollout; dead must not read as green.
+    //
+    // Unauthenticated on purpose: `/api/healthz/deep` is in the gateway's PUBLIC_PATHS so this
+    // check can run without an operator credential. 8 s, not the 3 s a page gets: the gateway
+    // retries a silent downstream up to REPORTS_DEEP_RPC_ATTEMPTS x 1.5 s before calling it dead,
+    // and a budget under that would turn a slow answer into an unreachable one.
+    name: 'gateway-deep-health',
+    url: process.env.RUNTIME_GATEWAY_DEEP_HEALTH_URL || `${defaultHubBase}/api/healthz/deep`,
+    init: { method: 'GET' },
+    expectedStatuses: [200],
+    maxMs: 8000,
+    rejectBody: (body) => (body?.status === 'fail' ? 'deep health reports fail' : ''),
+  },
+  {
     name: 'login-page',
     url: process.env.RUNTIME_LOGIN_URL || `${defaultHubBase}/login`,
     init: { method: 'GET' },
@@ -59,21 +81,31 @@ const checks = [
   },
 ];
 
-async function timedFetch({ name, url, init, expectedStatuses, maxMs }) {
+async function timedFetch({ name, url, init, expectedStatuses, maxMs, rejectBody }) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), maxMs);
   const start = Date.now();
   try {
     const response = await fetch(url, { ...init, signal: controller.signal });
+    let bodyError = '';
+    if (rejectBody) {
+      // A body rule that silently passes when the body cannot be read is a check that always
+      // says yes - which is the defect this whole check exists to close. Unreadable is a fail.
+      try {
+        bodyError = rejectBody(await response.clone().json()) || '';
+      } catch (error) {
+        bodyError = `body unreadable: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
     const elapsed = Date.now() - start;
     return {
       name,
       url,
       elapsed,
       status: response.status,
-      statusOk: expectedStatuses.includes(response.status),
+      statusOk: expectedStatuses.includes(response.status) && !bodyError,
       latencyOk: elapsed <= maxMs,
-      error: '',
+      error: bodyError,
     };
   } catch (error) {
     const elapsed = Date.now() - start;

@@ -77,17 +77,72 @@ spec:
       ports:
         - protocol: TCP
           port: 5000
+    - from:
+        - podSelector:
+            matchLabels:
+              veyviz.io/service-pack: live-video
+      ports:
+        - protocol: TCP
+          port: 8884
+        - protocol: TCP
+          port: 9001
+        - protocol: TCP
+          port: 9997
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-mediamtx-ingress
+  labels:
+    app.kubernetes.io/name: mediamtx
+    app.kubernetes.io/component: network-policy
+    veyviz.io/service-pack: live-video
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mediamtx
+      app.kubernetes.io/component: live-video
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: machine-ingress-tcp-gateway
+        - namespaceSelector:
+            matchLabels:
+              platform.veyviz.com/namespace-role: machine-ingress
+        - podSelector:
+            matchLabels:
+              veyviz.io/service-pack: live-video
+      ports:
         - protocol: TCP
           port: 8554
-        - protocol: TCP
-          port: 8883
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-vernemq-ingress
+  labels:
+    app.kubernetes.io/name: vernemq
+    app.kubernetes.io/component: network-policy
+    veyviz.io/service-pack: live-video
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: vernemq
+      app.kubernetes.io/component: live-video
+  policyTypes:
+    - Ingress
+  ingress:
     - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: machine-ingress-tcp-gateway
         - namespaceSelector:
             matchLabels:
               platform.veyviz.com/namespace-role: machine-ingress
       ports:
-        - protocol: TCP
-          port: 8554
         - protocol: TCP
           port: 8883
     - from:
@@ -96,38 +151,46 @@ spec:
               veyviz.io/service-pack: live-video
       ports:
         - protocol: TCP
-          port: 8554
-        - protocol: TCP
           port: 8883
         - protocol: TCP
           port: 8884
         - protocol: TCP
           port: 9001
-        - protocol: TCP
-          port: 9997
-        - protocol: UDP
-          port: 3478
-        - protocol: TCP
-          port: 3478
-        - protocol: UDP
-          port: 5349
-        - protocol: TCP
-          port: 5349
-        - protocol: UDP
-          port: 49152
-          endPort: 50175
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-turn-ingress
+  labels:
+    app.kubernetes.io/name: turn
+    app.kubernetes.io/component: network-policy
+    veyviz.io/service-pack: live-video
+  annotations:
+    connectivity.veyviz.com/turn-relay-port-range: '49152-50175/udp'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: turn
+      app.kubernetes.io/component: live-video
+  policyTypes:
+    - Ingress
+  ingress:
     - from:
-        - namespaceSelector:
+        - podSelector:
             matchLabels:
-              platform.veyviz.com/namespace-role: turn-edge
+              app.kubernetes.io/name: mediamtx
+              app.kubernetes.io/component: live-video
+              app.kubernetes.io/part-of: veyviz-hub
+      ports:
+        - protocol: TCP
+          port: 3478
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
       ports:
         - protocol: UDP
           port: 3478
-        - protocol: TCP
-          port: 3478
         - protocol: UDP
-          port: 5349
-        - protocol: TCP
           port: 5349
         - protocol: UDP
           port: 49152
@@ -136,17 +199,20 @@ spec:
         - ipBlock:
             cidr: 0.0.0.0/0
       ports:
-        - protocol: UDP
-          port: 3478
         - protocol: TCP
           port: 3478
-        - protocol: UDP
-          port: 5349
         - protocol: TCP
           port: 5349
-        - protocol: UDP
-          port: 49152
-          endPort: 50175
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: machine-ingress-tcp-gateway
+              app.kubernetes.io/part-of: veyviz-hub
+      ports:
+        - protocol: TCP
+          port: 3478
+        - protocol: TCP
+          port: 5349
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -174,6 +240,12 @@ spec:
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
       ports:
         - protocol: UDP
 ---
@@ -320,8 +392,10 @@ spec:
         - protocol: TCP
           port: 5349
     - to:
-        - ipBlock:
-            cidr: <turn-external-ip-overlay-only>/32
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: turn
+              app.kubernetes.io/component: live-video
       ports:
         - protocol: TCP
           port: 3478

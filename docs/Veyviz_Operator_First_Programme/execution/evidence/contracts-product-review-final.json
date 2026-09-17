@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "review": "Focused product/data re-review of operator fact fixes",
+  "baseSha": "e8a3c2f2fb002d6c23b3e2a25a91de1b0c764a82",
+  "sourceSha": "b6aa4580760677cb098be3a776a57186366293b4",
+  "inspectionRoot": "E:/vw/integration/.worktrees/operator-r1a-contracts",
+  "artifactRoot": "E:/vw/integration/.worktrees/operator-r1a-audit-rest",
+  "verdict": "APPROVE_INTERNAL_CONTRACT_CANDIDATE",
+  "scope": "Focused re-review of prior PRODUCT-CONTRACT-01/02/03 and normalized source/boundary uniqueness. No endpoint or customer-screen change; no whole D01/D02/R1A or DEC-17 owner adoption claimed.",
+  "unresolvedReviewFindings": [],
+  "resolved": [
+    {
+      "id": "PRODUCT-CONTRACT-01",
+      "status": "RESOLVED_SOURCE_INSPECTED",
+      "detail": "Unavailable keeps value=null plus reason and required explicit observedAt/businessDate/timezone/timePolicyVersion/source keys; their values may be null when unknown. Known values still use the existing validators. Available remains strict and cannot accept null context.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+          "line": 95,
+          "detail": "Available uses strict commonFact."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+          "line": 98,
+          "detail": "Unavailable overrides only the selected context fields with required nullable schemas."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.test.mjs",
+          "line": 68,
+          "detail": "Missing setup/observation fixture, missing-key negatives and available/null negative."
+        }
+      ]
+    },
+    {
+      "id": "PRODUCT-CONTRACT-02",
+      "status": "RESOLVED_SOURCE_INSPECTED",
+      "detail": "The additive projection now permits direct_reading or entry_exit_balance only; balance is restricted to mall_occupancy_estimate. area_people_count therefore remains direct, consistent with latest owner meaning. Existing source/wire contracts are not rewritten.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+          "line": 65,
+          "detail": "Candidate calculation enum."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+          "line": 117,
+          "detail": "Balance reserved for mall estimate."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/01_MASTER_PRODUCT_AND_IMPLEMENTATION.md",
+          "line": 375,
+          "detail": "Governing direct-area versus optional-mall-estimate distinction."
+        }
+      ]
+    },
+    {
+      "id": "PRODUCT-CONTRACT-03",
+      "status": "RESOLVED_SOURCE_INSPECTED",
+      "detail": "Fact businessDate now uses the real-calendar parseDate validator. Impossible month/day and non-leap dates are rejected; valid leap date is covered.",
+      "evidence": [
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+          "line": 8,
+          "detail": "Shared businessDate refinement calls parseDate."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+          "line": 70,
+          "detail": "Fact uses that validator."
+        },
+        {
+          "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.test.mjs",
+          "line": 105,
+          "detail": "Fact-schema invalid/leap calendar date fixtures."
+        }
+      ]
+    }
+  ],
+  "additionalCheck": {
+    "status": "SOURCE_INSPECTED",
+    "detail": "Boundary arithmetic builds sets from parsed trimmed IDs before checking cardinality; fact lineage similarly rejects normalized duplicates. This closes the duplicate-with-whitespace route without summing a repeated source.",
+    "evidence": [
+      {
+        "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+        "line": 82,
+        "detail": "Array items normalized by id before uniqueness refinement."
+      },
+      {
+        "path": "E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.ts",
+        "line": 258,
+        "detail": "Approved and actual boundary sets parse IDs before cardinality checks."
+      }
+    ]
+  },
+  "retainedGates": [
+    "Nullable unavailable context is the reviewed engineering representation of missing data, not a new source requirement or permission to erase known context. Owner adapters must retain actual observation/clock/lineage and display unavailable clearly.",
+    "Site-admin authority is already confirmed. Persistence, future-effective policy selection, historical snapshots, common consumer windows and browser-suggestion/viewer-zone separation remain integration work.",
+    "Mall helper tests still supply approved coverage/baseline premises; they do not prove persisted approval, complete/non-overlapping site coverage or retained balance across real rollover.",
+    "D04/D05/E07 consumers, authorization, rollout/legacy compatibility, reset retirement, design for changed screens, staging and manual acceptance remain outside this additive candidate."
+  ],
+  "verification": {
+    "parentReportedCommand": "pnpm --filter @veyviz/contracts run test:operator-facts",
+    "parentReportedResult": "18 passed",
+    "status": "PARENT_REPORTED_NOT_RERUN",
+    "reviewerExecuted": "Read-only diff/source inspection and artifact validation only; no build, unit, DB, browser or runtime tests."
+  }
+}

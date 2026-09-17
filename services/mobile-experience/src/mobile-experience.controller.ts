@@ -26,17 +26,20 @@ import {
   mobilePushDevicesListRequestSchema,
   mobilePushDeviceUnregisterRequestSchema,
   mobileRecordingExportRequestSchema,
+  mobileTenantPurgeRequestSchema,
   parseRequest,
 } from './contracts';
 import { requireInternalServiceToken } from './internal-auth';
 import { MobileExperienceService } from './mobile-experience.service';
 import { MobileExperiencePolicy } from './policy.service';
+import { MobileExperienceTenantPurgeService } from './services/tenant-purge.service';
 
 @Controller()
 export class MobileExperienceController {
   constructor(
     private readonly experience: MobileExperienceService,
     private readonly policy: MobileExperiencePolicy,
+    private readonly tenantPurge: MobileExperienceTenantPurgeService,
   ) {}
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.me })
@@ -213,6 +216,14 @@ export class MobileExperienceController {
     return this.experience.selectPreferenceSite(
       authenticated(mobilePreferencesSelectSiteRequestSchema, payload),
     );
+  }
+
+  // tenancy's purge driver, not the mobile app's own command catalog — literal `cmd` on purpose, so
+  // `tools/contracts/generate-internal-command-catalog.mjs` can resolve it by static text.
+  @MessagePattern({ cmd: 'mobile-experience.tenant.purge' })
+  purgeTenant(@Payload() payload: unknown) {
+    const request = authenticated(mobileTenantPurgeRequestSchema, payload);
+    return this.tenantPurge.purgeTenant(request.tenantId);
   }
 
   @MessagePattern({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.capabilityAuthorize })

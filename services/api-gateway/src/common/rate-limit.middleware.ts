@@ -212,7 +212,12 @@ function parseEnabled(value: string | undefined, fallback = true): boolean {
 }
 
 function isExemptPath(path: string): boolean {
-  return path === '/metrics' || path === '/api/healthz' || path === '/healthz';
+  return (
+    path === '/metrics' ||
+    path === '/api/healthz' ||
+    path === '/api/healthz/deep' ||
+    path === '/healthz'
+  );
 }
 
 function routeScope(req: Request): string {

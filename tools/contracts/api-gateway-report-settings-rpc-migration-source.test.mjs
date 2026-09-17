@@ -29,13 +29,28 @@ test('ReportSettingsService.getSettings is migrated through internal RPC adapter
     method,
     /async getSettings\(tenantId: string\): Promise<ReportSettingsPayload>/,
   );
+  // Tenant guard and token wrapper moved from private methods to the shared
+  // helpers. Pins are lexical: the shared-module imports must exist, the calls
+  // must be bare (a class method could not satisfy them), and no local
+  // declaration may shadow the helper names. A same-name import from another
+  // module would be a TS duplicate-identifier error, so the remaining bypass
+  // requires defeating the compiler too.
+  assert.match(
+    source,
+    /import\s+\{\s*requireTenant\s*\}\s+from\s+['"]\.\.\/common\/request-principal['"]/,
+  );
+  assert.match(
+    source,
+    /import\s+\{\s*withInternalToken\s*\}\s+from\s+['"]\.\.\/common\/internal-payload['"]/,
+  );
+  assert.doesNotMatch(source, /(?:function|const|let|var)\s+(?:requireTenant|withInternalToken)\b/);
   assert.match(
     method,
-    /const resolvedTenantId = this\.requireTenant\(tenantId\)/,
+    /const resolvedTenantId = requireTenant\(tenantId\)/,
   );
   assert.match(
     method,
-    /const payload: InternalMessage = this\.withInternalToken\(\{/,
+    /const payload: InternalMessage = withInternalToken\(\{/,
   );
   assert.match(method, /tenantId:\s*resolvedTenantId/);
   assert.match(
@@ -58,9 +73,10 @@ test('ReportSettingsService.setSettings remains direct send in Phase 2D', async 
   );
 
   assert.match(source, /cmd:\s*['"]report-settings\.setEmails['"]/);
+  // Tolerates interleaved // comments and the typed send<T>() the current code uses.
   assert.match(
     source,
-    /firstValueFrom\(\s*this\.alertsClient\.send\(\s*\{\s*cmd:\s*['"]report-settings\.setEmails['"]/s,
+    /firstValueFrom\(\s*(?:\/\/[^\n]*\s*)*this\.alertsClient\.send(?:<[^>\n]*>)?\(\s*\{\s*cmd:\s*['"]report-settings\.setEmails['"]/s,
   );
 });
 

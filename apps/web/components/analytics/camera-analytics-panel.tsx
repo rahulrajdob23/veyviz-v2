@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -21,6 +22,7 @@ import {
   CartesianGrid,
   TooltipProps,
 } from 'recharts';
+import { humanizeAlertTypeKey } from '@/lib/alert-taxonomy';
 
 function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -78,6 +80,7 @@ async function fetchWithAuth<T>(path: string): Promise<T> {
     },
     cache: 'no-store',
   });
+  // i18n-check-ignore - developer console only; the panel renders a plain-language message instead.
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return (await response.json()) as T;
 }
@@ -91,8 +94,28 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
   'Common Area': { bg: 'bg-slate-500/15', text: 'text-slate-400' },
 };
 
+/** Every category the analytics service can emit, mapped to its plain-language label. */
+const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  'Mall Entry': 'mallEntry',
+  'Floor Entry': 'floorEntry',
+  'Store Entry': 'storeEntry',
+  'Line Crossing': 'lineCrossing',
+  'Common Area': 'commonArea',
+  Store: 'store',
+  Passage: 'passage',
+  Entry: 'entry',
+};
+
+const DIRECTION_LABEL_KEYS: Record<string, string> = {
+  inbound: 'inbound',
+  outbound: 'outbound',
+  balanced: 'balanced',
+};
+
 function CategoryBadge({ category }: { category: string }) {
+  const t = useTranslations('analytics.cameraPanel');
   const colors = CATEGORY_COLORS[category] ?? CATEGORY_COLORS['Common Area'];
+  const labelKey = CATEGORY_LABEL_KEYS[category];
   return (
     <span
       className={cn(
@@ -101,23 +124,27 @@ function CategoryBadge({ category }: { category: string }) {
         colors.text,
       )}
     >
-      {category}
+      {labelKey ? t(`categories.${labelKey}`) : category}
     </span>
   );
 }
 
 /* ── Alert Tooltip ─────────────────────────────────────────────────────── */
 function AlertTooltip({ active, payload, label }: TooltipProps<number, string>) {
+  const t = useTranslations('analytics.cameraPanel');
   if (!active || !payload?.length) return null;
   const data = payload[0]?.payload as AlertDensityPoint | undefined;
   if (!data) return null;
   return (
     <div className="bg-card border-border z-50 min-w-[120px] rounded-lg border p-3 shadow-xl">
       <p className="text-muted-foreground mb-1 text-sm font-bold">{label}</p>
-      <p className="text-foreground text-lg font-bold">{data.total} alerts</p>
+      <p className="text-foreground text-lg font-bold">
+        {t('alerts.count', { count: data.total })}
+      </p>
       {Object.entries(data.byType).map(([type, count]) => (
         <div key={type} className="text-muted-foreground mt-0.5 text-xs">
-          {type}: <span className="text-foreground font-semibold">{count}</span>
+          {humanizeAlertTypeKey(type) || t('alerts.otherType')}:{' '}
+          <span className="text-foreground font-semibold">{count}</span>
         </div>
       ))}
     </div>
@@ -136,20 +163,21 @@ export function CameraAnalyticsPanel({
   cameraName?: string;
   onClose?: () => void;
 }) {
+  const t = useTranslations('analytics.cameraPanel');
   const [data, setData] = useState<CameraAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
+      setError(false);
       const resp = await fetchWithAuth<CameraAnalyticsData>(
         `/api/analytics/camera-analytics/${encodeURIComponent(cameraId)}`,
       );
       setData(resp);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load');
+    } catch {
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -161,7 +189,11 @@ export function CameraAnalyticsPanel({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-12">
+      <div
+        className="flex items-center justify-center p-12"
+        role="status"
+        aria-label={t('loading')}
+      >
         <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-500" />
       </div>
     );
@@ -171,7 +203,7 @@ export function CameraAnalyticsPanel({
     return (
       <div className="text-muted-foreground p-6 text-center">
         <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-amber-500" />
-        <p className="text-sm">{error ?? 'No data'}</p>
+        <p className="text-sm">{t('error.body')}</p>
       </div>
     );
   }
@@ -186,19 +218,16 @@ export function CameraAnalyticsPanel({
           <Camera className="h-5 w-5 text-blue-400" />
         </div>
         <div>
-          <h3 className="text-foreground text-sm font-semibold">Camera Overview</h3>
+          <h3 className="text-foreground text-sm font-semibold">{t('header.title')}</h3>
           <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-            These widgets display <strong>all perimeters and tripwires</strong> currently tracked by{' '}
-            <span className="text-foreground font-mono font-semibold">
-              {cameraName ?? cameraId}
-            </span>
-            , mapping the full field of view of the shared lens.
+            {t('header.body', { camera: cameraName ?? t('header.unnamedCamera') })}
           </p>
         </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('header.close')}
             className="text-muted-foreground hover:text-foreground ml-auto px-2 text-sm"
           >
             ✕
@@ -211,7 +240,7 @@ export function CameraAnalyticsPanel({
         <div className="mb-3 flex items-center gap-2">
           <Cpu className="text-muted-foreground h-4 w-4" />
           <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-            Configuration
+            {t('config.title')}
           </h4>
         </div>
         <div className="mb-3 grid grid-cols-2 gap-3">
@@ -219,35 +248,39 @@ export function CameraAnalyticsPanel({
             <div className="text-foreground text-2xl font-bold tabular-nums">
               {configSummary.totalPerimeters}
             </div>
-            <div className="text-muted-foreground text-xs">Perimeters</div>
+            <div className="text-muted-foreground text-xs">{t('config.perimeters')}</div>
           </div>
           <div className="border-border/40 rounded-lg border p-3 text-center">
             <div className="text-foreground text-2xl font-bold tabular-nums">
               {configSummary.totalLines}
             </div>
-            <div className="text-muted-foreground text-xs">Tripwires</div>
+            <div className="text-muted-foreground text-xs">{t('config.tripwires')}</div>
           </div>
         </div>
         <div className="space-y-1.5">
-          {configSummary.items.map((item) => (
-            <div
-              key={item.id}
-              className="border-border/20 flex items-center justify-between border-b py-1 text-sm last:border-0"
-            >
-              <div className="flex items-center gap-2">
-                {item.type === 'Perimeter' ? (
-                  <Layers className="text-muted-foreground h-3.5 w-3.5" />
-                ) : (
-                  <ArrowLeftRight className="text-muted-foreground h-3.5 w-3.5" />
-                )}
-                <span className="text-foreground">{item.label}</span>
+          {configSummary.items.length === 0 ? (
+            <p className="text-muted-foreground py-2 text-center text-sm">{t('config.empty')}</p>
+          ) : (
+            configSummary.items.map((item) => (
+              <div
+                key={item.id}
+                className="border-border/20 flex items-center justify-between border-b py-1 text-sm last:border-0"
+              >
+                <div className="flex items-center gap-2">
+                  {item.type === 'Perimeter' ? (
+                    <Layers className="text-muted-foreground h-3.5 w-3.5" />
+                  ) : (
+                    <ArrowLeftRight className="text-muted-foreground h-3.5 w-3.5" />
+                  )}
+                  <span className="text-foreground">{item.label}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-xs">{item.zoneName}</span>
+                  <CategoryBadge category={item.category} />
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-muted-foreground text-xs">{item.zoneName}</span>
-                <CategoryBadge category={item.category} />
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 
@@ -257,13 +290,14 @@ export function CameraAnalyticsPanel({
           <div className="mb-3 flex items-center gap-2">
             <ArrowLeftRight className="text-muted-foreground h-4 w-4" />
             <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-              Directional Flow
+              {t('flow.title')}
             </h4>
           </div>
           <div className="space-y-2">
             {directionalFlow.map((line) => {
               const totalTraffic = Math.max(line.totalIn + line.totalOut, 1);
               const inPct = Math.round((line.totalIn / totalTraffic) * 100);
+              const directionKey = DIRECTION_LABEL_KEYS[line.direction];
               return (
                 <div key={line.id} className="border-border/40 rounded-lg border p-3">
                   <div className="mb-2 flex items-center justify-between">
@@ -276,14 +310,14 @@ export function CameraAnalyticsPanel({
                       <span className="font-semibold tabular-nums">
                         {line.totalIn.toLocaleString()}
                       </span>
-                      <span className="text-muted-foreground text-xs">in</span>
+                      <span className="text-muted-foreground text-xs">{t('flow.in')}</span>
                     </div>
                     <div className="flex items-center gap-1 text-rose-400">
                       <ArrowDownRight className="h-3.5 w-3.5" />
                       <span className="font-semibold tabular-nums">
                         {line.totalOut.toLocaleString()}
                       </span>
-                      <span className="text-muted-foreground text-xs">out</span>
+                      <span className="text-muted-foreground text-xs">{t('flow.out')}</span>
                     </div>
                   </div>
                   {/* Direction bar */}
@@ -295,8 +329,10 @@ export function CameraAnalyticsPanel({
                     <div className="flex-1 rounded-r-full bg-rose-500/70" />
                   </div>
                   <div className="text-muted-foreground mt-1 flex justify-between text-[10px]">
-                    <span>{inPct}% inbound</span>
-                    <span className="font-medium">{line.direction}</span>
+                    <span>{t('flow.inboundShare', { percent: inPct })}</span>
+                    <span className="font-medium">
+                      {directionKey ? t(`flow.direction.${directionKey}`) : line.direction}
+                    </span>
                   </div>
                 </div>
               );
@@ -311,7 +347,7 @@ export function CameraAnalyticsPanel({
           <div className="mb-3 flex items-center gap-2">
             <CircleDot className="text-muted-foreground h-4 w-4" />
             <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-              Live Perimeter Density
+              {t('live.title')}
             </h4>
           </div>
           <div className="grid grid-cols-1 gap-2">
@@ -337,7 +373,7 @@ export function CameraAnalyticsPanel({
                     {peri.liveCount}
                   </div>
                   <div className="text-muted-foreground text-[10px]">
-                    {peri.isStale ? 'STALE' : 'LIVE'}
+                    {peri.isStale ? t('live.stale') : t('live.fresh')}
                   </div>
                 </div>
               </div>
@@ -351,13 +387,11 @@ export function CameraAnalyticsPanel({
         <div className="mb-3 flex items-center gap-2">
           <AlertTriangle className="text-muted-foreground h-4 w-4" />
           <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-            Alert Density (7-Day)
+            {t('alerts.title')}
           </h4>
         </div>
         {alertDensity.every((d) => d.total === 0) ? (
-          <p className="text-muted-foreground py-4 text-center text-sm">
-            No alerts recorded in the last 7 days
-          </p>
+          <p className="text-muted-foreground py-4 text-center text-sm">{t('alerts.empty')}</p>
         ) : (
           <ResponsiveContainer width="100%" height={160}>
             <BarChart data={alertDensity} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>

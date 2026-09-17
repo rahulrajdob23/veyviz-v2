@@ -1,0 +1,54 @@
+8 Pseudocode for engineering
+Base alert intake
+receiveBaseAlert(machinePass, alert):
+    sender = verifyMachinePass(machinePass)
+    customer = sender.customer
+    requireSenderMayUseCamera(sender, alert.camera)
+    requireKnownCamera(customer, alert.camera)
+    requireKnownAppliedRule(alert.ruleVersion)
+    key = [customer, sender.id, alert.contractVersion, "base-alert", alert.eventNumber]
+    seal = fingerprint(alert.immutableBody)
+    existing = findSourceEvent(key)
+    if existing and existing.seal == seal:
+        return existing.originalReceipt
+    if existing and existing.seal != seal:
+        quarantine(alert, "same event number changed")
+        return conflict
+    inOneSave:
+        sourceEvent = saveLockedSourceEvent(key, seal, alert)
+        evidence = linkValidatedEvidence(alert.evidence)
+        customerAlert = createAlertFrom(sourceEvent, evidence)
+        createNotificationWork(customerAlert)
+    return accepted(sourceEvent, customerAlert)
+Picture review intake
+receivePictureReview(machinePass, review):
+    sender = verifyMachinePass(machinePass)
+    customer = sender.customer
+    requireAllowedReviewSender(sender)
+    base = findSourceEvent(customer, review.baseEventNumber)
+    if base is missing:
+        savePendingReviewForShortWindow(review)
+        return retryLater("base event not received")
+    requireSameCamera(base, review.camera)
+    requireSameSite(base, review.site)
+    requireSafeShortDescription(review.description)
+    reviewKey = [customer, sender.id, "picture-review", review.reviewNumber]
+    saveOneReviewOnly(reviewKey, base.id, review)
+    return accepted
+Report-writing flow
+buildAndWriteReport(customer, scope, period):
+    facts = collectAcceptedVeyvizFacts(customer, scope, period)
+    quality = calculateCoverageAndCompleteness(facts)
+    snapshot = saveFrozenReportFactPackage(facts, quality)
+    if snapshot.hasNoFacts or quality.isUnsafeToDescribe:
+        return showReportWithoutWriterText(snapshot)
+    response = askWritingProvider({
+        reportNumber: snapshot.reportNumber,
+        factSeal: snapshot.factSeal,
+        facts: snapshot.safeFactsOnly
+    })
+    if response.factSeal != snapshot.factSeal:
+        saveWriterFailure(snapshot, "source facts do not match")
+        return showReportWithoutWriterText(snapshot)
+    saveValidatedWriterSummary(snapshot, response.text)
+    return showReport(snapshot)

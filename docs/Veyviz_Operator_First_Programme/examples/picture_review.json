@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "target-1",
+  "reviewId": "review-781-1",
+  "baseRef": {
+    "source": {
+      "publisherId": "test-ai-1",
+      "producerGeneration": "run-7",
+      "contractVersion": "source-1",
+      "eventFamily": "camera.finding",
+      "eventId": "781"
+    },
+    "registryId": "test-front-door"
+  },
+  "image": {
+    "artifactId": "evidence-781",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "reviewerQualificationId": "review-qual-4",
+  "attempt": 1,
+  "result": "confirmed",
+  "safeDescription": "A person is visible near the doorway in this image.",
+  "finishedAt": "2026-09-04T17:12:04Z"
+}

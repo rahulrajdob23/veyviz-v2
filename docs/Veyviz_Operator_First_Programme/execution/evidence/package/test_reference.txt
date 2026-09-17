@@ -1,0 +1,25 @@
+test_clear_requires_observed_duration (__main__.EpisodeTests.test_clear_requires_observed_duration) ... ok
+test_cooldown_not_heartbeat_alert_timer (__main__.EpisodeTests.test_cooldown_not_heartbeat_alert_timer) ... ok
+test_missing_never_closes (__main__.EpisodeTests.test_missing_never_closes) ... ok
+test_new_track_new_hold (__main__.EpisodeTests.test_new_track_new_hold) ... ok
+test_no_late_overwrite (__main__.EpisodeTests.test_no_late_overwrite) ... ok
+test_one_hour_one_opening (__main__.EpisodeTests.test_one_hour_one_opening) ... ok
+test_recovery_same_case (__main__.EpisodeTests.test_recovery_same_case) ... ok
+test_timer_cannot_prove_hold (__main__.EpisodeTests.test_timer_cannot_prove_hold) ... ok
+test_two_camera_subjects (__main__.EpisodeTests.test_two_camera_subjects) ... ok
+test_950_exact_events_50_duplicate (__main__.ReceiptTests.test_950_exact_events_50_duplicate) ... ok
+test_accessory_actual_match (__main__.ReceiptTests.test_accessory_actual_match) ... ok
+test_accessory_pair_not_flattened (__main__.ReceiptTests.test_accessory_pair_not_flattened) ... ok
+test_conflicting_content (__main__.ReceiptTests.test_conflicting_content) ... ok
+test_gap_is_not_committed (__main__.ReceiptTests.test_gap_is_not_committed) ... ok
+test_new_producer_generation_separate (__main__.ReceiptTests.test_new_producer_generation_separate) ... ok
+test_same_content_retry (__main__.ReceiptTests.test_same_content_retry) ... ok
+test_same_value_new_time_not_duplicate (__main__.ReceiptTests.test_same_value_new_time_not_duplicate) ... ok
+test_autumn_day_not_fixed_24h (__main__.TimeTests.test_autumn_day_not_fixed_24h) ... ok
+test_site_day_not_utc_midnight (__main__.TimeTests.test_site_day_not_utc_midnight) ... ok
+test_spring_day_not_fixed_24h (__main__.TimeTests.test_spring_day_not_fixed_24h) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.037s
+
+OK

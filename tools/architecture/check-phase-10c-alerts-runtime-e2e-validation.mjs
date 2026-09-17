@@ -280,11 +280,30 @@ function requireFragments(filePath, source, fragments) {
   }
 }
 
+// A forbidden fragment stands for credential material in committed source. `Bearer ` on its
+// own is the scheme name, not a credential, and services/alerts/src/health/alerts-health.controller.spec.ts
+// spells it inside NEGATIVE assertions - /tenantId|"payload"|Bearer |mongodb:\/\// - whose whole
+// job is to prove the health payload does NOT carry a token. Flagging those makes the gate fire
+// on the proof that the leak is absent. So an occurrence is excused only when the very next
+// character is a regex alternation or the closing delimiter; `Bearer eyJ...` still fails.
+function isOnlyRegexAlternation(source, fragment) {
+  for (let index = source.indexOf(fragment); index !== -1; index = source.indexOf(fragment, index + 1)) {
+    const next = source[index + fragment.length];
+    const previous = source[index - 1];
+    // Both sides, not just the trailing one. With only the trailing check, a credential whose
+    // first character happens to be / - possible for non-JWT material - was excused. Inside the
+    // negative assertion the fragment always sits between two pipes.
+    if (previous !== '|') return false;
+    if (next !== '|' && next !== '/') return false;
+  }
+  return true;
+}
+
 function scanForbiddenFragments(filePath, source, fragments) {
   for (const fragment of fragments) {
-    if (source.includes(fragment)) {
-      errors.push(`${filePath} contains forbidden fragment: ${fragment}`);
-    }
+    if (!source.includes(fragment)) continue;
+    if (fragment === 'Bearer ' && isOnlyRegexAlternation(source, fragment)) continue;
+    errors.push(`${filePath} contains forbidden fragment: ${fragment}`);
   }
 }
 

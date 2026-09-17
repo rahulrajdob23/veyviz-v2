@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "target-1",
+  "identity": {
+    "publisherId": "test-ai-1",
+    "producerGeneration": "run-7",
+    "contractVersion": "source-1",
+    "eventFamily": "camera.finding",
+    "eventId": "781"
+  },
+  "registryId": "test-front-door",
+  "occurredAt": "2026-09-04T17:12:00Z",
+  "typeKey": "after_hours_person",
+  "classification": "person_present",
+  "lifecycle": "single",
+  "evidence": [
+    {
+      "artifactId": "evidence-781",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "configurationRevisionId": "cfg-17"
+}

@@ -71,6 +71,19 @@ export class MemoryCollection {
     this.rows.set(filter._id, { ...document });
     return { matchedCount: 1, modifiedCount: 1 };
   }
+  // Mongo semantics on purpose, empty filter included: `deleteMany({})` removes every row. The
+  // store never calls it that way (`required(tenantId)` throws first), and a mutation that dropped
+  // the tenant filter has to be able to do real damage here or the survival test proves nothing.
+  async deleteMany(filter = {}) {
+    let deletedCount = 0;
+    for (const [id, row] of [...this.rows.entries()]) {
+      if (Object.entries(filter).every(([key, value]) => row[key] === value)) {
+        this.rows.delete(id);
+        deletedCount += 1;
+      }
+    }
+    return { deletedCount };
+  }
   find(filter = {}) {
     const rows = [...this.rows.values()].filter((row) =>
       Object.entries(filter).every(([key, value]) => {

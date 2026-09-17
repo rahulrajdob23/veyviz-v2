@@ -1,0 +1,20 @@
+{
+  "requestId": "save-queue-1",
+  "expectedRevisionId": "rule-r2",
+  "registryId": "checkout-camera",
+  "bindingId": "queue-binding",
+  "authority": "measurement_rules",
+  "condition": {
+    "kind": "numeric",
+    "signalKey": "queue.current_count",
+    "comparison": "gt",
+    "value": 10,
+    "unit": "people",
+    "holdSeconds": 120
+  },
+  "clearSeconds": 30,
+  "cooldownSeconds": 60,
+  "siteTimePolicyVersion": 2,
+  "alertTypeKey": "checkout_queue_too_long",
+  "severityProfileId": "queue-standard-v1"
+}

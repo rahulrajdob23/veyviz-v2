@@ -37,17 +37,53 @@ type RedisPublisherRecord = RedisPublisherAccessEntity & {
   updatedAt?: Date;
 };
 
+/**
+ * WI-1 key schema. Not in `@veyviz/shared` yet — see
+ * `docs/platform/multi-tenant-provisioning/delivery/contract-requests/l5-1.md`.
+ */
+type RedisPublisherKeySchema = 'v1' | 'v2';
+
 type RedisPublisherRuntimeRegistryWithRevision = RedisPublisherRuntimeRegistry & {
   data: RedisPublisherRuntimeRegistry['data'] & {
     revision: string;
+    publishers: Array<
+      RedisPublisherRuntimeRegistry['data']['publishers'][number] & {
+        keySchema: RedisPublisherKeySchema;
+      }
+    >;
   };
 };
 
+type RedisPublisherHandoffWithKeySchema = RedisPublisherHandoff & {
+  keySchema: RedisPublisherKeySchema;
+};
+
 const ALLOWED_STREAMS = new Set<string>(REDIS_PUBLISHER_ALLOWED_STREAMS);
+/** New publishers are bound to the key from day one; only existing rows stay on v1. */
+const DEFAULT_KEY_SCHEMA: RedisPublisherKeySchema = 'v2';
 const DEFAULT_COMMANDS = [...REDIS_PUBLISHER_DEFAULT_COMMANDS];
 const DEFAULT_REDIS_CA_CERT_FILE = '/run/internal-http-pki/internal-http-ca.crt';
 const DEFAULT_REDIS_CA_CERT_FILENAME = 'veyviz-redis-ca.crt';
 const MAX_CA_CERT_BYTES = 64 * 1024;
+/**
+ * The bridge parses every ACL line against `/^redis_[a-z0-9_]{1,96}$/` and throws on the first
+ * line that fails it, which aborts the whole reconciliation before stale users are disabled.
+ * `redis_` (6) + 96 is 102 characters, and a username minted here must never exceed it.
+ */
+const MAX_REDIS_USERNAME_LENGTH = 102;
+/** 64 random bits, minted once per publisher. See `toRedisUsername`. */
+const REDIS_USERNAME_DISCRIMINATOR_BYTES = 8;
+/**
+ * `redis_` + base + `_` + discriminator + `_writer`, so the base gets what the fixed parts
+ * leave: 102 - 6 - 1 - 16 - 7 = 72. `publisherId` may be 128 characters (the create DTO's cap),
+ * so the base is truncated to fit; the discriminator, not the slug, carries uniqueness.
+ */
+const MAX_REDIS_USERNAME_BASE_LENGTH =
+  MAX_REDIS_USERNAME_LENGTH -
+  'redis_'.length -
+  1 -
+  REDIS_USERNAME_DISCRIMINATOR_BYTES * 2 -
+  '_writer'.length;
 
 @Injectable()
 export class RedisPublisherAccessService {
@@ -99,6 +135,7 @@ export class RedisPublisherAccessService {
       passwordSha256Hex,
       allowedStreams: this.normalizeAllowedStreams(body.allowedStreams),
       allowedCommands: DEFAULT_COMMANDS,
+      keySchema: DEFAULT_KEY_SCHEMA,
       redisDb: this.normalizeRedisDb(body.redisDb),
       expiresAt: this.optionalDate(body.expiresAt),
       createdBy: actorId,
@@ -194,18 +231,55 @@ export class RedisPublisherAccessService {
     return { data: this.toResponse(existing) };
   }
 
+  /**
+   * One-at-a-time cutover: the vendor changes its stream key, then the operator flips this
+   * and the old shape stops being granted or accepted. No RPC command routes here yet —
+   * that needs the generated internal-command catalog, see
+   * `docs/platform/multi-tenant-provisioning/delivery/contract-requests/l5-1.md`.
+   */
+  async setKeySchema(
+    tenantId: string,
+    publisherId: string,
+    keySchema: unknown,
+    actorId = 'system',
+  ): Promise<RedisPublisherLifecycleResponse> {
+    const normalized = this.normalizeKeySchema(keySchema);
+    const existing = await this.requirePublisher(tenantId, publisherId);
+    const now = new Date();
+    const updated = (await this.model
+      .findOneAndUpdate(
+        { tenantId: existing.tenantId, publisherId: existing.publisherId },
+        { $set: { keySchema: normalized, updatedAt: now, updatedBy: actorId } },
+        { new: true },
+      )
+      .lean()
+      .exec()) as RedisPublisherRecord | null;
+    if (!updated) {
+      throw new NotFoundException('redis publisher not found');
+    }
+    await this.auditLifecycle(
+      existing.tenantId,
+      actorId,
+      `key-schema-${normalized}`,
+      existing.publisherId,
+    );
+    return { data: this.toResponse(updated) };
+  }
+
   async getHandoffMetadata(tenantId: string, publisherId: string) {
     const row = await this.requirePublisher(tenantId, publisherId);
     const runtimeStatus = this.toRuntimeStatus(row);
     const redisHost = this.readRedisHost();
     const redisPort = this.readRedisPort();
-    const data: RedisPublisherHandoff = {
+    const data: RedisPublisherHandoffWithKeySchema = {
       tenantId: row.tenantId,
       publisherId: row.publisherId,
       username: row.username,
       redisHost,
       redisPort,
       redisDb: row.redisDb ?? 0,
+      // The vendor composes stream keys from this; get it wrong and their ACL denies them.
+      keySchema: this.readKeySchema(row),
       allowedStreams: this.normalizeAllowedStreams(row.allowedStreams),
       tlsRequired: true,
       caCertificateRecommended: true,
@@ -352,6 +426,7 @@ export class RedisPublisherAccessService {
           username: row.username,
           status: row.status,
           allowedStreams: this.normalizeAllowedStreams(row.allowedStreams),
+          keySchema: this.readKeySchema(row),
         })),
       },
     };
@@ -567,7 +642,7 @@ export class RedisPublisherAccessService {
 
   private toAclLine(row: RedisPublisherRecord) {
     const streams = this.normalizeAllowedStreams(row.allowedStreams)
-      .map((stream) => `~${this.toTenantScopedStream(row.tenantId, stream)}`)
+      .map((stream) => `~${this.toPublisherStreamKey(row, stream)}`)
       .join(' ');
     const commands = this.normalizeAllowedCommands(row.allowedCommands).join(' ');
     const username = this.normalizeStoredUsername(row.username);
@@ -575,8 +650,50 @@ export class RedisPublisherAccessService {
     return `user ${username} on #${passwordHash} ${streams} ${commands}`;
   }
 
-  private toTenantScopedStream(tenantId: string, stream: string) {
-    return `tenant:${this.requireTenant(tenantId)}:${stream}`;
+  /**
+   * The v2 grant names the ACL user inside the key, so Redis refuses a write under any
+   * other publisher's prefix. v1 keeps the tenant-scoped grant it always had.
+   */
+  private toPublisherStreamKey(row: RedisPublisherRecord, stream: string) {
+    const tenantId = this.requireTenant(row.tenantId);
+    if (this.readKeySchema(row) === 'v2') {
+      const username = this.normalizeStoredUsername(row.username);
+      return `tenant:${tenantId}:publisher:${username}:${stream}`;
+    }
+    return `tenant:${tenantId}:${stream}`;
+  }
+
+  /**
+   * Absent means v1 — that is the only downgrade allowed, because rows created before WI-1
+   * have no field. Any other stored value aborts here rather than silently reading as v1:
+   * this is the single choke point for the ACL fragment, the runtime registry and the vendor
+   * handoff, so a typo like `v22` written by the direct-database cutover fails all three
+   * closed instead of quietly re-enabling payload-claimed attribution. The bridge already
+   * refuses unknown values; this keeps the producers agreeing with it.
+   */
+  private readKeySchema(row: RedisPublisherRecord): RedisPublisherKeySchema {
+    // `unknown`, not the declared union: the Mongoose enum only guards writes made through
+    // Mongoose, and the documented cutover path is a direct database edit.
+    const value: unknown = row.keySchema;
+    // Only ABSENT means v1 (rows predating the field). A stored empty string is a present,
+    // malformed value: a direct-database cutover that wrote '' must fail closed like 'v22',
+    // not silently restore payload-claimed v1 attribution (Codex round 3).
+    if (value === undefined || value === null) {
+      return 'v1';
+    }
+    if (value === 'v1' || value === 'v2') {
+      return value;
+    }
+    throw new BadRequestException(
+      `stored Redis publisher keySchema is invalid: ${String(value)} (expected v1 or v2)`,
+    );
+  }
+
+  private normalizeKeySchema(value: unknown): RedisPublisherKeySchema {
+    if (value === 'v1' || value === 'v2') {
+      return value;
+    }
+    throw new BadRequestException('keySchema must be v1 or v2');
   }
 
   private normalizeAllowedStreams(value: unknown): RedisPublisherAllowedStream[] {
@@ -611,6 +728,20 @@ export class RedisPublisherAccessService {
     return normalized as RedisPublisherAllowedCommand[];
   }
 
+  /**
+   * The slug is lossy and the publisher row is physically deleted, so a name derived only
+   * from tenant and publisher id is recyclable: delete publisher `Vision AI`, recreate
+   * `vision-ai`, and both slug to one username — same ACL user, same v2 key prefix, and the
+   * bridge (which drops its cursor on the next registry refresh and restarts at `0-0`)
+   * replays the deleted publisher's retained messages stamped with the new publisher id.
+   * The random discriminator is minted once here and stored on the record; nothing derives a
+   * username again, so a recreated publisher is always a distinct identity.
+   *
+   * Non-reuse is probabilistic, not durable. Durable non-reuse would need a tombstone or
+   * retired-username registry that outlives the physically deleted row; that is not built. At
+   * 64 bits the residual chance of a re-minted username matching a deleted one is 2^-64, which
+   * is accepted. Do not narrow the discriminator without replacing it with the registry.
+   */
   private toRedisUsername(tenantId: string, publisherId: string) {
     const slug = `${tenantId}_${publisherId}`
       .trim()
@@ -618,9 +749,12 @@ export class RedisPublisherAccessService {
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
       .replace(/_+/g, '_');
-    const suffix =
-      slug || createHash('sha256').update(`${tenantId}:${publisherId}`).digest('hex').slice(0, 12);
-    return `redis_${suffix}_writer`;
+    const base = (
+      slug || createHash('sha256').update(`${tenantId}:${publisherId}`).digest('hex').slice(0, 12)
+    )
+      .slice(0, MAX_REDIS_USERNAME_BASE_LENGTH)
+      .replace(/_+$/, '');
+    return `redis_${base}_${randomBytes(REDIS_USERNAME_DISCRIMINATOR_BYTES).toString('hex')}_writer`;
   }
 
   private generatePassword() {

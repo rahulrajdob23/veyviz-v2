@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = new Map();
@@ -121,6 +121,22 @@ const PROTECTED_PRODUCTION_PATHS = [
   'libs',
 ];
 
+// Installed and build output, never repository source. The protected-path scan reads every
+// file it lists, so walking these makes the check take hours instead of milliseconds in a
+// worktree that has run an install. The markers below only ever appear in first-party
+// source, so excluding them removes no coverage: the mutation test in
+// check-phase-5c-recordings-db-user-secret-plan.test.mjs plants a marker under
+// deploy/k8s/base and still turns the check red.
+const NON_SOURCE_DIRECTORIES = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'build',
+  'coverage',
+  '.next',
+  '.turbo',
+]);
+
 const PROTECTED_MUTATION_MARKERS = [
   'veyviz-qa-recordings-mongo-user',
   'veyviz-qa-recordings-mongo-password',
@@ -209,13 +225,14 @@ function scanForbiddenFragments(filePath, source, fragments) {
 
 function listFiles(path) {
   if (!existsSync(path)) return [];
-  const stat = statSync(path);
+  const stat = lstatSync(path);
   if (stat.isFile()) return [path];
   if (!stat.isDirectory()) return [];
   const files = [];
   for (const entry of readdirSync(path)) {
+    if (NON_SOURCE_DIRECTORIES.has(entry)) continue;
     const child = join(path, entry);
-    const childStat = statSync(child);
+    const childStat = lstatSync(child);
     if (childStat.isDirectory()) {
       files.push(...listFiles(child));
     } else if (childStat.isFile()) {

@@ -106,25 +106,39 @@ function severityTone(value: WatchlistRiskLevel) {
   return 'secondary' as const;
 }
 
-function severityBandLabel(value: WatchlistRiskLevel) {
-  if (value === 'high') return 'High severity';
-  if (value === 'medium') return 'Medium severity';
-  return 'Low severity';
+/** Short label for the risk column. */
+function riskKey(value: WatchlistRiskLevel) {
+  if (value === 'high') return 'risk.high';
+  if (value === 'medium') return 'risk.medium';
+  return 'risk.low';
+}
+
+/** Fuller label for the badges on the detail panels. */
+function riskBandKey(value: WatchlistRiskLevel) {
+  if (value === 'high') return 'risk.bandHigh';
+  if (value === 'medium') return 'risk.bandMedium';
+  return 'risk.bandLow';
 }
 
 function matchEvidence(match: WatchlistMatch) {
   return match as WatchlistMatchEvidence;
 }
 
-function matchCountLabel(count: number) {
-  return `${count} match${count === 1 ? '' : 'es'}`;
+function formatConfidence(value?: number | null) {
+  return typeof value === 'number' ? `${(value * 100).toFixed(0)}%` : null;
 }
 
-function formatConfidence(value?: number | null) {
-  if (typeof value !== 'number') {
-    return 'Unscored';
-  }
-  return `${(value * 100).toFixed(0)}%`;
+/**
+ * Both `requestJson` and the watchlist data hook surface `Request failed with status 404` when the
+ * server sent no message of its own. That sentence means nothing to the person reading it, so it is
+ * swapped for one that says what to do; a real server-written message is passed through untouched.
+ */
+const RAW_STATUS_MESSAGE = /^request failed with status \d+$/iu;
+
+function plainErrorText(raw: unknown, fallback: string) {
+  const message = raw instanceof Error ? raw.message : typeof raw === 'string' ? raw : '';
+  const trimmed = message.trim();
+  return !trimmed || RAW_STATUS_MESSAGE.test(trimmed) ? fallback : trimmed;
 }
 
 function faceCount(person: WatchlistPerson) {
@@ -223,7 +237,7 @@ function PersonContextContent({
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold leading-tight">{person.name}</p>
             <Badge variant={severityTone(person.riskLevel)}>
-              {severityBandLabel(person.riskLevel)}
+              {t(riskBandKey(person.riskLevel))}
             </Badge>
             <Badge variant={person.enabled ? 'outline' : 'secondary'}>
               {person.enabled ? t('status.enabled') : t('status.disabled')}
@@ -241,7 +255,9 @@ function PersonContextContent({
           {person.tags?.length ? person.tags.join(', ') : t('defaults.defaultWatchlist')}
         </span>
         <span className="text-muted-foreground">{t('fields.threshold')}</span>
-        <span className="font-medium">{formatConfidence(person.similarityThreshold)}</span>
+        <span className="font-medium">
+          {formatConfidence(person.similarityThreshold) ?? t('defaults.notScored')}
+        </span>
         <span className="text-muted-foreground">{t('fields.facePhotos')}</span>
         <span className="font-medium">{faceCount(person)}</span>
       </div>
@@ -309,14 +325,14 @@ function MatchContextContent({
         {person ? <PersonAvatar person={person} /> : null}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold">{person?.name ?? match.personId}</p>
+            <p className="font-semibold">{person?.name ?? t('matches.unknownPerson')}</p>
             {person ? (
               <Badge variant={severityTone(person.riskLevel)}>
-                {severityBandLabel(person.riskLevel)}
+                {t(riskBandKey(person.riskLevel))}
               </Badge>
             ) : null}
             <Badge variant="outline">
-              {formatConfidence(match.matchScore ?? match.similarity)}
+              {formatConfidence(match.matchScore ?? match.similarity) ?? t('defaults.notScored')}
             </Badge>
             {match.ackedAt ? (
               <Badge variant="secondary">{t('status.acked')}</Badge>
@@ -341,13 +357,11 @@ function MatchContextContent({
         <span className="font-medium">{formatTimestamp(match.ts)}</span>
         <span className="text-muted-foreground">{t('fields.matchScore')}</span>
         <span className="font-medium">
-          {formatConfidence(match.matchScore ?? match.similarity)}
+          {formatConfidence(match.matchScore ?? match.similarity) ?? t('defaults.notScored')}
         </span>
         <span className="text-muted-foreground">{t('fields.historicalThreshold')}</span>
         <span className="font-medium">
-          {typeof evidence.thresholdApplied === 'number'
-            ? formatConfidence(evidence.thresholdApplied)
-            : t('fields.historicalThresholdMissing')}
+          {formatConfidence(evidence.thresholdApplied) ?? t('fields.historicalThresholdMissing')}
         </span>
         {evidence.floorName ? (
           <>
@@ -397,7 +411,7 @@ function MatchContextContent({
         {linkedAlertId(match) ? (
           <Button type="button" variant="outline" asChild>
             <a href={`/alerts?alertId=${encodeURIComponent(linkedAlertId(match))}`}>
-              Open linked alert
+              {t('actions.openLinkedAlert')}
             </a>
           </Button>
         ) : null}
@@ -748,7 +762,7 @@ export default function WatchlistWorkspace() {
       toast({
         title:
           editorMode === 'create' ? t('toasts.createFailed.title') : t('toasts.updateFailed.title'),
-        description: saveError instanceof Error ? saveError.message : t('errors.unknown'),
+        description: plainErrorText(saveError, t('errors.unknown')),
         variant: 'destructive',
       });
     } finally {
@@ -779,7 +793,7 @@ export default function WatchlistWorkspace() {
     } catch (deleteError) {
       toast({
         title: t('toasts.deleteFailed.title'),
-        description: deleteError instanceof Error ? deleteError.message : t('errors.unknown'),
+        description: plainErrorText(deleteError, t('errors.unknown')),
         variant: 'destructive',
       });
     } finally {
@@ -829,7 +843,7 @@ export default function WatchlistWorkspace() {
     } catch (saveError) {
       toast({
         title: t('toasts.policyFailed.title'),
-        description: saveError instanceof Error ? saveError.message : t('errors.unknown'),
+        description: plainErrorText(saveError, t('errors.unknown')),
         variant: 'destructive',
       });
     } finally {
@@ -910,7 +924,7 @@ export default function WatchlistWorkspace() {
 
         {error ? (
           <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm">
-            {error}
+            {plainErrorText(error, t('errors.loadFailed'))}
           </div>
         ) : null}
 
@@ -981,7 +995,7 @@ export default function WatchlistWorkspace() {
                         : t('defaults.defaultWatchlist')}
                     </p>
                     <Badge className="w-fit" variant={severityTone(person.riskLevel)}>
-                      {person.riskLevel}
+                      {t(riskKey(person.riskLevel))}
                     </Badge>
                     <Badge className="w-fit" variant={person.enabled ? 'outline' : 'secondary'}>
                       {person.enabled ? t('status.enabled') : t('status.disabled')}
@@ -989,13 +1003,13 @@ export default function WatchlistWorkspace() {
                     <div className="text-muted-foreground text-sm">
                       {formatTimestamp(person.lastSeenAt)}
                       <span className="block text-xs">
-                        {matchCountLabel(person.matchCount ?? 0)}
+                        {t('people.sightings', { count: person.matchCount ?? 0 })}
                       </span>
                     </div>
                     <span
                       role="button"
                       tabIndex={0}
-                      aria-label={person.name + ' details'}
+                      aria-label={t('people.detailsAria', { name: person.name })}
                       className="text-muted-foreground hover:text-foreground rounded px-2 py-1 md:justify-self-end"
                       onClick={(event) => {
                         event.stopPropagation();
@@ -1054,7 +1068,7 @@ export default function WatchlistWorkspace() {
                       {person ? <PersonAvatar person={person} /> : null}
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">
-                          {person?.name ?? match.personId}
+                          {person?.name ?? t('matches.unknownPerson')}
                         </p>
                         <p className="text-muted-foreground truncate text-xs">
                           {person?.tags?.length
@@ -1072,7 +1086,8 @@ export default function WatchlistWorkspace() {
                     <span className="text-muted-foreground text-sm">{t('matches.face')}</span>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline">
-                        {formatConfidence(match.matchScore ?? match.similarity)}
+                        {formatConfidence(match.matchScore ?? match.similarity) ??
+                          t('defaults.notScored')}
                       </Badge>
                       {match.ackedAt ? (
                         <Badge variant="secondary">{t('status.acked')}</Badge>
@@ -1265,7 +1280,7 @@ export default function WatchlistWorkspace() {
                       max="0.99"
                       value={policyThresholdLow}
                       onChange={(event) => setPolicyThresholdLow(event.target.value)}
-                      placeholder="e.g. 0.70" /* i18n-check-ignore */
+                      placeholder={t('policy.thresholdPlaceholderLow')}
                       disabled={!canConfigureAlerting || policyLoading || policySaving}
                     />
                   </div>
@@ -1281,7 +1296,7 @@ export default function WatchlistWorkspace() {
                       max="0.99"
                       value={policyThresholdMedium}
                       onChange={(event) => setPolicyThresholdMedium(event.target.value)}
-                      placeholder="e.g. 0.80" /* i18n-check-ignore */
+                      placeholder={t('policy.thresholdPlaceholderMedium')}
                       disabled={!canConfigureAlerting || policyLoading || policySaving}
                     />
                   </div>
@@ -1297,7 +1312,7 @@ export default function WatchlistWorkspace() {
                       max="0.99"
                       value={policyThresholdHigh}
                       onChange={(event) => setPolicyThresholdHigh(event.target.value)}
-                      placeholder="e.g. 0.90" /* i18n-check-ignore */
+                      placeholder={t('policy.thresholdPlaceholderHigh')}
                       disabled={!canConfigureAlerting || policyLoading || policySaving}
                     />
                   </div>

@@ -1,0 +1,597 @@
+[
+  {
+    "roleKey": "veyviz:home_front_door",
+    "version": 1,
+    "label": "Home front door",
+    "scopes": [
+      "scene",
+      "gate"
+    ],
+    "suggestedFeatureConcepts": [
+      "people.person_count",
+      "people.structured_track_search",
+      "activity.after_hours"
+    ],
+    "verifiedRecipeRefs": [
+      "people.person_count",
+      "people.structured_track_search",
+      "activity.after_hours"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "person visibility",
+      "night quality if scheduled at night"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:home_driveway",
+    "version": 1,
+    "label": "Home driveway",
+    "scopes": [
+      "scene",
+      "zone",
+      "gate"
+    ],
+    "suggestedFeatureConcepts": [
+      "vehicle.counting",
+      "lpr.vehicle_entry_exit"
+    ],
+    "verifiedRecipeRefs": [
+      "vehicle.counting",
+      "lpr.vehicle_entry_exit"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "vehicle path",
+      "plate capture separately"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:home_yard",
+    "version": 1,
+    "label": "Home yard",
+    "scopes": [
+      "scene",
+      "zone",
+      "gate"
+    ],
+    "suggestedFeatureConcepts": [
+      "perimeter.intrusion"
+    ],
+    "verifiedRecipeRefs": [
+      "perimeter.intrusion"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "boundary coverage",
+      "lighting/occlusion"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:home_indoor_common",
+    "version": 1,
+    "label": "Indoor common area",
+    "scopes": [
+      "scene",
+      "zone"
+    ],
+    "suggestedFeatureConcepts": [
+      "people.person_count"
+    ],
+    "verifiedRecipeRefs": [
+      "people.person_count"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "privacy exclusions",
+      "useful body visibility"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:entrance_exit",
+    "version": 1,
+    "label": "Entrance counter",
+    "scopes": [
+      "gate",
+      "corridor"
+    ],
+    "suggestedFeatureConcepts": [
+      "footfall.entry_exit"
+    ],
+    "verifiedRecipeRefs": [
+      "footfall.entry_exit"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "direction calibration",
+      "exact crossing events"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:queue_overview",
+    "version": 1,
+    "label": "Queue overview",
+    "scopes": [
+      "zone",
+      "corridor",
+      "scene"
+    ],
+    "suggestedFeatureConcepts": [
+      "people.queue_depth",
+      "people.queue_wait"
+    ],
+    "verifiedRecipeRefs": [
+      "people.queue_depth",
+      "people.queue_wait"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "whole queue/service point",
+      "wait method"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:lpr_gate",
+    "version": 1,
+    "label": "LPR gate",
+    "scopes": [
+      "gate",
+      "zone"
+    ],
+    "suggestedFeatureConcepts": [
+      "lpr.vehicle_entry_exit"
+    ],
+    "verifiedRecipeRefs": [
+      "lpr.vehicle_entry_exit"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "plate size/angle/model region",
+      "controlled capture"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:face_capture",
+    "version": 1,
+    "label": "Face capture",
+    "scopes": [
+      "zone"
+    ],
+    "suggestedFeatureConcepts": [
+      "face.watchlist_match"
+    ],
+    "verifiedRecipeRefs": [
+      "face.watchlist_match"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "consent/purpose",
+      "qualified face capture"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:parking_overview",
+    "version": 1,
+    "label": "Parking overview",
+    "scopes": [
+      "spot",
+      "zone"
+    ],
+    "suggestedFeatureConcepts": [
+      "vehicle.illegal_parking"
+    ],
+    "verifiedRecipeRefs": [
+      "vehicle.illegal_parking"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "visible bays",
+      "occlusion/time"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:traffic_lane",
+    "version": 1,
+    "label": "Traffic lane",
+    "scopes": [
+      "path",
+      "corridor",
+      "gate"
+    ],
+    "suggestedFeatureConcepts": [
+      "vehicle.speed",
+      "vehicle.lane_violation"
+    ],
+    "verifiedRecipeRefs": [
+      "vehicle.speed",
+      "vehicle.lane_violation"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "lane geometry",
+      "speed calibration"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:ppe_checkpoint",
+    "version": 1,
+    "label": "PPE checkpoint",
+    "scopes": [
+      "zone"
+    ],
+    "suggestedFeatureConcepts": [
+      "safety.helmet",
+      "safety.vest",
+      "safety.shoe"
+    ],
+    "verifiedRecipeRefs": [
+      "safety.helmet",
+      "safety.vest",
+      "safety.shoe"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "each PPE body region visible",
+      "model item support"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:perimeter_overview",
+    "version": 1,
+    "label": "Perimeter overview",
+    "scopes": [
+      "zone",
+      "gate",
+      "path"
+    ],
+    "suggestedFeatureConcepts": [
+      "perimeter.intrusion",
+      "perimeter.wrong_entry"
+    ],
+    "verifiedRecipeRefs": [
+      "perimeter.intrusion",
+      "perimeter.wrong_entry"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "boundary orientation",
+      "site hours"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:fire_smoke_overview",
+    "version": 1,
+    "label": "Fire/smoke overview",
+    "scopes": [
+      "scene",
+      "zone"
+    ],
+    "suggestedFeatureConcepts": [
+      "safety.fire",
+      "safety.smoke"
+    ],
+    "verifiedRecipeRefs": [
+      "safety.fire",
+      "safety.smoke"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "domain qualification",
+      "supplementary warning only"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  },
+  {
+    "roleKey": "veyviz:asset_monitor",
+    "version": 1,
+    "label": "Asset/exit monitor",
+    "scopes": [
+      "spot",
+      "zone"
+    ],
+    "suggestedFeatureConcepts": [
+      "safety.emergency_exit_obstruction"
+    ],
+    "verifiedRecipeRefs": [
+      "safety.emergency_exit_obstruction"
+    ],
+    "unresolvedRecipeMappings": [],
+    "requirements": [
+      "asset extent",
+      "obstruction definition"
+    ],
+    "scopeTemplates": "Concrete geometry chosen in existing Drawing tool",
+    "sourceMetrics": {
+      "connector": [
+        "frameFreshness",
+        "fps",
+        "resolution"
+      ],
+      "ai": [
+        "inputQuality",
+        "subjectVisibility",
+        "modelCapability"
+      ],
+      "hub": [
+        "grant",
+        "cameraScope",
+        "appliedConfig",
+        "trialStatus"
+      ]
+    },
+    "activation": "recommendation only; exact feature links resolved before seed",
+    "customerCustomAllowed": true
+  }
+]

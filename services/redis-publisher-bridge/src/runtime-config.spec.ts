@@ -27,6 +27,51 @@ describe('redis publisher bridge runtime config', () => {
     ]);
   });
 
+  it('builds publisher-scoped stream keys for v2 publishers and leaves v1 alone', () => {
+    const publishers = parsePublisherRegistry(
+      JSON.stringify([
+        {
+          publisherId: 'kgf-vision',
+          tenantId: 'kgf-studio',
+          username: 'redis_kgf_vision_writer',
+          status: 'active',
+          allowedStreams: ['analytics:lnpr'],
+          keySchema: 'v2',
+        },
+        {
+          publisherId: 'kgf-ai',
+          tenantId: 'kgf-studio',
+          username: 'redis_kgf_ai_writer',
+          status: 'active',
+          allowedStreams: ['img:stream'],
+        },
+      ]),
+    );
+
+    expect(publishers.map((publisher) => publisher.keySchema)).toEqual(['v2', 'v1']);
+    expect(buildTenantStreamKeys(publishers)).toEqual([
+      'tenant:kgf-studio:img:stream',
+      'tenant:kgf-studio:publisher:redis_kgf_vision_writer:analytics:lnpr',
+    ]);
+  });
+
+  it('rejects an unknown publisher key schema instead of silently downgrading it', () => {
+    expect(() =>
+      parsePublisherRegistry(
+        JSON.stringify([
+          {
+            publisherId: 'kgf-ai',
+            tenantId: 'kgf-studio',
+            username: 'redis_kgf_ai_writer',
+            status: 'active',
+            allowedStreams: ['analytics:lnpr'],
+            keySchema: 'v3',
+          },
+        ]),
+      ),
+    ).toThrow(/unsupported publisher keySchema v3/);
+  });
+
   it('rejects unsafe publisher registry entries', () => {
     expect(() =>
       parsePublisherRegistry(
@@ -68,7 +113,40 @@ describe('redis publisher bridge runtime config', () => {
     expect(config.streams).toEqual(['tenant:kgf-studio:analytics:lnpr']);
     expect(config.blockMs).toBe(5000);
     expect(config.count).toBe(50);
+    expect(config.consumerName).toBe('redis-publisher-bridge-1');
+    // Pack 08 G12: no service reads img:stream, so accepting it is opt-in.
+    expect(config.acceptImgStream).toBe(false);
     expect(config.aclFragment).toContain('redis_kgf_ai_writer');
+  });
+
+  it('lets an operator name the consumer and switch img:stream back on', () => {
+    const config = parseBridgeConfig({
+      REDIS_PUBLISHER_GATEWAY_URL: 'rediss://gateway:16379/0',
+      REDIS_INTERNAL_URL: 'redis://internal:6379/0',
+      REDIS_ANALYTICS_URL: 'redis://analytics:6379/2',
+      REDIS_PUBLISHER_REGISTRATIONS_JSON: '[]',
+      REDIS_PUBLISHER_BRIDGE_CONSUMER_NAME: 'redis-publisher-bridge-2',
+      REDIS_PUBLISHER_BRIDGE_ACCEPT_IMG_STREAM: 'true',
+    });
+
+    expect(config.consumerName).toBe('redis-publisher-bridge-2');
+    expect(config.acceptImgStream).toBe(true);
+  });
+
+  it('falls back to the pod name so two replicas cannot share one consumer identity', () => {
+    const env = {
+      REDIS_PUBLISHER_GATEWAY_URL: 'rediss://gateway:16379/0',
+      REDIS_INTERNAL_URL: 'redis://internal:6379/0',
+      REDIS_ANALYTICS_URL: 'redis://analytics:6379/2',
+      REDIS_PUBLISHER_REGISTRATIONS_JSON: '[]',
+      HOSTNAME: 'redis-publisher-bridge-7d4c9f-abcde',
+    };
+
+    expect(parseBridgeConfig(env).consumerName).toBe('redis-publisher-bridge-7d4c9f-abcde');
+    // An explicit name still wins, so an operator can pin one.
+    expect(
+      parseBridgeConfig({ ...env, REDIS_PUBLISHER_BRIDGE_CONSUMER_NAME: 'pinned' }).consumerName,
+    ).toBe('pinned');
   });
 
   it('prefers file-backed secret values when configured', () => {

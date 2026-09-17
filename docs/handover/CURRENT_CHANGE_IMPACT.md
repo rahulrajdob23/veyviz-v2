@@ -1848,7 +1848,7 @@
 - `A` `tools/deploy/helm-runtime-bundle-parity.test.mjs`
 - `M` `tools/deploy/helm-runtime-chart.test.mjs`
 - `A` `tools/deploy/iam-keycloak-discovery-wiring.test.mjs`
-- `A` `tools/deploy/invoke-safe-production-rollback.ps1`
+- `A` `tools/deploy/invoke-safe-staging-rollback.ps1`
 - `A` `tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1`
 - `A` `tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs`
 - `A` `tools/deploy/keycloak-realm-bootstrap-secrets.test.mjs`
@@ -3917,7 +3917,7 @@
 - `tools/deploy/helm-runtime-bundle-parity.test.mjs`
 - `tools/deploy/helm-runtime-chart.test.mjs`
 - `tools/deploy/iam-keycloak-discovery-wiring.test.mjs`
-- `tools/deploy/invoke-safe-production-rollback.ps1`
+- `tools/deploy/invoke-safe-staging-rollback.ps1`
 - `tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1`
 - `tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs`
 - `tools/deploy/keycloak-realm-bootstrap-secrets.test.mjs`

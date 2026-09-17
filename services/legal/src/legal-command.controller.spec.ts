@@ -22,6 +22,10 @@ function createController() {
       calls.push({ method: 'listAcceptanceAudit', input });
       return { data: [] };
     },
+    purgeTenant: async (tenantId: string) => {
+      calls.push({ method: 'purgeTenant', input: tenantId });
+      return { ok: true, deleted: { legalDocuments: 0, legalAcceptances: 3 } };
+    },
   };
   return {
     controller: new LegalCommandController(
@@ -98,4 +102,25 @@ test('legal command controller preserves acceptance audit query semantics', asyn
       },
     },
   ]);
+});
+
+test('legal command controller delegates legal.tenant.purge to the service, keyed on the slug', async () => {
+  const { controller, calls } = createController();
+
+  const result = await controller.legalTenantPurge({
+    internalToken: 'expected-token',
+    tenantId: 'tenant-a',
+  });
+
+  assert.deepEqual(result, { ok: true, deleted: { legalDocuments: 0, legalAcceptances: 3 } });
+  assert.deepEqual(calls, [{ method: 'purgeTenant', input: 'tenant-a' }]);
+});
+
+test('legal command controller refuses legal.tenant.purge without a valid internal token', async () => {
+  const { controller, calls } = createController();
+
+  await assert.rejects(() =>
+    controller.legalTenantPurge({ internalToken: 'wrong-token', tenantId: 'tenant-a' }),
+  );
+  assert.deepEqual(calls, []);
 });

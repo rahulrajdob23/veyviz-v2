@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
+import { isTenantSuspended } from '@/lib/auth/tenant-suspension';
 import { buildIceServers } from '@/lib/live/ice-servers';
 import { createTurnCredentials, readSecretValue } from '@/lib/live/turn-credentials';
 
@@ -18,6 +19,16 @@ export async function GET(req: NextRequest) {
   const auth = await requireRequestAuth(req);
   if (auth instanceof NextResponse) {
     return auth;
+  }
+
+  // Pack 06 WI-1. This route mints TURN credentials HERE rather than proxying to the api-gateway,
+  // so the gateway's suspension check is not downstream of it and a suspended customer kept a
+  // working media path. Every other web route reaches the gateway and is refused there.
+  if (await isTenantSuspended(auth.accessToken)) {
+    return NextResponse.json(
+      { error: 'This workspace is suspended.', code: 'tenant_suspended' },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 
   const turnExternalIp = process.env.TURN_EXTERNAL_IP ?? process.env.APP_HOST;

@@ -4,6 +4,15 @@ locals {
     environment = var.environment
   }
 
+  fixed_four_ip_private_cost_cell = (
+    var.create_network &&
+    var.create_cloud_nat &&
+    var.enable_private_nodes &&
+    var.cluster_location != null
+  )
+  nat_gateway_name           = "${var.cluster_name}-nat"
+  nat_abnormal_bytes_per_day = 10 * 1024 * 1024 * 1024
+
   network_self_link                        = var.create_network ? google_compute_network.this[0].self_link : data.google_compute_network.existing[0].self_link
   network_name                             = var.create_network ? google_compute_network.this[0].name : data.google_compute_network.existing[0].name
   node_service_account_id                  = coalesce(var.node_service_account_id, substr("${var.cluster_name}-node", 0, 30))
@@ -89,14 +98,32 @@ locals {
   mongodb_backup_metric_resource_type = local.mongodb_gke_backup_mode ? "audited_resource" : "gce_disk"
   mongodb_backup_alert_created        = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode)
 
+  # Every API a from-scratch rebuild has to turn on itself. An API that is only
+  # ever enabled by hand is a rebuild that fails on the first call.
+  #
+  # cloudtrace: every tenant profile grants operations-ledger
+  # roles/cloudtrace.agent (workload_project_iam_roles), and
+  # tools/architecture/phase-12l-runtime-observability-proof.mjs reads
+  # cloudtrace.googleapis.com. Granted since the profiles were written, declared
+  # here only from 2026-08-14 - live it was on, enabled out of band.
+  #
+  # firebase/fcm/firebaseinstallations: the Android app ai.veyviz.mobile.v1 and
+  # the eas-fcm-push sender that pushes to it live in this project (see
+  # firebase-push-identity.tf at the envs/prod root and section 1 of
+  # docs/operations/out-of-band-infrastructure-record.md). Push is dead without
+  # these three, and none of them was declared anywhere before 2026-08-14.
   required_services = toset(concat([
     "artifactregistry.googleapis.com",
     "certificatemanager.googleapis.com",
     "cloudbuild.googleapis.com",
     "cloudkms.googleapis.com",
+    "cloudtrace.googleapis.com",
     "containeranalysis.googleapis.com",
     "compute.googleapis.com",
     "container.googleapis.com",
+    "fcm.googleapis.com",
+    "firebase.googleapis.com",
+    "firebaseinstallations.googleapis.com",
     "iam.googleapis.com",
     "logging.googleapis.com",
     "monitoring.googleapis.com",
@@ -323,14 +350,41 @@ resource "google_compute_router" "nat" {
   network = local.network_self_link
 }
 
+resource "google_compute_address" "shared_media" {
+  count = local.fixed_four_ip_private_cost_cell ? 1 : 0
+
+  project      = var.gcp_project_id
+  name         = "${var.gcp_project_id}-shared-media-ip"
+  region       = var.region
+  address_type = "EXTERNAL"
+  network_tier = "PREMIUM"
+  description  = "Shared regional IPv4 for Veyviz RTSPS, MQTTS, STUN and TURN ingress."
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_compute_address" "cloud_nat" {
+  count = local.fixed_four_ip_private_cost_cell ? 1 : 0
+
+  project      = var.gcp_project_id
+  name         = "${var.gcp_project_id}-nat-ip"
+  region       = var.region
+  address_type = "EXTERNAL"
+  network_tier = "PREMIUM"
+  description  = "Manual-only Cloud NAT IPv4 for small explicit outbound dependencies."
+
+  depends_on = [time_sleep.api_propagation]
+}
+
 resource "google_compute_router_nat" "nat" {
   count = var.create_network && var.create_cloud_nat ? 1 : 0
 
-  name                               = "${var.cluster_name}-nat"
+  name                               = local.nat_gateway_name
   project                            = var.gcp_project_id
   region                             = var.region
   router                             = google_compute_router.nat[0].name
-  nat_ip_allocate_option             = "AUTO_ONLY"
+  nat_ip_allocate_option             = local.fixed_four_ip_private_cost_cell ? "MANUAL_ONLY" : "AUTO_ONLY"
+  nat_ips                            = local.fixed_four_ip_private_cost_cell ? google_compute_address.cloud_nat[*].self_link : null
   source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
 
   # null is the same as omitting the argument, so an unset variable leaves this
@@ -370,6 +424,47 @@ resource "google_artifact_registry_repository" "images" {
   description   = "Veyviz Hub production container images"
   format        = "DOCKER"
   labels        = local.common_labels
+
+  # T4-7. This repository previously carried two cleanup policies set out of band
+  # and declared nowhere: "delete-old" (DELETE, tagState ANY, olderThan 172800s)
+  # and "recent-versions-retain" (KEEP, keepCount 2). That pair deleted an image
+  # the deploy had pushed 40 minutes earlier and the run failed with
+  # MANIFEST_UNKNOWN on asia-south1-docker.pkg.dev/.../mediamtx@sha256:dabf100a.
+  #
+  # Why it deleted a live image: mirrored third-party images are byte-identical
+  # every run, so Artifact Registry dedupes them and their createTime NEVER
+  # refreshes - a mirror pushed today can already be older than 48h. Meanwhile
+  # the deploy's own signing step writes NEWER versions (attestation, signature,
+  # SBOM) into the same package, which took both keepCount=2 protected slots and
+  # let the image itself fall through to a tagState ANY delete.
+  #
+  # The repository was repaired by hand through the REST API; declaring the
+  # repaired shape here is what stops the next apply from silently restoring the
+  # broken one. Two rules carry the fix and neither is cosmetic:
+  #   - the DELETE policy is tagState UNTAGGED, so no policy here can ever reach
+  #     a TAGGED image - a deploy tags every image it intends to use;
+  #   - keepCount is 5, above the 3 signing artifacts one run adds per package,
+  #     so the signing artifacts can no longer crowd the image out.
+  # tools/deploy/terraform-artifact-registry-cleanup.test.mjs enforces the first
+  # rule against whatever is declared here, by rule and not by literal.
+  cleanup_policies {
+    id     = "delete-untagged"
+    action = "DELETE"
+
+    condition {
+      tag_state  = "UNTAGGED"
+      older_than = "172800s"
+    }
+  }
+
+  cleanup_policies {
+    id     = "recent-versions-retain"
+    action = "KEEP"
+
+    most_recent_versions {
+      keep_count = 5
+    }
+  }
 
   depends_on = [time_sleep.api_propagation]
 }
@@ -434,6 +529,37 @@ resource "google_container_cluster" "this" {
   # Emitted only for private nodes. master_ipv4_cidr_block is documented as
   # private-cluster-only, so public nodes omit the whole block rather than rely on
   # GKE tolerating that field next to enable_private_nodes = false.
+  #
+  # EXPECT A CLUSTER REPLACEMENT HERE. This is the dangerous one. Flipping an environment
+  # from enable_private_nodes = false to true takes this resource from ZERO
+  # private_cluster_config blocks to one, and in hashicorp/google v6.50.0 - the version
+  # this repo resolves - the nested field is declared:
+  #
+  #   "enable_private_nodes": { Type: schema.TypeBool, Optional: true, ForceNew: true,
+  #                             DiffSuppressFunc: containerClusterPrivateClusterConfigSuppress }
+  #
+  # ForceNew means a surviving diff on that field REPLACES the cluster, and a replacement
+  # of a live cluster is a destroy. An earlier commit message on this file called the
+  # in-place behaviour "Measured"; it was not measured, that wording is withdrawn, and
+  # provider source now points the other way.
+  #
+  # NOT settled, and it is the only thing standing between "likely" and "certain": the
+  # field also carries a DiffSuppressFunc, and that function's body could not be read from
+  # this lane (the provider source file truncates before it). If it suppresses the
+  # false -> true transition the flip is a no-op instead; if it does not, ForceNew fires.
+  # Either way the real plan decides, and the gate below refuses the destructive answer.
+  #
+  # Read the action list Terraform itself emits before any apply:
+  #   terraform -chdir=deploy/terraform/envs/prod plan -var-file=<env tfvars> -out=x.tfplan
+  #   terraform -chdir=deploy/terraform/envs/prod show -json x.tfplan \
+  #     | jq '.resource_changes[] | select(.type=="google_container_cluster") | .change.actions'
+  # ["update"] or ["no-op"] is safe. Anything containing "delete" is a rebuild and must not
+  # be applied from here - tools/deploy/validate-fixed-four-ip-invariants.mjs now refuses
+  # to emit an approval digest for such a plan, on every phase and every environment. Do
+  # the flip out of band instead (per node pool AND on the cluster) and reconcile with
+  # `terraform apply -refresh-only`, so the config change lands without Terraform ever
+  # performing the replacement. Full note:
+  # docs/platform/multi-tenant-provisioning/delivery/contract-requests/l11-3.md
   dynamic "private_cluster_config" {
     for_each = var.enable_private_nodes ? [1] : []
 
@@ -513,9 +639,20 @@ resource "google_container_cluster" "this" {
     }
   }
 
-  # private_cluster_config is ignored on UPDATE only; a cluster created fresh reads
-  # the block as written above. Flipping private/public on an existing cluster is a
-  # silent no-op until this entry is removed.
+  # private_cluster_config is intentionally managed. The fixed-four-IP profile changes
+  # public nodes to private nodes, and ignoring the whole block makes that change a
+  # silent no-op while still creating a billed Cloud NAT gateway.
+  #
+  # master_ipv4_cidr_block alone stays ignored, and that is deliberate rather than
+  # leftover. It is ForceNew on google_container_cluster; PRODUCTION
+  # (veyviz-product.premium-shared-cost.tfvars.json) sets neither enable_private_nodes
+  # nor master_ipv4_cidr_block, so it inherits the true/172.16.0.0-28 defaults, and this
+  # module is shared with production. Nobody has read the live control-plane range out of
+  # the production cluster. If it differs from the default by so much as one bit, dropping
+  # this entry turns the next production plan into a cluster replacement - the exact
+  # accident this narrowing exists to prevent. Ignoring one leaf does NOT ignore the
+  # block's presence or enable_private_nodes, so the staging flip still plans.
+  # Remove this entry only after a read-only production plan proves the live value.
   lifecycle {
     ignore_changes = [
       datapath_provider,
@@ -523,7 +660,7 @@ resource "google_container_cluster" "this" {
       initial_node_count,
       node_config,
       node_pool,
-      private_cluster_config,
+      private_cluster_config[0].master_ipv4_cidr_block,
       subnetwork,
     ]
   }
@@ -566,6 +703,36 @@ resource "google_container_node_pool" "pool" {
       max_surge       = coalesce(each.value.max_surge, 1)
       max_unavailable = coalesce(each.value.max_unavailable, 0)
     }
+  }
+
+  # THIS is what actually makes a node private, and it was missing.
+  #
+  # On GKE Standard, the cluster-level private_cluster_config.enable_private_nodes is only
+  # the DEFAULT APPLIED TO NEW node pools. It does not reach into a pool that already
+  # exists. Setting it at cluster level alone therefore produces a green plan and a green
+  # gate while every running node keeps its public IPv4 - and Cloud NAT is created and
+  # billed beside them, carrying nothing. Both costs, neither outcome. That is the whole
+  # fixed-four-IP claim: the cost reduction, the exposure boundary and the four-address
+  # inventory all rest on nodes having no external address.
+  #
+  # How this plans, read out of provider source rather than assumed. In
+  # hashicorp/google v6.50.0 (the version this repo resolves), node pool
+  # network_config.enable_private_nodes is Optional + Computed and is NOT ForceNew, and no
+  # CustomizeDiff touches it. nodePoolUpdate handles it in place with a GKE
+  # UpdateNodePool call, so Terraform plans ["update"], not a pool replacement.
+  #
+  # That is not the same as "no disruption". GKE strips a node's external IP by recreating
+  # the node, so the update triggers a rolling node-pool upgrade underneath a plan that
+  # reads as a harmless in-place change. Workloads move. Announce it before the apply, not
+  # during it, and read the real plan first -
+  # docs/platform/multi-tenant-provisioning/delivery/contract-requests/l11-3.md section 1
+  # carries the exact read-only command and the acceptance rule.
+  #
+  # The CLUSTER-level field is the opposite and far more dangerous:
+  # private_cluster_config.0.enable_private_nodes IS ForceNew on google_container_cluster
+  # in the same provider version. See the cluster resource above.
+  network_config {
+    enable_private_nodes = var.enable_private_nodes
   }
 
   node_config {
@@ -773,7 +940,7 @@ resource "google_monitoring_notification_channel" "infrastructure_email" {
     email_address = var.monitoring_notification_email
   }
 
-  description = "Infrastructure alerts for ${var.cluster_name} (backups stopping). Not the product alert path - intrusion, crowd and fire alerts are delivered by the alerts service to tenant recipients."
+  description = "Infrastructure alerts for ${var.cluster_name} (backups and Cloud NAT). Not the product alert path - intrusion, crowd and fire alerts are delivered by the alerts service to tenant recipients."
 
   depends_on = [time_sleep.api_propagation]
 }
@@ -870,4 +1037,129 @@ resource "google_monitoring_alert_policy" "mongodb_backup_stalled" {
   }
 
   depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_monitoring_alert_policy" "nat_allocation_failed" {
+  count = local.fixed_four_ip_private_cost_cell ? 1 : 0
+
+  project      = var.gcp_project_id
+  display_name = "${var.cluster_name} Cloud NAT allocation failed"
+  combiner     = "OR"
+  enabled      = true
+
+  conditions {
+    display_name = "Cloud NAT cannot allocate an address"
+
+    condition_threshold {
+      # Keep resource.type beside metric.type. Cloud Monitoring rejects
+      # log-derived metric filters without it; using the same fail-closed shape
+      # for this native NAT metric also prevents unrelated resources matching.
+      filter = join(" AND ", [
+        format("%s=%q", "metric.type", "router.googleapis.com/nat/nat_allocation_failed"),
+        format("%s=%q", "resource.type", "nat_gateway"),
+        format("resource.label.%q=%q", "gateway_name", local.nat_gateway_name),
+      ])
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0
+      duration        = "0s"
+
+      aggregations {
+        alignment_period     = "60s"
+        per_series_aligner   = "ALIGN_FRACTION_TRUE"
+        cross_series_reducer = "REDUCE_MAX"
+      }
+
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  notification_channels = local.monitoring_notification_channels
+
+  alert_strategy {
+    auto_close = "86400s"
+  }
+
+  documentation {
+    mime_type = "text/markdown"
+    content   = "The manual-only Cloud NAT gateway ${local.nat_gateway_name} cannot allocate its pinned address. Do not switch to AUTO_ONLY; inspect port pressure and the reserved ${var.gcp_project_id}-nat-ip address."
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_monitoring_alert_policy" "nat_abnormal_bytes" {
+  count = local.fixed_four_ip_private_cost_cell ? 1 : 0
+
+  project      = var.gcp_project_id
+  display_name = "${var.cluster_name} Cloud NAT bytes exceed housekeeping envelope"
+  combiner     = "OR"
+  enabled      = true
+
+  dynamic "conditions" {
+    for_each = toset(["received", "sent"])
+
+    content {
+      display_name = "Cloud NAT ${conditions.value} bytes exceed 10 GiB/day"
+
+      condition_threshold {
+        filter = join(" AND ", [
+          format(
+            "%s=%q",
+            "metric.type",
+            "router.googleapis.com/nat/${conditions.value}_bytes_count",
+          ),
+          format("%s=%q", "resource.type", "nat_gateway"),
+          format("resource.label.%q=%q", "gateway_name", local.nat_gateway_name),
+        ])
+        comparison      = "COMPARISON_GT"
+        threshold_value = local.nat_abnormal_bytes_per_day
+        duration        = "0s"
+
+        aggregations {
+          alignment_period     = "86400s"
+          per_series_aligner   = "ALIGN_SUM"
+          cross_series_reducer = "REDUCE_SUM"
+        }
+
+        trigger {
+          count = 1
+        }
+      }
+    }
+  }
+
+  notification_channels = local.monitoring_notification_channels
+
+  alert_strategy {
+    auto_close = "604800s"
+  }
+
+  documentation {
+    mime_type = "text/markdown"
+    content   = "Cloud NAT is for small outbound dependencies only. RTSPS, MQTTS, viewer media and AI HD must use the shared media IP, direct WebRTC/TURN, or the tailnet path. Either direction above 10 GiB/day is abnormal and threatens the USD 200/month cost cell."
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+output "shared_media_ip_name" {
+  description = "Named regional shared media IPv4 consumed by the Pack B Helm runtime contract."
+  value       = local.fixed_four_ip_private_cost_cell ? google_compute_address.shared_media[0].name : null
+}
+
+output "shared_media_ip_address" {
+  description = "Regional shared media IPv4 consumed by the Pack B Helm runtime contract."
+  value       = local.fixed_four_ip_private_cost_cell ? google_compute_address.shared_media[0].address : null
+}
+
+output "cloud_nat_ip_name" {
+  description = "Named regional manual-only Cloud NAT IPv4."
+  value       = local.fixed_four_ip_private_cost_cell ? google_compute_address.cloud_nat[0].name : null
+}
+
+output "cloud_nat_ip_address" {
+  description = "Regional manual-only Cloud NAT IPv4."
+  value       = local.fixed_four_ip_private_cost_cell ? google_compute_address.cloud_nat[0].address : null
 }

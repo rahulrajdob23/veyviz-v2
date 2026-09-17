@@ -62,6 +62,8 @@ module.exports = {
           'services/mqtt-bridge/tsconfig.json',
           'services/signaling/tsconfig.json',
           'services/runtime-config-controller/tsconfig.json',
+          'services/tenancy/tsconfig.json',
+          'services/integration-hub/tsconfig.json',
           'libs/contracts/tsconfig.json',
           'libs/data-authority/tsconfig.json',
           'libs/internal-rpc/tsconfig.json',
@@ -94,6 +96,25 @@ module.exports = {
       // may appear only with 'sourceType: module'" regardless of the change being
       // committed — a long-recorded gap, first seen on tools/deploy/*.mjs.
       files: ['tools/**/*.{js,mjs}', 'services/**/test/**/*.mjs', 'libs/**/test/**/*.mjs'],
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+      env: {
+        node: true,
+      },
+    },
+    {
+      // TypeScript fixtures under tools/ (e.g. compile-time assignability proofs). They are
+      // typechecked by a node:test that spawns tsc against a temp tsconfig, NOT by any workspace
+      // build, so they belong to no `project` list. Parsed with the TS parser for module syntax
+      // but deliberately WITHOUT `project`: naming a project the file is not part of makes the
+      // parser throw "file not found in any of the provided projects" — the same trap the .mjs
+      // override above documents. No override matched .ts here before, so espree rejected
+      // `import type` with "'import' may appear only with 'sourceType: module'".
+      files: ['tools/**/*.ts'],
+      extends: ['plugin:@typescript-eslint/recommended', 'prettier'],
+      parser: '@typescript-eslint/parser',
       parserOptions: {
         ecmaVersion: 2022,
         sourceType: 'module',

@@ -33,7 +33,10 @@ const DrawerContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'border-border bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex h-full w-full flex-col border p-6 shadow-lg transition-transform duration-300',
+        // `h-full` with no overflow rule clipped anything longer than the drawer, so the end of a
+        // long form was unreachable. Same fault as the dialog and the sheet; fixed at the source.
+        // `overscroll-contain` stops a flick at the end from scrolling the page behind it.
+        'border-border bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex h-full w-full flex-col overflow-y-auto overscroll-contain border p-6 shadow-lg transition-transform duration-300',
         {
           'data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom inset-x-0 bottom-0 mt-auto rounded-t-[16px] sm:max-h-[80vh] sm:rounded-lg':
             side === 'bottom',

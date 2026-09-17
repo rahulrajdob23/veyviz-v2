@@ -1,0 +1,75 @@
+{
+  "evidenceClass": "EXECUTION_RECORD_CHECK_ONLY",
+  "checks": [
+    {
+      "check": "318 source IDs reconciled exactly once",
+      "passed": true
+    },
+    {
+      "check": "169 jobs and 149 cases retained",
+      "passed": true
+    },
+    {
+      "check": "all rows have disposition, reason, lane, evidence and test state",
+      "passed": true
+    },
+    {
+      "check": "DROP requires reason",
+      "passed": true
+    },
+    {
+      "check": "graph references known nodes",
+      "passed": true
+    },
+    {
+      "check": "execution graph acyclic",
+      "passed": true
+    },
+    {
+      "check": "handoffs precede Dashboard",
+      "passed": true
+    },
+    {
+      "check": "active exclusive resources do not collide",
+      "passed": true
+    },
+    {
+      "check": "deliberate competing Analytics writers refused",
+      "passed": true
+    },
+    {
+      "check": "independent contracts and Analytics allowed",
+      "passed": true
+    },
+    {
+      "check": "all 28 source decisions registered exactly once",
+      "passed": true
+    },
+    {
+      "check": "decisions preserve original disposition and execution evidence",
+      "passed": true
+    },
+    {
+      "check": "all seven source families paired",
+      "passed": true
+    },
+    {
+      "check": "fixture gaps are explicit, not provider proof",
+      "passed": true
+    },
+    {
+      "check": "P0 closed and payments held",
+      "passed": true
+    },
+    {
+      "check": "manual result requires a human record",
+      "passed": true
+    },
+    {
+      "check": "release cannot pass with open activation gates",
+      "passed": true
+    }
+  ],
+  "passed": 17,
+  "failed": 0
+}

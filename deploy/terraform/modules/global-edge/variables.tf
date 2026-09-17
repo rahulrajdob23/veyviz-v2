@@ -149,6 +149,12 @@ variable "gcp_project_id" {
   description = "Google Cloud project ID."
 }
 
+variable "gcp_project_number" {
+  type        = string
+  description = "Google Cloud project number, supplied by the caller so it is known at plan time. Null falls back to this module's own deferred data source."
+  default     = null
+}
+
 variable "google_lb_source_ranges" {
   type        = list(string)
   description = "Google external HTTP(S) load balancer health/proxy source ranges."

@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1.7
+FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS builder
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+ENV HUSKY=0
+ENV NODE_OPTIONS=--max-old-space-size=768
+RUN corepack enable pnpm
+WORKDIR /app
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY services/tenancy/package.json services/tenancy/package.json
+COPY libs/contracts/package.json libs/contracts/package.json
+COPY libs/shared/package.json libs/shared/package.json
+COPY tsconfig.base.json ./tsconfig.base.json
+ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install ${PNPM_INSTALL_OPTIONS} \
+    --filter @veyviz/contracts... \
+    --filter @veyviz/shared... \
+    --filter @veyviz/tenancy...
+COPY libs/contracts ./libs/contracts
+COPY libs/shared ./libs/shared
+COPY services/tenancy ./services/tenancy
+RUN pnpm --filter @veyviz/shared build \
+    && pnpm --filter @veyviz/tenancy build
+RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
+    pnpm --filter @veyviz/tenancy deploy --prod /out \
+    && sh /prune-node-runtime.sh /out
+
+FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder --chown=10001:10001 /out ./
+COPY --from=builder --chown=10001:10001 /app/services/tenancy/dist ./dist
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
+USER 10001:10001
+EXPOSE 7015
+CMD ["node", "dist/main.js"]

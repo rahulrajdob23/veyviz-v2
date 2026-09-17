@@ -160,7 +160,7 @@ export function validateMongoAuthority() {
     'enforced authority proof Job is missing',
   );
   assert(
-    enforced.includes('expected 14 service authorities'),
+    enforced.includes(`expected ${mongoServices.length} service authorities`),
     'authority proof does not cover all Mongo service owners',
   );
   assert(

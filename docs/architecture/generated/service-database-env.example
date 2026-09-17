@@ -2,6 +2,7 @@
 # Reference-only: not loaded into runtime and not safe to copy into production as-is.
 # Runtime DB wiring remains unchanged until an approved runtime cutover phase.
 # Tenant authorization remains required even with logical database isolation.
+# Logical users, cluster references and example credential paths are reference assumptions, not observed roles, clusters or mounts. Required env keys describe schema-only scaffolding, not current startup requirements. Catalog credential references are metadata, never secret values.
 
 # Global defaults
 VEYVIZ_DATABASE_ISOLATION_MODE=logical-db-per-service
@@ -103,13 +104,13 @@ FORENSICS_DB_NAME=forensics
 FORENSICS_DB_USER=forensics
 FORENSICS_DB_PASSWORD_FILE=/var/run/secrets/veyviz/db/forensics-db-password
 
-# legal (postgresql)
+# legal (mongodb)
 LEGAL_DATABASE_ISOLATION_MODE=logical-db-per-service
-LEGAL_DATABASE_CLUSTER_REF=shared-managed-postgresql
-LEGAL_DB_URL_FILE=/var/run/secrets/veyviz/db/legal-db-url
-LEGAL_DB_NAME=veyviz_legal
-LEGAL_DB_USER=veyviz_legal_app
-LEGAL_DB_PASSWORD_FILE=/var/run/secrets/veyviz/db/legal-db-password
+LEGAL_DATABASE_CLUSTER_REF=shared-managed-mongodb
+LEGAL_MONGO_URI_FILE=/var/run/secrets/veyviz/db/legal-mongo-uri
+LEGAL_MONGO_DB="veyviz_legal"
+LEGAL_MONGO_USER=veyviz_legal_app
+LEGAL_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/legal-mongo-password
 
 # policy-audit (postgresql)
 POLICY_AUDIT_DATABASE_ISOLATION_MODE=logical-db-per-service
@@ -118,3 +119,11 @@ POLICY_AUDIT_DB_URL_FILE=/var/run/secrets/veyviz/db/policy-audit-db-url
 POLICY_AUDIT_DB_NAME=veyviz_policy_audit
 POLICY_AUDIT_DB_USER=veyviz_policy_audit_app
 POLICY_AUDIT_DB_PASSWORD_FILE=/var/run/secrets/veyviz/db/policy-audit-db-password
+
+# tenancy (mongodb)
+TENANCY_DATABASE_ISOLATION_MODE=logical-db-per-service
+TENANCY_DATABASE_CLUSTER_REF=shared-managed-mongodb
+TENANCY_MONGO_URI_FILE=/var/run/secrets/veyviz/db/tenancy-mongo-uri
+TENANCY_MONGO_DB="veyviz_tenancy"
+TENANCY_MONGO_USER=veyviz_tenancy_app
+TENANCY_MONGO_PASSWORD_FILE=/var/run/secrets/veyviz/db/tenancy-mongo-password

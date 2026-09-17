@@ -1,5 +1,96 @@
 {
+  "alerts": {
+    "page": {
+      "subtitle": "ما رصدته الكاميرات لديك، ويُحدَّث فور ورود أحداث جديدة.",
+      "loading": "جارٍ تحميل التنبيهات…",
+      "loadFailed": "تعذّر تحميل التنبيهات الآن. عادةً ما تكون المشكلة مؤقتة — انتظر قليلًا ثم أعد المحاولة."
+    },
+    "accessDenied": {
+      "title": "ليس لديك صلاحية الوصول إلى التنبيهات",
+      "message": "لم تُمنح لحسابك صلاحية عرض التنبيهات. اطلب من المسؤول عن حساب Veyviz لديك إضافتها."
+    },
+    "live": {
+      "badge": "مباشر",
+      "newSinceRefresh": "{count} تنبيه جديد منذ فتح هذه الصفحة",
+      "countShort": "{count} مباشر"
+    },
+    "stats": {
+      "matchingLabel": "التنبيهات المطابقة",
+      "matchingSubtitle": "المطابقة لعوامل التصفية والفترة الزمنية",
+      "criticalLabel": "حرِج",
+      "criticalSubtitle": "في هذه الصفحة، يتطلب إجراءً فوريًا",
+      "highLabel": "مرتفع",
+      "highSubtitle": "في هذه الصفحة، يستحق المراجعة",
+      "camerasLabel": "الكاميرات المعنية",
+      "camerasSubtitle": "عدد الكاميرات المختلفة في هذه الصفحة"
+    },
+    "filters": {
+      "panelTitle": "عوامل التصفية",
+      "severity": "الخطورة",
+      "clear": "مسح",
+      "type": "نوع الحدث",
+      "allTypes": "كل أنواع الأحداث",
+      "category": "الفئة",
+      "camera": "الكاميرا",
+      "allCameras": "كل الكاميرات",
+      "floor": "الطابق",
+      "allFloors": "كل الطوابق",
+      "zone": "المنطقة",
+      "allZones": "كل المناطق",
+      "timeRange": "الفترة الزمنية",
+      "search": "بحث",
+      "searchPlaceholder": "ابحث بالكاميرا أو الحدث أو الوسم",
+      "reset": "إعادة ضبط عوامل التصفية"
+    },
+    "severity": {
+      "low": "منخفض",
+      "medium": "متوسط",
+      "high": "مرتفع",
+      "critical": "حرِج",
+      "attention": "يحتاج انتباهًا"
+    },
+    "table": {
+      "rowsPerPageLabel": "عدد التنبيهات في الصفحة",
+      "rowsPerPageOption": "{count} في الصفحة",
+      "visible": "عرض {range}",
+      "matching": "{count} نتيجة",
+      "footer": "عرض {range} من أصل {total} تنبيه، {pageSize} في الصفحة · صفحة {page} من {pages}",
+      "footerCompact": "صفحة {page} من {pages}",
+      "previousPageAria": "الانتقال إلى الصفحة السابقة من التنبيهات",
+      "previous": "السابق",
+      "nextPageAria": "الانتقال إلى الصفحة التالية من التنبيهات",
+      "next": "التالي",
+      "openDetails": "فتح التنبيه الوارد من {camera}",
+      "snapshotThumbnailAlt": "صورة ثابتة من الكاميرا لحظة تسجيل التنبيه"
+    },
+    "warnings": {
+      "unknownCamera": "هذه الكاميرا غير موجودة في قائمة الكاميرات لديك، لذا قد يكون اسمها وموقعها غير صحيحين.",
+      "missingCameraContext": "لا نعرف الموقع أو الطابق الذي توجد فيه هذه الكاميرا.",
+      "unknownFloor": "الطابق المذكور في هذا التنبيه غير موجود في مخطط الموقع لديك.",
+      "unknownZone": "المنطقة المذكورة في هذا التنبيه غير موجودة في مخطط الموقع لديك.",
+      "unknownFloorAndZone": "الطابق والمنطقة المذكوران في هذا التنبيه غير موجودين في مخطط الموقع لديك.",
+      "unrecognisedType": "هذا النوع من الأحداث لم يُضَف بعد إلى قائمة التنبيهات لديك."
+    },
+    "summary": {
+      "watchlistMatch": "تطابق مع شخص في قائمة المراقبة"
+    },
+    "detail": {
+      "watchlistMatchLabel": "تطابق مع قائمة المراقبة",
+      "watchlistMatchLink": "فتح سجل قائمة المراقبة",
+      "viewClip": "مشاهدة مقطع الفيديو",
+      "close": "إغلاق",
+      "evidenceTitle": "أدلة التنبيه"
+    },
+    "fallback": {
+      "camera": "كاميرا",
+      "floor": "طابق",
+      "zone": "منطقة"
+    }
+  },
   "navigation": {
+    "groups": {
+      "devicesAndDrawings": "الأجهزة والرسومات"
+    },
     "sections": {
       "main": "التنقل الرئيسي",
       "system": "النظام"
@@ -40,6 +131,18 @@
       "inventory": {
         "label": "هيكل الموقع",
         "description": "إدارة المواقع والطوابق والمناطق والكاميرات."
+      },
+      "devices": {
+        "label": "الأجهزة",
+        "description": "تسجيل صندوق الموصّل وإصدار شهادته."
+      },
+      "drawings": {
+        "label": "الرسومات",
+        "description": "ارسم المداخل والمناطق وخطوط العد التي تراقبها الكاميرات."
+      },
+      "reports": {
+        "label": "التقارير",
+        "description": "تشغيل التقارير واختيار من يستلمها وفق جدول زمني."
       },
       "iam": {
         "label": "التحكم في الوصول",
@@ -95,6 +198,248 @@
   "analytics": {
     "queueBreaches": {
       "title": "تجاوزات الطابور في النطاق المحدد"
+    },
+    "cameraPanel": {
+      "loading": "جارٍ تحميل ما رصدته هذه الكاميرا",
+      "error": {
+        "body": "تعذّر تحميل ما رصدته هذه الكاميرا. ربما انتهت مدة تسجيل دخولك — حدّث الصفحة ثم حاول مرة أخرى."
+      },
+      "header": {
+        "title": "ما تراقبه هذه الكاميرا",
+        "body": "كل ما يظهر أدناه يشمل كامل ما تراه {camera} — أي كل محيط وخط عبور مرسوم على صورتها، وليس ما اخترته فقط.",
+        "unnamedCamera": "هذه الكاميرا",
+        "close": "إغلاق هذه اللوحة"
+      },
+      "config": {
+        "title": "ما هو مرسوم على هذه الصورة",
+        "perimeters": "المحيطات",
+        "tripwires": "خطوط العبور",
+        "empty": "لم يُرسم أي شيء على صورة هذه الكاميرا بعد. ارسم محيطًا لعدّ الأشخاص داخل منطقة، أو خط عبور لعدّ الأشخاص الذين يعبرون خطًا."
+      },
+      "flow": {
+        "title": "الداخلون والخارجون",
+        "in": "دخول",
+        "out": "خروج",
+        "inboundShare": "{percent}% منهم كانوا داخلين",
+        "direction": {
+          "inbound": "الداخلون أكثر من الخارجين",
+          "outbound": "الخارجون أكثر من الداخلين",
+          "balanced": "متساوٍ في الاتجاهين"
+        }
+      },
+      "live": {
+        "title": "عدد الأشخاص بالداخل الآن",
+        "fresh": "تم العدّ للتو",
+        "stale": "آخر عدّ قبل أكثر من 5 دقائق"
+      },
+      "alerts": {
+        "title": "التنبيهات اليوم، ساعة بساعة",
+        "empty": "لم تُصدر هذه الكاميرا أي تنبيه اليوم.",
+        "count": "{count, plural, zero {لا توجد تنبيهات} one {تنبيه واحد} two {تنبيهان} few {# تنبيهات} many {# تنبيهًا} other {# تنبيه}}",
+        "otherType": "أخرى"
+      },
+      "categories": {
+        "mallEntry": "مدخل المركز التجاري",
+        "floorEntry": "مدخل الطابق",
+        "storeEntry": "مدخل المتجر",
+        "lineCrossing": "خط عبور",
+        "commonArea": "منطقة مشتركة",
+        "store": "متجر",
+        "passage": "ممر",
+        "entry": "مدخل"
+      }
+    },
+    "page": {
+      "title": "تحليلات الزوار",
+      "live": "مباشر",
+      "reconnecting": "جارٍ إعادة الاتصال…",
+      "refresh": "تحديث",
+      "ranges": {
+        "day": "اليوم",
+        "week": "آخر 7 أيام",
+        "month": "آخر 30 يومًا"
+      },
+      "accessDenied": {
+        "title": "ليس لديك صلاحية الوصول إلى التحليلات",
+        "message": "لم تُمنح لحسابك صلاحية الاطلاع على تحليلات الزوار. اطلب من الشخص الذي يدير حساب Veyviz لديكم تفعيلها لك."
+      },
+      "errors": {
+        "load": "تعذّر تحميل التحليلات الآن. تحقّق من اتصالك ثم اضغط تحديث. وإذا تكرّر الأمر، تواصل مع الشخص الذي يدير حساب Veyviz لديكم.",
+        "partial": "تعذّر تحميل بعض أجزاء هذه الصفحة: {sections}. اضغط تحديث للمحاولة مرة أخرى.",
+        "queue": "تعذّر تحميل تنبيهات الطوابير. اضغط تحديث للمحاولة مرة أخرى."
+      },
+      "sections": {
+        "globalKpis": "الأرقام الرئيسية",
+        "infrastructure": "ملخّص الموقع",
+        "trends": "اتجاهات الزوار",
+        "leaderboards": "الأفضل أداءً",
+        "hotColdZones": "أكثر المناطق ازدحامًا وأهدؤها",
+        "directory": "الكاميرات والمتاجر والممرات والمناطق"
+      },
+      "filters": {
+        "view": "المعروض",
+        "allFloors": "كل الطوابق"
+      },
+      "infrastructure": {
+        "floors": "الطوابق:",
+        "stores": "المتاجر المراقَبة:",
+        "alerts": "التنبيهات:",
+        "byFloor": "حسب الطابق",
+        "byZone": "حسب المنطقة",
+        "none": "لا شيء",
+        "floorsReporting": "{count, plural, one {طابق واحد به تنبيهات} two {طابقان بهما تنبيهات} few {# طوابق بها تنبيهات} many {# طابقًا بها تنبيهات} other {# طابق به تنبيهات}}",
+        "zonesReporting": "{count, plural, one {منطقة واحدة بها تنبيهات} two {منطقتان بهما تنبيهات} few {# مناطق بها تنبيهات} many {# منطقةً بها تنبيهات} other {# منطقة بها تنبيهات}}"
+      },
+      "queue": {
+        "eyebrow": "تنبيهات الطوابير",
+        "description": "تنبيهات الطوابير محسوبة حسب القاعدة والكاميرا والمنطقة، مع الإعدادات التي أنتجتها.",
+        "total": "تنبيهات الطوابير",
+        "open": "ما زالت مفتوحة",
+        "cameras": "الكاميرات المعنية",
+        "rules": "القواعد المعنية",
+        "siteLabel": "الموقع",
+        "sitePlaceholder": "مرجع الموقع",
+        "zoneLabel": "المنطقة",
+        "zonePlaceholder": "مرجع المنطقة",
+        "cameraLabel": "الكاميرا",
+        "allCameras": "كل الكاميرات",
+        "ruleTypeLabel": "نوع القاعدة",
+        "ruleLabel": "القاعدة",
+        "rulePlaceholder": "مرجع القاعدة",
+        "areaLabel": "المنطقة المرسومة",
+        "areaPlaceholder": "مرجع المنطقة المرسومة",
+        "calibrationLabel": "إصدار المعايرة",
+        "calibrationPlaceholder": "رقم الإصدار",
+        "apply": "تطبيق عوامل التصفية",
+        "clear": "مسح عوامل التصفية",
+        "topFloor": "الطابق الأكثر تنبيهات",
+        "topZone": "المنطقة الأكثر تنبيهات",
+        "topRule": "القاعدة الأكثر تنبيهات",
+        "noneYet": "لا شيء بعد",
+        "alertCount": "{count, plural, =0 {لا توجد تنبيهات بعد} one {تنبيه واحد} two {تنبيهان} few {# تنبيهات} many {# تنبيهًا} other {# تنبيه}}",
+        "columnRule": "القاعدة والموقع",
+        "columnQueue": "الطابور",
+        "columnEvidence": "الإعدادات المستخدمة",
+        "columnStatus": "الحالة",
+        "unnamedRule": "قاعدة طابور",
+        "unknownFloor": "طابق بلا اسم",
+        "unknownZone": "منطقة بلا اسم",
+        "unknownCamera": "كاميرا بلا اسم",
+        "queueDepth": "{count, plural, =0 {لا أحد ينتظر} one {شخص واحد ينتظر} two {شخصان ينتظران} few {# أشخاص ينتظرون} many {# شخصًا ينتظرون} other {# شخص ينتظر}}",
+        "occupancy": "{occupancy} بالداخل، ورُصد {subjects} شخصًا",
+        "ruleType": "نوع القاعدة: {value}",
+        "area": "المنطقة المرسومة: {value}",
+        "calibration": "المعايرة: {value}",
+        "notRecorded": "غير مسجَّل",
+        "timeUnknown": "الوقت غير مسجَّل",
+        "statusOpen": "مفتوح",
+        "statusResolved": "تمت المعالجة",
+        "empty": "لا توجد تنبيهات طوابير تطابق عوامل التصفية هذه. امسحها أو اختر فترة أطول."
+      },
+      "kpis": {
+        "entries": "عدد الداخلين",
+        "peak": "أكثر لحظة ازدحامًا: {value}",
+        "occupancy": "الموجودون بالداخل الآن",
+        "occupancyHint": "الداخلون ناقص الخارجين عند الأبواب الرئيسية",
+        "density": "الأشخاص في المناطق المراقَبة",
+        "densityHint": "في المتاجر: {stores} · في مناطق أخرى: {areas}",
+        "dwell": "متوسط مدة البقاء",
+        "dwellHint": "محسوب من عدد الموجودين بالداخل وسرعة وصول الزوار",
+        "minutes": "{value} دقيقة"
+      },
+      "trends": {
+        "title": "حركة الزوار ومدى امتلاء الموقع",
+        "description": "الاتجاهات عبر كل ما تراقبه. الفترة المعروضة: {range}."
+      },
+      "conversion": {
+        "title": "المارّة الذين دخلوا",
+        "description": "قارن عدد المارّة في ممر بعدد الداخلين إلى متجر لمعرفة النسبة التي تستقطبها.",
+        "sourceLabel": "الممر (المارّة)",
+        "targetLabel": "المتجر (الداخلون)",
+        "noPassages": "لا توجد ممرات بعد",
+        "noStores": "لا توجد متاجر بعد",
+        "versus": "مقابل"
+      },
+      "zones": {
+        "title": "أكثر المناطق ازدحامًا وأهدؤها",
+        "hot": "المنطقة الأكثر ازدحامًا",
+        "cold": "المنطقة الأكثر هدوءًا",
+        "flow": "مرّ {value} شخصًا",
+        "peakDay": "أكثر يوم ازدحامًا:",
+        "peakMonth": "أكثر شهر ازدحامًا:",
+        "notEnough": "لا توجد بيانات كافية بعد",
+        "noInsight": "لا توجد بيانات كافية بعد لوصف هذه المنطقة."
+      },
+      "leaderboards": {
+        "title": "الأفضل أداءً",
+        "tabs": {
+          "conversion": "أعلى نسبة استقطاب",
+          "flow": "أكثر الممرات ازدحامًا",
+          "density": "الأكثر ازدحامًا",
+          "dwell": "أطول مدة بقاء"
+        },
+        "captions": {
+          "conversion": "نسبة الاستقطاب",
+          "flow": "إجمالي الأشخاص",
+          "density": "الأشخاص الآن",
+          "dwell": "متوسط مدة البقاء"
+        },
+        "empty": "لا يوجد ما يمكن ترتيبه بعد. بمجرد أن تُحصي الكاميرات الأشخاص خلال هذه الفترة، ستظهر الأسماء الأولى هنا."
+      },
+      "directory": {
+        "title": "الكاميرات والمتاجر والممرات والمناطق",
+        "description": "أرقام كل كاميرا ومتجر وممر ومنطقة في الطابق المعروض.",
+        "tabs": {
+          "cameras": "الكاميرات",
+          "stores": "المتاجر",
+          "passages": "الممرات",
+          "perimeters": "المناطق"
+        },
+        "open": "فتح",
+        "viewHistory": "عرض السجل",
+        "cameras": {
+          "name": "الكاميرا",
+          "status": "الحالة",
+          "reference": "مرجع الكاميرا",
+          "unknownFloor": "طابق بلا اسم",
+          "statusOnline": "متصلة",
+          "statusOffline": "غير متصلة",
+          "statusUnknown": "غير معروفة",
+          "empty": "لا توجد كاميرات مُعدّة لهذا الطابق بعد."
+        },
+        "stores": {
+          "name": "المتجر",
+          "visitors": "الزوار",
+          "occupancy": "الموجودون بالداخل الآن",
+          "density": "درجة الازدحام",
+          "dwell": "متوسط مدة البقاء",
+          "empty": "لا توجد متاجر مُعدّة لهذا الطابق بعد."
+        },
+        "passages": {
+          "name": "الممر",
+          "totalFlow": "عدد المارّة",
+          "flowRate": "معدّل الحركة",
+          "peak": "أكثر وقت ازدحامًا",
+          "empty": "لا توجد ممرات مُعدّة لهذا الطابق بعد."
+        },
+        "perimeters": {
+          "name": "المنطقة",
+          "type": "النوع",
+          "density": "الأشخاص في المنطقة",
+          "dwell": "متوسط مدة البقاء",
+          "people": "{count, plural, =0 {لا أحد} one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+          "empty": "لا توجد مناطق مُعدّة لهذا الطابق بعد."
+        }
+      },
+      "history": {
+        "badge": "السجل",
+        "accessDenied": "لا يمكن لحسابك فتح السجل التفصيلي. اطلب الصلاحية من الشخص الذي يدير حساب Veyviz لديكم.",
+        "totalFlow": "عدد الأشخاص المحسوب — {range}",
+        "peakOccupancy": "أكثر لحظة ازدحامًا — {range}",
+        "trend": "الزوار عبر الوقت",
+        "pattern": "أوقات الذروة المعتادة",
+        "sharedCamera": "من الكاميرا نفسها"
+      }
     }
   },
   "drawingTool": {
@@ -110,6 +455,10 @@
     }
   },
   "shell": {
+    "contextPanel": {
+      "regionLabel": "خيارات {title}",
+      "empty": "لا توجد خيارات لتغييرها في هذه الصفحة."
+    },
     "brand": {
       "title": "عمليات المركز",
       "subtitle": "منصة استخبارات أمنية موحدة",
@@ -176,6 +525,8 @@
         "AccessDenied": "رفض مزود الهوية منح الوصول.",
         "SessionExpired": "انتهت جلستك الآمنة. سجّل الدخول مرة أخرى للمتابعة.",
         "SessionError": "تعذر استعادة تفاصيل الجلسة الآمنة. سجّل الدخول مرة أخرى.",
+        "unknown_workspace": "مساحة العمل هذه غير متاحة لتسجيل الدخول. تحقق من العنوان الذي استخدمته أو راجع المسؤول.",
+        "workspace_lookup_unavailable": "تعذر التحقق من مساحة عملك الآن. حاول تسجيل الدخول مرة أخرى بعد قليل.",
         "default": "حدث خطأ غير متوقع أثناء تسجيل الدخول."
       },
       "features": {
@@ -242,7 +593,15 @@
       "resultsFrame": "صورة الإطار",
       "manageHint": "إدارة قائمة المراقبة مفعلة لهذه الجهة.",
       "readOnlyHint": "إدارة قائمة المراقبة معطلة لهذه الجهة.",
-      "noPeople": "لا توجد عناصر متاحة في قائمة المراقبة."
+      "noPeople": "لا توجد عناصر متاحة في قائمة المراقبة.",
+      "notEnabled": {
+        "title": "الأدلة الجنائية غير مفعّلة في موقعك",
+        "message": "لا يستطيع أحد في موقعك فتح الأدلة الجنائية حتى الآن. اطلب ممن يدير حساب Veyviz لديكم تفعيلها. وبعد تفعيلها تعرض هذه الشاشة قائمة المراقبة وتتيح لك البحث عن شخص داخل التسجيلات السابقة."
+      },
+      "accessDenied": {
+        "title": "ليس لديك صلاحية الوصول إلى الأدلة الجنائية",
+        "message": "تعتمد الأدلة الجنائية على قائمة المراقبة، وحسابك لا يستطيع الاطلاع عليها. اطلب من أحد المسؤولين في موقعك منحك صلاحية الوصول إلى قائمة المراقبة."
+      }
     },
     "workspace": {
       "title": "Forensics",
@@ -451,15 +810,15 @@
   "reports": {
     "page": {
       "title": "التقارير",
-      "description": "شغّل التقارير التشغيلية واجلب بيانات الملخص المترجمة وافتح صفحة عرض قالب التقرير.",
-      "windowPlaceholder": "دقائق النافذة (على سبيل المثال، 60)",
+      "description": "أنشئ تقريرًا لفترة زمنية وموقع محدد، أو حمّل ملخصًا سريعًا، أو افتح معاينة التقرير.",
+      "windowPlaceholder": "كم دقيقة يغطي التقرير (على سبيل المثال، 60)",
       "sitePlaceholder": "الموقع (اختياري)",
-      "sendEmail": "إرسال بريد إلكتروني",
+      "sendEmail": "أرسل التقرير بالبريد الإلكتروني عندما يصبح جاهزًا",
       "run": "تشغيل التقرير",
       "running": "جارٍ التشغيل...",
       "loadSummary": "تحميل الملخص",
       "loadingSummary": "جارٍ التحميل...",
-      "openTemplate": "فتح صفحة القالب",
+      "openTemplate": "فتح معاينة التقرير",
       "previewTitle": "معاينة التقرير المؤسسي",
       "previewDescription": "راجع تقرير HTML المعروض قبل التسليم أو اعتماد الجودة.",
       "previewControlsTitle": "عناصر تحكم المعاينة",
@@ -479,13 +838,13 @@
       "backToReports": "العودة إلى التقارير",
       "lastRefreshedAt": "آخر تحديث",
       "lastResponse": "آخر استجابة",
-      "deliveryTitle": "التسليم",
+      "deliveryTitle": "من استلم هذا التقرير",
       "deliveryUnavailable": "تعذّر تحميل إثبات التسليم.",
-      "noDeliveryConfigured": "لا يوجد تسليم مكوّن.",
+      "noDeliveryConfigured": "لا يوجد أحد مُسجَّل لاستلام هذا التقرير بعد.",
       "deliveryProviderId": "معرف {id}",
       "deliveryAcceptedAt": "تم القبول {value}",
       "deliveryFailedAt": "فشل {value}",
-      "emptyResponse": "لم يتم إرسال أي طلب بعد.",
+      "emptyResponse": "لم يتم تشغيل أي شيء بعد.",
       "requestFailed": "فشل الطلب",
       "qaWorkspace": "????? ??? ???????",
       "print": "?????",
@@ -506,29 +865,104 @@
       "evidence": "??????",
       "supportedClaims": "{count} ??????? ??????",
       "evidenceAppendixMissing": "?? ??? ????? ???? ?????? ???.",
-      "requestFailed": "فشل الطلب",
-      "reloadStatus": "إعادة تحميل الحالة",
-      "newRequest": "طلب جديد",
-      "requestId": "معرّف الطلب",
-      "reportReference": "التقرير",
+      "reloadStatus": "تحقق من التقدّم",
+      "newRequest": "ابدأ تقريرًا جديدًا",
+      "requestId": "مرجع الدعم",
+      "reportReference": "مرجع التقرير",
       "reportCreatedTitle": "تم إنشاء التقرير",
       "waitingToSend": "بانتظار الإرسال",
       "reportReady": "التقرير جاهز.",
-      "reportFailedTitle": "فشل التقرير",
-      "reportCreateFailed": "تعذّر إنشاء التقرير.",
-      "reportTestCompleted": "اكتمل اختبار التقرير",
-      "testModeNoMessageSent": "وضع الاختبار — لم يتم إرسال أي رسالة.",
-      "reportSubmitted": "تم إرسال التقرير إلى المزوّد",
-      "submittedToMessagingService": "تم تقديمه إلى خدمة المراسلة.",
+      "reportFailedTitle": "تعذّر إنشاء التقرير",
+      "reportCreateFailed": "حدث خطأ أثناء إعداد التقرير. يرجى المحاولة مرة أخرى.",
+      "reportTestCompleted": "انتهى التشغيل التجريبي",
+      "testModeNoMessageSent": "كان هذا تشغيلًا تجريبيًا، لذلك لم يُرسَل شيء إلى أحد.",
+      "reportSubmitted": "تم إرسال التقرير",
+      "submittedToMessagingService": "التقرير في طريقه. سنؤكد لك عند وصوله.",
       "reportDelivered": "تم تسليم التقرير",
-      "deliveryConfirmed": "تم تأكيد التسليم.",
+      "deliveryConfirmed": "تم الوصول.",
       "reportSendFailed": "تعذّر إرسال التقرير",
-      "retryReportDescription": "يمكنك إعادة محاولة إرسال التقرير.",
-      "retryReport": "إعادة محاولة التقرير",
-      "reportRetryingTitle": "إعادة الإرسال قيد الانتظار",
-      "reportRetryingDescription": "سيُعاد إرسال التقرير الحالي مرة أخرى؛ لن تتم إعادة إنشائه.",
-      "reportStatus": "حالة التقرير",
-      "supportDetails": "تفاصيل الدعم"
+      "retryReportDescription": "يمكنك محاولة إرساله مرة أخرى.",
+      "retryReport": "حاول الإرسال مرة أخرى",
+      "reportRetryingTitle": "جارٍ الإرسال مرة أخرى",
+      "reportRetryingDescription": "نرسل التقرير نفسه مرة أخرى. لا يتم إنشاؤه من جديد.",
+      "reportStatus": "التقدّم",
+      "supportDetails": "تفاصيل الدعم",
+      "signInRequiredTitle": "يرجى تسجيل الدخول",
+      "signInRequiredMessage": "سجّل الدخول إلى حسابك في Veyviz لعرض تقاريرك.",
+      "signInAction": "تسجيل الدخول",
+      "noAccessTitle": "التقارير ليست ضمن صلاحياتك",
+      "noAccessMessage": "لا يستطيع حسابك فتح التقارير. اطلب ممّن يدير حساب Veyviz الخاص بكم منحك هذه الصلاحية.",
+      "noAccessAction": "العودة إلى لوحتك",
+      "progressCheckFailed": "تعذّر علينا التحقق من حالة هذا التقرير الآن. يرجى المحاولة بعد قليل.",
+      "runFailed": "تعذّر إنشاء التقرير. يرجى المحاولة مرة أخرى — وإذا تكرر الأمر، تواصل مع من يدير حساب Veyviz الخاص بكم.",
+      "summaryFailed": "تعذّر تحميل الملخص. يرجى المحاولة بعد قليل.",
+      "reportReferenceMissing": "بدأ إنشاء التقرير لكننا لم نستلم مرجعًا له، لذلك لا يمكننا متابعة تقدّمه. يرجى تشغيله مرة أخرى.",
+      "retrySendFailed": "تعذّر إرسال التقرير مرة أخرى. يرجى المحاولة بعد بضع دقائق.",
+      "stateWaitingToStart": "في انتظار البدء",
+      "stateGenerating": "جارٍ إعداد التقرير",
+      "stateReady": "التقرير جاهز",
+      "stateSending": "جارٍ الإرسال",
+      "stateSentAwaitingConfirmation": "تم الإرسال — في انتظار تأكيد الوصول",
+      "stateArrived": "تم الوصول",
+      "stateOpened": "تم فتحه",
+      "stateWaitingToSend": "في انتظار الإرسال",
+      "stateTestOnly": "تشغيل تجريبي — لم يُرسل شيء",
+      "stateTryingAgain": "جارٍ إعادة المحاولة",
+      "stateCouldNotSend": "تعذّر الإرسال",
+      "stateUnknown": "لا يمكننا تحديد حالة هذا التقرير الآن"
+    },
+    "template": {
+      "eyebrow": "التقارير",
+      "title": "معاينة التقرير",
+      "description": "شاهد شكل التقرير النهائي تماماً قبل إرساله أو طباعته.",
+      "signInTitle": "يرجى تسجيل الدخول",
+      "signInMessage": "سجّل الدخول إلى حسابك في Veyviz لفتح معاينات التقارير.",
+      "signInAction": "الذهاب إلى تسجيل الدخول",
+      "noAccessTitle": "لا يمكنك فتح معاينات التقارير",
+      "noAccessMessage": "حسابك لا يشمل التقارير. اطلب من المسؤول عن الحسابات في شركتك إضافة التقارير إلى صلاحياتك.",
+      "noAccessAction": "العودة إلى التقارير",
+      "reportUnavailable": "تعذّر تحميل أرقام هذه الفترة. جرّب فترة أقصر أو موقعاً آخر ثم حدّث المعاينة.",
+      "previewUnavailable": "تعذّر تجهيز صفحة التقرير نفسها. يرجى تحديث المعاينة بعد قليل.",
+      "loadFailedGeneric": "حدث خطأ أثناء إعداد هذه المعاينة. يرجى تحديثها بعد قليل. وإذا تكرر الأمر، تواصل مع الدعم.",
+      "loading": "جارٍ إعداد المعاينة...",
+      "refresh": "تحديث المعاينة",
+      "print": "طباعة",
+      "backToReports": "العودة إلى التقارير",
+      "lastRefreshedAt": "آخر تحديث",
+      "controlsTitle": "ما تشمله هذه المعاينة",
+      "controlsDescription": "اختر الفترة الزمنية والموقع المطلوب ثم حدّث المعاينة.",
+      "windowPlaceholder": "عدد الدقائق المشمولة، مثلاً 60",
+      "sitePlaceholder": "اسم الموقع (اتركه فارغاً لجميع المواقع)",
+      "periodTitle": "الفترة المشمولة",
+      "siteLabel": "الموقع",
+      "fromLabel": "من",
+      "toLabel": "إلى",
+      "documentTitle": "التقرير كما سيصل إلى المستلمين",
+      "documentDescription": "هذا هو التقرير النهائي، تماماً كما سيظهر لمن ترسله إليه.",
+      "documentFrameTitle": "معاينة التقرير",
+      "previewTab": "التقرير",
+      "reviewTab": "مراجعة الأرقام",
+      "reviewDescription": "الأرقام الرئيسية التي بُني عليها التقرير، لتتحقق منها قبل الإرسال.",
+      "reference": "مرجع التقرير",
+      "coverage": "اكتمال البيانات",
+      "topAlert": "أكثر التنبيهات تكراراً",
+      "offlineCameras": "كاميرات غير متصلة",
+      "topEntry": "أكثر المداخل ازدحاماً",
+      "currentOccupancy": "عدد الأشخاص في الموقع",
+      "factsTitle": "نظرة سريعة",
+      "coverageBadge": "اكتمال {pct}%",
+      "entries": "عدد الداخلين",
+      "alerts": "التنبيهات",
+      "cameras": "الكاميرات",
+      "offline": "غير متصلة",
+      "summaryTitle": "الملخص",
+      "noSummary": "لا يوجد ملخص مكتوب لهذه الفترة بعد.",
+      "evidenceTitle": "ما يدعم هذه النتائج",
+      "supportedClaims": "{count} مدعومة بالبيانات",
+      "noEvidence": "لم يتم تحميل التفاصيل الداعمة بعد.",
+      "claimSupported": "مدعومة بالبيانات",
+      "claimPartial": "مدعومة جزئياً",
+      "claimUnavailable": "لا توجد بيانات"
     }
   },
   "operationsLedger": {
@@ -618,164 +1052,175 @@
   },
   "watchlist": {
     "workspace": {
-      "title": "Watchlist",
-      "description": "Manage people to recognize in live streams and investigations.",
+      "title": "قائمة المراقبة",
+      "description": "الأشخاص الذين تبحث عنهم كاميراتك. أضف شخصاً مع بضع صور واضحة له، وسنُعلمك عندما ترصده إحدى الكاميرات.",
       "personId": "Person ID",
       "accessDenied": {
-        "title": "No watchlist access",
-        "message": "Your account is not allowed to view this watchlist.",
-        "action": "Go back"
+        "title": "لا يمكنك فتح قائمة المراقبة",
+        "message": "لم يُمنح حسابك صلاحية الوصول إلى قائمة المراقبة. اطلب من المسؤول عن الحسابات في مؤسستك إضافتها.",
+        "action": "العودة"
       },
       "actions": {
-        "refresh": "Refresh",
-        "addPerson": "Add person",
-        "addFirstPerson": "Add first person",
-        "editProfile": "Edit profile",
-        "delete": "Delete",
-        "cancel": "Cancel",
-        "openPerson": "Open person",
-        "runForensics": "Run forensics",
-        "viewEvidence": "View evidence",
-        "alertPolicy": "Alert policy"
+        "refresh": "تحديث",
+        "addPerson": "إضافة شخص",
+        "addFirstPerson": "إضافة أول شخص",
+        "editProfile": "تعديل البيانات",
+        "delete": "إزالة من قائمة المراقبة",
+        "cancel": "إلغاء",
+        "openPerson": "فتح ملف هذا الشخص",
+        "runForensics": "البحث في التسجيلات السابقة",
+        "viewEvidence": "فتح الصورة كاملة",
+        "alertPolicy": "إعدادات التنبيهات",
+        "openLinkedAlert": "فتح التنبيه الخاص بهذا الرصد"
       },
       "stats": {
-        "people": "People",
-        "active": "Active entries",
-        "liveMatches": "Live matches",
-        "highConfidence": "High-confidence matches"
+        "people": "الأشخاص في القائمة",
+        "active": "قيد التشغيل",
+        "liveMatches": "عمليات الرصد الأخيرة",
+        "highConfidence": "تطابقات قوية"
       },
       "search": {
-        "placeholder": "Search watchlist people"
+        "placeholder": "ابحث بالاسم أو الملاحظة أو القائمة"
       },
       "filters": {
-        "all": "All",
-        "active": "Active",
-        "highRisk": "High risk"
+        "all": "الجميع",
+        "active": "قيد التشغيل",
+        "highRisk": "خطورة عالية"
       },
       "defaults": {
-        "defaultWatchlist": "Default watchlist",
-        "notProvided": "Not provided",
-        "siteNotAvailable": "Site not available"
+        "defaultWatchlist": "القائمة الرئيسية",
+        "notProvided": "غير مسجّل",
+        "siteNotAvailable": "الموقع غير مسجّل",
+        "notScored": "غير محسوبة"
       },
       "risk": {
-        "low": "low",
-        "medium": "medium",
-        "high": "high",
-        "critical": "critical"
+        "low": "منخفضة",
+        "medium": "متوسطة",
+        "high": "عالية",
+        "critical": "حرجة",
+        "bandLow": "خطورة منخفضة",
+        "bandMedium": "خطورة متوسطة",
+        "bandHigh": "خطورة عالية"
       },
       "status": {
-        "enabled": "Enabled",
-        "disabled": "Disabled",
-        "new": "New",
-        "acked": "Acknowledged"
+        "enabled": "قيد التشغيل",
+        "disabled": "متوقف",
+        "new": "جديد",
+        "acked": "تم الاطلاع"
       },
       "fields": {
-        "watchlist": "Watchlist",
-        "facePhotos": "Face photos",
-        "threshold": "Threshold",
+        "watchlist": "القائمة",
+        "facePhotos": "الصور المحفوظة",
+        "threshold": "درجة التطابق المطلوبة",
         "recentMatches": "Recent matches",
-        "notes": "Notes",
-        "cameraSource": "Camera source",
-        "detected": "Detected",
-        "siteZone": "Site / zone",
-        "matchScore": "Match score",
-        "historicalThreshold": "Historical threshold",
-        "historicalThresholdMissing": "Not supplied for this match",
-        "floor": "Floor",
-        "zone": "Zone",
-        "supportDetails": "Support details",
-        "cameraId": "Camera ID",
-        "thresholdRevision": "Threshold revision",
+        "notes": "ملاحظات",
+        "cameraSource": "الكاميرا",
+        "detected": "وقت الرصد",
+        "siteZone": "الموقع",
+        "matchScore": "مدى قرب التطابق",
+        "historicalThreshold": "درجة التطابق التي كانت مطلوبة وقت الرصد",
+        "historicalThresholdMissing": "غير مسجّلة لهذا الرصد",
+        "floor": "الطابق",
+        "zone": "المنطقة",
+        "supportDetails": "تفاصيل فنية لفريق الدعم",
+        "cameraId": "مرجع الكاميرا",
+        "thresholdRevision": "إصدار الإعدادات",
         "matchThresholdPolicy": "سياسة حد التطابق",
         "useWatchlistDefault": "استخدام الإعداد الافتراضي لقائمة المراقبة",
         "useCustomPersonThreshold": "استخدام حد مخصص للشخص",
         "customSimilarityThreshold": "حد التشابه المخصص",
-        "thresholdSource": "مصدر الحد",
-        "matcherVersion": "إصدار المطابق"
+        "thresholdSource": "مصدر هذا الإعداد",
+        "matcherVersion": "إصدار برنامج التعرّف"
       },
       "people": {
-        "title": "Watchlist people",
-        "loading": "Loading people",
-        "empty": "No watchlist people yet.",
-        "noMatches": "No people match this search.",
-        "noRecentLiveMatch": "No recent live match",
+        "title": "الأشخاص في قائمة المراقبة",
+        "loading": "جارٍ تحميل قائمة المراقبة…",
+        "empty": "لا يوجد أحد في قائمة المراقبة بعد. أضف شخصاً مع بضع صور واضحة، وستبدأ الكاميرات بالبحث عنه.",
+        "noMatches": "لا أحد هنا يطابق ما بحثت عنه. جرّب اسماً آخر أو امسح البحث.",
+        "noRecentLiveMatch": "لم يُرصد مؤخراً",
         "photoAlt": "صورة وجه {name}",
         "photoMissing": "لا توجد صورة وجه مسجّلة لـ {name}",
         "photoUnavailable": "تعذّر تحميل صورة الوجه",
         "columns": {
-          "name": "Name",
-          "risk": "Risk",
-          "status": "Status",
-          "lastSeen": "Last seen",
-          "watchlist": "Watchlist"
-        }
+          "name": "الاسم",
+          "risk": "الخطورة",
+          "status": "الحالة",
+          "lastSeen": "آخر رصد",
+          "watchlist": "القائمة"
+        },
+        "detailsAria": "المزيد عن {name}",
+        "sightings": "{count, plural, =0 {لم يُرصد قط} one {مرة رصد واحدة} two {مرتا رصد} few {# مرات رصد} many {# مرة رصد} other {# مرة رصد}}"
       },
       "matches": {
-        "title": "Recent matches",
-        "empty": "No recent matches yet.",
-        "face": "Face",
+        "title": "عمليات الرصد الأخيرة",
+        "empty": "لا توجد عمليات رصد بعد. عندما ترصد إحدى الكاميرات شخصاً من قائمة المراقبة، سيظهر هنا خلال ثوانٍ.",
+        "face": "الوجه",
         "columns": {
-          "person": "Person",
-          "confidence": "Confidence",
-          "type": "Type",
-          "time": "Time"
-        }
+          "person": "الشخص",
+          "confidence": "مدى القرب",
+          "type": "تم التعرّف عبر",
+          "time": "الوقت"
+        },
+        "unknownPerson": "شخص غير معروف"
       },
       "personContext": {
         "recentLiveMatches": "Recent live matches",
-        "lastSeen": "Last seen",
-        "noNotes": "No notes"
+        "lastSeen": "آخر رصد {value}",
+        "noNotes": "لم تُضف أي ملاحظات عن هذا الشخص."
       },
       "matchContext": {
-        "match": "Match",
-        "faceMatch": "Face match",
-        "evidenceAlt": "Match evidence",
-        "noSnapshot": "No snapshot available"
+        "match": "هذا الشخص",
+        "faceMatch": "تم التعرّف على الوجه {value}",
+        "evidenceAlt": "صورة التُقطت عند رصد {name}",
+        "noSnapshot": "لم تُحفظ صورة لهذا الرصد."
       },
       "personDetails": {
-        "title": "Person details",
-        "description": "Review profile and watchlist status."
+        "title": "بيانات الشخص",
+        "description": "بياناته وصوره وما إذا كانت الكاميرات تبحث عنه حالياً."
       },
       "matchDetails": {
-        "title": "Match details",
-        "description": "Review evidence and match context."
+        "title": "تفاصيل الرصد",
+        "description": "الصورة والكاميرا ومدى قرب التطابق."
       },
       "deleteDialog": {
-        "title": "Delete person",
-        "description": "This removes the person from the watchlist.",
-        "selectedPerson": "Selected person",
-        "deletePerson": "Delete person",
-        "deleting": "Deleting"
+        "title": "إزالة هذا الشخص؟",
+        "description": "سيُزال {name} من قائمة المراقبة وستتوقف الكاميرات عن البحث عنه. لا يمكن التراجع عن هذا الإجراء.",
+        "selectedPerson": "هذا الشخص",
+        "deletePerson": "إزالة من قائمة المراقبة",
+        "deleting": "جارٍ الإزالة…"
       },
       "policy": {
-        "title": "Alert policy",
-        "description": "Choose how alerts are sent for watchlist matches.",
-        "enabled": "Enable alerts",
-        "defaultSeverity": "Default severity",
-        "alertTypeKey": "Alert type key",
-        "cameraScope": "Camera scope",
-        "timezone": "Policy timezone",
-        "activeStart": "Active start time",
-        "activeEnd": "Active end time",
-        "activeDays": "الأيام النشطة",
-        "alertTags": "Alert tags",
-        "alertTagsPlaceholder": "Watchlist, VIP entrance",
-        "severityThresholds": "حدود الشدة (تجاوز اختياري)",
-        "severityLow": "منخفضة",
-        "severityMedium": "متوسطة",
-        "severityHigh": "عالية",
+        "title": "إعدادات تنبيهات قائمة المراقبة",
+        "description": "حدّد متى يُطلق رصد شخص من قائمة المراقبة تنبيهاً، ومن يتم إبلاغه.",
+        "enabled": "تنبيهات رصد أشخاص قائمة المراقبة",
+        "defaultSeverity": "درجة إلحاح هذه التنبيهات",
+        "alertTypeKey": "نوع التنبيه",
+        "cameraScope": "الكاميرات التي ينطبق عليها هذا",
+        "timezone": "المنطقة الزمنية",
+        "activeStart": "من",
+        "activeEnd": "حتى",
+        "activeDays": "أيام تشغيل هذه التنبيهات",
+        "alertTags": "تسميات تُضاف إلى كل تنبيه",
+        "alertTagsPlaceholder": "قائمة المراقبة، مدخل كبار الزوار",
+        "severityThresholds": "درجة التطابق المطلوبة لكل مستوى إلحاح (اختياري)",
+        "severityLow": "منخفض",
+        "severityMedium": "متوسط",
+        "severityHigh": "عالٍ",
         "cameraScopePlaceholder": "cam-entrance, cam-basement",
         "timezonePlaceholder": "Asia/Kolkata",
-        "emailRecipients": "Email recipients",
+        "emailRecipients": "من يصله بريد إلكتروني",
         "emailPlaceholder": "name@example.com",
-        "whatsappRecipients": "WhatsApp recipients",
+        "whatsappRecipients": "من تصله رسالة واتساب",
         "whatsappPlaceholder": "+15551234567",
-        "noRecipients": "لا يوجد مستلمون بأسماء محددة في الإعدادات.",
-        "recipientsUnavailable": "تعذّر تحميل قائمة المستلمين، لذلك لا تظهر هنا. المستلمون المحفوظون لم يتغيّروا.",
-        "missingRecipient": "غير موجود في قائمة مستلمي الإعدادات",
+        "noRecipients": "لم يُسجَّل أحد لاستلام التنبيهات بعد. أضف جهات الاتصال من الإعدادات، ثم اخترها هنا.",
+        "recipientsUnavailable": "تعذّر تحميل قائمة جهات الاتصال، لذلك لا تظهر هنا. من اخترتهم سابقاً ما زالوا يُبلَّغون.",
+        "missingRecipient": "لم يعد ضمن جهات الاتصال في الإعدادات",
         "removeRecipient": "إزالة",
-        "save": "Save policy",
-        "saving": "Saving"
+        "save": "حفظ هذه الإعدادات",
+        "saving": "جارٍ الحفظ…",
+        "thresholdPlaceholderLow": "مثال: 0.70",
+        "thresholdPlaceholderMedium": "مثال: 0.80",
+        "thresholdPlaceholderHigh": "مثال: 0.90"
       },
       "personPolicy": {
         "title": "Person alert policy",
@@ -800,155 +1245,518 @@
         "activeDays": "أيام السياسة النشطة",
         "alertTags": "Policy alert tags",
         "alertTagsPlaceholder": "VIP entrance, High risk",
-        "recipientMode": "\u0627\u0644\u0645\u0633\u062a\u0644\u0645\u0648\u0646",
-        "recipientInherit": "\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u0645\u0633\u062a\u0644\u0645\u064a\u0646 \u0627\u0644\u0639\u0627\u0645\u064a\u0646",
-        "recipientAdd": "\u0625\u0636\u0627\u0641\u0629 \u0645\u0633\u062a\u0644\u0645\u064a\u0646",
-        "recipientReplace": "\u0627\u0633\u062a\u0628\u062f\u0627\u0644 \u0627\u0644\u0645\u0633\u062a\u0644\u0645\u064a\u0646 \u0627\u0644\u0639\u0627\u0645\u064a\u0646",
-        "recipientMute": "\u0639\u062f\u0645 \u0625\u0631\u0633\u0627\u0644 \u0625\u0634\u0639\u0627\u0631",
+        "recipientMode": "المستلمون",
+        "recipientInherit": "استخدام المستلمين العامين",
+        "recipientAdd": "إضافة مستلمين",
+        "recipientReplace": "استبدال المستلمين العامين",
+        "recipientMute": "عدم إرسال إشعار",
         "recipientModeHelp": {
-          "inherit": "\u0627\u0633\u062a\u062e\u062f\u0645 \u0627\u0644\u0645\u0633\u062a\u0644\u0645\u064a\u0646 \u0627\u0644\u0645\u062d\u062f\u062f\u064a\u0646 \u0641\u064a \u0633\u064a\u0627\u0633\u0629 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0631\u0627\u0642\u0628\u0629 \u0627\u0644\u0639\u0627\u0645\u0629.",
-          "add": "\u0623\u0631\u0633\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u0633\u062a\u0644\u0645\u064a\u0646 \u0627\u0644\u0639\u0627\u0645\u064a\u0646 \u0648\u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0627\u0644\u0645\u062d\u062f\u062f\u064a\u0646 \u0623\u062f\u0646\u0627\u0647.",
-          "replace": "\u0623\u0631\u0633\u0644 \u0641\u0642\u0637 \u0625\u0644\u0649 \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0627\u0644\u0645\u062d\u062f\u062f\u064a\u0646 \u0623\u062f\u0646\u0627\u0647.",
-          "mute": "\u0623\u0646\u0634\u0626 \u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629 \u062f\u0648\u0646 \u0625\u0631\u0633\u0627\u0644 \u0625\u0634\u0639\u0627\u0631."
+          "inherit": "استخدم المستلمين المحددين في سياسة قائمة المراقبة العامة.",
+          "add": "أرسل إلى المستلمين العامين والأشخاص المحددين أدناه.",
+          "replace": "أرسل فقط إلى الأشخاص المحددين أدناه.",
+          "mute": "أنشئ المطابقة دون إرسال إشعار."
         },
-        "whatsappRecipients": "\u0645\u0633\u062a\u0644\u0645\u0648 \u0648\u0627\u062a\u0633\u0627\u0628",
-        "emailRecipients": "\u0645\u0633\u062a\u0644\u0645\u0648 \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a",
-        "noRecipients": "\u0644\u0627 \u064a\u0648\u062c\u062f \u0645\u0633\u062a\u0644\u0645\u0648\u0646 \u0628\u0623\u0633\u0645\u0627\u0621 \u0645\u062d\u062f\u062f\u0629 \u0641\u064a \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a.",
-        "recipientsUnavailable": "\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0633\u062a\u0644\u0645\u064a\u0646\u060c \u0644\u0630\u0644\u0643 \u0644\u0627 \u062a\u0638\u0647\u0631 \u0647\u0646\u0627. \u0627\u0644\u0645\u0633\u062a\u0644\u0645\u0648\u0646 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0648\u0646 \u0644\u0645 \u064a\u062a\u063a\u064a\u0651\u0631\u0648\u0627.",
-        "inheritingGlobalPolicy": "\u0648\u0631\u0627\u062b\u0629 \u0627\u0644\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u0639\u0627\u0645\u0629",
-        "globalFallbackDetail": "\u064a\u0633\u062a\u062e\u062f\u0645 \u0647\u0630\u0627 \u0627\u0644\u0634\u062e\u0635 \u0625\u0639\u062f\u0627\u062f \u0627\u0644\u062a\u0646\u0628\u064a\u0647 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a \u0644\u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644. \u0641\u0639\u0651\u0644 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0623\u0639\u0644\u0627\u0647 \u0644\u062a\u062c\u0627\u0648\u0632\u0647.",
-        "globalFallback": "This person uses the global watchlist fallback policy."
+        "whatsappRecipients": "مستلمو واتساب",
+        "emailRecipients": "مستلمو البريد الإلكتروني",
+        "noRecipients": "لا يوجد مستلمون بأسماء محددة في الإعدادات.",
+        "recipientsUnavailable": "تعذّر تحميل قائمة المستلمين، لذلك لا تظهر هنا. المستلمون المحفوظون لم يتغيّروا.",
+        "inheritingGlobalPolicy": "وراثة السياسة العامة",
+        "globalFallbackDetail": "يستخدم هذا الشخص إعداد التنبيه الافتراضي لمساحة العمل. فعّل المفتاح أعلاه لتجاوزه.",
+        "globalFallback": "يتبع هذا الشخص سياسة قائمة المراقبة العامة."
+      },
+      "personEditor": {
+        "titleCreate": "إضافة شخص إلى قائمة المراقبة",
+        "titleEdit": "تعديل بيانات هذا الشخص",
+        "description": "أضف صورة، وحدّد مستوى الاهتمام بهذا الشخص، واكتب ما ينبغي أن يعرفه فريقك إذا شوهد.",
+        "nameLabel": "اسم الشخص",
+        "namePlaceholder": "اكتب اسم الشخص كاملاً",
+        "riskLabel": "مستوى الاهتمام",
+        "riskLow": "منخفض",
+        "riskMedium": "متوسط",
+        "riskHigh": "مرتفع",
+        "activeLabel": "المراقبة مفعّلة لهذا الشخص",
+        "activeHint": "أثناء تفعيل هذا الخيار تبحث الكاميرات عن هذا الشخص وترسل تنبيهاً عند رؤيته. أوقفه لإيقاف المراقبة مؤقتاً دون حذف الملف.",
+        "tagsLabel": "الوسوم",
+        "tagsPlaceholder": "مثال: زائر مهم، مقاول (افصل بينها بفاصلة)",
+        "notesLabel": "ملاحظات",
+        "notesPlaceholder": "ما الذي ينبغي أن يعرفه فريقك إذا شوهد هذا الشخص؟",
+        "photosTitle": "صور هذا الشخص",
+        "photosHint": "أضف صورة واضحة وجيدة الإضاءة لوجه هذا الشخص على الأقل. كلما زادت الصور سهُل على الكاميرات التعرّف عليه.",
+        "photoCount": "{count, plural, =0 {لا توجد صور بعد} one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}}",
+        "photoFallbackLabel": "صورة الوجه",
+        "photoAddedOn": "أُضيفت في {when}",
+        "photoWillBeRemoved": "سيتم حذف هذه الصورة عند الحفظ.",
+        "photoKept": "ستبقى هذه الصورة في الملف.",
+        "addPhotosLabel": "إضافة صور",
+        "uploadFailed": "تعذّرت قراءة ملف أو أكثر من الملفات التي اخترتها. اختر ملفات صور ثم حاول مرة أخرى.",
+        "newPhotoLabel": "صورة جديدة {number}",
+        "removePhoto": "إزالة",
+        "photoLabelPlaceholder": "امنح هذه الصورة اسماً",
+        "cancel": "إلغاء",
+        "saving": "جارٍ الحفظ…",
+        "saveChanges": "حفظ التغييرات",
+        "createPerson": "إضافة الشخص",
+        "readOnlyNotice": "يمكنك عرض قائمة المراقبة دون تعديلها. اطلب من أحد المسؤولين لديك الصلاحية إذا احتجت إلى إضافة أشخاص أو تعديلهم."
       },
       "toasts": {
         "created": {
-          "title": "Person added",
-          "description": "The watchlist person was added."
+          "title": "تمت إضافة الشخص",
+          "description": "أصبح {name} ضمن قائمة المراقبة. ستبدأ الكاميرات بالبحث عنه."
         },
         "updated": {
-          "title": "Person updated",
-          "description": "The watchlist person was updated."
+          "title": "تم حفظ التغييرات",
+          "description": "تم تحديث بيانات {name}."
         },
         "deleted": {
-          "title": "Person deleted",
-          "description": "The watchlist person was deleted."
+          "title": "تمت إزالة الشخص",
+          "description": "تمت إزالة {name} من قائمة المراقبة."
         },
         "policySaved": {
-          "title": "Policy saved",
-          "description": "The watchlist alert policy was saved."
+          "title": "تم حفظ إعدادات التنبيهات",
+          "description": "سيتم الآن التنبيه عن عمليات رصد قائمة المراقبة حسب ما حدّدته."
         },
         "createFailed": {
-          "title": "Could not add person"
+          "title": "تعذّرت إضافة الشخص"
         },
         "updateFailed": {
-          "title": "Could not update person"
+          "title": "تعذّر حفظ التغييرات"
         },
         "deleteFailed": {
-          "title": "Could not delete person"
+          "title": "تعذّرت إزالة الشخص"
         },
         "policyFailed": {
-          "title": "Could not save policy"
+          "title": "تعذّر حفظ إعدادات التنبيهات"
         }
       },
       "errors": {
-        "unknown": "Something went wrong. Please try again."
+        "unknown": "حدث خطأ لدينا. يرجى المحاولة مرة أخرى بعد قليل.",
+        "loadFailed": "تعذّر تحميل قائمة المراقبة الآن. تحقّق من اتصالك ثم اضغط تحديث."
       }
     }
   },
   "settings": {
     "redisPublishers": {
+      "page": {
+        "title": "ناشرو Redis",
+        "description": "امنح موردًا معتمدًا اسم مستخدم وكلمة مرور خاصين به حتى يكتب نظامه مباشرة في مسار بيانات Redis. استخدم هذا فقط للتدفقات الخاصة ذات الحجم الكبير؛ أما عمليات الربط العادية فينبغي أن تستمر عبر بوابة الاستقبال المحمية بالشهادات."
+      },
+      "access": {
+        "loading": "جارٍ تحميل وصول المورد إلى Redis...",
+        "signInTitle": "يرجى تسجيل الدخول",
+        "signInMessage": "سجّل الدخول إلى حسابك في Veyviz Hub لإدارة وصول الموردين إلى Redis.",
+        "signInAction": "الانتقال إلى تسجيل الدخول",
+        "deniedTitle": "ليس لديك صلاحية الوصول إلى هذه الشاشة",
+        "deniedMessage": "إدارة وصول الموردين إلى Redis متاحة فقط للمشغّلين الحاصلين على صلاحية ناشري Redis. اطلبها من مسؤول Veyviz إن كنت بحاجة إليها.",
+        "deniedAction": "العودة إلى لوحة المعلومات"
+      },
+      "banner": {
+        "title": "استخدم هذه الشاشة فقط للموردين المعتمدين ذوي الحجم الكبير.",
+        "body": "الوصول هنا هو اتصال Redis مشفّر مع اسم مستخدم وكلمة مرور يملكهما مورد واحد. وهو ليس مسار الاستقبال المحمي بالشهادات ولا يحل محله. تُعرض كل كلمة مرور مرة واحدة فقط عند إضافة الناشر أو عند إصدار كلمة مرور جديدة. ولا يسري إيقاف الوصول أو استعادته أو تغيير كلمة المرور إلا بعد تطبيق قائمة صلاحيات Redis أو إعادة تحميلها."
+      },
+      "empty": {
+        "title": "لا يوجد ناشرون بعد.",
+        "description": "أضف ناشرًا لإنشاء أول اسم مستخدم للمورد مع كلمة المرور التي تُعرض مرة واحدة. وسيظهر كل ما تضيفه في هذه القائمة."
+      },
       "actions": {
-        "delete": "Delete",
-        "runCanary": "Run canary"
+        "create": "إضافة ناشر",
+        "copyAclFragment": "نسخ قائمة صلاحيات Redis",
+        "downloadCaCertificate": "تنزيل شهادة Redis",
+        "refresh": "تحديث",
+        "viewHandoff": "عرض بيانات المورد",
+        "runCanary": "اختبار الاتصال",
+        "rotate": "إصدار كلمة مرور جديدة",
+        "reactivate": "استعادة الوصول",
+        "revoke": "إيقاف الوصول",
+        "delete": "حذف"
+      },
+      "fields": {
+        "vendor": "المورد",
+        "owner": "المسؤول",
+        "contactEmail": "بريد التواصل",
+        "environment": "البيئة",
+        "redisDb": "قاعدة بيانات Redis",
+        "username": "اسم المستخدم",
+        "status": "الحالة",
+        "lastRotated": "آخر تغيير لكلمة المرور",
+        "revokedAt": "تاريخ إيقاف الوصول",
+        "allowedStreams": "المسارات المسموح للمورد بالكتابة فيها",
+        "allowedCommands": "الأوامر المسموح للمورد باستخدامها",
+        "publisherId": "معرّف الناشر",
+        "redisHost": "عنوان Redis",
+        "redisPort": "منفذ Redis",
+        "tlsRequired": "الاتصال المشفّر مطلوب"
+      },
+      "values": {
+        "notProvided": "غير محدد",
+        "neverRotated": "لم تتغير مطلقًا",
+        "notRevoked": "ما زال نشطًا",
+        "noStreams": "لا توجد مسارات مدرجة",
+        "yes": "نعم",
+        "no": "لا"
+      },
+      "warnings": {
+        "nonZeroDb": "يستخدم هذا الناشر قاعدة بيانات Redis غير القاعدة رقم 0، وهي حالة لا تهيئها هذه الشاشة. تأكد من أن أوامر المورد ستعمل قبل تسليم البيانات، لأن قوائم صلاحيات الناشرين تستثني عمدًا الأمر الذي يبدّل قاعدة البيانات.",
+        "nonZeroDbHandoff": "تشير هذه البيانات إلى قاعدة بيانات Redis غير القاعدة رقم 0. تأكد من أن أوامر المورد ستعمل قبل مشاركتها، لأن قوائم صلاحيات الناشرين تستثني عمدًا الأمر الذي يبدّل قاعدة البيانات."
+      },
+      "create": {
+        "title": "إضافة ناشر Redis",
+        "warning": "لا تستخدم هذه الشاشة لربط مورد عادي، ولا تسلّم أبدًا كلمة مرور Redis المشتركة. تُعرض كلمة المرور التي تُنشأ هنا مرة واحدة فقط، مباشرة بعد إضافة الناشر.",
+        "publisherId": "معرّف الناشر",
+        "displayName": "الاسم المعروض",
+        "displayNamePlaceholder": "مورد الذكاء الاصطناعي، الموقع المباشر",
+        "vendor": "المورد",
+        "vendorPlaceholder": "اسم المورد",
+        "owner": "المسؤول",
+        "ownerPlaceholder": "عمليات الأمن",
+        "contactEmail": "بريد التواصل",
+        "contactEmailPlaceholder": "ops@example.com",
+        "environment": "البيئة",
+        "redisDb": "قاعدة بيانات Redis",
+        "redisDbHelp": "مثبّتة على القاعدة رقم 0. قوائم صلاحيات الناشرين تستثني عمدًا الأمر الذي يبدّل قاعدة البيانات.",
+        "expiresAt": "تنتهي في",
+        "expiresAtPlaceholder": "2026-12-31T23:59:59.000Z",
+        "streamsLabel": "المسارات المسموح للمورد بالكتابة فيها",
+        "streamsHelp": "اختر المسارات التي يحتاجها هذا المورد فقط. ولا تتيح هذه الشاشة أنماطًا عامة تشمل عدة مسارات.",
+        "cancel": "إلغاء",
+        "submit": "إضافة ناشر",
+        "submitting": "جارٍ الإضافة..."
+      },
+      "oneTime": {
+        "title": "كلمة المرور — تُعرض مرة واحدة",
+        "warning": "تُعرض كلمة المرور هذه مرة واحدة فقط. انسخها الآن، فلا يستطيع Veyviz عرضها مجددًا. وإذا فُقدت، أصدر كلمة مرور جديدة من بطاقة الناشر.",
+        "passwordLabel": "كلمة المرور",
+        "copyPassword": "نسخ كلمة المرور",
+        "downloadCertificate": "تنزيل الشهادة",
+        "confirmClose": "هل نسخت كلمة المرور؟ لا يمكن عرضها مرة أخرى.",
+        "done": "لقد نسختها"
+      },
+      "handoff": {
+        "title": "بيانات اتصال المورد",
+        "notice": "لا تتضمن هذه البيانات كلمة المرور. استخدم كلمة المرور التي عُرضت مرة واحدة عند إضافة الناشر أو عند إصدار كلمة مرور جديدة. ونزّل شهادة Redis من هذه الشاشة وأرسلها إلى المورد إذا كان نظامه بحاجة إلى التحقق من شهادتنا.",
+        "textLabel": "البيانات المطلوب إرسالها إلى المورد",
+        "copy": "نسخ البيانات",
+        "downloadCertificate": "تنزيل الشهادة",
+        "close": "إغلاق"
+      },
+      "acl": {
+        "title": "قائمة صلاحيات Redis (للاستخدام الداخلي)",
+        "warning": "بيانات تشغيل داخلية فقط. لا ترسلها إلى أي مورد، فهي تحتوي على سجلات كلمات مرور مشفّرة وليست بيانات الاتصال التي يستخدمها المورد.",
+        "label": "قائمة الصلاحيات",
+        "copy": "نسخ قائمة الصلاحيات",
+        "empty": "لا يوجد ناشرون نشطون لعرضهم.",
+        "userCount": "عدد الناشرين في هذه القائمة: {count}",
+        "close": "إغلاق"
       },
       "dialogs": {
-        "copyHandoff": "Copy handoff",
-        "copyPasswordHandoff": "Copy password handoff",
-        "deleteConfirm": "Delete {publisherId}? Use this only for test or mistaken publishers. If a vendor may already have this credential, revoke it instead so the audit trail remains visible.",
-        "fullHandoffTitle": "Full handoff with password",
-        "handoffNotReady": "This handoff can be copied now, but the Redis publisher path is not ready for vendor use yet: {reason}.",
-        "passwordOnlyHandoffTitle": "Password-only handoff",
-        "runtimeHandoffUnavailable": "Redis URL metadata is not ready in this dialog yet. Keep this one-time password, then use View handoff after the publisher runtime status becomes ready. Reason: {reason}."
+        "copyHandoff": "نسخ بيانات الاتصال",
+        "copyPasswordHandoff": "نسخ بيانات كلمة المرور",
+        "deleteConfirm": "هل تريد حذف {publisherId}؟ استخدم الحذف فقط لناشر تجريبي أو أُضيف بالخطأ. وإذا كان من الممكن أن يكون المورد يحتفظ بكلمة المرور هذه، فأوقف وصوله بدلًا من الحذف حتى يبقى سجل ذلك ظاهرًا.",
+        "fullHandoffTitle": "بيانات الاتصال، متضمنة كلمة المرور",
+        "passwordOnlyHandoffTitle": "كلمة المرور فقط",
+        "handoffNotReady": "يمكنك نسخ هذه البيانات الآن، لكن هذا الناشر ليس جاهزًا بعد لاستخدام المورد. {reason}",
+        "runtimeHandoffUnavailable": "عنوان Redis الخاص بهذا الناشر ليس جاهزًا بعد، لذلك لم يُدرج هنا. احتفظ بكلمة المرور الآن، ثم افتح «عرض بيانات المورد» بعد أن يصبح الناشر جاهزًا. {reason}"
       },
       "prompts": {
-        "canaryRedisUrl": "Paste the full Redis URL from the one-time handoff for {publisherId}. Veyviz will use it once for a TLS PING and will not store the password."
+        "canaryRedisUrl": "الصق عنوان Redis الكامل من بيانات المورد الخاصة بـ {publisherId}. سيستخدمه Veyviz مرة واحدة لاختبار الاتصال ولن يحتفظ بكلمة المرور.",
+        "rotateConfirm": "هل تريد إصدار كلمة مرور جديدة لـ {publisherId}؟ على المورد تحديث نظامه بعد تطبيق قائمة صلاحيات Redis.",
+        "revokeConfirm": "هل تريد إيقاف وصول {publisherId}؟ سيتوقف المورد عن الكتابة بعد تطبيق قائمة صلاحيات Redis.",
+        "reactivateConfirm": "هل تريد استعادة وصول {publisherId}؟ وإذا كانت كلمة المرور مفقودة، فأصدر كلمة مرور جديدة بعد ذلك."
       },
       "runtime": {
         "fields": {
-          "aclStatus": "ACL status",
-          "deadLetterCount": "Dead-letter count",
-          "gateway": "Gateway",
-          "runtime": "Runtime"
+          "runtime": "حالة الناشر",
+          "aclStatus": "حالة قائمة الصلاحيات",
+          "gateway": "عنوان Redis",
+          "deadLetterCount": "الرسائل التي جُنّبت بعد فشلها"
         },
         "messages": {
-          "inactive": "Registered, but Redis data plane is not active yet.",
-          "notLoaded": "Runtime status has not been loaded.",
-          "ready": "Gateway, ACL, and bridge are ready for vendor handoff."
+          "ready": "عنوان Redis وقائمة الصلاحيات وجسر النقل جاهزة جميعها للمورد.",
+          "inactive": "هذا الناشر مسجّل، لكن جانب Redis لم يعمل بعد.",
+          "notLoaded": "لم نتحقق بعد من حالة هذا الناشر.",
+          "reported": "أبلغت خدمة الناشرين بالتالي: {reason}."
         },
         "states": {
-          "expired": "Expired",
-          "failed": "Runtime failed",
-          "pending": "Runtime pending",
-          "ready": "Runtime ready",
-          "registeredInactive": "Registered, not active",
-          "revoked": "Revoked",
-          "unknown": "Runtime unknown"
+          "ready": "جاهز",
+          "registeredInactive": "مسجّل، وغير فعّال بعد",
+          "pending": "قيد التهيئة",
+          "failed": "فشلت التهيئة",
+          "revoked": "الوصول موقوف",
+          "expired": "منتهي الصلاحية",
+          "unknown": "غير معروف"
         },
         "values": {
-          "notActive": "Not active",
-          "notLoaded": "Not loaded",
-          "notReported": "Not reported",
-          "reachable": "Reachable"
+          "notActive": "غير فعّال",
+          "notLoaded": "لم يُتحقق منه",
+          "notReported": "لم يُبلَّغ عنه",
+          "reachable": "يمكن الوصول إليه"
         }
       },
       "toasts": {
-        "canaryBlocked": "Redis canary blocked",
-        "canaryFailed": "Redis canary failed",
-        "canaryPassed": "Redis canary passed",
-        "canaryRunFailed": "Unable to run Redis canary",
-        "canaryRedisUrlRequired": "Redis URL is required for this credential smoke test.",
-        "dataPlaneInactive": "Redis data plane is not active yet",
-        "deleted": "Redis publisher deleted",
-        "deleteFailed": "Unable to delete Redis publisher",
-        "handoffMetadataUnavailable": "Runtime handoff metadata is not ready",
-        "requestFailed": "Request failed",
-        "reloadStatus": "Reload status",
-        "newRequest": "New request",
-        "requestId": "Request ID",
-        "reportReference": "Report"
+        "loadFailed": "تعذّر على Veyviz تحميل قائمة الناشرين. تحقق من اتصالك ثم استخدم «تحديث».",
+        "requestFailed": "تعذّر على Veyviz الوصول إلى خدمة الناشرين. تحقق من اتصالك ثم أعد المحاولة.",
+        "publisherIdRequired": "أدخل معرّف الناشر قبل الإضافة.",
+        "streamRequired": "اختر مسارًا واحدًا على الأقل يُسمح للمورد بالكتابة فيه.",
+        "redisDbInvalid": "يجب أن تكون قاعدة بيانات Redis رقمًا صحيحًا لا يقل عن 0.",
+        "redisDbUnsupportedTitle": "قاعدة بيانات Redis رقم 0 هي المتاحة فقط",
+        "redisDbUnsupportedDescription": "أي قاعدة بيانات أخرى تحتاج إلى مراجعة للأوامر قبل تهيئتها هنا.",
+        "created": "تمت إضافة الناشر",
+        "createFailed": "تعذّرت إضافة الناشر",
+        "handoffLoadFailed": "تعذّر تحميل بيانات المورد",
+        "handoffMetadataUnavailable": "تعذّر على Veyviz قراءة بيانات الاتصال.",
+        "aclLoadFailed": "تعذّر تحميل قائمة صلاحيات Redis",
+        "certificateDownloaded": "تم تنزيل شهادة Redis",
+        "certificateCheckCode": "رمز التحقق من الشهادة يبدأ بـ {code}",
+        "certificateDownloadFailed": "تعذّر تنزيل شهادة Redis",
+        "rotated": "تم إصدار كلمة مرور جديدة",
+        "rotateFailed": "تعذّر إصدار كلمة مرور جديدة",
+        "revoked": "تم إيقاف الوصول",
+        "reactivated": "تمت استعادة الوصول",
+        "revokeFailed": "تعذّر إيقاف وصول هذا الناشر",
+        "reactivateFailed": "تعذّرت استعادة وصول هذا الناشر",
+        "deleted": "تم حذف الناشر",
+        "deleteFailed": "تعذّر حذف الناشر",
+        "canaryPassed": "نجح اختبار الاتصال",
+        "canaryFailed": "فشل اختبار الاتصال",
+        "canaryBlocked": "حُجب اختبار الاتصال",
+        "canaryRunFailed": "تعذّر تشغيل اختبار الاتصال",
+        "canaryRedisUrlRequired": "الصق عنوان Redis من بيانات المورد لتشغيل هذا الاختبار.",
+        "canaryReason": "السبب المذكور: {reason}."
       }
     },
     "devices": {
+      "accessDenied": {
+        "title": "ليس لديك صلاحية الوصول إلى الأجهزة",
+        "message": "لا يستطيع حسابك إعداد صناديق الموصّل أو إدارة شهاداتها. تواصل مع مسؤول في مؤسستك إذا كنت بحاجة إلى ذلك.",
+        "action": "العودة إلى لوحة المعلومات"
+      },
       "actions": {
-        "generateEnrollmentPackage": "إنشاء حزمة التسجيل",
-        "prepareEnrollment": "إعداد التسجيل"
+        "generateEnrollmentPackage": "إنشاء حزمة الإعداد",
+        "prepareEnrollment": "إعداد الصندوق",
+        "remove": "إزالة",
+        "removeConnector": "إزالة الصندوق",
+        "removing": "جارٍ الإزالة...",
+        "revokeCertificate": "إلغاء الشهادة",
+        "revoking": "جارٍ الإلغاء..."
+      },
+      "attempts": {
+        "title": "عمليات فحص الإرسال الأخيرة",
+        "refresh": "تحديث",
+        "refreshing": "جارٍ التحديث...",
+        "empty": "لا يوجد شيء لعرضه. عندما يحاول صندوق الإرسال عن طابق أو كاميرا غير مسموح له بها، تظهر المحاولة هنا.",
+        "blocked": "محظور",
+        "allowed": "مسموح",
+        "detail": "{time} — بطلب من {connector}",
+        "reason": "السبب: {reason}",
+        "reasonUnknown": "غير مسجّل",
+        "timeUnknown": "الوقت غير مسجّل",
+        "connectorUnknown": "صندوق غير معروف"
+      },
+      "certificate": {
+        "requestTitle": "إرسال طلب شهادة",
+        "namePlaceholder": "اسم الصندوق (مطلوب)",
+        "requestPlaceholder": "الصق طلب الشهادة الذي أنشأه الصندوق (مطلوب)",
+        "requestSubmit": "إرسال الطلب",
+        "requestSubmitting": "جارٍ الإرسال...",
+        "renewTitle": "تجديد شهادة",
+        "renewPlaceholder": "الصق طلب الشهادة الجديد الذي أنشأه الصندوق (مطلوب)",
+        "renewSubmit": "تجديد",
+        "renewSubmitting": "جارٍ التجديد..."
+      },
+      "check": {
+        "title": "تحقّق مما هو مسموح لطابق أو كاميرا",
+        "description": "أدخل طابقًا أو كاميرا لمعرفة صناديق الموصّل المسموح لها بالإرسال عنها.",
+        "floorPlaceholder": "اسم الطابق",
+        "cameraPlaceholder": "اسم الكاميرا",
+        "run": "تحقّق",
+        "running": "جارٍ التحقّق...",
+        "allowed": "هذه الصناديق مسموح لها بالإرسال عنها:",
+        "none": "لا يوجد صندوق مسموح له بالإرسال عن ذلك الطابق أو تلك الكاميرا بعد."
+      },
+      "confirm": {
+        "revoke": "هل تريد إلغاء شهادة {name}؟ ستتوقف الثقة بها فورًا، ولن يتمكن الصندوق من إرسال أي شيء حتى تعيد إعداده.",
+        "remove": "سيؤدي هذا إلى إزالة {name} نهائيًا، مع شهاداته وحزم الإعداد الخاصة به وكل ما كان مسموحًا له بإرساله. اكتب {name} للتأكيد."
+      },
+      "enroll": {
+        "title": "إضافة صندوق موصّل",
+        "namePlaceholder": "اسم هذا الصندوق (مطلوب)",
+        "sitePlaceholder": "الموقع المُركّب فيه (اختياري)",
+        "cameraPlaceholder": "الكاميرا التي يخدمها (اختياري)",
+        "statusPlaceholder": "الحالة (اتركها active)",
+        "checkCodePlaceholder": "رمز التحقق من الشهادة (فقط إذا زوّدك به من قام بالتركيب)",
+        "messagingNamePlaceholder": "اسم المراسلة (اختياري، ويجب أن يطابق اسم الصندوق)",
+        "messagingToggle": "السماح لهذا الصندوق بإرسال الأحداث والتنبيهات",
+        "messagingHelp": "يُثبت الصندوق هويته بشهادته الخاصة، لذا يجب أن يكون اسم المراسلة مطابقًا لاسم الصندوق.",
+        "submit": "إضافة الصندوق",
+        "submitting": "جارٍ الحفظ..."
       },
       "enrollment": {
-        "recoveryDescription": "يُرجع هذا الإجراء رمز تمهيد لمرة واحدة. ثبّت ملف JSON الذي تم تنزيله على الموصل المحدد. استخدم هذا الاسترداد عندما يفيد Hub بأن الشهادة المثبتة غير نشطة؛ لن يؤدي تغيير عنوان الكاميرا أو إعادة تشغيل الناشر إلى تنشيط شهادة غير مسجلة."
+        "title": "إنشاء حزمة إعداد",
+        "namePlaceholder": "اسم الصندوق (يُستخدم الصندوق المحدد إذا تُرك فارغًا)",
+        "minutesPlaceholder": "عدد الدقائق قبل انتهاء صلاحية الحزمة (الافتراضي 10)",
+        "recoveryDescription": "يظهر رمز الإعداد الموجود داخل الحزمة مرة واحدة فقط ولا يمكن استرجاعه لاحقًا. احفظ الملف وحمّله على ذلك الصندوق. استخدم هذا عندما تشير Veyviz إلى أن شهادة الصندوق غير نشطة. تغيير عنوان كاميرا أو إعادة تشغيل الصندوق لن يُصلح شهادة لم تُسجَّل أصلًا.",
+        "submit": "إنشاء الحزمة",
+        "submitting": "جارٍ الإنشاء...",
+        "latestTitle": "حزمة الإعداد الجديدة",
+        "latestDescription": "احفظها الآن. يظهر رمز الإعداد الموجود بداخلها مرة واحدة فقط ولا يمكن استرجاعه لاحقًا.",
+        "download": "تنزيل الملف",
+        "connectorLabel": "الصندوق",
+        "expiresLabel": "تنتهي صلاحيتها في",
+        "setupAddressLabel": "العنوان الذي يستخدمه الصندوق للإعداد",
+        "streamAddressLabel": "العنوان الذي يستخدمه الصندوق لبدء البث",
+        "camerasLabel": "الكاميرات المشمولة",
+        "fileContentsHelp": "هذا هو محتوى الملف. سلّمه لمن يقوم بتركيب الصندوق واحتفظ به سرًّا."
+      },
+      "errors": {
+        "notAllowed": "حسابك غير مسموح له بهذا الإجراء. تواصل مع مسؤول في مؤسستك للحصول على صلاحية الأجهزة.",
+        "notFound": "لم نعثر على ذلك الصندوق. ربما تمت إزالته بالفعل. اضغط تحديث لعرض القائمة الحالية.",
+        "conflict": "هذا لا يطابق ما هو محفوظ. اضغط تحديث لعرض القائمة الحالية ثم أعد المحاولة.",
+        "serviceUnavailable": "تعذّر الوصول إلى Veyviz الآن. لم يتغيّر أي شيء. انتظر لحظة ثم أعد المحاولة.",
+        "rejected": "لم يُقبل هذا الطلب. تحقّق مما أدخلته ثم أعد المحاولة.",
+        "loadList": "تعذّر تحميل قائمة صناديق الموصّل. لم يتغيّر أي شيء. اضغط تحديث للمحاولة مرة أخرى.",
+        "loadMappings": "تعذّر تحميل ما يُسمح لهذا الصندوق بإرساله. اضغط تحديث للمحاولة مرة أخرى.",
+        "loadChecks": "تعذّر تحميل عمليات فحص الإرسال الأخيرة. اضغط تحديث للمحاولة مرة أخرى.",
+        "mappingNotSaved": "لم يُحفظ هذا التغيير. لم يتغيّر أي شيء. أعد المحاولة.",
+        "chooseConnector": "اختر صندوقًا أولًا.",
+        "nameRequired": "أعطِ الصندوق اسمًا قبل إضافته.",
+        "enrollFailed": "تعذّرت إضافة الصندوق. لم يتغيّر أي شيء. أعد المحاولة.",
+        "certificateRequestIncomplete": "أدخل اسم الصندوق والصق طلب الشهادة الذي أنشأه.",
+        "certificateRequestFailed": "تعذّر إصدار الشهادة. تأكد من لصق الطلب كاملًا ثم أعد المحاولة.",
+        "renewIncomplete": "أدخل اسم الصندوق والصق طلب الشهادة الجديد الذي أنشأه.",
+        "renewFailed": "تعذّر تجديد الشهادة. الشهادة القديمة ما زالت سارية. أعد المحاولة.",
+        "packageNeedsConnector": "اختر صندوقًا، أو اكتب اسمه، قبل إنشاء حزمة إعداد.",
+        "packageFailed": "تعذّر إنشاء حزمة الإعداد. لم يتغيّر أي شيء. أعد المحاولة.",
+        "noActiveCertificate": "لا توجد شهادة لهذا الصندوق لتنزيلها بعد. أنشئ له حزمة إعداد، أو أرسل طلب الشهادة الخاص به.",
+        "certificateDownloadFailed": "تعذّر تنزيل الشهادة. أعد المحاولة.",
+        "revokeFailed": "تعذّر إلغاء الشهادة. ما زالت سارية. أعد المحاولة.",
+        "removeFailed": "تعذّرت إزالة الصندوق. ما زال مدرجًا في القائمة. أعد المحاولة.",
+        "floorRequired": "أدخل اسم الطابق أولًا.",
+        "cameraRequired": "أدخل اسم الكاميرا أولًا.",
+        "cameraFloorRequired": "أدخل الطابق الموجودة فيه هذه الكاميرا.",
+        "checkNeedsInput": "أدخل طابقًا أو كاميرا للتحقّق.",
+        "checkFailed": "تعذّر إجراء التحقّق. أعد المحاولة."
+      },
+      "list": {
+        "title": "صناديق الموصّل",
+        "refresh": "تحديث",
+        "refreshing": "جارٍ التحديث...",
+        "loading": "جارٍ تحميل الصناديق...",
+        "empty": "لم تتم إضافة أي صندوق موصّل بعد. أضف صندوقًا أعلاه، ثم أنشئ له حزمة إعداد ليتمكن من الإرسال.",
+        "columnName": "الصندوق",
+        "columnStatus": "الحالة",
+        "columnSite": "الموقع",
+        "columnCamera": "الكاميرا",
+        "columnLastSeen": "آخر اتصال",
+        "columnMessaging": "اسم المراسلة",
+        "columnCertificate": "الشهادة",
+        "statusLabel": "الحالة",
+        "siteLabel": "الموقع",
+        "cameraLabel": "الكاميرا",
+        "lastSeenLabel": "آخر اتصال",
+        "messagingLabel": "اسم المراسلة",
+        "messagingOff": "مُعطّل",
+        "downloadCertificate": "تنزيل الشهادة",
+        "downloadCertificateShort": "الشهادة",
+        "downloading": "جارٍ التنزيل...",
+        "neverSeen": "لم يتصل بعد",
+        "notSet": "غير محدد"
+      },
+      "mapping": {
+        "title": "ما يُسمح لكل صندوق بإرساله",
+        "targetLabel": "الصندوق المطلوب",
+        "selectPlaceholder": "اختر صندوقًا",
+        "selected": "العمل على {name}",
+        "chooseHint": "اختر صندوقًا من الأعلى، أو اختر واحدًا من القائمة.",
+        "loading": "جارٍ التحميل...",
+        "floorsTitle": "الطوابق المسموح له بالإرسال منها",
+        "floorPlaceholder": "اسم الطابق (مثال: veyviz_mall_floor1)",
+        "add": "إضافة",
+        "adding": "جارٍ الإضافة...",
+        "noFloors": "لم تتم إضافة أي طابق بعد. أضف الطابق الذي يغطيه هذا الصندوق ليُسمح له بالإرسال منه.",
+        "camerasTitle": "الكاميرات المسموح له بالإرسال منها",
+        "cameraPlaceholder": "اسم الكاميرا (مثال: cam-f2-escalator)",
+        "cameraFloorPlaceholder": "الطابق الموجودة فيه الكاميرا (مطلوب)",
+        "cameraSitePlaceholder": "الموقع (اختياري)",
+        "addCamera": "إضافة كاميرا",
+        "addingCamera": "جارٍ الإضافة...",
+        "noCameras": "لم تتم إضافة أي كاميرا بعد. أضف كل كاميرا يرسل منها هذا الصندوق.",
+        "cameraDetail": "الطابق: {floor} · الموقع: {site}"
+      },
+      "page": {
+        "title": "الأجهزة",
+        "description": "أعدّ صندوق الموصّل في كل موقع، وحافظ على صلاحية شهادة الأمان الخاصة به، وحدّد الطوابق والكاميرات المسموح له بالإرسال منها."
+      },
+      "setup": {
+        "title": "كيفية إعداد صندوق جديد",
+        "description": "الطريقة المعتادة: أضف الصندوق أدناه، وأنشئ له حزمة إعداد واحدة، وحمّل تلك الحزمة على الصندوق، فيطلب شهادة الأمان الخاصة به عند أول تشغيل. الأوامر أدناه مخصّصة فقط لمهندس يستعيد صندوقًا لا يمكنه استخدام حزمة إعداد."
       }
     },
     "serviceClients": {
+      "access": {
+        "checking": "جارٍ التحقق من صلاحياتك...",
+        "deniedAction": "العودة إلى لوحة المعلومات",
+        "deniedMessage": "يتطلب ربط نظام خارجي بـ Veyviz صلاحية مسؤول. اطلب من مسؤول Veyviz في فريقك منحك هذه الصلاحية أو إجراء التغيير نيابةً عنك.",
+        "deniedTitle": "لا يمكنك إدارة عملاء الخدمة",
+        "loading": "جارٍ تحميل عملاء الخدمة...",
+        "signInAction": "الذهاب إلى تسجيل الدخول",
+        "signInMessage": "سجّل الدخول إلى حسابك في Veyviz لإعداد وإدارة الأنظمة الخارجية المتصلة بكاميراتك.",
+        "signInTitle": "سجّل الدخول للمتابعة"
+      },
       "actions": {
         "actions": "الإجراءات",
+        "addClient": "إضافة عميل خدمة",
         "bootstrap": "التهيئة",
+        "cancel": "إلغاء",
+        "close": "إغلاق",
         "editMetadata": "تعديل البيانات",
         "issueBootstrap": "إصدار التهيئة",
         "issueBootstrapToken": "إصدار رمز التهيئة",
         "refresh": "تحديث",
         "register": "تسجيل عميل خدمة",
-        "revoke": "إلغاء",
-        "revokeActiveCertificate": "إلغاء الشهادة النشطة",
+        "revoke": "سحب",
+        "revokeActiveCertificate": "سحب الشهادة النشطة",
         "save": "حفظ",
+        "saveChanges": "حفظ التغييرات",
         "saving": "جار الحفظ...",
         "testDelivery": "اختبار الإرسال"
+      },
+      "bootstrap": {
+        "certificateCheckValue": "قيمة التحقق من الشهادة",
+        "codeExpires": "يتوقف الرمز عن العمل",
+        "codeLabel": "رمز الانضمام لمرة واحدة",
+        "copyCode": "نسخ الرمز",
+        "copyOnceNotice": "انسخ الرمز الآن وأرسله إلى الشخص الذي يتولى الإعداد. لا يمكن عرضه مرة أخرى بعد إغلاق هذه النافذة.",
+        "copyTrustCertificate": "نسخ الشهادة",
+        "create": "إنشاء الحزمة",
+        "creating": "جارٍ الإنشاء...",
+        "download": "تنزيل الحزمة",
+        "enrolAddress": "عنوان الانضمام",
+        "expiryMinutesLabel": "تتوقف الحزمة عن العمل بعد (بالدقائق)",
+        "issueTitle": "إنشاء حزمة انضمام",
+        "noClientSelected": "لم يتم اختيار عميل خدمة",
+        "previewDescription": "هذا ما سيتمكن النظام من فعله بعد انضمامه باستخدام هذه الحزمة.",
+        "renewAddress": "عنوان التجديد",
+        "resultTitle": "حزمة الانضمام",
+        "shareWarning": "أرسلها فقط إلى الشخص الذي يتولى إعداد النظام الخارجي. تحتوي على رمز يسمح لذلك النظام بالانضمام، ويعمل مرة واحدة فقط.",
+        "trustCertificateLabel": "شهادة الثقة من Veyviz"
+      },
+      "certificates": {
+        "issuer": "جهة الإصدار",
+        "noFingerprint": "لا توجد قيمة تحقق مسجلة",
+        "notRevoked": "ما زالت صالحة",
+        "revokedAt": "تاريخ السحب",
+        "untitled": "شهادة",
+        "validFrom": "صالحة من",
+        "validUntil": "صالحة حتى"
       },
       "common": {
         "none": "لا يوجد",
         "notProvided": "غير مذكور",
-        "unavailable": "غير متاح"
+        "unavailable": "غير مسجل"
       },
       "delivery": {
         "description": "آخر حالة إرسال رجعتها اشتراكات التكامل.",
         "lastDelivery": "آخر إرسال: {value}",
+        "lastFailure": "آخر إخفاق: {reason}",
         "noDeliveryRecorded": "لا يوجد إرسال مسجل"
       },
       "detail": {
@@ -968,6 +1776,36 @@
         "forensics": "التحقيقات",
         "topology": "الطوبولوجيا",
         "watchlist": "قائمة المراقبة"
+      },
+      "editor": {
+        "adminStatusPlaceholder": "اختر حالة",
+        "capabilitiesHint": "كل بند تحدده يمنحه إذناً إضافياً. تجديد شهادته بنفسه لا يُمنح تلقائياً أبداً؛ حدده هنا إذا أردت ذلك.",
+        "capabilitiesLabel": "ما المسموح له بفعله",
+        "clientIdLabel": "معرّف العميل",
+        "contactEmailPlaceholder": "someone@yourcompany.com",
+        "createTitle": "إضافة عميل خدمة",
+        "descriptionLabel": "الغرض من هذا النظام",
+        "descriptionPlaceholder": "مثال: يبقي قائمة المراقبة متوافقة، أو يرسل التنبيهات إلى Veyviz.",
+        "displayNameLabel": "الاسم الظاهر في Veyviz",
+        "displayNamePlaceholder": "Acme Face Recognition",
+        "editTitle": "تعديل عميل الخدمة",
+        "environmentDev": "التطوير",
+        "environmentLive": "التشغيل الفعلي",
+        "environmentOther": "أخرى",
+        "environmentPlaceholder": "اختر مكان التشغيل",
+        "environmentStaging": "الاختبار",
+        "ownerPlaceholder": "الفريق المسؤول عنه",
+        "permissionModelHint": "يقتصر عملاء الخدمة الجدد على البنود التي تحددها أدناه فقط. أما القدامى فيحتفظون بمجموعة أذونات أوسع إلى أن تنقلهم.",
+        "permissionModelLabel": "مجموعة الأذونات",
+        "permissionModelPlaceholder": "اختر مجموعة أذونات",
+        "vendorPlaceholder": "الشركة الموردة لهذا النظام"
+      },
+      "errors": {
+        "bundleMissing": "لم يتم إنشاء حزمة الانضمام، ولم يُسلَّم أي شيء. حاول مرة أخرى، وتواصل مع دعم Veyviz إذا استمر الفشل.",
+        "detailEmpty": "تعذر فتح عميل الخدمة هذا؛ لم ترد أي بيانات عنه. اضغط تحديث، وتواصل مع دعم Veyviz إذا تكرر الأمر.",
+        "generic": "حدث خطأ ولم يتم حفظ التغيير. حاول مرة أخرى.",
+        "loadFailed": "تعذر تحميل عملاء الخدمة. تحقق من اتصالك ثم اضغط تحديث. إذا تكرر الأمر فتواصل مع دعم Veyviz.",
+        "signedOut": "انتهت جلستك أو لم تعد تملك صلاحية هذا الإجراء. سجّل الدخول مرة أخرى ثم أعد المحاولة."
       },
       "fields": {
         "adminStatus": "حالة الإدارة",
@@ -990,7 +1828,7 @@
       "filters": {
         "allOnboardings": "كل حالات الإعداد",
         "allStatuses": "كل الحالات",
-        "searchPlaceholder": "ابحث باسم العميل أو المستأجر..."
+        "searchPlaceholder": "ابحث بالاسم أو المعرّف أو المورد أو المالك أو بريد التواصل..."
       },
       "list": {
         "description": "تسجيل وإدارة عملاء الذكاء الاصطناعي أو الخدمات الخارجية التي تتكامل مع Veyviz.",
@@ -1017,10 +1855,28 @@
       "policy": {
         "allowedBases": "الأساسات المسموحة",
         "allowlistConfigured": "قائمة السماح مضبوطة",
+        "callbackAddress": "العنوان الذي يستقبل عليه Veyviz",
+        "description": "قائمة العناوين المسموح لـ Veyviz بالإرسال إليها يحددها مسؤول Veyviz لديك عند نشر النظام. وفي كل عميل خدمة تختار العنوان الدقيق المستخدم، ويجب أن يكون ضمن تلك القائمة.",
+        "dispatcherAllowlist": "قائمة الإرسال العامة",
         "forensicsProcessor": "معالج التحقيقات",
         "managePolicy": "إدارة السياسة",
         "noAllowedBase": "لم يتم عرض أساس URL مسموح",
-        "title": "سياسة الويب هوك"
+        "notSet": "غير محدد",
+        "processorAddress": "عنوان معالج البحث",
+        "processorAllowlist": "قائمة معالج البحث",
+        "title": "سياسة الويب هوك",
+        "topologyAllowlist": "قائمة إرسال المواقع والكاميرات",
+        "watchlistAllowlist": "قائمة إرسال قائمة المراقبة"
+      },
+      "preview": {
+        "description": "مجموعة الأذونات المحدودة تعرض البنود التي حددتها فقط. أما المجموعة الأقدم والأوسع فتعرض كل ما يمكنه الوصول إليه.",
+        "limitedLabel": "مقتصر على البنود المحددة",
+        "limitedNoLegacy": "لا، هذا العميل ما زال على المجموعة الأقدم والأوسع",
+        "limitedYes": "نعم",
+        "noneReturned": "لا توجد أذونات مسجلة",
+        "noneSelected": "لم تحدد أي بند بعد",
+        "permissionsLabel": "الأذونات التي سيحملها",
+        "title": "ما سيُسمح له بفعله"
       },
       "states": {
         "active": "نشط",
@@ -1036,7 +1892,7 @@
         "notConfigured": "غير مضبوط",
         "notIssuedYet": "لم يصدر بعد",
         "notOnboarded": "غير معد",
-        "notReturned": "لم يرجع",
+        "notReturned": "غير محدد",
         "notSelected": "غير محدد",
         "ready": "جاهز"
       },
@@ -1049,8 +1905,9 @@
         "expires": "ينتهي في {date}",
         "lastDelivery": "آخر إرسال",
         "moreCount": "+{count} أخرى",
+        "noCertificate": "لا توجد شهادة بعد",
         "noExpiry": "لم يتم إرجاع تاريخ انتهاء",
-        "registryUpdate": "تحديث السجل",
+        "registryUpdate": "آخر تعديل في Veyviz",
         "showingCount": "{count, plural, one {عرض عميل واحد} other {عرض # عملاء}}",
         "webhooks": "ويب هوك"
       },
@@ -1062,11 +1919,22 @@
         "webhooks": "ويب هوك"
       },
       "toasts": {
+        "bootstrapFailed": "تعذر إنشاء حزمة الانضمام",
+        "bootstrapIssued": "تم إنشاء حزمة الانضمام",
+        "bootstrapIssuedDescription": "انسخ رمز الانضمام الآن وأرسله إلى الشخص الذي يتولى الإعداد. يعمل مرة واحدة فقط.",
+        "certificateRevokeFailed": "تعذر سحب الشهادة",
+        "certificateRevoked": "تم سحب الشهادة",
         "forensicsSaveFailed": "تعذر حفظ معالج التحقيقات",
         "forensicsSaved": "تم حفظ معالج التحقيقات",
-        "requestFailed": "فشل الطلب",
+        "registered": "تمت إضافة عميل الخدمة",
+        "saveFailed": "تعذر حفظ عميل الخدمة",
         "testDeliveryUnavailable": "اختبار الإرسال غير متاح بعد",
-        "testDeliveryUnavailableDescription": "هذه الشاشة تحفظ الإعدادات. إثبات الكناري المباشر لا يزال يستخدم بوابة المورد."
+        "testDeliveryUnavailableDescription": "هذه الشاشة تحفظ الإعدادات. إثبات الكناري المباشر لا يزال يستخدم بوابة المورد.",
+        "topologySaveFailed": "تعذر حفظ تحديثات المواقع والكاميرات",
+        "topologySaved": "تم حفظ تحديثات المواقع والكاميرات",
+        "updated": "تم تحديث عميل الخدمة",
+        "watchlistSaveFailed": "تعذر حفظ تحديثات قائمة المراقبة",
+        "watchlistSaved": "تم حفظ تحديثات قائمة المراقبة"
       },
       "webhooks": {
         "allowedBase": "الأساس المسموح",
@@ -1078,13 +1946,13 @@
         "forensicsDescription": "يرسل Veyviz مهام التحقيق إلى المعالج ويتلقى النتائج عبر نقطة الرد للقراءة فقط.",
         "forensicsSigningSecretPlaceholder": "env:FORENSICS_PROCESSOR_WEBHOOK_SECRET",
         "forensicsTitle": "3. التحقيقات",
+        "platformManagedSigning": "تتولى منصة Veyviz إدارة توقيع الويب هوك.",
         "processorEndpointUrl": "عنوان نقطة نهاية المعالج",
         "replayWindowHint": "يمكن إعادة محاولة الأحداث داخل هذه النافذة.",
         "replayWindowMinutes": "نافذة الإعادة بالدقائق",
-        "signedPayloads": "Webhook payloads are signed with the configured domain signing authority.",
+        "signedPayloads": "تُوقَّع الرسائل المرسلة إلى الويب هوك بمفتاح التوقيع المحدد لكل مجال.",
         "signingSecretHint": "يجب أن يكون السر موجودا في نطاق المستأجر. لا يتم قبول الأسرار النصية المباشرة.",
         "signingSecretReference": "مرجع سر التوقيع",
-        "platformManagedSigning": "Webhook signing is managed by Veyviz platform.",
         "subscribedEvents": "الأحداث المشتركة",
         "topologyDescription": "يرسل Veyviz تغييرات الطوبولوجيا مثل المواقع والطوابق والمناطق والكاميرات وقواعد الرسم.",
         "topologyTitle": "1. مزامنة الطوبولوجيا",
@@ -1094,5 +1962,103 @@
         "watchlistTitle": "2. مزامنة قائمة المراقبة"
       }
     }
+  },
+  "billing": {
+    "active": {
+      "title": "لا يوجد ما يمكن دفعه من هذه الشاشة",
+      "description": "هذه هي الصفحة التي تصل إليها مساحة العمل عند انتهاء صلاحية اشتراكها، وهي تشرح كيفية استعادة الخدمة. إذا كانت مساحة عملك تعمل بشكل طبيعي، فعُد إليها عبر الرابط أدناه.",
+      "back": "العودة إلى المنتج"
+    },
+    "lapsed": {
+      "eyebrow": "الاشتراك",
+      "title": "انتهت صلاحية اشتراكك",
+      "description": "تم إيقاف مساحة العمل هذه مؤقتًا. لا يزال تسجيل الدخول يعمل حتى تتمكن من ترتيب التجديد، لكن المنتج نفسه يبقى مغلقًا إلى أن يصبح الاشتراك نشطًا مرة أخرى.",
+      "accessTitle": "ما الذي يعنيه هذا الآن",
+      "accessSignIn": "لا يزال بإمكانك تسجيل الدخول إلى مساحة العمل هذه.",
+      "accessScreens": "البث المباشر والتنبيهات والتسجيلات والتقارير وتطبيق الهاتف مغلقة إلى أن يصبح الاشتراك نشطًا مرة أخرى.",
+      "accessNotices": "تستمر إشعارات التجديد في الوصول إلى جهة اتصال الفوترة المسجلة في حسابك.",
+      "restoreTitle": "كيفية استعادة الخدمة",
+      "restoreBody": "يجري ترتيب التجديد مع فريق Veyviz. استخدم جهة اتصال الفوترة الموضحة في آخر فاتورة أو إشعار تجديد، مع ذكر مساحة العمل التي صدرت الفاتورة باسمها.",
+      "restoreActivation": "تُفتح مساحة العمل من جديد بمجرد تسجيل الدفعة عليها، وليس عند إرسالها — لذا اطلب تأكيدًا بأنها سُجلت بالفعل.",
+      "onlinePaymentTitle": "الدفع من هذه الشاشة غير متاح بعد",
+      "onlinePaymentBody": "لا يزال الدفع الإلكتروني قيد الإعداد. وعندما يصبح جاهزًا سيظهر داخل هذا المربع. وحتى ذلك الحين لا تستطيع هذه الشاشة استلام أي دفعة، لذا يُرجى استخدام جهة الاتصال أعلاه بدلًا من انتظار ظهور زر هنا.",
+      "signOut": "تسجيل الخروج"
+    }
+  },
+  "accountSecurity": {
+    "badge": "أمان الحساب",
+    "title": "حافظ على أمان حسابك",
+    "description": "غيّر كلمة المرور، وفعّل رموز تسجيل الدخول، واطّلع على كل جهاز مسجّل الدخول إلى حسابك. لحمايتك، لا تظهر قائمة الأجهزة إلا بعد أن تؤكّد شخصيتك مباشرة.",
+    "reauthAction": "أكّد شخصيتك",
+    "password": {
+      "title": "كلمة المرور",
+      "description": "سنطلب منك كلمة المرور الحالية أولًا، ثم يمكنك اختيار كلمة مرور جديدة.",
+      "action": "تغيير كلمة المرور"
+    },
+    "mfa": {
+      "title": "رموز تسجيل الدخول",
+      "description": "أضف أو استبدل التطبيق الذي يمنحك رمزًا قصيرًا عند تسجيل الدخول. بعد تغييره، سجّل الخروج من أجهزتك الأخرى من هذه الصفحة.",
+      "action": "إعداد رموز تسجيل الدخول"
+    },
+    "sessions": {
+      "title": "الأجهزة المسجّل الدخول منها",
+      "description": "لحمايتك، تظهر هذه القائمة لبضع دقائق فقط بعد أن تؤكّد شخصيتك.",
+      "refresh": "تحديث القائمة",
+      "signOutOthers": "تسجيل الخروج من كل الأجهزة الأخرى",
+      "signOutAll": "تسجيل الخروج من كل مكان",
+      "reauthRequired": "لعرض الأجهزة المسجّل الدخول منها إلى حسابك، اختر «أكّد شخصيتك» أعلى هذه الصفحة.",
+      "loading": "جارٍ تحميل الأجهزة المسجّل الدخول منها إلى حسابك…",
+      "empty": "لا توجد أجهزة مسجّل الدخول منها إلى حسابك الآن. إذا سجّلت الدخول للتو من مكان آخر، فاختر تحديث القائمة.",
+      "signedInFrom": "تسجيل دخول من {network}",
+      "unknownNetwork": "شبكة غير معروفة",
+      "timing": "بدأ {started} · آخر استخدام {lastUsed}",
+      "notRecorded": "غير مسجّل",
+      "currentBadge": "هذا الجهاز",
+      "signOutCurrent": "تسجيل الخروج من الجهاز الحالي",
+      "signOutOther": "تسجيل الخروج من هذا الجهاز"
+    },
+    "history": {
+      "title": "نشاط الأمان الأخير",
+      "empty": "لا يوجد شيء لعرضه بعد. ستظهر هنا عمليات تسجيل الدخول وتغييرات كلمة المرور وتسجيل الخروج من الأجهزة.",
+      "entryDetail": "{when} · من {network}",
+      "unknownNetwork": "شبكة غير معروفة",
+      "timeUnknown": "الوقت غير مسجّل",
+      "decisions": {
+        "allow": "مسموح",
+        "deny": "مرفوض",
+        "other": "مسجّل"
+      },
+      "actions": {
+        "signIn": "فحص تسجيل الدخول",
+        "session": "نشاط جلسة جهاز",
+        "revocation": "سحب صلاحية الوصول",
+        "connectedSystem": "فحص نظام متصل",
+        "other": "نشاط أمني"
+      }
+    },
+    "toasts": {
+      "loadFailedTitle": "تعذّر تحميل تفاصيل الأمان",
+      "loadFailedDescription": "عادةً ما تكون المشكلة مؤقتة. اختر تحديث القائمة للمحاولة مرة أخرى.",
+      "signOutFailedTitle": "تعذّر تسجيل الخروج من ذلك الجهاز",
+      "signOutFailedDescription": "لم يتغيّر شيء. انتظر قليلًا ثم أعد المحاولة.",
+      "passwordTitle": "عدت من شاشة كلمة المرور",
+      "passwordDescription": "إذا غيّرت كلمة المرور للتو، فسجّل الخروج من أجهزتك الأخرى حتى لا تُستخدم كلمة المرور القديمة في أي مكان.",
+      "mfaTitle": "عدت من شاشة رموز تسجيل الدخول",
+      "mfaDescription": "إذا غيّرت رموز تسجيل الدخول للتو، فسجّل الخروج من أجهزتك الأخرى حتى يُطلب من كل جهاز تسجيل الدخول من جديد.",
+      "reauthTitle": "شكرًا، تأكّدنا من شخصيتك",
+      "reauthDescription": "يمكنك الآن رؤية الأجهزة المسجّل الدخول منها إلى حسابك وتسجيل الخروج من أي منها."
+    }
+  },
+  "ptzPad": {
+    "directions": {
+      "up": "تحريك الكاميرا لأعلى",
+      "down": "تحريك الكاميرا لأسفل",
+      "left": "تحريك الكاميرا لليسار",
+      "right": "تحريك الكاميرا لليمين",
+      "zoomIn": "تقريب الصورة",
+      "zoomOut": "إبعاد الصورة"
+    },
+    "centreLabel": "توجيه",
+    "cooldown": "لحظة واحدة قبل الحركة التالية."
   }
 }

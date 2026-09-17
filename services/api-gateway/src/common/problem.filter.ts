@@ -48,6 +48,25 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     const { problem, status } = this.mapException(exception, request);
 
+    // EVERY ERROR RESPONSE LEAVES WITH THE SAME CACHE DIRECTIVE, and this is a disclosure control
+    // rather than a caching preference.
+    //
+    // Nest applies `@Header` BEFORE the handler runs — `router-execution-context` orders it guards
+    // -> setStatus -> setHeaders -> handler — so a refusal thrown by a GUARD carries no
+    // `Cache-Control`, while the byte-identical refusal thrown by the SERVICE behind it carries the
+    // route's own. On `GET /api/mobile/v1/auth/config` that was a one-bit oracle for an
+    // unauthenticated caller with a guessed realm name: a 404 with `public, max-age=60` meant the
+    // realm EXISTS and is mid-deletion, a 404 with no header meant this cell has never heard of it.
+    // Same status, same body, one header apart. Normalising here rather than at that door fixes the
+    // whole class, because this filter is `@Catch()` and global — it is the one place every error
+    // response in this service leaves through, including routes not yet written.
+    //
+    // ponytail: the cache family, minus two. `Pragma`/`Expires` (ws-ticket.controller.ts, the only
+    // route carrying them, authenticated) can still differ guard-path vs handler-path. Left because
+    // clearing them means teaching every faked `response` in the filter's own suites a
+    // `removeHeader`, for a leak nobody can reach unauthenticated. Add it there if that route ever
+    // fronts an unauthenticated door.
+    response.setHeader('Cache-Control', 'no-store');
     if (
       this.isIamUnavailable(exception) ||
       this.isDownstreamUnreachable(exception)
@@ -117,6 +136,25 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         this.logServerError(exception, request, status);
       }
 
+      // THE `code` A GUARD OR CONTROLLER STATED SURVIVES TO THE WIRE, and it did not before.
+      //
+      // `OidcGuard` answers a suspended customer with `ForbiddenException({ code:
+      // 'tenant_suspended' })` and the `/signaling` backend decides whether to cut live video by
+      // reading exactly that code off the body — and this branch built the problem without one, so
+      // the refusal was minted at one end and never arrived at the other. `readCode` and the two
+      // branches above already treat an owner-stated code as part of the contract; this was the one
+      // place that dropped it. `apps/web/lib/legal.ts` has been checking for
+      // `code === 'LEGAL_ACCEPTANCE_REQUIRED'` on a body that could never carry it for the same
+      // reason.
+      //
+      // 5xx SCRUBS IT, exactly as `title` and `detail` are scrubbed two branches down: a code on a
+      // server error can be an unwrapped driver or syscall value (`ECONNREFUSED`), which is a fact
+      // about our infrastructure and not an owner-stated reason. `readCode` additionally refuses a
+      // non-string, so a Mongo numeric code cannot ride out either.
+      const code = isServerError
+        ? undefined
+        : this.readCode((response as { code?: unknown } | null)?.code);
+
       return {
         status,
         problem: {
@@ -127,6 +165,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
             ? this.appI18n.t('problem.detail.internalServerError', lang)
             : this.translateExceptionResponse(response, lang),
           instance,
+          ...(code ? { code } : {}),
           errors: this.readErrors(response, lang),
         },
       };

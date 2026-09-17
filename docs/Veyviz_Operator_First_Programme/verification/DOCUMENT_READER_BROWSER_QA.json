@@ -1,0 +1,37 @@
+{
+  "scope": "OFFLINE DOCUMENT READER ONLY; not Veyviz application UI or staging tests",
+  "checks": [
+    {
+      "test": "193 navigation documents",
+      "pass": true
+    },
+    {
+      "test": "coordinator opens",
+      "pass": true
+    },
+    {
+      "test": "screen filter",
+      "pass": true
+    },
+    {
+      "test": "screen detail",
+      "pass": true
+    },
+    {
+      "test": "Picture Review original pack accessible",
+      "pass": true
+    },
+    {
+      "test": "390px document reader no horizontal page overflow",
+      "pass": true
+    },
+    {
+      "test": "browser JavaScript errors",
+      "pass": true,
+      "errors": []
+    }
+  ],
+  "passed": true,
+  "browser_loading": "Exact document loaded with set_content because the managed browser blocks file URLs; customer file-open behavior not asserted",
+  "clipboard": "Handler executed; OS clipboard contents not asserted"
+}

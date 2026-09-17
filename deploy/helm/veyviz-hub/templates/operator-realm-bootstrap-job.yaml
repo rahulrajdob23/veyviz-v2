@@ -1,0 +1,204 @@
+{{- /*
+Stands the Veyviz operator realm up: `iam.operator-realm.bootstrap`, run once, from inside the cell.
+
+DEFAULT OFF, AND IT MUST STAY OFF. `operatorRealmBootstrap.enabled` is false in values.yaml, so a
+routine upgrade renders nothing. Creating a platform operator is an authorised act, not a thing a
+deploy does on its way past — and the address it invites is supplied by the same values change, so
+turning it on without naming an administrator refuses rather than inventing one.
+
+WHY A JOB IN THE IAM IMAGE RATHER THAN AN RPC CLIENT. The command is a `@MessagePattern` on IAM's
+internal transport. Reaching it from outside would need TLS, the CA bundle, and an exception in
+`iam-service-boundary`, which admits only named workloads. Running the service's own entrypoint
+under the service's own identity removes all three: it resolves the provisioner out of a MINIMAL
+module (`operator-realm-bootstrap.module.ts`) that deliberately excludes the 250 ms security-outbox
+dispatcher, the Redis session-revocation service and the invitation reconciler — continuous work a
+one-shot Job has no business starting. It also means the bootstrap secret is read by the principal
+it is already bound to —
+`secret_access_bindings` gives that secret to `iam-service` and to nothing else, so no new reader is
+created here.
+
+THE SECRET IS NEVER AN ARGUMENT. It arrives at IAM_OPERATOR_BOOTSTRAP_SECRET_FILE through the same
+CSI SecretProviderClass the Deployment uses, and the entrypoint parses no argv at all. A credential
+on a command line reaches the pod spec, `ps`, and every log that echoes it.
+
+RE-RUNNABLE ON PURPOSE, and it has to be: the operator's permissions are bound on the first run
+AFTER the human sets their password. A settled realm reports every resource `unchanged` and writes
+nothing.
+*/ -}}
+{{- if .Values.operatorRealmBootstrap.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: operator-realm-bootstrap
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator-realm-bootstrap
+  annotations:
+    # Runs after the release converges, so the platform-operator-realm ConfigMap and the CSI
+    # secret this needs are already in place. Weight is above the Mongo bootstrap for the same
+    # reason: the invitation row is a Mongo write.
+    "helm.sh/hook": post-install,post-upgrade
+    # `hook-succeeded` is DELIBERATELY ABSENT. It deletes the Job the moment it succeeds, which
+    # takes its pod and its logs with it — and the success line is the only evidence an operator
+    # has that the realm was created, on the one step where a human confirms the thing worked.
+    # `kubectl logs job/operator-realm-bootstrap` would have answered NotFound.
+    # `before-hook-creation` still clears the previous Job on the next run, and
+    # `ttlSecondsAfterFinished` reaps it afterwards, so nothing accumulates.
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": "40"
+spec:
+  backoffLimit: {{ .Values.operatorRealmBootstrap.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.operatorRealmBootstrap.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      # THE POD LABELS ARE iam-service's, EXACTLY, AND THAT IS THE WHOLE POINT.
+      #
+      # NetworkPolicy selects on LABELS, not on ServiceAccount — a distinction an earlier revision
+      # of this file got wrong in as many words, claiming the Job "is" the iam-service principal
+      # because it runs under that account. It is, for IAM and CSI; it is not, for the network.
+      # `veyviz-hub.labels` renders `app.kubernetes.io/name: veyviz-hub`, while `mongodb-ingress`
+      # admits only `{component: iam, name: iam-service}` and the keycloak boundary admits
+      # iam-service. With the helper's labels this Job could not open a single connection, so
+      # `createApplicationContext` could not initialise at all.
+      #
+      # Fixed by matching what the policies ALREADY admit rather than by widening them: a Job that
+      # needed its own hole in the Mongo policy would be a second permanent client of the database.
+      labels:
+        app.kubernetes.io/component: iam
+        app.kubernetes.io/name: iam-service
+        # `app.kubernetes.io/part-of: veyviz-hub` IS DELIBERATELY OMITTED, and its absence does
+        # more work than any label here. Measured on the rendered chart:
+        #
+        #   NetworkPolicy peers need {component, name} (mongodb-ingress) or {name} alone
+        #   (iam-service-boundary, platform-core-ingress-boundary for keycloak) — none needs
+        #   part-of, so every connection this Job makes still opens.
+        #
+        #   The iam-service DEPLOYMENT selector and the iam-service SERVICE selector BOTH require
+        #   part-of. Without it this pod matches neither.
+        #
+        # That removes two side effects of wearing another workload's identity. The HPA scales its
+        # target by the Deployment's selector, so a matching Job pod's CPU could have triggered
+        # transient IAM scaling while the hook ran. And the Service selector would have put this
+        # pod in the iam-service endpoints; it was excluded only because the Service targets a
+        # NAMED port this pod does not declare, which is a property one unrelated edit could undo.
+        #
+        # ADDING a label could not have fixed either: Kubernetes selectors match on SUBSETS, so a
+        # pod carrying extra labels is still selected. Only removing one the selectors require
+        # works, and part-of is the only such label no policy needs.
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+        # Purely so `kubectl get pods -l` can tell this pod from a serving replica.
+        veyviz.io/workload: operator-realm-bootstrap
+    spec:
+      # The same identity as the Deployment, because that is the identity the bootstrap secret and
+      # the Mongo credential are bound to. A dedicated ServiceAccount would be a second principal
+      # to grant the highest-privilege secret in the cell to, for no gain.
+      serviceAccountName: iam-service
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: operator-realm-bootstrap
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "iam-service" "default" "iam-service:tpc-final") | quote }}
+          imagePullPolicy: IfNotPresent
+          # `dist/<name>.js`, NOT `dist/services/iam/src/<name>.js`. The iam Dockerfile copies
+          # `services/iam/dist` to `/app/dist` and runs `dist/main.js`; day-one-topology-bootstrap's
+          # image has a different layout and copying its path verbatim renders a Job that starts,
+          # fails to find its module and CrashLoops — a green deploy over a component that never
+          # ran. `helm-runtime-chart.test.mjs` derives this path back to a source file and fails if
+          # it does not exist.
+          #
+          # NO `ports:` BLOCK, AND ITS ABSENCE IS LOAD-BEARING. Carrying iam-service's labels also
+          # matches the `iam-service` Service selector, so this pod would otherwise be added to the
+          # Service's endpoints and receive RPC traffic it does not serve. The Service's only port
+          # targets the NAMED port `tcp`; a pod that declares no such port cannot resolve it and is
+          # excluded from the EndpointSlice for that port. Do not add a `tcp` port here.
+          command:
+            - node
+            - dist/operator-realm-bootstrap.main.js
+          env:
+            - name: IAM_MONGO_URI_FILE
+              value: /run/secrets/veyviz/IAM_MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: REDIS_URL_FILE
+              value: /run/secrets/veyviz/REDIS_URL
+            - name: KEYCLOAK_ADMIN_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_ADMIN
+            - name: KEYCLOAK_ADMIN_PASSWORD_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_ADMIN_PASSWORD
+            - name: KEYCLOAK_CLIENT_SECRET_API_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_API
+            - name: KEYCLOAK_CLIENT_SECRET_WEB_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_WEB
+            - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
+              value: /run/secrets/veyviz/MOBILE_OIDC_NATIVE_CLIENT_SECRET
+            # The realm's SMTP block is written by ensureRealm from these, and the command refuses
+            # BEFORE creating an invitation if the realm carries none — so no row ever claims a
+            # send that never happened.
+            - name: SMTP_PASS_FILE
+              value: /run/secrets/veyviz/SMTP_PASS
+            - name: IAM_KEYCLOAK_SMTP_HASH_KEY_FILE
+              value: /run/secrets/veyviz/IAM_KEYCLOAK_SMTP_HASH_KEY
+            # FILE FORM ONLY. Absence is a refusal — operator_bootstrap_authorization_unconfigured
+            # — never a fallback to the mesh token, which every pod in the cell holds.
+            - name: IAM_OPERATOR_BOOTSTRAP_SECRET_FILE
+              value: /run/secrets/veyviz/IAM_OPERATOR_BOOTSTRAP_SECRET
+            # Optional, exactly as on the Deployment: an unset realm renders no ConfigMap, the
+            # variable stays absent, and the command refuses platform_operator_realm_unconfigured
+            # instead of the pod failing to start.
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-operator-realm
+                  key: realm
+                  optional: true
+            - name: IAM_OPERATOR_BOOTSTRAP_ADMIN_EMAIL
+              value: {{ .Values.operatorRealmBootstrap.adminEmail | quote }}
+            - name: IAM_OPERATOR_BOOTSTRAP_ACTOR_ID
+              value: {{ .Values.operatorRealmBootstrap.actorId | default .Values.operatorRealmBootstrap.adminEmail | quote }}
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: iam-service-config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: iam-service-secret-manager
+{{- end }}

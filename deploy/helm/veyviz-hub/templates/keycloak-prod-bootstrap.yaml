@@ -289,6 +289,15 @@ data:
       return fallbackAdminPermissionKeys;
     }
 
+    // platform.* is the operator control plane, not a tenant capability. iam-service refuses to
+    // attach a reserved key to any tenant that is not the configured operator realm, and no
+    // operator realm is configured anywhere today, so handing the flattened catalog to a role in
+    // a CUSTOMER realm now fails this Job outright. The catalog rows themselves are still seeded
+    // below under the 'platform' governance tenant, where they belong.
+    function tenantGrantableKeys(keys) {
+      return keys.filter((key) => !key.startsWith('platform.'));
+    }
+
     async function sleep(ms) {
       await new Promise((resolve) => setTimeout(resolve, ms));
     }
@@ -517,6 +526,10 @@ data:
         protocolMappers: _protocolMappers,
         defaultClientScopes: _defaultClientScopes,
         optionalClientScopes: _optionalClientScopes,
+        // A blind PUT that carries `secret` re-asserts Helm's value over one an
+        // operator rotated. Creation still sets it; only updates drop it. The
+        // runtime provisioner strips it for exactly this reason.
+        secret: _secret,
         ...update
       } = representation;
       return update;
@@ -755,7 +768,7 @@ data:
           id: 'prod.admin',
           name: 'prod.admin',
           description: 'Production tenant administrator',
-          permissionIds: adminPermissionKeys,
+          permissionIds: tenantGrantableKeys(adminPermissionKeys),
         },
         {
           id: 'prod.viewer',

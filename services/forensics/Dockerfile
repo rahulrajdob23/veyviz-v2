@@ -9,13 +9,15 @@ WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY services/forensics/package.json services/forensics/package.json
 COPY libs/shared/package.json libs/shared/package.json
+COPY libs/contracts/package.json libs/contracts/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
 ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install ${PNPM_INSTALL_OPTIONS} --config.auto-install-peers=false --filter @veyviz/shared... --filter @veyviz/forensics...
 COPY libs/shared ./libs/shared
+COPY libs/contracts ./libs/contracts
 COPY services/forensics ./services/forensics
-RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/forensics build
+RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/forensics build
 RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
   pnpm --config.auto-install-peers=false --filter @veyviz/forensics deploy --prod /out \
   && sh /prune-node-runtime.sh /out

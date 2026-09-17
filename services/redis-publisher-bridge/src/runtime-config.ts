@@ -6,7 +6,7 @@ import {
   type RedisPublisherAllowedStream,
 } from '@veyviz/shared/dist/domain/redis-publisher';
 import { readFileSync } from 'node:fs';
-import type { RegisteredRedisPublisher } from './redis-publisher-bridge';
+import { keySchemaOf, type RegisteredRedisPublisher } from './redis-publisher-bridge';
 
 export type RedisPublisherBridgeRuntimeConfig = {
   gatewayUrl: string;
@@ -18,6 +18,9 @@ export type RedisPublisherBridgeRuntimeConfig = {
   blockMs: number;
   count: number;
   pollLogIntervalMs: number;
+  consumerName: string;
+  /** Pack 08 G12. Off unless an operator turns it on; see `CONSUMERLESS_STREAM`. */
+  acceptImgStream: boolean;
   aclFragment?: string;
   runtimeRegistry: {
     enabled: boolean;
@@ -137,14 +140,27 @@ export function parsePublisherRegistry(value: string): RegisteredRedisPublisher[
       throw new Error(`unsupported publisher status ${status}`);
     }
 
+    const keySchema = record.keySchema;
+    if (keySchema !== undefined && keySchema !== 'v1' && keySchema !== 'v2') {
+      throw new Error(`unsupported publisher keySchema ${String(keySchema)}`);
+    }
+
     return {
       publisherId: readString(record.publisherId, 'publisherId'),
       tenantId: readString(record.tenantId, 'tenantId'),
       username: readString(record.username, 'username'),
       status,
       allowedStreams,
+      keySchema: keySchema ?? 'v1',
     };
   });
+}
+
+/** Mirrors the lifecycle ACL builder: the bridge must read exactly the keys Redis grants. */
+export function toTenantStreamKey(publisher: RegisteredRedisPublisher, stream: string): string {
+  return keySchemaOf(publisher) === 'v2'
+    ? `tenant:${publisher.tenantId}:publisher:${publisher.username}:${stream}`
+    : `tenant:${publisher.tenantId}:${stream}`;
 }
 
 export function buildTenantStreamKeys(publishers: RegisteredRedisPublisher[]): string[] {
@@ -154,7 +170,7 @@ export function buildTenantStreamKeys(publishers: RegisteredRedisPublisher[]): s
       continue;
     }
     for (const stream of publisher.allowedStreams) {
-      streams.add(`tenant:${publisher.tenantId}:${stream}`);
+      streams.add(toTenantStreamKey(publisher, stream));
     }
   }
   return [...streams].sort();
@@ -204,6 +220,17 @@ export function parseBridgeConfig(
       DEFAULT_POLL_LOG_INTERVAL_MS,
       'REDIS_PUBLISHER_BRIDGE_POLL_LOG_INTERVAL_MS',
     ),
+    // `HOSTNAME` is the pod name in Kubernetes, so two replicas cannot end up sharing one
+    // consumer identity and reclaiming each other's in-flight entries. It is stable across a
+    // StatefulSet restart and changes on a Deployment restart — a changed name orphans the old
+    // consumer's pending entries, which XAUTOCLAIM then reclaims, so nothing is lost either
+    // way. This does NOT make a second replica safe on its own: see the replica note in
+    // docs/platform/multi-tenant-provisioning/delivery/contract-requests/l5-2.md.
+    consumerName:
+      env.REDIS_PUBLISHER_BRIDGE_CONSUMER_NAME?.trim() ||
+      env.HOSTNAME?.trim() ||
+      'redis-publisher-bridge-1',
+    acceptImgStream: parseBoolean(env.REDIS_PUBLISHER_BRIDGE_ACCEPT_IMG_STREAM),
     aclFragment: aclFragment || undefined,
     runtimeRegistry: {
       enabled: runtimeRegistryEnabled,

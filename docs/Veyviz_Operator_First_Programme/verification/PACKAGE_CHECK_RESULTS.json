@@ -1,0 +1,573 @@
+{
+  "scope": "DOCUMENT/PACKAGE/SCHEMA CHECKS ONLY \u2014 NOT Veyviz runtime, model accuracy or deployment certification",
+  "checks": 113,
+  "passed": 113,
+  "failed": [],
+  "results": [
+    {
+      "check": "45 scoped packs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "one prompt per pack",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "all full packs exist",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "21 source packs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E01",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E02",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E03",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E04",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E05",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E06",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E07",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E08",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E09",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E10",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E11",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper E12",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D01",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D02",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D03",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D04",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D05",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D06",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D07",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D08",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "source pack unchanged in wrapper D09",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "169 source jobs preserved",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "149 source tests preserved",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "all318 trace IDs unique",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "all source packs before Dashboard",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "original archive files retained byte-identical",
+      "passed": true,
+      "detail": "82 members"
+    },
+    {
+      "check": "graph references exist",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "check": "acyclic execution graph",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "required release order R1D-GATE -> R2-START",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "required release order R2-GATE -> R3-START",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "required release order R3-GATE -> R4-START",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "resources all declared",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "two Alerts writers refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "two Analytics writers refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "independent owners can parallelize",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "payments held",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "new database held",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "P0 closed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "no runtime claimed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "94 unique screen IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "94 image-first briefs exist",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "all screen function maps exist",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "image generation not falsely claimed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S57",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S64",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S76",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete alert-detail",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S68",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete rule-editor",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S86",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S60",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S91",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S74",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete readiness",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S89",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S92",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S70",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S71",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S67",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete dashboard",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S56",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete taxonomy",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S84",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S90",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S73",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S69",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S79",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S77",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S75",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S63",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S85",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete search",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S61",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S59",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S72",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S65",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S93",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S94",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S88",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S62",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S66",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S55",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S58",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "function map complete S87",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "checkout views held",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "65 unique feature recipes retained",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "no footfall falsely deferred as fall",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "14 concrete role profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "role recommendations resolve to real catalogue keys",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "strict example-schema meta-valid",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/base_alert.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/picture_review.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/queue_rule.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/queue_profile.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/wrong_entry_profile_without_confidence.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/camera_offline_percentage_profile.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/missing_confidence_policy.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/staff_resolution.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/unavailable_fact.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/available_zero.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/site_timezone.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "valid fixture examples/late_person_track.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "negative fixture unknown fixed severity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "negative fixture confidence cannot be85",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "negative fixture unavailable is not numeric zero",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "negative fixture arbitrary source fields forbidden",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "negative fixture free text is not rule condition",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "33 latest owner requests traced",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "latest trace referenced file paths exist",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

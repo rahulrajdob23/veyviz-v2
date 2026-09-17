@@ -5,7 +5,21 @@
 - `veyviz-hub` is a private monorepo for the Veyviz Hub product.
 - The workspace uses `pnpm` and is organized under `apps/*`, `services/*`, and `libs/*`.
 - Docker Compose is a local/legacy mirror for focused developer validation only.
-- The active greenfield production deployment target is the `veyviz-product` GKE cluster, managed only through Cloud Build, Terraform, and Helm.
+- **THE ONLY DEPLOYMENT TARGET IS `veyviz-staging`. THERE IS NO PRODUCTION.** Corrected 2026-08-09
+  on the owner's direct instruction, after the previous wording here repeatedly caused agents to
+  frame work around production and waste the owner's time. The previous wording was: _"The active
+  greenfield production deployment target is the `veyviz-product` GKE cluster."_
+- `veyviz-product` is a **config file that has never been deployed to anything.** No cluster, no
+  service, no data. The operator credential in use (`staging-admin-55@veyviz-staging`) cannot even
+  list that project — `gcloud container clusters list --project veyviz-product` returns **403**.
+  **Never call it live, production, or an environment.** It is an unbuilt configuration.
+- Mention `veyviz-product` **only** when a change to a genuinely shared file
+  (`deploy/terraform/modules/gke-foundation`, `deploy/helm/veyviz-hub/templates/**`) would alter its
+  rendered output — and then say exactly that, not "production".
+- The deploy script is called `invoke-veyviz-product-greenfield-deploy.ps1` for historical reasons.
+  **The name is not the target.** It deploys whatever `-EnvironmentName` says, which is
+  `veyviz-staging`.
+- Deployment is through Cloud Build, Terraform and Helm only.
 
 ## Primary Operational Surfaces
 
@@ -13,14 +27,15 @@
   - Env file: `.env.local.vm`
   - Compose file: `docker-compose.vm.yml`
   - Verification entry point: `pnpm run release:docker:verify`
-- Production GKE profile:
-  - Project: `veyviz-product`
-  - Cluster: `veyviz-product-gke-asia-south1`
-  - Namespace: `veyviz-product`
-  - Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-product.hcl`
-  - Production values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
-  - Application: `https://hub.veyviz.com`
-  - Ingest: `https://hubingest.veyviz.com`
+- Staging GKE profile — **the only deployment target**:
+  - Project: `veyviz-staging`
+  - Cluster: `veyviz-staging-gke-asia-south1`
+  - Namespace: `veyviz-staging`
+  - Terraform inputs: `deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json`
+  - Helm values: `deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml`
+  - Application: `https://staging.veyviz.com`
+  - Ingest: `https://ingest-staging.veyviz.com`
+  - Deploy entry point: `tools/deploy/invoke-veyviz-staging-deploy.ps1`
 
 ## Repo Guidance
 
@@ -44,7 +59,7 @@
 | 3   | M3_Native_Shell        | Create apps/mobile-next/ shell, OIDC/PKCE auth, tabs, shared Live coordinator      | M1           | DONE        |
 | 4   | M4_Native_Features     | Native Alerts, Recordings, LNPR, Analytics, Camera Detail, Settings, Notifications | M3           | DONE        |
 | 5   | M5_Integration_Staging | Combine M1-M4, tests, Galaxy F22 tests, staging deployment, TF/Helm plan           | M1, M2, M4   | DONE        |
-| 6   | M6_Release             | Production rollout, APK signing, rollback rehearsal, release record                | M5           | IN_PROGRESS |
+| 6   | M6_Release             | Staging rollout, APK signing, rollback rehearsal, release record                   | M5           | IN_PROGRESS |
 
 ## Interface Contracts
 

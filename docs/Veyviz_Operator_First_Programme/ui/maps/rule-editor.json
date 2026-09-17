@@ -1,0 +1,209 @@
+{
+  "status": "IMPLEMENTATION_SPEC_NOT_GENERATED_IMAGE",
+  "elements": [
+    {
+      "elementId": "RL01",
+      "label": "Camera",
+      "component": "Existing camera Select",
+      "dataOwnerOrContract": "Topology cameras filtered by setup rights",
+      "userAction": "Change camera; confirm unsaved changes",
+      "nextStep": "Load published frame/scopes/bindings",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl01"
+    },
+    {
+      "elementId": "RL02",
+      "label": "Feature",
+      "component": "Granted qualified recipe Select",
+      "dataOwnerOrContract": "Operator grant + readiness/provider capabilities",
+      "userAction": "Select feature",
+      "nextStep": "Show supported scope/output controls",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl02"
+    },
+    {
+      "elementId": "RL03",
+      "label": "Where",
+      "component": "Scene / existing / draw radio + canvas",
+      "dataOwnerOrContract": "Published calibration geometry snapshots",
+      "userAction": "Select Whole view or highlight/edit existing polygon/line",
+      "nextStep": "Revalidate impacted bindings; scene needs no polygon",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl03"
+    },
+    {
+      "elementId": "RL04",
+      "label": "Measure",
+      "component": "Signal Select",
+      "dataOwnerOrContract": "recipe outputSignals with kind/unit/method",
+      "userAction": "Choose queue count",
+      "nextStep": "Numeric or classification-specific panel",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl04"
+    },
+    {
+      "elementId": "RL05",
+      "label": "Condition",
+      "component": "Comparison Select + NumberInput",
+      "dataOwnerOrContract": "typed RuleDefinitionV1",
+      "userAction": "Select > and10people",
+      "nextStep": "Validation and readback, not NLP parser",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl05"
+    },
+    {
+      "elementId": "RL06",
+      "label": "Keep true for",
+      "component": "NumberInput + unit Select",
+      "dataOwnerOrContract": "holdSeconds normalized duration",
+      "userAction": "Enter2 minutes",
+      "nextStep": "120sec stored; no confidence substitution",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl06"
+    },
+    {
+      "elementId": "RL07",
+      "label": "Clear condition",
+      "component": "Comparison/number/duration fields",
+      "dataOwnerOrContract": "explicit clear policy and freshness",
+      "userAction": "Set below limit30sec",
+      "nextStep": "Runtime states separate from staff case closure",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl07"
+    },
+    {
+      "elementId": "RL08",
+      "label": "Active time",
+      "component": "Schedule controls weekday/time",
+      "dataOwnerOrContract": "confirmed site IANA timezone",
+      "userAction": "Choose always or recurring windows",
+      "nextStep": "Preview next intervals in site time",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl08"
+    },
+    {
+      "elementId": "RL09",
+      "label": "Alert Type",
+      "component": "Existing Taxonomy Select + permitted Create",
+      "dataOwnerOrContract": "tenant Operational/Suspicious types",
+      "userAction": "Select/customize type",
+      "nextStep": "Open same Taxonomy editor then return",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl09"
+    },
+    {
+      "elementId": "RL10",
+      "label": "Seriousness",
+      "component": "Default profile / Select",
+      "dataOwnerOrContract": "compatible versioned severity profiles",
+      "userAction": "Choose profile",
+      "nextStep": "Live readback of test values",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl10"
+    },
+    {
+      "elementId": "RL11",
+      "label": "Preview",
+      "component": "Read-only summary + sample results",
+      "dataOwnerOrContract": "deterministic formatting of typed form",
+      "userAction": "Test known fixture/readback",
+      "nextStep": "See opening/clear/quality outcome; no generated code",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl11"
+    },
+    {
+      "elementId": "RL12",
+      "label": "Save and apply",
+      "component": "Button + applied-status panel",
+      "dataOwnerOrContract": "versioned Topology save and provider operation",
+      "userAction": "Save expected version",
+      "nextStep": "Pending/applied/rejected/drift, old applied retained until ready",
+      "permissionAction": "drawing.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "rl12"
+    }
+  ]
+}

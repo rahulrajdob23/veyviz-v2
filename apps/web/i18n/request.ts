@@ -8,6 +8,7 @@ import { INVENTORY_MESSAGES } from '@/i18n/messages/inventory';
 import { LEGAL_MESSAGES } from '@/i18n/messages/legal';
 import { LNPR_MESSAGES } from '@/i18n/messages/lnpr';
 import { LIVE_MESSAGES } from '@/i18n/messages/live';
+import { PLATFORM_MESSAGES } from '@/i18n/messages/platform';
 import { PWA_MESSAGES } from '@/i18n/messages/pwa';
 import { SETTINGS_MESSAGES } from '@/i18n/messages/settings';
 
@@ -58,6 +59,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     LIVE_MESSAGES[locale],
     DRAWING_MESSAGES[locale],
     DASHBOARD_MESSAGES[locale],
+    PLATFORM_MESSAGES[locale],
     PWA_MESSAGES[locale],
     LEGAL_MESSAGES[locale],
   ].reduce<Record<string, unknown>>(

@@ -1,0 +1,132 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenancy-service
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tenancy-service
+      app.kubernetes.io/component: platform-core
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tenancy-service
+        app.kubernetes.io/component: platform-core
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        mesh.veyviz.com/scope: control-plane-http
+        security.veyviz.com/wif: required
+        veyviz.io/capability-pack: platform-core
+        veyviz.io/service-pack: platform-core
+      annotations:
+        db.veyviz.com/authority-rollout: <mongodb-authority-rollout-nonce>
+        bindings.veyviz.com/profile: platform-core-config-secret-bindings
+        rollout.veyviz.com/nonce: <tenancy-rollout-nonce>
+        config.veyviz.com/configmap-ref: tenancy-config
+        config.veyviz.com/ref-kind: platform-core-config-ref
+        connectivity.veyviz.com/public-https-routes: none
+        db.veyviz.com/endpoint-refs: tenancy-mongodb
+        identity.veyviz.com/service-account-ref: tenancy-service
+        identity.veyviz.com/service-account-template: <workload>
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: tenancy-service-secret-manager-placeholder
+        secrets.veyviz.com/requires-api-internal-token: 'true'
+        secrets.veyviz.com/resource-name-template: projects/<project-id>/secrets/<secret-prefix>-tenancy-<name>/versions/<version>
+        workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        workload-identity.veyviz.com/template: veyviz-<env>-<cell-or-tier>-tenancy-service@<project-id>.iam.gserviceaccount.com
+    spec:
+      serviceAccountName: tenancy-service
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tenancy-service
+          image: tenancy-service:phase-1-scaffold
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: tenancy-config
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: TENANCY_MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
+            - name: INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            # services/tenancy/src/iam-identity-provisioner.ts:469-489 prefers the mounted
+            # file and throws when neither this nor IAM_INTERNAL_SERVICE_TOKEN is present,
+            # so identity provisioning fails closed rather than calling IAM with an empty
+            # credential. Same mount as device-identity-service, the other IAM caller.
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            # File source is deliberate: operator-assertion.ts re-reads it for every
+            # approval, so a ring change needs no CODE restart. It does need a POD
+            # restart -- `secrets-store-gke.csi.k8s.io` projects the Secret Manager
+            # version at pod start, and automatic refresh needs `rotation_config`
+            # inside `secret_manager_config`, which
+            # deploy/terraform/modules/gke-foundation/main.tf:563-565 does not set.
+            # Rotation therefore bumps tenancy.rolloutNonce; see "Rotating the
+            # operator-assertion key ring" in
+            # docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md.
+            - name: TENANCY_OPERATOR_ASSERTION_SECRETS_FILE
+              value: /run/secrets/veyviz/TENANCY_OPERATOR_ASSERTION_SECRETS
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          # TCP only. This service serves no HTTP at all -- health is an RPC
+          # message pattern (services/tenancy/src/health/tenancy-health.controller.ts),
+          # so an httpGet probe would fail-close a healthy pod forever.
+          ports:
+            - name: tcp
+              containerPort: 7015
+          readinessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: tcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: internal-http-pki-placeholder
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: tenancy-service-secret-manager-placeholder

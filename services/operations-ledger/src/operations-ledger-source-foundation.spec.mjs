@@ -52,10 +52,15 @@ test('declares and handles the complete owner command surface', () => {
 
 test('owner service is local authority and has no Analytics compatibility client', () => {
   assert.match(serviceSource, /OperationsLedgerDomainService/);
-  assert.match(
-    moduleSource,
-    /providers: \[OperationsLedgerService, OperationsLedgerDomainService\]/,
-  );
+  // BOTH AUTHORITY PROVIDERS ARE NAMED, NOT AN EXACT PROVIDER ARRAY. This assertion's subject is the
+  // three `doesNotMatch` lines below it — that the owner holds its own authority and reaches for no
+  // Analytics client. Pinning the literal `providers: [A, B]` array made it also assert "and exactly
+  // two providers, in this order", which nobody decided: `operations-ledger.tenant.purge` added
+  // `OperationsLedgerTenantPurgeService` and reddened a test about analytics coupling. The lane that
+  // hit it retired this whole file from the `test` script instead of fixing the line, which took the
+  // other two `.spec.mjs` suites offline with it.
+  assert.match(moduleSource, /providers: \[[\s\S]*?\bOperationsLedgerService\b/);
+  assert.match(moduleSource, /providers: \[[\s\S]*?\bOperationsLedgerDomainService\b/);
   assert.doesNotMatch(serviceSource, /ANALYTICS_SERVICE_HOST|analyticsCompatibilityClient/);
   assert.doesNotMatch(serviceSource, /ClientProxyFactory|firstValueFrom/);
   assert.doesNotMatch(analyticsModuleSource, /OperationsLedgerModule/);

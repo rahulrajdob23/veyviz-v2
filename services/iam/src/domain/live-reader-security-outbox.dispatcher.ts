@@ -14,6 +14,7 @@ import {
   type LiveReaderSecurityEvent,
 } from './live-reader-security-event';
 import { LiveReaderSecurityOutboxEntity } from '../models/live-reader-security-outbox.model';
+import { LiveReaderSecurityOutboxService } from './live-reader-security-outbox.service';
 
 export const LIVE_READER_SECURITY_EVENT_TRANSPORT = Symbol('LIVE_READER_SECURITY_EVENT_TRANSPORT');
 
@@ -40,9 +41,16 @@ export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModul
     @Optional()
     @Inject(LIVE_READER_SECURITY_EVENT_TRANSPORT)
     private readonly transport?: LiveReaderSecurityEventTransport,
+    @Optional()
+    private readonly securityOutbox?: LiveReaderSecurityOutboxService,
   ) {}
 
   async onModuleInit() {
+    // C8. Nest runs provider init hooks concurrently, not in registration order
+    // (@nestjs/core@10.4.20 hooks/on-module-init.hook.js:22 and :43), so claim recovery would
+    // otherwise write to a Mongo the transaction-path guard is in the middle of refusing.
+    // Await the guard's single memoized run first; refusal propagates and no poller starts.
+    await this.securityOutbox?.verifyTransactionPathOnce();
     await this.recoverExpiredClaims();
     this.poller = startAdaptivePoller({ activeIntervalMs: 250, maxIdleIntervalMs: 1_000 }, () =>
       this.pump(),

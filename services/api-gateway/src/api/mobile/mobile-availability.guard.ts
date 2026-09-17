@@ -5,7 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { readRequestPath } from '../../common/request-audit';
 import type { RequestUser } from '../../auth/types';
+import { catalogPublishesRealm } from './mobile-api-foundation';
 
 type MobileAvailabilityRequest = Request & { user?: RequestUser };
 
@@ -32,20 +34,33 @@ const CAPABILITY_FLAGS = [
 
 @Injectable()
 export class MobileAvailabilityGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
       .switchToHttp()
       .getRequest<MobileAvailabilityRequest>();
-    const path =
-      String(request.url ?? '')
-        .split('?')[0]
-        ?.toLowerCase() ?? '';
+    // Routed path, never `request.url`. Under an absolute-form request line `request.url` is
+    // `http://host/api/mobile/v1/devices`, so every CAPABILITY_FLAGS matcher missed and the
+    // per-capability check below was skipped entirely — a switched-off surface (push, stream
+    // tokens, recording export, LNPR) was served. Fail closed on an unclassifiable path for the
+    // same reason: this guard's whole job is to make a disabled surface absent, and it cannot do
+    // that for a route it cannot name.
+    const path = readRequestPath(request);
     const tenantId = this.tenantId(request);
 
+    if (path === undefined || !enabled('MOBILE_API_V1_ENABLED') || !tenantId) {
+      throw unavailable();
+    }
+
+    // WALL 1 OF THE PHONE APP, AND THE ONE THAT MADE EVERY OTHER ONE UNREACHABLE. This guard runs
+    // before every mobile route including all four auth doors, so a customer outside the static
+    // `MOBILE_API_V1_ALLOWED_TENANTS` was 404 `mobile_api_unavailable` — the phone could not even
+    // fetch a sign-in configuration for a workspace whose realm existed and whose catalog entry
+    // said ACTIVE. The env list is consulted first and unchanged, so this only ever ADDS a realm;
+    // see `catalogPublishesRealm` for why it is keyed on every lifecycle state rather than the
+    // ACTIVE-only roster, and for the owner decision that supersedes AUTH-001's per-tenant half.
     if (
-      !enabled('MOBILE_API_V1_ENABLED') ||
-      !tenantId ||
-      !allowedTenants().has(tenantId.toLowerCase())
+      !allowedTenants().has(tenantId.toLowerCase()) &&
+      !(await catalogPublishesRealm(tenantId))
     ) {
       throw unavailable();
     }

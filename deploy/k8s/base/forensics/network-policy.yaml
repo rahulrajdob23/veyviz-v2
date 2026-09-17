@@ -29,6 +29,24 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    # The callee half of `forensics.tenant.purge`; caller half is `tenancy-service-egress-boundary`
+    # plus `FORENSICS_SERVICE_HOST`/`_PORT` in deploy/k8s/base/platform-core/tenancy/.
+    #
+    # OPENING THE SOCKET IS NOT THE SAME AS BEING ABLE TO CALL, and forensics is the one owner where
+    # the difference is load-bearing. `services/forensics/src/domains/internal-auth.ts` does NOT
+    # accept the shared static `INTERNAL_SERVICE_TOKEN`: it delegates to `requireInternalServiceJwt`,
+    # which requires a SIGNED JWT with issuer `veyviz-api-gateway`, audience
+    # `veyviz-forensics-service` and a `tokenUse: 'internal_service'` claim. Tenancy mints no such
+    # token. So this rule makes the connection possible and the application layer will still refuse
+    # it until that is resolved -- which is the correct order (a refused call is a recorded refusal;
+    # a dropped packet is an `unreachable` retried until the attempt budget is gone).
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 7001
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

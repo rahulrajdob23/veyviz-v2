@@ -26,7 +26,33 @@ on:
   pull_request:
   workflow_dispatch:
   push:
-    # Work lands on codex/* branches by direct push, not through pull requests.
+    # Work lands by direct push, not through pull requests. The branch namespace moved
+    # since that was written: trunk is `integration/mtp` and lanes are `mtp/*`, so this
+    # glob has matched nothing since 2026-08-05 and this workflow has not run since.
+    #
+    # `integration/mtp` and `mtp/**` are deliberately NOT added yet, for the same reason
+    # the three gates above are absent — this job is genuinely red on trunk TODAY, and a
+    # gate born failing teaches everyone to ignore a red tick. Both reds were measured
+    # locally against 9948a900 on 2026-08-14, on a clean worktree:
+    #
+    #   - `contracts:guardrails` and `gates:tools:test` both fail on the SAME single
+    #     assertion: tools/k8s/tenant-deployment-profile.rendering.test.mjs:105 expects
+    #     ['/login','/api/healthz','/lnpr','/settings/lnpr'] and the profile now renders
+    #     '/billing' as well. That route arrived with the billing fold in 9948a900, which
+    #     is trunk's own head commit, and nothing caught it because CI was dark. One stale
+    #     expectation, two red steps. Owned by the billing lane: either the route belongs
+    #     there and the expectation is stale, or it does not and the fold added a route
+    #     nobody approved. CI cannot answer that.
+    #   - `check:tenant-isolation` fails with two findings, both under services/**:
+    #     services/api-gateway/src/main.ts "websocket ticket authentication must fail
+    #     closed when tenantId is missing", and services/tenancy/src/models/
+    #     tenant-operation.model.ts "cross-tenant operation store gained field outside
+    #     reviewed WI-3 allowlist: entitlementReadCapabilityHash".
+    #
+    # Everything else in this job passes on 9948a900: contracts:check, contracts:test, the
+    # other three tenant-isolation gates, deploy:config:test, check:tools-test-registration,
+    # check:i18n, check:large-files and `git diff --check`. Close the two above and this
+    # workflow can be switched on unchanged.
     branches: ['codex/**']
 
 permissions:
@@ -48,10 +74,33 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
 
+      # The internal-command catalogue, on its own, FIRST. `contracts:guardrails` is
+      # `architecture:guardrails && contracts:check && contracts:test`, so any failure
+      # inside the architecture chain - including a markdown banner missing from one
+      # superseded plan - stops the catalogue gates from executing at all, and genuine
+      # cross-service RPC drift landing in the same PR stays invisible until somebody
+      # fixes the banner. A doc-hygiene rule must never be able to hide a contract rule.
+      # These two commands are deliberately duplicated here so that cannot happen;
+      # nothing is removed from the umbrella below, which still runs the full chain.
+      #
+      # EVERY gate step below carries `if: ${{ !cancelled() }}`, not just the umbrella.
+      # A first pass put it on one step only, which rescued the catalogue gates and left
+      # `check:tenant-isolation` - the product's absolute invariant, and the gate this
+      # file's own header records as red for two weeks - behind exactly the coupling the
+      # change was written to remove. Every gate here is independent of every other; only
+      # `pnpm install` is a real prerequisite, and a failed install fails the job anyway.
+      # `!cancelled()` rather than `always()`: `cancel-in-progress` is on above, so
+      # `always()` would keep running gates on a superseded run and report its failure.
+      - name: Internal command catalog
+        run: |
+          pnpm run contracts:check
+          pnpm run contracts:test
+
       # Regenerates the architecture inventory and the internal-command catalogue and
       # fails if either differs from what is committed, so a cross-service command
       # cannot be added, renamed or orphaned without the catalogue following it.
       - name: Contracts and architecture guardrails
+        if: ${{ !cancelled() }}
         run: pnpm run contracts:guardrails
 
       # Tenant isolation is the product's absolute invariant, and until now nothing
@@ -64,6 +113,7 @@ jobs:
       # Cloud Build output and must never be faked in source. It belongs to the release
       # gate, not to every push.
       - name: Tenant isolation
+        if: ${{ !cancelled() }}
         run: |
           pnpm run check:tenant-isolation
           pnpm run check:tenant-isolation:worklist
@@ -73,13 +123,32 @@ jobs:
       # Helm runtime chart, deployment config and the release-tooling suites. These
       # decide whether a production rollout can even start.
       - name: Deployment config suites
+        if: ${{ !cancelled() }}
         run: pnpm run deploy:config:test
+
+      # T4-9. 233 of the 344 test files under tools/ were referenced by no root script, no
+      # workflow and no cloudbuild config - including the Mongo authority proof whose hardcoded
+      # service count took the cell down. This step is the recurrence stop: it fails when a new
+      # tools/**/*.test.mjs is added and wired to nothing. `gates:tools:test` then actually runs
+      # the 201 that were registered here. Separate steps on purpose - the registration sweep is
+      # a second of reading and must not be hidden behind twenty minutes of suites.
+      - name: Tool tests are registered somewhere
+        if: ${{ !cancelled() }}
+        run: pnpm run check:tools-test-registration
+
+      - name: Tool test suites
+        if: ${{ !cancelled() }}
+        run: pnpm run gates:tools:test
 
       # Arabic locale completeness, and no hardcoded UI strings.
       - name: Localisation
+        if: ${{ !cancelled() }}
         run: pnpm run check:i18n
 
       - name: Large files
+        if: ${{ !cancelled() }}
         run: pnpm run check:large-files
 
-      - run: git diff --check
+      - name: Whitespace errors
+        if: ${{ !cancelled() }}
+        run: git diff --check

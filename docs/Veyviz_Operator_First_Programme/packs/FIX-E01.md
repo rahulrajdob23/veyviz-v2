@@ -1,0 +1,481 @@
+# FIX-E01 — Keep every original camera finding unchanged
+
+## Binding wrapper: current owner order
+Release R1B. Source pack E01 remains completely preserved below. Its priority word P0 refers to its internal source severity, **not** the already-fixed ingest P0. Start with SET-01, fixed source contract/co-design and resource leases.
+
+```text
+Root -> ZIP repairs -> R1B -> FIX-E01
+     -> original 7 implementation jobs / 6 tests
+     -> integrated source proof -> staging -> manual original product journey
+```
+
+Resources: alerts. Service/path ownership from controls/RESOURCE_OWNERSHIP.json. Interrelated E/D packs must share one owner or serialize; no circular shared-API builds. Original dependencies remain cross-pack acceptance obligations; the release DAG resolves the sequence.
+
+**Retain every original job, example and verification case.** Claim SOURCE_TESTED or STAGING_VERIFIED only on actual evidence. Current code first inspected at execution-time SHA. Original source baseline is source evidence, not every current defect reproduced. See DECISION_DISPOSITION for all open supplier/contract choices. Missing model/runtime truth is BLOCKED, not a guessed number.
+
+Latest owner additions apply: existing UI reused; generate actual design images before any changed UI code; map every element; structured rule forms; site timezone confirmed; advisory-only EDA; platform-controlled grants; self-service payments held. No permanent stale V1 preservation, but no broken partial migration either.
+
+## Unabridged original source execution pack
+
+# Keep every original camera finding unchanged
+
+
+## 1. What this work means
+
+Give every accepted AI finding a permanent Veyviz case file. The first statement from AI remains unchanged. Team actions and later AI reviews attach to it.
+
+**Intended scope of this pack:** Keep the current public alert intake and evidence upload path. Add the permanent original finding behind the customer alert; do not replace the product with the vendor database design.
+
+## 2. Concrete product example
+
+Event 781 says "possible fall, Camera 4, Aisle B, 10:02." Ravi acknowledges at 10:04. Ravi's action is added to history; Event 781 remains unchanged.
+
+## 3. What the customer sees
+
+Alerts tab. Clicking an alert opens a detail panel with "What camera AI found" above "What your team did."
+
+These are source-described current risks or required customer behavior, not a claim that this package changed the running application.
+
+## 4. What is stored and what the fields mean
+
+| Item | Meaning |
+| --- | --- |
+| event number | Public number supplied by AI and used in every retry and link |
+| publisher | Which approved AI service sent it |
+| customer and camera | Who owns it and where it happened |
+| event time and received time | When camera saw it and when Veyviz received it |
+| original finding | Original type, severity suggestion, rule, values, and safe source description |
+| lineage | Camera setup, area, rule, and model versions active at event time |
+| body seal | Fingerprints exact incoming content so changed retry is detected |
+
+
+Preserve the original field/record intent. Current shapes shown by the source are evidence of the starting point, not permission to reuse ambiguous structures as the target.
+
+## 5. Exact source requirement and proof
+
+The following is the complete original requirement section. For the Word source, paragraph/table-row text is preserved with source IDs; the unmodified original preserves formatting. For the Markdown source, the full original line range is included. These are source statements and proposed contracts, not newly verified code.
+
+<details><summary>Read the complete original requirement</summary>
+
+~~~~text
+[EDGE-P0054]
+R1 Permanent source event for every accepted AI finding
+
+[EDGE-P0055]
+What this means
+
+[EDGE-P0056]
+Give every accepted AI finding a permanent Veyviz case file. The first statement from AI remains unchanged. Team actions and later AI reviews attach to it.
+
+[EDGE-P0057]
+Example
+
+[EDGE-P0058]
+Event 781 says "possible fall, Camera 4, Aisle B, 10:02." Ravi acknowledges at 10:04. Ravi's action is added to history; Event 781 remains unchanged.
+
+[EDGE-P0059]
+What customer sees
+
+[EDGE-P0060]
+Alerts tab. Clicking an alert opens a detail panel with "What camera AI found" above "What your team did."
+
+[EDGE-P0061]
+What Veyviz keeps
+
+[EDGE-T05-R01]
+Item | Meaning
+
+[EDGE-T05-R02]
+event number | Public number supplied by AI and used in every retry and link
+
+[EDGE-T05-R03]
+publisher | Which approved AI service sent it
+
+[EDGE-T05-R04]
+customer and camera | Who owns it and where it happened
+
+[EDGE-T05-R05]
+event time and received time | When camera saw it and when Veyviz received it
+
+[EDGE-T05-R06]
+original finding | Original type, severity suggestion, rule, values, and safe source description
+
+[EDGE-T05-R07]
+lineage | Camera setup, area, rule, and model versions active at event time
+
+[EDGE-T05-R08]
+body seal | Fingerprints exact incoming content so changed retry is detected
+
+[EDGE-P0063]
+Engineering requirement
+
+[EDGE-P0064]
+Create one source-event record separate from the customer alert record. Never update source-event content after acceptance. Store later changes as new action or review records. Preserve the current public alert route while it writes this record.
+
+[EDGE-P0065]
+Current proof
+
+[EDGE-P0066]
+Current input accepts an alert plus generic metadata. Current alert storage keeps a generic payload, one status, and optional acknowledgement. No separate permanent source-event record exists.
+~~~~
+
+</details>
+
+## 6. Source priority, responsibility and delivery boundary
+
+**Pack reference:** E01. **Original requirement:** R1. Numbering follows the source organization, not execution order.
+
+**Source priority:** P0 — locked source event, as grouped in the integration handoff opening priority table.
+
+**Responsible team:** Alerts engineering; Topology for ownership/applied-rule lookup; evidence and notification owners share the save boundary.
+
+**Status:** Execution instructions prepared. No implementation, runtime verification, deployment or vendor activation has been performed by preparing these packs.
+
+**Before editing:** Trace the current upload-permission → upload → alert path and record its real repository locations. Find the alert model, generic payload, existing dedupe key, acknowledgement write, and all downstream notification triggers. Establish the current transaction/storage capabilities before proposing the combined durable save. Recheck the handoff’s “no separate source event” claim at the selected revision; record already-completed work rather than creating a second authority.
+
+## 7. Detailed implementation jobs
+
+The jobs below are an author-derived operational breakdown of the source—not extra product requirements. The original requirements and assigned source clauses remain mandatory.
+
+### E01-T01. Define the original record
+
+- [ ] Inventory every source field listed in the handoff, including the initial severity suggestion, safe description, values, applied setup/area/rule/model lineage and both timestamps. Separate source fields from mutable customer workflow fields. Record the missing datatype/size/version decisions; do not invent approved defaults.
+
+### E01-T02. Bind sender and camera
+
+- [ ] Use the approved machine identity for customer/publisher scope, resolve the canonical camera, and validate the known applied rule version. Obtain the shared identity/key design from the association pack rather than creating another dedupe convention.
+
+### E01-T03. Save the permanent statement
+
+- [ ] Create a separately owned permanent source-event record. Source contents and fingerprint are immutable after acceptance. Later reviews and human actions are additional linked records, not source edits. “Permanent” means the customer-history authority, subject to approved retention/holds—not infinite retention.
+
+### E01-T04. Return the original acceptance on retry
+
+- [ ] For the same full source identity and identical canonical contents, return the original receipt and create no new source event, alert, evidence association or message decision. A changed body under the same identity is a recorded conflict; preserve the original.
+
+### E01-T05. Make acceptance and notification work durable together
+
+- [ ] Coordinate the source event, validated evidence association, customer alert and pending notification work within the handoff’s one-save boundary. Document the actual storage-owner/atomicity design before coding; do not make cross-owner writes seem atomic by naming a helper “inOneSave.” External channel dispatch occurs after acceptance.
+
+### E01-T06. Preserve the customer view and old route
+
+- [ ] Extend existing alert reads with safe original-finding content above staff actions. Keep existing public fields/routes during migration; never expose raw provider content or storage credentials as a fallback.
+
+### E01-T07. Cover failure and migration
+
+- [ ] Add failure-injection tests around each durable write and the response boundary. Attach source-event retention and deletion participation to the privacy/registry work. Supply additive migration and rollback evidence to the migration owner.
+
+## 8. Verification cases and expected outcomes
+
+Source acceptance wording remains in the original section and source annex. These executable cases operationalize it and make failure behavior testable; extra fixture details are labeled as test choices, not business defaults.
+
+| Case | Test | Expected outcome |
+| --- | --- | --- |
+| E01-V01 | Immutable original | Accept Event 781: possible fall, C4, Aisle B, 10:02. Acknowledge it as Ravi at 10:04. The original finding and its fingerprint are unchanged; the action appears separately. |
+| E01-V02 | Exact replay | Retry the original event twice. Exactly one source event, one customer alert and one initial message decision exist; the receipt is the originally accepted one. |
+| E01-V03 | Conflict | Reuse the full identity with C5 or changed immutable content. Receive a conflict/quarantine result, record Operations evidence and leave the accepted C4 record unchanged. |
+| E01-V04 | Interrupted save | Inject a failure during acceptance. There is no externally dispatched notification for an unsaved alert; retry converges to one accepted outcome. Include an uploaded-before-save evidence case with the evidence owner. |
+| E01-V05 | Ownership/applied rule | Wrong customer/camera or unknown applied-rule lineage is refused under the approved contract, with safe errors and no unauthorized persisted finding. |
+| E01-V06 | Compatibility | Existing accepted alert requests and authorized original-field readers still work during the approved transition. |
+
+
+## 9. Decisions that must not be guessed
+
+### DEC-01 — Exact message identity, versions and content fingerprints
+
+**Source gap/tension:** The sources require stable identity and changed-body conflicts but do not supply complete field types, canonical serialization, fingerprint algorithm or maximum sizes for every event family.
+
+**Decision required:** Approve the versioned base/review/measurement/health/fact/receipt envelopes, canonical immutable fields, comparison algorithm and replay response. Never replace full identity with camera name/time.
+
+**Source:** EDGE §4 association and §8 pseudocode; DATA P0-3
+
+**Status:** Not decided by this package.
+
+### DEC-02 — Full event identity versus abbreviated review pseudocode
+
+**Source gap/tension:** EDGE §4 requires full customer/publisher/version/family/event identity, while §8 findSourceEvent(customer, baseEventNumber) and reviewKey omit some dimensions.
+
+**Decision required:** Retain both source passages unchanged. Obtain an explicit full base-reference/review-key design consistent with the required association behavior; record how the shorthand is expanded.
+
+**Source:** EDGE R2, §4, §8
+
+**Status:** Not decided by this package.
+
+### DEC-03 — One durable acceptance across actual Veyviz data owners
+
+**Source gap/tension:** The handoff requires one durable save for source/alert/evidence link/notification work and separately rejects copying a vendor single-database layout.
+
+**Decision required:** Approve the actual owner/transaction boundary after repository inspection. Do not claim multiple independent writes are atomic. Block acceptance enablement until the chosen mechanism and failure proof meet both requirements.
+
+**Source:** EDGE R1,R5,R8 and §8/§10
+
+**Status:** Not decided by this package.
+
+### DEC-11 — Retention, legal holds and deletion records
+
+**Source gap/tension:** Neither handoff supplies retention durations, legal-hold lifecycle or exact audit-retention rules for every data class.
+
+**Decision required:** Choose policies for raw crossings, direct samples, rollups, source events, reviews, evidence, report snapshots and audit; approve hold authorization/release and orphan grace. No infinite retention or 48-hour receipt rule is imported from the ZIP.
+
+**Source:** EDGE R5,R11,§9; DATA leadership decision3
+
+**Status:** Not decided by this package.
+
+### DEC-16 — Canonical ownership, Legal provider and actual service interfaces
+
+**Source gap/tension:** DATA names Legal provider conflict and missing IAM/Integration Hub rows; the final provider decision and full runtime inventory must be measured/approved.
+
+**Decision required:** Choose canonical registry/provider decision and actual snapshot/acceptance owners. Do not migrate Legal data or update secrets merely to make a checker pass.
+
+**Source:** DATA P1-6,Leadership2; EDGE final instruction
+
+**Status:** Not decided by this package.
+
+
+## 10. Dependencies and safe parallel work
+
+**Required for integrated completion or customer enablement, not an imposed work sequence:**
+
+- E02: common event identity and unchanged-content comparison
+- E05: validated evidence association/receipt
+- E08: saved-alert notification work
+- E11: access, retention and deletion policy
+- E12: existing-reader and rollback gates
+
+**Parallel work:** Prepare source-field design in parallel with UI/report design. E01 and E08 edit the same alert-creation boundary: assign one writer and integrate the two changes together, not competing saves.
+
+## 11. Deliverables and handback
+
+- [ ] Permanent source record and safe read projection
+- [ ] Atomic-acceptance design and tests
+- [ ] Original receipt/replay/conflict contract
+- [ ] Existing-route compatibility tests
+- [ ] Source-to-code/test evidence for every assigned clause
+
+Supply actual file paths/revision, source clauses addressed, migration effects, test command/environment/results, unrun cases, vendor dependencies and safe evidence. Document code completion separately from authorized runtime proof.
+
+## 12. Compatibility, rollback and permission limits
+
+Keep the existing public intake while additive records are introduced. A read rollback must not mutate or discard accepted originals. Stop newly enabled writers before rollback only under the approved runbook; preserve evidence and replay identities.
+
+No deployment, cloud change, vendor activation, live notification, destructive data job or customer cutover is authorized by this pack. Follow the shared execution controls and owner approval.
+
+## 13. Additional exact source clauses assigned to this pack
+
+This annex carries the source’s cross-cutting input, screen, safety, failure, traceability, delivery and sign-off obligations into this pack; it is not a pointer that silently drops them.
+
+<details><summary>Read the assigned source clauses</summary>
+
+~~~~text
+[EDGE-T01-R02]
+P0 | Locked source event and retry protection | One real camera finding must create one Veyviz event even when many AI services retry asynchronously.
+
+[EDGE-P0023]
+1 Product story and direct answers
+
+[EDGE-P0024]
+The contract describes three moments in one customer journey.
+
+[EDGE-T02-R02]
+Immediate alert | Did something important happen? | Seconds | Alerts tab and WhatsApp or email
+
+[EDGE-P0026]
+Picture-review AI looks at one image from one alert. Report-writing AI looks at a saved Veyviz fact package for many alerts, cameras, and health records. The report writer never sends immediate alerts. The picture reviewer never becomes the long-term report source.
+
+[EDGE-P0027]
+Camera 4 detects possible fall at 10:02
+
+[EDGE-P0028]
+        |
+
+[EDGE-P0029]
+        v
+
+[EDGE-P0030]
+Veyviz saves Event 781 and creates alert now
+
+[EDGE-P0031]
+        |
+
+[EDGE-P0032]
+        +--> sends WhatsApp or email now
+
+[EDGE-P0033]
+        |
+
+[EDGE-P0034]
+        +--> picture-review AI returns result for Event 781
+
+[EDGE-P0035]
+        |       Veyviz adds it inside same alert
+
+[EDGE-P0036]
+        |
+
+[EDGE-P0037]
+        v
+
+[EDGE-P0038]
+At 18:00 Veyviz collects accepted Event 781 plus all other saved facts
+
+[EDGE-P0039]
+        |
+
+[EDGE-P0040]
+        v
+
+[EDGE-P0041]
+Veyviz sends a limited fact package to report-writing AI
+
+[EDGE-P0042]
+        |
+
+[EDGE-P0043]
+        v
+
+[EDGE-P0044]
+Veyviz checks returned summary against the same fact package
+
+[EDGE-P0045]
+        |
+
+[EDGE-P0046]
+        v
+
+[EDGE-P0047]
+Customer opens Daily Report
+
+[EDGE-P0048]
+Direct answers
+
+[EDGE-T03-R04]
+Does AI service keep every event? | No under the contract. AI keeps only a small temporary retry list and limited local audit. Veyviz keeps long-term customer history.
+
+[EDGE-T04-R02]
+Base alert and evidence | Secure alert upload permission, media upload, and alert intake exist. | Needs immutable source event, digest conflict handling, evidence lifecycle, and full replay outcome.
+
+[EDGE-T17-R02]
+Base alert | Match by customer from machine identity, sender identity, contract version, event family, and sender event number. | Detection service A sends base event DET-A-781 for Camera C4.
+
+[EDGE-T17-R03]
+Exact retry | Same match key and same body seal returns original receipt. No second alert. | DET-A-781 arrives again after timeout.
+
+[EDGE-T17-R04]
+Changed retry | Same match key and changed body seal is conflict. Quarantine and alert Operations. | DET-A-781 changes from Camera C4 to C5.
+
+[EDGE-T19-R04]
+Base alert | Keep and expand | Sends immutable event and evidence reference. | Validates; saves source event, alert, evidence link, and delivery work.
+
+[EDGE-T21-R03]
+Alert detail | Add four ordered blocks: original AI finding, picture review, evidence, team action history. | What camera AI found / Picture review / Evidence / Activity history
+
+[EDGE-P0233]
+Base alert intake
+
+[EDGE-P0234]
+receiveBaseAlert(machinePass, alert):
+
+[EDGE-P0235]
+    sender = verifyMachinePass(machinePass)
+
+[EDGE-P0236]
+    customer = sender.customer
+
+[EDGE-P0237]
+    requireSenderMayUseCamera(sender, alert.camera)
+
+[EDGE-P0238]
+    requireKnownCamera(customer, alert.camera)
+
+[EDGE-P0239]
+    requireKnownAppliedRule(alert.ruleVersion)
+
+[EDGE-P0241]
+    key = [customer, sender.id, alert.contractVersion, "base-alert", alert.eventNumber]
+
+[EDGE-P0242]
+    seal = fingerprint(alert.immutableBody)
+
+[EDGE-P0244]
+    existing = findSourceEvent(key)
+
+[EDGE-P0245]
+    if existing and existing.seal == seal:
+
+[EDGE-P0246]
+        return existing.originalReceipt
+
+[EDGE-P0247]
+    if existing and existing.seal != seal:
+
+[EDGE-P0248]
+        quarantine(alert, "same event number changed")
+
+[EDGE-P0249]
+        return conflict
+
+[EDGE-P0251]
+    inOneSave:
+
+[EDGE-P0252]
+        sourceEvent = saveLockedSourceEvent(key, seal, alert)
+
+[EDGE-P0253]
+        evidence = linkValidatedEvidence(alert.evidence)
+
+[EDGE-P0254]
+        customerAlert = createAlertFrom(sourceEvent, evidence)
+
+[EDGE-P0255]
+        createNotificationWork(customerAlert)
+
+[EDGE-P0257]
+    return accepted(sourceEvent, customerAlert)
+
+[EDGE-T22-R07]
+Network outage | AI retries immutable event. Veyviz accepts exact retry once.
+
+[EDGE-T22-R08]
+Changed retry | Veyviz quarantines same event number with changed body.
+
+[EDGE-T24-R02]
+Action summary | Build source event, review, health, evidence, read models, migration | R1 to R12
+
+[EDGE-T24-R09]
+4.4 Alert outbox | Durable retry, body unchanged, quarantine, no eviction | Vendor proof and R1 R12
+
+[EDGE-T24-R16]
+5 Product permanent record | Veyviz long-term truth | R1 to R11
+
+[EDGE-T24-R17]
+5.1 Store separation | Preserve semantic ownership; reject literal vendor store plan | R1 R11
+
+[EDGE-T24-R19]
+5.3 Ingest identity | Immutable event identity and changed-body conflict | R1 R2
+
+[EDGE-T24-R21]
+5.5 Alerts incidents VLM | Separate source event, review, lifecycle, incident | R1 R3 R4
+
+[EDGE-T24-R28]
+6.4 Ingest transaction | Validate save once notify after save | R1 R8
+
+[EDGE-T24-R39]
+11 Failure contract | Retry conflict missing proof review failure setup failure outbox failure | R1 R3 R5 R6 R7 R12
+
+[EDGE-T24-R44]
+Appendix A fields | Map into source event review evidence and fact package | R1 R2 R3 R9
+
+[EDGE-T25-R03]
+Alerts engineering | R1 R2 R3 R4 R8. Base events, reviews, lifecycle, incidents, notifications.
+
+[EDGE-T26-R02]
+Exact base retry | One source event, one alert, one message decision.
+
+[EDGE-T26-R03]
+Changed base retry | Conflict and quarantine; no mutation.
+
+[EDGE-T26-R12]
+Outbox restart | Same immutable event later accepted once.
+~~~~
+
+</details>

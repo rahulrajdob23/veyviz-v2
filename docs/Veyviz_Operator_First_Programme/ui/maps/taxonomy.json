@@ -1,0 +1,158 @@
+{
+  "status": "IMPLEMENTATION_SPEC_NOT_GENERATED_IMAGE",
+  "elements": [
+    {
+      "elementId": "AT01",
+      "label": "Name and category",
+      "component": "TextInput + 2-choice Select",
+      "dataOwnerOrContract": "existing AlertTypeDefinition",
+      "userAction": "Set custom label; Operational/Suspicious",
+      "nextStep": "Same editor; no third category",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at01"
+    },
+    {
+      "elementId": "AT02",
+      "label": "Seriousness method",
+      "component": "Radio/Select",
+      "dataOwnerOrContract": "typed SeverityProfile",
+      "userAction": "Fixed / metric / confidence / class mapping",
+      "nextStep": "Show only fields for that mode",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at02"
+    },
+    {
+      "elementId": "AT03",
+      "label": "Metric and unit",
+      "component": "Read-only compatible signal/unit",
+      "dataOwnerOrContract": "recipe + rule context",
+      "userAction": "Choose compatible metric only",
+      "nextStep": "Bands panel; reject seconds vs people",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at03"
+    },
+    {
+      "elementId": "AT04",
+      "label": "Severity bands",
+      "component": "Rows with bounds + severity Select",
+      "dataOwnerOrContract": "ordered explicit band conditions",
+      "userAction": "Enter count/duration/percentage bands",
+      "nextStep": "Boundary preview; validation error inline",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at04"
+    },
+    {
+      "elementId": "AT05",
+      "label": "No confidence available",
+      "component": "Fixed fallback or not-supported Select",
+      "dataOwnerOrContract": "confidence-mode fallback policy",
+      "userAction": "Choose explicit fallback",
+      "nextStep": "Direct classification no fabricated score",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at05"
+    },
+    {
+      "elementId": "AT06",
+      "label": "Recipients",
+      "component": "Existing registered contact/group MultiSelect",
+      "dataOwnerOrContract": "Settings registered recipient references",
+      "userAction": "Choose contacts",
+      "nextStep": "Personal channels shown/edit per permission",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at06"
+    },
+    {
+      "elementId": "AT07",
+      "label": "When to notify",
+      "component": "4 severity checkboxes",
+      "dataOwnerOrContract": "notifyOnSeverities",
+      "userAction": "Choose levels; none = silent",
+      "nextStep": "Save opt-in and reachability warning",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at07"
+    },
+    {
+      "elementId": "AT08",
+      "label": "Timing and repeats",
+      "component": "Schedule/duration controls",
+      "dataOwnerOrContract": "delivery policy, not rule active window",
+      "userAction": "Quiet/repeat/escalation settings",
+      "nextStep": "Preview recipients and next allowed delivery",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at08"
+    },
+    {
+      "elementId": "AT09",
+      "label": "Save",
+      "component": "Button with affected-rules notice",
+      "dataOwnerOrContract": "profile+type revision command",
+      "userAction": "Save expected version",
+      "nextStep": "New events use new version; old alerts unchanged",
+      "permissionAction": "taxonomy.configure",
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "denied"
+      ],
+      "testId": "at09"
+    }
+  ]
+}

@@ -58,6 +58,56 @@ test('generates Helm image values from Cloud Build and external mirror evidence'
   assert.equal(result.values.images.keycloak.repository, `${REGISTRY}/keycloak`);
 });
 
+test('each first-party image carries the commit it was built from, per image', () => {
+  const runRevision = 'a'.repeat(40);
+  const carriedRevision = 'b'.repeat(40);
+  const result = buildHelmImageValues({
+    registry: REGISTRY,
+    build: {
+      id: 'this-run',
+      substitutions: { _SOURCE_REVISION: runRevision },
+      // A merged evidence file carries a per-image origin; a reused image keeps its OWN.
+      imageOrigins: { web: { buildId: 'older-run', sourceRevision: carriedRevision } },
+      results: {
+        images: EXPECTED_IMAGES.map((image) => ({
+          name: `${REGISTRY}/${image}:release`,
+          digest: DIGEST,
+        })),
+      },
+    },
+    external: {
+      images: Object.fromEntries(
+        EXTERNAL_IMAGES.map((image) => [
+          image,
+          {
+            repository: `${REGISTRY}/${image}`,
+            digest: DIGEST,
+            source: EXPECTED_EXTERNAL_SOURCES.get(image),
+          },
+        ]),
+      ),
+    },
+  });
+
+  assert.equal(result.valid, true, result.issues.join('\n'));
+  assert.equal(result.values.images.web.sourceRevision, carriedRevision);
+  assert.equal(result.values.images.web.originBuildId, 'older-run');
+  assert.equal(result.values.images['iam-service'].sourceRevision, runRevision);
+  assert.equal(result.values.images['iam-service'].originBuildId, 'this-run');
+  // External mirrors are not built from this repository, so they claim no commit.
+  assert.equal(result.values.images.mediamtx.sourceRevision, undefined);
+  // A build with no revision at all must omit the key rather than write an empty claim.
+  const unprovenanced = buildHelmImageValues({
+    registry: REGISTRY,
+    build: {
+      results: { images: [{ name: `${REGISTRY}/web:release`, digest: DIGEST }] },
+    },
+    external: { images: {} },
+  });
+  assert.equal(unprovenanced.values.images.web.sourceRevision, undefined);
+  assert.equal(unprovenanced.values.images.web.originBuildId, undefined);
+});
+
 test('covers every chart image with one first-party build or approved external mirror', () => {
   const chartImages = Object.keys(chartValues.images).sort();
   const generatedImages = new Set([...EXPECTED_IMAGES, ...EXTERNAL_IMAGES]);

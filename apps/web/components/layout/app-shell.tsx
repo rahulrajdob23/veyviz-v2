@@ -5,16 +5,32 @@ import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSession } from 'next-auth/react';
 import { ContextPanel, ContextPanelProvider } from '@/components/layout/context-panel';
+import { OperatorShell } from '@/components/layout/operator-shell';
 import { Sidebar, SidebarNav } from '@/components/layout/sidebar';
 import { TopBar } from '@/components/layout/top-bar';
 import { useRouter } from '@/i18n/navigation';
 import { isRtlLocale, stripLocaleFromPathname } from '@/lib/i18n';
 import { getRouteContext } from '@/lib/shell-context';
 import { cn } from '@/lib/utils';
-import { useLegalAcceptance } from '@/components/providers/legal-acceptance-provider';
+import {
+  isOperatorSession,
+  useLegalAcceptance,
+} from '@/components/providers/legal-acceptance-provider';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { BILLING_RECOVERY_ROUTE, isPayOnlyAccess, isPayOnlyExemptPath } from '@/lib/menu-config';
 import { useGlobalSiteOptionsSync } from '@/hooks/use-global-site-options';
 
-const AUTH_ROUTES = ['/login', '/register', '/reports/template', '/legal/accept', '/legal/docs'];
+// `/billing` joins these because a lapsed customer has no enabled menus: rendering the sidebar
+// and top bar around them would offer navigation to screens their subscription no longer buys.
+// Same shape as `/legal/accept` — signed in, blocked, one screen, no chrome.
+const AUTH_ROUTES = [
+  '/login',
+  '/register',
+  '/reports/template',
+  '/legal/accept',
+  '/legal/docs',
+  '/billing',
+];
 
 function isAuthRoute(pathname?: string | null) {
   if (!pathname) return false;
@@ -28,13 +44,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const tShell = useTranslations('shell.auth');
   const { data: session, status } = useSession();
   const legal = useLegalAcceptance();
+  const { access, loading: accessLoading } = useEffectiveAccess();
   const normalizedPathname = stripLocaleFromPathname(pathname);
   const authRoute = isAuthRoute(normalizedPathname);
   const isAuthenticated = status === 'authenticated' && !session?.error;
   const routeContext = getRouteContext(normalizedPathname);
+  // LEGAL-001: staff are not customers. See the legal gate below, and `isOperatorSession`.
+  const operatorSession = isOperatorSession(session);
+  // `!operatorSession` is not redundant with the legal terms and it is not pre-existing caution: it
+  // is a hole this fix would otherwise OPEN. The operator's legal error is what holds this false
+  // today, so exempting them from the gate would switch on `useSites` and `useInventoryCameras` and
+  // point the console at two more customer APIs `PlatformRealmGuard` refuses.
   const globalSiteOptionsEnabled =
     isAuthenticated &&
     !authRoute &&
+    !operatorSession &&
     !legal.loading &&
     !legal.error &&
     legal.status?.productAccessAllowed !== false;
@@ -63,6 +87,54 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [authRoute, isAuthenticated, legal.loading, legal.status, pathname, router]);
 
+  // BILL-001: a lapsed customer keeps sign-in, and every screen routes them to "pay to restore".
+  // Same shape as the legal gate above — signed in, blocked, one screen — and it lives here rather
+  // than in MenuRouteGate because the gate only guards the four routes that use it and its no-route
+  // fallback is shared with tenants that have simply had every menu disabled. AppShell wraps every
+  // route in `app/[locale]/layout.tsx`, so this one expression is the choke point for all of them.
+  //
+  // The exemption list is PAY_ONLY_EXEMPT_PREFIXES, not `authRoute`. Reusing AUTH_ROUTES here was
+  // the round-3 defect: that list means "no product chrome", and `/reports/template` is on it as a
+  // headless print surface — which handed a product screen an entitlement exemption and landed a
+  // lapsed customer on an access-denied page instead of `/billing`. Coverage is now the default and
+  // each exemption is named and justified beside the constant.
+  //
+  // KNOWN GAP, declared rather than closed in this lane. "Choke point" is true once the access
+  // summary has resolved and false before it: while `accessLoading` is true `payOnly` is false, so a
+  // covered route that is ALSO chrome-free falls through to `if (authRoute)` below and renders its
+  // children for that window. TWO routes are in that class, not one — an earlier version of this
+  // comment named only the first, and the second is the one that mattered:
+  //  - `/reports/template` renders a loading placeholder until its own `accessLoading` clears
+  //    (`app/[locale]/reports/template/page.tsx:211`) and an access-denied page after (`:226`), so
+  //    nothing leaks and nothing happens.
+  //  - `/register` was worse, because its render is not passive: it auto-starts a Keycloak
+  //    registration on mount (`app/[locale]/register/register-client.tsx:45-50`), so a lapsed
+  //    customer cold-loading it left for Keycloak before the redirect below could fire. That is
+  //    closed one layer up, in `middleware.ts`, which refuses the ARRIVAL whenever the request
+  //    carries a session — the only place with the answer before anything renders. Nothing in this
+  //    file can close it: a cold load starts at `status === 'loading'`, where `isAuthenticated` is
+  //    false too, so `payOnly` and `isAuthenticated` are both false in exactly the window that
+  //    needed guarding.
+  // What remains open here is the render, not a side effect: a covered chrome-free route may paint
+  // for one access-summary round trip. The ordering test in
+  // `app/[locale]/billing/page.spec.ts:174` compares source POSITIONS and cannot see this — it
+  // proves the pay-only branch sits above the chrome-free one, not that the chrome-free one is
+  // unreachable while access is loading. Closing it means holding every covered route until access
+  // resolves, which changes first paint for every screen; that is a shell-wide change, not a
+  // billing one.
+  const payOnly =
+    isAuthenticated &&
+    !accessLoading &&
+    !isPayOnlyExemptPath(normalizedPathname) &&
+    isPayOnlyAccess(access);
+
+  React.useEffect(() => {
+    if (!payOnly) {
+      return;
+    }
+    router.replace(BILLING_RECOVERY_ROUTE as Parameters<typeof router.replace>[0]);
+  }, [payOnly, router]);
+
   const handleSidebarEnter = React.useCallback(() => {
     if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
     setExpanded(true);
@@ -78,6 +150,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  if (payOnly) {
+    // The replace above is already in flight. Rendering here would flash the sidebar and the
+    // screens the subscription no longer buys. This has to sit ABOVE the chrome-free branch: a
+    // covered route can also be chrome-free (`/reports/template` is), and the chrome-free branch
+    // renders `children` — so below it the redirect would fire and the screen would render anyway.
+    return null;
+  }
 
   if (authRoute) {
     return (
@@ -98,8 +178,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // STAFF GET STAFF CHROME. Above the legal gate and above the product shell, because a member of
+  // Veyviz staff is not a customer in either respect: they hold no acceptance rows (LEGAL-001) and
+  // they have no cameras, no sites and no product menus, so every piece of customer furniture below
+  // this line is either empty or a refused request for them.
+  //
+  // This is the second half of the owner's "its operator console not product users" — the first half
+  // is `confineOperatorSession` in `middleware.ts`, which stops them ARRIVING on a customer route.
+  // That one eliminates the class; this one makes the console look like what it is. Both are needed:
+  // without the redirect a bookmark still lands on a product screen, and without this shell the
+  // console still renders inside the customer sidebar whose logo caused the report.
+  if (operatorSession) {
+    return <OperatorShell>{children}</OperatorShell>;
+  }
+
+  // LEGAL-001: the three active legal documents are CUSTOMER end-user terms, and seeding them onto
+  // the operator realm is forbidden — so an operator holds no acceptance rows and never will. The
+  // console therefore does not consult customer legal status at all, rather than consulting it and
+  // passing: `productAccessAllowed` would be false for an operator, so merely reaching the read
+  // would move this wall rather than remove it.
+  //
+  // `LegalAcceptanceProvider` also declines to make the request, so this term is the second of two
+  // independent halves rather than the only one. It is still load-bearing on its own: the provider
+  // starts an authenticated session at `loading: true` before its effect runs, which is the first
+  // of the three customer cases below.
   if (
     !authRoute &&
+    !operatorSession &&
     (legal.loading || Boolean(legal.error) || (legal.status && !legal.status.productAccessAllowed))
   ) {
     return (

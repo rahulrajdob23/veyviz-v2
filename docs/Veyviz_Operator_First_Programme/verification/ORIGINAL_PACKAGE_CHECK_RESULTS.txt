@@ -1,0 +1,10 @@
+{
+  "scope": "Package/source preservation and structural/fixture checks only. NOT Veyviz code/runtime/model/vendor certification.",
+  "pass": true,
+  "checks": 146,
+  "failed": [],
+  "source_units": 975,
+  "primary_packs": 21,
+  "implementation_jobs": 169,
+  "operationalized_verification_cases": 149
+}

@@ -349,6 +349,7 @@ tenantCatalog:
         settings: true
 
 keycloakBootstrap:
+  preserveExistingPasswords: true
   adminUsername: tenant-a-admin@veyviz.com
   viewerUsername: tenant-a-read-only-user@veyviz.com
   lnprDeniedUsername: tenant-a-lnpr-denied@veyviz.com

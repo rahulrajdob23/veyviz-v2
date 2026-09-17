@@ -188,10 +188,10 @@ export const SERVICE_DATABASE_CONFIG_REQUIRED_ENV_KEYS = [
   'FORENSICS_DB_PASSWORD_FILE',
   'LEGAL_DATABASE_ISOLATION_MODE',
   'LEGAL_DATABASE_CLUSTER_REF',
-  'LEGAL_DB_URL_FILE',
-  'LEGAL_DB_NAME',
-  'LEGAL_DB_USER',
-  'LEGAL_DB_PASSWORD_FILE',
+  'LEGAL_MONGO_URI_FILE',
+  'LEGAL_MONGO_DB',
+  'LEGAL_MONGO_USER',
+  'LEGAL_MONGO_PASSWORD_FILE',
   'POLICY_AUDIT_DATABASE_ISOLATION_MODE',
   'POLICY_AUDIT_DATABASE_CLUSTER_REF',
   'POLICY_AUDIT_DB_URL_FILE',
@@ -349,8 +349,11 @@ const SERVICE_ENV_KEYS = {
   recordings: mongoEnv('RECORDINGS'),
   reports: mongoEnv('REPORTS'),
   forensics: postgresEnv('FORENSICS'),
-  legal: postgresEnv('LEGAL'),
+  // Schema-only reference; the active Legal startup consumes its URI file and DB name,
+  // not the illustrative separate user/password/cluster keys in this scaffold.
+  legal: mongoEnv('LEGAL'),
   'policy-audit': postgresEnv('POLICY_AUDIT'),
+  tenancy: mongoEnv('TENANCY'),
 } as const satisfies Record<ServiceDatabaseAuthorityId, ProviderEnvKeys>;
 
 export const SERVICE_DATABASE_CONFIG_SCHEMAS = SERVICE_DATABASE_AUTHORITIES.map((authority) => {

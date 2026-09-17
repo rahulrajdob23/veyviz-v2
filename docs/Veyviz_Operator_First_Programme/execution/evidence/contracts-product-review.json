@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 1,
+  "review": "Independent product/data/UX contract review",
+  "baseSha": "e6ce62ba74049fd95c5c02698659fc79a745d06b",
+  "sourceSha": "e8a3c2f2fb002d6c23b3e2a25a91de1b0c764a82",
+  "inspectionRoot": "E:/vw/integration/.worktrees/operator-r1a-audit-rest",
+  "scope": "Only e6ce62ba..e8a3c2f2: four additive contract/package files. Read-only adjacent source inspection establishes migration gaps; no product write, build, test rerun, endpoint/UI change or runtime mutation.",
+  "verdict": "REQUEST_CHANGES_BEFORE_CONTRACT_FREEZE",
+  "verdictDetail": "Useful additive helper candidate with no current customer regression identified. Fix three contract-level semantics/validation gaps below before treating the projection as the approved DEC-17 dictionary. This review does not reject independent preparation or claim whole D01/D02/R1A acceptance.",
+  "governingEvidence": [
+    {
+      "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/controls/DECISION_DISPOSITION.md",
+      "line": 101,
+      "detail": "DEC-17 remains proposed for contract review: version an explicit available/unavailable projection without silently changing old number-only consumers."
+    },
+    {
+      "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/controls/DECISION_DISPOSITION.md",
+      "line": 107,
+      "detail": "DEC-18 site-admin authority is owner-confirmed; actual policy values/integration still require proof."
+    },
+    {
+      "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/01_MASTER_PRODUCT_AND_IMPLEMENTATION.md",
+      "line": 375,
+      "detail": "Latest owner reconciliation: area_people_count is direct; mall estimate needs approved exterior set/baseline; unavailable until site policy exists."
+    },
+    {
+      "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/01_MASTER_PRODUCT_AND_IMPLEMENTATION.md",
+      "line": 333,
+      "detail": "Browser zone is a suggestion; site admin confirms and viewer zone stays separate."
+    },
+    {
+      "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/execution/SET-01_BASELINE.md",
+      "line": 35,
+      "detail": "R1A acceptance includes reset/counter and D04/D05/E07 consumers; existing V2 wire contract is separate from the outward fact projection."
+    }
+  ],
+  "findings": [
+    {
+      "id": "PRODUCT-CONTRACT-01",
+      "priority": "P2",
+      "gate": "CONTRACT_FREEZE",
+      "status": "SOURCE_INSPECTED_NOT_EXECUTED",
+      "title": "The unavailable branch cannot represent an unconfigured site truthfully",
+      "trigger": "A site has no confirmed business-time policy and/or no configured exterior boundary IDs. The required product result is unavailable.",
+      "observed": "Both branches spread commonFact, requiring businessDate, timezone, timePolicyVersion and at least one perimeterOrBoundaryId. An unavailable fact with no actual source IDs or no approved clock is rejected, forcing a future adapter to omit the response, throw, or invent metadata. A never-observed source also has no honest observedAt.",
+      "customerImpact": "New or partly configured sites could show an error or fabricated provenance instead of a clear setup/unavailable state. The arithmetic helper's empty-coverage refusal currently cannot itself be projected under these conditions.",
+      "correction": "Define explicitly versioned unavailable cases for missing configuration/observation. Preserve known lineage and time context, but do not require invented boundary IDs, policy versions, business dates or observation timestamps. Keep the available branch strict. Add schema fixtures for empty exterior configuration, absent site policy and no prior observation.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 61,
+          "detail": "Required observedAt/businessDate/timezone/timePolicyVersion live in commonFact."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 74,
+          "detail": "source.perimeterOrBoundaryIds requires min(1) on both statuses."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 87,
+          "detail": "Unavailable branch spreads all commonFact fields."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 243,
+          "detail": "Arithmetic rejects an empty approved set as unavailable."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 205,
+          "detail": "D01-V04 explicitly includes unconfigured boundaries."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/01_MASTER_PRODUCT_AND_IMPLEMENTATION.md",
+          "line": 375,
+          "detail": "Unavailable is required until site policy is present."
+        }
+      ]
+    },
+    {
+      "id": "PRODUCT-CONTRACT-02",
+      "priority": "P2",
+      "gate": "METRIC_DICTIONARY_FREEZE",
+      "status": "SOURCE_INSPECTED_NOT_EXECUTED",
+      "title": "area_people_count still admits a derived sum under the direct metric",
+      "trigger": "A payload uses metric=area_people_count, calculation=sum_of_non_overlapping_areas, scope=named_area, value=87 and otherwise valid metadata.",
+      "observed": "The sum check rejects every metric except area_people_count, so this derived payload is accepted under the metric the latest owner order defines as direct.",
+      "customerImpact": "A card/report/model could treat a sum of camera readings as the direct Food Court observation. Merely calling the calculation non-overlapping supplies no overlap qualification.",
+      "correction": "Require direct_reading for area_people_count under the current dictionary. Keep any future qualified area aggregate as an explicitly reviewed semantic addition; do not silently reinterpret the direct metric. Add a negative fixture for this exact accepted combination.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 102,
+          "detail": "sum_of_non_overlapping_areas is expressly allowed only for area_people_count."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/packs/FIX-D01.md",
+          "line": 172,
+          "detail": "D01-T03 maps direct camera readings to area_people_count/direct_reading."
+        },
+        {
+          "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/01_MASTER_PRODUCT_AND_IMPLEMENTATION.md",
+          "line": 375,
+          "detail": "Latest owner order explicitly resolves area_people_count as direct."
+        }
+      ]
+    },
+    {
+      "id": "PRODUCT-CONTRACT-03",
+      "priority": "P2",
+      "gate": "CONTRACT_VALIDATION",
+      "status": "SOURCE_INSPECTED_NOT_EXECUTED",
+      "title": "Impossible business dates pass the outward fact schema",
+      "trigger": "An otherwise valid fact contains businessDate=2026-02-30 (or 2026-99-99).",
+      "observed": "OperatorFactSchema checks only the YYYY-MM-DD string pattern. parseDate validates calendar reality, but only window helpers invoke it. The invalid-date test exercises the helper, not the fact schema.",
+      "customerImpact": "Accepted facts can carry impossible grouping/report dates, then fail later when a consumer requests the corresponding business window.",
+      "correction": "Share a real calendar-date validator between fact schema and window helpers and test invalid dates directly through OperatorFactSchema. Do not infer full observedAt/policy consistency solely from syntactic validation.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 62,
+          "detail": "businessDate uses only a regex."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 166,
+          "detail": "parseDate round-trips the date to reject impossible calendar dates."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.test.mjs",
+          "line": 292,
+          "detail": "Invalid-date fixture calls businessWindowForDate, not OperatorFactSchema."
+        }
+      ]
+    }
+  ],
+  "retainedStrengths": [
+    {
+      "detail": "Explicit additive operator.fact.v1 leaves the existing measurement-frame V2 wire contract untouched; package export/script changes are additive.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 3,
+          "detail": "Names the distinction explicitly."
+        },
+        {
+          "path": "libs/contracts/src/index.ts",
+          "line": 27,
+          "detail": "Adds one export."
+        }
+      ]
+    },
+    {
+      "detail": "Unavailable has null plus reason; available rejects NaN/infinity, negative/unsafe counts and unknown quality. A real measured zero remains available; stale/incomplete available readings require a caveat.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 81,
+          "detail": "Discriminated status branches and refinements."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.test.mjs",
+          "line": 49,
+          "detail": "Real-zero and unavailable distinction fixtures."
+        }
+      ]
+    },
+    {
+      "detail": "Mall estimate uses a distinct metric/method/scope, crossings use separate metrics and boundary scope. Arithmetic refuses absent baseline, empty/missing/extra/duplicate boundary sets, negative result and overflow.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 94,
+          "detail": "Mall and crossing semantic checks."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 238,
+          "detail": "Pure arithmetic refusal paths and exact BigInt intermediates."
+        }
+      ]
+    },
+    {
+      "detail": "Site policy has no universal timezone/day-start default and requires admin-confirmed actor, version, effectiveFrom and explicit DST disambiguation. Windows are UTC half-open intervals; code resolves adjacent local dates rather than adding 24 hours to a boundary.",
+      "evidence": [
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 27,
+          "detail": "Versioned policy schema."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 177,
+          "detail": "DST-aware boundary calculation."
+        },
+        {
+          "path": "libs/contracts/src/operator-facts.ts",
+          "line": 201,
+          "detail": "Half-open business window output."
+        }
+      ]
+    },
+    {
+      "detail": "No changed customer screen or endpoint exists in the delta. UI design/image/manual gates are not satisfied or newly triggered by a screen change in this candidate.",
+      "evidence": [
+        {
+          "path": "libs/contracts/package.json",
+          "line": 12,
+          "detail": "Focused test script is the only package change."
+        }
+      ]
+    }
+  ],
+  "baselineProof": {
+    "assessment": "ARITHMETIC_FIXTURE_ONLY",
+    "evidence": [
+      {
+        "path": "libs/contracts/src/operator-facts.test.mjs",
+        "line": 143,
+        "detail": "Fixture supplies opening=0 and totals1245/1015 to obtain230, then separately supplies opening=230 and deltas3/1 to obtain232."
+      },
+      {
+        "path": "libs/contracts/src/operator-facts.ts",
+        "line": 230,
+        "detail": "Input contains a number, coverage boolean and boundary IDs/counts; no persisted baseline identity, approval revision, effective instant or input interval is verified."
+      }
+    ],
+    "implication": "The fixtures prove deterministic arithmetic under caller-supplied premises. They do not prove a retained baseline across rollover, approved non-overlap/completeness, same-period exact crossing conservation, a real zero baseline or an authorized site/source read. That limitation is appropriate for a pure helper but must remain explicit.",
+    "requiredBeforeCustomerUse": "The owner adapter must resolve a tenant/site-bound, versioned, explicitly approved baseline and exterior set, qualify completeness/non-overlap and crossing interval, carry the accepted balance through day rollover, and map failures to honest unavailable quality. Do not initialize missing sites to zero or label sampled history exact."
+  },
+  "siteClockMigration": {
+    "status": "NOT_IMPLEMENTED_BY_THIS_DELTA",
+    "evidence": [
+      {
+        "path": "services/topology/src/models/site.model.ts",
+        "line": 4,
+        "detail": "SiteEntity still has only id, tenantId, name and groupId."
+      },
+      {
+        "path": "services/analytics/src/services/analytics.service.ts",
+        "line": 2285,
+        "detail": "Global 07:00 resetAll remains."
+      },
+      {
+        "path": "services/analytics/src/services/analytics-queries.service.ts",
+        "line": 394,
+        "detail": "Peak query still starts at server-local midnight."
+      },
+      {
+        "path": "E:/vw/integration/docs/Veyviz_Operator_First_Programme/01_MASTER_PRODUCT_AND_IMPLEMENTATION.md",
+        "line": 337,
+        "detail": "Future policy changes must preserve historical interpretation."
+      }
+    ],
+    "requiredBeforeCustomerUse": [
+      "Persist and authorize the site's confirmed versioned policy using the existing owner; browser suggestion and viewer display preferences cannot write it implicitly.",
+      "Specify future-effective policy activation and select historical versions by the requested range. Preserve old report snapshots; do not recompute history using the current zone. Test mid-day policy confirmation and DST boundary rejection as explicit operator-visible states.",
+      "Route totals, peaks, trends, exports, reports, rules and relevant search ranges through the same policy resolver. A helper exported from contracts alone does not enforce shared use.",
+      "Introduce durable daily-flow/read compatibility and qualified freshness before the approved reset-retirement gate. Test actual retained 230/87, next +2, no false-zero broadcast, recovery audit and two-site timezone behavior."
+    ]
+  },
+  "verification": {
+    "parentReported": {
+      "command": "pnpm --filter @veyviz/contracts run test:operator-facts",
+      "result": "15 focused tests passed",
+      "status": "PARENT_REPORTED_NOT_RERUN_BY_REVIEWER"
+    },
+    "reviewerExecuted": "Read-only git/source inspection and JSON/reference validation only. No build, unit test, probe, browser or runtime test executed.",
+    "inspectedTestFile": "libs/contracts/src/operator-facts.test.mjs",
+    "proofLimits": "Tests inspect local schemas/helpers only. D01-V06 authorization/legacy compatibility and integrated D02-V01/V04/V05/V06/V07 are not established. No rollout, baseline persistence, source canary, manual UX or whole R1A acceptance follows from the 15 tests.",
+    "proposedFocusedNegatives": [
+      "Unconfigured site/exterior set/no observation produces a schema-valid unavailable representation without invented metadata.",
+      "Derived sum cannot use the direct area_people_count metric.",
+      "Impossible dates fail OperatorFactSchema while valid leap dates pass."
+    ]
+  },
+  "dataDecisionNote": "Parent subsequently supplied exact Analytics live DB binding veyviz_prod_analytics. Preserve it; this contract review makes no D06 or database artifact change."
+}

@@ -19,6 +19,14 @@ export const IAM_MESSAGES = {
           serviceClients: 'Service clients',
         },
       },
+      route: {
+        accessDenied: {
+          title: 'You cannot open Access Control',
+          message:
+            'Access Control is where people, their roles and sign-in security are managed. Your account has not been given permission to open it. Ask an administrator in your organisation to give you access, or to make the change for you.',
+          action: 'Return to dashboard',
+        },
+      },
       tabs: {
         users: 'Users',
         rolesPermissions: 'Roles & Permissions',
@@ -338,6 +346,14 @@ export const IAM_MESSAGES = {
           audit: 'سجل التدقيق',
           users: 'المستخدمون',
           serviceClients: 'عملاء الخدمة',
+        },
+      },
+      route: {
+        accessDenied: {
+          title: 'لا يمكنك فتح التحكم في الوصول',
+          message:
+            'في التحكم في الوصول تتم إدارة المستخدمين وأدوارهم وأمن تسجيل الدخول. لم يُمنح حسابك إذن فتح هذه الصفحة. اطلب من أحد المسؤولين في مؤسستك منحك الإذن أو إجراء التغيير نيابةً عنك.',
+          action: 'العودة إلى لوحة التحكم',
         },
       },
       tabs: {

@@ -110,6 +110,40 @@ export function extractRpcStatusCode(error: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * The machine-readable reason an owner service STATED, if it stated one.
+ *
+ * Beside {@link extractRpcStatusCode} and {@link extractRpcErrorMessage} because it walks the same
+ * nested-record graph they do, and for the same reason: an owner's rejection arrives wrapped
+ * differently depending on how many transport hops it crossed, and one walker is better than three.
+ *
+ * `code` IS ALSO WHERE `extractRpcStatusCode` LOOKS FOR A STATUS, which is the whole subtlety of this
+ * function. Legacy owners put a number there. So a numeric `code`, or a string that parses as an
+ * HTTP status, is NOT a reason and is skipped — otherwise `'400'` would be relayed to a browser as
+ * though it were an owner-stated reason.
+ *
+ * The accepted grammar is exactly `ProblemDetailsFilter.readCode`'s, restated rather than imported
+ * because that filter is a Nest provider and this is a pure helper. A code this refuses is simply not
+ * relayed, which leaves the caller's existing behaviour untouched — the failure direction is "the
+ * console gets no code", never "an unbounded upstream string reaches a browser".
+ */
+export function extractRpcErrorCode(error: unknown): string | undefined {
+  for (const record of walkRpcErrorRecords(error)) {
+    const value = record['code'];
+    if (typeof value !== 'string') {
+      continue;
+    }
+    const trimmed = value.trim();
+    if (toStatusCode(trimmed) !== undefined) {
+      continue;
+    }
+    if (/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return undefined;
+}
+
 export function extractRpcErrorMessage(error: unknown): string | undefined {
   for (const record of walkRpcErrorRecords(error)) {
     for (const key of ['message', 'detail', 'error_description']) {

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "reviewType": "Focused independent correctness/security re-review",
+  "sourceSha": "b6aa4580760677cb098be3a776a57186366293b4",
+  "previousReviewedSha": "e8a3c2f2fb002d6c23b3e2a25a91de1b0c764a82",
+  "sourceRoot": "E:/vw/integration/.worktrees/operator-r1a-contracts",
+  "scope": [
+    "libs/contracts/src/operator-facts.ts",
+    "libs/contracts/src/operator-facts.test.mjs"
+  ],
+  "verdict": "PASS_FOR_DISABLED_CONTRACT_FOUNDATION",
+  "findings": [],
+  "resolvedFindings": [
+    {
+      "id": "SEC-OF-01",
+      "status": "RESOLVED",
+      "evidence": "commonFact.businessDate now uses parseDate-backed real-calendar validation; schema regression covers invalid month/day/non-leap date and valid leap date."
+    },
+    {
+      "id": "SEC-OF-02",
+      "status": "RESOLVED",
+      "evidence": "Approved and actual boundary IDs are normalized before set/duplicate checks; whitespace-variant duplicate fixture returns unavailable. Fact source lineage also rejects duplicate normalized IDs."
+    }
+  ],
+  "additionalChecks": [
+    {
+      "area": "Unavailable context",
+      "result": "Only unavailable branch permits explicit null observedAt/businessDate/timezone/timePolicyVersion/source. Each property remains required; deleting any is rejected. Available branch still requires actual context."
+    },
+    {
+      "area": "Direct area semantics",
+      "result": "calculation admits direct_reading/entry_exit_balance only; non-mall metrics cannot use balance. area_people_count can no longer advertise area sums. Original source preservation remains separate from this additive outward contract."
+    }
+  ],
+  "executedTests": [
+    {
+      "command": "node E:/vw/integration/.worktrees/operator-r1a-contracts/libs/contracts/src/operator-facts.test.mjs",
+      "status": "PASS",
+      "passed": 18,
+      "failed": 0,
+      "details": "Direct Node run of compiled contract copy; no child-runner test process, no product writes."
+    }
+  ],
+  "limitations": [
+    "No endpoint/source activation, migration, provider contract, staging or complete R1A acceptance is claimed.",
+    "This re-review covers requested corrections and nullable/direct-only semantics only."
+  ],
+  "productWrites": false
+}

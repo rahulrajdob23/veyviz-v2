@@ -14,6 +14,26 @@ param(
   [string]$ProjectBootstrapTfvarsPath = '',
   [string]$ExpectedOperatorAccount = '',
   [string]$ConfirmBackupMode = '',
+  # Operator-assertion key-rotation levers, and the reason they are PARAMETERS rather
+  # than values-file edits. The rotation procedure ("Rotating the operator-assertion key
+  # ring" in the greenfield runbook) needs four Runtime runs that each change one cell
+  # value. It cannot get them by editing the cell's values file: for an -EnvironmentName
+  # target that file is GENERATED, and Preflight re-renders it in --check mode precisely
+  # so a hand edit fails the deploy. Editing the chart source instead moves the source
+  # commit, which trips the RunId resume guard and costs a ~50 minute rebuild per step.
+  #
+  # Passed here they are run-scoped `--set-string` overrides: no tracked file changes, so
+  # the source commit and the release-config digest are untouched and each rotation step
+  # resumes the existing RunId with no rebuild and no -Allow*Resume flag. Same mechanism
+  # the Mongo phase already uses for its own run-scoped state below.
+  [string]$OperatorAssertionActiveKid = '',
+  [string]$TenancyRolloutNonce = '',
+  [string]$ApiGatewayRolloutNonce = '',
+  # Run-scoped activation for the operator-realm bootstrap Job. ONE parameter, not two: the
+  # address IS the enable, so "enabled with nobody to invite" cannot be expressed. The Job
+  # refuses that state at runtime anyway (operator_bootstrap_admin_email_unconfigured), and a
+  # flag pair that can build a guaranteed-refusal is a flag pair an operator will build.
+  [string]$OperatorRealmBootstrapAdminEmail = '',
   [string]$RunId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'),
   [string]$BuildTag = '',
   [string]$DeclaredSourceRemote = 'origin',
@@ -26,6 +46,20 @@ param(
   [switch]$DryRun,
   [switch]$AllowOrchestratorOnlyResume,
   [switch]$AllowInfrastructureOnlyResume,
+  # Drop --atomic from the Runtime phase's Helm upgrades for THIS run, so a failed upgrade
+  # stops where it failed instead of rolling the release back.
+  #
+  # Why this exists: --atomic rolls back to the last non-failed revision, and it assumes that
+  # revision is still installable. On 2026-08-13 it was not. The registry's out-of-band cleanup
+  # policy had deleted the images of the previous revision, so when a post-upgrade hook failed
+  # on an otherwise-converged upgrade, the rollback replaced working new images with digests
+  # that no longer existed anywhere and left seventeen Deployments in ImagePullBackOff. The
+  # rollback did more damage than the failure it was protecting against.
+  #
+  # This is a RECOVERY flag, not a default. Leaving --atomic on is the right behaviour whenever
+  # the previous revision is still pullable, which is the normal case. Use this only when the
+  # rollback target is known to be dead, and say so in the run record.
+  [switch]$DisableAtomicRollback,
   # Submit Cloud Build from a `git archive HEAD` tarball instead of letting
   # gcloud walk and tar the working directory itself.
   #
@@ -44,7 +78,44 @@ param(
   # so the tarball matches the provenance the phase already claims.
   #
   # Off by default: the default path stays byte-identical to what has shipped.
-  [switch]$UseGitArchiveSource
+  [switch]$UseGitArchiveSource,
+  # Submit Cloud Build from a connected 2nd-gen Cloud Build repository instead of
+  # handing gcloud any local source at all. Google fetches the commit from GitHub
+  # itself, so nothing is uploaded from this machine.
+  #
+  # Why this exists: on 2026-08-12 this host could not push the ~15 MB source
+  # tarball to GCS at all. Eight probes over half an hour landed zero bytes, while
+  # 1 KB uploads to the same bucket and prefix succeeded throughout, and a bare
+  # `gcloud storage cp` of the same file outside this script failed identically -
+  # so it was the uplink, not the repository, the credentials or the script. The
+  # build and the deploy are Google-to-Google and were never affected; only the
+  # source hand-off ran over the operator's network. This removes that hand-off.
+  #
+  # The value is the repository resource:
+  #   projects/<project>/locations/<region>/connections/<conn>/repositories/<repo>
+  #
+  # Provenance is not weakened by this, it is strengthened. Get-SourceProvenance
+  # -RequirePushed has already refused a dirty worktree, refused a remote that is
+  # not $DeclaredSourceRepository, and refused a HEAD that is not reachable from
+  # the pushed upstream. Naming that same commit by SHA therefore builds the
+  # declared repository's bytes rather than this disk's.
+  [string]$SourceRepositoryResource = '',
+  # Submit Cloud Build only for the images whose inputs changed since the DEPLOYED release,
+  # and carry the rest of the release's digests forward unbuilt.
+  #
+  # OFF BY DEFAULT, deliberately, and flipping that default is a separate decision taken after
+  # this has been watched work. A wrongly skipped image is the quietest failure this pipeline
+  # has: green Builds, green signing evidence, a green --require-digests render, a successful
+  # Helm upgrade, every Deployment Ready - shipping the previous commit's code, with no
+  # assertion anywhere in tools/deploy tying a deployed digest back to the source commit that
+  # should have produced it.
+  #
+  # tools/deploy/compute-image-build-set.mjs makes the decision and fails open to a rebuild on
+  # every uncertainty: no baseline, a baseline image with no recorded commit, an unsettled Helm
+  # history, a git diff that exits non-zero, a global input, a changed path claimed by no image,
+  # a committed input manifest that no longer matches the Dockerfiles, or a digest that cannot
+  # be proven to still exist in Artifact Registry.
+  [switch]$IncrementalBuilds
 )
 
 $ErrorActionPreference = 'Stop'
@@ -61,6 +132,13 @@ if ($TargetProfilePath -and $EnvironmentName) {
 
 $preview = -not $Execute
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+# Rotation-override grammar and release-selection helpers. Kept in their own dot-sourced
+# file because this file is a script that runs on load: a function defined here cannot be
+# called from a test, and the sticky-kid selection is a silent-failure path.
+. (Join-Path $PSScriptRoot 'operator-assertion-rotation.ps1')
+# Same reason: the Foundation phase's create_global_edge decision reads live Terraform
+# state, and answering it wrongly plans the destruction of the public edge.
+. (Join-Path $PSScriptRoot 'foundation-edge-selection.ps1')
 $project = 'veyviz-product'
 $region = 'asia-south1'
 # Where the CLUSTER lives, which is not always the region. A regional cluster's
@@ -77,6 +155,8 @@ $stateBucket = 'veyviz-tfstate-veyviz-product'
 $projectBootstrapDir = Join-Path $repoRoot 'deploy\terraform\bootstrap-project'
 $bootstrapDir = Join-Path $repoRoot 'deploy\terraform\bootstrap-state'
 $terraformDir = Join-Path $repoRoot 'deploy\terraform\envs\prod'
+$fixedFourIpValidatorPath = Join-Path $repoRoot 'tools\deploy\validate-fixed-four-ip-invariants.mjs'
+$fixedFourIpNetworkProfile = 'fixed-four-ip-private-cost-cell'
 $backendPath = Join-Path $terraformDir 'backend-veyviz-product.hcl'
 $tfvarsPath = Join-Path $repoRoot 'deploy\config\tenants\veyviz-product.premium-shared-cost.tfvars.json'
 $chartPath = Join-Path $repoRoot 'deploy\helm\veyviz-hub'
@@ -236,6 +316,16 @@ $tfvarsRepoPath = if ($tfvarsPath.StartsWith($repoRoot.TrimEnd('\') + '\', [Syst
 } else {
   'external/' + [System.IO.Path]::GetFileName($tfvarsPath)
 }
+# Same contract for the selected declarative target source. A portable handoff uses the resolved
+# target profile; a committed environment uses its environment JSON. Infrastructure-only resumes
+# may change that exact source together with the Helm/Terraform files it deterministically renders,
+# but never another environment's source.
+$targetInputPath = if ($resolvedTargetProfilePath) { $resolvedTargetProfilePath } else { $environmentInputPath }
+$targetProfileRepoPath = if ($targetInputPath.StartsWith($repoRoot.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+  $targetInputPath.Substring($repoRoot.Length + 1).Replace('\', '/')
+} else {
+  'external/' + [System.IO.Path]::GetFileName($targetInputPath)
+}
 $secretPrefix = if ($targetProfile) { [string]$targetProfile.secretPrefix } elseif ($environmentInput) { $environmentSecretPrefix } else { 'veyviz-product-premium-cell' }
 $baseDomain = if ($targetProfile) { [string]$targetProfile.baseDomain } elseif ($environmentInput) { $environmentBaseDomain } else { 'veyviz.com' }
 $appDomain = if ($targetProfile) { [string]$targetProfile.appDomain } elseif ($environmentInput) { $environmentAppDomain } else { 'hub.veyviz.com' }
@@ -299,6 +389,102 @@ if (@($selectedPhases).Count -eq 0) {
 if ($RunId -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' -or $RunId.Contains('..')) {
   throw 'RunId must be 1-80 safe filename characters and cannot contain "..".'
 }
+
+# --- Operator-assertion rotation overrides ---------------------------------------------
+#
+# Validated HERE, before any phase runs, because the failure they prevent is silent. A
+# rotation step that renders the wrong kid or a no-op nonce completes as a green deploy
+# and is only discovered when the next operator approval fails closed.
+#
+# The grammar is `$RotationOverrideValuePattern` in the dot-sourced
+# `operator-assertion-rotation.ps1`, which carries the reasoning: it is deliberately
+# TIGHTER than tenancy's ring parser (`parseKeyRing`,
+# services/tenancy/src/operator-assertion.ts) and tighter than Helm, so it can only refuse
+# a value one of them would have accepted, never admit one they would not. It covers both
+# consumers at once -- `,` and `=` cannot name a ring entry, and Helm's own metacharacters
+# silently rewrite the value ({a} arrives as [a]).
+#
+# An empty value is refused separately below, with its own message, because it fails for a
+# third reason: an empty kid reinstates the signer's first-entry positional fallback
+# (services/api-gateway/src/common/internal-service-jwt.ts:169), which is exactly what
+# naming the kid exists to remove.
+#
+# The one operator mistake this cannot see is a kid that is well-formed and simply not in
+# the ring; nothing runnable from this repository can read Secret Manager.
+$rotationOverrides = [ordered]@{
+  OperatorAssertionActiveKid = @{ Path = 'tenancy.operatorAssertionActiveKid'; Value = $OperatorAssertionActiveKid }
+  TenancyRolloutNonce        = @{ Path = 'tenancy.rolloutNonce'; Value = $TenancyRolloutNonce }
+  ApiGatewayRolloutNonce     = @{ Path = 'apiGateway.rolloutNonce'; Value = $ApiGatewayRolloutNonce }
+}
+$rotationHelmOverrides = @()
+foreach ($rotationName in @($rotationOverrides.Keys)) {
+  if (-not $PSBoundParameters.ContainsKey($rotationName)) { continue }
+  $rotationValue = [string]$rotationOverrides[$rotationName].Value
+  # Supplied-but-empty is refused rather than ignored. An empty nonce leaves the pod
+  # template unchanged, so the restart the rotation step depends on never happens and the
+  # step is a no-op wearing a green deploy; an empty kid hands the choice back to ring
+  # position. Both are the caller asking for something this run will not do.
+  if (-not $rotationValue.Trim()) {
+    throw ("-$rotationName was supplied empty. An empty rotation override changes nothing: " +
+      'the pod template is unmoved, no restart happens, and the rotation step silently ' +
+      'does not occur. Omit the parameter, or give it a value.')
+  }
+  if (-not (Test-RotationOverrideValue $rotationValue)) {
+    throw ("-$rotationName value '$rotationValue' is not usable. Allowed: letters, digits, " +
+      "'.', '_' and '-'. It is rendered into a single Helm --set-string override, which " +
+      'splits on "," and on "=" and silently REWRITES its own metacharacters -- measured, ' +
+      '{a} arrives as [a] and a"b arrives as ab -- so a kid outside this grammar can be ' +
+      'deployed green while the gateway signs a kid no ring holds. `,` and `=` additionally ' +
+      'could never name a ring entry in tenancy parseKeyRing ' +
+      '(services/tenancy/src/operator-assertion.ts). This is TIGHTER than both consumers, ' +
+      'deliberately: it can only false-refuse, never admit an unusable value.')
+  }
+  $rotationHelmOverrides += @('--set-string', ("{0}={1}" -f $rotationOverrides[$rotationName].Path, $rotationValue))
+}
+
+# THE ONLY SUPPORTED WAY TO STAND THE OPERATOR REALM UP, and it has to be run-scoped because both
+# of the obvious alternatives are correctly refused elsewhere:
+#   - editing deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml fails Preflight, which
+#     re-renders the generated environment profiles in --check mode;
+#   - committing the enablement fails deploy:config:test, whose chart gate requires every committed
+#     profile to keep this Job off, because creating a Veyviz operator is an authorised act and not
+#     something a routine upgrade performs on its way past.
+# Neither gate is weakened here. The committed profiles stay off and the generated values stay
+# authoritative; activation is a flag on one invocation and is gone the moment the run ends.
+if ($PSBoundParameters.ContainsKey('OperatorRealmBootstrapAdminEmail')) {
+  $bootstrapEmail = [string]$OperatorRealmBootstrapAdminEmail
+  if (-not $bootstrapEmail.Trim()) {
+    throw ('-OperatorRealmBootstrapAdminEmail was supplied empty. Supplying it is asking for the ' +
+      'operator realm to be stood up, and an empty address asks for a Job that refuses itself ' +
+      'with operator_bootstrap_admin_email_unconfigured. Omit the parameter, or give it an address.')
+  }
+  # Deliberately NOT a full RFC address grammar. This value is rendered into a single Helm
+  # --set-string override, which splits on ',' and on '=' and silently rewrites its own
+  # metacharacters -- measured on the rotation overrides above, {a} arrives as [a]. An address
+  # containing either separator would be split into two overrides, the second landing on an
+  # unrelated path or being discarded, and the Job would mail an invitation to an address nobody
+  # typed. Tighter than any mail system, so it can only false-refuse, never admit an unusable one.
+  if ($bootstrapEmail -notmatch '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') {
+    throw ("-OperatorRealmBootstrapAdminEmail value '$bootstrapEmail' is not usable. It must be a " +
+      "plain address: letters, digits and '.', '_', '%', '+', '-' before a single '@', then a " +
+      "dotted domain. It is rendered into one Helm --set-string override, which splits on ',' " +
+      "and '=' and rewrites braces and quotes, so an address outside this grammar can deploy " +
+      'green while the invitation goes somewhere else entirely.')
+  }
+  # Both halves in one place. `enabled` is a --set rather than --set-string because the chart
+  # tests it as a boolean; the address is --set-string because an address is never a number.
+  $rotationHelmOverrides += @('--set', 'operatorRealmBootstrap.enabled=true')
+  $rotationHelmOverrides += @('--set-string', "operatorRealmBootstrap.adminEmail=$bootstrapEmail")
+}
+if ($rotationHelmOverrides.Count -gt 0 -and
+    (@($selectedPhases).Count -ne 1 -or @($selectedPhases)[0] -ne 'Runtime')) {
+  # Only the Runtime phase runs `helm upgrade`, so anywhere else these are accepted and
+  # discarded -- an operator would watch a rotation step "succeed" having changed nothing.
+  throw ('Run-scoped Helm overrides (operator-assertion rotation, operator-realm bootstrap) ' +
+    'apply only to the Runtime phase, which is ' +
+    "the only phase that runs helm upgrade. Requested phases: $($selectedPhases -join ', '). " +
+    'Re-run with -Phase Runtime.')
+}
 if (-not $BuildTag) {
   $BuildTag = "greenfield-$($RunId.ToLowerInvariant())"
 }
@@ -337,8 +523,19 @@ $runManifestPath = Join-Path $artifactDir 'release-run.json'
 $dnsHandoffPath = Join-Path $artifactDir 'dns-handoff.json'
 $certificateProofPath = Join-Path $artifactDir 'certificate-status-proof.json'
 $dnsTlsProofPath = Join-Path $artifactDir 'dns-tls-proof.json'
+$noClientProbePath = Join-Path $artifactDir 'ingest-no-client-probe.json'
+$noClientProofPath = Join-Path $artifactDir 'ingest-no-client-proof.json'
 $helmStatusPath = Join-Path $artifactDir 'helm-release-status.json'
+$workloadsLivePath = Join-Path $artifactDir 'workloads-live.json'
+$tailscaleHelmStatusPath = Join-Path $artifactDir 'tailscale-helm-release-status.json'
+$tailscaleWorkloadsLivePath = Join-Path $artifactDir 'tailscale-workloads-live.json'
 $firstPartyBuildPath = Join-Path $artifactDir 'cloudbuild-first-party.json'
+# What a narrow Builds phase actually submitted, kept separate from the merged evidence the
+# rest of the run reads, so the record shows both what was built and what was carried.
+$narrowFirstPartyBuildPath = Join-Path $artifactDir 'cloudbuild-first-party-narrow.json'
+$imageBaselinePath = Join-Path $artifactDir 'image-baseline.json'
+$imageBuildSetPath = Join-Path $artifactDir 'image-build-set.json'
+$narrowCloudBuildConfigPath = Join-Path $artifactDir 'cloudbuild.images.narrow.yaml'
 $externalBuildPath = Join-Path $artifactDir 'cloudbuild-external.json'
 $externalEvidencePath = Join-Path $artifactDir 'external-image-evidence.json'
 $signingManifestPath = Join-Path $artifactDir 'image-signing-manifest.json'
@@ -348,9 +545,34 @@ $tailscaleImageOverlayPath = Join-Path $artifactDir 'tailscale-image-digests.val
 $tailscaleRuntimePath = Join-Path $artifactDir 'terraform-tailscale-runtime-values.json'
 $tailscaleRuntimeOverlayPath = Join-Path $artifactDir 'tailscale-runtime.values.yaml'
 $terraformRuntimePath = Join-Path $artifactDir 'terraform-helm-runtime-values.json'
+$terraformMediaRuntimePath = Join-Path $artifactDir 'terraform-helm-media-runtime-values.json'
 $runtimeOverlayPath = Join-Path $artifactDir 'terraform-runtime.values.yaml'
 $imageOverlayPath = Join-Path $artifactDir 'image-digests.values.yaml'
 $productProofPath = Join-Path $artifactDir 'product-proof.log'
+
+# Checks that must fail the run but must NOT abort it where they are found. Only the
+# tailscale admin plane qualifies: it shuts the operator's door and touches no customer,
+# so aborting there would let an admin-plane fault block every customer-facing upgrade.
+# Drained at the end of the Runtime phase, which is what keeps "deferred" from becoming
+# "ignored".
+$script:deferredRuntimeFailures = @()
+
+# A deferred failure that dies with the stack is the same defect one level up: the run
+# stops for another reason and nobody is told the admin door is shut. Every exit path out
+# of Runtime goes through this - the happy one throws it, and the exception path appends it
+# to the exception that got there first.
+#
+# ORDER IS DELIBERATE and is not cosmetic: the product exception comes FIRST because it is
+# why the run stopped and it is the higher-priority fault, and because an operator reads the
+# first line. The deferred failure is appended, never substituted - substituting it would
+# mask a product failure behind an admin-plane one, which is worse than losing it.
+function Add-DeferredRuntimeFailureDetail {
+  param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Message)
+  if ($script:deferredRuntimeFailures.Count -eq 0) { return $Message }
+  return ($Message + [Environment]::NewLine +
+    'A deferred check had ALREADY failed before this, and is reported here because the run stopped before its own drain:' +
+    [Environment]::NewLine + ($script:deferredRuntimeFailures -join [Environment]::NewLine))
+}
 
 if ($Execute -and $Phase -contains 'All') {
   throw 'Execute requires exactly one explicit phase; -Phase All is preview-only.'
@@ -452,8 +674,24 @@ $requiredRuntimeSecretNames = @(
 $tailscaleOAuthClientIdSecret = "$secretPrefix-tailscale-oauth-client-id"
 $tailscaleOAuthClientSecretSecret = "$secretPrefix-tailscale-oauth-client-secret"
 
+# Values read from the operator's private config that must never appear in printed
+# output. Populated at the point each one is read, and consulted by every planned-command
+# render below.
+#
+# Masking lives HERE rather than at each call site on purpose. The alternative is passing
+# -DisplayArguments at four call sites and remembering to do it at the fifth, and the
+# thing being protected is a credential. `invoke-veyviz-product-greenfield-deploy.test.mjs`
+# already asserts that no private-config value reaches a -DryRun transcript; this keeps
+# that true for the run-scoped relay login as well.
+$script:RedactedPrivateValues = @()
+
 function Format-CommandArgument {
   param([string]$Value)
+  foreach ($secretLiteral in $script:RedactedPrivateValues) {
+    if ($secretLiteral -and $Value.Contains($secretLiteral)) {
+      $Value = $Value.Replace($secretLiteral, '<redacted-private-config-value>')
+    }
+  }
   if ($Value -match '[\s"]') {
     return '"' + ($Value -replace '"', '\"') + '"'
   }
@@ -538,7 +776,21 @@ function Write-SafeJson {
 
 function Get-Sha256Digest {
   param([string]$Path)
-  return 'sha256:' + (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+  # Use the framework API rather than Get-FileHash. Windows PowerShell installations can
+  # legitimately lack the Microsoft.PowerShell.Utility module that exports Get-FileHash;
+  # release-input hashing must not depend on profile/module auto-loading.
+  $algorithm = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+      $hash = $algorithm.ComputeHash($stream)
+      return 'sha256:' + ([System.BitConverter]::ToString($hash)).Replace('-', '').ToLowerInvariant()
+    } finally {
+      $stream.Dispose()
+    }
+  } finally {
+    $algorithm.Dispose()
+  }
 }
 
 function Get-TextSha256Digest {
@@ -555,7 +807,7 @@ function Get-TextSha256Digest {
 function Get-ReleaseConfigSnapshot {
   $paths = [System.Collections.Generic.List[string]]::new()
   foreach ($path in @($PSCommandPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
-      $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $resolvedTargetProfilePath, $ProjectBootstrapTfvarsPath) | Where-Object { $_ }) {
+      $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $targetInputPath, $ProjectBootstrapTfvarsPath) | Where-Object { $_ }) {
     $paths.Add((Resolve-Path -LiteralPath $path).Path)
   }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, $chartPath, $tailscaleChartPath)) {
@@ -637,8 +889,17 @@ function Get-SourceProvenance {
 
 function Update-ReleaseRunManifest {
   if ($preview) { return }
+  # NO -ErrorAction SilentlyContinue on the traversal. Suppressing it meant an unreadable
+  # artifact subdirectory produced a SHORTER list and no exception, so the wrapper below saw
+  # success and wrote an incomplete artifact list as a completed manifest update - a manifest
+  # that silently omits what it could not read is worse than one that failed, because nothing
+  # downstream can tell the two apart. $artifactDir is created before Initialize-ReleaseRun
+  # and this function returns early under -DryRun, so a missing directory is not the case
+  # being suppressed here. An enumeration failure now reaches
+  # Update-ReleaseRunManifestSafely on the failure path and is thrown normally on the success
+  # path, exactly like a write failure.
   $artifactRecords = @(
-    Get-ChildItem -LiteralPath $artifactDir -Recurse -File -ErrorAction SilentlyContinue |
+    Get-ChildItem -LiteralPath $artifactDir -Recurse -File |
       Where-Object { $_.FullName -ne $runManifestPath } | Sort-Object FullName | ForEach-Object {
         [pscustomobject]@{
           path = $_.FullName.Substring($artifactDir.Length + 1).Replace('\', '/')
@@ -655,6 +916,28 @@ function Update-ReleaseRunManifest {
     })
 }
 
+# Updates the manifest WITHOUT being able to destroy a failure already in flight. Returns
+# an empty string on success and the failure message otherwise; it never throws.
+#
+# This exists because of what PowerShell does, not because a wrapper looked tidy: the
+# language specification says an exception thrown from a `finally` block REPLACES the one
+# already being handled. The manifest update used to run in the phase loop's `finally`, so
+# a failed Get-Sha256Digest or a locked artifact file would have thrown from there and
+# destroyed the product failure - and, with it, any deferred admin-plane failure appended
+# to it. The run would then have reported a manifest-write error as its only cause.
+#
+# Its own failure still has to reach the operator, because a run whose manifest was not
+# updated has stale artifact digests. It is APPENDED LAST by the caller, after the product
+# error and after the deferred one, and it never substitutes for either.
+function Update-ReleaseRunManifestSafely {
+  try {
+    Update-ReleaseRunManifest
+    return ''
+  } catch {
+    return $_.Exception.Message
+  }
+}
+
 function Assert-OrchestratorOnlyResume {
   param($Existing, $CurrentSource, $CurrentConfig)
 
@@ -662,7 +945,17 @@ function Assert-OrchestratorOnlyResume {
     throw 'Choose only one guarded Runtime resume mode.'
   }
   if (-not $AllowOrchestratorOnlyResume -and -not $AllowInfrastructureOnlyResume) {
-    throw 'RunId resume refused because source commit or release configuration hashes changed.'
+    # ANY commit between phases trips this, including a docs-only one: the guard
+    # compares the whole source commit and the whole release config digest, not
+    # the subset a phase reads. That is deliberate - images are provenance-pinned
+    # to a commit - but it costs a ~50 minute rebuild, so say what the ways out
+    # are instead of only what went wrong.
+    throw ('RunId resume refused because the source commit or the release configuration hashes ' +
+      'changed since this RunId was created. ANY commit between phases does this, a docs-only ' +
+      'commit included. Either re-run Builds under a NEW -RunId (full rebuild), or, if the only ' +
+      'change is to this orchestrator script, re-run Runtime alone with ' +
+      '-AllowOrchestratorOnlyResume; if the only change is to the Terraform/Helm inputs, add ' +
+      '-AllowInfrastructureOnlyResume. Both are Runtime-only and refuse any other changed file.')
   }
   if (@($selectedPhases).Count -ne 1 -or @($selectedPhases)[0] -ne 'Runtime') {
     throw 'AllowOrchestratorOnlyResume is permitted only for the Runtime phase.'
@@ -681,9 +974,13 @@ function Assert-OrchestratorOnlyResume {
     'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1',
     'tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs'
   )
+  # Prefix rules, used only by the infrastructure mode. The chart is hundreds of files, so it
+  # cannot be an exact list, and default-deny still applies to everything not named here.
+  $allowedChangePrefixes = @()
   if ($AllowInfrastructureOnlyResume) {
     $allowedChanges += @(
       $tfvarsRepoPath,
+      $targetProfileRepoPath,
       'deploy/terraform/envs/prod/main.tf',
       'deploy/terraform/envs/prod/variables.tf',
       'deploy/terraform/modules/tenant-cell/main.tf',
@@ -697,8 +994,48 @@ function Assert-OrchestratorOnlyResume {
       # deploy anything the manifest did not describe. Same precedent as
       # validate-veyviz-product-greenfield-config.mjs directly above.
       'tools/deploy/validate-helm-runtime-chart.mjs',
-      'tools/deploy/helm-runtime-chart.test.mjs'
+      'tools/deploy/helm-runtime-chart.test.mjs',
+      # These renderers and focused tests are configuration/proof machinery, never container
+      # image inputs. Runtime deploys the committed chart, then validates it with required
+      # digests; the bundle parity gate independently proves deploy/k8s source and chart output
+      # are byte-identical before Helm runs.
+      'tools/deploy/render-greenfield-target-profile.mjs',
+      'tools/deploy/render-greenfield-target-profile.test.mjs',
+      'tools/deploy/render-helm-runtime-bundle.mjs',
+      'tools/deploy/device-identity-ca-ownership.test.mjs',
+      'tools/deploy/detect-turn-tcp-ownership.mjs',
+      'tools/deploy/machine-ingress-mode.test.mjs',
+      'tools/deploy/machine-ingress-profile.test.mjs',
+      'tools/deploy/verify-greenfield-dns-tls.mjs',
+      'tools/deploy/verify-greenfield-dns-tls.test.mjs',
+      # Non-executable handoff evidence and operator guidance may accompany the same reviewed
+      # infrastructure commit without manufacturing a reason to rebuild application images.
+      '.agents/skills/deploy-test/SKILL.md',
+      'artifacts/staging-ingest-mtls/20260831-pre-fix-evidence.md',
+      'docs/platform/multi-tenant-provisioning/delivery/07-product-media-flow-and-public-doors.md',
+      # Same precedent again: a validator and its suite decide whether a run may proceed, they
+      # are not inputs to what gets deployed. package.json is here for the same reason and no
+      # other -- the Runtime phase invokes node, helm, terraform and gcloud directly and never
+      # runs a pnpm script, so its contents cannot reach the cluster.
+      'tools/deploy/validate-mongodb-authority.mjs',
+      'tools/deploy/mongodb-authority-count.test.mjs',
+      'package.json'
     )
+    # The Helm chart is a RUNTIME INPUT, in exactly the category this mode already admits for
+    # Terraform -- it is rendered from the working tree at Runtime, it is not a Builds output,
+    # and the refusal message above has always told operators that "Terraform/Helm inputs" are
+    # what this switch is for. The allowlist simply never matched that promise, so a chart
+    # repair between Builds and Runtime forced a ~2 hour rebuild of images that were already
+    # built and signed. Two facts make it safe, and both are pinned by tests:
+    #   - the generated image overlay is the LAST --values on every upgrade, so no chart or
+    #     profile edit can change which digests are deployed; and
+    #   - Runtime re-runs validate-helm-runtime-chart.mjs with --reject-placeholders and
+    #     --require-digests against the CURRENT chart, so the repaired chart is validated by
+    #     this run rather than trusted from the earlier one.
+    # The divergence is recorded, not hidden: the run manifest keeps the image source commit in
+    # `source` and this executor's commit in `executor`.
+    $allowedChangePrefixes += 'deploy/helm/veyviz-hub/'
+    $allowedChangePrefixes += 'deploy/k8s/'
   }
   $changedPaths = @(
     & git -C $repoRoot diff --name-only "$($Existing.source.commit)..$($CurrentSource.commit)" --
@@ -706,7 +1043,11 @@ function Assert-OrchestratorOnlyResume {
   if ($LASTEXITCODE -ne 0) {
     throw 'Orchestrator-only resume could not compare source commits.'
   }
-  $unexpectedChanges = @($changedPaths | Where-Object { $_ -and $_ -notin $allowedChanges })
+  $unexpectedChanges = @($changedPaths | Where-Object {
+      $changedPath = $_
+      $changedPath -and $changedPath -notin $allowedChanges -and
+      -not @($allowedChangePrefixes | Where-Object { $changedPath.StartsWith($_, [System.StringComparison]::Ordinal) }).Count
+    })
   if ($unexpectedChanges.Count -gt 0) {
     throw "Orchestrator-only resume found non-orchestrator source changes: $($unexpectedChanges -join ', ')."
   }
@@ -714,16 +1055,30 @@ function Assert-OrchestratorOnlyResume {
   $orchestratorPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
   $excludedReleaseInputs = @($orchestratorPath)
   if ($AllowInfrastructureOnlyResume) {
-    $excludedReleaseInputs += @($tfvarsRepoPath)
+    $excludedReleaseInputs += @(
+      $tfvarsRepoPath,
+      $targetProfileRepoPath,
+      'tools/deploy/render-greenfield-target-profile.mjs'
+    )
   }
-  $existingFiles = @($Existing.config.files.GetEnumerator() | Where-Object {
-      $_.path -notin $excludedReleaseInputs -and
-      (-not $AllowInfrastructureOnlyResume -or -not $_.path.StartsWith('deploy/terraform/'))
-    })
-  $currentFiles = @($CurrentConfig.files.GetEnumerator() | Where-Object {
-      $_.path -notin $excludedReleaseInputs -and
-      (-not $AllowInfrastructureOnlyResume -or -not $_.path.StartsWith('deploy/terraform/'))
-    })
+  # Declarative inputs this mode is allowed to repair are excluded from the digest comparison,
+  # or the comparison would refuse the very change the mode exists to permit. Everything else in
+  # the release config is still compared file by file.
+  $repairableReleaseInputPrefixes = if ($AllowInfrastructureOnlyResume) {
+    @('deploy/terraform/', 'deploy/helm/veyviz-hub/')
+  } else {
+    @()
+  }
+  $isComparedReleaseInput = {
+    param($entry)
+    $entryPath = [string]$entry.path
+    $entryPath -notin $excludedReleaseInputs -and
+    -not @($repairableReleaseInputPrefixes | Where-Object {
+        $entryPath.StartsWith($_, [System.StringComparison]::Ordinal)
+      }).Count
+  }
+  $existingFiles = @($Existing.config.files.GetEnumerator() | Where-Object { & $isComparedReleaseInput $_ })
+  $currentFiles = @($CurrentConfig.files.GetEnumerator() | Where-Object { & $isComparedReleaseInput $_ })
   if ($existingFiles.Count -ne $currentFiles.Count) {
     throw 'Orchestrator-only resume found a declarative release file set change.'
   }
@@ -786,41 +1141,169 @@ function Get-HelmMongoState {
   }
 }
 
-function Write-HelmConvergenceEvidence {
+function Get-DeployedOperatorAssertionKid {
+  # The rotation overrides are RUN-SCOPED, so the kid step 3 sets is not remembered by any
+  # tracked file. Without this, the next Runtime run that omits -OperatorAssertionActiveKid
+  # renders the values-file default again and the gateway goes back to signing the RETIRED
+  # kid -- after step 4 has already deleted it from the ring. Every operator approval then
+  # fails closed, from a run whose only sin was not repeating a flag.
+  #
+  # So the last deployed kid is STICKY: read it back off the release and carry it forward
+  # unless this run names a different one. `helm get values` returns the user-supplied
+  # stack, which always includes values.yaml (passed as -f), so on a cell that has never
+  # rotated this reads back the chart default and carries it forward unchanged -- the
+  # render is identical and no ordinary deploy behaves differently.
+  #
+  # Declared ceiling, and it is WIDER than "cells that have rotated". Because values.yaml is
+  # passed as -f, its kid is user-supplied config on EVERY release, so this read returns a
+  # value on any cell that has ever been deployed -- and a carried-forward --set-string
+  # outranks every -f. Counterexample, on a cell that has never rotated: deploy once with the
+  # committed default `primary`; change that default in a values file and commit; the next
+  # Runtime run reads back `primary`, re-asserts it over the new -f value, and the committed
+  # change never reaches the signer. So the committed kid is honoured on a FIRST install and
+  # shadowed on every upgrade thereafter, rotated or not; -OperatorAssertionActiveKid is the
+  # only way to move it. Deliberate for the rotation case -- changing the signing kid IS a
+  # rotation and is not safe to do implicitly -- but it is not confined to that case, and the
+  # install/upgrade split is not covered by any test.
+  #
+  # The revision is chosen by `Select-LastDeployedRevision`, NOT by letting `helm get
+  # values` default to the newest one. Helm writes a failed upgrade as a revision before it
+  # attempts a rollback, so the newest revision can carry a kid the pods never took -- see
+  # that function for the counterexample and why it costs an outage.
+  #
+  # The rehearsal has to be command-plan-equivalent to the run it rehearses. Returning ''
+  # here dropped a --set-string that -Execute adds, and it is not a cosmetic one: a
+  # --set-string outranks every -f value file, which is the precedence the plan exists to
+  # show. The two reads this stands in for are planned by the CALLER, because this
+  # function's output is captured and anything written here would be captured with it.
+  if ($preview) { return '<carried-forward-from-release>' }
+
+  # Everything except the call to helm itself lives in `Resolve-DeployedOperatorAssertionKid`
+  # in the dot-sourced helper, so the composition is behaviour-tested against a fake helm.
+  # What is left here is only the impure part: run the argument vector the plan named, and
+  # report its exit code and stdout. Keep it that way -- logic added here is logic no gate
+  # can see, which is exactly how the sticky kid shipped untested twice.
+  #
+  # Declared: stderr is suppressed on BOTH reads, where it used to be suppressed only on the
+  # history one. `helm history` on a first install legitimately writes "release: not found",
+  # so that noise is unwanted; the cost is that a `helm get values` failure now surfaces as
+  # this script's own message with helm's explanation dropped. Exit codes still separate the
+  # two cases, and neither read is one an operator drives directly.
+  return Resolve-DeployedOperatorAssertionKid -Release $release -Namespace $namespace -InvokeHelm {
+    param($helmArguments)
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+      $ErrorActionPreference = 'Continue'
+      $raw = & helm @helmArguments 2>$null
+      $exitCode = $LASTEXITCODE
+    } finally {
+      $ErrorActionPreference = $previousErrorActionPreference
+    }
+    return [pscustomobject]@{
+      ExitCode = $exitCode
+      Output = ($raw -join [Environment]::NewLine)
+    }
+  }
+}
+
+# `helm status deployed` is necessary and was never sufficient. The tailscale-operator
+# release sat at `deployed` for 27 hours with its only workload in CrashLoopBackOff,
+# because `--wait` is point-in-time and the upstream chart declares no readiness probe.
+# So this asserts BOTH: the release converged, and its workloads were still alive a
+# measured observation window later.
+#
+# Parameterised over the release rather than closing over the product one, so the
+# tailscale release gets the same two guards instead of a second copy of them.
+function Assert-HelmReleaseHealthy {
+  param(
+    [Parameter(Mandatory = $true)][string]$Release,
+    [Parameter(Mandatory = $true)][string]$Namespace,
+    [Parameter(Mandatory = $true)][string]$StatusPath,
+    [Parameter(Mandatory = $true)][string]$WorkloadsPath,
+    [switch]$DeferFailure
+  )
+
+  # No --observation-seconds: the checker's measured default is the whole gate, and
+  # passing a shorter one here is the cheapest way to make it cosmetic.
+  $workloadArguments = @(
+    (Join-Path $repoRoot 'tools\deploy\assert-release-workloads-live.mjs'),
+    '--namespace', $Namespace, '--release', $Release, '--out', $WorkloadsPath
+  )
+
   if ($preview) {
     Write-PlannedCommand -Stage 'Runtime' -FilePath 'helm' -Arguments @(
-      'status', $release, '--namespace', $namespace, '--output', 'json'
+      'status', $Release, '--namespace', $Namespace, '--output', 'json'
     )
-    Write-Output "[DRY-RUN][Runtime] write redacted Helm convergence status to $helmStatusPath"
+    Write-Output "[DRY-RUN][Runtime] write redacted Helm convergence status to $StatusPath"
+    Write-PlannedCommand -Stage 'Runtime' -FilePath 'node' -Arguments $workloadArguments
     return
   }
 
   $rawStatus = Get-NativeValue -Stage 'Runtime' -FilePath 'helm' -Arguments @(
-    'status', $release, '--namespace', $namespace, '--output', 'json'
+    'status', $Release, '--namespace', $Namespace, '--output', 'json'
   )
   $statusDocument = $rawStatus | ConvertFrom-Json
   $status = ([string]$statusDocument.info.status).ToLowerInvariant()
   $statusRelease = [string]$statusDocument.name
   $statusNamespace = [string]$statusDocument.namespace
-  if ($statusRelease -ne $release -or $statusNamespace -ne $namespace) {
+  if ($statusRelease -ne $Release -or $statusNamespace -ne $Namespace) {
     throw 'Runtime Helm status returned an unexpected release or namespace.'
   }
 
   # Retain only convergence metadata. Raw Helm status can include notes,
   # rendered manifests, hooks, and values that do not belong in evidence.
-  Write-SafeJson -Path $helmStatusPath -Value ([ordered]@{
+  Write-SafeJson -Path $StatusPath -Value ([ordered]@{
       schemaVersion = 1; runId = $RunId
       sourceCommit = $script:sourceProvenance.commit
       configDigest = $script:releaseConfigSnapshot.digest
-      command = @('helm', 'status', $release, '--namespace', $namespace, '--output', 'json')
+      command = @('helm', 'status', $Release, '--namespace', $Namespace, '--output', 'json')
       release = $statusRelease; namespace = $statusNamespace
       revision = [int]$statusDocument.version; status = $status
       complete = $status -eq 'deployed'
       observedAt = (Get-Date).ToUniversalTime().ToString('o')
     })
+
+  $failures = @()
   if ($status -ne 'deployed') {
-    throw "Runtime Helm release did not converge to deployed; observed $status."
+    $failures += "Runtime Helm release '$Release' in namespace '$Namespace' did not converge to deployed; observed $status."
   }
+
+  # Run the workload check even when the status is already bad: a rolled-back or failed
+  # release is exactly when an operator needs to know WHICH workload is dead, and the
+  # report is written before the checker sets its exit code.
+  try {
+    Invoke-NativeCommand -Stage 'Runtime' -FilePath 'node' -Arguments $workloadArguments
+  } catch {
+    $detail = $_.Exception.Message
+    if (Test-Path -LiteralPath $WorkloadsPath) {
+      try {
+        $report = (Get-Content -LiteralPath $WorkloadsPath -Raw) | ConvertFrom-Json
+        $lines = @($report.violations | ForEach-Object {
+            $where = @($_.subject, $(if ($_.container) { "container $($_.container)" })) |
+              Where-Object { $_ }
+            "  [$($_.rule)] $($where -join ' '): $($_.detail) (sample $($_.sample))"
+          })
+        if ($lines.Count -gt 0) { $detail = $lines -join [Environment]::NewLine }
+      } catch {
+        # Keep the runner's own message. A malformed report is not worth a second throw
+        # that would bury the failure it was trying to explain.
+      }
+    }
+    # Deliberately not "reports deployed but ...": this runs even when the status is bad,
+    # and a message that asserts a status it did not read is the kind of thing an operator
+    # chases for an hour.
+    $failures += ("Runtime Helm release '$Release' in namespace '$Namespace' has workloads that are not live:" +
+      [Environment]::NewLine + $detail)
+  }
+
+  if ($failures.Count -eq 0) { return }
+  $message = $failures -join [Environment]::NewLine
+  if ($DeferFailure) {
+    Write-Warning $message
+    $script:deferredRuntimeFailures += $message
+    return
+  }
+  throw $message
 }
 
 function Assert-Tool {
@@ -830,11 +1313,56 @@ function Assert-Tool {
   }
 }
 
+# T4-11 follow-up. Both upgrades pass `--rollback-on-failure`, which helm 4 introduced.
+# `--atomic` was its helm 3 spelling and still works on helm 4 as a hidden deprecated alias,
+# so moving to the new spelling traded a flag that worked on BOTH majors for one that works on
+# helm 4 only - and nothing in this repo pins the helm version: there is no setup-helm step in
+# any workflow and no version check anywhere in this script. On a helm 3 host that meant
+# "unknown flag: --rollback-on-failure" roughly forty minutes into a run, after Builds, at the
+# first upgrade. Read the version here instead, and say so in a sentence an operator can act on.
+function Assert-HelmMajorVersion {
+  param([int]$Minimum = 4)
+  if ($preview) { return }
+
+  $raw = (& helm version --template '{{.Version}}' 2>&1 | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0 -or -not $raw) {
+    throw "Could not read the helm version: 'helm version --template' returned '$raw'. This deploy needs helm $Minimum or newer."
+  }
+  if ($raw -notmatch '^v?(\d+)\.') {
+    throw "Could not parse the helm version from '$raw'. This deploy needs helm $Minimum or newer."
+  }
+
+  $major = [int]$Matches[1]
+  if ($major -lt $Minimum) {
+    throw "helm $raw is too old for this deploy. Both Helm upgrades pass --rollback-on-failure, which helm $Minimum introduced; helm $major would abort with 'unknown flag' at the first upgrade, after the build phase has already run. Install helm $Minimum or newer."
+  }
+}
+
 function Assert-Artifact {
   param([string]$Path, [string]$Description)
-  if (-not $preview -and -not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-    throw "Missing $Description at $Path. Re-run the prerequisite phase with the same RunId."
+  if ($preview -or (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
+
+  # Every phase writes its evidence into artifacts/deploy/<target>/<RunId>/, so a
+  # missing artifact almost always means Runtime was given a DIFFERENT -RunId than
+  # Builds, not that Builds never ran. The old message said "re-run the
+  # prerequisite phase", which sends an operator into a ~50 minute rebuild they do
+  # not need. Naming the RunIds that already hold the file turns that into a
+  # copy-paste.
+  $fileName = Split-Path -Leaf $Path
+  $runsRoot = Split-Path -Parent $artifactDir
+  $candidates = @(
+    Get-ChildItem -LiteralPath $runsRoot -Directory -ErrorAction SilentlyContinue |
+      Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName $fileName) -PathType Leaf } |
+      Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 5 -ExpandProperty Name
+  )
+  $hint = if ($candidates.Count -gt 0) {
+    "Runs of this target that DO have $($fileName): $($candidates -join ', '). " +
+    "Re-run this phase with -RunId <one of those> to reuse it. This run used -RunId $RunId."
+  } else {
+    "No run of this target has produced $fileName yet, so the phase that writes it " +
+    "has not completed for $($project). Run that phase with -RunId $RunId first."
   }
+  throw "Missing $Description at $Path. $hint"
 }
 
 function Test-PlaceholderValue {
@@ -1071,6 +1599,48 @@ function Invoke-ProjectBootstrapPlanGate {
   )
 }
 
+# Two questions, two scopes, and only one of them is conditional.
+#
+# The fixed-four-IP INVENTORY rules only make sense where the tfvars select that profile.
+# Cluster DESTRUCTION does not: no phase, in any environment, may emit an approval digest
+# for a plan that destroys the GKE cluster. So every non-bootstrap plan now runs the
+# validator and only the breadth of the rule set changes.
+#
+#   full           - fixed-four-ip tfvars profile. Inventory plus cluster safety. The
+#                    validator reads which of the four addresses this stage builds out of
+#                    the plan's own variables block, so the Foundation plan
+#                    (create_global_edge=false, three addresses by construction) is now
+#                    covered instead of skipped. That skip was the gap: Foundation is the
+#                    plan that would replace the cluster.
+#   cluster-safety - every other environment, production included. Plan integrity and the
+#                    cluster-destruction refusal only.
+#   none           - BootstrapState plans, which create the state bucket and contain no
+#                    cluster and no addresses at all.
+function Get-FixedFourIpPlanGateScope {
+  param(
+    [switch]$BootstrapState
+  )
+  if ($BootstrapState) { return 'none' }
+  if (-not (Test-Path -LiteralPath $tfvarsPath -PathType Leaf)) { return 'cluster-safety' }
+  # Set-StrictMode makes a missing property throw, and production omits this key entirely.
+  $planTfvars = Get-Content -LiteralPath $tfvarsPath -Raw | ConvertFrom-Json
+  $networkProfileProperty = $planTfvars.PSObject.Properties['network_profile']
+  if (-not $networkProfileProperty) { return 'cluster-safety' }
+  if ([string]$networkProfileProperty.Value -ne $fixedFourIpNetworkProfile) { return 'cluster-safety' }
+  return 'full'
+}
+
+function Get-FixedFourIpValidatorArguments {
+  param(
+    [string]$Scope,
+    [string]$SavedPlanPath
+  )
+  $validatorArguments = @($fixedFourIpValidatorPath, '--chdir', $terraformDir)
+  if ($Scope -eq 'cluster-safety') { $validatorArguments += '--cluster-safety-only' }
+  $validatorArguments += $SavedPlanPath
+  return , $validatorArguments
+}
+
 function Invoke-TerraformPlanGate {
   param(
     [string]$Stage,
@@ -1079,11 +1649,19 @@ function Invoke-TerraformPlanGate {
     [string]$PlanEvidencePath,
     [string]$PlanMetadataPath,
     [object]$PrivateConfig,
-    [switch]$BootstrapState
+    [switch]$BootstrapState,
+    # Read create_global_edge off the Terraform state instead of taking $CreateGlobalEdge.
+    # See foundation-edge-selection.ps1: a phase that forces `false` on a cell that already
+    # has an edge plans the destruction of the whole public front door.
+    [switch]$CreateGlobalEdgeFromState
   )
   $planFileName = "$($Stage.ToLowerInvariant()).tfplan"
   $savedPlanPath = Join-Path $planStoreRoot $planFileName
-  $edgeValue = $CreateGlobalEdge.ToString().ToLowerInvariant()
+  $edgeValue = if ($CreateGlobalEdgeFromState) {
+    $GlobalEdgeFromStatePlaceholder
+  } else {
+    $CreateGlobalEdge.ToString().ToLowerInvariant()
+  }
   $mongoPublishValue = $PublishMongoServiceUris.ToString().ToLowerInvariant()
 
   if ($preview) {
@@ -1096,11 +1674,22 @@ function Invoke-TerraformPlanGate {
           '-out=<private-saved-plan>'
         )
       } else {
+        if ($CreateGlobalEdgeFromState) {
+          Write-PlannedCommand -Stage $Stage -FilePath 'terraform' -Arguments (
+            Get-GlobalEdgeStateListArguments -TerraformDir $terraformDir
+          )
+        }
         Write-PlannedCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
           "-chdir=$terraformDir", 'plan', "-var-file=$tfvarsPath",
           "-var=create_global_edge=$edgeValue", '-input=false', '-no-color',
           "-var=mongodb_authority_publish_service_uris=$mongoPublishValue",
           '-lock-timeout=5m', '-out=<private-saved-plan>'
+        )
+      }
+      $previewGateScope = Get-FixedFourIpPlanGateScope -BootstrapState:$BootstrapState
+      if ($previewGateScope -ne 'none') {
+        Write-PlannedCommand -Stage $Stage -FilePath 'node' -Arguments (
+          Get-FixedFourIpValidatorArguments -Scope $previewGateScope -SavedPlanPath '<private-saved-plan>'
         )
       }
       Write-Output "[DRY-RUN][$Stage] emit exact-plan SHA-256 approval digest and safe metadata"
@@ -1119,6 +1708,44 @@ function Invoke-TerraformPlanGate {
       throw "$Stage plan already exists for RunId $RunId. Use a new RunId instead of replacing an approval candidate."
     }
     New-Item -ItemType Directory -Path $planStoreRoot -Force | Out-Null
+    if (-not $BootstrapState) {
+      # `init` is hoisted out of $planAction on purpose, and it is not a tidy-up. The state
+      # has to be READABLE before create_global_edge can be decided from it, and the
+      # decision has to be made before the plan command is composed AND before the approval
+      # metadata below records what was planned. Leaving it inside the scriptblock would
+      # have meant either initialising twice or resolving in a child scope, where the
+      # metadata would still have recorded the parameter rather than the resolved value --
+      # an approval record that disagrees with the plan it approves.
+      Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
+        "-chdir=$terraformDir", 'init', "-backend-config=$backendPath", '-reconfigure',
+        '-input=false', '-no-color'
+      )
+      if ($CreateGlobalEdgeFromState) {
+        # Everything except the call to terraform itself lives in
+        # `Resolve-FoundationCreateGlobalEdge` in the dot-sourced helper, so the composition
+        # is behaviour-tested against a fake terraform. What is left here is only the impure
+        # part: run the argument vector the helper named, report exit code and stdout. Keep
+        # it that way -- logic added here is logic no gate can see.
+        $CreateGlobalEdge = Resolve-FoundationCreateGlobalEdge -TerraformDir $terraformDir `
+          -InvokeTerraform {
+          param($terraformArguments)
+          $previousErrorActionPreference = $ErrorActionPreference
+          try {
+            $ErrorActionPreference = 'Continue'
+            $raw = & terraform @terraformArguments
+            $exitCode = $LASTEXITCODE
+          } finally {
+            $ErrorActionPreference = $previousErrorActionPreference
+          }
+          return [pscustomobject]@{
+            ExitCode = $exitCode
+            Output = ($raw -join [Environment]::NewLine)
+          }
+        }
+        $edgeValue = $CreateGlobalEdge.ToString().ToLowerInvariant()
+        Write-Output "$Stage read create_global_edge=$edgeValue off the Terraform state."
+      }
+    }
     $planAction = {
       if ($BootstrapState) {
         Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
@@ -1137,10 +1764,6 @@ function Invoke-TerraformPlanGate {
         ) -OutputPath $PlanEvidencePath
       } else {
         Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
-          "-chdir=$terraformDir", 'init', "-backend-config=$backendPath", '-reconfigure',
-          '-input=false', '-no-color'
-        )
-        Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
           "-chdir=$terraformDir", 'validate', '-no-color'
         )
         Invoke-NativeCommand -Stage $Stage -FilePath 'terraform' -Arguments @(
@@ -1158,6 +1781,15 @@ function Invoke-TerraformPlanGate {
       & $planAction
     } else {
       Invoke-WithTerraformSecretOverrides -PrivateConfig $PrivateConfig -Action $planAction
+    }
+    # Refuse to emit an approval digest for a plan that breaks the fixed-four-IP contract
+    # or destroys the GKE cluster. This runs before Get-Sha256Digest on purpose: a plan
+    # with no approval digest cannot be applied by ApplyApprovedPlan.
+    $gateScope = Get-FixedFourIpPlanGateScope -BootstrapState:$BootstrapState
+    if ($gateScope -ne 'none') {
+      Invoke-NativeCommand -Stage $Stage -FilePath 'node' -Arguments (
+        Get-FixedFourIpValidatorArguments -Scope $gateScope -SavedPlanPath $savedPlanPath
+      )
     }
     $planDigest = Get-Sha256Digest -Path $savedPlanPath
     Write-SafeJson -Path $PlanMetadataPath -Value ([ordered]@{
@@ -1246,6 +1878,66 @@ fs.writeFileSync(outputPath, `${JSON.stringify({ images }, null, 2)}\n`, 'utf8')
   )
 }
 
+function Get-ImageBuildSet {
+  # Returns the plan object, or $null meaning "build everything the way this phase always has".
+  # $null is the answer for -DryRun and for every read that cannot be completed, because the
+  # full build is the correct behaviour and the narrow one is the optimisation.
+  #
+  # EVERY message here is Write-Host, not Write-Output, and that is load-bearing rather than
+  # stylistic. Write-Output inside a function APPENDS to the function's return value, so the
+  # preview message below became the returned object, `if ($imageBuildSet)` saw a non-empty
+  # string, and a rehearsal planned a narrowed submission from a build set it had never
+  # computed. Measured on the first dry run, not reasoned about.
+  param([string]$SourceRevision)
+  if (-not $IncrementalBuilds) { return $null }
+  if ($preview) {
+    Write-Host ('Builds would resolve the deployed image baseline from helm and compute an ' +
+      'incremental build set; a rehearsal has no cluster to ask, so it plans the full submission.')
+    return $null
+  }
+
+  # The resolver degrades to an empty baseline on every failure it HANDLES, but the reads
+  # around it - helm missing from PATH, an unreadable kubeconfig - throw, and under
+  # $ErrorActionPreference='Stop' an unhandled throw here aborts the deploy. That turns a pure
+  # optimisation into a deploy-blocker, so the contract above is enforced rather than merely
+  # described: anything unexpected costs the full build the operator would have got anyway.
+  try {
+    $baselineJson = Resolve-DeployedImageBaseline -Release $release -Namespace $namespace -InvokeHelm {
+      param($helmArguments)
+      $previousErrorActionPreference = $ErrorActionPreference
+      try {
+        $ErrorActionPreference = 'Continue'
+        $raw = & helm @helmArguments 2>$null
+        $exitCode = $LASTEXITCODE
+      } finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+      }
+      return [pscustomobject]@{ ExitCode = $exitCode; Output = ($raw -join [Environment]::NewLine) }
+    }
+    $encoding = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($imageBaselinePath, $baselineJson, $encoding)
+  } catch {
+    Write-Host "Builds could not read the deployed image baseline, so it is building every image: $($_.Exception.Message)"
+    return $null
+  }
+
+  Invoke-NativeCommand -Stage 'Builds' -FilePath 'node' -Arguments @(
+    (Join-Path $repoRoot 'tools\deploy\compute-image-build-set.mjs'),
+    '--baseline', $imageBaselinePath, '--target', $SourceRevision,
+    '--out', $imageBuildSetPath, '--verify-digests'
+  )
+  $plan = Get-Content -LiteralPath $imageBuildSetPath -Raw | ConvertFrom-Json
+  Write-Host "Builds image set: $(@($plan.build).Count) to build, $(@($plan.reuse).Count) reused"
+  foreach ($decision in @($plan.decisions)) {
+    Write-Host ("  {0,-34} {1,-6} {2}" -f $decision.key, $decision.decision.ToUpperInvariant(), $decision.reason)
+  }
+  if ($plan.fullRebuild) {
+    Write-Host "Builds is rebuilding every image: $($plan.reason)"
+    return $null
+  }
+  return $plan
+}
+
 function Invoke-ReleaseImageSigning {
   param([string]$SourceRevision, [string]$SourceUri, [string]$ReleaseServiceAccount, [string]$ReleaseConfigDigest, [string]$EvidenceBucket)
 
@@ -1273,11 +1965,14 @@ function Invoke-ReleaseImageSigning {
     foreach ($record in $batch) {
       $submissionPath = Join-Path $signingEvidenceDir "$($record.key).submitted.json"
       $evidencePrefix = "release-evidence/$RunId/$($record.key)"
+      # The RECORD's commit, not the run's, when the manifest carries one. The reasoning and
+      # the tests live with the function in operator-assertion-rotation.ps1.
+      $recordSourceRevision = Resolve-RecordSourceRevision -RunSourceRevision $SourceRevision -Record $record
       $substitutions = @(
         "_IMAGE_REF=$($record.imageRef)",
         "_KMS_KEY_REF=$kmsKeyRef",
         "_SOURCE_URI=$SourceUri",
-        "_SOURCE_REVISION=$SourceRevision",
+        "_SOURCE_REVISION=$recordSourceRevision",
         "_ORIGIN_BUILD_ID=$($record.originBuildId)",
         "_IMAGE_CLASSIFICATION=$($record.classification)",
         "_MIRRORED_SOURCE=$($record.mirroredSource)",
@@ -1301,7 +1996,10 @@ function Invoke-ReleaseImageSigning {
       if (-not $submission.id) {
         throw "Signing submission for $($record.key) did not return a Cloud Build id."
       }
-      $submitted.Add([pscustomobject]@{ Record = $record; BuildId = [string]$submission.id; EvidencePrefix = $evidencePrefix })
+      $submitted.Add([pscustomobject]@{
+        Record = $record; BuildId = [string]$submission.id; EvidencePrefix = $evidencePrefix
+        SourceRevision = $recordSourceRevision
+      })
     }
 
     foreach ($item in $submitted) {
@@ -1338,7 +2036,7 @@ function Invoke-ReleaseImageSigning {
         imageRef = [string]$item.Record.imageRef
         buildId = $item.BuildId
         status = $status
-        sourceRevision = $SourceRevision
+        sourceRevision = $item.SourceRevision
         releaseConfigDigest = $ReleaseConfigDigest
         sbomEvidenceUri = $sbomEvidenceUri
         provenanceEvidenceUri = $provenanceEvidenceUri
@@ -1386,6 +2084,58 @@ if (($selectedPhases -contains 'Foundation') -or
   $privateConfig = Read-PrivateConfig -Path $PrivateConfigPath
 }
 
+# THE SMTP RELAY ACCOUNT LOGIN, supplied per run instead of committed.
+#
+# Brevo authenticates an ACCOUNT RELAY LOGIN, which is not the address mail is sent
+# from. Until 2026-08-14 the environment input carried a field called `smtpUser` that
+# held the From address, and it rendered into `runtimePlaceholders.alerts-smtp-user`,
+# which is the SMTP_USER of BOTH iam-service and alerts-service. Measured against
+# smtp-relay.brevo.com:587, that pair answers `535 5.7.8 Authentication failed`, so
+# neither service could send at all. reports-service was unaffected only because it
+# reads its login from a mounted Secret Manager value rather than from the profile.
+#
+# The login is a credential half and must not enter the tree, so the generated profile
+# now renders `alerts-smtp-user: ''` and the value arrives here, from the same private
+# config that already supplies every relay password. It is the value Terraform pushes
+# to <prefix>-reports-smtp-user, which is the one login this cell has.
+#
+# Run-scoped for the same reason the operator-assertion overrides above are: it changes
+# no tracked file, so the source commit and release-config digest are untouched and a
+# RunId resume still works.
+#
+# It is masked out of printed output. The first version of this change accepted the leak
+# on the grounds that a login is only the username half -- and the repository's own
+# `no private-config value reaches a -DryRun transcript` test failed it. The test was
+# right: see $script:RedactedPrivateValues above. The KEY is never passed on a command
+# line by this script at all. The login does still reach the Helm release's stored values
+# on the cluster, exactly as the address it replaces already did.
+if ($privateConfig -and ($selectedPhases -contains 'Runtime')) {
+  $relayLoginSecretName = "$secretPrefix-reports-smtp-user"
+  $relayLoginProperty = $privateConfig.RuntimeSecretValueOverrides.PSObject.Properties[$relayLoginSecretName]
+  $relayLogin = if ($null -eq $relayLoginProperty) { '' } else { ([string]$relayLoginProperty.Value).Trim() }
+  if (-not $relayLogin) {
+    # Read-PrivateConfig already requires this name, so reaching here means the required
+    # list changed. Refuse anyway: an empty login renders SMTP_USER empty, which makes
+    # iam-service write a realm SMTP block with auth off and alerts-service disable email
+    # silently. Both are failures that look like a green deploy.
+    throw ("Private config has no usable value for $relayLoginSecretName. That is the SMTP " +
+      'relay account login, and both iam-service and alerts-service take their SMTP_USER ' +
+      'from it. Without it the operator-realm bootstrap invitation cannot be sent and the ' +
+      'post-upgrade hook fails the release.')
+  }
+  if ($relayLogin -match '[,=]') {
+    # Same reasoning as the rotation overrides above: this is rendered into one Helm
+    # --set-string, which splits on ',' and on '='. A login containing either would be
+    # silently rewritten into a different override.
+    throw ("The SMTP relay account login in the private config contains ',' or '=', which a " +
+      'Helm --set-string silently splits on. Nothing was applied.')
+  }
+  $script:RedactedPrivateValues += $relayLogin
+  $rotationHelmOverrides += @(
+    '--set-string', "runtimePlaceholders.alerts-smtp-user=$relayLogin"
+  )
+}
+
 foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $productValuesPath,
     $ProjectBootstrapTfvarsPath, $tailscaleValuesPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
     $signingCloudBuildConfigPath, $targetRendererPath) | Where-Object { $_ }) {
@@ -1407,7 +2157,43 @@ foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $product
 Assert-Tool 'terraform'
 Assert-Tool $gcloudCommand
 Assert-Tool 'node'
+# The web-build preflight below is the only step that shells out to npx. Asserted here with the
+# others so a machine without it refuses by name, rather than failing mid-preflight with a raw
+# PowerShell "command not found" that names nothing an operator can act on.
+#
+# DELIBERATELY ABOVE THE HELM PAIR, not between it. `deploy-orchestrator-contract.test.mjs` pins
+# `Assert-Tool 'helm'` and `Assert-HelmMajorVersion -Minimum 4` as ADJACENT lines, so that nobody
+# can assert helm exists without also asserting its major version. Inserting here first split that
+# pair and reddened the gate; the gate is right and this line moved.
+Assert-Tool 'npx'
 Assert-Tool 'helm'
+Assert-HelmMajorVersion -Minimum 4
+
+if ($selectedPhases -contains 'Builds') {
+  # Cloud Build builds the web image last. Compile locally before paid Builds work; web imports
+  # @veyviz/shared from dist, so preserve the same dependency order as the size-guardrails gate.
+  #
+  # PUSH-LOCATION IS LOAD-BEARING, NOT TIDINESS. Every other native call in this file is absolute --
+  # `Join-Path $repoRoot ...` or `-chdir=` -- so the script has never cared which directory it was
+  # invoked from. These two resolve the pnpm workspace from the PROCESS working directory, and a
+  # review measured the consequence: invoked by absolute path from C:\Users\rahul, pnpm walked that
+  # tree instead and exited 127 (`EPERM ... scandir '...\.gstack'`). Without this, a deploy that
+  # works today starts failing for a reason that names neither the deploy nor the web app.
+  Push-Location -LiteralPath $repoRoot
+  try {
+    Invoke-NativeCommand -Stage 'Preflight' -FilePath 'npx' -Arguments @(
+      'pnpm@9.12.3', '--filter', '@veyviz/shared', 'run', 'build'
+    )
+    Invoke-NativeCommand -Stage 'Preflight' -FilePath 'npx' -Arguments @(
+      'pnpm@9.12.3', '--filter', '@veyviz/web', 'run', 'build'
+    )
+  }
+  finally {
+    # In `finally` so a failed build still restores the caller's directory rather than leaving the
+    # session somewhere it did not ask to be.
+    Pop-Location
+  }
+}
 
 if ($targetProfile) {
   Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(
@@ -1501,7 +2287,11 @@ foreach ($currentPhase in $selectedPhases) {
         -PlanMetadataPath $bootstrapPlanMetadataPath -BootstrapState
     }
     'Foundation' {
-      Invoke-TerraformPlanGate -Stage $currentPhase -CreateGlobalEdge $false `
+      # NOT `-CreateGlobalEdge $false`. That is right for a greenfield cell and destroys the
+      # public front door on one that already has an edge; -CreateGlobalEdgeFromState reads
+      # the state and answers false for the first case and true for the second. See
+      # foundation-edge-selection.ps1.
+      Invoke-TerraformPlanGate -Stage $currentPhase -CreateGlobalEdgeFromState `
         -PublishMongoServiceUris $true -PlanEvidencePath $foundationPlanEvidencePath `
         -PlanMetadataPath $foundationPlanMetadataPath -PrivateConfig $privateConfig
     }
@@ -1557,9 +2347,34 @@ foreach ($currentPhase in $selectedPhases) {
       ) -join ','
       # What we hand gcloud as "source". Default is the working directory, which
       # is what has always shipped. -UseGitArchiveSource hands it a tarball of
-      # exactly HEAD instead; see the switch's own comment for why.
+      # exactly HEAD instead, and -SourceRepositoryResource hands it no local
+      # bytes at all and names the connected repository plus the commit, so
+      # Google fetches the source itself. See each switch's own comment for why.
+      #
+      # Note that --config is read from LOCAL disk by gcloud in every one of the
+      # three modes, including this one - the build steps are inlined into the
+      # submitted Build message rather than fetched. That is not a provenance
+      # hole: Get-SourceProvenance -RequirePushed has already refused a dirty
+      # worktree, so the local cloudbuild.images.yaml IS the committed one, and
+      # $script:releaseConfigSnapshot.digest pins its bytes into the build.
+      if ($SourceRepositoryResource -and $UseGitArchiveSource) {
+        throw 'Builds cannot combine -SourceRepositoryResource with -UseGitArchiveSource; the first uploads nothing and the second uploads a tarball.'
+      }
       $firstPartySource = $repoRoot
-      if ($UseGitArchiveSource) {
+      $firstPartySourceArguments = @("--gcs-source-staging-dir=$sourceStagingDir")
+      if ($SourceRepositoryResource) {
+        $expectedResourcePattern = '^projects/{0}/locations/{1}/connections/[^/]+/repositories/[^/]+$' -f `
+          [regex]::Escape($project), [regex]::Escape($region)
+        if ($SourceRepositoryResource -notmatch $expectedResourcePattern) {
+          throw "Builds requires -SourceRepositoryResource to name a repository in project $project and region $region; got '$SourceRepositoryResource'."
+        }
+        # The revision is the SAME commit the provenance manifest pinned, by SHA,
+        # not a branch name - so a push landing mid-deploy cannot move what gets
+        # built out from under the RunId.
+        $firstPartySource = $SourceRepositoryResource
+        $firstPartySourceArguments = @("--revision=$sourceRevision")
+        Write-Output "Builds source: connected repository $SourceRepositoryResource at $sourceRevision (nothing uploaded from this machine)"
+      } elseif ($UseGitArchiveSource) {
         $gitArchivePath = Join-Path $artifactDir 'cloudbuild-source.tar.gz'
         # HEAD, not the worktree. SourceProvenance has already refused a dirty
         # worktree and an unpushed HEAD by this point, so HEAD is the commit
@@ -1577,12 +2392,42 @@ foreach ($currentPhase in $selectedPhases) {
         Write-Output "Builds source: git archive of $sourceRevision ($archiveBytes bytes)"
         $firstPartySource = $gitArchivePath
       }
-      Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
+      # $null means the full committed config, which is what has always shipped and what
+      # -IncrementalBuilds off always produces.
+      $imageBuildSet = Get-ImageBuildSet -SourceRevision $sourceRevision
+      $submittedConfigPath = $firstPartyCloudBuildConfigPath
+      $submittedBuildPath = $firstPartyBuildPath
+      if ($imageBuildSet) {
+        # Deletion only: `--narrow-config` drops the reused images' steps and `images:`
+        # entries and rewrites nothing, so `_RELEASE_CONFIG_DIGEST` - which pins the COMMITTED
+        # config - still describes every step this submission runs. The gate asserts that byte
+        # identity rather than trusting it.
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          (Join-Path $repoRoot 'tools\deploy\compute-image-build-set.mjs'),
+          '--narrow-config', $imageBuildSetPath, '--out', $narrowCloudBuildConfigPath
+        )
+        $submittedConfigPath = $narrowCloudBuildConfigPath
+        $submittedBuildPath = $narrowFirstPartyBuildPath
+      }
+      Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments (@(
         'builds', 'submit', $firstPartySource, "--project=$project", "--region=$region",
-        "--service-account=$releaseServiceAccount", "--gcs-source-staging-dir=$sourceStagingDir",
-        "--config=$firstPartyCloudBuildConfigPath", "--substitutions=$firstPartySubstitutions",
+        "--service-account=$releaseServiceAccount"
+      ) + $firstPartySourceArguments + @(
+        "--config=$submittedConfigPath", "--substitutions=$firstPartySubstitutions",
         '--format=json', '--quiet'
-      ) -OutputPath $firstPartyBuildPath
+      )) -OutputPath $submittedBuildPath
+      if ($imageBuildSet) {
+        # Everything downstream - the Helm image overlay, the signing manifest, and Runtime's
+        # own regeneration - reads $firstPartyBuildPath, so the reused digests are merged into
+        # THAT file rather than special-cased at each reader. The merge carries each reused
+        # image's own commit in `imageOrigins`, which is what makes the carried digest
+        # attributable to the commit that actually produced it.
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
+          (Join-Path $repoRoot 'tools\deploy\merge-first-party-build-evidence.mjs'),
+          '--narrow', $submittedBuildPath, '--reuse', $imageBuildSetPath,
+          '--registry', $registry, '--out', $firstPartyBuildPath
+        )
+      }
       Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
         'builds', 'submit', '--no-source', "--project=$project", "--region=$region",
         "--service-account=$releaseServiceAccount",
@@ -1609,11 +2454,15 @@ foreach ($currentPhase in $selectedPhases) {
         "-chdir=$terraformDir", 'output', '-json', 'helm_runtime_values'
       ) -OutputPath $terraformRuntimePath
       Invoke-NativeCapture -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+        ('-chdir=' + $terraformDir), 'output', '-json', 'helm_media_runtime_values'
+      ) -OutputPath $terraformMediaRuntimePath
+      Invoke-NativeCapture -Stage $currentPhase -FilePath 'terraform' -Arguments @(
         "-chdir=$terraformDir", 'output', '-json', 'tailscale_operator_runtime'
       ) -OutputPath $tailscaleRuntimePath
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-terraform-helm-runtime-values.mjs'),
-        '--input', $terraformRuntimePath, '--out', $runtimeOverlayPath
+        '--input', $terraformRuntimePath, '--media-input', $terraformMediaRuntimePath,
+        '--out', $runtimeOverlayPath
       )
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-helm-image-values.mjs'),
@@ -1631,33 +2480,189 @@ foreach ($currentPhase in $selectedPhases) {
         '--project', $project, '--secret-prefix', $secretPrefix
       )
 
+      # A chart that requires a Secret Manager secret which does not exist must fail HERE,
+      # not fifteen minutes later as a rolled-back release. On 2026-08-14 the chart mounted
+      # <prefix>-iam-operator-bootstrap-secret into iam-service through the CSI driver; the
+      # secret was absent, the pod never became ready, and Helm reverted the release.
+      # Terraform declares that secret and only the Foundation phase applies Terraform, so a
+      # chart change can require a secret no phase of this run creates.
+      #
+      # This line and not an earlier one:
+      #  - the Preflight block runs on every -Execute invocation including -Phase Foundation,
+      #    where the secret legitimately does not exist yet, and cannot see the runtime
+      #    overlay that supplies project-id and secret-prefix;
+      #  - validate-helm-runtime-chart.mjs runs AFTER `helm upgrade --install
+      #    tailscale-operator`, whose own chart mounts two Secret Manager secrets by CSI and
+      #    waits 20m - already too late for the admin plane.
+      # Here all three generated overlays exist, gcloud is authenticated, and the first helm
+      # call of the run is still 40-odd lines below.
+      #
+      # $rotationHelmOverrides sits INSIDE the hub group on purpose. It carries
+      # `--set operatorRealmBootstrap.enabled=true`, which turns on the workload whose secret
+      # caused the incident; appended after the tailscale --chart it would apply to the wrong
+      # chart and this gate would look straight past the thing it exists for.
+      #
+      # NOT fenced behind -DryRun. Invoke-NativeCommand already short-circuits on $preview,
+      # so a rehearsal prints the planned line and checks nothing. Stated rather than sold as
+      # a win: -DryRun can never answer "would this deploy fail on a missing secret".
+      #
+      # KNOWN CONSEQUENCE, named rather than left to be found. The tailscale upgrade below is
+      # deliberately DEFERRED - a dead admin plane must not stop the product upgrade. This
+      # check is not: one invocation covers both charts and a missing tailscale OAuth secret
+      # now stops the product rollout too. Deferring it would buy nothing, because the
+      # tailscale upgrade would then still run and still spend its 20m timeout on the same
+      # missing mount. Both charts' secrets come from the same Terraform in the same
+      # Foundation apply, so the operator's remedy is identical either way.
+      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments (@(
+          (Join-Path $repoRoot 'tools\deploy\assert-required-secrets-exist.mjs'),
+          '--project', $project,
+          '--target-tfvars', $tfvarsPath,
+          '--out', (Join-Path $artifactDir 'required-secrets.json'),
+          '--chart', $chartPath, '--release', $release, '--namespace', $namespace,
+          '--values', $baseValuesPath, '--values', $productValuesPath,
+          '--values', $runtimeOverlayPath, '--values', $imageOverlayPath,
+          '--set-string', 'mongodb.auth.phase=enforced',
+          '--set-string', 'mongodb.networkPolicy.mode=clients'
+        ) + $rotationHelmOverrides + @(
+          '--chart', $tailscaleChartPath, '--release', 'tailscale-operator',
+          '--namespace', 'tailscale',
+          '--values', $tailscaleValuesPath, '--values', $tailscaleImageOverlayPath,
+          '--values', $tailscaleRuntimeOverlayPath
+        ))
+
+      # A relay credential that cannot authenticate must fail HERE too, for the same
+      # reason the secret-existence gate above exists: the alternative is finding out
+      # from a rolled-back release. assert-required-secrets-exist.mjs proves the secret
+      # EXISTS; it cannot prove the value inside it is accepted by the relay, and on
+      # 2026-08-14 every SMTP secret this cell needs existed while two of the three
+      # services could not authenticate with any of them.
+      #
+      # It renders the same chart with the same values and overrides this run will
+      # install, reads the SMTP_USER each service will actually get, fetches the matching
+      # password from Secret Manager, and performs a real AUTH against the configured
+      # relay. It never delivers a message and never prints a credential.
+      Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments (@(
+          (Join-Path $repoRoot 'tools\deploy\assert-smtp-relay-auth.mjs'),
+          '--project', $project,
+          '--secret-prefix', $secretPrefix,
+          '--out', (Join-Path $artifactDir 'smtp-relay-auth.json'),
+          '--chart', $chartPath, '--release', $release, '--namespace', $namespace,
+          '--values', $baseValuesPath, '--values', $productValuesPath,
+          '--values', $runtimeOverlayPath, '--values', $imageOverlayPath
+        ) + $rotationHelmOverrides)
+
       $temporaryRenderedManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) `
         "$project-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
+      $temporaryDeployedManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) `
+        "$project-deployed-render-$PID-$([guid]::NewGuid().ToString('N')).yaml"
       try {
         Invoke-NativeCommand -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
           'container', 'clusters', 'get-credentials', $cluster,
           "--location=$clusterLocation", "--project=$project", '--quiet'
         )
-        Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments @(
-          'upgrade', '--install', 'tailscale-operator', $tailscaleChartPath,
-          '--namespace', 'tailscale', '--create-namespace', '--values', $tailscaleValuesPath,
-          '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath,
-          '--atomic', '--wait', '--wait-for-jobs',
-          '--timeout', '20m', '--history-max', '20'
-        )
+        # One switch, one meaning: this run does not auto-roll-back. The rollback flag implies
+        # a wait, so dropping it must not drop the wait -- both calls below already ask for
+        # --wait explicitly, and the run still fails loudly on a failed upgrade. It simply
+        # fails WHERE it failed rather than reverting to a revision that may be unpullable.
+        #
+        # T4-11, measured on the helm this machine actually invokes (v4.1.4): `--atomic` no
+        # longer appears in `helm upgrade --help` at all and passing it prints
+        # "Flag --atomic has been deprecated, use --rollback-on-failure instead". It still
+        # works today as a hidden alias, which is exactly the kind of thing that stops working
+        # in a patch release and takes a deploy with it. `--rollback-on-failure` is the
+        # supported spelling and means the same thing.
+        #
+        # The wait is NOT lost. In helm 4 `--wait` became a WaitStrategy whose default when
+        # the flag is ABSENT is `hookOnly` and whose value when the flag is given bare is
+        # `watcher` -- so the explicit `--wait` on both calls below still waits for resources,
+        # and `--rollback-on-failure` would default it to `watcher` anyway. Keep both explicit:
+        # the pinned test that proves the wait is spelled out is the reason a recovery run
+        # cannot silently stop waiting.
+        $atomicArguments = if ($DisableAtomicRollback) { @() } else { @('--rollback-on-failure') }
+        if ($DisableAtomicRollback) {
+          Write-Output "[$currentPhase] --rollback-on-failure is DISABLED for this run: a failed upgrade will stop, not roll back."
+        }
+        # DEFERRED on purpose: a dead tailscale operator shuts the admin door and touches
+        # no customer, so it must not stop the product upgrade below. It still fails the
+        # run, at the end of the phase.
+        #
+        # The UPGRADE is inside the same guard, not only the health assertion. An
+        # admin-plane `helm upgrade` that exits non-zero is the same class of fault as one
+        # that converges over a dead pod, and leaving it outside meant the deferral bought
+        # nothing in the case it was written for: the product upgrade below never started.
+        # The same guard also catches the parts of Assert-HelmReleaseHealthy that throw
+        # outside its own try - the `helm status` call, its JSON parse, and the
+        # release/namespace mismatch refusal - none of which -DeferFailure could reach.
+        try {
+          Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+              'upgrade', '--install', 'tailscale-operator', $tailscaleChartPath,
+              '--namespace', 'tailscale', '--create-namespace', '--values', $tailscaleValuesPath,
+              '--values', $tailscaleImageOverlayPath, '--values', $tailscaleRuntimeOverlayPath
+            ) + $atomicArguments + @(
+              '--wait', '--wait-for-jobs',
+              '--timeout', '20m', '--history-max', '20'
+            ))
+          Assert-HelmReleaseHealthy -Release 'tailscale-operator' -Namespace 'tailscale' `
+            -StatusPath $tailscaleHelmStatusPath -WorkloadsPath $tailscaleWorkloadsLivePath -DeferFailure
+        } catch {
+          $tailscaleFailure = "Runtime tailscale admin-plane step failed: $($_.Exception.Message)"
+          Write-Warning $tailscaleFailure
+          $script:deferredRuntimeFailures += $tailscaleFailure
+        }
 
+        $runtimeRotationOverrides = $rotationHelmOverrides
+        # Metadata-only, but operationally important on GKE Dataplane V2. If TURN TCP moved
+        # from the standalone Service in a prior revision while both Services briefly named
+        # the same VIP/port pair, Cilium can retain the old owner and omit the new frontend.
+        # A run-scoped annotation makes every canonical Runtime release reconcile that Service
+        # again without changing an image, a listener, or a cloud resource.
+        $runtimeRotationOverrides += @(
+          '--set-string', "machineIngress.turnTcpProxy.reconcileNonce=$RunId"
+        )
+        if (-not $PSBoundParameters.ContainsKey('OperatorAssertionActiveKid')) {
+          if ($preview) {
+            # Planned here rather than inside the function because its return value is
+            # captured, and PowerShell would capture these lines along with it. The argument
+            # vectors come from the SAME builder the -Execute path calls, so the rehearsal
+            # cannot drift from the run it rehearses -- only the revision differs, and that
+            # placeholder is shared too.
+            $plannedKidReads = Get-DeployedKidHelmCommandPlan -Release $release `
+              -Namespace $namespace -Revision $DeployedKidRevisionPlaceholder
+            Write-PlannedCommand -Stage $currentPhase -FilePath 'helm' `
+              -Arguments $plannedKidReads.History
+            Write-PlannedCommand -Stage $currentPhase -FilePath 'helm' `
+              -Arguments $plannedKidReads.Values
+          }
+          $deployedKid = Get-DeployedOperatorAssertionKid
+          if ($deployedKid) {
+            $runtimeRotationOverrides += @(
+              '--set-string', "tenancy.operatorAssertionActiveKid=$deployedKid"
+            )
+            Write-Output "[$currentPhase] carrying forward deployed operator-assertion kid '$deployedKid'."
+          }
+        }
+
+        # The rotation overrides sit INSIDE $helmValueArguments so every downstream arg set
+        # inherits them -- lint, template and both Mongo-phase upgrades. Appending them to
+        # one call would rotate the kid on the enforced upgrade and not the bootstrap one.
         $helmValueArguments = @(
           '--values', $baseValuesPath,
           '--values', $productValuesPath,
           '--values', $runtimeOverlayPath,
           '--values', $imageOverlayPath
-        )
-        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
-          (Join-Path $repoRoot 'tools\deploy\validate-helm-runtime-chart.mjs'),
-          '-f', $baseValuesPath, '-f', $productValuesPath,
-          '-f', $runtimeOverlayPath, '-f', $imageOverlayPath,
-          '--reject-placeholders', '--require-digests'
-        )
+        ) + $runtimeRotationOverrides
+        # The validator gets the same ROTATION overrides, so the render it inspects carries
+        # the operator's typed kid rather than the values-file default. Not full argument
+        # parity, and do not claim it: the two Mongo-phase `--set-string` overrides below
+        # are appended after this call and the validator never sees them. They are fixed
+        # values this script chooses, not operator input, which is why the gap is tolerated.
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments (@(
+            (Join-Path $repoRoot 'tools\deploy\validate-helm-runtime-chart.mjs'),
+            '-f', $baseValuesPath, '-f', $productValuesPath,
+            '-f', $runtimeOverlayPath, '-f', $imageOverlayPath,
+            '--target-tfvars', $tfvarsPath,
+            '--reject-placeholders', '--require-digests'
+          ) + $runtimeRotationOverrides)
         $bootstrapHelmValueArguments = $helmValueArguments + @(
           '--set-string', 'mongodb.auth.phase=bootstrap',
           '--set-string', 'mongodb.networkPolicy.mode=closed'
@@ -1673,6 +2678,15 @@ foreach ($currentPhase in $selectedPhases) {
         Invoke-NativeCapture -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'template', $release, $chartPath, '--namespace', $namespace
           ) + $bootstrapHelmValueArguments) -OutputPath $temporaryRenderedManifestPath
+
+        $turnTcpOwnership = $null
+        if (-not $preview) {
+          $turnTcpOwnershipJson = Get-NativeValue -Stage $currentPhase -FilePath 'node' -Arguments @(
+            (Join-Path $repoRoot 'tools\deploy\detect-turn-tcp-ownership.mjs'),
+            '--manifest', $temporaryRenderedManifestPath
+          )
+          $turnTcpOwnership = $turnTcpOwnershipJson | ConvertFrom-Json
+        }
 
         $mongoState = Get-HelmMongoState
         if (-not $mongoState.Exists -or
@@ -1691,19 +2705,89 @@ foreach ($currentPhase in $selectedPhases) {
           throw "Runtime refuses unsupported Mongo release state phase=$($mongoState.Phase) networkMode=$($mongoState.NetworkMode)."
         }
 
+        # Helm applies new/changed resources before deleting resources omitted by the new
+        # revision. A one-step TURN TCP move therefore presents both Services to Dataplane V2
+        # at once; Cilium refuses machine-ingress-public because turn-tcp still owns the same
+        # VIP/ports, and it does not retry after Helm removes turn-tcp. If the final render
+        # assigns TURN TCP to machine ingress and the old Service is live, publish an explicit
+        # intermediate Helm revision with neither owner, wait for the old object to disappear,
+        # then let the final revision claim the ports. Every mutation remains Helm-owned.
+        if (-not $preview -and $turnTcpOwnership.owner -eq 'machine-ingress' -and $mongoState.Exists) {
+          Invoke-NativeCapture -Stage $currentPhase -FilePath 'helm' -Arguments @(
+            'get', 'manifest', $release, '--namespace', $namespace
+          ) -OutputPath $temporaryDeployedManifestPath
+          $deployedTurnTcpOwnershipJson = Get-NativeValue -Stage $currentPhase -FilePath 'node' -Arguments @(
+            (Join-Path $repoRoot 'tools\deploy\detect-turn-tcp-ownership.mjs'),
+            '--manifest', $temporaryDeployedManifestPath
+          )
+          $deployedTurnTcpOwnership = $deployedTurnTcpOwnershipJson | ConvertFrom-Json
+          if ($deployedTurnTcpOwnership.owner -eq 'standalone') {
+            $turnTcpTransitionArguments = $enforcedHelmValueArguments + @(
+              '--set', 'machineIngress.turnTcpProxy.enabled=false',
+              '--set', 'machineIngress.turnTcpProxy.standaloneServiceEnabled=false'
+            )
+            Write-Output "[$currentPhase] releasing standalone TURN TCP ownership in an intermediate Helm revision."
+            Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+                'lint', $chartPath
+              ) + $turnTcpTransitionArguments)
+            Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
+                'upgrade', $release, $chartPath, '--namespace', $namespace
+              ) + $turnTcpTransitionArguments + $atomicArguments + @(
+                '--wait', '--wait-for-jobs', '--timeout', '30m', '--history-max', '20'
+              ))
+            Invoke-NativeCapture -Stage $currentPhase -FilePath 'helm' -Arguments @(
+              'get', 'manifest', $release, '--namespace', $namespace
+            ) -OutputPath $temporaryDeployedManifestPath
+            $transitionedTurnTcpOwnershipJson = Get-NativeValue -Stage $currentPhase -FilePath 'node' -Arguments @(
+              (Join-Path $repoRoot 'tools\deploy\detect-turn-tcp-ownership.mjs'),
+              '--manifest', $temporaryDeployedManifestPath
+            )
+            $transitionedTurnTcpOwnership = $transitionedTurnTcpOwnershipJson | ConvertFrom-Json
+            if ($transitionedTurnTcpOwnership.owner -ne 'none') {
+              throw ("TURN TCP ownership transition expected no public owner but Helm reports '{0}'; " +
+                'final Helm upgrade refused.' -f $transitionedTurnTcpOwnership.owner)
+            }
+            Start-Sleep -Seconds 10
+          }
+        }
+
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'lint', $chartPath
           ) + $enforcedHelmValueArguments)
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments (@(
             'upgrade', $release, $chartPath, '--namespace', $namespace
-          ) + $enforcedHelmValueArguments + @(
-            '--atomic', '--wait', '--wait-for-jobs', '--timeout', '30m', '--history-max', '20'
+          ) + $enforcedHelmValueArguments + $atomicArguments + @(
+            '--wait', '--wait-for-jobs', '--timeout', '30m', '--history-max', '20'
           ))
-        Write-HelmConvergenceEvidence
+        Assert-HelmReleaseHealthy -Release $release -Namespace $namespace `
+          -StatusPath $helmStatusPath -WorkloadsPath $workloadsLivePath
       } finally {
-        if (Test-Path -LiteralPath $temporaryRenderedManifestPath) {
-          Remove-Item -LiteralPath $temporaryRenderedManifestPath -Force
+        # The cleanup cannot be allowed to throw, for the same reason the manifest update was
+        # moved out of a `finally`: PowerShell REPLACES the exception already being handled
+        # with one thrown from `finally`, and $ErrorActionPreference is 'Stop' here. A locked
+        # or read-only temp file would therefore have destroyed the product failure that
+        # stopped the run before the outer catch ever saw it, and the run would have reported
+        # a temp-file delete as its cause - taking the deferred admin-plane failure with it.
+        # A leftover temp render is cosmetic; the error it would have eaten is not, so this
+        # is warned about rather than raised.
+        try {
+          if (Test-Path -LiteralPath $temporaryRenderedManifestPath) {
+            Remove-Item -LiteralPath $temporaryRenderedManifestPath -Force
+          }
+          if (Test-Path -LiteralPath $temporaryDeployedManifestPath) {
+            Remove-Item -LiteralPath $temporaryDeployedManifestPath -Force
+          }
+        } catch {
+          Write-Warning ("Could not delete the temporary rendered manifest " +
+            "$temporaryRenderedManifestPath - $($_.Exception.Message)")
         }
+      }
+
+      # The drain. Without it "deferred" would mean "ignored", and the run would report
+      # success over a dead component -- the exact defect this whole check exists to end.
+      if ($script:deferredRuntimeFailures.Count -gt 0) {
+        throw ('Runtime deployed the product release but a deferred check failed:' +
+          [Environment]::NewLine + ($script:deferredRuntimeFailures -join [Environment]::NewLine))
       }
     }
     'Edge' {
@@ -1818,18 +2902,124 @@ foreach ($currentPhase in $selectedPhases) {
           if ($attempt -lt $CertificatePollAttempts) { Start-Sleep -Seconds $CertificatePollIntervalSeconds }
         }
         if (-not $active) { throw 'Managed certificates did not reach ACTIVE before the polling limit.' }
-        $nameServers = @($dnsEvidence.nameServers | ForEach-Object { [string]$_ }) -join ','
+
+        # Google's global Application Load Balancer can enforce REJECT_INVALID by completing
+        # server-authenticated TLS and then closing without a wire-level certificate alert.
+        # A close alone is ambiguous, so capture the exact negative probe and, when necessary,
+        # require Google's fresh certificate-specific load-balancer log for this forwarding rule.
         Invoke-NativeCapture -Stage $currentPhase -FilePath 'node' -Arguments @(
+          (Join-Path $repoRoot 'tools\deploy\verify-greenfield-dns-tls.mjs'),
+          '--no-client-probe', $ingestDomain
+        ) -OutputPath $noClientProbePath
+        $noClientProbe = Get-Content -LiteralPath $noClientProbePath -Raw | ConvertFrom-Json
+        if ($noClientProbe.schemaVersion -ne 1 -or
+            $noClientProbe.hostname -ne $ingestDomain -or
+            -not $noClientProbe.serverCertificateValidated -or
+            -not $noClientProbe.handshakeCompleted -or
+            -not $noClientProbe.requestWritten -or
+            [int]$noClientProbe.responseBytes -ne 0) {
+          throw 'No-client TLS probe did not validate the ingest server before a zero-response rejection.'
+        }
+
+        $edgeJson = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'output', '-json', 'global_edge'
+        )
+        $edge = $edgeJson | ConvertFrom-Json
+        $ingestForwardingRule = [string]$edge.ingest_forwarding_rule
+        if (-not $ingestForwardingRule) {
+          throw 'Terraform returned no ingest forwarding rule for no-client mTLS proof.'
+        }
+        $providerEvidence = $null
+        if ($noClientProbe.providerLogRequired) {
+          # gcloud.cmd strips embedded quotes from a positional Logging filter on Windows. An
+          # RFC3339 timestamp then reaches the Logging parser unquoted and its first ':' makes
+          # the whole query invalid. These three exact identifiers are safe unquoted tokens;
+          # freshness is enforced below on the structured timestamp and again by the Node proof.
+          $logFilter = @(
+            'resource.type=http_load_balancer',
+            "resource.labels.forwarding_rule_name=$ingestForwardingRule",
+            'jsonPayload.statusDetails=client_cert_not_provided'
+          ) -join ' AND '
+          $noClientProbeStartedAt = [DateTimeOffset]::Parse([string]$noClientProbe.startedAt)
+          # The provider can stamp the edge event just before the client records its local start.
+          # Match the verifier's bounded skew allowance; anything older still fails closed.
+          $noClientProviderEarliestAt = $noClientProbeStartedAt.AddSeconds(-5)
+          $providerLogMatch = @()
+          for ($logAttempt = 1; $logAttempt -le 12; $logAttempt++) {
+            $providerLogJson = Get-NativeValue -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
+              'logging', 'read', $logFilter, "--project=$project", '--limit=20', '--order=desc',
+              '--format=json(timestamp,jsonPayload.statusDetails,resource.labels.forwarding_rule_name)'
+            )
+            # Windows PowerShell 5's ConvertFrom-Json can preserve a top-level JSON array as one
+            # pipeline item. Iterate the assigned array explicitly so property enumeration cannot
+            # turn timestamp into System.Object[] and bypass the freshness comparison.
+            $providerLogEntries = $providerLogJson | ConvertFrom-Json
+            $providerLogMatch = @(
+              foreach ($providerLogEntry in $providerLogEntries) {
+                if ($providerLogEntry.jsonPayload.statusDetails -eq 'client_cert_not_provided' -and
+                    $providerLogEntry.resource.labels.forwarding_rule_name -eq $ingestForwardingRule -and
+                    [DateTimeOffset]::Parse([string]$providerLogEntry.timestamp) -ge $noClientProviderEarliestAt) {
+                  $providerLogEntry
+                }
+              }
+            )
+            if ($providerLogMatch.Count -gt 0) { break }
+            if ($logAttempt -lt 12) { Start-Sleep -Seconds 5 }
+          }
+          if ($providerLogMatch.Count -eq 0) {
+            throw 'No fresh client_cert_not_provided log corroborated the provider TLS close.'
+          }
+          $providerEvidence = [ordered]@{
+            kind = 'google-cloud-load-balancer-log'
+            project = $project
+            forwardingRule = $ingestForwardingRule
+            statusDetails = 'client_cert_not_provided'
+            timestamp = [string]$providerLogMatch[0].timestamp
+          }
+        }
+        Write-SafeJson -Path $noClientProofPath -Value ([ordered]@{
+            schemaVersion = 1
+            complete = $true
+            hostname = $ingestDomain
+            runId = $RunId
+            sourceCommit = $script:sourceProvenance.commit
+            configDigest = $script:releaseConfigSnapshot.digest
+            probe = [ordered]@{
+              startedAt = [string]$noClientProbe.startedAt
+              completedAt = [string]$noClientProbe.completedAt
+              serverCertificateValidated = [bool]$noClientProbe.serverCertificateValidated
+              handshakeCompleted = [bool]$noClientProbe.handshakeCompleted
+              requestWritten = [bool]$noClientProbe.requestWritten
+              responseBytes = [int]$noClientProbe.responseBytes
+              transportOutcome = [string]$noClientProbe.transportOutcome
+              rejectionCode = [string]$noClientProbe.rejectionCode
+            }
+            provider = $providerEvidence
+          })
+
+        $nameServers = @($dnsEvidence.nameServers | ForEach-Object { [string]$_ }) -join ','
+        $dnsTlsArguments = @(
           (Join-Path $repoRoot 'tools\deploy\verify-greenfield-dns-tls.mjs'),
           '--app-domain', $appDomain, '--ingest-domain', $ingestDomain,
           '--base-domain', $baseDomain,
           '--app-ip', [string]$appDnsRecord[0].value,
           '--ingest-ip', [string]$ingestDnsRecord[0].value,
-          '--name-servers', $nameServers,
           '--run-id', $RunId,
           '--source-commit', $script:sourceProvenance.commit,
-          '--config-digest', $script:releaseConfigSnapshot.digest
-        ) -OutputPath $dnsTlsProofPath
+          '--config-digest', $script:releaseConfigSnapshot.digest,
+          '--gcp-project', $project,
+          '--ingest-forwarding-rule', $ingestForwardingRule,
+          '--no-client-proof', $noClientProofPath
+        )
+        # External-DNS handoffs intentionally carry no Terraform-managed name servers.
+        # Windows PowerShell drops an empty native-process argument, which previously made
+        # --name-servers consume --run-id and shifted every provenance argument after it.
+        # Omit the optional pair entirely; the verifier already defaults it to an empty list.
+        if ($nameServers) {
+          $dnsTlsArguments += @('--name-servers', $nameServers)
+        }
+        Invoke-NativeCapture -Stage $currentPhase -FilePath 'node' `
+          -Arguments $dnsTlsArguments -OutputPath $dnsTlsProofPath
       }
     }
     'Proof' {
@@ -1880,6 +3070,11 @@ foreach ($currentPhase in $selectedPhases) {
             ($handoffNameServers -join ',') -ne ($proofConfiguredNameServers -join ',') -or
             -not $dnsTlsEvidence.tls.app.authorized -or
             -not $dnsTlsEvidence.tls.ingest.authorized -or
+            -not $dnsTlsEvidence.tls.ingest.serverCertificate.authorized -or
+            -not $dnsTlsEvidence.tls.ingest.noClientCertificate.rejected -or
+            -not $dnsTlsEvidence.validClientProven -or
+            -not $dnsTlsEvidence.applicationRouteProven -or
+            -not $dnsTlsEvidence.tls.ingest.validClientCertificate.proven -or
             -not $dnsTlsEvidence.health.ok -or
             $dnsTlsEvidence.health.url -ne "https://$appDomain/api/healthz" -or
             -not $freshTimestamp) {
@@ -1896,9 +3091,38 @@ foreach ($currentPhase in $selectedPhases) {
       }
     }
     }
-  } finally {
-    Update-ReleaseRunManifest
+  } catch {
+    # The other half of the drain, and the reason it is HERE rather than only at the end of
+    # the Runtime case: the drain below the switch is only reached on the happy path, so a
+    # product lint/template/upgrade/health exception thrown after a tailscale violation was
+    # recorded took the recorded failure down with it. The run failed - on the product
+    # error - with no mention anywhere that the admin door was shut.
+    #
+    # A bare `throw` when nothing is deferred, so the original error object, its type and
+    # its stack survive untouched in the ordinary case. Measured rather than assumed: the
+    # bare throw still rethrows THIS error after the call below has handled an exception of
+    # its own inside its own scope.
+    #
+    # The manifest update runs HERE and on the success path below, and NOT in a `finally`:
+    # PowerShell specifies that an exception thrown from `finally` replaces the one already
+    # being handled, so a manifest write that failed would have erased the product failure
+    # that stopped the run. Ordering is product error first (it is why the run stopped),
+    # then the deferred admin-plane failure, then the manifest failure last - it is the
+    # least of the three and must displace neither.
+    $manifestFailure = Update-ReleaseRunManifestSafely
+    if ($script:deferredRuntimeFailures.Count -eq 0 -and -not $manifestFailure) { throw }
+    $failureDetail = Add-DeferredRuntimeFailureDetail -Message $_.Exception.Message
+    if ($manifestFailure) {
+      $failureDetail = $failureDetail + [Environment]::NewLine +
+        'The release run manifest could not be updated either, so this run''s recorded artifact digests are stale: ' +
+        $manifestFailure
+    }
+    throw $failureDetail
   }
+  # Success path. Nothing is in flight here, so a manifest failure is the only failure and
+  # is thrown normally rather than swallowed - a phase that cannot record what it produced
+  # has not finished.
+  Update-ReleaseRunManifest
 }
 
 Write-Output "Artifacts: $artifactDir"

@@ -11,11 +11,24 @@ locals {
   browser_admin_ip_is_address = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", var.browser_admin_ip_name_or_address))
   ingest_ip_is_address        = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", var.ingest_ip_name_or_address))
 
-  browser_admin_ip_address                                 = var.enable_browser_admin_edge ? (local.browser_admin_ip_is_address ? var.browser_admin_ip_name_or_address : data.google_compute_global_address.browser_admin["selected"].address) : null
-  ingest_ip_address                                        = var.enable_ingest_edge ? (var.create_ingest_global_ip ? google_compute_global_address.ingest[0].address : (local.ingest_ip_is_address ? var.ingest_ip_name_or_address : data.google_compute_global_address.ingest["selected"].address)) : null
-  browser_admin_certificate_map                            = var.enable_browser_admin_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.browser_admin[0].name}" : null
-  ingest_certificate_map                                   = var.enable_ingest_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.ingest[0].name}" : null
-  ingest_trust_config_id                                   = var.enable_ingest_edge ? "projects/${data.google_project.current.number}/locations/global/trustConfigs/${google_certificate_manager_trust_config.ingest[0].name}" : null
+  browser_admin_ip_address      = var.enable_browser_admin_edge ? (local.browser_admin_ip_is_address ? var.browser_admin_ip_name_or_address : data.google_compute_global_address.browser_admin["selected"].address) : null
+  ingest_ip_address             = var.enable_ingest_edge ? (var.create_ingest_global_ip ? google_compute_global_address.ingest[0].address : (local.ingest_ip_is_address ? var.ingest_ip_name_or_address : data.google_compute_global_address.ingest["selected"].address)) : null
+  browser_admin_certificate_map = var.enable_browser_admin_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.browser_admin[0].name}" : null
+  ingest_certificate_map        = var.enable_ingest_edge ? "//certificatemanager.googleapis.com/projects/${var.gcp_project_id}/locations/global/certificateMaps/${google_certificate_manager_certificate_map.ingest[0].name}" : null
+  # The project number must stay KNOWN AT PLAN TIME. This module carries a
+  # module-level depends_on, so every data source inside it is deferred to apply
+  # whenever the module has any pending change at all -- and `data.google_project`
+  # is no exception. A deferred read makes this string unknown, which marks
+  # mtls_policy.client_validation_trust_config as "forces replacement" on the
+  # ingest ServerTlsPolicy even though the trust config is not changing. GCP then
+  # refuses the destroy because the ingest target proxy still references the
+  # policy, and the whole apply dies before it reaches anything else. Measured on
+  # 2026-08-10: that is what stopped the browser front door being created.
+  # The root module reads the project number outside this module's depends_on and
+  # passes it in, so it is known at plan time. The data source stays as a fallback
+  # for callers that do not supply it.
+  ingest_project_number                                    = var.gcp_project_number != null ? var.gcp_project_number : data.google_project.current.number
+  ingest_trust_config_id                                   = var.enable_ingest_edge ? "projects/${local.ingest_project_number}/locations/global/trustConfigs/${google_certificate_manager_trust_config.ingest[0].name}" : null
   attach_legacy_browser_admin_certificate                  = var.attach_legacy_browser_admin_certificate == null ? var.retain_legacy_browser_admin_certificate : var.attach_legacy_browser_admin_certificate
   requested_browser_admin_attached_certificate_generations = var.browser_admin_attached_certificate_generations == null ? var.browser_admin_certificate_generations : var.browser_admin_attached_certificate_generations
   browser_admin_attached_certificate_generations = setintersection(

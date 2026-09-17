@@ -1,5 +1,12 @@
-import { Logger } from '@nestjs/common';
+import {
+  HttpException,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { ProblemDetailsFilter } from './problem.filter';
+import { tenantSuspendedException } from '../auth/tenant-state';
 import type { AppI18nService } from '../i18n/app-i18n.service';
 
 describe('ProblemDetailsFilter log sanitization', () => {
@@ -215,5 +222,115 @@ describe('owner-stated reason codes', () => {
     const problem = host.response.json.mock.calls[0][0];
     expect(problem.status).toBe(503);
     expect(JSON.stringify(problem)).not.toContain('10.0.0.2');
+  });
+});
+
+/**
+ * The `code` on an `HttpException` was DROPPED here, and that is the bug this block exists for.
+ *
+ * `OidcGuard` throws `ForbiddenException({ code: 'tenant_suspended' })`, the `/signaling` backend
+ * recognises a suspension by exactly that code, and this filter's `HttpException` branch built its
+ * problem body without one — so the enforcement was minted at one end of the wire and never arrived
+ * at the other. The tests on both sides passed because both sides asserted against hand-written
+ * bodies containing the code. Nothing asserted the bytes.
+ *
+ * The artifact below is the joint. This block RENDERS the real filter output and compares it to a
+ * committed file; `services/signaling/src/principal-permissions.spec.ts` READS that same file as its
+ * response body. Change the shape and the first test fails; regenerate the file to make it pass and
+ * the second test is now consuming the new shape. Neither half can drift alone.
+ */
+describe('the wire shape a suspended customer produces', () => {
+  const httpArgumentsHost = (req: { url: string; method?: string }) => {
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      type: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      setHeader: jest.fn(),
+    };
+    return {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => req,
+      }),
+      response,
+    };
+  };
+
+  const appI18n = {
+    localeFromRequest: () => 'en',
+    t: (key: string) => key,
+    formatZodIssues: () => [],
+    translateMessage: (message: unknown) =>
+      typeof message === 'string' ? message : undefined,
+    formatValidationErrors: () => [],
+  } as unknown as AppI18nService;
+
+  function renderSuspensionRefusal() {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({ url: '/api/iam/me', method: 'GET' });
+    filter.catch(tenantSuspendedException(), host as never);
+    return {
+      status: host.response.status.mock.calls[0][0] as number,
+      body: host.response.json.mock.calls[0][0] as Record<string, unknown>,
+    };
+  }
+
+  it('carries the stable code, because the far end branches on it', () => {
+    const { status, body } = renderSuspensionRefusal();
+    expect(status).toBe(403);
+    expect(body.code).toBe('tenant_suspended');
+  });
+
+  it('does NOT carry a code on a 5xx, where it could be a driver value rather than a reason', () => {
+    // The existing 5xx scrub covers the RPC branch. This is the HttpException branch, which is a
+    // different code path and was not covered: a controller that wraps an `ECONNREFUSED` into a 500
+    // with the syscall code attached would otherwise publish our infrastructure to the caller.
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({ url: '/api/whatever', method: 'GET' });
+
+    filter.catch(
+      new InternalServerErrorException({
+        code: 'ECONNREFUSED',
+        message: 'upstream 10.0.0.7 refused',
+      }),
+      host as never,
+    );
+
+    const body = host.response.json.mock.calls[0][0];
+    expect(body.status).toBe(500);
+    expect(body.code).toBeUndefined();
+  });
+
+  it.each([500, 501, 502, 503, 599])(
+    'scrubs the code on %i, not only on 500',
+    (status) => {
+      // `status >= 500` narrowed to `status === 500` passes a test that only ever sends 500, and a
+      // 502 relaying an upstream driver code would then publish it. The whole band, cheaply.
+      const filter = new ProblemDetailsFilter(appI18n);
+      const host = httpArgumentsHost({ url: '/api/whatever', method: 'GET' });
+
+      filter.catch(
+        new HttpException(
+          { code: 'ECONNREFUSED', message: 'upstream' },
+          status,
+        ),
+        host as never,
+      );
+
+      expect(host.response.json.mock.calls[0][0].code).toBeUndefined();
+    },
+  );
+
+  it('matches the artifact signaling parses, byte for byte', () => {
+    const { body } = renderSuspensionRefusal();
+    const artifactPath = resolve(
+      __dirname,
+      '../../../signaling/src/testdata/gateway-tenant-suspended-403.json',
+    );
+    const rendered = `${JSON.stringify(body, null, 2)}\n`;
+    // Regenerate with: node -e "..." — or simply copy the received value into the file. The point
+    // of the comparison is that it CANNOT be regenerated silently: the signaling test reads the
+    // same bytes, so a shape change has to be accepted on both sides in one commit.
+    expect(rendered).toBe(readFileSync(artifactPath, 'utf8'));
   });
 });

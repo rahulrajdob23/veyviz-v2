@@ -1,0 +1,100 @@
+{
+  "programme": "Veyviz Operator-first",
+  "sourceSha": "2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1",
+  "integrationBranch": "mtp/operator-first-integration",
+  "integrationWorktree": "E:/vw/integration/.worktrees/operator-first-integration",
+  "p0": "CLOSED_OWNER_CONFIRMED",
+  "selfServicePayments": "HELD_OWNER_ORDER",
+  "featureAccess": "PLATFORM_OPERATOR_CONTROLLED",
+  "currentRelease": "R1A",
+  "releaseStatus": "IN_PROGRESS_ACTIVATION_BLOCKED",
+  "sourceReconciliation": "318_OF_318_MAPPED_WITH_EVIDENCE",
+  "completedApplicationPacks": [],
+  "uiImages": "ONE_GENERATED_DRAFT_NOT_APPROVED",
+  "designApproval": "NOT_OBTAINED",
+  "changedScreens": [],
+  "imageToCode": "SKILL_READ_ONLY_NO_IMPLEMENTATION_INVOCATION",
+  "manualTesting": "NOT_RUN",
+  "humanVerificationRecord": null,
+  "deployment": "NOT_RUN",
+  "deployedImageSourceBefore": "aa1588014190618e5b75692c3d3f12c09afd0c84",
+  "helmRevisionBefore": 30,
+  "activationGates": [
+    {
+      "id": "SOURCE_PRESERVATION",
+      "status": "PASS",
+      "evidence": "371 manifest entries; original 146, programme 113, reference 20 checks"
+    },
+    {
+      "id": "SOURCE_RECONCILIATION",
+      "status": "PASS",
+      "evidence": "318 source job/test rows; no requirement removed"
+    },
+    {
+      "id": "FACT_AND_TIME_CONTRACT",
+      "status": "SOURCE_TESTED",
+      "evidence": "18 tests passed after integration; no consumer switched"
+    },
+    {
+      "id": "DURABLE_EXACT_LEDGER",
+      "status": "SOURCE_TESTED_REAL_LOCAL_MONGO",
+      "evidence": "53/53 focused tests including Mongo8.0.29; single-member process restart preserves500 then950/600/350;136 merged Analytics tests pass; no adapter registered"
+    },
+    {
+      "id": "DATA_AUTHORITY",
+      "status": "PARTIAL_SOURCE_TESTED",
+      "evidence": "Legal metadata correction merged;66tests,3checks,generation freshness and library build pass; full startup inventory/new ledger purge/hold policy remain"
+    },
+    {
+      "id": "SITE_POLICY_AND_PAIRED_READERS",
+      "status": "NOT_IMPLEMENTED",
+      "evidence": "FIX-D02 with D04/D05/E07; reset not retired"
+    },
+    {
+      "id": "PROVIDER_AND_CAPACITY",
+      "status": "NOT_VERIFIED",
+      "evidence": "Current producer stable IDs/replay/restart and measured agreed operating limits absent"
+    },
+    {
+      "id": "NOTIFICATION_FIXTURE_ISOLATION",
+      "status": "NOT_VERIFIED",
+      "evidence": "No real alert fixture sent"
+    },
+    {
+      "id": "LOCAL_COMPOSE",
+      "status": "BLOCKED",
+      "evidence": "release:docker:verify failed missing .env.local.vm; Docker engine unavailable"
+    },
+    {
+      "id": "STAGING_AUTH_MATRIX",
+      "status": "PARTIAL",
+      "evidence": "auth-entry 9 pass; matrix 2 pass, viewer credential precondition failed"
+    },
+    {
+      "id": "DESIGN_AND_UI",
+      "status": "UI_BLOCKED_DESIGN",
+      "evidence": "Authenticated dashboard reference plus one actual generated count-card proposal; full mapping/states/approval and implementation remain"
+    },
+    {
+      "id": "CANONICAL_DEPLOY",
+      "status": "NOT_RUN",
+      "evidence": "No image built or rollout performed"
+    },
+    {
+      "id": "HUMAN_UI",
+      "status": "NOT_RUN",
+      "evidence": "Person must complete HUMAN_UI_VERIFICATION.md after eligible deployment"
+    }
+  ],
+  "integratedSourceSha": "029d069aecd1e54b3deb62212c9977dc2fe54376",
+  "referenceCapture": "Authenticated dashboard captured; Analytics redirected to /en",
+  "remotePush": {
+    "status": "PUSHED_OWNER_APPROVED",
+    "branch": "mtp/operator-first-integration",
+    "remote": "https://github.com/accumenbridge/veyviz-mobile-app-v1.git",
+    "verifiedPrivate": true,
+    "uploaded": true,
+    "reason": "Owner explicitly approved source, staging screenshot and evidence upload; push succeeded to the verified private repository.",
+    "verifiedPushedSha": "62987dbcf464a65144cebc5fe20f454f6b53ba2e"
+  }
+}

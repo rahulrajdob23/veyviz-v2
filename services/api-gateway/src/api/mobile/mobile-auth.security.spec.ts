@@ -12,11 +12,18 @@ import { MobileAuthController } from './mobile-auth.controller';
 type RequestLike = {
   method: string;
   url: string;
+  path?: string;
   headers: Record<string, string>;
   user?: unknown;
 };
 
 function contextFor(request: RequestLike) {
+  // Express always populates `req.path` (`parseurl(req).pathname`), so a fixture carrying only
+  // `url` is a shape the wire never produces — and OidcGuard now refuses a request whose route it
+  // cannot name. Derived here, in place, because the guard writes back to the request.
+  if (typeof request.path !== 'string') {
+    request.path = new URL(request.url, 'http://localhost').pathname;
+  }
   return {
     switchToHttp: () => ({
       getRequest: () => request,
@@ -192,6 +199,49 @@ describe('mobile auth security contract', () => {
     await expect(guard.canActivate(contextFor(request))).rejects.toMatchObject({
       name: 'ForbiddenException',
     });
+  });
+
+  /**
+   * The warning rides `meta`, and `data` stays exactly the contract shape.
+   *
+   * Both halves matter. Put in `data`, "we could not search everything" becomes a discovery field
+   * the phone has to parse — a wire change this lane does not own. Dropped entirely, an unreadable
+   * control plane reads to the customer as "your workspace does not exist".
+   */
+  it('carries an incomplete discovery search in meta, never in the discovery data', async () => {
+    const mobileAuth = {
+      discoverTenants: jest.fn().mockResolvedValue({
+        tenants: [{ tenantId: 'kgf', displayLabel: 'KGF Studio' }],
+        warnings: ['catalog_unavailable'],
+      }),
+    };
+    const controller = new MobileAuthController(mobileAuth as never);
+
+    const response = await controller.discoverTenants(
+      { email: 'alice@example.com' },
+      { id: 'request-1' } as never,
+    );
+
+    expect(response.data).toEqual({
+      tenants: [{ tenantId: 'kgf', displayLabel: 'KGF Studio' }],
+    });
+    expect(response.meta.warnings).toEqual(['catalog_unavailable']);
+  });
+
+  it('sends no warning when the discovery search was complete', async () => {
+    const mobileAuth = {
+      discoverTenants: jest.fn().mockResolvedValue({
+        tenants: [{ tenantId: 'kgf', displayLabel: 'KGF Studio' }],
+      }),
+    };
+    const controller = new MobileAuthController(mobileAuth as never);
+
+    const response = await controller.discoverTenants(
+      { email: 'alice@example.com' },
+      { id: 'request-1' } as never,
+    );
+
+    expect(response.meta.warnings).toBeUndefined();
   });
 
   it('keeps mobile auth controller cache policy non-cacheable for sessions and logout', () => {

@@ -31,6 +31,7 @@ export const EXPECTED_IMAGES = [
   'reports-service',
   'runtime-config-controller',
   'signaling',
+  'tenancy-service',
   'topology-service',
   'watchlist-service',
   'web',

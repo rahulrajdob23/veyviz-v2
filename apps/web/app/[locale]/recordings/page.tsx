@@ -664,10 +664,7 @@ export default function RecordingsPage() {
   if (isForbiddenErrorMessage(error)) {
     return (
       <MenuRouteGate menuId="recordings">
-        <AccessDeniedState
-          title="Recordings Access Denied"
-          message="Your account is not allowed to view recordings. Contact your administrator."
-        />
+        <AccessDeniedState title={t('accessDenied.title')} message={t('accessDenied.message')} />
       </MenuRouteGate>
     );
   }
@@ -881,16 +878,18 @@ export default function RecordingsPage() {
 
                             {item.subtype === 'site' && (
                               <span className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[10px]">
-                                SITE
+                                {t('groups.site')}
                               </span>
                             )}
                             {item.subtype === 'floor' && (
                               <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
-                                FLOOR
+                                {t('groups.floor')}
                               </span>
                             )}
                             {item.subtype === 'zone' && (
-                              <span className="text-primary/70 text-[10px]">ZONE</span>
+                              <span className="text-primary/70 text-[10px]">
+                                {t('groups.zone')}
+                              </span>
                             )}
 
                             <span>{item.label}</span>
@@ -947,6 +946,7 @@ function TimelineRow({
   onSelectSegment: (segment: RecordingSegment) => void;
   range: TimeRangeValue;
 }) {
+  const t = useTranslations('recordings.page');
   return (
     <div className="flex gap-4 px-6 py-4">
       <div className="w-48 space-y-1">
@@ -956,12 +956,12 @@ function TimelineRow({
         </div>
         <p className="text-muted-foreground text-xs">{camera.siteName}</p>
         {camera.isFallback && (
-          <p className="text-muted-foreground text-xs">Unregistered camera (not in inventory).</p>
+          <p className="text-muted-foreground text-xs">{t('row.cameraNotInList')}</p>
         )}
       </div>
       <div className="border-border/60 bg-muted/10 relative flex-1 rounded-lg border p-3">
         <div className="text-muted-foreground flex items-center gap-2 text-xs">
-          <Badge variant="outline">Segments: {segments.length}</Badge>
+          <Badge variant="outline">{t('row.clipCount', { count: segments.length })}</Badge>
         </div>
         <div className="mt-3 flex h-32 items-stretch gap-2 overflow-x-auto pb-1">
           {segments.map((segment) => {
@@ -985,15 +985,17 @@ function TimelineRow({
                   flexBasis: `${calculateSegmentWidth(segment, range)}%`,
                   minWidth: '120px',
                 }}
-                aria-label={`Open ${segment.label ?? 'recording'} ${formatDuration(
-                  segment.start,
-                  segment.end,
-                )}`}
+                aria-label={t('row.openClipAria', {
+                  label: segment.label ?? t('row.defaultClipName'),
+                  duration: formatDuration(segment.start, segment.end),
+                })}
               >
                 {(segment.hasMedia ?? Boolean(segment.vaultKey)) ? (
                   <span
                     className="from-primary/20 to-muted/30 text-muted-foreground relative flex aspect-video w-full items-center justify-center overflow-hidden border-b border-white/10 bg-gradient-to-br"
-                    aria-label={`${segment.label ?? 'Recording'} thumbnail`}
+                    aria-label={t('row.clipPreviewAria', {
+                      label: segment.label ?? t('row.defaultClipName'),
+                    })}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated BFF media route cannot use Next image optimization. */}
                     <img
@@ -1016,7 +1018,7 @@ function TimelineRow({
                       isImportant ? 'text-red-800 dark:text-red-300' : 'text-foreground',
                     )}
                   >
-                    {segment.label ?? 'Recording'}
+                    {segment.label ?? t('row.defaultClipName')}
                     {(segment.hasMedia ?? Boolean(segment.vaultKey)) && (
                       <Lock className="h-3 w-3" aria-hidden />
                     )}
@@ -1070,17 +1072,17 @@ function RecordingDrawer({
     }
 
     if (!canExport) {
-      setUrlError('Playback export is not allowed for this account.');
+      setUrlError(t('playbackNotAllowed'));
       return;
     }
 
     if (typeof window !== 'undefined' && !window.navigator.onLine) {
-      setUrlError('Offline. Playback links are unavailable until connectivity returns.');
+      setUrlError(t('playbackOffline'));
       return;
     }
 
     setUrlError(null);
-  }, [canExport, segment, clipReloadToken]);
+  }, [canExport, segment, clipReloadToken, t]);
 
   useEffect(() => {
     setUrlError(null);
@@ -1111,24 +1113,25 @@ function RecordingDrawer({
         throw new Error(`Delete failed with status ${response.status}`);
       }
       toast({
-        title: 'Recording deleted',
-        description: 'The recording was removed successfully.',
+        title: t('deleteSuccessTitle'),
+        description: t('deleteSuccessMessage'),
       });
       setDeleteConfirmOpen(false);
       setDeleteConfirmValue('');
       onDeleted();
       onClose();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to delete recording.';
+    } catch {
+      // The failure reason is for the log, not for the person: a status code tells them nothing
+      // they can act on, so the toast says what happened and who can help instead.
       toast({
-        title: 'Could not delete recording',
-        description: message,
+        title: t('deleteErrorTitle'),
+        description: t('deleteErrorMessage'),
         variant: 'destructive',
       });
     } finally {
       setDeleteLoading(false);
     }
-  }, [deleteConfirmationMatches, segment, onClose, onDeleted]);
+  }, [deleteConfirmationMatches, segment, onClose, onDeleted, t]);
 
   const tags = useMemo(() => {
     if (!segment?.meta) return [] as string[];
@@ -1169,7 +1172,7 @@ function RecordingDrawer({
           <>
             <DrawerHeader>
               <DrawerTitle className="text-lg font-semibold">
-                {segment.label ?? 'Recording segment'}
+                {segment.label ?? t('defaultClipName')}
               </DrawerTitle>
               <DrawerDescription className="text-muted-foreground text-sm">
                 {new Date(segment.start).toLocaleString()} —{' '}
@@ -1184,14 +1187,12 @@ function RecordingDrawer({
             )}
 
             {isUnregisteredCamera && (
-              <div className="text-muted-foreground px-4 text-xs">
-                Camera not found in inventory. Filters may not match.
-              </div>
+              <div className="text-muted-foreground px-4 text-xs">{t('cameraNotInList')}</div>
             )}
             {tags.length > 0 && (
               <div className="px-4 pt-2">
                 <div className="text-muted-foreground text-[11px] uppercase tracking-wide">
-                  Tags
+                  {t('tags')}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {tags.map((tag) => (
@@ -1217,7 +1218,7 @@ function RecordingDrawer({
                   />
                 ) : (
                   <div className="text-muted-foreground flex h-full items-center justify-center">
-                    <span className="text-sm">{urlError ?? 'Clip link unavailable'}</span>
+                    <span className="text-sm">{urlError ?? t('playbackUnavailable')}</span>
                   </div>
                 )}
               </div>
@@ -1225,7 +1226,7 @@ function RecordingDrawer({
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <span className="text-muted-foreground font-medium">{t('privateClipLink')}</span>
                 <span className="text-foreground/80 font-mono text-xs" title={clipUrl ?? undefined}>
-                  {clipUrl ? truncateUrl(clipUrl) : (urlError ?? 'Unavailable')}
+                  {clipUrl ? truncateUrl(clipUrl) : (urlError ?? t('linkUnavailable'))}
                 </span>
                 {canExport ? (
                   <>
@@ -1243,7 +1244,7 @@ function RecordingDrawer({
                       className="gap-2"
                     >
                       <RefreshCw className="h-4 w-4" />
-                      Refresh
+                      {t('refreshLink')}
                     </Button>
                   </>
                 ) : null}

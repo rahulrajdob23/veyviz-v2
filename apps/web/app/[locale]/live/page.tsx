@@ -1,24 +1,31 @@
 ﻿import { Metadata } from 'next';
 import { Suspense } from 'react';
+import { getTranslations } from 'next-intl/server';
 import { LiveGrid } from '@/components/live/live-grid';
 import AlertsStreamConnector from '@/components/alerts-stream-connector';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 
-export const metadata: Metadata = {
-  title: 'Live Grid – Veyviz Hub',
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'live.page' });
+  return { title: t('metaTitle') };
+}
 
-export default function LivePage() {
+export default async function LivePage() {
+  const t = await getTranslations('live.page');
+
   return (
     <MenuRouteGate menuId="live">
       <div className="flex h-full flex-col">
         <AlertsStreamConnector />
         <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Live Operations</h1>
-            <p className="text-muted-foreground text-sm">
-              Monitor camera health and switch streams in real time.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+            <p className="text-muted-foreground text-sm">{t('description')}</p>
           </div>
         </header>
         <div className="flex flex-1 flex-col">

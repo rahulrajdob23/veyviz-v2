@@ -1,0 +1,6 @@
+{
+  "sourceSha": "029d069aecd1e54b3deb62212c9977dc2fe54376",
+  "generatorInvocation": "node tools/architecture/generate-database-env-reference.mjs --check",
+  "note": "Generator regenerated outputs; freshness proved by subsequent scoped git diff, not by assuming --check is supported",
+  "generatedOutputDiffExitCode": 0
+}

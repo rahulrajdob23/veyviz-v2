@@ -10,6 +10,7 @@ import type { RequestUser } from './types';
 
 function createHttpContext(req: {
   user?: RequestUser;
+  path?: string;
   url?: string;
   params?: Record<string, unknown>;
   query?: Record<string, unknown>;
@@ -19,6 +20,12 @@ function createHttpContext(req: {
   ip?: string;
   method?: string;
 }): ExecutionContext {
+  // Express always populates `req.path` (`parseurl(req).pathname`), so a fixture carrying only
+  // `url` is a shape the wire never produces. Derived here, once, and in place because the guard
+  // writes back to the request.
+  if (typeof req.path !== 'string') {
+    req.path = new URL(req.url ?? '/', 'http://localhost').pathname;
+  }
   return {
     getClass: () => PermissionsGuard,
     getHandler: () => PermissionsGuard,
@@ -69,6 +76,45 @@ describe('PermissionsGuard', () => {
       resolver,
     };
   }
+
+  it('resolves platform permissions in the operator realm, not the governance tenant', async () => {
+    // Pins the deployment contract, and it is a contract other lanes have to build against:
+    // resolution happens in the AUTHENTICATED realm. An operator signed into `veyviz-staging`
+    // has `platform.tenants.view` looked up in IAM tenant `veyviz-staging` — so that is where the
+    // binding must be seeded. `pack-02-operator-inventory.md` used to direct seeding into IAM
+    // tenant `platform`; seeded there, this lookup returns nothing and the operator console is
+    //403 for everyone despite passing the realm gate. See contract request l1-1.md section 1.
+    //
+    // This asserts the existing behaviour of PermissionsGuard. It does not change it: the
+    // behaviour is correct, it is the seeding instruction that was wrong.
+    const { guard, resolver } = createGuard(
+      ['platform.tenants.view'],
+      ['platform.tenants.view'],
+    );
+    const context = createHttpContext({
+      user: baseUser({
+        sub: 'operator-1',
+        tenantId: 'veyviz-staging',
+        roles: [],
+        permissions: [],
+      }),
+      url: '/api/platform/tenants',
+      method: 'GET',
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+      'veyviz-staging',
+      'user',
+      'operator-1',
+      undefined,
+      expect.any(String), // generated requestId
+    );
+    // The governance tenant is never consulted for a human's bindings.
+    for (const call of (resolver.resolvePermissions as jest.Mock).mock.calls) {
+      expect(call[0]).not.toBe('platform');
+    }
+  });
 
   it('allows when no permission decorator exists on route', async () => {
     const { guard } = createGuard([]);

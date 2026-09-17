@@ -29,6 +29,28 @@ export type InternalServiceJwtInput = {
   activeKid?: string;
   secretEnvKey?: string;
   secretsEnvKey?: string;
+  /**
+   * The environment variable the active `kid` is read from when `activeKid` is not supplied.
+   *
+   * Absent, this falls back to `FORENSICS_SERVICE_JWT_ACTIVE_KID`, which is correct for forensics
+   * and wrong for every other key ring: a caller that overrode `secretEnvKey`/`secretsEnvKey` but
+   * left its own active-kid variable unset would stamp the FORENSICS `kid` onto a token signed
+   * with somebody else's secret, and the verifier on the other side — holding no key by that name
+   * — refuses the whole ring. Naming the variable is how a caller opts out of the forensics
+   * default without having to read the variable itself and pass `undefined` when it is unset,
+   * which is the same bug written one layer up.
+   */
+  activeKidEnvKey?: string;
+  /**
+   * Parse `secretsEnvKey` under the STRICT ring grammar rather than this file's permissive one.
+   *
+   * The permissive grammar accepts a bare secret with no `kid=`, silently drops empty entries and
+   * allows one `kid` to name two secrets. `services/tenancy/src/operator-assertion.ts:387` refuses
+   * all three outright. A ring that only one side accepts deploys healthy and fails on the first
+   * signed call, which is the worst place to discover it — so a caller whose verifier is strict
+   * says so here, and the mint fails at the same configuration the verifier would have refused.
+   */
+  strictKeyRing?: boolean;
 };
 
 export type InternalServiceJwtVerificationInput = {
@@ -48,6 +70,14 @@ type InternalServiceJwtKey = {
   secret: Uint8Array;
 };
 
+type KeyRingInput = {
+  activeKid?: string;
+  activeKidEnvKey?: string;
+  secretEnvKey?: string;
+  secretsEnvKey?: string;
+  strictKeyRing?: boolean;
+};
+
 const DEFAULT_ISSUER = 'veyviz-api-gateway';
 const DEFAULT_SUBJECT = 'api-gateway';
 const DEFAULT_TTL_SECONDS = 120;
@@ -61,8 +91,10 @@ export async function issueInternalServiceJwt(
 ): Promise<string> {
   const { key } = resolveSigningKey({
     activeKid: input.activeKid,
+    activeKidEnvKey: input.activeKidEnvKey,
     secretEnvKey: input.secretEnvKey,
     secretsEnvKey: input.secretsEnvKey,
+    strictKeyRing: input.strictKeyRing,
   });
   const issuer = input.issuer?.trim() || DEFAULT_ISSUER;
   const ttlSeconds = clampTtlSeconds(input.ttlSeconds ?? DEFAULT_TTL_SECONDS);
@@ -148,11 +180,9 @@ function assertInternalServiceClaims(
   }
 }
 
-function resolveSigningKey(input: {
-  activeKid?: string;
-  secretEnvKey?: string;
-  secretsEnvKey?: string;
-}): { key: InternalServiceJwtKey } {
+function resolveSigningKey(input: KeyRingInput): {
+  key: InternalServiceJwtKey;
+} {
   const { activeKid, keys } = resolveKeyRing(input);
   if (!keys.length) {
     throw new Error('At least one internal service JWT secret is required.');
@@ -171,11 +201,7 @@ function resolveSigningKey(input: {
 
 function resolveVerificationKeys(
   tokenKid: string | undefined,
-  input: {
-    activeKid?: string;
-    secretEnvKey?: string;
-    secretsEnvKey?: string;
-  },
+  input: KeyRingInput,
 ): InternalServiceJwtKey[] {
   const { keys } = resolveKeyRing(input);
   if (!keys.length) {
@@ -193,20 +219,21 @@ function resolveVerificationKeys(
   return matching;
 }
 
-function resolveKeyRing(input: {
+function resolveKeyRing(input: KeyRingInput): {
   activeKid?: string;
-  secretEnvKey?: string;
-  secretsEnvKey?: string;
-}): { activeKid?: string; keys: InternalServiceJwtKey[] } {
+  keys: InternalServiceJwtKey[];
+} {
+  const activeKidEnvKey =
+    input.activeKidEnvKey?.trim() || DEFAULT_ACTIVE_KID_ENV_KEY;
   const activeKid =
-    input.activeKid?.trim() || process.env[DEFAULT_ACTIVE_KID_ENV_KEY]?.trim();
+    input.activeKid?.trim() || process.env[activeKidEnvKey]?.trim();
   const secretsEnvKey = input.secretsEnvKey?.trim() || DEFAULT_SECRETS_ENV_KEY;
   const secretEnvKey = input.secretEnvKey?.trim() || DEFAULT_SECRET_ENV_KEY;
   const ringValue = process.env[secretsEnvKey]?.trim();
   if (ringValue) {
     return {
       activeKid,
-      keys: parseKeyRing(ringValue, secretsEnvKey),
+      keys: parseKeyRing(ringValue, secretsEnvKey, input.strictKeyRing),
     };
   }
 
@@ -227,27 +254,47 @@ function resolveKeyRing(input: {
   };
 }
 
-function parseKeyRing(value: string, envKey: string): InternalServiceJwtKey[] {
-  return value
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const separatorIndex = entry.indexOf('=');
-      const rawKid =
-        separatorIndex >= 0 ? entry.slice(0, separatorIndex).trim() : undefined;
-      const rawSecret =
-        separatorIndex >= 0 ? entry.slice(separatorIndex + 1).trim() : entry;
-      if (!rawSecret) {
-        throw new Error(
-          `${envKey} contains an empty secret entry${rawKid ? ` for kid "${rawKid}"` : ''}.`,
-        );
-      }
-      return {
-        kid: rawKid || undefined,
-        secret: new TextEncoder().encode(rawSecret),
-      };
+/**
+ * `strict` mirrors `services/tenancy/src/operator-assertion.ts:387` claim for claim: every entry
+ * must be `kid=secret` with both halves non-empty, no entry may be empty, and no `kid` may appear
+ * twice. That file is the authority; this is the restatement, and the two are held equal by
+ * `platform-tenants.service.spec.ts` (gateway half) and `tenancy-command.controller.spec.ts`
+ * (verifier half) feeding the same ring strings to their own side.
+ */
+function parseKeyRing(
+  value: string,
+  envKey: string,
+  strict?: boolean,
+): InternalServiceJwtKey[] {
+  const seen = new Set<string>();
+  const keys: InternalServiceJwtKey[] = [];
+  for (const rawEntry of value.split(',')) {
+    const entry = rawEntry.trim();
+    if (!entry && !strict) {
+      continue;
+    }
+    const separatorIndex = entry.indexOf('=');
+    const rawKid =
+      separatorIndex >= 0 ? entry.slice(0, separatorIndex).trim() : undefined;
+    const rawSecret =
+      separatorIndex >= 0 ? entry.slice(separatorIndex + 1).trim() : entry;
+    if (strict && (!rawKid || seen.has(rawKid))) {
+      throw new Error(`${envKey} is not a well-formed kid=secret key ring.`);
+    }
+    if (!rawSecret) {
+      throw new Error(
+        `${envKey} contains an empty secret entry${rawKid ? ` for kid "${rawKid}"` : ''}.`,
+      );
+    }
+    if (rawKid) {
+      seen.add(rawKid);
+    }
+    keys.push({
+      kid: rawKid || undefined,
+      secret: new TextEncoder().encode(rawSecret),
     });
+  }
+  return keys;
 }
 
 function clampTtlSeconds(value: number): number {

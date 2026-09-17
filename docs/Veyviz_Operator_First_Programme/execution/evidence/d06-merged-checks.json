@@ -1,0 +1,22 @@
+[
+  {
+    "command": "node tools/architecture/check-database-authority-catalog.mjs",
+    "exitCode": 0,
+    "output": "database authority catalog check PASSED\n- Legal provider/default/connection-reference source match; runtime unchanged\n- complete active-owner coverage and runtime enforcement remain separate D06 work"
+  },
+  {
+    "command": "node tools/architecture/check-database-config-schema.mjs",
+    "exitCode": 0,
+    "output": "database config schema check PASSED\n- required services: 13\n- required env keys: 78\n- guarded runtime surfaces: 5"
+  },
+  {
+    "command": "node tools/architecture/check-database-env-reference.mjs",
+    "exitCode": 0,
+    "output": "database env reference check PASSED\n- services: 15\n- required env keys: 84\n- generated files: 3"
+  },
+  {
+    "command": "node tools/architecture/generate-database-env-reference.mjs --check",
+    "exitCode": 0,
+    "output": "database env reference generated\n- services: 15\n- required env keys: 84\n- generated files: 3"
+  }
+]

@@ -62,7 +62,7 @@ test('recordings resolver delegates to the shared fail-closed authority', () => 
 
   for (const fragment of [
     'resolveRecordingsMongoConnectionOptions',
-    "from '@veyviz/shared'",
+    "from '@veyviz/shared/dist/config/service-mongo'",
     'resolveServiceMongoAuthority',
     "serviceName: 'Recordings'",
     "envPrefix: 'RECORDINGS'",

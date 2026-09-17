@@ -10,6 +10,7 @@ import {
   emptyPollStats,
   mergePollStats,
   RedisPublisherWorker,
+  type RedisPublisherWorkerGatewayClient,
   type RedisPublisherWorkerRedisClient,
 } from './redis-publisher-worker';
 import { parseBridgeConfig } from './runtime-config';
@@ -17,10 +18,12 @@ import { sanitizeError } from './structured-error';
 
 let shuttingDown = false;
 
-function asWorkerRedisClient(redis: Redis): RedisPublisherWorkerRedisClient {
+function asWorkerRedisClient(
+  redis: Redis,
+): RedisPublisherWorkerRedisClient & RedisPublisherWorkerGatewayClient {
   return {
-    xread: (...args) => redis.xread(...(args as [never, ...never[]])),
     xadd: (...args) => redis.xadd(...(args as [never, ...never[]])),
+    call: (...args) => redis.call(...(args as [never, ...never[]])),
   };
 }
 
@@ -87,6 +90,8 @@ async function main() {
     streams: registry.streams,
     blockMs: config.blockMs,
     count: config.count,
+    consumerName: config.consumerName,
+    acceptImgStream: config.acceptImgStream,
   });
   let registryRefresh:
     | RedisPublisherRuntimeRegistryRefresh<{
@@ -110,9 +115,15 @@ async function main() {
       initialRegistry: configuredRegistry,
       refreshMs: config.runtimeRegistry.refreshMs,
       applyRegistry: async (refreshed) => {
-        const result = await aclSync.reconcileFragment(refreshed.aclFragment);
-        worker.updateRegistry(refreshed);
-        return result;
+        // Stage, reconcile, commit — in that order, and never collapsed into one call.
+        // Groups first because the ACL is what lets a vendor write, and a consumer group
+        // created at `$` after that point skips everything written in between. The commit
+        // last because a throw anywhere above leaves the refresh reporting the old registry
+        // as retained, and the worker has to actually still be running it.
+        await worker.stageRegistry(refreshed);
+        const applied = await aclSync.reconcileFragment(refreshed.aclFragment);
+        worker.commitRegistry(refreshed);
+        return applied;
       },
     });
 
@@ -145,6 +156,8 @@ async function main() {
   }
 
   if (!runtimeRegistryApplied && registry.aclFragment) {
+    // Same order as the refresh path: the group has to exist before the ACL admits a writer.
+    await worker.ensureGroups();
     const result = await aclSync.reconcileFragment(registry.aclFragment);
     console.log(
       JSON.stringify({

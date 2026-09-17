@@ -5,8 +5,14 @@ export type RedisAclClient = {
 const ALLOWED_COMMANDS = new Set(['+xadd', '+ping', '+hello']);
 const USERNAME_PATTERN = /^redis_[a-z0-9_]{1,96}$/;
 const PASSWORD_HASH_PATTERN = /^#[a-f0-9]{64}$/;
+// v1 `~tenant:<t>:<stream>` and v2 `~tenant:<t>:publisher:<username>:<stream>`. The v2 form
+// scopes the grant to one ACL user, so Redis refuses a write under another publisher's name.
 const TENANT_KEY_PATTERN =
-  /^~tenant:[a-z0-9][a-z0-9-]{1,62}:(img:stream|analytics:(perimeter|footfall|lnpr|stream))$/;
+  /^~tenant:[a-z0-9][a-z0-9-]{1,62}:(?:publisher:redis_[a-z0-9_]{1,96}:)?(?:img:stream|analytics:(?:perimeter|footfall|lnpr|stream))$/;
+/** The publisher segment of a v2 grant. It must name the user the line grants, or the
+ * key prefix stops being an identity: `user redis_a ... ~tenant:t:publisher:redis_b:...`
+ * would let A write keys the bridge attributes to B. */
+const V2_KEY_OWNER_PATTERN = /^~tenant:[a-z0-9][a-z0-9-]*:publisher:(redis_[a-z0-9_]+):/;
 
 export function parseAclFragment(fragment: string): string[][] {
   return fragment
@@ -48,6 +54,12 @@ function parseAclLine(line: string): string[] {
     if (!TENANT_KEY_PATTERN.test(keyRule)) {
       throw new Error(`unsupported Redis key pattern ${keyRule}`);
     }
+    const keyOwner = V2_KEY_OWNER_PATTERN.exec(keyRule)?.[1];
+    if (keyOwner && keyOwner !== username) {
+      throw new Error(
+        `Redis ACL user ${username} must not be granted publisher-scoped key ${keyRule} owned by ${keyOwner}`,
+      );
+    }
   }
   for (const commandRule of commandRules) {
     if (!ALLOWED_COMMANDS.has(commandRule)) {
@@ -55,7 +67,13 @@ function parseAclLine(line: string): string[] {
     }
   }
 
-  return ['ACL', 'SETUSER', username, state, passwordHash, ...keyRules, ...commandRules];
+  // `reset` leads the rule list, not a separate call: ACL SETUSER applies its rules in order
+  // and either commits all of them or none, so one round trip clears the user's old keys,
+  // passwords and commands and rebuilds them. Without it SETUSER is additive, and a v1 -> v2
+  // cutover would leave the old v1 key grant live for the shared prefix another publisher
+  // still writes. Splitting reset and rebuild into two calls would open a lockout window if
+  // the process died between them; here a crash mid-command leaves the previous state intact.
+  return ['ACL', 'SETUSER', username, 'reset', state, passwordHash, ...keyRules, ...commandRules];
 }
 
 function normalizeAclUsers(value: unknown): string[] {
@@ -88,7 +106,9 @@ export class RedisPublisherAclSync {
       if (!USERNAME_PATTERN.test(username) || desiredUsers.has(username)) {
         continue;
       }
-      await this.redis.call('ACL', 'SETUSER', username, 'off', 'resetkeys', '-@all');
+      // `reset` over `resetkeys -@all`: the stale user's password must die with its grants,
+      // or a revoked publisher keeps working credentials against a re-enabled name.
+      await this.redis.call('ACL', 'SETUSER', username, 'reset', 'off');
       disabledUsers += 1;
     }
 

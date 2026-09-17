@@ -3,6 +3,7 @@ import { DeviceIdentityPostgresService } from './persistence/device-identity-pos
 import { DeviceIdentityHealthController } from './health/device-identity-health.controller';
 import { DeviceIdentityController } from './domain/device-identity.controller';
 import { DeviceIdentityAuthorityService } from './domain/device-identity-authority.service';
+import { DeviceIdentityTenantPurgeService } from './domain/device-identity-tenant-purge.service';
 import { CertificateAuthorityService } from './domain/certificate-authority.service';
 import { DeviceIdentityStore } from './persistence/device-identity.store';
 import { TopologyIdentityDependenciesClient } from './domain/topology-identity-dependencies.client';
@@ -25,6 +26,7 @@ import { IamDeviceRuntimeClient } from './domain/iam-device-runtime.client';
     DeviceIdentityStore,
     CertificateAuthorityService,
     DeviceIdentityAuthorityService,
+    DeviceIdentityTenantPurgeService,
     TopologyIdentityDependenciesClient,
     ServiceClientLifecycleOwnerService,
     IntegrationSubscriptionStore,

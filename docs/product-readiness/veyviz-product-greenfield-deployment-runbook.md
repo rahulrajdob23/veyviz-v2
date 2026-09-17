@@ -1,3 +1,12 @@
+> **SUPERSEDED IN PART — 2026-08-08.** Current authority is
+> `docs/architecture/ADR-2026-08-fixed-four-ip-direct-media.md`.
+> No longer true: the day-one cluster shape under "Right-sized starting capacity" — public nodes
+> with `enable_private_nodes = false` and `create_cloud_nat = false` — because the decided end
+> state reserves a fourth fixed public IPv4 address for a manual Cloud NAT that stays. The
+> expected-but-unverified public-node ingress note below is superseded with it. Do not build a
+> project from this document's networking settings until they are rewritten; the rest of the
+> staged deployment sequence still applies.
+
 # Veyviz Product Greenfield Deployment Runbook
 
 Status: operator-controlled staged deployment for the dedicated `veyviz-product`
@@ -657,6 +666,44 @@ and Helm value order. A preview never calls the cloud or cluster tools.
 Terraform plan can be reviewed and approved before its matching apply, and so
 DNS evidence remains explicit. Reuse the previewed `RunId` throughout.
 
+### STOP: read the cluster and node-pool actions before every `ApplyApprovedPlan`
+
+This is a hard stop on every Terraform phase, not advice, and it applies to
+staging and to production alike. "Plan, review, and apply" below means _read
+these two lines of the plan_, every time.
+
+Each `Plan` run now runs `tools/deploy/validate-fixed-four-ip-invariants.mjs`
+against the saved plan **before** it emits the approval digest, so a plan that
+destroys the GKE cluster gets no digest and `ApplyApprovedPlan` cannot apply it.
+The gate is not a substitute for reading the plan: it refuses a destroy, it does
+not tell you that a node pool is about to be rebuilt under your running
+workloads.
+
+```bash
+# Against the saved plan the Plan run just wrote. -chdir moves Terraform's working
+# directory BEFORE the subcommand, so use an absolute path to the plan store.
+terraform -chdir=deploy/terraform/envs/prod show -json <absolute-planstore>/<phase>.tfplan \
+  | jq '.resource_changes[]
+        | select(.type=="google_container_cluster" or .type=="google_container_node_pool")
+        | {address, actions: .change.actions}'
+```
+
+- `google_container_cluster` shows anything containing `"delete"` — **do not
+  apply, and do not reach for the override.** A cluster destroy takes out every
+  node, every workload and every address bound to it. The out-of-band procedure
+  that gets the same result without a rebuild is in
+  [`contract-requests/l11-3.md`](../platform/multi-tenant-provisioning/delivery/contract-requests/l11-3.md)
+  section 1.
+- `google_container_node_pool` shows `["update"]` on a pool that already exists —
+  expected the first time private nodes are turned on, and **it is a rolling
+  recreation of every node in that pool even though it reads as an in-place
+  change**. GKE removes a node's external IP by rebuilding the node. Tell the
+  owner and pick a window before applying it on any environment carrying live
+  video. Never apply it as a side effect of an unrelated phase.
+- `google_container_cluster` shows `["no-op"]` or `["update"]`, and every node
+  pool shows `["no-op"]` or `["create"]` on something that does not exist yet —
+  proceed.
+
 ```powershell
 # 0. FRESH PROJECT ONLY. Skip when the target project already exists.
 #    Creates the billing-linked project and enables only the APIs needed to
@@ -952,6 +999,265 @@ holds is one of these two:
   accounts. Nothing recreates them after that. Do this only once another
   administrator can sign in, because it is also what creates the realms, clients
   and roles on a fresh install.
+
+## Rotating the operator-assertion key ring
+
+Applies to `<secret-prefix>-tenancy-operator-assertion-secrets` on any cell running
+tenancy (`tenancy.enabled: true`). The API Gateway **signs** an operator assertion with
+this ring and the tenancy service **verifies** it; if the gateway signs with a `kid`
+tenancy does not hold, every operator approval fails closed.
+
+Terraform seeds the ring with one entry, `primary=<generated>`
+(`deploy/terraform/modules/tenant-cell/main.tf`), and the chart tells the gateway to sign
+with the kid named by `tenancy.operatorAssertionActiveKid`, which defaults to `primary`.
+
+**Neither side picks a new key up on its own. Every delivery step below is a pod
+restart, and the two sides restart for different reasons.**
+
+- **Tenancy** reads the ring from a CSI file and re-reads that file on every approval, so
+  the _code_ needs no restart. The _mount_ does. `secrets-store-gke.csi.k8s.io` projects
+  the Secret Manager version at `NodePublishVolume`, i.e. when the pod starts, and
+  automatic refresh is opt-in: it needs `rotation_config` inside `secret_manager_config`
+  on the cluster, and `deploy/terraform/modules/gke-foundation/main.tf:563-565` enables
+  the add-on without one. So a running tenancy pod holds whatever `versions/latest` said
+  when it started, indefinitely. Bump `tenancy.rolloutNonce` to re-project it.
+- **The gateway** receives the ring as a `secretKeyRef` environment variable, **fixed at
+  container start** — its `hydrateFileBackedEnv` list in
+  `services/api-gateway/src/main.ts` does not carry this key. And it reads the
+  _Kubernetes_ Secret, which only the post-upgrade materializer Job refreshes. That Job
+  runs **after** the Deployment has rolled, so a gateway restarted in the same
+  `helm upgrade` that publishes a ring reads the **previous** ring. Delivery to the
+  gateway therefore always lags one `Runtime` run behind Secret Manager, and the
+  procedure is built around that rather than against it.
+
+No `checksum.veyviz.com/*` annotation helps either side: `annotateConfigMapDependencyChecksums`
+(`tools/deploy/render-helm-runtime-bundle.mjs:454`) hashes ConfigMap content at
+bundle-render time, and this material never appears there at all.
+
+**Publish the new key beside the old one, switch the active kid, and only then retire the
+old key. Never overwrite the ring with a single new key.** The ring format is `kid=secret`
+pairs, comma-separated.
+
+**How the three values reach Helm — do not edit a values file to rotate.** For an
+`-EnvironmentName` target the cell's values file is generated, and Preflight re-renders it
+in `--check` mode so a hand edit fails the deploy rather than shipping. Editing chart
+source instead moves the source commit, which trips the RunId resume guard and costs a
+rebuild on every step. The orchestrator therefore takes all three as parameters and passes
+them to `helm upgrade` (and to the chart validator) as run-scoped `--set-string`
+overrides:
+
+| step | parameter                     | Helm value                           |
+| ---- | ----------------------------- | ------------------------------------ |
+| 2, 4 | `-TenancyRolloutNonce`        | `tenancy.rolloutNonce`               |
+| 3    | `-OperatorAssertionActiveKid` | `tenancy.operatorAssertionActiveKid` |
+| 5    | `-ApiGatewayRolloutNonce`     | `apiGateway.rolloutNonce`            |
+
+No tracked file changes, so the source commit and the release-config digest are untouched
+and every step below **resumes the cell's existing `$runId` with no rebuild and no
+`-Allow*Resume` flag**.
+
+All three values must match `^[A-Za-z0-9._-]+\z` — letters, digits, `.`, `_`, `-` — and are
+refused **before any phase runs** otherwise. That grammar is deliberately tighter than both
+consumers, so it can only refuse a value one of them would have taken, never admit one they
+would not. Two separate reasons force it: `,` and `=` are how tenancy splits the ring, so a
+kid carrying either could never name an entry; and **Helm silently rewrites its own
+metacharacters inside a `--set-string` value** — measured against a read-only render, `{a}`
+arrives as `[a]` and `a"b` arrives as `ab`. Tenancy accepts `[a]` as a ring kid, so that
+pair would deploy green while the gateway signed a kid nobody holds and every approval
+failed closed. A `<newkid>` copied literally out of this page is refused by the same rule,
+which is earlier than the chart validator's `--reject-placeholders` catch — that one only
+fires after the Tailscale operator upgrade has already touched the cluster. The anchor is
+`\z` and not `$` on purpose: PowerShell's `$` matches before one final newline, so a `$`
+here would accept a kid with a trailing newline and make the sentence above about allowed
+characters false. The same rule is applied to the kid read back off the release, unmodified
+— nothing is trimmed first.
+
+A parameter supplied **empty** is refused with its own message (an empty nonce leaves the
+pod template unmoved, so the restart the step depends on never happens — a no-op wearing a
+green deploy; an empty kid hands the choice back to ring position). So is any phase other
+than `Runtime`, which is the only phase that runs `helm upgrade`.
+
+Each nonce value only has to differ from the one the cell's pods are currently annotated
+with, so `rotate-YYYYMMDD-<step>` is enough. Read the value in use off the live pod
+template before choosing the next one —
+`kubectl -n veyviz-staging get deploy tenancy-service -o jsonpath='{.spec.template.metadata.annotations.rollout\.veyviz\.com/nonce}'`
+— because repeating a value is not merely untidy: an unchanged annotation is an unchanged
+pod template, so no restart happens and the step silently does not occur.
+
+**The kid is sticky; the nonces are not.** An override lives for one run, and that is fine
+for a nonce, whose whole job is to be different once. It would be an outage for the kid:
+the first Runtime run after step 3 that omitted `-OperatorAssertionActiveKid` would render
+the values-file default again and send the gateway back to signing the **retired** kid,
+after step 4 had already deleted it from the ring. So Runtime reads the deployed kid back
+off the release (`helm get values`) and carries it forward unless this run names a
+different one — the steps below do not have to repeat the flag, and neither does an
+unrelated deploy that happens to land mid-rotation. On a cell that has never rotated this
+reads back the chart default and changes nothing.
+
+**It reads the last DEPLOYED revision, not the newest one, and that distinction is the
+difference between a recoverable failed step and an outage.** Helm records a failed
+`helm upgrade` as a revision _before_ it attempts any rollback, and `helm get values`
+without `--revision` returns the highest-numbered revision, not the last one that reached
+the cluster. So if step 3 fails after its revision is written, the newest revision carries
+`newkid` while the pods are still signing `primary`. Reading that back would carry `newkid`
+forward into step 4, whose retirement publishes a Secret Manager version holding `newkid`
+alone — **retiring the only key the running pods accept.** Selecting the last revision in
+status `deployed` skips the failed one, and a successful `--atomic` rollback writes a new
+`deployed` revision carrying the rolled-back values, which is exactly what is running.
+
+**And when the history is not settled, it refuses instead of choosing.** Skipping a newer
+revision is only safe when that revision is behind the chosen one. If any revision numbered
+_above_ the last deployed one exists — `failed`, `pending-upgrade`, `pending-rollback`,
+anything that is not `deployed` — the release is mid-failure or mid-convergence and nothing
+this script can read knows whether the pods took the old kid, the new one, or a mixture.
+Reading the older revision's kid would be a guess presented as a fact, and step 4 retires a
+key on the strength of it. The run stops with `Helm history for this release is not settled`
+and names the offending revisions. **Converge or roll the release back and re-run, or pass
+`-OperatorAssertionActiveKid` explicitly to say which kid the pods are on.** A successful
+`--atomic` rollback is not affected: it writes a new `deployed` revision, which becomes the
+chosen one with nothing above it. A release where _no_ revision ever reached `deployed` is
+not affected either — nothing was ever carried forward, so a failed first install can still
+be re-run.
+
+**If any step fails, re-run that step; do not go on to the next one.** Step 4 in
+particular has no way to tell a partially-applied step 3 from a complete one other than
+the approval you are told to perform first, which is why that check is written into the
+step rather than left as advice.
+
+**`-DryRun` shows the carried-forward override.** A rehearsal prints the two release reads
+and a `--set-string tenancy.operatorAssertionActiveKid=<carried-forward-from-release>` on
+each planned `helm upgrade`, with the marker standing in for the value the real run reads
+off the cell. If a plan does not show that line, the run it is rehearsing will not set the
+kid either.
+
+Its ceiling is wider than "cells that have rotated", so state it as the counterexample
+rather than as the rule the fence was designed around. `values.yaml` is passed as `-f`, so
+its kid is user-supplied config on **every** release and this read returns a value on any
+cell that has ever been deployed — and a carried-forward `--set-string` outranks every
+`-f`. On a cell that has never rotated: deploy once with the committed default `primary`,
+then change that default in a values file and commit; the next `Runtime` run reads back
+`primary`, re-asserts it over the new `-f` value, and the committed change never reaches
+the signer. **The committed kid is honoured on a first install and shadowed on every
+upgrade after it, rotated or not.** `-OperatorAssertionActiveKid` is the only way to move
+it, which is what a rotation is anyway — but do not expect a values-file edit to change the
+signing kid on a live cell, and note that nothing tests the install/upgrade split.
+
+1. **Publish the overlap.** Add a Secret Manager version carrying both keys, new key
+   first: `newkid=<new>,primary=<old>`. Do not remove the old entry. The cells in this
+   repo mount `versions/latest` (`runtimePlaceholders.version: latest`), so nothing needs
+   to be re-pinned to select it.
+   _Rings held now:_ gateway `{primary}`, tenancy `{primary}`. Gateway signs `primary`.
+2. **Deliver it, and roll tenancy.** Run the `Runtime` phase with a fresh tenancy nonce:
+
+   ```powershell
+   ./tools/deploy/invoke-veyviz-staging-deploy.ps1 `
+     -Phase Runtime -RunId $runId -PrivateConfigPath $privateConfig `
+     -TenancyRolloutNonce 'rotate-20260811-deliver' -Execute
+   ```
+
+   Two things happen and both are needed:
+   the nonce is a pod-template annotation, so tenancy restarts and its CSI mount
+   re-projects `versions/latest` as the two-key ring; and the post-upgrade materializer
+   Job replaces `tenancy-operator-assertion-runtime-secrets` so the two-key ring is
+   waiting for the gateway's next restart. **Without the nonce bump nothing about tenancy
+   changes in this upgrade and it keeps serving the old ring — step 3 then partitions the
+   two sides and every approval fails closed.**
+   _Rings held now:_ gateway `{primary}` (unrestarted), tenancy `{newkid, primary}`.
+   Gateway still signs `primary`, which tenancy still holds. **No approval fails here —
+   that is what the overlap is for**, including mid-restart, when old tenancy pods holding
+   `{primary}` and new ones holding `{newkid, primary}` serve side by side.
+
+3. **Switch the signer.** Run the `Runtime` phase again naming the new kid — substitute
+   your real kid for `newkid`, it is not a literal:
+
+   ```powershell
+   ./tools/deploy/invoke-veyviz-staging-deploy.ps1 `
+     -Phase Runtime -RunId $runId -PrivateConfigPath $privateConfig `
+     -OperatorAssertionActiveKid 'newkid' -Execute
+   ```
+
+   That value renders as an inline env
+   entry on the gateway pod template, so changing it rolls the Deployment on its own; no
+   `apiGateway.rolloutNonce` bump is needed. The restarted gateway reads the Kubernetes
+   Secret **step 2's** hook wrote — the two-key ring — which is exactly why the overlap is
+   delivered a run earlier instead of in this one.
+   _Rings held now:_ gateway `{newkid, primary}`, tenancy `{newkid, primary}`. Gateway
+   signs `newkid`, which tenancy already holds. **No approval fails here either**,
+   including mid-roll: old gateway pods still sign `primary` and tenancy still holds it.
+
+4. **Confirm, then retire.** Approve a tenant and watch it succeed — that is the only step
+   that proves the ring in front of the running cell actually contains this kid; nothing
+   in the chart or its gates can see Secret Manager. Then publish a Secret Manager version
+   carrying `newkid=<new>` alone and run the `Runtime` phase once more with a **new**
+   tenancy nonce:
+
+   ```powershell
+   ./tools/deploy/invoke-veyviz-staging-deploy.ps1 `
+     -Phase Runtime -RunId $runId -PrivateConfigPath $privateConfig `
+     -TenancyRolloutNonce 'rotate-20260811-retire' -Execute
+   ```
+
+   **The nonce bump is the retirement**: without it tenancy keeps the old
+   key mounted and keeps accepting it, so the retirement is a no-op wearing a green
+   deploy. The gateway keeps signing `newkid` here without the flag being repeated,
+   because the kid is carried forward off the release.
+   _Rings held now:_ gateway `{newkid, primary}` (its environment still carries the
+   retired secret), tenancy `{newkid}`. Gateway signs `newkid`. **No approval fails**,
+   including mid-restart, when old tenancy pods hold `{newkid, primary}`.
+
+5. **Clear the retired key out of the gateway.** Run the `Runtime` phase one last time
+   with a gateway nonce:
+
+   ```powershell
+   ./tools/deploy/invoke-veyviz-staging-deploy.ps1 `
+     -Phase Runtime -RunId $runId -PrivateConfigPath $privateConfig `
+     -ApiGatewayRolloutNonce 'rotate-20260811-clear' -Execute
+   ```
+
+   It must be a **separate** run: the Deployment rolls
+   before step 4's post-upgrade hook has replaced the Kubernetes Secret, so a gateway
+   restarted inside step 4 would just re-read the two-key ring.
+   _Rings held now:_ gateway `{newkid}`, tenancy `{newkid}`. Done.
+
+**Never retire before step 3.** Removing the old key while the gateway is still signing
+with it is precisely the outage this ordering exists to avoid. And do not stop after step
+3: a retired key still in either side's ring is still a valid signer.
+
+**Terraform state hazard — read this before the first real rotation.** The seed lives in
+`random_password.tenancy_operator_assertion_signing_key` and is published by a
+`google_secret_manager_secret_version` resource. Routine applies do not disturb a rotation:
+both resources are tracked and stable, so Terraform sees no change. But **state
+reconstruction, state loss, or any forced replacement of either resource re-publishes
+`primary=<original>` as a newer version** — and because every mount reads
+`versions/latest`, that silently reinstates the retired key on the next restart and
+un-does the rotation with a clean apply. Before rotating, make sure the state-recovery
+procedure for this cell imports the rotated secret version rather than re-creating it.
+
+**If `tenancy.operatorAssertionActiveKid` is ever left empty**, the gateway falls back to
+the **first** entry of the ring
+(`services/api-gateway/src/common/internal-service-jwt.ts:169`). That is the only reason
+step 1 specifies new key first — the fallback then lands on the same key the explicit
+setting would have chosen, so an empty value degrades to a working rotation instead of a
+broken one.
+
+### What the verifier will refuse, before you write the ring
+
+Tenancy's parser (`services/tenancy/src/operator-assertion.ts`) is strict in a way the
+gateway's is not, and it refuses the **whole ring** rather than dropping the bad entry —
+so a malformed overlap takes down approvals that the old key alone would have served:
+
+- **Every entry needs a `kid`.** A bare secret with no `kid=` is refused, and since the
+  refusal is of the whole ring, the good old key stops verifying too. The gateway's parser
+  is laxer — it accepts a bare entry and mints a token with no `kid` header — so pasting
+  just the new secret produces a signer that looks healthy and a verifier that refuses
+  everything.
+- **No duplicate `kid`.** Two secrets answering to one name are refused outright.
+- **No empty entry**, so no trailing comma.
+- **The secret may not contain a comma** — that is the entry separator on both sides. `=`
+  is safe: the split is on the first one, so base64 padding survives.
+
+Terraform-generated keys are alphanumeric (`random_password`, `special = false`), so a
+hand-picked replacement is the only way to hit the comma rule.
 
 ## Failure and rollback
 

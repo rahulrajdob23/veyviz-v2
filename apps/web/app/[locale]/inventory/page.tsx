@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { useMessages } from 'next-intl';
+import type { Route } from 'next';
 import { useSession } from 'next-auth/react';
 import { z } from 'zod';
 import type {
@@ -41,7 +42,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { INVENTORY_NAV_ACCESS, hasAccess } from '@/lib/access-control';
+import { INVENTORY_NAV_ACCESS, canAccessAdminDrawingTools, hasAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import type { InventoryMessages } from '@/i18n/messages/inventory';
 import {
@@ -131,6 +132,7 @@ function normalizeAiRuleIntents(value?: CameraAiRuleIntent[] | null) {
 }
 
 const REGISTER_ZONE_URL = '/inventory#zones';
+const ADMIN_DRAWING_TOOL_URL = '/admin/tools/drawing';
 const normalizeIdValue = (value?: string | null) =>
   value ? value.trim().toLowerCase().replace(/\s+/g, '-') : '';
 
@@ -190,6 +192,8 @@ function AuthorizedInventoryPage({
 }) {
   const copy = useInventoryCopy();
   const menuConfig = useMenuConfig();
+  const { data: session } = useSession();
+  const canDrawOnSite = canAccessAdminDrawingTools(access, session?.roles);
   const authHeaders = useMemo<Record<string, string>>(() => ({}), []);
   const jsonHeaders = useMemo<Record<string, string>>(
     () => ({ 'Content-Type': 'application/json' }),
@@ -592,6 +596,20 @@ function AuthorizedInventoryPage({
           <h1 className="text-2xl font-semibold tracking-tight">{copy.page.title}</h1>
           <p className="text-muted-foreground text-sm">{copy.page.description}</p>
         </div>
+        {/* THE DRAWING TOOL'S ONLY DOOR FOR A CUSTOMER. `/admin/tools/drawing` is declared as a route
+            of the BASE `site-topology` pack, so every customer is meant to have it -- and the only
+            links to it in the product were inside the Operations Ledger workspace, which NO
+            capability pack grants, so no customer could open the page that links to it. The tool
+            that draws the zones and lines every counting and alerting rule is defined against was
+            reachable by nobody. It belongs beside the sites and zones it draws on. */}
+        {canDrawOnSite ? (
+          <Link
+            href={ADMIN_DRAWING_TOOL_URL as Route}
+            className="border-border hover:bg-muted/60 rounded-lg border px-3 py-2 text-sm font-medium"
+          >
+            {copy.page.openDrawingTool}
+          </Link>
+        ) : null}
       </header>
 
       {enabledInventoryTabs.length === 0 ? (

@@ -1,0 +1,3642 @@
+[
+  {
+    "id": "DATA-L0001",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "line",
+    "line": 1,
+    "text": "# Enterprise data corrections — engineering handoff"
+  },
+  {
+    "id": "DATA-L0003",
+    "section": "Front matter",
+    "subsection": "",
+    "kind": "line",
+    "line": 3,
+    "text": "**Scope.** This is a source-audited handoff for the persistent-data and analytics problems found in the repository at revision `2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1`. It is not a claim that every defect has been observed in a live tenant: no live database was queried for this document. “Current behaviour” means the checked source; the release owner must run the acceptance checks below against a controlled tenant before enabling any change."
+  },
+  {
+    "id": "DATA-L0005",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 5,
+    "text": "## What needs to be true when this work is complete"
+  },
+  {
+    "id": "DATA-L0007",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 7,
+    "text": "A person looking at the product must be able to tell, without guessing:"
+  },
+  {
+    "id": "DATA-L0009",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 9,
+    "text": "- whether a number is **people counted in one named area**, **crossings through a boundary**, or a **mall-wide estimate from entry minus exit**;"
+  },
+  {
+    "id": "DATA-L0010",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 10,
+    "text": "- what time period it covers, in the tenant’s own business timezone;"
+  },
+  {
+    "id": "DATA-L0011",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 11,
+    "text": "- whether it is fresh and complete enough to act on;"
+  },
+  {
+    "id": "DATA-L0012",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 12,
+    "text": "- which service owns the data and which services are only allowed to read it;"
+  },
+  {
+    "id": "DATA-L0013",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 13,
+    "text": "- whether an automated answer was calculated from verified facts rather than guessed by an LLM."
+  },
+  {
+    "id": "DATA-L0015",
+    "section": "What needs to be true when this work is complete",
+    "subsection": "",
+    "kind": "line",
+    "line": 15,
+    "text": "The work below is ordered by risk. `P0` means it can display a materially false operational number or report. `P1` means it can make enterprise operation, audit, migration, or scale unsafe. `P2` means it blocks safe automation or a dependable lightweight-LLM retrieval experience."
+  },
+  {
+    "id": "DATA-L0017",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 17,
+    "text": "## The target measurement contract"
+  },
+  {
+    "id": "DATA-L0019",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 19,
+    "text": "Do not keep one generic “occupancy” number. Create an additive, versioned measurement envelope and return it from a new response version before retiring old fields."
+  },
+  {
+    "id": "DATA-L0021",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 21,
+    "text": "```ts"
+  },
+  {
+    "id": "DATA-L0022",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 22,
+    "text": "type MeasurementV2 = {"
+  },
+  {
+    "id": "DATA-L0023",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 23,
+    "text": "  contractVersion: 2;"
+  },
+  {
+    "id": "DATA-L0024",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 24,
+    "text": "  metric:"
+  },
+  {
+    "id": "DATA-L0025",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 25,
+    "text": "    | 'mall_occupancy_estimate'"
+  },
+  {
+    "id": "DATA-L0026",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 26,
+    "text": "    | 'area_people_count'"
+  },
+  {
+    "id": "DATA-L0027",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 27,
+    "text": "    | 'entry_crossings'"
+  },
+  {
+    "id": "DATA-L0028",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 28,
+    "text": "    | 'exit_crossings'"
+  },
+  {
+    "id": "DATA-L0029",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 29,
+    "text": "    | 'dwell_duration'"
+  },
+  {
+    "id": "DATA-L0030",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 30,
+    "text": "    | 'queue_depth'"
+  },
+  {
+    "id": "DATA-L0031",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 31,
+    "text": "    | 'availability_percent';"
+  },
+  {
+    "id": "DATA-L0032",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 32,
+    "text": "  value: number;"
+  },
+  {
+    "id": "DATA-L0033",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 33,
+    "text": "  unit: 'people' | 'crossings' | 'seconds' | 'percent';"
+  },
+  {
+    "id": "DATA-L0034",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 34,
+    "text": "  calculation: 'direct_reading' | 'entry_exit_balance' | 'sum_of_non_overlapping_areas';"
+  },
+  {
+    "id": "DATA-L0035",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 35,
+    "text": "  scope: {"
+  },
+  {
+    "id": "DATA-L0036",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 36,
+    "text": "    kind: 'mall' | 'site' | 'floor' | 'named_area' | 'boundary';"
+  },
+  {
+    "id": "DATA-L0037",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 37,
+    "text": "    id: string;"
+  },
+  {
+    "id": "DATA-L0038",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 38,
+    "text": "    label: string;"
+  },
+  {
+    "id": "DATA-L0039",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 39,
+    "text": "  };"
+  },
+  {
+    "id": "DATA-L0040",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 40,
+    "text": "  observedAt: string;       // ISO timestamp"
+  },
+  {
+    "id": "DATA-L0041",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 41,
+    "text": "  businessDate?: string;    // e.g. 2026-09-04, in timezone below"
+  },
+  {
+    "id": "DATA-L0042",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 42,
+    "text": "  timezone: string;         // IANA value, e.g. Asia/Kolkata"
+  },
+  {
+    "id": "DATA-L0043",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 43,
+    "text": "  quality: {"
+  },
+  {
+    "id": "DATA-L0044",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 44,
+    "text": "    state: 'good' | 'stale' | 'incomplete' | 'unknown';"
+  },
+  {
+    "id": "DATA-L0045",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 45,
+    "text": "    inputCoverage?: number; // 0–100, only when it can be measured"
+  },
+  {
+    "id": "DATA-L0046",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 46,
+    "text": "    reason?: string;"
+  },
+  {
+    "id": "DATA-L0047",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 47,
+    "text": "  };"
+  },
+  {
+    "id": "DATA-L0048",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 48,
+    "text": "  source: {"
+  },
+  {
+    "id": "DATA-L0049",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 49,
+    "text": "    perimeterOrBoundaryIds: string[];"
+  },
+  {
+    "id": "DATA-L0050",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 50,
+    "text": "    methodVersion: string;"
+  },
+  {
+    "id": "DATA-L0051",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 51,
+    "text": "  };"
+  },
+  {
+    "id": "DATA-L0052",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 52,
+    "text": "};"
+  },
+  {
+    "id": "DATA-L0053",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 53,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0055",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 55,
+    "text": "This is intentionally explicit. A field with `unit: 'seconds'` can never be mistaken for a percentage, and a direct reading of “Food Court” cannot be presented as a whole-mall count."
+  },
+  {
+    "id": "DATA-L0057",
+    "section": "The target measurement contract",
+    "subsection": "",
+    "kind": "line",
+    "line": 57,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0059",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "",
+    "kind": "line",
+    "line": 59,
+    "text": "## P0-1 — one stored field has two incompatible meanings"
+  },
+  {
+    "id": "DATA-L0061",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 61,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0063",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 63,
+    "text": "The application has one field called `latestCount`. For a directly measured area it means “people inside now.” For a crossing line, the model says it means “people entered minus people exited,” but the write code actually stores only the number of crossings in the latest update. The same stored field therefore changes meaning depending on where it came from."
+  },
+  {
+    "id": "DATA-L0065",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 65,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0067",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 67,
+    "text": "At the Main Door today:"
+  },
+  {
+    "id": "DATA-L0069",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 69,
+    "text": "- 1,245 people have entered;"
+  },
+  {
+    "id": "DATA-L0070",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 70,
+    "text": "- 1,015 people have exited;"
+  },
+  {
+    "id": "DATA-L0071",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 71,
+    "text": "- the mall occupancy estimate is `1,245 - 1,015 = 230` people;"
+  },
+  {
+    "id": "DATA-L0072",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 72,
+    "text": "- the most recent update contains 3 entries and 1 exit."
+  },
+  {
+    "id": "DATA-L0074",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 74,
+    "text": "The current writer stores `latestCount: 4`, not `230`, because it calculates `3 + 1`. A later reader that trusts the model comment and treats `latestCount` as the balance will show the wrong thing."
+  },
+  {
+    "id": "DATA-L0076",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 76,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0078",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 78,
+    "text": "A card or report can call `4` “occupancy,” even though it is only “four crossing events in the latest flush.” Conversely, the actual `230` balance is derived from two different fields. The user has no way to distinguish the two from the field name."
+  },
+  {
+    "id": "DATA-L0080",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 80,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0082",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 82,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0083",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 83,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0084",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 84,
+    "text": "  \"id\": \"cam-west-main-door\","
+  },
+  {
+    "id": "DATA-L0085",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 85,
+    "text": "  \"type\": \"footfall\","
+  },
+  {
+    "id": "DATA-L0086",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 86,
+    "text": "  \"latestCount\": 4,"
+  },
+  {
+    "id": "DATA-L0087",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 87,
+    "text": "  \"latestIn\": 3,"
+  },
+  {
+    "id": "DATA-L0088",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 88,
+    "text": "  \"latestOut\": 1,"
+  },
+  {
+    "id": "DATA-L0089",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 89,
+    "text": "  \"totalIn\": 1245,"
+  },
+  {
+    "id": "DATA-L0090",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 90,
+    "text": "  \"totalOut\": 1015,"
+  },
+  {
+    "id": "DATA-L0091",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 91,
+    "text": "  \"is_mall_entry\": true,"
+  },
+  {
+    "id": "DATA-L0092",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 92,
+    "text": "  \"lastUpdated\": 1788509100000"
+  },
+  {
+    "id": "DATA-L0093",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 93,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0094",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 94,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0096",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 96,
+    "text": "- `latestCount` is currently latest **activity** for a footfall line: `latestIn + latestOut`."
+  },
+  {
+    "id": "DATA-L0097",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 97,
+    "text": "- `latestIn` and `latestOut` are the last incoming deltas."
+  },
+  {
+    "id": "DATA-L0098",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 98,
+    "text": "- `totalIn` and `totalOut` are running counters, but they are reset by the daily job described in P0-2."
+  },
+  {
+    "id": "DATA-L0099",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 99,
+    "text": "- `is_mall_entry` marks a boundary intended to represent exterior mall entry."
+  },
+  {
+    "id": "DATA-L0101",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 101,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0103",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 103,
+    "text": "- The model labels `latestCount` as a footfall tally (`totalIn - totalOut`) in [`services/analytics/src/models/perimeter.model.ts`](../../services/analytics/src/models/perimeter.model.ts)."
+  },
+  {
+    "id": "DATA-L0104",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 104,
+    "text": "- The write path sets `latestCount: u.deltaIn + u.deltaOut` and separately increments `totalIn` and `totalOut` in [`services/analytics/src/services/analytics.service.ts`](../../services/analytics/src/services/analytics.service.ts#L1913)."
+  },
+  {
+    "id": "DATA-L0105",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 105,
+    "text": "- The global endpoint correctly derives its `trueOccupancy` from `totalIn - totalOut`, rather than using `latestCount`, in [`services/analytics/src/services/analytics-queries.service.ts`](../../services/analytics/src/services/analytics-queries.service.ts#L302)."
+  },
+  {
+    "id": "DATA-L0107",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 107,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0109",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 109,
+    "text": "1. Stop exposing `latestCount` as a generic cross-purpose field in new contracts."
+  },
+  {
+    "id": "DATA-L0110",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 110,
+    "text": "2. Write `area_people_count` only for direct area readings."
+  },
+  {
+    "id": "DATA-L0111",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 111,
+    "text": "3. Write `entry_crossings` and `exit_crossings` as separate immutable deltas for a crossing boundary."
+  },
+  {
+    "id": "DATA-L0112",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 112,
+    "text": "4. Derive `mall_occupancy_estimate` only from configured, complete, non-overlapping exterior boundaries plus an explicit opening baseline. If coverage or baseline is unknown, return `quality.state: 'unknown'`, not zero."
+  },
+  {
+    "id": "DATA-L0113",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 113,
+    "text": "5. Keep old fields during the transition but mark them legacy and block new consumers from using them."
+  },
+  {
+    "id": "DATA-L0115",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 115,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0117",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 117,
+    "text": "- Feed `in=3`, `out=1` into a configured mall boundary with prior totals `1242/1014`."
+  },
+  {
+    "id": "DATA-L0118",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 118,
+    "text": "- The new response must contain `entry_crossings=3`, `exit_crossings=1`, and `mall_occupancy_estimate=230`; none of those values may appear under the same field."
+  },
+  {
+    "id": "DATA-L0119",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 119,
+    "text": "- A direct Food Court reading of `87` must return `area_people_count=87`, scope label `Food Court`, and calculation `direct_reading`."
+  },
+  {
+    "id": "DATA-L0120",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 120,
+    "text": "- Contract tests must reject a response without `metric`, `unit`, `calculation`, `scope`, and `observedAt`."
+  },
+  {
+    "id": "DATA-L0122",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 122,
+    "text": "**Owner:** Analytics service and API Gateway analytics route owners. **Dependencies:** topology configuration must declare which boundaries form a complete exterior set."
+  },
+  {
+    "id": "DATA-L0124",
+    "section": "P0-1 — one stored field has two incompatible meanings",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 124,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0126",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "",
+    "kind": "line",
+    "line": 126,
+    "text": "## P0-2 — the daily counter job also erases live people counts"
+  },
+  {
+    "id": "DATA-L0128",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 128,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0130",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 130,
+    "text": "At 07:00 on the server clock, one scheduled job sets every tenant’s running footfall totals **and** every directly measured area count to zero. This is not a cosmetic “new day” display reset. It changes the stored live state and immediately pushes zeroes to open dashboards."
+  },
+  {
+    "id": "DATA-L0132",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 132,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0134",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 134,
+    "text": "At 06:59, the Main Door balance is 230 people and Food Court’s direct camera reading is 87 people. At 07:00 the job stores both as zero. At 07:01, a door event of 3 in / 1 out makes the mall estimate look like 2, despite people still being inside. Food Court remains false zero until its next camera reading arrives."
+  },
+  {
+    "id": "DATA-L0136",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 136,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0138",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 138,
+    "text": "“People inside now” can fall from 230 to 0 at 07:00. A named direct area can also briefly show 0. A daily footfall chart can disagree with “peak flow,” because the peak query starts at midnight while the counters reset at 07:00."
+  },
+  {
+    "id": "DATA-L0140",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 140,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0142",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 142,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0143",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 143,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0144",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 144,
+    "text": "  \"latestCount\": 0,"
+  },
+  {
+    "id": "DATA-L0145",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 145,
+    "text": "  \"latestIn\": 0,"
+  },
+  {
+    "id": "DATA-L0146",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 146,
+    "text": "  \"latestOut\": 0,"
+  },
+  {
+    "id": "DATA-L0147",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 147,
+    "text": "  \"totalIn\": 0,"
+  },
+  {
+    "id": "DATA-L0148",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 148,
+    "text": "  \"totalOut\": 0,"
+  },
+  {
+    "id": "DATA-L0149",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 149,
+    "text": "  \"lastUpdated\": 1788514200000"
+  },
+  {
+    "id": "DATA-L0150",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 150,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0151",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 151,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0153",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 153,
+    "text": "The reset applies this shape to all tenant-owned perimeter rows, without separating direct measurements from daily footfall counters. The schedule has no tenant timezone argument; its documented meaning is “07:00 server time.”"
+  },
+  {
+    "id": "DATA-L0155",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 155,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0157",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 157,
+    "text": "- The all-tenant scheduled reset is `@Cron('0 7 * * *')` and writes zero to all five fields in [`services/analytics/src/services/analytics.service.ts`](../../services/analytics/src/services/analytics.service.ts#L2282)."
+  },
+  {
+    "id": "DATA-L0158",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 158,
+    "text": "- It explicitly broadcasts the zero rows to dashboards in the same method."
+  },
+  {
+    "id": "DATA-L0159",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 159,
+    "text": "- `peakFlow` instead begins at server-local midnight in [`services/analytics/src/services/analytics-queries.service.ts`](../../services/analytics/src/services/analytics-queries.service.ts#L401)."
+  },
+  {
+    "id": "DATA-L0161",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 161,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0163",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 163,
+    "text": "1. Delete the scheduled reset of live direct counts. Direct measurements expire through freshness rules, never by a daily reset."
+  },
+  {
+    "id": "DATA-L0164",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 164,
+    "text": "2. Do not reset the balance used for mall occupancy. Carry it through the business-day boundary, or represent the unavailable baseline honestly."
+  },
+  {
+    "id": "DATA-L0165",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 165,
+    "text": "3. Create a separate `daily_flow_rollup` keyed by `{tenantId, boundaryId, businessDate}`. It stores daily entries/exits without changing live state."
+  },
+  {
+    "id": "DATA-L0166",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 166,
+    "text": "4. Store an IANA tenant/site timezone and define business-day start per tenant. Every query and rollup must use that same value."
+  },
+  {
+    "id": "DATA-L0167",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 167,
+    "text": "5. Make reset-camera a carefully named operational recovery action. It must not silently erase a live count; it should set a quality state such as `unknown_pending_sensor` and create an audit record."
+  },
+  {
+    "id": "DATA-L0169",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 169,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0171",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 171,
+    "text": "- With a tenant timezone of `Asia/Kolkata`, a business-day rollover changes daily totals but leaves direct area count and mall balance unchanged."
+  },
+  {
+    "id": "DATA-L0172",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 172,
+    "text": "- The same test in a second timezone proves tenants do not reset together accidentally."
+  },
+  {
+    "id": "DATA-L0173",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 173,
+    "text": "- The UI displays `Updated` and an `unknown/stale` state rather than zero when a direct camera has not sent a reading."
+  },
+  {
+    "id": "DATA-L0174",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 174,
+    "text": "- The total, peak, trend, and report for one business date use the identical start/end range."
+  },
+  {
+    "id": "DATA-L0176",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 176,
+    "text": "**Owner:** Analytics. **Dependencies:** tenancy/topology must supply an authoritative timezone; reporting must consume the same business-date definition."
+  },
+  {
+    "id": "DATA-L0178",
+    "section": "P0-2 — the daily counter job also erases live people counts",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 178,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0180",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "",
+    "kind": "line",
+    "line": 180,
+    "text": "## P0-3 — durable footfall history silently drops crossing deltas"
+  },
+  {
+    "id": "DATA-L0182",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 182,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0184",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 184,
+    "text": "The live counter receives every crossing delta, but the retained event history writes at most one row per line every five seconds. Deltas that arrive during the skipped interval are not accumulated into the next historical row. Therefore a report that sums historical `countIn` and `countOut` can undercount real footfall."
+  },
+  {
+    "id": "DATA-L0186",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 186,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0188",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 188,
+    "text": "Between 10:00:00 and 10:00:05, a door receives five updates: `1 in`, `1 in`, `1 out`, `2 in`, `1 in`. The true result is 5 entries and 1 exit. If only the first update is selected by the five-second sampler, history records 1 entry and misses the rest, while the live running total may still be 5/1."
+  },
+  {
+    "id": "DATA-L0190",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 190,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0192",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 192,
+    "text": "The immediate dashboard can look plausible, while a trend, hourly chart, report, or exported historical total is lower than the actual door traffic. The mismatch gets worse as event rate rises."
+  },
+  {
+    "id": "DATA-L0194",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 194,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0196",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 196,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0197",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 197,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0198",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 198,
+    "text": "  \"perimeterId\": \"cam-west-main-door\","
+  },
+  {
+    "id": "DATA-L0199",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 199,
+    "text": "  \"type\": \"footfall\","
+  },
+  {
+    "id": "DATA-L0200",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 200,
+    "text": "  \"count\": 1,"
+  },
+  {
+    "id": "DATA-L0201",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 201,
+    "text": "  \"countIn\": 1,"
+  },
+  {
+    "id": "DATA-L0202",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 202,
+    "text": "  \"countOut\": 0,"
+  },
+  {
+    "id": "DATA-L0203",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 203,
+    "text": "  \"totalIn\": 1245,"
+  },
+  {
+    "id": "DATA-L0204",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 204,
+    "text": "  \"totalOut\": 1015,"
+  },
+  {
+    "id": "DATA-L0205",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 205,
+    "text": "  \"ts\": 1788506400000"
+  },
+  {
+    "id": "DATA-L0206",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 206,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0207",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 207,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0209",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 209,
+    "text": "`countIn` and `countOut` look like a ledger, but this row is only a selected sample. The collection expires after 30 days."
+  },
+  {
+    "id": "DATA-L0211",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 211,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0213",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 213,
+    "text": "- History writes only when `now - lastWrite >= HISTORY_SAMPLE_INTERVAL_MS` in [`services/analytics/src/services/analytics.service.ts`](../../services/analytics/src/services/analytics.service.ts#L1975)."
+  },
+  {
+    "id": "DATA-L0214",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 214,
+    "text": "- The footfall row stores only that flush’s `latestIn` and `latestOut`, rather than accumulated skipped deltas, in the same method."
+  },
+  {
+    "id": "DATA-L0215",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 215,
+    "text": "- The event schema describes `countIn`/`countOut` as a particular update and applies a 30-day TTL in [`services/analytics/src/models/perimeter-event.model.ts`](../../services/analytics/src/models/perimeter-event.model.ts)."
+  },
+  {
+    "id": "DATA-L0217",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 217,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0219",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 219,
+    "text": "1. Write an immutable, idempotent crossing event for every accepted device delta, using a source event identifier and a unique index such as `{tenantId, boundaryId, sourceEventId}`."
+  },
+  {
+    "id": "DATA-L0220",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 220,
+    "text": "2. Keep sampled area readings as samples, but never use them as the exact crossing ledger."
+  },
+  {
+    "id": "DATA-L0221",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 221,
+    "text": "3. Build hourly/daily rollups from the immutable crossing event stream. Retain raw events according to the product retention policy and use a separate, documented retention policy for aggregates."
+  },
+  {
+    "id": "DATA-L0222",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 222,
+    "text": "4. The write path must batch efficiently, but preserve every delta and deduplicate retried inputs."
+  },
+  {
+    "id": "DATA-L0223",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 223,
+    "text": "5. Mark all pre-cutover historical crossing reports as `sampled` / non-auditable. Do not claim an exact backfill where the missed deltas no longer exist."
+  },
+  {
+    "id": "DATA-L0225",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 225,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0227",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 227,
+    "text": "- Send 1,000 deltas inside a five-second window, including duplicate delivery of 50 source event IDs. The durable ledger must contain 950 accepted unique events and the hourly rollup must equal their exact sums."
+  },
+  {
+    "id": "DATA-L0228",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 228,
+    "text": "- Retry the entire batch; totals must not change."
+  },
+  {
+    "id": "DATA-L0229",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 229,
+    "text": "- Compare real-time totals, hourly rollup, report totals, and export totals: all must agree for the cutover period."
+  },
+  {
+    "id": "DATA-L0231",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 231,
+    "text": "**Owner:** Analytics. **Dependencies:** device/ingest contract must always provide a stable source event ID or an explicitly documented idempotency key."
+  },
+  {
+    "id": "DATA-L0233",
+    "section": "P0-3 — durable footfall history silently drops crossing deltas",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 233,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0235",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "",
+    "kind": "line",
+    "line": 235,
+    "text": "## P0-4 — similar analytics endpoints answer different questions under similar names"
+  },
+  {
+    "id": "DATA-L0237",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 237,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0239",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 239,
+    "text": "There are two summary endpoints. One calls current occupancy the sum of direct readings from every perimeter. The other calls `trueOccupancy` the entry-minus-exit balance from configured mall entrances. They are both reasonable metrics in different contexts, but they are not interchangeable. One endpoint also falls back to summing every footfall line when no mall entrance is configured, which can count the same visitor multiple times."
+  },
+  {
+    "id": "DATA-L0241",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 241,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0243",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 243,
+    "text": "A shopper crosses a mall door, a corridor line, and a store door. If the mall-entry flag is missing, the fallback can treat the same one person as three visitors. Separately, direct cameras for an atrium and an overlapping corridor can each see 20 people; summing them as a mall count says 40 even when the same people are in both areas."
+  },
+  {
+    "id": "DATA-L0245",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 245,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0247",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 247,
+    "text": "Different screens, widgets, reports, or API clients can show different “occupancy” and “visitors” numbers for the same moment. The current Analytics page’s main card is already a mall balance, while its trend averages direct area readings. The UI labels need to state this instead of making the values appear to be one series."
+  },
+  {
+    "id": "DATA-L0249",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 249,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0251",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 251,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0252",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 252,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0253",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 253,
+    "text": "  \"type\": \"footfall\","
+  },
+  {
+    "id": "DATA-L0254",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 254,
+    "text": "  \"is_mall_entry\": true,"
+  },
+  {
+    "id": "DATA-L0255",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 255,
+    "text": "  \"totalIn\": 1245,"
+  },
+  {
+    "id": "DATA-L0256",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 256,
+    "text": "  \"totalOut\": 1015"
+  },
+  {
+    "id": "DATA-L0257",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 257,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0258",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 258,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0260",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 260,
+    "text": "and, separately:"
+  },
+  {
+    "id": "DATA-L0262",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 262,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0263",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 263,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0264",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 264,
+    "text": "  \"type\": \"perimeter\","
+  },
+  {
+    "id": "DATA-L0265",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 265,
+    "text": "  \"label\": \"Food Court\","
+  },
+  {
+    "id": "DATA-L0266",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 266,
+    "text": "  \"latestCount\": 87,"
+  },
+  {
+    "id": "DATA-L0267",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 267,
+    "text": "  \"lastUpdated\": 1788509100000"
+  },
+  {
+    "id": "DATA-L0268",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 268,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0269",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 269,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0271",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 271,
+    "text": "The first record supports a **mall occupancy estimate** only when the exterior boundary set is complete. The second supports **people inside Food Court now**. Neither record proves a sum of arbitrary zones equals whole-mall occupancy."
+  },
+  {
+    "id": "DATA-L0273",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 273,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0275",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 275,
+    "text": "- `/api/analytics/kpis` falls back from configured mall boundaries to all footfall lines and sums direct perimeters as `currentOccupancy` in [`services/analytics/src/services/analytics-queries.service.ts`](../../services/analytics/src/services/analytics-queries.service.ts#L204)."
+  },
+  {
+    "id": "DATA-L0276",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 276,
+    "text": "- `/api/analytics/global-kpis` derives `trueOccupancy` only from `is_mall_entry` footfall records in the same file at [`#L297`](../../services/analytics/src/services/analytics-queries.service.ts#L297)."
+  },
+  {
+    "id": "DATA-L0277",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 277,
+    "text": "- Trend aggregation averages direct perimeter `count` rows only, not entry-minus-exit balances, at [`#L532`](../../services/analytics/src/services/analytics-queries.service.ts#L532)."
+  },
+  {
+    "id": "DATA-L0278",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 278,
+    "text": "- Both public routes exist under `/api/analytics` in [`services/api-gateway/src/api/analytics/analytics.controller.ts`](../../services/api-gateway/src/api/analytics/analytics.controller.ts)."
+  },
+  {
+    "id": "DATA-L0280",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 280,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0282",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 282,
+    "text": "1. Publish metric-specific endpoints or a typed response envelope. Do not return a bare `occupancy` field."
+  },
+  {
+    "id": "DATA-L0283",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 283,
+    "text": "2. Remove the “all footfall” fallback. Missing boundary configuration must return `unknown` with a setup action, not an inflated count."
+  },
+  {
+    "id": "DATA-L0284",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 284,
+    "text": "3. Restrict any sum of direct areas to an explicitly configured non-overlapping coverage set. Otherwise present named areas separately."
+  },
+  {
+    "id": "DATA-L0285",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 285,
+    "text": "4. Update the UI copy:"
+  },
+  {
+    "id": "DATA-L0286",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 286,
+    "text": "   - `Mall occupancy (estimate)` — “main-door entries minus exits”; show coverage and last update."
+  },
+  {
+    "id": "DATA-L0287",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 287,
+    "text": "   - `People inside now` — include the actual named area or perimeter."
+  },
+  {
+    "id": "DATA-L0288",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 288,
+    "text": "   - `Footfall` — show crossings, never call it occupancy."
+  },
+  {
+    "id": "DATA-L0289",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 289,
+    "text": "5. Version the response additively; migrate web, mobile, reporting, and external clients before removing legacy properties."
+  },
+  {
+    "id": "DATA-L0291",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 291,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0293",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 293,
+    "text": "- An unconfigured mall has `mall_occupancy_estimate: unknown`, not a sum of corridor/store crossings."
+  },
+  {
+    "id": "DATA-L0294",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 294,
+    "text": "- A configured complete mall boundary gives balance 230 for totals 1,245/1,015."
+  },
+  {
+    "id": "DATA-L0295",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 295,
+    "text": "- Two overlapping direct area cameras may appear as two named values but must not appear in a whole-mall total without an explicit coverage configuration."
+  },
+  {
+    "id": "DATA-L0296",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 296,
+    "text": "- Every screen and report can show the metric name, method, scope, unit, quality state, and update time."
+  },
+  {
+    "id": "DATA-L0298",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 298,
+    "text": "**Owner:** Analytics contract owner, API Gateway, web/mobile analytics consumers, Reports."
+  },
+  {
+    "id": "DATA-L0300",
+    "section": "P0-4 — similar analytics endpoints answer different questions under similar names",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 300,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0302",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "",
+    "kind": "line",
+    "line": 302,
+    "text": "## P0-5 — Reports can calculate from its own empty copies instead of owner data"
+  },
+  {
+    "id": "DATA-L0304",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 304,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0306",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 306,
+    "text": "The Reports service registers its own copies of camera, alert, perimeter, footfall, recording, live-state, and occupancy collections in the Reports database. The current task record states that these copies are not populated. One specific collection, `occupancy_events`, has no writer anywhere in the current repository. Reports therefore can generate a formally valid document containing false zeroes. It can also return 100% uptime when there are no camera-status rows at all."
+  },
+  {
+    "id": "DATA-L0308",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 308,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0310",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 310,
+    "text": "If a report window has no report-local camera status rows, the current code uses 100 as `systemUptimePct`. That does not mean every camera was healthy; it means no rows were available to measure. If `occupancy_events` is empty, occupancy charts have no factual source."
+  },
+  {
+    "id": "DATA-L0312",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 312,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0314",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 314,
+    "text": "An enterprise report can say “0 entries, 0 alerts, 100% uptime,” which looks like a clean operating day rather than “data unavailable.” This is particularly dangerous because reports are retained, exported, and used for business decisions."
+  },
+  {
+    "id": "DATA-L0316",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 316,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0318",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 318,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0319",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 319,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0320",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 320,
+    "text": "  \"tenantId\": \"tenant-a\","
+  },
+  {
+    "id": "DATA-L0321",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 321,
+    "text": "  \"cameraId\": \"cam-foodcourt-1\","
+  },
+  {
+    "id": "DATA-L0322",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 322,
+    "text": "  \"floorId\": \"floor-1\","
+  },
+  {
+    "id": "DATA-L0323",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 323,
+    "text": "  \"peopleCount\": 87,"
+  },
+  {
+    "id": "DATA-L0324",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 324,
+    "text": "  \"ts\": 1788509100000"
+  },
+  {
+    "id": "DATA-L0325",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 325,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0326",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 326,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0328",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 328,
+    "text": "This is the report-local `occupancy_events` shape. It is a direct people-count sample, not a footfall record. The repository-wide source review recorded no current writer for it. Its 30-day TTL also makes it unsuitable as a long-term report authority."
+  },
+  {
+    "id": "DATA-L0330",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 330,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0332",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 332,
+    "text": "- Reports registers `OccupancyEventEntity` and other copied domain models in [`services/reports/src/modules/shared-domain-imports.ts`](../../services/reports/src/modules/shared-domain-imports.ts#L7)."
+  },
+  {
+    "id": "DATA-L0333",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 333,
+    "text": "- Reports reads the local occupancy model in [`services/reports/src/services/reports.service.ts`](../../services/reports/src/services/reports.service.ts#L1152)."
+  },
+  {
+    "id": "DATA-L0334",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 334,
+    "text": "- The empty-row branch returns `systemUptimePct: 100` in [`services/reports/src/services/reports.service.ts`](../../services/reports/src/services/reports.service.ts#L679) and again in the analytics summary path at [`#L1842`](../../services/reports/src/services/reports.service.ts#L1842)."
+  },
+  {
+    "id": "DATA-L0335",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 335,
+    "text": "- The current project task evidence documents the missing producers and empty report-local data at [`context/CURRENT_TASK.md`](../../context/CURRENT_TASK.md#L87). The `occupancy_events` schema itself is in [`services/reports/src/models/occupancy-event.model.ts`](../../services/reports/src/models/occupancy-event.model.ts)."
+  },
+  {
+    "id": "DATA-L0337",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 337,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0339",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 339,
+    "text": "1. Make Reports own only report definitions, run records, rendered output, delivery state, and report audit data."
+  },
+  {
+    "id": "DATA-L0340",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 340,
+    "text": "2. Make Reports request a versioned, tenant-authorized report snapshot from the service that owns each metric. It must not read copied collections as another service’s database mirror."
+  },
+  {
+    "id": "DATA-L0341",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 341,
+    "text": "3. If an owner cannot provide a metric with an acceptable quality state, render `Not available — reason`, not zero or 100%."
+  },
+  {
+    "id": "DATA-L0342",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 342,
+    "text": "4. Remove or quarantine the orphan `occupancy_events` model after the owner-read contract is working. Do not add another writer merely to keep an incorrect duplicated authority alive."
+  },
+  {
+    "id": "DATA-L0343",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 343,
+    "text": "5. Add a report `dataQuality` section listing source, coverage, freshness, missing metrics, and contract version."
+  },
+  {
+    "id": "DATA-L0345",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 345,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0347",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 347,
+    "text": "- A report for a tenant with no eligible data reads `Not available`, never `0` and never `100%`."
+  },
+  {
+    "id": "DATA-L0348",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 348,
+    "text": "- A report with Analytics-provided area count 87 and exact crossings 1,245/1,015 displays their distinct metric labels and methods."
+  },
+  {
+    "id": "DATA-L0349",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 349,
+    "text": "- A tenant-negative test proves Reports cannot obtain another tenant’s snapshot."
+  },
+  {
+    "id": "DATA-L0350",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 350,
+    "text": "- A report run records source contract versions and timestamps so a later audit can reproduce its inputs."
+  },
+  {
+    "id": "DATA-L0352",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 352,
+    "text": "**Owner:** Reports service owner, with Analytics, Alerts, Recordings, and Topology owners supplying read contracts."
+  },
+  {
+    "id": "DATA-L0354",
+    "section": "P0-5 — Reports can calculate from its own empty copies instead of owner data",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 354,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0356",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "",
+    "kind": "line",
+    "line": 356,
+    "text": "## P1-6 — the declared database ownership map disagrees with active service configuration"
+  },
+  {
+    "id": "DATA-L0358",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 358,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0360",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 360,
+    "text": "The repository has a central list meant to say which service owns which permanent database and collections. Several active services contradict it: IAM and Integration Hub have active Mongo databases that are absent from the list, while Legal is listed as PostgreSQL but its service configuration defaults to Mongo. This prevents a reliable answer to “who owns this data?”"
+  },
+  {
+    "id": "DATA-L0362",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 362,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0364",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 364,
+    "text": "An operator prepares a backup, tenant deletion, access policy, or migration from the ownership catalogue. The catalogue tells them Legal is in PostgreSQL, while the service starts with a Mongo default. The operator can back up, encrypt, delete, or grant access to the wrong place."
+  },
+  {
+    "id": "DATA-L0366",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 366,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0368",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 368,
+    "text": "Usually nothing immediately. The failure appears later as missing data after a recovery, data surviving a deletion request, an outage during migration, or an audit that cannot prove where customer data lives."
+  },
+  {
+    "id": "DATA-L0370",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 370,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0372",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 372,
+    "text": "The relevant information is control data, not a customer event. It should be one canonical registry row per service, for example:"
+  },
+  {
+    "id": "DATA-L0374",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 374,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0375",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 375,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0376",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 376,
+    "text": "  \"service\": \"legal\","
+  },
+  {
+    "id": "DATA-L0377",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 377,
+    "text": "  \"provider\": \"postgresql\","
+  },
+  {
+    "id": "DATA-L0378",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 378,
+    "text": "  \"logicalDatabase\": \"veyviz_legal\","
+  },
+  {
+    "id": "DATA-L0379",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 379,
+    "text": "  \"ownedCollectionsOrTables\": [\"legalDocuments\", \"legalAcceptances\"],"
+  },
+  {
+    "id": "DATA-L0380",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 380,
+    "text": "  \"runtimeConfigContract\": \"LEGAL_DB_URL_FILE\","
+  },
+  {
+    "id": "DATA-L0381",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 381,
+    "text": "  \"owner\": \"Legal\""
+  },
+  {
+    "id": "DATA-L0382",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 382,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0383",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 383,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0385",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 385,
+    "text": "At present the central map and the active configuration do not agree on this row."
+  },
+  {
+    "id": "DATA-L0387",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 387,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0389",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 389,
+    "text": "- The ownership registry assigns Legal to PostgreSQL in [`libs/data-authority/src/database-authority.ts`](../../libs/data-authority/src/database-authority.ts#L312)."
+  },
+  {
+    "id": "DATA-L0390",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 390,
+    "text": "- Legal’s runtime Mongo module defaults to `veyviz_legal` in [`services/legal/src/config/mongo.module.ts`](../../services/legal/src/config/mongo.module.ts#L43)."
+  },
+  {
+    "id": "DATA-L0391",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 391,
+    "text": "- IAM defaults to `veyviz_iam` in [`services/iam/src/config/mongo.module.ts`](../../services/iam/src/config/mongo.module.ts#L45), but is absent from the registry."
+  },
+  {
+    "id": "DATA-L0392",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 392,
+    "text": "- Integration Hub enforces `veyviz_integration_hub` as its authority in [`services/integration-hub/src/config/mongo.module.ts`](../../services/integration-hub/src/config/mongo.module.ts#L42), but is absent from the registry."
+  },
+  {
+    "id": "DATA-L0394",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 394,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0396",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 396,
+    "text": "1. Choose one canonical registry and generate service startup configuration and runbook inventory from it; do not maintain parallel hand-written truths."
+  },
+  {
+    "id": "DATA-L0397",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 397,
+    "text": "2. Add every active persistent service, including IAM and Integration Hub."
+  },
+  {
+    "id": "DATA-L0398",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 398,
+    "text": "3. Resolve Legal’s provider decision before any further migration work. A service must not have PostgreSQL in the authority registry and Mongo as its default runtime data store."
+  },
+  {
+    "id": "DATA-L0399",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 399,
+    "text": "4. Enforce build-time and startup checks: a service must refuse to start if its configured provider/database does not match its registry entry."
+  },
+  {
+    "id": "DATA-L0400",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 400,
+    "text": "5. Add owner, data classification, retention, backup/restore procedure, deletion participant, and permitted reader contracts for every data store."
+  },
+  {
+    "id": "DATA-L0402",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 402,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0404",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 404,
+    "text": "- CI compares all service database modules to the canonical registry and fails on additions, omissions, provider mismatch, or database-name mismatch."
+  },
+  {
+    "id": "DATA-L0405",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 405,
+    "text": "- A deployment manifest test proves each service receives only its own credential reference."
+  },
+  {
+    "id": "DATA-L0406",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 406,
+    "text": "- A tenant purge dry-run produces one complete participant list from the same registry and records an outcome per participant."
+  },
+  {
+    "id": "DATA-L0408",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 408,
+    "text": "**Owner:** Platform architecture / data governance, with every persistent-service owner accountable for their row."
+  },
+  {
+    "id": "DATA-L0410",
+    "section": "P1-6 — the declared database ownership map disagrees with active service configuration",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 410,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0412",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "",
+    "kind": "line",
+    "line": 412,
+    "text": "## P1-7 — alert thresholds do not carry a unit and can be invalid in storage"
+  },
+  {
+    "id": "DATA-L0414",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 414,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0416",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 416,
+    "text": "One shared threshold shape is used for people counts, queue lengths, dwell time in seconds, and percentages. The normal API validation caps every threshold at 100, but the stored database field is an untyped object and seed/direct writes can bypass that validation. The default dwell profile already needs 300 seconds, which proves 0–100 is not a universal rule."
+  },
+  {
+    "id": "DATA-L0418",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 418,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0420",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 420,
+    "text": "For dwell time, `high: 300` means “five minutes.” For camera availability, `high: 75` means “75 percent.” For queue length, `high: 25` means “25 people.” A generic UI slider cannot know which unit it is editing. A normal API write of 300 can be rejected by the shared 0–100 rule; a direct seed can still store it."
+  },
+  {
+    "id": "DATA-L0422",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 422,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0424",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 424,
+    "text": "Settings can describe a five-minute dwell rule as if it were a percentage, reject a valid dwell value, or show the wrong units. Alert severity can be inconsistent after seeded/configured data bypasses gateway validation."
+  },
+  {
+    "id": "DATA-L0426",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 426,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0428",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 428,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0429",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 429,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0430",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 430,
+    "text": "  \"key\": \"ai_rule_dwell_threshold\","
+  },
+  {
+    "id": "DATA-L0431",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 431,
+    "text": "  \"thresholds\": { \"low\": 0, \"medium\": 60, \"high\": 300 }"
+  },
+  {
+    "id": "DATA-L0432",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 432,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0433",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 433,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0435",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 435,
+    "text": "The three numbers have no stored `metric`, `unit`, comparison rule, or version. `thresholds` is persisted as a generic Object rather than a nested numeric schema."
+  },
+  {
+    "id": "DATA-L0437",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 437,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0439",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 439,
+    "text": "- The stored alert type declares `thresholds` as `@Prop({ type: Object })` in [`services/alerts/src/models/alert-type.model.ts`](../../services/alerts/src/models/alert-type.model.ts#L43)."
+  },
+  {
+    "id": "DATA-L0440",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 440,
+    "text": "- Gateway/shared validation limits `low`, `medium`, and `high` to 0–100 in [`libs/shared/src/domain/enums.ts`](../../libs/shared/src/domain/enums.ts#L14)."
+  },
+  {
+    "id": "DATA-L0441",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 441,
+    "text": "- Default alert types use the same three properties for crowd count, queue count, dwell seconds (`high: 300`), and availability percentage in [`libs/shared/src/domain/alert-type.ts`](../../libs/shared/src/domain/alert-type.ts#L115)."
+  },
+  {
+    "id": "DATA-L0443",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 443,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0445",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 445,
+    "text": "1. Replace the generic shape in new data with a unit-tagged severity profile:"
+  },
+  {
+    "id": "DATA-L0447",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 447,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0448",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 448,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0449",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 449,
+    "text": "  \"metric\": \"dwell_duration\","
+  },
+  {
+    "id": "DATA-L0450",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 450,
+    "text": "  \"unit\": \"seconds\","
+  },
+  {
+    "id": "DATA-L0451",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 451,
+    "text": "  \"comparison\": \"greater_than_or_equal\","
+  },
+  {
+    "id": "DATA-L0452",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 452,
+    "text": "  \"bands\": ["
+  },
+  {
+    "id": "DATA-L0453",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 453,
+    "text": "    { \"severity\": \"medium\", \"value\": 60 },"
+  },
+  {
+    "id": "DATA-L0454",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 454,
+    "text": "    { \"severity\": \"high\", \"value\": 300 }"
+  },
+  {
+    "id": "DATA-L0455",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 455,
+    "text": "  ],"
+  },
+  {
+    "id": "DATA-L0456",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 456,
+    "text": "  \"contractVersion\": 2"
+  },
+  {
+    "id": "DATA-L0457",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 457,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0458",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 458,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0460",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 460,
+    "text": "2. Validate the profile in the service domain as well as the gateway. Seeder, migration, internal RPC, and direct writes must use the same validator."
+  },
+  {
+    "id": "DATA-L0461",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 461,
+    "text": "3. Use per-metric bounds: percent 0–100; counts non-negative integers; duration non-negative seconds; no cross-metric shared cap."
+  },
+  {
+    "id": "DATA-L0462",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 462,
+    "text": "4. Migrate existing rows with explicit known units and quarantine unknown custom rows for operator review."
+  },
+  {
+    "id": "DATA-L0464",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 464,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0466",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 466,
+    "text": "- A dwell rule accepts 300 seconds and displays `5 minutes`."
+  },
+  {
+    "id": "DATA-L0467",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 467,
+    "text": "- A camera availability rule accepts only 0–100 percent."
+  },
+  {
+    "id": "DATA-L0468",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 468,
+    "text": "- A direct/seed write with a string, inverted bands, unknown unit, or invalid value is rejected by the domain service."
+  },
+  {
+    "id": "DATA-L0469",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 469,
+    "text": "- The alert evaluator, settings UI, API, seed jobs, and audit payload all use the same contract version."
+  },
+  {
+    "id": "DATA-L0471",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 471,
+    "text": "**Owner:** Alerts and topology/rule configuration owners. **Dependencies:** all seed and internal-write code paths must be enumerated before cutover."
+  },
+  {
+    "id": "DATA-L0473",
+    "section": "P1-7 — alert thresholds do not carry a unit and can be invalid in storage",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 473,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0475",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "",
+    "kind": "line",
+    "line": 475,
+    "text": "## P1-8 — the current state path is sized for a small estate and will not scale safely"
+  },
+  {
+    "id": "DATA-L0477",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 477,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0479",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 479,
+    "text": "The analytics service keeps live state and sampling timestamps in in-process maps. It updates crossing rows one at a time, and the daily job reads and broadcasts every tenant’s rows in one pass. The code itself says that is safe only for “a handful of tenants, hundreds of rows each.” It is not an enterprise-scale design."
+  },
+  {
+    "id": "DATA-L0481",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 481,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0483",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 483,
+    "text": "If 2,000 cameras report at once, a 500 ms flush can execute a sequential database update for each crossing row. At the same time, a process restart loses its in-memory sampling map, changing which historical points are emitted. If multiple service replicas process the same inputs, each has a different map unless work is partitioned."
+  },
+  {
+    "id": "DATA-L0485",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 485,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0487",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 487,
+    "text": "At scale: delayed counts, gaps or spikes in history, uneven freshness between tenants, and a large all-tenant update/broadcast burst. In the worst case, dashboards may disagree briefly after a restart or traffic surge."
+  },
+  {
+    "id": "DATA-L0489",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 489,
+    "text": "### Data currently stored"
+  },
+  {
+    "id": "DATA-L0491",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 491,
+    "text": "The persistent rows are normal counter/readings, but correctness also depends on volatile process-local structures:"
+  },
+  {
+    "id": "DATA-L0493",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 493,
+    "text": "```ts"
+  },
+  {
+    "id": "DATA-L0494",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 494,
+    "text": "lastKnownCounts: Map<string, number>"
+  },
+  {
+    "id": "DATA-L0495",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 495,
+    "text": "footfallDeltaAccum: Map<string, { deltaIn: number; deltaOut: number }>"
+  },
+  {
+    "id": "DATA-L0496",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 496,
+    "text": "pendingUpdates: Map<string, ...>"
+  },
+  {
+    "id": "DATA-L0497",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 497,
+    "text": "lastHistoryTs: Map<string, number>"
+  },
+  {
+    "id": "DATA-L0498",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 498,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0500",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Data currently stored",
+    "kind": "line",
+    "line": 500,
+    "text": "Those values disappear on process restart and are not shared across replicas."
+  },
+  {
+    "id": "DATA-L0502",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 502,
+    "text": "### Source proof"
+  },
+  {
+    "id": "DATA-L0504",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 504,
+    "text": "- The process-local maps are declared in [`services/analytics/src/services/analytics.service.ts`](../../services/analytics/src/services/analytics.service.ts#L330)."
+  },
+  {
+    "id": "DATA-L0505",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 505,
+    "text": "- Footfall updates are issued inside a `for` loop using awaited `findOneAndUpdate` calls in the same service at [`#L1908`](../../services/analytics/src/services/analytics.service.ts#L1908)."
+  },
+  {
+    "id": "DATA-L0506",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Source proof",
+    "kind": "line",
+    "line": 506,
+    "text": "- The daily reset loads all tenant rows and its comment says the one-pass approach is safe for only a handful of tenants/hundreds of rows at [`#L2307`](../../services/analytics/src/services/analytics.service.ts#L2307)."
+  },
+  {
+    "id": "DATA-L0508",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 508,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0510",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 510,
+    "text": "1. Remove the all-tenant daily reset path as part of P0-2."
+  },
+  {
+    "id": "DATA-L0511",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 511,
+    "text": "2. Partition ingest by a stable key such as `{tenantId, boundaryId}` so one logical input stream has one active consumer at a time."
+  },
+  {
+    "id": "DATA-L0512",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 512,
+    "text": "3. Make idempotency and accepted-event state durable; no business correctness may depend on a process-local map surviving restart."
+  },
+  {
+    "id": "DATA-L0513",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 513,
+    "text": "4. Batch writes with bounded bulk operations and back-pressure. Measure queue age, input lag, accepted/deduplicated/rejected counts, and per-tenant delay."
+  },
+  {
+    "id": "DATA-L0514",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 514,
+    "text": "5. Retain only performance caches in memory. Rebuilding a cache must not change a historical total."
+  },
+  {
+    "id": "DATA-L0516",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 516,
+    "text": "### Acceptance checks"
+  },
+  {
+    "id": "DATA-L0518",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 518,
+    "text": "- Restart the analytics service mid-burst. Exact accepted crossing totals before/after restart remain equal to the source-event ledger."
+  },
+  {
+    "id": "DATA-L0519",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 519,
+    "text": "- Run two consumer replicas in a controlled partitioning test; each source event is accepted exactly once."
+  },
+  {
+    "id": "DATA-L0520",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 520,
+    "text": "- Load test the agreed enterprise camera/event profile and publish p95 ingest delay, database write time, tenant fairness, and dashboard freshness."
+  },
+  {
+    "id": "DATA-L0521",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 521,
+    "text": "- A single tenant surge must not delay another tenant’s measurement updates beyond the agreed SLO."
+  },
+  {
+    "id": "DATA-L0523",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 523,
+    "text": "**Owner:** Analytics platform. **Dependencies:** capacity targets must be agreed before implementation; no hard-coded “small estate” assumptions remain in the critical path."
+  },
+  {
+    "id": "DATA-L0525",
+    "section": "P1-8 — the current state path is sized for a small estate and will not scale safely",
+    "subsection": "Acceptance checks",
+    "kind": "line",
+    "line": 525,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0527",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "",
+    "kind": "line",
+    "line": 527,
+    "text": "## P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records"
+  },
+  {
+    "id": "DATA-L0529",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 529,
+    "text": "### Plain statement"
+  },
+  {
+    "id": "DATA-L0531",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Plain statement",
+    "kind": "line",
+    "line": 531,
+    "text": "A small/cheap LLM is useful for turning a business question into a short explanation. It is not reliable enough to infer whether `300` means seconds, whether `latestCount` means a balance or recent activity, whether two areas overlap, or whether data is stale. The current ambiguous fields force the model to guess exactly the facts it must not guess."
+  },
+  {
+    "id": "DATA-L0533",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 533,
+    "text": "### Concrete example"
+  },
+  {
+    "id": "DATA-L0535",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 535,
+    "text": "Question: “How many people are in the mall and why did it change?”"
+  },
+  {
+    "id": "DATA-L0537",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 537,
+    "text": "Unsafe retrieval gives a lightweight model raw documents containing `latestCount: 4`, `totalIn: 1245`, a Food Court `latestCount: 87`, and threshold `high: 300`. It may answer “4 people” or call 300 a percentage."
+  },
+  {
+    "id": "DATA-L0539",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 539,
+    "text": "Safe retrieval gives it this verified fact bundle:"
+  },
+  {
+    "id": "DATA-L0541",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 541,
+    "text": "```json"
+  },
+  {
+    "id": "DATA-L0542",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 542,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0543",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 543,
+    "text": "  \"metric\": \"mall_occupancy_estimate\","
+  },
+  {
+    "id": "DATA-L0544",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 544,
+    "text": "  \"value\": 230,"
+  },
+  {
+    "id": "DATA-L0545",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 545,
+    "text": "  \"unit\": \"people\","
+  },
+  {
+    "id": "DATA-L0546",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 546,
+    "text": "  \"calculation\": \"entry_exit_balance\","
+  },
+  {
+    "id": "DATA-L0547",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 547,
+    "text": "  \"scope\": { \"kind\": \"mall\", \"label\": \"City Centre Mall\" },"
+  },
+  {
+    "id": "DATA-L0548",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 548,
+    "text": "  \"quality\": { \"state\": \"good\", \"inputCoverage\": 100 },"
+  },
+  {
+    "id": "DATA-L0549",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 549,
+    "text": "  \"explanationFacts\": { \"entries\": 1245, \"exits\": 1015 },"
+  },
+  {
+    "id": "DATA-L0550",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 550,
+    "text": "  \"observedAt\": \"2026-09-04T10:05:00+05:30\""
+  },
+  {
+    "id": "DATA-L0551",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 551,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0552",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 552,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0554",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Concrete example",
+    "kind": "line",
+    "line": 554,
+    "text": "The model can safely say: “Estimated mall occupancy is 230 people, based on 1,245 entries minus 1,015 exits. Updated at 10:05.”"
+  },
+  {
+    "id": "DATA-L0556",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 556,
+    "text": "### What a user could see"
+  },
+  {
+    "id": "DATA-L0558",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "What a user could see",
+    "kind": "line",
+    "line": 558,
+    "text": "Answers become explainable and consistent with the screen: the model names the scope, method, quality, and time. When data is incomplete it says so instead of inventing a number."
+  },
+  {
+    "id": "DATA-L0560",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 560,
+    "text": "### Data required for retrieval"
+  },
+  {
+    "id": "DATA-L0562",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 562,
+    "text": "Create a tenant-scoped, access-controlled **fact view**, not a copy of raw operational documents. Each row/document must contain the `MeasurementV2` fields plus an immutable source reference and an authorization scope. Retrieve by deterministic filters first:"
+  },
+  {
+    "id": "DATA-L0564",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 564,
+    "text": "```ts"
+  },
+  {
+    "id": "DATA-L0565",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 565,
+    "text": "{"
+  },
+  {
+    "id": "DATA-L0566",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 566,
+    "text": "  tenantId,"
+  },
+  {
+    "id": "DATA-L0567",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 567,
+    "text": "  allowedSiteIds,"
+  },
+  {
+    "id": "DATA-L0568",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 568,
+    "text": "  allowedCameraIds,"
+  },
+  {
+    "id": "DATA-L0569",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 569,
+    "text": "  metric,"
+  },
+  {
+    "id": "DATA-L0570",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 570,
+    "text": "  scopeId,"
+  },
+  {
+    "id": "DATA-L0571",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 571,
+    "text": "  observedAtRange,"
+  },
+  {
+    "id": "DATA-L0572",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 572,
+    "text": "  qualityState"
+  },
+  {
+    "id": "DATA-L0573",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 573,
+    "text": "}"
+  },
+  {
+    "id": "DATA-L0574",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 574,
+    "text": "```"
+  },
+  {
+    "id": "DATA-L0576",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Data required for retrieval",
+    "kind": "line",
+    "line": 576,
+    "text": "Use semantic/vector search only to find narrative documents, labels, runbooks, and previously approved explanations. Do not use it to choose numerical values, cross tenant boundaries, or calculate totals."
+  },
+  {
+    "id": "DATA-L0578",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 578,
+    "text": "### Required correction"
+  },
+  {
+    "id": "DATA-L0580",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 580,
+    "text": "1. Build a deterministic retrieval tool that accepts only allow-listed metrics, scopes, ranges, and aggregation types, then returns typed facts from owner APIs/materialized read models."
+  },
+  {
+    "id": "DATA-L0581",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 581,
+    "text": "2. Give the LLM a constrained answer schema requiring `metric`, `value`, `unit`, `scope`, `method`, `observedAt`, `quality`, and source references."
+  },
+  {
+    "id": "DATA-L0582",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 582,
+    "text": "3. The application, not the LLM, performs arithmetic, timezone conversion, access control, and freshness/coverage decisions."
+  },
+  {
+    "id": "DATA-L0583",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 583,
+    "text": "4. Require the LLM to answer “not available” when quality is `unknown`, `stale`, or `incomplete` for the requested use case."
+  },
+  {
+    "id": "DATA-L0584",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Required correction",
+    "kind": "line",
+    "line": 584,
+    "text": "5. Log question intent, retrieved fact IDs, contract version, answer, and model version without storing unnecessary personal/biometric content."
+  },
+  {
+    "id": "DATA-L0586",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 586,
+    "text": "### Trade-off and acceptance checks"
+  },
+  {
+    "id": "DATA-L0588",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 588,
+    "text": "| Choice | Benefit | Cost / guardrail |"
+  },
+  {
+    "id": "DATA-L0589",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 589,
+    "text": "| --- | --- | --- |"
+  },
+  {
+    "id": "DATA-L0590",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 590,
+    "text": "| Lightweight LLM + typed fact tool | Low latency/cost; consistent summaries | Cannot perform unconstrained database reasoning; deterministic code owns calculations |"
+  },
+  {
+    "id": "DATA-L0591",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 591,
+    "text": "| Larger model over raw data | More flexible wording | Still cannot repair ambiguous data; higher cost and higher hallucination/privacy risk |"
+  },
+  {
+    "id": "DATA-L0592",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 592,
+    "text": "| No LLM for numeric answers | Maximum correctness | Less conversational; use templates for common questions |"
+  },
+  {
+    "id": "DATA-L0594",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 594,
+    "text": "- A test suite asks 100 variants of “people in mall,” “Food Court count,” “today’s entries,” and “dwell threshold.” Every numeric answer matches the typed fact view exactly."
+  },
+  {
+    "id": "DATA-L0595",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 595,
+    "text": "- Cross-tenant and unauthorized-scope prompts return no facts."
+  },
+  {
+    "id": "DATA-L0596",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 596,
+    "text": "- A stale direct reading yields “not available/freshness issue,” never a confident count."
+  },
+  {
+    "id": "DATA-L0597",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 597,
+    "text": "- Evaluation tracks factual accuracy, unsupported-number rate, p95 answer latency, cost per answer, and abstention correctness—not only answer fluency."
+  },
+  {
+    "id": "DATA-L0599",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 599,
+    "text": "**Owner:** AI/retrieval platform, consuming owner-approved Analytics/Alerts/Reports fact contracts. **Non-negotiable:** an LLM is never the source of truth for a metric."
+  },
+  {
+    "id": "DATA-L0601",
+    "section": "P2-9 — a lightweight LLM must retrieve verified measurements, not interpret ambiguous records",
+    "subsection": "Trade-off and acceptance checks",
+    "kind": "line",
+    "line": 601,
+    "text": "---"
+  },
+  {
+    "id": "DATA-L0603",
+    "section": "Delivery sequence",
+    "subsection": "",
+    "kind": "line",
+    "line": 603,
+    "text": "## Delivery sequence"
+  },
+  {
+    "id": "DATA-L0605",
+    "section": "Delivery sequence",
+    "subsection": "Phase 0 — freeze meaning before changing data",
+    "kind": "line",
+    "line": 605,
+    "text": "### Phase 0 — freeze meaning before changing data"
+  },
+  {
+    "id": "DATA-L0607",
+    "section": "Delivery sequence",
+    "subsection": "Phase 0 — freeze meaning before changing data",
+    "kind": "line",
+    "line": 607,
+    "text": "1. Publish a metric dictionary signed off by Product, Analytics, Reports, and UI owners."
+  },
+  {
+    "id": "DATA-L0608",
+    "section": "Delivery sequence",
+    "subsection": "Phase 0 — freeze meaning before changing data",
+    "kind": "line",
+    "line": 608,
+    "text": "2. Decide the complete exterior boundary configuration and opening-baseline policy for every mall/site that wants a mall estimate."
+  },
+  {
+    "id": "DATA-L0609",
+    "section": "Delivery sequence",
+    "subsection": "Phase 0 — freeze meaning before changing data",
+    "kind": "line",
+    "line": 609,
+    "text": "3. Declare the tenant/site timezone and business-day start authority."
+  },
+  {
+    "id": "DATA-L0610",
+    "section": "Delivery sequence",
+    "subsection": "Phase 0 — freeze meaning before changing data",
+    "kind": "line",
+    "line": 610,
+    "text": "4. Disable or label any UI/report number whose scope/method cannot be stated truthfully."
+  },
+  {
+    "id": "DATA-L0612",
+    "section": "Delivery sequence",
+    "subsection": "Phase 1 — add exact data without breaking existing screens",
+    "kind": "line",
+    "line": 612,
+    "text": "### Phase 1 — add exact data without breaking existing screens"
+  },
+  {
+    "id": "DATA-L0614",
+    "section": "Delivery sequence",
+    "subsection": "Phase 1 — add exact data without breaking existing screens",
+    "kind": "line",
+    "line": 614,
+    "text": "1. Add `MeasurementV2`, immutable crossing events, direct-reading freshness, and daily rollup schemas."
+  },
+  {
+    "id": "DATA-L0615",
+    "section": "Delivery sequence",
+    "subsection": "Phase 1 — add exact data without breaking existing screens",
+    "kind": "line",
+    "line": 615,
+    "text": "2. Add idempotency constraints and indexes before enabling writes."
+  },
+  {
+    "id": "DATA-L0616",
+    "section": "Delivery sequence",
+    "subsection": "Phase 1 — add exact data without breaking existing screens",
+    "kind": "line",
+    "line": 616,
+    "text": "3. Dual-write old fields and new facts; do not read the new facts in customer-facing screens yet."
+  },
+  {
+    "id": "DATA-L0617",
+    "section": "Delivery sequence",
+    "subsection": "Phase 1 — add exact data without breaking existing screens",
+    "kind": "line",
+    "line": 617,
+    "text": "4. Emit reconciliation telemetry comparing old live totals, new ledger totals, and input event counts."
+  },
+  {
+    "id": "DATA-L0619",
+    "section": "Delivery sequence",
+    "subsection": "Phase 2 — validate and switch reads",
+    "kind": "line",
+    "line": 619,
+    "text": "### Phase 2 — validate and switch reads"
+  },
+  {
+    "id": "DATA-L0621",
+    "section": "Delivery sequence",
+    "subsection": "Phase 2 — validate and switch reads",
+    "kind": "line",
+    "line": 621,
+    "text": "1. Run controlled tenant canaries with an agreed door/camera test script."
+  },
+  {
+    "id": "DATA-L0622",
+    "section": "Delivery sequence",
+    "subsection": "Phase 2 — validate and switch reads",
+    "kind": "line",
+    "line": 622,
+    "text": "2. Fix any mismatch; do not average or silently smooth it away."
+  },
+  {
+    "id": "DATA-L0623",
+    "section": "Delivery sequence",
+    "subsection": "Phase 2 — validate and switch reads",
+    "kind": "line",
+    "line": 623,
+    "text": "3. Switch web, mobile, reporting, and exports to the versioned typed contract."
+  },
+  {
+    "id": "DATA-L0624",
+    "section": "Delivery sequence",
+    "subsection": "Phase 2 — validate and switch reads",
+    "kind": "line",
+    "line": 624,
+    "text": "4. Make Reports use owner-provided snapshots and render unavailable data honestly."
+  },
+  {
+    "id": "DATA-L0626",
+    "section": "Delivery sequence",
+    "subsection": "Phase 3 — retire unsafe paths",
+    "kind": "line",
+    "line": 626,
+    "text": "### Phase 3 — retire unsafe paths"
+  },
+  {
+    "id": "DATA-L0628",
+    "section": "Delivery sequence",
+    "subsection": "Phase 3 — retire unsafe paths",
+    "kind": "line",
+    "line": 628,
+    "text": "1. Stop daily reset of live state."
+  },
+  {
+    "id": "DATA-L0629",
+    "section": "Delivery sequence",
+    "subsection": "Phase 3 — retire unsafe paths",
+    "kind": "line",
+    "line": 629,
+    "text": "2. Remove the all-footfall fallback and legacy generic occupancy fields from new clients."
+  },
+  {
+    "id": "DATA-L0630",
+    "section": "Delivery sequence",
+    "subsection": "Phase 3 — retire unsafe paths",
+    "kind": "line",
+    "line": 630,
+    "text": "3. Remove/quarantine report-local foreign models, including the orphan occupancy model, after an auditable retention decision."
+  },
+  {
+    "id": "DATA-L0631",
+    "section": "Delivery sequence",
+    "subsection": "Phase 3 — retire unsafe paths",
+    "kind": "line",
+    "line": 631,
+    "text": "4. Migrate unitless threshold data; reject legacy direct writes once every known path uses the domain validator."
+  },
+  {
+    "id": "DATA-L0632",
+    "section": "Delivery sequence",
+    "subsection": "Phase 3 — retire unsafe paths",
+    "kind": "line",
+    "line": 632,
+    "text": "5. Delete legacy readers only after a retention period, reconciliation sign-off, and rollback window."
+  },
+  {
+    "id": "DATA-L0634",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 634,
+    "text": "## Release gates"
+  },
+  {
+    "id": "DATA-L0636",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 636,
+    "text": "A change must not be considered ready until all of these are true:"
+  },
+  {
+    "id": "DATA-L0638",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 638,
+    "text": "- Metric contract tests prove unit, scope, calculation method, timezone, and quality state for every returned measurement."
+  },
+  {
+    "id": "DATA-L0639",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 639,
+    "text": "- Event idempotency and restart tests prove exact crossing totals survive retry, restart, and replica failover."
+  },
+  {
+    "id": "DATA-L0640",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 640,
+    "text": "- Day-boundary tests prove live counts do not become zero merely because the reporting day changes."
+  },
+  {
+    "id": "DATA-L0641",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 641,
+    "text": "- Report test proves missing inputs render unavailable, never false zero/100%."
+  },
+  {
+    "id": "DATA-L0642",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 642,
+    "text": "- Database registry CI proves every persistent service has one declared authority that matches runtime configuration."
+  },
+  {
+    "id": "DATA-L0643",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 643,
+    "text": "- Tenant-negative tests prove no fact, report snapshot, or retrieval answer crosses authorization boundaries."
+  },
+  {
+    "id": "DATA-L0644",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 644,
+    "text": "- Load tests meet the agreed tenant-fairness and freshness SLOs at the intended camera/event volume."
+  },
+  {
+    "id": "DATA-L0645",
+    "section": "Release gates",
+    "subsection": "",
+    "kind": "line",
+    "line": 645,
+    "text": "- Lightweight-LLM evaluation proves every number comes from a cited typed fact, or the answer abstains."
+  },
+  {
+    "id": "DATA-L0647",
+    "section": "Decisions required from engineering leadership",
+    "subsection": "",
+    "kind": "line",
+    "line": 647,
+    "text": "## Decisions required from engineering leadership"
+  },
+  {
+    "id": "DATA-L0649",
+    "section": "Decisions required from engineering leadership",
+    "subsection": "",
+    "kind": "line",
+    "line": 649,
+    "text": "1. Approve the canonical meaning of **mall occupancy estimate**: exterior entry/exit balance plus opening-baseline policy, with no misleading fallback."
+  },
+  {
+    "id": "DATA-L0650",
+    "section": "Decisions required from engineering leadership",
+    "subsection": "",
+    "kind": "line",
+    "line": 650,
+    "text": "2. Name the authoritative provider for direct area count, exact crossing ledger, rollups, report snapshots, and database ownership registry."
+  },
+  {
+    "id": "DATA-L0651",
+    "section": "Decisions required from engineering leadership",
+    "subsection": "",
+    "kind": "line",
+    "line": 651,
+    "text": "3. Choose retention periods for raw crossing events, direct reading samples, daily rollups, report input snapshots, and evidence/audit records."
+  },
+  {
+    "id": "DATA-L0652",
+    "section": "Decisions required from engineering leadership",
+    "subsection": "",
+    "kind": "line",
+    "line": 652,
+    "text": "4. Set capacity targets: cameras, maximum crossing events/second, tenants, p95 freshness, and report window size."
+  },
+  {
+    "id": "DATA-L0653",
+    "section": "Decisions required from engineering leadership",
+    "subsection": "",
+    "kind": "line",
+    "line": 653,
+    "text": "5. Approve the API-versioning window and the legacy-field removal date."
+  }
+]

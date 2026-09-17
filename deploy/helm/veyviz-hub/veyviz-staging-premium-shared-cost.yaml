@@ -26,7 +26,7 @@ tenant:
 
 runtimeBundle:
   profile: cost-cell
-  sourceOverlay: deploy/k8s/overlays/env/prod
+  sourceOverlay: deploy/k8s/overlays/env/cost-cell
 
 terraform:
   namePrefix: veyviz
@@ -63,6 +63,32 @@ forensics:
 operationsLedger:
   enabled: true
   rolloutNonce: ''
+
+# Tenant-provisioning control plane (services/tenancy). Production keeps this off:
+# the release verdict is NOT_READY and nothing in the shipped product calls tenancy
+# yet. Rendered environments switch it on -- see
+# tools/deploy/render-greenfield-target-profile.mjs.
+tenancy:
+  enabled: true
+  rolloutNonce: ''
+
+# The Keycloak realm a Veyviz OPERATOR signs in to. Not a customer realm, and it must
+# never become one: isPlatformOperatorTenant() and PlatformRealmGuard both admit any
+# session whose realm string-equals this value, so pointing it at kgf-studio would make
+# every customer admin of that realm a Veyviz operator over every other tenant.
+#
+# Set here in the base profile rather than per environment because the operator realm is
+# one product-wide name, not a per-cell one -- every rendered cell must agree on it or an
+# operator's token is verified against the wrong issuer. The chart DEFAULT in values.yaml
+# stays empty, so a consumer with no profile is still fail-closed.
+#
+# Setting the name does not by itself let anybody in. The realm does not exist in Keycloak
+# until iam.operator-realm.bootstrap is invoked (docs/operations/operator-realm-bootstrap.md),
+# and nobody can sign in to a realm that is not there. What it does do is switch on the three
+# readers -- web (/platform exists), api-gateway (PlatformRealmGuard admits) and iam
+# (platform.* keys may be granted to this tenant and no other).
+platformOperator:
+  realm: veyviz-operators
 
 apiGateway:
   rolloutNonce: ''
@@ -170,7 +196,7 @@ availability:
   criticalWorkloads:
     enabled: true
     minAvailable: 1
-    minDomains: 2
+    minDomains: 1
     topologyKey: topology.kubernetes.io/zone
     workloads:
       web: {}
@@ -351,6 +377,13 @@ mongodb:
       memory: 2Gi
   userReconcile:
     enabled: true
+    # How many of the users below are SERVICE AUTHORITIES (an entry with no `roles:` key, which
+    # owns exactly one database and must be denied every other one). The Mongo authority proof
+    # Job compares this against what it actually proved at runtime, so a profile that silently
+    # loses an authority fails the upgrade instead of quietly stopping that service's isolation
+    # proof. Keep it in step with the list: tools/deploy/mongodb-authority-count.test.mjs fails
+    # if it drifts.
+    expectedAuthorities: 15
     users:
       - name: analytics
         secretSuffix: mongodb-bootstrap-analytics-uri
@@ -388,6 +421,9 @@ mongodb:
       - name: runtime-config
         secretSuffix: mongodb-bootstrap-runtime-config-uri
         secretPath: RUNTIME_CONFIG_URI
+      - name: tenancy
+        secretSuffix: mongodb-bootstrap-tenancy-uri
+        secretPath: TENANCY_URI
       - name: topology
         secretSuffix: mongodb-bootstrap-topology-uri
         secretPath: TOPOLOGY_URI
@@ -680,6 +716,9 @@ images:
   signaling:
     repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/signaling
     digest: ''
+  tenancy-service:
+    repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service
+    digest: ''
   topology-service:
     repository: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service
     digest: ''
@@ -700,13 +739,159 @@ runtimePlaceholders:
   gcs-project-id: veyviz-staging
   env: staging
   cell-or-tier: premium-cell
+  tenancy-cell-id: veyviz-staging-asia-south1
+  # Environment-owned plan catalogue. Keep machine-only capability packs out of human plans.
+  #
+  # commercialTerms.amountMinor is the pack-13 section 3 monthly FLOOR, not a fixed price:
+  # the subscription amount is computed from usage. It is a MONTHLY floor on every cadence --
+  # computeSubscriptionCharge floors one month and then multiplies by the term, so a yearly
+  # plan would carry 500 rupees here and bill 5,000, never 50,000. Both plans below are
+  # monthly; a yearly plan added here MUST also carry commercialTerms.amountBasis:
+  # monthly_floor, or planCatalogueSchema refuses the catalogue and tenancy refuses to boot.
+  # That literal is the schema saying out loud what this paragraph used to say alone.
+  # Nothing reads amountMinor yet. A billing lane that charges it verbatim would under-bill
+  # every customer above the floor; it needs a versioned rate card first, and neither plan
+  # below carries a usageBilling block, so no bill can be computed from this catalogue today.
+  #
+  # renewalFailurePolicy.degradedEntitlements grants platform-core and nothing else. Owner,
+  # 2026-08-12 (DECISIONS.md BILL-001): a lapsed customer keeps a PAY-ONLY sign-in, because
+  # locking them out removes the one path by which they pay us. That one pack opens exactly
+  # /login, /api/healthz and /billing -- no Live, Alerts, Recordings, Cameras, Sites,
+  # Number-plate, reports or dashboard, and no IAM or Settings.
+  # platform-core used to carry iam.permissions.read, which is a member of both IAM_NAV_ACCESS
+  # and SETTINGS_NAV_ACCESS in apps/web/lib/access-control.ts, so the pay-only grant was
+  # opening IAM and Settings; that key now lives on admin-iam, and platform-core carries
+  # billing.subscription.read instead. The /billing PAGE is BUILT --
+  # apps/web/app/[locale]/billing/page.tsx -- and states plainly that no self-serve payment
+  # path exists yet; that half is still owed. See contract request l0-1.
+  #
+  # renewalFailurePolicy.gracePeriodHours and .degradationWindowHours have no consumer:
+  # the resolver decides degradation from subscriptionIsActive alone. They record owner
+  # decision D11 and are documentation wearing a config field for now.
+  #
+  # /billing rides on platform-core rather than on a pay-to-restore pack of its own.
+  # planCatalogueEntrySchema refuses a degraded capability the plan does not already hold --
+  # lapsing must never GAIN a customer anything -- so a separate pack would have had to be
+  # added to both paying tiers, and the owner-approved per-tier screen table below would have
+  # had to be widened to admit a capability the owner never named. Carrying the route on the
+  # pack every plan already holds needs no new capability id at all.
+  #
+  # entitlements.capabilities is the TIER ATTRIBUTE list, NOT the customer feature list.
+  # Owner decision D15, 2026-08-19: modules are decoupled from tiers and a tier never gates
+  # a product feature. A tier now carries capacity and service level only, which is why
+  # starter carries an EMPTY list -- it is the floor tier and adds nothing on top of the base
+  # tools -- and business carries only scheduled reports and API access, the two rows D15
+  # layer 1 names among a tier's own attributes.
+  #
+  # WHERE THE FEATURES WENT: the D15b base tools (platform-core, dashboard, alerts,
+  # live-video, recordings, site-topology, admin-iam) are a constant in
+  # resolveEntitlementSnapshot and are held by every tenant on every plan -- drawing is an
+  # independent tool, not a purchase. Everything else (analytics, watchlist, lnpr, forensics)
+  # is a MODULE composed per customer on the tenant aggregate's moduleSet, not here. The
+  # per-tier screen table of 2026-08-12 is superseded and is an input to nothing.
+  #
+  # A plan may also carry usageBilling.modules -- the price line for each module it sells,
+  # versioned by rateCardVersion. Neither plan below does, so neither sells a module today;
+  # existing customers hold theirs through the recorded D15 migration, which needs no price.
+  tenancy-plan-catalogue: |-
+    [
+      {
+        "planId": "starter",
+        "catalogueRevision": 1,
+        "displayName": "Starter",
+        "entitlements": {
+          "capabilities": [],
+          "cameraHours": {
+            "kind": "unlimited",
+            "window": {
+              "unit": "month",
+              "count": 1
+            }
+          }
+        },
+        "commercialTerms": {
+          "billingCadence": "monthly",
+          "amountMinor": 50000,
+          "currency": "INR",
+          "gstInvoicing": {
+            "treatment": "exclusive",
+            "rateBasisPoints": 1800,
+            "invoicePolicyRef": "pack-13-section-9"
+          }
+        },
+        "renewalFailurePolicy": {
+          "resolution": "captured_for_later_billing_lifecycle_lane",
+          "gracePeriodHours": 72,
+          "degradationWindowHours": 0,
+          "degradedEntitlements": {
+            "capabilities": [
+              "platform-core"
+            ],
+            "cameraHours": {
+              "kind": "capped",
+              "hours": 0,
+              "window": {
+                "unit": "month",
+                "count": 1
+              }
+            }
+          }
+        }
+      },
+      {
+        "planId": "business",
+        "catalogueRevision": 1,
+        "displayName": "Business",
+        "entitlements": {
+          "capabilities": [
+            "reports",
+            "integrations"
+          ],
+          "cameraHours": {
+            "kind": "unlimited",
+            "window": {
+              "unit": "month",
+              "count": 1
+            }
+          }
+        },
+        "commercialTerms": {
+          "billingCadence": "monthly",
+          "amountMinor": 250000,
+          "currency": "INR",
+          "gstInvoicing": {
+            "treatment": "exclusive",
+            "rateBasisPoints": 1800,
+            "invoicePolicyRef": "pack-13-section-9"
+          }
+        },
+        "renewalFailurePolicy": {
+          "resolution": "captured_for_later_billing_lifecycle_lane",
+          "gracePeriodHours": 72,
+          "degradationWindowHours": 0,
+          "degradedEntitlements": {
+            "capabilities": [
+              "platform-core"
+            ],
+            "cameraHours": {
+              "kind": "capped",
+              "hours": 0,
+              "window": {
+                "unit": "month",
+                "count": 1
+              }
+            }
+          }
+        }
+      }
+    ]
   version: latest
   namespace: veyviz-staging
   browser-origin-list: https://staging.veyviz.com
   public-https-browser-origins-overlay: https://staging.veyviz.com
   hub-domain-overlay: staging.veyviz.com
   tenant-realm-overlay: kgf-studio
-  turn-static-ip-name-overlay-only: veyviz-veyviz-staging-turn-ip
+  turn-static-ip-name-overlay-only: TERRAFORM_OUTPUT_REQUIRED
   turn-external-ip-overlay-only: TERRAFORM_OUTPUT_REQUIRED
   turn-uris-overlay: TERRAFORM_OUTPUT_REQUIRED
   mediamtx-webrtc-turn-url-overlay: TERRAFORM_OUTPUT_REQUIRED
@@ -750,18 +935,20 @@ runtimePlaceholders:
   # delivery and deliver nothing. It needs one Secret Manager version to work --
   # veyviz-staging-premium-cell-alerts-aisensy-api-campaign-key -- and fails loudly without it.
   #
-  # Email is OFF because this environment has no sender identity of its own.
-  # Add smtpUser and smtpFromAddress to this environment input under
-  # deploy/config/environments/ and re-render -- do not hand-edit this file.
-  # The production Brevo login must never be inherited by a copied environment.
+  # Email is ON and the From address below belongs to this environment. The
+  # relay ACCOUNT LOGIN is deliberately absent: alerts-smtp-user renders empty
+  # and the deploy fills it from the operator's private config per run, because
+  # a login committed here is a credential in Git. It also needs
+  # veyviz-staging-premium-cell-alerts-smtp-password and
+  # veyviz-staging-premium-cell-reports-smtp-user / -reports-smtp-pass to send.
   #
   # Phone push stays off: it needs an Expo project plus an FCM/APNs identity, and
   # neither exists for this environment yet.
-  report-email-enabled: 'false'
+  report-email-enabled: 'true'
   provider-delivery-callback-v1-enabled: 'false'
   provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1
   provider-delivery-callback-v1-max-skew-seconds: '300'
-  alerts-email-enabled: 'false'
+  alerts-email-enabled: 'true'
   notification-delivery-retention-days: '180'
   alerts-twilio-enabled: 'false'
   alerts-whatsapp-provider: aisensy
@@ -781,7 +968,7 @@ runtimePlaceholders:
   smtp-host: smtp-relay.brevo.com
   smtp-port: '587'
   smtp-secure: 'false'
-  smtp-from-address: ''
+  smtp-from-address: product.services@veyviz.com
   alerts-gcs-bucket: veyviz-staging-alerts
   recordings-gcs-bucket: veyviz-staging-recordings
   reports-gcs-bucket: veyviz-staging-reports
@@ -1046,13 +1233,15 @@ machineIngress:
   mode: public-lb
   rtsps:
     enabled: true
+  turnTcpProxy:
+    enabled: true
   tailscale:
     enabled: true
     namespace: veyviz-machine-ingress
     hostname: veyviz-staging-machine-ingress
     tailnetDomain: tail4507f4.ts.net
-    rtspPublicBase: rtsps://ingest-staging.veyviz.com:8555
-    mqttPublicUrl: mqtts://ingest-staging.veyviz.com:8883
+    rtspPublicBase: rtsps://stream-ingest-staging.veyviz.com:8555
+    mqttPublicUrl: mqtts://mqtt-ingest-staging.veyviz.com:8883
     serviceTag: tag:veyviz-machine-ingress-staging
     proxyGroupName: veyviz-staging-machine-ingress
     proxyGroup:
@@ -1119,6 +1308,7 @@ workloadIdentity:
     - redis-publisher-lifecycle-migration
     - runtime-config-controller
     - signaling
+    - tenancy-service
     - topology-service
     - turn
     - vernemq

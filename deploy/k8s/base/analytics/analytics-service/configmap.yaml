@@ -14,6 +14,14 @@ data:
   ANALYTICS_HOST: '0.0.0.0'
   ANALYTICS_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: <analytics-service-tls-enabled>
+  # Must match topology-service-config's CAMERA_ONLINE_THRESHOLD_MS
+  # (deploy/k8s/base/platform-core/topology-service/configmap.yaml) - this is the one online/
+  # offline camera threshold the product intends (see docs/team-development-handoff-2026-05-21.md,
+  # "Dashboard camera online logic"). Deliberately NOT the same value as camera-offline-watch's
+  # DEFAULT_STALE_MS: that one gates the offline ALERT dwell rule and is documented there as
+  # intentionally different. Without this key, operational-telemetry.service.ts falls back to a
+  # coded default of 15000, which disagreed with this value in production.
+  CAMERA_ONLINE_THRESHOLD_MS: '60000'
   INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
   INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
@@ -74,6 +82,16 @@ data:
   LNPR_CANONICAL_INGEST_SURFACE: external-ingest-mtls-lpr-recognitions
   LNPR_REDIS_COMPATIBILITY_APPROVED: <lnpr-redis-compatibility-approved>
   LNPR_REDIS_DURABLE_AUTHORITY: 'false'
+  # Pack-14 measurement V2 (ADR-009 decision 6). ALL FOUR ARE LITERALS, NOT OVERLAY PLACEHOLDERS:
+  # every profile ships the same off state, and there is no V2 code path for them to gate yet.
+  # They are rendered now so an operator can see the switches and see that they are off.
+  # `LEGACY_MEASUREMENT_ADAPTERS_ENABLED` is 'true' on purpose — it is the only one of the four
+  # whose off state removes working behaviour, so a V2 rollback never needs a redeploy to restore
+  # V1. An empty allowlist admits NO tenant.
+  MEASUREMENT_V2_INGEST_ENABLED: 'false'
+  MEASUREMENT_V2_RULE_ENGINE_MODE: 'off'
+  MEASUREMENT_V2_TENANT_ALLOWLIST: ''
+  LEGACY_MEASUREMENT_ADAPTERS_ENABLED: 'true'
   SECRET_MOUNT_PATH: /run/secrets/veyviz
   SECRETS_DELIVERY_MODE: csi-file-mount
   WORKLOAD_IDENTITY_REQUIRED: 'true'

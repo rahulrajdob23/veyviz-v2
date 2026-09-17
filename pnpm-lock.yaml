@@ -186,7 +186,7 @@ importers:
     devDependencies:
       '@testing-library/react-native':
         specifier: 13.3.3
-        version: 13.3.3(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react-test-renderer@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 13.3.3(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react-test-renderer@19.1.0(react@19.1.0))(react@19.1.0)
       '@types/jest':
         specifier: 29.5.14
         version: 29.5.14
@@ -198,10 +198,10 @@ importers:
         version: 54.0.11(@babel/core@7.28.4)(@babel/runtime@7.29.2)(expo@54.0.35)(react-refresh@0.14.2)
       jest:
         specifier: 29.7.0
-        version: 29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3))
+        version: 29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3))
       jest-expo:
         specifier: 54.0.17
-        version: 54.0.17(@babel/core@7.28.4)(expo@54.0.35)(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
+        version: 54.0.17(@babel/core@7.28.4)(expo@54.0.35)(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
       postcss:
         specifier: 8.5.6
         version: 8.5.6
@@ -859,6 +859,9 @@ importers:
       '@nestjs/microservices':
         specifier: ^10.4.5
         version: 10.4.20(@grpc/grpc-js@1.14.3)(@nestjs/common@10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@10.4.20)(ioredis@5.8.2)(mqtt@5.14.1)(nats@2.29.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@veyviz/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
       '@veyviz/shared':
         specifier: workspace:*
         version: link:../../libs/shared
@@ -1008,6 +1011,43 @@ importers:
       mongoose:
         specifier: ^8.8.1
         version: 8.19.1(socks@2.8.7)
+
+  services/integration-hub:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^10.4.5
+        version: 10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core':
+        specifier: ^10.4.5
+        version: 10.4.20(@nestjs/common@10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/microservices@10.4.20)(@nestjs/platform-express@10.4.20)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/microservices':
+        specifier: ^10.4.5
+        version: 10.4.20(@grpc/grpc-js@1.14.3)(@nestjs/common@10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@10.4.20)(ioredis@5.8.2)(mqtt@5.14.1)(nats@2.29.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/mongoose':
+        specifier: ^10.1.0
+        version: 10.1.0(@nestjs/common@10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@10.4.20)(mongoose@8.19.1(socks@2.8.7))(rxjs@7.8.2)
+      '@veyviz/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
+      '@veyviz/shared':
+        specifier: workspace:*
+        version: link:../../libs/shared
+      mongoose:
+        specifier: ^8.18.2
+        version: 8.19.1(socks@2.8.7)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.1
+        version: 7.8.2
+    devDependencies:
+      '@types/node':
+        specifier: ^22.7.5
+        version: 22.18.9
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
 
   services/legal:
     dependencies:
@@ -1262,9 +1302,18 @@ importers:
         specifier: ^7.8.1
         version: 7.8.2
     devDependencies:
+      '@types/jest':
+        specifier: ^29.5.12
+        version: 29.5.14
       '@types/node':
         specifier: ^22.7.5
         version: 22.18.9
+      jest:
+        specifier: ^29.7.0
+        version: 29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3))
+      ts-jest:
+        specifier: ^29.2.5
+        version: 29.4.5(@babel/core@7.28.4)(@jest/transform@29.7.0)(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.28.4))(jest-util@29.7.0)(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)))(typescript@5.9.3)
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
@@ -1681,6 +1730,9 @@ importers:
       '@kubernetes/client-node':
         specifier: ^1.4.0
         version: 1.4.0
+      '@veyviz/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
       '@veyviz/runtime-config':
         specifier: workspace:*
         version: link:../../libs/runtime-config
@@ -1749,6 +1801,43 @@ importers:
       tsx:
         specifier: ^4.19.1
         version: 4.20.6
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  services/tenancy:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^10.4.5
+        version: 10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core':
+        specifier: ^10.4.5
+        version: 10.4.20(@nestjs/common@10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/microservices@10.4.20)(@nestjs/platform-express@10.4.20)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/microservices':
+        specifier: ^10.4.5
+        version: 10.4.20(@grpc/grpc-js@1.14.3)(@nestjs/common@10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@10.4.20)(ioredis@5.8.2)(mqtt@5.14.1)(nats@2.29.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/mongoose':
+        specifier: ^10.1.0
+        version: 10.1.0(@nestjs/common@10.4.20(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@10.4.20)(mongoose@8.19.1(socks@2.8.7))(rxjs@7.8.2)
+      '@veyviz/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
+      '@veyviz/shared':
+        specifier: workspace:*
+        version: link:../../libs/shared
+      mongoose:
+        specifier: ^8.18.2
+        version: 8.19.1(socks@2.8.7)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.1
+        version: 7.8.2
+    devDependencies:
+      '@types/node':
+        specifier: ^22.7.5
+        version: 22.18.9
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
@@ -11795,7 +11884,7 @@ snapshots:
       wrap-ansi: 7.0.0
       ws: 8.18.3
     optionalDependencies:
-      expo-router: 6.0.24(z6lndstbaok6fprzxpwagyyrwm)
+      expo-router: 6.0.24(eroga47s3t3nyfhglc7pbwrw2m)
       react-native: 0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0)
     transitivePeerDependencies:
       - bufferutil
@@ -12525,7 +12614,7 @@ snapshots:
   '@jest/console@29.7.0':
     dependencies:
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       chalk: 4.1.2
       jest-message-util: 29.7.0
       jest-util: 29.7.0
@@ -12538,14 +12627,14 @@ snapshots:
       '@jest/test-result': 29.7.0
       '@jest/transform': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       ci-info: 3.9.0
       exit: 0.1.2
       graceful-fs: 4.2.11
       jest-changed-files: 29.7.0
-      jest-config: 29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3))
+      jest-config: 29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3))
       jest-haste-map: 29.7.0
       jest-message-util: 29.7.0
       jest-regex-util: 29.6.3
@@ -12573,14 +12662,14 @@ snapshots:
       '@jest/test-result': 29.7.0
       '@jest/transform': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       ci-info: 3.9.0
       exit: 0.1.2
       graceful-fs: 4.2.11
       jest-changed-files: 29.7.0
-      jest-config: 29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3))
+      jest-config: 29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3))
       jest-haste-map: 29.7.0
       jest-message-util: 29.7.0
       jest-regex-util: 29.6.3
@@ -12608,14 +12697,14 @@ snapshots:
       '@jest/test-result': 29.7.0
       '@jest/transform': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       ci-info: 3.9.0
       exit: 0.1.2
       graceful-fs: 4.2.11
       jest-changed-files: 29.7.0
-      jest-config: 29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3))
+      jest-config: 29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3))
       jest-haste-map: 29.7.0
       jest-message-util: 29.7.0
       jest-regex-util: 29.6.3
@@ -12635,6 +12724,7 @@ snapshots:
       - babel-plugin-macros
       - supports-color
       - ts-node
+    optional: true
 
   '@jest/create-cache-key-function@29.7.0':
     dependencies:
@@ -12646,7 +12736,7 @@ snapshots:
     dependencies:
       '@jest/fake-timers': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       jest-mock: 29.7.0
 
   '@jest/expect-utils@29.7.0':
@@ -12664,7 +12754,7 @@ snapshots:
     dependencies:
       '@jest/types': 29.6.3
       '@sinonjs/fake-timers': 10.3.0
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       jest-message-util: 29.7.0
       jest-mock: 29.7.0
       jest-util: 29.7.0
@@ -12688,7 +12778,7 @@ snapshots:
       '@jest/transform': 29.7.0
       '@jest/types': 29.6.3
       '@jridgewell/trace-mapping': 0.3.31
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       chalk: 4.1.2
       collect-v8-coverage: 1.0.2
       exit: 0.1.2
@@ -12771,7 +12861,7 @@ snapshots:
       '@jest/schemas': 29.6.3
       '@types/istanbul-lib-coverage': 2.0.6
       '@types/istanbul-reports': 3.0.4
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       '@types/yargs': 17.0.33
       chalk: 4.1.2
 
@@ -14208,6 +14298,18 @@ snapshots:
 
   '@tanstack/virtual-core@3.13.12': {}
 
+  '@testing-library/react-native@13.3.3(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react-test-renderer@19.1.0(react@19.1.0))(react@19.1.0)':
+    dependencies:
+      jest-matcher-utils: 30.4.1
+      picocolors: 1.1.1
+      pretty-format: 30.4.1
+      react: 19.1.0
+      react-native: 0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0)
+      react-test-renderer: 19.1.0(react@19.1.0)
+      redent: 3.0.0
+    optionalDependencies:
+      jest: 29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3))
+
   '@testing-library/react-native@13.3.3(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react-test-renderer@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
       jest-matcher-utils: 30.4.1
@@ -14219,6 +14321,7 @@ snapshots:
       redent: 3.0.0
     optionalDependencies:
       jest: 29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3))
+    optional: true
 
   '@tokenizer/inflate@0.4.1':
     dependencies:
@@ -14268,23 +14371,23 @@ snapshots:
   '@types/body-parser@1.19.6':
     dependencies:
       '@types/connect': 3.4.38
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/caseless@0.12.5': {}
 
   '@types/connect@3.4.38':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/conventional-commits-parser@5.0.1':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/cookiejar@2.1.5': {}
 
   '@types/cors@2.8.19':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/d3-array@3.2.2': {}
 
@@ -14324,7 +14427,7 @@ snapshots:
 
   '@types/express-serve-static-core@4.19.7':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       '@types/qs': 6.14.0
       '@types/range-parser': 1.2.7
       '@types/send': 1.2.0
@@ -14338,7 +14441,7 @@ snapshots:
 
   '@types/graceful-fs@4.1.9':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/hammerjs@2.0.46': {}
 
@@ -14363,7 +14466,7 @@ snapshots:
 
   '@types/jsdom@20.0.1':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       '@types/tough-cookie': 4.0.5
       parse5: 7.3.0
 
@@ -14379,12 +14482,12 @@ snapshots:
 
   '@types/node-fetch@2.6.13':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       form-data: 4.0.5
 
   '@types/node-forge@1.3.14':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/node@20.19.20':
     dependencies:
@@ -14404,7 +14507,7 @@ snapshots:
 
   '@types/pg@8.20.0':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       pg-protocol: 1.13.0
       pg-types: 2.2.0
 
@@ -14434,28 +14537,28 @@ snapshots:
 
   '@types/readable-stream@4.0.21':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/request@2.48.13':
     dependencies:
       '@types/caseless': 0.12.5
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       '@types/tough-cookie': 4.0.5
       form-data: 2.5.5
 
   '@types/send@0.17.5':
     dependencies:
       '@types/mime': 1.3.5
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/send@1.2.0':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/serve-static@1.15.9':
     dependencies:
       '@types/http-errors': 2.0.5
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       '@types/send': 0.17.5
 
   '@types/stack-utils@2.0.3': {}
@@ -14464,13 +14567,13 @@ snapshots:
 
   '@types/stream-buffers@3.0.8':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/superagent@8.1.9':
     dependencies:
       '@types/cookiejar': 2.1.5
       '@types/methods': 1.1.4
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       form-data: 4.0.4
 
   '@types/supertest@6.0.3':
@@ -14492,7 +14595,7 @@ snapshots:
 
   '@types/ws@8.18.1':
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
 
   '@types/yargs-parser@21.0.3': {}
 
@@ -15539,7 +15642,7 @@ snapshots:
 
   chrome-launcher@0.15.2:
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       escape-string-regexp: 4.0.0
       is-wsl: 2.2.0
       lighthouse-logger: 1.4.2
@@ -15550,7 +15653,7 @@ snapshots:
 
   chromium-edge-launcher@0.2.0:
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       escape-string-regexp: 4.0.0
       is-wsl: 2.2.0
       lighthouse-logger: 1.4.2
@@ -15866,6 +15969,7 @@ snapshots:
       - babel-plugin-macros
       - supports-color
       - ts-node
+    optional: true
 
   create-require@1.1.1: {}
 
@@ -16896,7 +17000,7 @@ snapshots:
       - supports-color
     optional: true
 
-  expo-router@6.0.24(z6lndstbaok6fprzxpwagyyrwm):
+  expo-router@6.0.24(eroga47s3t3nyfhglc7pbwrw2m):
     dependencies:
       '@expo/metro-runtime': 6.1.2(expo@54.0.35)(react-dom@19.1.0(react@19.1.0))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
       '@expo/schema-utils': 0.1.9
@@ -16929,7 +17033,7 @@ snapshots:
       use-latest-callback: 0.2.6(react@19.1.0)
       vaul: 1.1.2(@types/react-dom@18.3.7(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
     optionalDependencies:
-      '@testing-library/react-native': 13.3.3(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react-test-renderer@19.1.0(react@19.1.0))(react@19.1.0)
+      '@testing-library/react-native': 13.3.3(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react-test-renderer@19.1.0(react@19.1.0))(react@19.1.0)
       react-dom: 19.1.0(react@19.1.0)
       react-native-gesture-handler: 2.28.0(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
       react-native-web: 0.21.2(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -18013,7 +18117,7 @@ snapshots:
       '@jest/expect': 29.7.0
       '@jest/test-result': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       chalk: 4.1.2
       co: 4.6.0
       dedent: 1.7.0
@@ -18089,6 +18193,7 @@ snapshots:
       - babel-plugin-macros
       - supports-color
       - ts-node
+    optional: true
 
   jest-config@29.7.0(@types/node@20.19.20)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3)):
     dependencies:
@@ -18116,6 +18221,37 @@ snapshots:
       strip-json-comments: 3.1.1
     optionalDependencies:
       '@types/node': 20.19.20
+      ts-node: 10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3)
+    transitivePeerDependencies:
+      - babel-plugin-macros
+      - supports-color
+
+  jest-config@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3)):
+    dependencies:
+      '@babel/core': 7.28.4
+      '@jest/test-sequencer': 29.7.0
+      '@jest/types': 29.6.3
+      babel-jest: 29.7.0(@babel/core@7.28.4)
+      chalk: 4.1.2
+      ci-info: 3.9.0
+      deepmerge: 4.3.1
+      glob: 10.5.0
+      graceful-fs: 4.2.11
+      jest-circus: 29.7.0
+      jest-environment-node: 29.7.0
+      jest-get-type: 29.6.3
+      jest-regex-util: 29.6.3
+      jest-resolve: 29.7.0
+      jest-runner: 29.7.0
+      jest-util: 29.7.0
+      jest-validate: 29.7.0
+      micromatch: 4.0.8
+      parse-json: 5.2.0
+      pretty-format: 29.7.0
+      slash: 3.0.0
+      strip-json-comments: 3.1.1
+    optionalDependencies:
+      '@types/node': 22.18.9
       ts-node: 10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3)
     transitivePeerDependencies:
       - babel-plugin-macros
@@ -18152,7 +18288,7 @@ snapshots:
       - babel-plugin-macros
       - supports-color
 
-  jest-config@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3)):
+  jest-config@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)):
     dependencies:
       '@babel/core': 7.28.4
       '@jest/test-sequencer': 29.7.0
@@ -18177,42 +18313,12 @@ snapshots:
       slash: 3.0.0
       strip-json-comments: 3.1.1
     optionalDependencies:
-      '@types/node': 26.1.1
-      ts-node: 10.9.2(@swc/core@1.15.21)(@types/node@20.19.20)(typescript@5.9.3)
+      '@types/node': 22.18.9
+      ts-node: 10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
-
-  jest-config@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)):
-    dependencies:
-      '@babel/core': 7.28.4
-      '@jest/test-sequencer': 29.7.0
-      '@jest/types': 29.6.3
-      babel-jest: 29.7.0(@babel/core@7.28.4)
-      chalk: 4.1.2
-      ci-info: 3.9.0
-      deepmerge: 4.3.1
-      glob: 10.5.0
-      graceful-fs: 4.2.11
-      jest-circus: 29.7.0
-      jest-environment-node: 29.7.0
-      jest-get-type: 29.6.3
-      jest-regex-util: 29.6.3
-      jest-resolve: 29.7.0
-      jest-runner: 29.7.0
-      jest-util: 29.7.0
-      jest-validate: 29.7.0
-      micromatch: 4.0.8
-      parse-json: 5.2.0
-      pretty-format: 29.7.0
-      slash: 3.0.0
-      strip-json-comments: 3.1.1
-    optionalDependencies:
-      '@types/node': 26.1.1
-      ts-node: 10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)
-    transitivePeerDependencies:
-      - babel-plugin-macros
-      - supports-color
+    optional: true
 
   jest-config@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)):
     dependencies:
@@ -18244,6 +18350,7 @@ snapshots:
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
+    optional: true
 
   jest-diff@29.7.0:
     dependencies:
@@ -18277,7 +18384,7 @@ snapshots:
       '@jest/fake-timers': 29.7.0
       '@jest/types': 29.6.3
       '@types/jsdom': 20.0.1
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       jest-mock: 29.7.0
       jest-util: 29.7.0
       jsdom: 20.0.3
@@ -18291,11 +18398,11 @@ snapshots:
       '@jest/environment': 29.7.0
       '@jest/fake-timers': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       jest-mock: 29.7.0
       jest-util: 29.7.0
 
-  jest-expo@54.0.17(@babel/core@7.28.4)(expo@54.0.35)(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0):
+  jest-expo@54.0.17(@babel/core@7.28.4)(expo@54.0.35)(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)))(react-native@0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0):
     dependencies:
       '@expo/config': 12.0.13
       '@expo/json-file': 10.2.0
@@ -18306,7 +18413,7 @@ snapshots:
       jest-environment-jsdom: 29.7.0
       jest-snapshot: 29.7.0
       jest-watch-select-projects: 2.0.0
-      jest-watch-typeahead: 2.2.1(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3)))
+      jest-watch-typeahead: 2.2.1(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3)))
       json5: 2.2.3
       lodash: 4.17.23
       react-native: 0.81.5(@babel/core@7.28.4)(@react-native-community/cli@13.6.9)(@types/react@19.1.17)(react@19.1.0)
@@ -18328,7 +18435,7 @@ snapshots:
     dependencies:
       '@jest/types': 29.6.3
       '@types/graceful-fs': 4.1.9
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       anymatch: 3.1.3
       fb-watchman: 2.0.2
       graceful-fs: 4.2.11
@@ -18374,7 +18481,7 @@ snapshots:
   jest-mock@29.7.0:
     dependencies:
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       jest-util: 29.7.0
 
   jest-pnp-resolver@1.2.3(jest-resolve@29.7.0):
@@ -18409,7 +18516,7 @@ snapshots:
       '@jest/test-result': 29.7.0
       '@jest/transform': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       chalk: 4.1.2
       emittery: 0.13.1
       graceful-fs: 4.2.11
@@ -18437,7 +18544,7 @@ snapshots:
       '@jest/test-result': 29.7.0
       '@jest/transform': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       chalk: 4.1.2
       cjs-module-lexer: 1.4.3
       collect-v8-coverage: 1.0.2
@@ -18483,7 +18590,7 @@ snapshots:
   jest-util@29.7.0:
     dependencies:
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       chalk: 4.1.2
       ci-info: 3.9.0
       graceful-fs: 4.2.11
@@ -18504,11 +18611,11 @@ snapshots:
       chalk: 3.0.0
       prompts: 2.4.2
 
-  jest-watch-typeahead@2.2.1(jest@29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3))):
+  jest-watch-typeahead@2.2.1(jest@29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3))):
     dependencies:
       ansi-escapes: 6.2.1
       chalk: 4.1.2
-      jest: 29.7.0(@types/node@26.1.1)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@26.1.1)(typescript@5.9.3))
+      jest: 29.7.0(@types/node@22.18.9)(ts-node@10.9.2(@swc/core@1.15.21)(@types/node@22.18.9)(typescript@5.9.3))
       jest-regex-util: 29.6.3
       jest-watcher: 29.7.0
       slash: 5.1.0
@@ -18519,7 +18626,7 @@ snapshots:
     dependencies:
       '@jest/test-result': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       emittery: 0.13.1
@@ -18528,13 +18635,13 @@ snapshots:
 
   jest-worker@27.5.1:
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       merge-stream: 2.0.0
       supports-color: 8.1.1
 
   jest-worker@29.7.0:
     dependencies:
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       jest-util: 29.7.0
       merge-stream: 2.0.0
       supports-color: 8.1.1
@@ -18574,6 +18681,7 @@ snapshots:
       - babel-plugin-macros
       - supports-color
       - ts-node
+    optional: true
 
   jimp-compact@0.16.1: {}
 
@@ -20025,7 +20133,7 @@ snapshots:
       '@protobufjs/path': 1.1.2
       '@protobufjs/pool': 1.1.0
       '@protobufjs/utf8': 1.1.1
-      '@types/node': 26.1.1
+      '@types/node': 22.18.9
       long: 5.3.2
 
   proxy-addr@2.0.7:

@@ -102,6 +102,10 @@ test('production chart renders digest owners, distinct DNS, TLS, token mounts, a
   assert.match(iamIngress, /api-gateway-core/);
   assert.match(iamIngress, /api-gateway-alerts/);
   assert.match(iamIngress, /topology-service/);
+  // Tenancy converges a new tenant's realm, clients and roles through IAM on 7013
+  // (pack 03 steps 4 and 5). Without this caller on the boundary the identity steps of
+  // every tenant provision fail retryably and no tenant reaches ACTIVE.
+  assert.match(iamIngress, /tenancy-service/);
   assert.match(iamIngress, /7013/);
   assert.equal(
     iamContainer.image,

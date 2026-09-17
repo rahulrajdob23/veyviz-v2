@@ -1,12 +1,19 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import NextAuth, { type NextAuthOptions } from 'next-auth';
 import KeycloakProvider from 'next-auth/providers/keycloak';
-import { resolveTenantFromRequestState } from '@/lib/auth/tenant';
+import {
+  isPlatformOperatorSession,
+  isTenantAdmittedByConfiguration,
+  requestedTenant,
+  resolveTenantFromRequestState,
+} from '@/lib/auth/tenant';
+import { admitRealmFromCatalog } from '@/lib/auth/catalog-realm-admission';
+import { isTenantSuspended } from '@/lib/auth/tenant-suspension';
 import { decodeJwtPayload, resolveKeycloakConfig } from '@/lib/auth/keycloak';
 import { normalizeDiscoveryEmail } from '@/lib/auth/tenant-discovery';
 import { normalizeRedirectForBaseUrl } from '@/lib/auth/redirect';
 import { resolveNodeSecretEnvValue } from '@/lib/auth/secret-env';
-import { normalizeLocale } from '@/lib/i18n';
+import { LOCALE_COOKIE, normalizeLocale, resolveLocalePreference } from '@/lib/i18n';
 import {
   deleteAuthSession,
   rotateAuthSession,
@@ -115,8 +122,8 @@ function idTokenAudienceMatchesClient(
   return false;
 }
 
-function resolveTenant(req: NextApiRequest): string {
-  return resolveTenantFromRequestState({
+function tenantResolutionInput(req: NextApiRequest) {
+  return {
     queryTenant: typeof req.query?.tenant === 'string' ? req.query.tenant : undefined,
     headerTenant:
       typeof req.headers?.['x-veyviz-tenant'] === 'string'
@@ -125,7 +132,85 @@ function resolveTenant(req: NextApiRequest): string {
           ? req.headers['x-veyviz-tenant'][0]
           : undefined,
     cookieTenant: req.cookies?.vv_tenant,
-  });
+  };
+}
+
+function resolveTenant(req: NextApiRequest): string {
+  return resolveTenantFromRequestState(tenantResolutionInput(req));
+}
+
+/**
+ * THE SIGN-IN DOOR DOES NOT SUBSTITUTE. It admits the realm asked for, or it refuses.
+ *
+ * Everywhere else, a realm this pod's configuration does not name falls back to the cell's static
+ * tenant. On this route that fallback decides which Keycloak the browser is sent to, so it turned
+ * "we found your workspace" into a password typed against a DIFFERENT customer's realm with the
+ * administrator's own address prefilled — a false success, and strictly worse than the "no
+ * workspace found" it replaced. It is also why `/en/login?tenant=<slug>` never worked either: the
+ * direct URL goes through this same fence.
+ *
+ * THE LOOKUP IS ONLY MADE WHEN IT CAN CHANGE THE ANSWER. A request naming no realm, or naming one
+ * the allowlist or the operator realm already admits, costs nothing — which is every request on a
+ * cell whose customers are all statically configured, and every session poll on one that is not
+ * once the realm is admitted.
+ *
+ * `unavailable` REFUSES, and that is deliberate fail-closed. The alternative is exactly the defect
+ * above: an unreadable catalog would send an unproven realm to the static tenant's Keycloak. The
+ * cost is stated rather than hidden — while the gateway cannot be reached, a session on a
+ * catalog-only realm cannot refresh; it could not have refreshed against the substituted realm
+ * either, so the refusal makes an existing failure visible rather than creating one.
+ */
+async function resolveTenantForAuthRequest(
+  req: NextApiRequest,
+): Promise<{ tenant: string } | { refused: 'absent' | 'unavailable' }> {
+  const input = tenantResolutionInput(req);
+  const requested = requestedTenant(input);
+  if (!requested || isTenantAdmittedByConfiguration(requested, process.env)) {
+    return { tenant: resolveTenantFromRequestState(input) };
+  }
+
+  const admission = await admitRealmFromCatalog(requested);
+  if (admission === 'admitted') {
+    return { tenant: resolveTenantFromRequestState(input, process.env, admission) };
+  }
+  console.warn('[auth] refusing unadmitted workspace realm; admission=%s', admission);
+  return { refused: admission };
+}
+
+/**
+ * IS THE CALLER A BROWSER NAVIGATING, OR CODE PARSING?
+ *
+ * The login screen submits a real `<form>` to this route, so a refusal painted `{"error":
+ * "unknown_workspace"}` across the whole window with no way back — the correct decision rendered as
+ * a stack trace. The session poll and the CSRF fetch hit the same handler and DO want the JSON, so
+ * the two callers are separated rather than the answer changed for both: redirecting a `fetch`
+ * would deliver an HTML page to `response.json()`.
+ *
+ * `sec-fetch-dest` is what a browser states about its own request and every browser that can reach
+ * this route sends it; `Accept` is the fallback for anything that does not.
+ */
+function isDocumentNavigation(req: NextApiRequest): boolean {
+  const destination = String(req.headers['sec-fetch-dest'] ?? '')
+    .trim()
+    .toLowerCase();
+  if (destination) {
+    return destination === 'document';
+  }
+  return String(req.headers.accept ?? '')
+    .toLowerCase()
+    .includes('text/html');
+}
+
+/** The locale the refused sign-in came from, so the login screen answers in the same language. */
+function refusalLocale(req: NextApiRequest) {
+  const referer = typeof req.headers.referer === 'string' ? req.headers.referer : undefined;
+  let pathname: string | null = null;
+  try {
+    pathname = referer ? new URL(referer, 'http://localhost').pathname : null;
+  } catch {
+    pathname = null;
+  }
+  return resolveLocalePreference({ pathname, cookieLocale: req.cookies?.[LOCALE_COOKIE] });
 }
 
 function resolveLoginHint(req: NextApiRequest): string | undefined {
@@ -195,8 +280,11 @@ function resolveLocaleClaim(
   return undefined;
 }
 
-export function buildOptions(req: NextApiRequest): NextAuthOptions {
-  const tenant = resolveTenant(req);
+export function buildOptions(
+  req: NextApiRequest,
+  admittedTenant: string = resolveTenant(req),
+): NextAuthOptions {
+  const tenant = admittedTenant;
   const loginHint = resolveLoginHint(req);
   const {
     baseUrl,
@@ -318,6 +406,26 @@ export function buildOptions(req: NextApiRequest): NextAuthOptions {
               : [givenName, familyName].filter(Boolean).join(' ');
 
           const email = typeof payload.email === 'string' ? payload.email : undefined;
+          // Pack 06 WI-1. AN OPERATOR-SUSPENDED CUSTOMER DOES NOT GET A SESSION.
+          //
+          // This is the only place it can be stopped: the edge routes `/api/auth` here and
+          // `/keycloak` to Keycloak, so the api-gateway is not in the browser sign-in path and none
+          // of its guards run. Keycloak has already issued a perfectly valid token by this line —
+          // it knows nothing about lifecycle — and without this check the customer gets a session
+          // and then a wall of 403s from every screen.
+          //
+          // THROWN, following `OIDC ID token audience validation failed` six lines up: next-auth
+          // turns a throw here into a failed sign-in. The message is not shown to the user.
+          //
+          // NOT a billing lapse. BILL-001's pay-only sign-in is about a customer who has not paid,
+          // which is a different state (subscription expiry and degraded entitlements) from an
+          // operator pressing suspend (lifecycle SUSPENDING/SUSPENDED). An earlier round of this
+          // lane cited BILL-001 to leave this door open; that was the wrong ruling applied to the
+          // right door.
+          if (await isTenantSuspended(account.access_token)) {
+            throw new Error('tenant_suspended');
+          }
+
           const accessTokenIssuedAt = Date.now();
           const accessTokenExpires =
             typeof account.expires_at === 'number'
@@ -379,6 +487,12 @@ export function buildOptions(req: NextApiRequest): NextAuthOptions {
       async session({ session, token }) {
         session.roles = token.roles ?? [];
         session.tenant = token.tenant ?? null;
+        // Derived HERE because `PLATFORM_OPERATOR_REALM` is a runtime value on the server and the
+        // shell that consumes it is a client component. Stamping it means the browser is handed the
+        // answer rather than the comparison — a `NEXT_PUBLIC_*` realm would be a second source of
+        // truth for the highest-privilege name in the system, inlined at build time while the real
+        // one arrives at deploy time from Helm.
+        session.isPlatformOperator = isPlatformOperatorSession(token.tenant);
         session.authMode = token.authMode;
         session.accessTokenExpires = token.accessTokenExpires;
         session.accessTokenIssuedAt = token.accessTokenIssuedAt;
@@ -472,5 +586,26 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
       });
     }
   }
-  return NextAuth(req, res, buildOptions(req));
+  const resolution = await resolveTenantForAuthRequest(req);
+  if ('refused' in resolution) {
+    // 404 for a realm the platform does not admit, 503 for a lookup that could not answer. Never a
+    // silent redirect into another customer's realm, which is what this used to be.
+    const error =
+      resolution.refused === 'absent' ? 'unknown_workspace' : 'workspace_lookup_unavailable';
+    if (isDocumentNavigation(req)) {
+      // 303, because the form arrived by POST and the login screen is a GET. The screen already
+      // renders a sentence for `?error=`; both keys are in `auth.login.errorMessages`.
+      return res.redirect(303, `/${refusalLocale(req)}/login?error=${error}`);
+    }
+    return resolution.refused === 'absent'
+      ? res.status(404).json({
+          error,
+          message: 'That workspace is not available for sign-in.',
+        })
+      : res.status(503).json({
+          error,
+          message: 'Sign-in could not be started. Try again shortly.',
+        });
+  }
+  return NextAuth(req, res, buildOptions(req, resolution.tenant));
 }

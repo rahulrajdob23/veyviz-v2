@@ -8,6 +8,7 @@
     "dist"
   ],
   "scripts": {
+    "prebuild": "pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/internal-rpc build && pnpm --filter @veyviz/shared build",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
@@ -15,6 +16,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "pretest": "pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/internal-rpc build && pnpm --filter @veyviz/shared build",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
