@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { existsSync, readFileSync } from 'node:fs';
 
 type CameraCandidate = { cameraId: string; siteId?: string; zoneId?: string };
@@ -8,6 +8,42 @@ type CameraCandidate = { cameraId: string; siteId?: string; zoneId?: string };
 @Injectable()
 export class IamAuthorizationClient implements OnModuleDestroy {
   private client?: ClientProxy;
+
+  async hasSiteWritePermission(input: {
+    tenantId: string;
+    siteId: string;
+    principalIds: string[];
+    sourceIp?: string;
+    requestId?: string;
+  }): Promise<boolean> {
+    const responses = await Promise.all(
+      [...new Set(input.principalIds)].map(async (principalId) => {
+        const response: unknown = await firstValueFrom(
+          this.getClient()
+            .send(
+              { cmd: 'iam.permissions.resolve' },
+              {
+                tenantId: input.tenantId,
+                requestId: input.requestId,
+                internalToken: requireInternalToken(),
+                body: {
+                  principalType: 'user',
+                  principalId,
+                  context: { siteId: input.siteId, sourceIp: input.sourceIp },
+                },
+              },
+            )
+            .pipe(timeout(2000)),
+        );
+        const data = (response as { data?: unknown } | null)?.data;
+        if (!Array.isArray(data) || data.some((permission) => typeof permission !== 'string')) {
+          throw new Error('Invalid IAM permission response');
+        }
+        return data.includes('topology.sites.write');
+      }),
+    );
+    return responses.some(Boolean);
+  }
 
   async resolveAllowedCameraIdsForPermission(input: {
     tenantId: string;

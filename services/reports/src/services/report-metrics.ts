@@ -7,6 +7,363 @@ export type ReportMetricWindow = {
   to: number;
 };
 
+export type ReportOperatorFactValue = {
+  status: 'available' | 'unavailable';
+  value: number | null;
+  reason?: string;
+  observedAt: string | null;
+  businessDate?: string;
+  timezone?: string;
+  timePolicyVersion?: number;
+};
+
+export type ReportOperatorFacts = {
+  status: 'available' | 'unavailable';
+  reason?: string;
+  siteId?: string;
+  siteLabel?: string;
+  reportingTime?: {
+    ianaTimezone: string;
+    businessDayStartsAt: string;
+    businessDate: string;
+    startInclusive?: string;
+    endExclusive?: string;
+    timePolicyVersion?: number;
+  };
+  areas: Array<{ id: string; label: string; currentPeople: ReportOperatorFactValue }>;
+  boundaries: Array<{
+    id: string;
+    label: string;
+    latestEntries: ReportOperatorFactValue;
+    latestExits: ReportOperatorFactValue;
+    dayEntries: ReportOperatorFactValue;
+    dayExits: ReportOperatorFactValue;
+    mallEstimate: ReportOperatorFactValue;
+  }>;
+};
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const text = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0;
+const utcInstant = (value: unknown): value is string =>
+  text(value) && Number.isFinite(Date.parse(value));
+const countValue = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const ianaTimezone = (value: unknown): value is string => {
+  if (!text(value) || /^[+-]/.test(value)) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value }).format(0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+type OperatorScopeKind = 'mall' | 'site' | 'floor' | 'named_area' | 'boundary';
+
+function reportFact(
+  value: unknown,
+  metric: 'area_people_count' | 'entry_crossings' | 'exit_crossings' | 'mall_occupancy_estimate',
+  expectedTenantId: string,
+  expectedScopeKinds: ReadonlyArray<OperatorScopeKind>,
+): ReportOperatorFactValue | null {
+  const expectedUnit = metric.endsWith('_crossings') ? 'crossings' : 'people';
+  const expectedCalculation =
+    metric === 'mall_occupancy_estimate' ? 'entry_exit_balance' : 'direct_reading';
+  const scope = record(value) ? value.scope : null;
+  const quality = record(value) ? value.quality : null;
+  const source = record(value) ? value.source : null;
+  if (
+    !record(value) ||
+    value.responseVersion !== 'operator.fact.v1' ||
+    value.contractVersion !== 2 ||
+    value.tenantId !== expectedTenantId ||
+    value.metric !== metric ||
+    value.unit !== expectedUnit ||
+    value.calculation !== expectedCalculation ||
+    !record(scope) ||
+    !expectedScopeKinds.includes(scope.kind as OperatorScopeKind) ||
+    !text(scope.id) ||
+    !text(scope.label) ||
+    !record(quality) ||
+    !['good', 'stale', 'incomplete', 'unknown'].includes(String(quality.state))
+  ) {
+    return null;
+  }
+  if (
+    value.status === 'available' &&
+    countValue(value.value) &&
+    utcInstant(value.observedAt) &&
+    text(value.businessDate) &&
+    ianaTimezone(value.timezone) &&
+    Number.isSafeInteger(value.timePolicyVersion) &&
+    Number(value.timePolicyVersion) >= 1 &&
+    quality.state !== 'unknown' &&
+    record(source) &&
+    Array.isArray(source.perimeterOrBoundaryIds) &&
+    source.perimeterOrBoundaryIds.length > 0 &&
+    source.perimeterOrBoundaryIds.every(text) &&
+    text(source.methodVersion) &&
+    ['direct_observation', 'exact_post_cutover', 'sampled_legacy'].includes(
+      String(source.exactness),
+    )
+  ) {
+    return {
+      status: 'available',
+      value: value.value,
+      observedAt: value.observedAt,
+      businessDate: value.businessDate,
+      timezone: value.timezone,
+      timePolicyVersion: Number(value.timePolicyVersion),
+    };
+  }
+  if (
+    value.status === 'unavailable' &&
+    value.value === null &&
+    text(value.reason) &&
+    quality.state !== 'good' &&
+    (source === null || record(source)) &&
+    (value.observedAt === null || utcInstant(value.observedAt)) &&
+    (value.timezone === null || ianaTimezone(value.timezone))
+  ) {
+    return {
+      status: 'unavailable',
+      value: null,
+      reason: value.reason,
+      observedAt: text(value.observedAt) ? value.observedAt : null,
+    };
+  }
+  return null;
+}
+
+/**
+ * Accepts only the Analytics owner's versioned site-fact answer. A missing or malformed answer
+ * becomes one explicit unavailable block, never a zero or a fallback to the Reports database.
+ */
+export function normalizeReportOperatorFacts(
+  input: unknown,
+  expected: { tenantId: string; siteId: string },
+): ReportOperatorFacts {
+  const raw = record(input) && record(input.data) ? input.data : input;
+  const unavailable = (reason: string): ReportOperatorFacts => ({
+    status: 'unavailable',
+    reason,
+    areas: [],
+    boundaries: [],
+  });
+  if (
+    !record(raw) ||
+    raw.responseVersion !== 'operator.site-facts.v1' ||
+    raw.tenantId !== expected.tenantId ||
+    !text(raw.siteId) ||
+    raw.siteId !== expected.siteId ||
+    !text(raw.siteLabel) ||
+    !Array.isArray(raw.areas) ||
+    !Array.isArray(raw.boundaries)
+  ) {
+    return unavailable('analytics_owner_facts_unavailable');
+  }
+
+  const areas: ReportOperatorFacts['areas'] = [];
+  for (const candidate of raw.areas) {
+    if (!record(candidate) || !record(candidate.scope))
+      return unavailable('analytics_owner_facts_invalid');
+    const currentPeople = reportFact(candidate, 'area_people_count', expected.tenantId, [
+      'named_area',
+    ]);
+    if (!currentPeople || !text(candidate.scope.id) || !text(candidate.scope.label)) {
+      return unavailable('analytics_owner_facts_invalid');
+    }
+    areas.push({ id: candidate.scope.id, label: candidate.scope.label, currentPeople });
+  }
+
+  const boundaries: ReportOperatorFacts['boundaries'] = [];
+  for (const candidate of raw.boundaries) {
+    if (
+      !record(candidate) ||
+      !text(candidate.boundarySetId) ||
+      !text(candidate.label) ||
+      !record(candidate.latestActivity) ||
+      !record(candidate.businessDayTotals)
+    ) {
+      return unavailable('analytics_owner_facts_invalid');
+    }
+    const latestEntries = reportFact(
+      candidate.latestActivity.entries,
+      'entry_crossings',
+      expected.tenantId,
+      ['boundary'],
+    );
+    const latestExits = reportFact(
+      candidate.latestActivity.exits,
+      'exit_crossings',
+      expected.tenantId,
+      ['boundary'],
+    );
+    const dayEntries = reportFact(
+      candidate.businessDayTotals.entries,
+      'entry_crossings',
+      expected.tenantId,
+      ['boundary'],
+    );
+    const dayExits = reportFact(
+      candidate.businessDayTotals.exits,
+      'exit_crossings',
+      expected.tenantId,
+      ['boundary'],
+    );
+    const mallEstimate = reportFact(
+      candidate.mallOccupancyEstimate,
+      'mall_occupancy_estimate',
+      expected.tenantId,
+      ['mall', 'site'],
+    );
+    const factScopes = [
+      candidate.latestActivity.entries,
+      candidate.latestActivity.exits,
+      candidate.businessDayTotals.entries,
+      candidate.businessDayTotals.exits,
+    ].map((fact) => (record(fact) && record(fact.scope) ? fact.scope : null));
+    const estimateScope =
+      record(candidate.mallOccupancyEstimate) && record(candidate.mallOccupancyEstimate.scope)
+        ? candidate.mallOccupancyEstimate.scope
+        : null;
+    if (
+      !latestEntries ||
+      !latestExits ||
+      !dayEntries ||
+      !dayExits ||
+      !mallEstimate ||
+      factScopes.some((scope) => !scope || scope.id !== candidate.boundarySetId) ||
+      !estimateScope ||
+      (estimateScope.kind === 'site' && estimateScope.id !== raw.siteId)
+    ) {
+      return unavailable('analytics_owner_facts_invalid');
+    }
+    boundaries.push({
+      id: candidate.boundarySetId,
+      label: candidate.label,
+      latestEntries,
+      latestExits,
+      dayEntries,
+      dayExits,
+      mallEstimate,
+    });
+  }
+
+  let reportingTime: ReportOperatorFacts['reportingTime'];
+  if (!record(raw.reportingTime)) {
+    return unavailable('analytics_owner_facts_invalid');
+  }
+  if (raw.reportingTime.status === 'available') {
+    const window = raw.reportingTime.window;
+    const businessDayStartsAt = raw.reportingTime.businessDayStartsAt;
+    if (
+      !ianaTimezone(raw.reportingTime.ianaTimezone) ||
+      !text(businessDayStartsAt) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(businessDayStartsAt) ||
+      !record(window) ||
+      !text(window.businessDate) ||
+      !utcInstant(window.startInclusive) ||
+      !utcInstant(window.endExclusive) ||
+      window.timezone !== raw.reportingTime.ianaTimezone ||
+      !Number.isSafeInteger(window.timePolicyVersion) ||
+      Number(window.timePolicyVersion) < 1
+    ) {
+      return unavailable('analytics_owner_facts_invalid');
+    }
+    reportingTime = {
+      ianaTimezone: raw.reportingTime.ianaTimezone,
+      businessDayStartsAt,
+      businessDate: window.businessDate,
+      startInclusive: window.startInclusive,
+      endExclusive: window.endExclusive,
+      timePolicyVersion: Number(window.timePolicyVersion),
+    };
+  } else if (
+    raw.reportingTime.status !== 'unavailable' ||
+    raw.reportingTime.ianaTimezone !== null ||
+    raw.reportingTime.businessDayStartsAt !== null ||
+    raw.reportingTime.window !== null ||
+    !text(raw.reportingTime.reason)
+  ) {
+    return unavailable('analytics_owner_facts_invalid');
+  }
+
+  if (reportingTime) {
+    const facts = [
+      ...areas.map((area) => area.currentPeople),
+      ...boundaries.flatMap((boundary) => [
+        boundary.latestEntries,
+        boundary.latestExits,
+        boundary.dayEntries,
+        boundary.dayExits,
+        boundary.mallEstimate,
+      ]),
+    ];
+    if (
+      facts.some(
+        (fact) =>
+          fact.status === 'available' &&
+          (fact.businessDate !== reportingTime.businessDate ||
+            fact.timezone !== reportingTime.ianaTimezone ||
+            fact.timePolicyVersion !== reportingTime.timePolicyVersion),
+      )
+    ) {
+      return unavailable('analytics_owner_facts_invalid');
+    }
+  }
+
+  return {
+    status: 'available',
+    siteId: raw.siteId,
+    siteLabel: raw.siteLabel,
+    reportingTime,
+    areas,
+    boundaries,
+  };
+}
+
+/**
+ * Owner facts are a current, separately labelled snapshot. A rolling report generated during the
+ * attested reporting day may include that snapshot even when its trend window started earlier.
+ * Historical reports still cannot borrow today's values. The exact full reporting-day window is
+ * also accepted for explicit day exports.
+ */
+export function operatorFactsForReportWindow(
+  facts: ReportOperatorFacts,
+  requested: { from: string; to: string },
+): ReportOperatorFacts {
+  if (facts.status !== 'available') return facts;
+  const reportingTime = facts.reportingTime;
+  const requestedFrom = Date.parse(requested.from);
+  const requestedTo = Date.parse(requested.to);
+  if (
+    reportingTime &&
+    utcInstant(reportingTime.startInclusive) &&
+    utcInstant(reportingTime.endExclusive)
+  ) {
+    const reportingFrom = Date.parse(reportingTime.startInclusive);
+    const reportingTo = Date.parse(reportingTime.endExclusive);
+    const validRequest =
+      Number.isFinite(requestedFrom) && Number.isFinite(requestedTo) && requestedFrom < requestedTo;
+    const exactReportingDay = requestedFrom === reportingFrom && requestedTo === reportingTo;
+    const generatedDuringReportingDay = requestedTo > reportingFrom && requestedTo < reportingTo;
+    if (validRequest && (exactReportingDay || generatedDuringReportingDay)) return facts;
+  }
+
+  return {
+    status: 'unavailable',
+    reason: 'analytics_owner_facts_report_window_mismatch',
+    siteId: facts.siteId,
+    siteLabel: facts.siteLabel,
+    reportingTime,
+    areas: [],
+    boundaries: [],
+  };
+}
+
 export type ReportMetricScope = {
   cameraIds?: Iterable<string>;
   floorIds?: Iterable<string>;
@@ -308,9 +665,14 @@ export function buildWindowScopedAnalyticsMetrics(
       compareText(left.perimeterId, right.perimeterId),
   );
 
-  const totalIn = footfallEntries.reduce((sum, entry) => sum + entry.totalIn, 0);
-  const totalOut = footfallEntries.reduce((sum, entry) => sum + entry.totalOut, 0);
-  const hourlyFootfall = buildHourlyFootfall(window, footfallEventMap);
+  const hasFootfallObservations = footfallEntries.length > 0;
+  const totalIn = hasFootfallObservations
+    ? footfallEntries.reduce((sum, entry) => sum + entry.totalIn, 0)
+    : undefined;
+  const totalOut = hasFootfallObservations
+    ? footfallEntries.reduce((sum, entry) => sum + entry.totalOut, 0)
+    : undefined;
+  const hourlyFootfall = buildHourlyFootfall(footfallEventMap);
   const peakFootfall = hourlyFootfall.reduce<ReportHourBucket | undefined>((best, current) => {
     if (current.count <= 0) {
       return best;
@@ -344,7 +706,7 @@ export function buildWindowScopedAnalyticsMetrics(
     footfall: {
       totalIn,
       totalOut,
-      netTally: totalIn - totalOut,
+      netTally: totalIn !== undefined && totalOut !== undefined ? totalIn - totalOut : undefined,
       peakHour: peakFootfall?.label,
       peakBucketStartIso: peakFootfall?.bucketStartIso,
       entries: footfallEntries,
@@ -488,19 +850,9 @@ function aggregateOccupancy(
     zone.sampleCount += 1;
   }
 
-  const orderedBuckets = buildWindowBuckets(window).map((bucketStart) => {
-    const row = hourlyRows.get(bucketStart);
-    return (
-      row ?? {
-        bucketStart,
-        bucketStartIso: new Date(bucketStart).toISOString(),
-        label: formatHourLabel(bucketStart),
-        count: 0,
-        sampleCount: 0,
-        floorTotals: new Map<string, number>(),
-      }
-    );
-  });
+  const orderedBuckets = Array.from(hourlyRows.values()).sort(
+    (left, right) => left.bucketStart - right.bucketStart,
+  );
 
   return {
     hourlyRows: orderedBuckets,
@@ -647,8 +999,10 @@ function aggregateFootfallEvents(
       byHourFlow.sum += flow;
       byHourFlow.sampleCount += 1;
     }
-    current.sampleCount += 1;
-    map.set(perimeterId, current);
+    if (incoming !== undefined || outgoing !== undefined || flow !== undefined) {
+      current.sampleCount += 1;
+      map.set(perimeterId, current);
+    }
   }
 
   return map;
@@ -708,25 +1062,30 @@ function buildFootfallEntries(
   items: ReadonlyArray<ReportMetricItem>,
   eventMap: Map<string, FootfallAggregate>,
 ): ReportFootfallEntry[] {
-  return items.map((item) => {
+  return items.flatMap((item) => {
     const aggregate = eventMap.get(item.id);
-    const totalIn = aggregate?.totalIn ?? 0;
-    const totalOut = aggregate?.totalOut ?? 0;
-    const busiest = pickBusiestHour(aggregate?.byHour);
+    if (!aggregate || aggregate.sampleCount === 0) {
+      return [];
+    }
+    const totalIn = aggregate.totalIn;
+    const totalOut = aggregate.totalOut;
+    const busiest = pickBusiestHour(aggregate.byHour);
 
-    return {
-      perimeterId: item.id,
-      location: normalizeMetricLabel(item.label) ?? normalizeMetricLabel(item.slug) ?? item.id,
-      cameraId: normalizeId(item.cameraId),
-      totalIn,
-      totalOut,
-      netTally: totalIn - totalOut,
-      totalFlow: totalIn + totalOut,
-      busiestHour: busiest?.label,
-      busiestBucketStartIso: busiest?.bucketStartIso,
-      sampleCount: aggregate?.sampleCount ?? 0,
-      category: normalizeMetricLabel(item.category),
-    };
+    return [
+      {
+        perimeterId: item.id,
+        location: normalizeMetricLabel(item.label) ?? normalizeMetricLabel(item.slug) ?? item.id,
+        cameraId: normalizeId(item.cameraId),
+        totalIn,
+        totalOut,
+        netTally: totalIn - totalOut,
+        totalFlow: totalIn + totalOut,
+        busiestHour: busiest?.label,
+        busiestBucketStartIso: busiest?.bucketStartIso,
+        sampleCount: aggregate.sampleCount,
+        category: normalizeMetricLabel(item.category),
+      },
+    ];
   });
 }
 
@@ -741,39 +1100,31 @@ function buildPerimeterMetrics(
     }
   >,
 ): ReportPerimeterMetric[] {
-  return items.map((item) => {
+  return items.flatMap((item) => {
     const aggregate = eventMap.get(item.id);
-    const hourlyStats = aggregate ? Array.from(aggregate.byHour.values()) : [];
+    if (!aggregate || aggregate.sampleCount === 0) {
+      return [];
+    }
+    const hourlyStats = Array.from(aggregate.byHour.values());
     const summed = summarizeBucketStats(hourlyStats);
-    const fallback = toFiniteNumber(item.latestCount);
     const hasWindowSamples = summed.sampleCount > 0;
-    const avgOccupancy = hasWindowSamples
-      ? roundTo(summed.sum / summed.sampleCount, 1)
-      : fallback !== undefined
-        ? fallback
-        : 0;
+    const avgOccupancy = hasWindowSamples ? roundTo(summed.sum / summed.sampleCount, 1) : 0;
 
-    return {
-      perimeterId: item.id,
-      zone: normalizeMetricLabel(item.label) ?? normalizeMetricLabel(item.slug) ?? item.id,
-      cameraId: normalizeId(item.cameraId),
-      avgOccupancy,
-      maxOccupancy:
-        aggregate?.latestCount !== undefined
-          ? aggregate.latestCount
-          : fallback !== undefined
-            ? fallback
-            : 0,
-      windowFlow: hasWindowSamples ? summed.sum : 0,
-      sampleCount: aggregate?.sampleCount ?? 0,
-    };
+    return [
+      {
+        perimeterId: item.id,
+        zone: normalizeMetricLabel(item.label) ?? normalizeMetricLabel(item.slug) ?? item.id,
+        cameraId: normalizeId(item.cameraId),
+        avgOccupancy,
+        maxOccupancy: aggregate.latestCount !== undefined ? aggregate.latestCount : 0,
+        windowFlow: hasWindowSamples ? summed.sum : 0,
+        sampleCount: aggregate.sampleCount,
+      },
+    ];
   });
 }
 
-function buildHourlyFootfall(
-  window: ReportMetricWindow,
-  eventMap: Map<string, FootfallAggregate>,
-): ReportHourBucket[] {
+function buildHourlyFootfall(eventMap: Map<string, FootfallAggregate>): ReportHourBucket[] {
   const buckets = new Map<number, BucketStat>();
   for (const aggregate of eventMap.values()) {
     for (const [bucketStart, value] of aggregate.byHour.entries()) {
@@ -783,24 +1134,27 @@ function buildHourlyFootfall(
     }
   }
 
-  return buildWindowBuckets(window).map((bucketStart) => {
-    const stat = buckets.get(bucketStart);
-    return {
+  return Array.from(buckets.entries())
+    .map(([bucketStart, stat]) => ({
       bucketStart,
       bucketStartIso: new Date(bucketStart).toISOString(),
       label: formatHourLabel(bucketStart),
-      count: stat?.sum ?? 0,
-      sampleCount: stat?.sampleCount ?? 0,
-    };
-  });
+      count: stat.sum,
+      sampleCount: stat.sampleCount,
+    }))
+    .sort((left, right) => left.bucketStart - right.bucketStart);
 }
 
 function buildConversionFunnel(
   items: ReadonlyArray<ReportMetricItem>,
   eventMap: Map<string, FootfallAggregate>,
 ): ReportConversionEntry[] {
-  const passages = items.filter((item) => isPassageItem(item));
-  const stores = items.filter((item) => isStoreItem(item));
+  const passages = items.filter(
+    (item) => isPassageItem(item) && (eventMap.get(item.id)?.sampleCount ?? 0) > 0,
+  );
+  const stores = items.filter(
+    (item) => isStoreItem(item) && (eventMap.get(item.id)?.sampleCount ?? 0) > 0,
+  );
   if (passages.length === 0 || stores.length === 0) {
     return [];
   }
@@ -849,7 +1203,7 @@ function buildLeaderboards(
   eventMap: Map<string, FootfallAggregate>,
 ): ReportLeaderboards | undefined {
   const byVolume = items
-    .filter((item) => isPassageItem(item))
+    .filter((item) => isPassageItem(item) && (eventMap.get(item.id)?.sampleCount ?? 0) > 0)
     .map((item) => ({
       item,
       name: normalizeMetricLabel(item.label) ?? normalizeMetricLabel(item.slug) ?? item.id,
@@ -1252,16 +1606,6 @@ function getOrCreateBucketStat<T extends BucketStat>(
   const created = { sum: 0, sampleCount: 0 } as T;
   buckets.set(key, created);
   return created;
-}
-
-function buildWindowBuckets(window: ReportMetricWindow) {
-  const buckets: number[] = [];
-  const start = hourStart(window.from);
-  const end = hourStart(window.to - 1);
-  for (let bucketStart = start; bucketStart <= end; bucketStart += HOUR_MS) {
-    buckets.push(bucketStart);
-  }
-  return buckets;
 }
 
 function hourStart(ts: number) {

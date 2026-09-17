@@ -13,9 +13,10 @@ FROM base AS deps
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/web/package.json apps/web/package.json
+COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/shared/package.json libs/shared/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-  pnpm install --frozen-lockfile --filter @veyviz/shared... --filter @veyviz/web...
+  pnpm install --frozen-lockfile --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/web...
 
 FROM deps AS builder
 WORKDIR /app
@@ -132,13 +133,15 @@ ENV APP_DOMAIN=${APP_DOMAIN}
 
 COPY tsconfig.base.json ./
 COPY apps/web ./apps/web
+COPY libs/contracts ./libs/contracts
 COPY libs/shared ./libs/shared
 # The base image's 768 MB heap cap is the RUNTIME pod's budget, but an ENV on `base` reaches every
 # stage — and `next build` is the one Node process here that legitimately needs more. It first hit
 # the cap on 2026-08-18 (heap OOM, SIGABRT at ~765 MB, Cloud Build step 27) when the operator
 # console added ~25 files to the route tree. Override for this RUN only; the runner stage still
 # inherits 768.
-RUN NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/shared build \
+RUN NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/contracts build \
+  && NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/shared build \
   && NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/web build
 
 FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runtime-prep

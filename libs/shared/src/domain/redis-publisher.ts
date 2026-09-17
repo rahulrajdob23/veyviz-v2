@@ -14,6 +14,41 @@ export type RedisPublisherAllowedCommand = (typeof REDIS_PUBLISHER_DEFAULT_COMMA
 
 export type RedisPublisherStatus = 'active' | 'revoked';
 
+// The final assertion requires absolute end-of-input (unlike $, which permits a trailing newline).
+export const REDIS_PUBLISHER_GENERATION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(?![\s\S])/;
+
+/**
+ * Incarnation belongs to the operator registry, never to a vendor payload or password.
+ * Server callers supply SHA-256 to keep this shared browser entry free of Node imports.
+ * Only an absent field selects the legacy derivation; malformed explicit values fail closed.
+ */
+export function resolveRedisPublisherGeneration(
+  publisher: {
+    tenantId: string;
+    publisherId: string;
+    username: string;
+    producerGeneration?: unknown;
+  },
+  sha256: (value: string) => string,
+): string {
+  if (publisher.producerGeneration !== undefined) {
+    if (
+      typeof publisher.producerGeneration !== 'string' ||
+      !REDIS_PUBLISHER_GENERATION_PATTERN.test(publisher.producerGeneration)
+    ) {
+      throw new Error('publisher producerGeneration must be 1-128 identifier characters');
+    }
+    return publisher.producerGeneration;
+  }
+  const identity = [publisher.tenantId, publisher.publisherId, publisher.username].map((value) => {
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new Error('legacy publisher generation requires tenantId, publisherId and username');
+    }
+    return value.trim();
+  });
+  return `legacy_${sha256(JSON.stringify(['veyviz.redis-publisher.generation.v1', ...identity]))}`;
+}
+
 export type RedisPublisherAccess = {
   tenantId: string;
   publisherId: string;
@@ -24,6 +59,8 @@ export type RedisPublisherAccess = {
   environment?: string;
   status: RedisPublisherStatus;
   username: string;
+  /** Optional on old registry responses; current lifecycle responses always resolve it. */
+  producerGeneration?: string;
   allowedStreams: RedisPublisherAllowedStream[];
   allowedCommands: RedisPublisherAllowedCommand[];
   redisDb: number;
@@ -72,6 +109,7 @@ export type RedisPublisherHandoff = {
   tenantId: string;
   publisherId: string;
   username: string;
+  producerGeneration?: string;
   redisHost: string;
   redisPort: number;
   redisDb: number;
@@ -146,6 +184,7 @@ export type RedisPublisherRuntimeRegistry = {
       tenantId: string;
       publisherId: string;
       username: string;
+      producerGeneration?: string;
       status: RedisPublisherStatus;
       allowedStreams: RedisPublisherAllowedStream[];
     }>;

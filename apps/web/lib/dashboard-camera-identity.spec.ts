@@ -42,13 +42,13 @@ describe('dashboard camera identity lookup', () => {
     ).toBe('full-screen-cinemas-ground-cam-03');
   });
 
-  it('falls back to latest dashboard camera history when snapshot camera count is empty', () => {
+  it('preserves a real snapshot zero instead of replacing it with older history', () => {
     expect(
       getDashboardCameraDisplayCount(0, [
         { t: '11:01', v: 1, ts: 1782711107000 },
         { t: '11:02', v: 19, ts: 1782711113000 },
       ]),
-    ).toBe(19);
+    ).toBe(0);
 
     expect(
       getDashboardCameraDisplayCount(7, [
@@ -56,5 +56,14 @@ describe('dashboard camera identity lookup', () => {
         { t: '11:02', v: 19, ts: 1782711113000 },
       ]),
     ).toBe(7);
+  });
+
+  it('uses the latest history only when the current reading is missing', () => {
+    expect(
+      getDashboardCameraDisplayCount(undefined, [
+        { t: '11:01', v: 1, ts: 1782711107000 },
+        { t: '11:02', v: 19, ts: 1782711113000 },
+      ]),
+    ).toBe(19);
   });
 });

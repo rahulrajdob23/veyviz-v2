@@ -4,6 +4,8 @@ export const DASHBOARD_MESSAGES = {
       header: {
         visitors: 'visitors',
         capacityShort: 'cap',
+        peopleEstimate: '{count} people estimated in the mall',
+        peopleEstimateUnavailable: 'Mall people estimate unavailable',
         status: 'Status',
         offline: 'Offline',
         sendingReport: 'Sending...',
@@ -12,8 +14,8 @@ export const DASHBOARD_MESSAGES = {
         refreshData: 'Refresh data',
         manageInventory: 'Manage inventory',
         systemHealthy: 'System healthy',
-        highOccupancy: 'High occupancy',
-        elevatedOccupancy: 'Elevated occupancy',
+        highOccupancy: 'Mall people estimate is above 90% of configured capacity',
+        elevatedOccupancy: 'Mall people estimate is above 70% of configured capacity',
         criticalAlerts: '{count} critical {count, plural, one {alert} other {alerts}}',
         attentionAlerts: '{count} attention {count, plural, one {alert} other {alerts}}',
         reportAccessDeniedTitle: 'Access denied',
@@ -40,15 +42,16 @@ export const DASHBOARD_MESSAGES = {
         reportDeliveryFailedDescription: 'The mail provider did not accept the report.',
       },
       occupancy: {
-        title: 'Total Mall Occupancy',
+        title: 'Mall people estimate',
         ofCapacity: '{percentage}% of {capacity}',
         awaitingDataTitle: 'Awaiting data',
-        awaitingDataDescription: 'Data will appear once occupancy data flows in.',
-        average: 'Avg:',
-        minimum: 'Min:',
-        maximum: 'Max:',
+        awaitingDataDescription:
+          'The estimate will appear when the opening count and door coverage are complete.',
+        average: 'Average estimate:',
+        minimum: 'Lowest estimate:',
+        maximum: 'Highest estimate:',
         samples: 'Samples: {count}',
-        seriesName: 'Occupancy',
+        seriesName: 'Mall people estimate',
       },
       cameraStatus: {
         title: 'Cameras Online',
@@ -73,21 +76,17 @@ export const DASHBOARD_MESSAGES = {
         empty: 'No registered floors yet. Connect an agent to start monitoring floor layouts.',
       },
       floorCard: {
-        crowdDensity: 'Crowd Density',
+        zonesConfigured: 'Zones configured',
+        configuredZoneCount: '{count}',
         camerasLive: 'Cameras Live',
         alerts: '{count} Alerts',
         alertsUnavailable: 'Alerts unavailable',
       },
       floorDetails: {
-        crowdLastMinute: 'Crowd {value}% (last min)',
+        zonesConfigured: '{count} zones configured',
         hideFloorDetails: 'Hide floor details',
         showFloorDetails: 'Show floor details',
         zones: 'Zones',
-        cameraLeaderboard: 'Camera Leaderboard',
-        list: 'List',
-        timeline: 'Timeline',
-        timelinePerMinute: 'Timeline (per minute)',
-        timelinePerMinutes: 'Timeline (per {count} minutes)',
         snapshot: 'Snapshot',
         interactiveFloorPlan: 'Interactive Floor Plan',
         resetView: 'Reset view',
@@ -100,12 +99,11 @@ export const DASHBOARD_MESSAGES = {
         zoneNotRegistered: 'Zone {name} is not registered.',
         registerZone: 'Register zone',
         noZoneCameras: 'No cameras in this zone.',
-        leaderboard: 'Leaderboard',
-        selectZoneTimeline: 'Select a zone to plot its dwell timeline.',
-        timelineUnavailable: 'Timeline unavailable until zone {name} is registered.',
-        timelinePending: 'Timeline will appear once live data is received.',
-        peopleCount: 'People count:',
-        cameraLiveTimeline: 'Camera {cameraName} ({cameraId}) - live timeline',
+        camerasInSelectedZone: 'Cameras in selected zone',
+        cameraOnline: 'Online',
+        cameraOffline: 'Offline',
+        cameraStatusUnknown: 'Status unavailable',
+        peopleReadingsInVerifiedFacts: 'People readings appear only in Verified site facts.',
         floorPlanAlt: '{floorName} floor plan',
         noRegisteredZones: 'No zones registered for this floor.',
         registerZonesInInventory: 'Register zones in Inventory',
@@ -130,6 +128,8 @@ export const DASHBOARD_MESSAGES = {
         watchlistMatch: 'Watchlist match',
         unknownFloor: 'Unknown floor',
         openLiveFeed: 'Open live feed',
+        unavailable:
+          'Current alert status is unavailable. Refresh to try again; any alerts shown are the last synchronized results.',
         allResolvedForCategory: 'All {label} resolved. Monitoring {count} registered cameras.',
       },
       alertsPage: {
@@ -243,6 +243,10 @@ export const DASHBOARD_MESSAGES = {
       header: {
         visitors: '\u0632\u0627\u0626\u0631',
         capacityShort: '\u0627\u0644\u0633\u0639\u0629',
+        peopleEstimate:
+          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632: {count}',
+        peopleEstimateUnavailable:
+          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
         status: '\u0627\u0644\u062d\u0627\u0644\u0629',
         offline: '\u063a\u064a\u0631 \u0645\u062a\u0635\u0644',
         sendingReport: '\u062c\u0627\u0631\u064d \u0627\u0644\u0625\u0631\u0633\u0627\u0644...',
@@ -253,9 +257,10 @@ export const DASHBOARD_MESSAGES = {
         manageInventory: '\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0628\u0646\u064a\u0629',
         systemHealthy:
           '\u0627\u0644\u0646\u0638\u0627\u0645 \u0628\u062d\u0627\u0644\u0629 \u062c\u064a\u062f\u0629',
-        highOccupancy: '\u0625\u0634\u063a\u0627\u0644 \u0645\u0631\u062a\u0641\u0639',
+        highOccupancy:
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u064a\u062a\u062c\u0627\u0648\u0632 90% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
         elevatedOccupancy:
-          '\u0625\u0634\u063a\u0627\u0644 \u0645\u0631\u062a\u0641\u0639 \u0646\u0633\u0628\u064a\u064b\u0627',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u064a\u062a\u062c\u0627\u0648\u0632 70% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
         criticalAlerts:
           '{count} {count, plural, one {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c} two {\u062a\u0646\u0628\u064a\u0647\u0627\u0646 \u062d\u0631\u062c\u0627\u0646} few {\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062d\u0631\u062c\u0629} many {\u062a\u0646\u0628\u064a\u0647\u064b\u0627 \u062d\u0631\u062c\u064b\u0627} other {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c}}',
         attentionAlerts:
@@ -296,17 +301,18 @@ export const DASHBOARD_MESSAGES = {
       },
       occupancy: {
         title:
-          '\u0625\u0634\u063a\u0627\u0644 \u0627\u0644\u0645\u0631\u0643\u0632 \u0627\u0644\u0643\u0644\u064a',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632',
         ofCapacity: '{percentage}% \u0645\u0646 {capacity}',
         awaitingDataTitle:
           '\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
         awaitingDataDescription:
-          '\u0633\u062a\u0638\u0647\u0631 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0628\u0645\u062c\u0631\u062f \u0628\u062f\u0621 \u062a\u062f\u0641\u0642 \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0625\u0634\u063a\u0627\u0644.',
-        average: '\u0627\u0644\u0645\u062a\u0648\u0633\u0637:',
-        minimum: '\u0627\u0644\u062d\u062f \u0627\u0644\u0623\u062f\u0646\u0649:',
-        maximum: '\u0627\u0644\u062d\u062f \u0627\u0644\u0623\u0642\u0635\u0649:',
+          '\u0633\u064a\u0638\u0647\u0631 \u0627\u0644\u062a\u0642\u062f\u064a\u0631 \u0639\u0646\u062f \u0627\u0643\u062a\u0645\u0627\u0644 \u0639\u062f\u062f \u0627\u0644\u0627\u0641\u062a\u062a\u0627\u062d \u0648\u062a\u063a\u0637\u064a\u0629 \u0627\u0644\u0623\u0628\u0648\u0627\u0628.',
+        average: '\u0645\u062a\u0648\u0633\u0637 \u0627\u0644\u062a\u0642\u062f\u064a\u0631:',
+        minimum: '\u0623\u0642\u0644 \u062a\u0642\u062f\u064a\u0631:',
+        maximum: '\u0623\u0639\u0644\u0649 \u062a\u0642\u062f\u064a\u0631:',
         samples: '\u0627\u0644\u0639\u064a\u0646\u0627\u062a: {count}',
-        seriesName: '\u0627\u0644\u0625\u0634\u063a\u0627\u0644',
+        seriesName:
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632',
       },
       cameraStatus: {
         title:
@@ -341,7 +347,9 @@ export const DASHBOARD_MESSAGES = {
           '\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0648\u0627\u0628\u0642 \u0645\u0633\u062c\u0644\u0629 \u0628\u0639\u062f. \u0627\u0631\u0628\u0637 \u0648\u0643\u064a\u0644\u0627\u064b \u0644\u0628\u062f\u0621 \u0645\u0631\u0627\u0642\u0628\u0629 \u0645\u062e\u0637\u0637\u0627\u062a \u0627\u0644\u0637\u0648\u0627\u0628\u0642.',
       },
       floorCard: {
-        crowdDensity: '\u0643\u062b\u0627\u0641\u0629 \u0627\u0644\u062d\u0634\u0648\u062f',
+        zonesConfigured:
+          '\u0627\u0644\u0645\u0646\u0627\u0637\u0642 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
+        configuredZoneCount: '{count}',
         camerasLive:
           '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',
         alerts: '{count} \u062a\u0646\u0628\u064a\u0647\u0627\u062a',
@@ -349,21 +357,13 @@ export const DASHBOARD_MESSAGES = {
           '\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629',
       },
       floorDetails: {
-        crowdLastMinute:
-          '\u0627\u0644\u062d\u0634\u0648\u062f {value}% (\u0622\u062e\u0631 \u062f\u0642\u064a\u0642\u0629)',
+        zonesConfigured:
+          '\u0639\u062f\u062f \u0627\u0644\u0645\u0646\u0627\u0637\u0642 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629: {count}',
         hideFloorDetails:
           '\u0625\u062e\u0641\u0627\u0621 \u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u0637\u0627\u0628\u0642',
         showFloorDetails:
           '\u0625\u0638\u0647\u0627\u0631 \u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u0637\u0627\u0628\u0642',
         zones: '\u0627\u0644\u0645\u0646\u0627\u0637\u0642',
-        cameraLeaderboard:
-          '\u062a\u0631\u062a\u064a\u0628 \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a',
-        list: '\u0642\u0627\u0626\u0645\u0629',
-        timeline: '\u0645\u062e\u0637\u0637 \u0632\u0645\u0646\u064a',
-        timelinePerMinute:
-          '\u0627\u0644\u0645\u062e\u0637\u0637 \u0627\u0644\u0632\u0645\u0646\u064a (\u0644\u0643\u0644 \u062f\u0642\u064a\u0642\u0629)',
-        timelinePerMinutes:
-          '\u0627\u0644\u0645\u062e\u0637\u0637 \u0627\u0644\u0632\u0645\u0646\u064a (\u0643\u0644 {count} \u062f\u0642\u0627\u0626\u0642)',
         snapshot: '\u0644\u0642\u0637\u0629',
         interactiveFloorPlan:
           '\u0645\u062e\u0637\u0637 \u0627\u0644\u0637\u0627\u0628\u0642 \u0627\u0644\u062a\u0641\u0627\u0639\u0644\u064a',
@@ -381,16 +381,14 @@ export const DASHBOARD_MESSAGES = {
         registerZone: '\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u0645\u0646\u0637\u0642\u0629',
         noZoneCameras:
           '\u0644\u0627 \u062a\u0648\u062c\u062f \u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0645\u0646\u0637\u0642\u0629.',
-        leaderboard: '\u062a\u0631\u062a\u064a\u0628',
-        selectZoneTimeline:
-          '\u0627\u062e\u062a\u0631 \u0645\u0646\u0637\u0642\u0629 \u0644\u0631\u0633\u0645 \u0645\u062e\u0637\u0637 \u0627\u0644\u0645\u0643\u0648\u062b \u0627\u0644\u0632\u0645\u0646\u064a.',
-        timelineUnavailable:
-          '\u0627\u0644\u0645\u062e\u0637\u0637 \u0627\u0644\u0632\u0645\u0646\u064a \u063a\u064a\u0631 \u0645\u062a\u0627\u062d \u062d\u062a\u0649 \u062a\u0633\u062c\u0644 \u0627\u0644\u0645\u0646\u0637\u0642\u0629 {name}.',
-        timelinePending:
-          '\u0633\u064a\u0638\u0647\u0631 \u0627\u0644\u0645\u062e\u0637\u0637 \u0628\u0645\u062c\u0631\u062f \u0648\u0635\u0648\u0644 \u0628\u064a\u0627\u0646\u0627\u062a \u062d\u064a\u0629.',
-        peopleCount: '\u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635:',
-        cameraLiveTimeline:
-          '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627 {cameraName} ({cameraId}) - \u0627\u0644\u0645\u062e\u0637\u0637 \u0627\u0644\u0632\u0645\u0646\u064a \u0627\u0644\u062d\u064a',
+        camerasInSelectedZone:
+          '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0641\u064a \u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u0645\u062d\u062f\u062f\u0629',
+        cameraOnline: '\u0645\u062a\u0635\u0644\u0629',
+        cameraOffline: '\u063a\u064a\u0631 \u0645\u062a\u0635\u0644\u0629',
+        cameraStatusUnknown:
+          '\u0627\u0644\u062d\u0627\u0644\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629',
+        peopleReadingsInVerifiedFacts:
+          '\u062a\u0638\u0647\u0631 \u0642\u0631\u0627\u0621\u0627\u062a \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u0642\u0637 \u0636\u0645\u0646 \u062d\u0642\u0627\u0626\u0642 \u0627\u0644\u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u0648\u062b\u0642\u0629.',
         floorPlanAlt: '\u0645\u062e\u0637\u0637 \u0637\u0627\u0628\u0642 {floorName}',
         noRegisteredZones:
           '\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0646\u0627\u0637\u0642 \u0645\u0633\u062c\u0644\u0629 \u0644\u0647\u0630\u0627 \u0627\u0644\u0637\u0627\u0628\u0642.',
@@ -427,6 +425,8 @@ export const DASHBOARD_MESSAGES = {
         unknownFloor: '\u0637\u0627\u0628\u0642 \u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641',
         openLiveFeed:
           '\u0641\u062a\u062d \u0627\u0644\u0628\u062b \u0627\u0644\u0645\u0628\u0627\u0634\u0631',
+        unavailable:
+          '\u062d\u0627\u0644\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u062d\u0627\u0644\u064a\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629. \u062d\u0627\u0648\u0644 \u0627\u0644\u062a\u062d\u062f\u064a\u062b\u061b \u0648\u0623\u064a \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0645\u0639\u0631\u0648\u0636\u0629 \u0647\u064a \u0622\u062e\u0631 \u0646\u062a\u0627\u0626\u062c \u062a\u0645\u062a \u0645\u0632\u0627\u0645\u0646\u062a\u0647\u0627.',
         allResolvedForCategory:
           '\u062a\u0645\u062a \u0645\u0639\u0627\u0644\u062c\u0629 \u062c\u0645\u064a\u0639 {label}. \u062a\u062a\u0645 \u0645\u0631\u0627\u0642\u0628\u0629 {count} \u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0645\u0633\u062c\u0644\u0629.',
       },

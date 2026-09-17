@@ -593,19 +593,19 @@
 
           <div class="kpi-grid">
             <article class="kpi">
-              <div class="label">Total Entries</div>
+              <div class="label">Reporting-day Entries</div>
               <div class="value">{{kpis.totalEntries}}</div>
-              <div class="hint">Visitors captured in the report window</div>
+              <div class="hint">Saved entry total for the reporting day shown</div>
             </article>
             <article class="kpi">
-              <div class="label">Peak Occupancy</div>
+              <div class="label">Peak Recorded Area Count</div>
               <div class="value">{{kpis.peakOccupancy}}</div>
-              <div class="hint">Highest site occupancy at {{kpis.peakTime}}</div>
+              <div class="hint">Highest valid direct named-area reading at {{kpis.peakTime}}</div>
             </article>
             <article class="kpi">
-              <div class="label">Current Occupancy</div>
-              <div class="value">{{kpis.totalOccupancy}}</div>
-              <div class="hint">Latest occupancy snapshot at report end</div>
+              <div class="label">Mall People Estimate</div>
+              <div class="value">{{kpis.mallPeopleEstimate}}</div>
+              <div class="hint">Opening people count plus reporting-day entries minus exits</div>
             </article>
             <article class="kpi">
               <div class="label">Total Alerts</div>
@@ -618,9 +618,9 @@
               <div class="hint">{{kpis.cameraTotal}} cameras in scope</div>
             </article>
             <article class="kpi">
-              <div class="label">Net Footfall</div>
+              <div class="label">Sampled Selected-window Net Crossings (Not Auditable)</div>
               <div class="value">{{analytics.footfall.netTally}}</div>
-              <div class="hint">Entries minus exits in the selected window</div>
+              <div class="hint">Legacy sampled history can undercount and is not an auditable total</div>
             </article>
           </div>
         </div>
@@ -660,9 +660,9 @@
           </div>
           <div class="grid-3">
             <div class="panel">
-              <h4>Traffic</h4>
-              <p><strong>Peak hour:</strong> {{analytics.footfall.peakHour}}</p>
-              <p class="muted">Use this space for 1–2 operator-ready sentences. Example: “Traffic was concentrated in the evening peak, with entry flow remaining low across the rest of the day.”</p>
+              <h4>Sampled Crossing History (Not Auditable)</h4>
+              <p><strong>Sampled peak hour:</strong> {{analytics.footfall.peakHour}}</p>
+              <p class="muted">Pre-cutover crossing history can undercount. Treat these values as sampled context, not auditable totals.</p>
             </div>
             <div class="panel">
               <h4>Alerts</h4>
@@ -689,65 +689,65 @@
       <div class="page-inner">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Traffic & Occupancy</h2>
-            <p class="section-subtitle">Charts should be hidden automatically when the dataset is empty.</p>
+            <h2 class="section-title">Movement & People Counts</h2>
+            <p class="section-subtitle">Verified people counts are labelled separately. Pre-cutover crossing history is sampled, can undercount, and is not auditable.</p>
           </div>
           <div class="pill-row">
-            <span class="pill">Entries: {{analytics.footfall.totalIn}}</span>
-            <span class="pill">Exits: {{analytics.footfall.totalOut}}</span>
-            <span class="pill">Net: {{analytics.footfall.netTally}}</span>
+            <span class="pill">Sampled Entries (Not Auditable): {{analytics.footfall.totalIn}}</span>
+            <span class="pill">Sampled Exits (Not Auditable): {{analytics.footfall.totalOut}}</span>
+            <span class="pill">Sampled Net (Not Auditable): {{analytics.footfall.netTally}}</span>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="chart-card">
-            <h3>Hourly Footfall</h3>
+            <h3>Sampled Hourly Crossings (Not Auditable)</h3>
             <!-- Replace this frame with your chart image/svg if data exists -->
             <div class="chart-frame">
               {{#if analytics.hourlyFootfallHasData}}
-                <img src="{{charts.hourlyFootfall}}" alt="Hourly footfall chart" style="max-width:100%; max-height:240px;" />
+                <img src="{{charts.hourlyFootfall}}" alt="Sampled hourly crossings chart; not auditable" style="max-width:100%; max-height:240px;" />
               {{else}}
-                No usable footfall data was recorded in this report window.
+                No sampled pre-cutover crossing history was available in this report window.
               {{/if}}
             </div>
 
             <div class="insight-strip">
               <div class="insight-chip">
-                <div class="i-title">Peak Hour</div>
+                <div class="i-title">Sampled Peak Hour (Not Auditable)</div>
                 <div class="i-body">{{analytics.footfall.peakHour}}</div>
               </div>
               <div class="insight-chip">
-                <div class="i-title">Top Entry Location</div>
+                <div class="i-title">Sampled Top Entry Location (Not Auditable)</div>
                 <div class="i-body">{{topEntryLocation.name}} ({{topEntryLocation.totalIn}})</div>
               </div>
               <div class="insight-chip">
-                <div class="i-title">Footfall Note</div>
+                <div class="i-title">Sampled Crossing Note (Not Auditable)</div>
                 <div class="i-body">{{trafficInsight}}</div>
               </div>
             </div>
           </div>
 
           <div class="chart-card">
-            <h3>Occupancy Trend</h3>
+            <h3>Sampled Area-count Trend</h3>
             <div class="chart-frame">
               {{#if analytics.occupancyCurveHasData}}
-                <img src="{{charts.occupancyCurve}}" alt="Occupancy trend chart" style="max-width:100%; max-height:240px;" />
+                <img src="{{charts.occupancyCurve}}" alt="Sampled area-count trend chart" style="max-width:100%; max-height:240px;" />
               {{else}}
-                No usable occupancy trend data was recorded in this report window.
+                No usable sampled area-count trend was recorded in this report window.
               {{/if}}
             </div>
 
             <div class="insight-strip">
               <div class="insight-chip">
-                <div class="i-title">Peak Occupancy</div>
+                <div class="i-title">Peak Recorded Area Count</div>
                 <div class="i-body">{{kpis.peakOccupancy}} at {{kpis.peakTime}}</div>
               </div>
               <div class="insight-chip">
-                <div class="i-title">Current Occupancy</div>
-                <div class="i-body">{{kpis.totalOccupancy}}</div>
+                <div class="i-title">Mall People Estimate</div>
+                <div class="i-body">{{kpis.mallPeopleEstimate}}</div>
               </div>
               <div class="insight-chip">
-                <div class="i-title">Occupancy Note</div>
+                <div class="i-title">People-count Note</div>
                 <div class="i-body">{{occupancyInsight}}</div>
               </div>
             </div>
@@ -757,8 +757,8 @@
         <div class="section">
           <div class="section-header">
             <div>
-              <h2 class="section-title">Zone Performance</h2>
-              <p class="section-subtitle">Do not render raw camera/perimeter identifiers without a human label.</p>
+              <h2 class="section-title">Sampled Legacy Zone Activity (Not Auditable)</h2>
+              <p class="section-subtitle">These pre-cutover activity values can undercount. Do not use them as auditable crossing totals.</p>
             </div>
           </div>
 
@@ -767,7 +767,7 @@
               <tr>
                 <th>Zone</th>
                 <th>Status</th>
-                <th>Flow</th>
+                <th>Sampled Activity (Not Auditable)</th>
                 <th>Peak Period</th>
                 <th>Insight</th>
               </tr>
@@ -824,7 +824,7 @@
         </div>
 
         <div class="footer">
-          <div>Traffic & Occupancy</div>
+          <div>Movement & People Counts · Sampled Crossing History Is Not Auditable</div>
           <div class="mono">{{meta.reportId}}</div>
         </div>
       </div>
@@ -972,16 +972,19 @@
             <div class="footnote-box">
               <h4>Metric Semantics</h4>
               <ul class="list">
-                <li><strong>Current Occupancy</strong> = latest snapshot at report end.</li>
-                <li><strong>Peak Occupancy</strong> = highest site occupancy observed in the report window.</li>
-                <li><strong>Total Entries</strong> = sum of footfall entry events in the report window.</li>
+                <li><strong>People Here Now</strong> = latest valid direct reading for one named area.</li>
+                <li><strong>Latest Movement</strong> = most recent entry and exit change at one boundary.</li>
+                <li><strong>Reporting-day Totals</strong> = saved entries and exits for the configured site business day.</li>
+                <li><strong>Mall People Estimate</strong> = opening people count plus reporting-day entries minus reporting-day exits.</li>
+                <li><strong>Pre-cutover Crossing History</strong> = sampled activity that can undercount; its selected-window totals, hourly chart, peak, top location, and zone activity are not auditable.</li>
               </ul>
             </div>
 
             <div class="footnote-box">
               <h4>Rendering Rules</h4>
               <ul class="list">
-                <li>Hide empty charts and zero-only leaderboards.</li>
+                <li>Hide empty charts; preserve a measured zero as 0.</li>
+                <li>Show missing or invalid owner data as unavailable, never as zero.</li>
                 <li>Never show placeholder metrics such as hardcoded dwell time.</li>
                 <li>Rename internal system labels to operator-facing names before display.</li>
               </ul>

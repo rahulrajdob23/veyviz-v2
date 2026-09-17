@@ -23,9 +23,41 @@ import { formatLprVisitDecisionLabel, isLprVisitDecision } from './lpr-visit-dec
 const STALE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
 const VALID_ALERT_CATEGORIES = ['operational', 'suspicious'] as const;
 const POLICY_MODES = ['log_only', 'monitor', 'restrict', 'auto_allow'] as const;
+const SAVED_REPORTING_WINDOW_REQUIRED = 'saved_site_reporting_window_required' as const;
+
+function unavailableLegacyCrossingTotals() {
+  return {
+    status: 'unavailable' as const,
+    reason: SAVED_REPORTING_WINDOW_REQUIRED,
+    source: 'operator_facts_required' as const,
+  };
+}
+
+function legacySampledHistory() {
+  return {
+    status: 'legacy_sampled' as const,
+    reason: 'exact_saved_reporting_window_not_applied' as const,
+  };
+}
+
 function isStale(lastUpdated?: number): boolean {
   if (!lastUpdated) return false;
   return Date.now() - lastUpdated > STALE_THRESHOLD_MS;
+}
+
+function finiteNonNegative(value: unknown): number | null {
+  const numeric = typeof value === 'number' ? value : Number.NaN;
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+}
+
+function currentObservation(value: unknown, lastUpdated: unknown): number | null {
+  const observedAt = finiteNonNegative(lastUpdated);
+  if (observedAt === null || observedAt === 0 || isStale(observedAt)) return null;
+  return finiteNonNegative(value);
+}
+
+function unavailableLegacyCounter(): number | null {
+  return null;
 }
 
 function escapeRegExp(value: string) {
@@ -94,8 +126,8 @@ type TrendOccupancyBucket = {
 };
 type TrendDataRow = {
   _id: AggregationBucketId;
-  entries: number;
-  exits: number;
+  entries: number | null;
+  exits: number | null;
   avg_occupancy: number;
   peak_occupancy: number;
 };
@@ -172,8 +204,21 @@ export class AnalyticsQueriesService {
     if (zoneId) filter.zoneId = zoneId;
     Object.assign(filter, this.buildAllowedCameraFilter(allowedCameraIds));
 
-    const items = await this.perimeterModel.find(filter).lean();
-    return { items };
+    const storedItems = await this.perimeterModel.find(filter).lean();
+    const items = storedItems.map((item) =>
+      item.type === 'footfall'
+        ? {
+            ...item,
+            // These mutable fields span the lifetime of the legacy row. Without the saved site
+            // reporting window they must not be presented as today's entries, exits or occupancy.
+            totalIn: null,
+            totalOut: null,
+            latestCount: null,
+            crossingTotals: unavailableLegacyCrossingTotals(),
+          }
+        : item,
+    );
+    return { items, crossingTotals: unavailableLegacyCrossingTotals() };
   }
   async getHistory(
     tenantId: string,
@@ -206,221 +251,56 @@ export class AnalyticsQueriesService {
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
 
-    // Total visitors: sum totalIn where is_mall_entry = true (footfall only)
-    const mallEntries = await this.perimeterModel.aggregate([
-      { $match: { ...baseFilter, type: 'footfall', is_mall_entry: true } },
-      { $group: { _id: null, total_visitors: { $sum: '$totalIn' } } },
-    ]);
-    const totalVisitors = mallEntries[0]?.total_visitors ?? 0;
-
-    // Fallback: if no mall_entry flagged, sum all footfall totalIn
-    let totalVisitorsFallback = totalVisitors;
-    if (totalVisitors === 0) {
-      const allFootfall = await this.perimeterModel.aggregate([
-        { $match: { ...baseFilter, type: 'footfall' } },
-        { $group: { _id: null, total: { $sum: '$totalIn' } } },
-      ]);
-      totalVisitorsFallback = allFootfall[0]?.total ?? 0;
-    }
-
-    // Current occupancy: sum latestCount where type = perimeter
-    const occupancyResult = await this.perimeterModel.aggregate([
-      { $match: { ...baseFilter, type: 'perimeter' } },
-      { $group: { _id: null, total_occupancy: { $sum: '$latestCount' } } },
-    ]);
-    const currentOccupancy = occupancyResult[0]?.total_occupancy ?? 0;
-
     // Active zones
     const activeZones = await this.perimeterModel.distinct('zoneName', baseFilter);
     const totalZones = activeZones.filter(Boolean).length;
 
-    // Estimated avg dwell (Little's Law): Avg Occupancy / Flow Rate
-    // We compute from history in the last hour
-    const oneHourAgo = Date.now() - 3600000;
-    const dwellResult = await this.eventModel.aggregate([
-      { $match: { tenantId, ts: { $gte: oneHourAgo } } },
-      {
-        $group: {
-          _id: null,
-          total_occupancy_samples: {
-            $sum: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', 0] },
-          },
-          num_samples: {
-            $sum: { $cond: [{ $eq: ['$type', 'perimeter'] }, 1, 0] },
-          },
-          total_entries: { $sum: { $ifNull: ['$countIn', 0] } },
-        },
-      },
-      {
-        $project: {
-          avg_occupancy: {
-            $cond: [
-              { $eq: ['$num_samples', 0] },
-              0,
-              { $divide: ['$total_occupancy_samples', '$num_samples'] },
-            ],
-          },
-          estimated_dwell_minutes: {
-            $multiply: [
-              {
-                $divide: [
-                  {
-                    $cond: [
-                      { $eq: ['$num_samples', 0] },
-                      0,
-                      { $divide: ['$total_occupancy_samples', '$num_samples'] },
-                    ],
-                  },
-                  { $max: ['$total_entries', 1] },
-                ],
-              },
-              60,
-            ],
-          },
-        },
-      },
-    ]);
-    const avgDwellMinutes = Math.round(dwellResult[0]?.estimated_dwell_minutes ?? 0);
-
     return {
-      totalVisitors: totalVisitorsFallback,
-      currentOccupancy,
-      avgDwellMinutes,
+      totalVisitors: null,
+      currentOccupancy: null,
+      avgDwellMinutes: null,
       activeZones: totalZones,
+      crossingTotals: unavailableLegacyCrossingTotals(),
     };
   }
 
   /**
-   * Global KPIs — new structure matching the Master Blueprint.
-   * Returns: totalVisitors, trueOccupancy, densityStores, densityCommon, avgDwellMinutes.
+   * Current direct-area reading coverage.
+   *
+   * Perimeter polygons can overlap, so their readings are never added here. This endpoint
+   * reports how many configured areas have a current observation and leaves site population
+   * estimates to the operator-facts contract, where boundary topology is explicit.
    */
   async getGlobalKpis(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
 
-    // totalVisitors & trueOccupancy: from is_mall_entry footfall lines
-    const mallResult = await this.perimeterModel.aggregate([
-      { $match: { ...baseFilter, type: 'footfall', is_mall_entry: true } },
-      {
-        $group: {
-          _id: null,
-          totalVisitors: { $sum: '$totalIn' },
-          trueOccupancy: {
-            $sum: { $subtract: [{ $ifNull: ['$totalIn', 0] }, { $ifNull: ['$totalOut', 0] }] },
-          },
-        },
-      },
-    ]);
-
-    // On floors with no mall-entry lines, return 0 visitors/occupancy. Summing every
-    // footfall type instead counts one person at the mall entry, again at the passage
-    // and again at the store door, so a floor with no boundary line must read 0
-    // rather than an inflated total.
-    const totalVisitors = mallResult[0]?.totalVisitors ?? 0;
-    const trueOccupancy = mallResult[0]?.trueOccupancy ?? 0;
-
-    // densityStores: sum latestCount where type=perimeter, is_stall=true, not stale
-    // densityCommon: sum latestCount where type=perimeter, is_stall=false (or null), not stale
     const allPerimeters = await this.perimeterModel
       .find({ ...baseFilter, type: 'perimeter' })
       .select('latestCount is_stall lastUpdated')
       .lean();
 
-    let densityStores = 0;
-    let densityCommon = 0;
-    for (const p of allPerimeters) {
-      if (isStale(p.lastUpdated)) continue;
-      if (p.is_stall) densityStores += p.latestCount ?? 0;
-      else densityCommon += p.latestCount ?? 0;
-    }
-
-    // avgDwellMinutes is Little's Law: (avg_occupancy / arrival_rate) × 60. It takes two
-    // queries because the two inputs live in different event types — occupancy is the
-    // perimeter `count`, arrivals are the footfall `countIn` — and one combined
-    // aggregation would feed footfall in/out tallies into the occupancy average.
-    const oneHourAgo = Date.now() - 3600000;
-    const baseDwellFilter: Record<string, unknown> = { tenantId, ts: { $gte: oneHourAgo } };
-    if (agentId) baseDwellFilter.agentId = agentId;
-    Object.assign(baseDwellFilter, this.buildAllowedCameraFilter(allowedCameraIds));
-
-    // A dwell figure needs arrivals across a boundary, not every counted line. With a
-    // floor selected that boundary is the floor's own entry points; otherwise it is the
-    // mall entries, so the same person is not counted once per line they pass.
-    const boundaryLineFilter: Record<string, unknown> = { tenantId, type: 'footfall' };
-    if (agentId) {
-      boundaryLineFilter.is_floor_entry = true;
-      boundaryLineFilter.agentId = agentId;
-    } else {
-      boundaryLineFilter.is_mall_entry = true;
-    }
-    Object.assign(boundaryLineFilter, this.buildAllowedCameraFilter(allowedCameraIds));
-    const boundaryPerimeters = await this.perimeterModel
-      .find(boundaryLineFilter)
-      .select('id')
-      .lean();
-    const boundaryIds = boundaryPerimeters.map((p) => p.id);
-
-    const [occResult, entryResult] = await Promise.all([
-      // Perimeter: avg of occupancy snapshots
-      this.eventModel.aggregate([
-        { $match: { ...baseDwellFilter, type: 'perimeter' } },
-        { $group: { _id: null, total_occ: { $sum: '$count' }, num_samples: { $sum: 1 } } },
-      ]),
-      // Footfall: total entries (only from boundary entry points)
-      this.eventModel.aggregate([
-        {
-          $match: {
-            ...baseDwellFilter,
-            perimeterId: { $in: boundaryIds },
-            countIn: { $exists: true },
-          },
-        },
-        { $group: { _id: null, total_entries: { $sum: { $ifNull: ['$countIn', 0] } } } },
-      ]),
-    ]);
-
-    const avgOcc =
-      (occResult[0]?.num_samples ?? 0) > 0 ? occResult[0].total_occ / occResult[0].num_samples : 0;
-    // When no footfall events exist (empty floor), return 0 rather than avgOcc/1
-    // which would produce a misleading positive dwell with zero arrivals.
-    const totalEntries = entryResult[0]?.total_entries ?? 0;
-    const avgDwellMinutes = totalEntries > 0 ? Math.round((avgOcc / totalEntries) * 60) : 0;
-
-    // Peak flow counts only the boundary lines resolved above, so it stays comparable
-    // with totalVisitors. An empty boundary set is matched against an empty id list on
-    // purpose: with no boundary there is no peak, and an unfiltered query would report
-    // every line in the tenant as the peak instead.
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const peakFlowFilter: Record<string, unknown> = {
-      tenantId,
-      ts: { $gte: startOfToday.getTime() },
-      countIn: { $exists: true },
+    const coverageFor = (rows: typeof allPerimeters) => {
+      const available = rows.filter(
+        (row) => currentObservation(row.latestCount, row.lastUpdated) !== null,
+      ).length;
+      return {
+        configured: rows.length,
+        available,
+        unavailable: rows.length - available,
+      };
     };
-    Object.assign(peakFlowFilter, this.buildAllowedCameraFilter(allowedCameraIds));
-    if (boundaryIds.length > 0) {
-      peakFlowFilter.perimeterId = { $in: boundaryIds };
-    } else {
-      peakFlowFilter.perimeterId = { $in: [] };
-    }
-    const peakFlowResult = await this.eventModel.aggregate([
-      { $match: peakFlowFilter },
-      { $group: { _id: { $hour: '$tsDate' }, totalIn: { $sum: { $ifNull: ['$countIn', 0] } } } },
-      { $sort: { totalIn: -1 } },
-      { $limit: 1 },
-    ]);
-    const peakHour = peakFlowResult[0]?._id ?? null;
-    const peakCount = peakFlowResult[0]?.totalIn ?? 0;
-    const peakFlow = peakHour !== null ? `${peakCount.toLocaleString()}/hr @ ${peakHour}:00` : '';
+
+    const stores = allPerimeters.filter((row) => row.is_stall === true);
+    const commonAreas = allPerimeters.filter((row) => row.is_stall !== true);
 
     return {
-      totalVisitors,
-      trueOccupancy,
-      densityStores,
-      densityCommon,
-      avgDwellMinutes,
-      peakFlow,
+      directAreaReadings: {
+        ...coverageFor(allPerimeters),
+        stores: coverageFor(stores),
+        commonAreas: coverageFor(commonAreas),
+      },
     };
   }
 
@@ -534,12 +414,49 @@ export class AnalyticsQueriesService {
       {
         $group: {
           _id: groupExpr,
-          entries: { $sum: { $ifNull: ['$countIn', 0] } },
-          exits: { $sum: { $ifNull: ['$countOut', 0] } },
-          // Mongo ignores nulls in $avg/$max, so nulling out every non-perimeter row is
-          // what keeps footfall in/out tallies out of the occupancy figure.
-          trueOccupancy: { $avg: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', null] } },
-          peakOccupancy: { $max: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', null] } },
+          entries: {
+            $sum: { $cond: [{ $eq: ['$type', 'footfall'] }, { $ifNull: ['$countIn', 0] }, 0] },
+          },
+          exits: {
+            $sum: { $cond: [{ $eq: ['$type', 'footfall'] }, { $ifNull: ['$countOut', 0] }, 0] },
+          },
+          entrySamples: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$type', 'footfall'] },
+                    { $ne: [{ $ifNull: ['$countIn', null] }, null] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          exitSamples: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$type', 'footfall'] },
+                    { $ne: [{ $ifNull: ['$countOut', null] }, null] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          // A perimeter event is a point-in-time direct area observation. Mongo ignores
+          // nulls in $avg/$max, which keeps boundary crossing deltas out of these series.
+          directReading: { $avg: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', null] } },
+          peakDirectReading: {
+            $max: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', null] },
+          },
+          directSamples: {
+            $sum: { $cond: [{ $eq: ['$type', 'perimeter'] }, 1, 0] },
+          },
         },
       },
       { $sort: { _id: 1 } },
@@ -547,9 +464,22 @@ export class AnalyticsQueriesService {
 
     const trendData = raw.map((r) => ({
       label: labelFn(r._id as number),
-      entries: Math.round(r.entries),
-      trueOccupancy: Math.round(r.trueOccupancy ?? 0),
-      peakOccupancy: Math.round(r.peakOccupancy ?? 0),
+      entries:
+        finiteNonNegative(r.entrySamples) !== null && Number(r.entrySamples) > 0
+          ? Math.round(Number(r.entries))
+          : null,
+      exits:
+        finiteNonNegative(r.exitSamples) !== null && Number(r.exitSamples) > 0
+          ? Math.round(Number(r.exits))
+          : null,
+      directReading:
+        finiteNonNegative(r.directSamples) !== null && Number(r.directSamples) > 0
+          ? finiteNonNegative(Math.round(Number(r.directReading)))
+          : null,
+      peakDirectReading:
+        finiteNonNegative(r.directSamples) !== null && Number(r.directSamples) > 0
+          ? finiteNonNegative(Math.round(Number(r.peakDirectReading)))
+          : null,
     }));
 
     // Hourly pattern: fixed 24h window regardless of range for pattern analysis
@@ -561,7 +491,12 @@ export class AnalyticsQueriesService {
       {
         $group: {
           _id: { $hour: '$tsDate' },
-          avgValue: { $avg: { $ifNull: ['$count', { $ifNull: ['$countIn', 0] }] } },
+          averageDirectReading: {
+            $avg: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', null] },
+          },
+          directSamples: {
+            $sum: { $cond: [{ $eq: ['$type', 'perimeter'] }, 1, 0] },
+          },
         },
       },
       { $sort: { _id: 1 } },
@@ -569,7 +504,10 @@ export class AnalyticsQueriesService {
 
     const patternData = patternRaw.map((r) => ({
       time: `${r._id}:00`,
-      avgValue: Math.round(r.avgValue),
+      averageDirectReading:
+        finiteNonNegative(r.directSamples) !== null && Number(r.directSamples) > 0
+          ? finiteNonNegative(Math.round(Number(r.averageDirectReading)))
+          : null,
     }));
 
     return { trendData, patternData };
@@ -645,9 +583,9 @@ export class AnalyticsQueriesService {
     const directionalFlow = perimeters
       .filter((item) => item.type === 'footfall')
       .map((item) => {
-        const totalIn = Number(item.totalIn ?? 0) || 0;
-        const totalOut = Number(item.totalOut ?? 0) || 0;
-        const net = totalIn - totalOut;
+        const totalIn = unavailableLegacyCounter();
+        const totalOut = unavailableLegacyCounter();
+        const net = totalIn === null || totalOut === null ? null : totalIn - totalOut;
         return {
           id: String(item.id ?? ''),
           name: String(item.label ?? item.slug ?? item.id ?? ''),
@@ -655,7 +593,8 @@ export class AnalyticsQueriesService {
           totalIn,
           totalOut,
           net,
-          direction: net > 0 ? 'inbound' : net < 0 ? 'outbound' : 'balanced',
+          direction:
+            net === null ? 'unavailable' : net > 0 ? 'inbound' : net < 0 ? 'outbound' : 'balanced',
         };
       });
 
@@ -666,13 +605,18 @@ export class AnalyticsQueriesService {
         name: String(item.label ?? item.slug ?? item.id ?? ''),
         category: this.cameraLensCategory(item),
         zoneName: String(item.zoneName ?? item.zoneId ?? ''),
-        liveCount: Number(item.latestCount ?? 0) || 0,
-        isStale: isStale(item.lastUpdated),
+        directReading: currentObservation(item.latestCount, item.lastUpdated),
+        status:
+          currentObservation(item.latestCount, item.lastUpdated) === null
+            ? ('unavailable' as const)
+            : ('available' as const),
+        isStale: !item.lastUpdated || isStale(item.lastUpdated),
         ...(item.lastUpdated ? { lastUpdated: item.lastUpdated } : {}),
       }));
 
     return {
       cameraId,
+      crossingTotals: unavailableLegacyCrossingTotals(),
       configSummary: {
         totalPerimeters: livePerimeters.length,
         totalLines: directionalFlow.length,
@@ -687,6 +631,7 @@ export class AnalyticsQueriesService {
   private emptyCameraAnalytics(cameraId: string) {
     return {
       cameraId,
+      crossingTotals: unavailableLegacyCrossingTotals(),
       configSummary: {
         totalPerimeters: 0,
         totalLines: 0,
@@ -814,8 +759,8 @@ export class AnalyticsQueriesService {
       if (!flowIds.has(String(occ._id))) {
         data.push({
           _id: occ._id,
-          entries: 0,
-          exits: 0,
+          entries: null,
+          exits: null,
           avg_occupancy: occ.avg_occupancy ?? 0,
           peak_occupancy: occ.peak_occupancy ?? 0,
         });
@@ -823,36 +768,16 @@ export class AnalyticsQueriesService {
     }
     data.sort((a, b) => (a._id < b._id ? -1 : a._id > b._id ? 1 : 0));
 
-    return { range, data };
+    return { range, data, quality: legacySampledHistory() };
   }
 
   /**
    * Traffic grouped by floor (agent_id).
    */
   async getFloorTraffic(tenantId: string, allowedCameraIds?: string[]) {
-    // Only aggregate footfall lines flagged as floor entries (escalators/elevators)
-    // These are the true inter-floor traffic indicators.
-    const data = await this.perimeterModel.aggregate([
-      {
-        $match: {
-          tenantId,
-          type: 'footfall',
-          is_floor_entry: true,
-          ...this.buildAllowedCameraFilter(allowedCameraIds),
-        },
-      },
-      {
-        $group: {
-          _id: '$agentId',
-          totalIn: { $sum: { $ifNull: ['$totalIn', 0] } },
-          totalOccupancy: { $sum: '$latestCount' },
-          count: { $sum: 1 },
-        },
-      },
-      { $sort: { totalIn: -1 } },
-    ]);
-
-    return { data };
+    void tenantId;
+    void allowedCameraIds;
+    return { data: [], crossingTotals: unavailableLegacyCrossingTotals() };
   }
 
   // ════════════════════════════════════════════════════════════════
@@ -1108,98 +1033,34 @@ export class AnalyticsQueriesService {
     };
   }
 
-  /**
-   * Leaderboards — top stores by conversion, flow, density, and dwell.
-   */
+  /** Leaderboards for boundary activity, named direct readings, conversion, and dwell estimates. */
   async getLeaderboards(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
 
-    // Top Flow: passages sorted by totalIn desc
-    const topPassagesRaw = await this.perimeterModel
-      .find({ ...baseFilter, type: 'footfall', is_passage: true })
-      .sort({ totalIn: -1 })
-      .limit(5)
-      .select('label totalIn')
-      .lean();
-    const topPassages = topPassagesRaw.map((p) => ({
-      name: p.label,
-      val: `${((p.totalIn ?? 0) / 1000).toFixed(1)}k/day`,
-    }));
-
-    // Most Crowded (Density): perimeters sorted by latestCount desc
-    const crowdedRaw = await this.perimeterModel
+    // These are independent point-in-time area readings. They are ranked but never summed or
+    // described as density because no physical area or disjoint-area proof is available here.
+    const directReadingRaw = await this.perimeterModel
       .find({ ...baseFilter, type: 'perimeter' })
-      .sort({ latestCount: -1 })
-      .limit(5)
-      .select('label latestCount')
+      .select('label latestCount lastUpdated')
       .lean();
-    const crowdedZones = crowdedRaw.map((p) => ({
-      name: p.label,
-      val: `${p.latestCount ?? 0} ppl`,
-    }));
+    const directAreaReadings = directReadingRaw
+      .map((p) => ({
+        name: p.label,
+        value: currentObservation(p.latestCount, p.lastUpdated),
+        unit: 'people' as const,
+      }))
+      .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
+      .slice(0, 5);
 
-    // Top Stores by visitor count
-    const topStoresRaw = await this.perimeterModel
-      .find({ ...baseFilter, type: 'footfall', is_stall_entry: true })
-      .sort({ totalIn: -1 })
-      .limit(5)
-      .select('label totalIn agentId zoneName')
-      .lean();
-
-    // Conversion is measured per store against passage flow on that store's own floor.
-    // One mall-wide passage sum would give every store the same denominator, flattering
-    // stores on quiet floors and punishing stores on busy ones.
-    const allPassages = await this.perimeterModel
-      .find({ ...baseFilter, type: 'footfall', is_passage: true })
-      .select('agentId totalIn zoneName')
-      .lean();
-    const topStores = topStoresRaw.map((s) => {
-      // Find passages on the same floor (agentId), fallback to all passages
-      const samFloorPassages = allPassages.filter((p) => p.agentId === s.agentId);
-      const passagePool = samFloorPassages.length > 0 ? samFloorPassages : allPassages;
-      const floorPassageFlow = Math.max(
-        passagePool.reduce((sum, p) => sum + (p.totalIn ?? 0), 0),
-        1,
-      );
-      return {
-        name: s.label,
-        val: `${Math.min(((s.totalIn ?? 0) / floorPassageFlow) * 100, 100).toFixed(1)}%`,
-      };
-    });
-
-    // Top Dwell via Little's Law
-    const stallPerimeters = await this.perimeterModel
-      .find({ ...baseFilter, type: 'perimeter', is_stall: true })
-      .select('label latestCount zoneName cameraId')
-      .lean();
-    const stallFootfall = await this.perimeterModel
-      .find({ ...baseFilter, type: 'footfall', is_stall_entry: true })
-      .select('label totalIn zoneName cameraId')
-      .lean();
-    const dwellList: { name: string; val: string; dwellMins: number }[] = [];
-    for (const peri of stallPerimeters) {
-      // Pair by cameraId — each camera's perimeter maps to that camera's footfall line.
-      // zoneName can be shared across cameras; cameraId is unique.
-      const ff =
-        stallFootfall.find((f) => f.cameraId === peri.cameraId && f.zoneName === peri.zoneName) ??
-        stallFootfall.find((f) => f.zoneName === peri.zoneName);
-      const flow = Math.max(ff?.totalIn ?? 1, 1);
-      // Arrival rate is flow divided by hours open so far, against an assumed 08:00-24:00
-      // IST trading day. Clamped to [1, 16] so a read before opening cannot divide by
-      // zero or a negative, and one after midnight cannot stretch past a full day.
-      const nowIST = new Date(Date.now() + 5.5 * 3600000);
-      const activeHours = Math.min(Math.max(nowIST.getUTCHours() - 8, 1), 16);
-      const arrivalRate = flow / activeHours;
-      const dwellMins =
-        arrivalRate > 0 ? Math.round(((peri.latestCount ?? 0) / arrivalRate) * 60) : 0;
-      dwellList.push({ name: peri.label, val: `${dwellMins}m`, dwellMins });
-    }
-    dwellList.sort((a, b) => b.dwellMins - a.dwellMins);
-    const topDwell = dwellList.slice(0, 5).map((d) => ({ name: d.name, val: d.val }));
-
-    return { topStores, crowdedZones, topPassages, topDwell };
+    return {
+      topStores: [],
+      directAreaReadings,
+      topPassages: [],
+      topDwell: [],
+      crossingTotals: unavailableLegacyCrossingTotals(),
+    };
   }
 
   /**
@@ -1219,23 +1080,31 @@ export class AnalyticsQueriesService {
 
     const allFootfall = await this.perimeterModel
       .find(baseFilter)
-      .select('id label totalIn agentId')
+      .select('id label totalIn agentId lastUpdated')
       .lean();
 
-    if (allFootfall.length === 0) {
-      return { hot: null, cold: null };
+    const observedFootfall = allFootfall.flatMap((item) => {
+      const entries = unavailableLegacyCounter();
+      return entries === null ? [] : [{ item, entries }];
+    });
+
+    if (observedFootfall.length === 0) {
+      return { hot: null, cold: null, crossingTotals: unavailableLegacyCrossingTotals() };
     }
 
-    const totalFlow = allFootfall.reduce((s, p) => s + (p.totalIn ?? 0), 0);
-    const avg = totalFlow / allFootfall.length;
+    const averageEntries =
+      observedFootfall.reduce((sum, observation) => sum + observation.entries, 0) /
+      observedFootfall.length;
 
     // Hot: highest above average
-    const sorted = [...allFootfall].sort((a, b) => (b.totalIn ?? 0) - (a.totalIn ?? 0));
-    const hotItem = sorted[0];
-    const coldItem = sorted[sorted.length - 1];
+    const sorted = [...observedFootfall].sort((a, b) => b.entries - a.entries);
+    const hot = sorted[0];
+    const cold = sorted[sorted.length - 1];
 
-    const hotPct = avg > 0 ? Math.round((((hotItem?.totalIn ?? 0) - avg) / avg) * 100) : 0;
-    const coldPct = avg > 0 ? Math.round(((avg - (coldItem?.totalIn ?? 0)) / avg) * 100) : 0;
+    const hotPct =
+      averageEntries > 0 ? Math.round(((hot.entries - averageEntries) / averageEntries) * 100) : 0;
+    const coldPct =
+      averageEntries > 0 ? Math.round(((averageEntries - cold.entries) / averageEntries) * 100) : 0;
 
     // Events are keyed by perimeterId. The display slug is not unique across cameras, so
     // querying peak day/month by slug would merge two unrelated lines into one peak.
@@ -1294,28 +1163,27 @@ export class AnalyticsQueriesService {
     };
 
     const [hotPeaks, coldPeaks] = await Promise.all([
-      buildPeakData(hotItem?.id ?? ''),
-      buildPeakData(coldItem?.id ?? ''),
+      buildPeakData(hot.item.id),
+      buildPeakData(cold.item.id),
     ]);
 
     return {
-      hot: hotItem
-        ? {
-            name: hotItem.label,
-            traffic: (hotItem.totalIn ?? 0).toLocaleString(),
-            peakDay: hotPeaks.peakDay,
-            peakMonth: hotPeaks.peakMonth,
-            insight: `${hotPct}% above average. High density sustained.`,
-          }
-        : null,
+      crossingTotals: unavailableLegacyCrossingTotals(),
+      hot: {
+        name: hot.item.label,
+        traffic: hot.entries.toLocaleString(),
+        peakDay: hotPeaks.peakDay,
+        peakMonth: hotPeaks.peakMonth,
+        insight: `${hotPct}% above the observed boundary-entry average.`,
+      },
       cold:
-        coldItem && coldItem !== hotItem
+        cold.item !== hot.item
           ? {
-              name: coldItem.label,
-              traffic: (coldItem.totalIn ?? 0).toLocaleString(),
+              name: cold.item.label,
+              traffic: cold.entries.toLocaleString(),
               peakDay: coldPeaks.peakDay,
               peakMonth: coldPeaks.peakMonth,
-              insight: `${coldPct}% below average flow. Recommend pop-up retail placement.`,
+              insight: `${coldPct}% below the observed boundary-entry average.`,
             }
           : null,
     };
@@ -1388,14 +1256,16 @@ export class AnalyticsQueriesService {
       (a, b) => a.localeCompare(b, undefined, { numeric: true }),
     );
     const result = allBuckets.map((bucket) => {
-      const passageFlow = sourceMap.get(bucket) ?? 0;
-      const storeEntries = targetMap.get(bucket) ?? 0;
+      const passageFlow = finiteNonNegative(sourceMap.get(bucket));
+      const storeEntries = finiteNonNegative(targetMap.get(bucket));
       const conversionRate =
-        passageFlow > 0 ? parseFloat(((storeEntries / passageFlow) * 100).toFixed(1)) : 0;
+        passageFlow !== null && passageFlow > 0 && storeEntries !== null
+          ? parseFloat(((storeEntries / passageFlow) * 100).toFixed(1))
+          : null;
       return { label: labelFn(bucket), passageFlow, storeEntries, conversionRate };
     });
 
-    return { data: result };
+    return { data: result, quality: legacySampledHistory() };
   }
 
   /**
@@ -1430,27 +1300,22 @@ export class AnalyticsQueriesService {
       const peri =
         stallPerimeters.find((sp) => sp.cameraId === se.cameraId && sp.zoneName === se.zoneName) ??
         stallPerimeters.find((sp) => sp.zoneName === se.zoneName);
-      const occupancy = peri?.latestCount ?? 0;
-      // Floor area is NEVER inferred. This used to divide by a hardcoded 40 sqm for every
-      // store, on every floor, of every tenant, and render the result to customers as
-      // "N ppl/sqm" — inventing a physical unit from a plain headcount, which is the one
-      // thing this product must not do (a real area is either supplied by the customer or
-      // confirmed by the provider's calibration; 40 was neither). Until a drawn area
-      // carries a real areaSqm the figure is withheld rather than fabricated, and the
-      // moment one does, this starts reporting a true density with no further change.
-      const areaSqm = Number((peri as { areaSqm?: unknown } | undefined)?.areaSqm);
-      const hasRealArea = Number.isFinite(areaSqm) && areaSqm > 0;
-      const totalIn = se.totalIn ?? 0;
-      const arrivalRate = totalIn / activeHours;
-      const dwellMins = arrivalRate > 0 ? Math.round((occupancy / arrivalRate) * 60) : 0;
+      const directReading = peri ? currentObservation(peri.latestCount, peri.lastUpdated) : null;
+      const storeEntries = unavailableLegacyCounter();
+      const arrivalRate = storeEntries === null ? null : storeEntries / activeHours;
+      const dwellMinutes =
+        directReading !== null && arrivalRate !== null && arrivalRate > 0
+          ? Math.round((directReading / arrivalRate) * 60)
+          : null;
       return {
         id: se.id,
         name: se.label,
         floor: agentNameMap.get(se.agentId) ?? se.agentId,
-        visitorCount: totalIn,
-        occupancy,
-        density: hasRealArea && occupancy > 0 ? `${(occupancy / areaSqm).toFixed(1)} ppl/sqm` : '—',
-        dwell: dwellMins > 0 ? `${dwellMins}m` : '—',
+        storeEntries,
+        directReading,
+        dwellMinutes,
+        cameraId: se.cameraId,
+        ...(peri?.lastUpdated ? { directReadingObservedAt: peri.lastUpdated } : {}),
         calibrationCorrelation: projectCalibrationCorrelation(se as Record<string, unknown>),
       };
     });
@@ -1490,14 +1355,17 @@ export class AnalyticsQueriesService {
     }
 
     const passages = passageItems.map((p) => {
-      const totalFlow = p.totalIn ?? 0;
+      const entries = unavailableLegacyCounter();
+      const exits = unavailableLegacyCounter();
       return {
         id: p.id,
         name: p.label,
         floor: agentNameMap.get(p.agentId) ?? p.agentId,
-        flowRate: `${Math.round(totalFlow / activeHours).toLocaleString()}/hr`,
-        totalFlow,
-        peakHour: passagePeakMap.get(p.id) ?? '—',
+        entries,
+        exits,
+        entriesPerHour: entries === null ? null : Math.round(entries / activeHours),
+        peakHour: passagePeakMap.get(p.id) ?? null,
+        cameraId: p.cameraId,
         calibrationCorrelation: projectCalibrationCorrelation(p as Record<string, unknown>),
       };
     });
@@ -1579,12 +1447,12 @@ export class AnalyticsQueriesService {
       periEntryMap.set(peri.id, entryTotal);
     }
 
-    const periDwellMap = new Map(
+    const periDwellMap = new Map<string, number | null>(
       periOccResults.map((r) => [
         r._id,
         periEntryMap.get(r._id) && periEntryMap.get(r._id)! > 0
           ? Math.round((r.avgOcc / periEntryMap.get(r._id)!) * 60)
-          : 0,
+          : null,
       ]),
     );
 
@@ -1592,14 +1460,20 @@ export class AnalyticsQueriesService {
       id: p.id,
       name: p.label,
       floor: agentNameMap.get(p.agentId) ?? p.agentId,
-      density: p.latestCount ?? 0,
-      avgDwell:
-        periDwellMap.has(p.id) && periDwellMap.get(p.id)! > 0 ? `${periDwellMap.get(p.id)}m` : '—',
-      type: 'Common Area',
+      directReading: currentObservation(p.latestCount, p.lastUpdated),
+      dwellMinutes: periDwellMap.get(p.id) ?? null,
+      type: 'common_area',
+      cameraId: p.cameraId,
+      ...(p.lastUpdated ? { directReadingObservedAt: p.lastUpdated } : {}),
       calibrationCorrelation: projectCalibrationCorrelation(p as Record<string, unknown>),
     }));
 
-    return { stores, passages, perimeters };
+    return {
+      stores,
+      passages,
+      perimeters,
+      crossingTotals: unavailableLegacyCrossingTotals(),
+    };
   }
 
   /**
@@ -2308,9 +2182,9 @@ export class AnalyticsQueriesService {
       calibrationVersion: aiRule.calibrationVersion,
       criteriaHash: aiRule.criteriaHash,
       criteriaSummary: aiRule.criteriaSummary,
-      queueDepth: metrics.queueDepth,
-      occupancy: metrics.occupancy,
-      subjectCount: metrics.subjectCount,
+      queueDepth: finiteNonNegative(metrics.queueDepth),
+      directReading: finiteNonNegative(metrics.occupancy),
+      subjectCount: finiteNonNegative(metrics.subjectCount),
     };
   }
 

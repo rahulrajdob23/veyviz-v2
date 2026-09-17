@@ -4,7 +4,12 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const {
   OperatorFactSchema,
+  OperatorFactCurrentRequestSchema,
+  OperatorSiteFactSnapshotSchema,
   SiteBusinessTimePolicySchema,
+  SiteOperatorFactConfigurationAdminResponseSchema,
+  SiteOperatorFactConfigurationInputSchema,
+  SiteReportingTimeInputSchema,
   businessWindowForDate,
   businessWindowForInstant,
   calculateApprovedMallBalance,
@@ -44,6 +49,264 @@ const fact = (overrides = {}) => ({
     exactness: 'direct_observation',
   },
   ...overrides,
+});
+const crossingFact = (metric, value, overrides = {}) =>
+  fact({
+    metric,
+    value,
+    unit: 'crossings',
+    scope: { kind: 'boundary', id: 'main-door', label: 'Main Door' },
+    source: {
+      perimeterOrBoundaryIds: ['main-door-line'],
+      methodVersion: 'operator-first.exact-crossing.v2',
+      exactness: 'exact_post_cutover',
+    },
+    ...overrides,
+  });
+const siteSnapshot = (overrides = {}) => ({
+  responseVersion: 'operator.site-facts.v1',
+  tenantId: 'test-tenant',
+  siteId: 'test-site',
+  siteLabel: 'Example Mall',
+  reportingTime: {
+    status: 'available',
+    ianaTimezone: 'Asia/Kolkata',
+    businessDayStartsAt: '07:00',
+    window: {
+      businessDate: '2026-09-05',
+      startInclusive: '2026-09-05T01:30:00.000Z',
+      endExclusive: '2026-09-06T01:30:00.000Z',
+      timezone: 'Asia/Kolkata',
+      timePolicyVersion: 3,
+    },
+  },
+  areas: [fact()],
+  boundaries: [
+    {
+      boundarySetId: 'main-door',
+      label: 'Main Door',
+      latestActivity: {
+        entries: crossingFact('entry_crossings', 3),
+        exits: crossingFact('exit_crossings', 1),
+      },
+      businessDayTotals: {
+        entries: crossingFact('entry_crossings', 1245),
+        exits: crossingFact('exit_crossings', 1015),
+      },
+      mallOccupancyEstimate: fact({
+        metric: 'mall_occupancy_estimate',
+        value: 230,
+        calculation: 'entry_exit_balance',
+        scope: { kind: 'site', id: 'test-site', label: 'Example Mall' },
+        source: {
+          perimeterOrBoundaryIds: ['main-door-line'],
+          methodVersion: 'operator-facts.confirmed-exterior-balance.v1',
+          exactness: 'exact_post_cutover',
+        },
+      }),
+    },
+  ],
+  ...overrides,
+});
+const operatorFactConfiguration = (overrides = {}) => ({
+  expectedConfigurationRevision: 0,
+  expectedTimePolicyVersion: 3,
+  directAreas: [{ cameraId: 'food-camera', areaId: 'food-court', label: 'Food Court' }],
+  boundarySets: [
+    {
+      id: 'exterior-doors',
+      label: 'Exterior doors',
+      assignments: [{ cameraId: 'door-camera', boundaryId: 'main-door-line' }],
+      completeExteriorCoverage: true,
+      nonOverlapping: true,
+      openingBaseline: { value: 0, asOf: '2026-09-05T01:30:00.000Z' },
+    },
+  ],
+  ...overrides,
+});
+
+test('current fact request has no browser-timezone or arithmetic controls', () => {
+  const request = { tenantId: 'test-tenant', siteId: 'test-site' };
+  assert.deepEqual(OperatorFactCurrentRequestSchema.parse(request), request);
+  for (const field of ['displayTimezone', 'from', 'to', 'openingBaseline', 'boundaryIds']) {
+    assert.equal(
+      OperatorFactCurrentRequestSchema.safeParse({ ...request, [field]: 'forged' }).success,
+      false,
+      field,
+    );
+  }
+});
+
+test('site envelope keeps latest 3/1, day 1245/1015 and estimate 230 in distinct fields', () => {
+  const parsed = OperatorSiteFactSnapshotSchema.parse(siteSnapshot());
+  assert.equal(parsed.boundaries[0].latestActivity.entries.value, 3);
+  assert.equal(parsed.boundaries[0].latestActivity.exits.value, 1);
+  assert.equal(parsed.boundaries[0].businessDayTotals.entries.value, 1245);
+  assert.equal(parsed.boundaries[0].businessDayTotals.exits.value, 1015);
+  assert.equal(parsed.boundaries[0].mallOccupancyEstimate.value, 230);
+  assert.notEqual(parsed.boundaries[0].mallOccupancyEstimate.value, 4);
+});
+
+test('site envelope rejects mislabeled crossing and cross-customer facts', () => {
+  const wrongMetric = siteSnapshot();
+  wrongMetric.boundaries[0].latestActivity.entries = crossingFact('exit_crossings', 3);
+  assert.equal(OperatorSiteFactSnapshotSchema.safeParse(wrongMetric).success, false);
+  const wrongTenant = siteSnapshot();
+  wrongTenant.areas[0] = fact({ tenantId: 'other' });
+  assert.equal(OperatorSiteFactSnapshotSchema.safeParse(wrongTenant).success, false);
+});
+
+test('reporting-time edits accept only settings and an expected policy version', () => {
+  const input = {
+    ianaTimezone: 'Asia/Kolkata',
+    businessDayStartsAt: '07:00',
+    boundaryDisambiguation: 'reject',
+    expectedPolicyVersion: 0,
+  };
+  assert.deepEqual(SiteReportingTimeInputSchema.parse(input), input);
+  for (const field of [
+    'confirmedBy',
+    'effectiveFrom',
+    'version',
+    'source',
+    'tenantId',
+    'siteId',
+    'contractVersion',
+  ]) {
+    assert.equal(
+      SiteReportingTimeInputSchema.safeParse({ ...input, [field]: 'forged' }).success,
+      false,
+      field,
+    );
+  }
+  for (const expectedPolicyVersion of [undefined, null, -1, 0.5, Number.MAX_SAFE_INTEGER]) {
+    assert.equal(
+      SiteReportingTimeInputSchema.safeParse({ ...input, expectedPolicyVersion }).success,
+      false,
+    );
+  }
+  for (const patch of [
+    { ianaTimezone: 'Not/AZone' },
+    { ianaTimezone: '+05:30' },
+    { businessDayStartsAt: '24:00' },
+    { businessDayStartsAt: '7:00' },
+    { boundaryDisambiguation: undefined },
+    { boundaryDisambiguation: 'guess' },
+  ])
+    assert.equal(SiteReportingTimeInputSchema.safeParse({ ...input, ...patch }).success, false);
+});
+
+test('operator-fact setup preserves explicit zero and requires complete non-overlapping coverage', () => {
+  const parsed = SiteOperatorFactConfigurationInputSchema.parse(operatorFactConfiguration());
+  assert.equal(parsed.boundarySets[0].openingBaseline.value, 0);
+  for (const patch of [
+    { boundarySets: [] },
+    {
+      boundarySets: [
+        { ...operatorFactConfiguration().boundarySets[0], completeExteriorCoverage: false },
+      ],
+    },
+    {
+      boundarySets: [{ ...operatorFactConfiguration().boundarySets[0], nonOverlapping: false }],
+    },
+    {
+      boundarySets: [
+        { ...operatorFactConfiguration().boundarySets[0], openingBaseline: undefined },
+      ],
+    },
+  ]) {
+    assert.equal(
+      SiteOperatorFactConfigurationInputSchema.safeParse(operatorFactConfiguration(patch)).success,
+      false,
+    );
+  }
+});
+
+test('operator-fact setup rejects duplicate scope and boundary meanings', () => {
+  for (const patch of [
+    {
+      directAreas: [
+        ...operatorFactConfiguration().directAreas,
+        { cameraId: 'other-camera', areaId: 'food-court', label: 'Duplicate Food Court' },
+      ],
+    },
+    {
+      boundarySets: [
+        {
+          ...operatorFactConfiguration().boundarySets[0],
+          assignments: [
+            { cameraId: 'door-camera', boundaryId: 'main-door-line' },
+            { cameraId: 'door-camera', boundaryId: 'main-door-line' },
+          ],
+        },
+      ],
+    },
+    {
+      boundarySets: [
+        operatorFactConfiguration().boundarySets[0],
+        { ...operatorFactConfiguration().boundarySets[0], label: 'Duplicate set' },
+      ],
+    },
+  ]) {
+    assert.equal(
+      SiteOperatorFactConfigurationInputSchema.safeParse(operatorFactConfiguration(patch)).success,
+      false,
+    );
+  }
+});
+
+test('operator-fact setup refuses caller-owned approval metadata and exposes exact admin readback', () => {
+  for (const field of [
+    'confirmedBy',
+    'confirmedAt',
+    'configurationRevision',
+    'tenantId',
+    'siteId',
+  ]) {
+    assert.equal(
+      SiteOperatorFactConfigurationInputSchema.safeParse({
+        ...operatorFactConfiguration(),
+        [field]: 'forged',
+      }).success,
+      false,
+      field,
+    );
+  }
+  const input = SiteOperatorFactConfigurationInputSchema.parse(operatorFactConfiguration());
+  const response = SiteOperatorFactConfigurationAdminResponseSchema.parse({
+    data: {
+      status: 'configured',
+      tenantId: 'test-tenant',
+      siteId: 'test-site',
+      siteLabel: 'Example Mall',
+      configurationRevision: 1,
+      timePolicyVersion: 3,
+      directAreas: input.directAreas,
+      boundarySets: input.boundarySets,
+      approval: {
+        source: 'operator_confirmed',
+        confirmedBy: 'test-site-admin',
+        confirmedAt: '2026-09-05T02:00:00.000Z',
+      },
+    },
+  });
+  assert.equal(response.data.status, 'configured');
+  assert.equal(response.data.boundarySets[0].openingBaseline.value, 0);
+
+  const repairable = SiteOperatorFactConfigurationAdminResponseSchema.parse({
+    data: {
+      status: 'unavailable',
+      tenantId: 'test-tenant',
+      siteId: 'test-site',
+      siteLabel: 'Example Mall',
+      configurationRevision: 3,
+      timePolicyVersion: 3,
+      directAreas: [],
+      boundarySets: [],
+      reason: 'operator_fact_configuration_invalid',
+    },
+  });
+  assert.equal(repairable.data.configurationRevision, 3);
 });
 
 test('Food Court 87 remains a direct named-area observation; a real zero remains available', () => {

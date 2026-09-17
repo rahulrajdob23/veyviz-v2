@@ -65,6 +65,37 @@ function createBridge(publishers: RegisteredRedisPublisher[] = [activePublisher]
 }
 
 describe('RedisPublisherBridge', () => {
+  it('forwards the ACL owner generation unchanged across retries and registry refreshes', async () => {
+    const publisher = {
+      ...v2Publisher,
+      producerGeneration: 'gen_0123456789abcdef0123456789abcdef',
+    };
+    const message = {
+      publisherUsername: activePublisher.username,
+      streamKey: `tenant:${publisher.tenantId}:publisher:${publisher.username}:analytics:lnpr`,
+      messageId: '1710000000000-0',
+      fields: ['meta', lnprPayload(publisher.tenantId)],
+    };
+    for (let refresh = 0; refresh < 2; refresh++) {
+      const { bridge, forwarded } = createBridge([publisher, activePublisher]);
+      await bridge.processMessage(message);
+      await bridge.processMessage(message);
+      expect(forwarded).toHaveLength(2);
+      expect(forwarded[0]).toMatchObject({
+        publisherId: publisher.publisherId,
+        producerGeneration: publisher.producerGeneration,
+        sourceMessageId: message.messageId,
+      });
+      expect(forwarded[1]).toEqual(forwarded[0]);
+    }
+  });
+
+  it('validates generation even when an in-process caller bypasses registry parsing', () => {
+    expect(() => createBridge([{ ...activePublisher, producerGeneration: '' }])).toThrow(
+      /producerGeneration/,
+    );
+  });
+
   it('forwards a valid tenant-prefixed LNPR event to the internal stream', async () => {
     const { bridge, forwarded, deadLetters } = createBridge();
 
@@ -91,6 +122,8 @@ describe('RedisPublisherBridge', () => {
         internalStream: 'analytics:lnpr',
         tenantId: 'kgf-studio',
         publisherId: 'kgf-ai',
+        producerGeneration:
+          'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a',
         sourceStreamKey: 'tenant:kgf-studio:analytics:lnpr',
         sourceMessageId: '1710000000000-0',
         fields: expect.arrayContaining([
@@ -212,6 +245,8 @@ describe('RedisPublisherBridge', () => {
         internalStream: 'analytics:lnpr',
         tenantId: 'kgf-studio',
         publisherId: 'kgf-vision',
+        producerGeneration:
+          'legacy_529f901fb660569f4db0622c572c1d431fdb08e3993061ac9763abc611c0bcb7',
         sourceStreamKey: 'tenant:kgf-studio:publisher:redis_kgf_vision_writer:analytics:lnpr',
         sourceMessageId: '1710000000000-6',
         fields: expect.arrayContaining(['meta']),

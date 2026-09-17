@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
 import { AnalyticsDomainService } from '../domains/analytics/analytics.service';
 import { AnalyticsQueriesService } from '../services/analytics-queries.service';
@@ -23,6 +23,10 @@ import {
   PublishTicketStateSchema,
 } from '../models/publish-ticket-state.model';
 import { RealtimeWsService } from '../ws/realtime-ws.service';
+import type { Connection } from 'mongoose';
+import { OPERATOR_FACT_SITE_READER } from '../operator-facts/operator-fact.controller';
+import { TopologyOperatorFactConfigurationOwner } from '../operator-facts/topology-operator-fact-configuration.owner';
+import { buildTopologyBackedOperatorFactReader } from '../operator-facts/topology-operator-fact-runtime';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
   RealtimeWsService,
@@ -37,6 +41,13 @@ const ANALYTICS_RUNTIME_PROVIDERS = [
   PublishTicketWatchService,
   TenantIndexMaintenanceService,
 ];
+
+const OPERATOR_FACT_READER_PROVIDER = {
+  provide: OPERATOR_FACT_SITE_READER,
+  inject: [TopologyOperatorFactConfigurationOwner, getConnectionToken()],
+  useFactory: (owner: TopologyOperatorFactConfigurationOwner, connection: Connection) =>
+    buildTopologyBackedOperatorFactReader(owner, connection),
+};
 
 @Module({
   // The episode collection is registered here rather than in the shared domain
@@ -58,7 +69,11 @@ const ANALYTICS_RUNTIME_PROVIDERS = [
       },
     ]),
   ],
-  providers: ANALYTICS_RUNTIME_PROVIDERS,
-  exports: ANALYTICS_RUNTIME_PROVIDERS,
+  providers: [
+    ...ANALYTICS_RUNTIME_PROVIDERS,
+    TopologyOperatorFactConfigurationOwner,
+    OPERATOR_FACT_READER_PROVIDER,
+  ],
+  exports: [...ANALYTICS_RUNTIME_PROVIDERS, OPERATOR_FACT_SITE_READER],
 })
 export class AnalyticsRuntimeModule {}

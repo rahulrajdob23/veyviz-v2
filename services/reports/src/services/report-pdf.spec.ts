@@ -3,6 +3,7 @@ import { renderEnterpriseReportHtml } from './report-enterprise-html.renderer';
 import {
   assertReportRendererAvailable,
   getReportPdfSectionManifest,
+  REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY,
   renderReportPdf,
 } from './report-pdf.renderer';
 import {
@@ -310,7 +311,7 @@ describe('report-html-renderer', () => {
     expect(html).toContain('E-001');
   });
 
-  it('renders the enterprise HTML template from canonical report data', () => {
+  it('renders the enterprise HTML template without unsupported legacy occupancy charts', () => {
     const data = stabilizeReportPdfData(createReportData());
     const html = renderEnterpriseReportHtml({
       data,
@@ -322,9 +323,9 @@ describe('report-html-renderer', () => {
 
     expect(html).toContain('Operations, Security &amp; Infrastructure Report');
     expect(html).toContain('Report Confidence: Complete');
-    expect(html).toContain('data:image/png;base64,hourly');
-    expect(html).toContain('data:image/png;base64,occupancy');
-    expect(html.match(/<section class="page">/g)).toHaveLength(3);
+    expect(html).not.toContain('data:image/png;base64,hourly');
+    expect(html).not.toContain('data:image/png;base64,occupancy');
+    expect(html.match(/<section class="page">/g)).toHaveLength(2);
     expect(html).not.toContain('~45 min (est)');
   });
 
@@ -410,18 +411,9 @@ describe('renderReportPdf', () => {
         ],
       },
       {
-        key: 'traffic-occupancy',
-        title: 'Traffic / Occupancy',
-        fields: [
-          'kpis.totalEntries',
-          'kpis.peakOccupancy',
-          'kpis.totalOccupancy',
-          'analytics.footfall',
-          'analytics.hourlyFootfall',
-          'analytics.occupancyCurve',
-          'zonePerformanceRows',
-          'floorPerformance',
-        ],
+        key: 'verified-people-counts',
+        title: 'Verified People Counts',
+        fields: ['operatorFacts', 'kpis.mallPeopleEstimate', 'kpis.totalEntries'],
       },
       {
         key: 'alerts-infrastructure',
@@ -456,6 +448,19 @@ describe('renderReportPdf', () => {
     ]);
   });
 
+  it('uses the same people-count definitions in the reduced-fidelity PDF', () => {
+    expect(REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY).toContain(
+      'People here now = latest valid direct reading for one named area.',
+    );
+    expect(REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY).toContain(
+      'Mall people estimate = opening balance + reporting-day entries - reporting-day exits.',
+    );
+    expect(REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY.join(' ')).toContain(
+      'Pre-cutover crossing history is sampled, can undercount, and is not auditable',
+    );
+    expect(REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY.join(' ')).not.toContain('Current Occupancy');
+  });
+
   it('renders PDF through Playwright setContent and page.pdf', async () => {
     const data = stabilizeReportPdfData(createReportData());
     const { browser, page } = createBrowserMock();
@@ -476,7 +481,7 @@ describe('renderReportPdf', () => {
     );
     expect(page.setContent).toHaveBeenCalledTimes(1);
     expect(String(page.setContent.mock.calls[0][0])).toContain('<div class="report">');
-    expect(String(page.setContent.mock.calls[0][0])).toContain('data:image/svg+xml;base64,');
+    expect(String(page.setContent.mock.calls[0][0])).not.toContain('data:image/svg+xml;base64,');
     expect(page.emulateMedia).toHaveBeenCalledWith({ media: 'print' });
     expect(page.pdf).toHaveBeenCalledWith({
       format: 'A4',
@@ -485,6 +490,35 @@ describe('renderReportPdf', () => {
     });
     expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
     expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
+    expect(browser.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('prints unavailable instead of a daily total from a different report window', async () => {
+    const source = createReportData();
+    const data = stabilizeReportPdfData({
+      ...source,
+      kpis: {
+        ...source.kpis,
+        totalOccupancy: undefined,
+        totalEntries: undefined,
+        mallPeopleEstimate: undefined,
+      },
+      operatorFacts: {
+        status: 'unavailable',
+        reason: 'analytics_owner_facts_report_window_mismatch',
+        areas: [],
+        boundaries: [],
+      },
+    } as unknown as ReportPdfData);
+    const { browser, page } = createBrowserMock();
+    jest.mocked(chromium.launch).mockResolvedValue(browser as never);
+
+    await renderReportPdf({ data });
+
+    const html = String(page.setContent.mock.calls[0][0]);
+    expect(html).toContain('Verified people-count data is unavailable');
+    expect(html).not.toContain('Entries 1,245');
+    expect(html).not.toContain('>230<');
     expect(browser.close).toHaveBeenCalledTimes(1);
   });
 

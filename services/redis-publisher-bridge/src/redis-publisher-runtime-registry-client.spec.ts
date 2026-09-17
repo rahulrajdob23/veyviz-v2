@@ -2,6 +2,44 @@ import { of } from 'rxjs';
 import { RedisPublisherRuntimeRegistryClient } from './redis-publisher-runtime-registry-client';
 
 describe('RedisPublisherRuntimeRegistryClient', () => {
+  it.each(['gen_0123456789abcdef0123456789abcdef', null])(
+    'preserves valid explicit generations and rejects malformed runtime generation %j',
+    async (producerGeneration) => {
+      const client = new RedisPublisherRuntimeRegistryClient({
+        internalToken: 'internal-token',
+        client: {
+          send: jest.fn(() =>
+            of({
+              data: {
+                aclFragment: '',
+                publishers: [
+                  {
+                    tenantId: 'kgf-studio',
+                    publisherId: 'kgf-ai',
+                    username: 'redis_kgf_ai_writer',
+                    producerGeneration,
+                    status: 'active',
+                    allowedStreams: ['analytics:lnpr'],
+                  },
+                ],
+              },
+            }),
+          ),
+        },
+      });
+      if (producerGeneration === null) {
+        await expect(client.loadRegistry()).rejects.toThrow(/producerGeneration/);
+      } else {
+        expect((await client.loadRegistry()).publishers[0].producerGeneration).toBe(
+          producerGeneration,
+        );
+        expect((await client.loadRegistry()).publishers[0].producerGeneration).toBe(
+          producerGeneration,
+        );
+      }
+    },
+  );
+
   it('loads and validates the runtime registry from topology', async () => {
     const send = jest.fn().mockReturnValue(
       of({
@@ -33,6 +71,9 @@ describe('RedisPublisherRuntimeRegistryClient', () => {
     );
     expect(registry.streams).toEqual(['tenant:kgf-studio:analytics:lnpr']);
     expect(registry.publishers).toHaveLength(1);
+    expect(registry.publishers[0].producerGeneration).toBe(
+      'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a',
+    );
     expect(registry.aclFragment).toContain('redis_kgf_ai_writer');
     expect(registry.revision).toBe('c'.repeat(64));
   });

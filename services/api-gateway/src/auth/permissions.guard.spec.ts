@@ -77,6 +77,118 @@ describe('PermissionsGuard', () => {
     };
   }
 
+  it('rejects PUT site-b?siteId=site-a for a principal whose site-write binding is limited to site-a', async () => {
+    process.env.IAM_ADMIN_PERMISSION_BYPASS = 'false';
+    const { guard, resolver } = createGuard(['topology.sites.write']);
+    jest
+      .mocked(resolver.resolvePermissions)
+      .mockImplementation(async (_tenant, _type, _id, scope) =>
+        scope?.siteId === 'site-a' ? ['topology.sites.write'] : [],
+      );
+    const request = {
+      user: baseUser({ roles: ['admin'] }),
+      method: 'PUT',
+      url: '/api/sites/site-b?siteId=site-a',
+      params: { id: 'site-b' },
+      query: { siteId: 'site-a' },
+      body: { name: 'Site B', reportingTime: {} },
+    };
+    await expect(guard.canActivate(createHttpContext(request))).rejects.toThrow(
+      'site scope mismatch',
+    );
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    await expect(
+      guard.canActivate(createHttpContext({ ...request, query: {} })),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.resolvePermissions).toHaveBeenLastCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      expect.objectContaining({ siteId: 'site-b' }),
+      expect.any(String),
+    );
+    await expect(
+      guard.canActivate(
+        createHttpContext({
+          ...request,
+          params: { id: 'site-a' },
+          path: '/api/sites/site-a',
+        }),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it.each([
+    { query: { id: 'site-a' } },
+    { query: { siteId: ['site-b', 'site-a'] } },
+    { body: { id: 'site-a' } },
+    { body: { siteId: 'site-a' } },
+    { body: { source: { siteId: 'site-a' } } },
+  ])(
+    'rejects conflicting alternate selectors before even an admin bypass: %j',
+    async (selector) => {
+      process.env.IAM_ADMIN_PERMISSION_BYPASS = 'true';
+      const { guard, resolver } = createGuard(['topology.sites.write']);
+      await expect(
+        guard.canActivate(
+          createHttpContext({
+            user: baseUser({ roles: ['admin'] }),
+            method: 'PUT',
+            url: '/api/sites/site-b',
+            params: { id: 'site-b' },
+            ...selector,
+          }),
+        ),
+      ).rejects.toThrow('site scope mismatch');
+      expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    },
+  );
+
+  it('also rejects selector substitution on case-insensitive and absolute-form site requests', async () => {
+    const { guard, resolver } = createGuard(['topology.sites.write']);
+    await expect(
+      guard.canActivate(
+        createHttpContext({
+          user: baseUser(),
+          method: 'PUT',
+          path: '/API/Sites/site-b/',
+          url: 'http://example.test/API/Sites/site-b/?siteId=site-a',
+          params: { id: 'site-b' },
+          query: { siteId: 'site-a' },
+        }),
+      ),
+    ).rejects.toThrow('site scope mismatch');
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+  });
+
+  it('authorizes POST against its body id and does not accept a query replacement', async () => {
+    const { guard, resolver } = createGuard(
+      ['topology.sites.write'],
+      ['topology.sites.write'],
+    );
+    const request = {
+      user: baseUser(),
+      method: 'POST',
+      url: '/api/sites',
+      body: { id: 'site-b' },
+    };
+    await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(
+      true,
+    );
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      expect.objectContaining({ siteId: 'site-b' }),
+      expect.any(String),
+    );
+    await expect(
+      guard.canActivate(
+        createHttpContext({ ...request, query: { siteId: 'site-a' } }),
+      ),
+    ).rejects.toThrow('site scope mismatch');
+  });
+
   it('resolves platform permissions in the operator realm, not the governance tenant', async () => {
     // Pins the deployment contract, and it is a contract other lanes have to build against:
     // resolution happens in the AUTHENTICATED realm. An operator signed into `veyviz-staging`

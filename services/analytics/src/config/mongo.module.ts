@@ -5,6 +5,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveServiceMongoAuthority } from '@veyviz/shared/dist/config/service-mongo';
+import { ANALYTICS_DEFAULT_DATABASE } from './analytics-database';
 import type { Connection, Model, Schema } from 'mongoose';
 import { readFileSync } from 'node:fs';
 
@@ -46,7 +47,7 @@ export function reportMongoIndexBuildFailures(connection: Connection): Connectio
         ...resolveServiceMongoAuthority({
           serviceName: 'Analytics',
           envPrefix: 'ANALYTICS',
-          defaultDatabase: 'veyviz_prod_analytics',
+          defaultDatabase: ANALYTICS_DEFAULT_DATABASE,
           env: process.env,
           getConfig: (key) => configService.get<string>(key),
           readFile: (filePath) => readFileSync(filePath, 'utf8'),

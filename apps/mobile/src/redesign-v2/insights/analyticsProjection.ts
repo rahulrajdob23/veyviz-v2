@@ -138,8 +138,17 @@ export type ProjectedCompleteness = { label: string; complete: boolean };
 export function projectCompleteness(
   response: MobileAnalyticsResponse | null | undefined,
 ): ProjectedCompleteness {
+  // The legacy `occupancy` section is intentionally no longer rendered. Its
+  // ambiguous currentOccupancy value has been replaced by a separately fetched
+  // typed people-count snapshot, so a failure in that retired section cannot
+  // make the visible analytics cards claim they are incomplete.
   const sections: (MobileAnalyticsSection | undefined)[] = response
-    ? Object.values(response.sections)
+    ? [
+        response.sections.overview,
+        response.sections.alerts,
+        response.sections.cameras,
+        response.sections.lpr,
+      ]
     : [];
   const complete = sections.every((section) => {
     if (!section) return false;
@@ -191,6 +200,33 @@ export function projectTrend(
   }));
 }
 
+// The legacy Analytics trend can contain both sampled doorway movement and
+// repeated direct-area readings in the same point. Adding every numeric field
+// turns those different meanings into one invented total. The compatibility
+// card may show only the sampled entry/exit activity, under an explicit
+// approximate-history label. Exact reporting-day totals come from operator
+// facts and are rendered in the separate People counts section.
+export function projectSampledMovementTrend(
+  section: MobileAnalyticsSection | null | undefined,
+): ProjectedTrendPoint[] {
+  const source = readable(section);
+  if (!source) return [];
+  return source.points.flatMap((point, index) => {
+    const values = point.values ?? {};
+    const movement = ['entries', 'exits'].flatMap((key) => {
+      const value = values[key];
+      return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? [value] : [];
+    });
+    if (movement.length === 0) return [];
+    return [
+      {
+        label: pointLabel(point.key, index),
+        total: movement.reduce((sum, value) => sum + value, 0),
+      },
+    ];
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Shared: naming metric keys
 // ---------------------------------------------------------------------------
@@ -239,15 +275,13 @@ function namedMetrics(
 // ---------------------------------------------------------------------------
 
 const OVERVIEW_METRIC_LABELS: readonly MetricLabel[] = [
-  { key: 'totalVisitors', label: 'visitors counted' },
+  { key: 'totalVisitors', label: 'sampled activity reading' },
 ];
 
-// The server computes one kpi set and packs it into both `overview` and
-// `occupancy` (mobile-experience.service.ts, kpiMetrics / occupancy filter), so
-// these three keys sit in the Overview section's own metrics too. The design
-// draws them once, in the Occupancy card - projectOccupancy below is where they
-// belong. Left in here, namedMetrics' "show every key the server sent" fallback
-// would print the same occupancy figure a second time under a different name.
+// Older servers can pack these fields into Overview as well as the retired
+// occupancy section. They are not Overview measures, and currentOccupancy has
+// no safe scope or calculation meaning. The typed operator-facts projection is
+// the only source this screen uses for people counts.
 const OVERVIEW_EXCLUDED_KEYS = new Set(['currentOccupancy', 'avgDwellMinutes', 'activeZones']);
 
 export function projectOverview(
@@ -516,41 +550,10 @@ export function projectPlateSummary(
 }
 
 // ---------------------------------------------------------------------------
-// Card 5: Occupancy (design elements 35-38)
-// ---------------------------------------------------------------------------
-
-export type ProjectedOccupancy = {
-  peopleNow: string;
-  // The occupancy section carries these alongside currentOccupancy (same server
-  // kpi computation, filtered to exactly these three keys). They belong here, not
-  // in Overview's fallback list above - that pairing is what stops one occupancy
-  // figure being printed twice on one scroll under two different names. Omitted,
-  // never defaulted, when the section did not send them.
-  avgDwellMinutes: string | null;
-  activeZones: string | null;
-};
-
-export function projectOccupancy(
-  section: MobileAnalyticsSection | null | undefined,
-): ProjectedOccupancy | null {
-  const source = readable(section);
-  if (!source) return null;
-  const current = metricValue(source.metrics, 'currentOccupancy');
-  if (!current) return null;
-  const dwell = metricValue(source.metrics, 'avgDwellMinutes');
-  const zones = metricValue(source.metrics, 'activeZones');
-  return {
-    peopleNow: formatMetricValue(current.value, current.unit),
-    avgDwellMinutes: dwell ? formatMetricValue(dwell.value, dwell.unit) : null,
-    activeZones: zones ? formatMetricValue(zones.value, zones.unit) : null,
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Empty states
 // ---------------------------------------------------------------------------
 
-export type AnalyticsSectionName = 'overview' | 'alerts' | 'cameras' | 'occupancy' | 'lpr';
+export type AnalyticsSectionName = 'overview' | 'alerts' | 'cameras' | 'lpr';
 
 // "Once activity is recorded here, insights appear" is the right answer to a
 // genuinely quiet site and the wrong answer to every other reason the cards can

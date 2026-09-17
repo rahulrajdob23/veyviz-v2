@@ -3,6 +3,7 @@
 import { AnalyticsService } from './analytics.service';
 import { of, throwError } from 'rxjs';
 import { ClientProxyFactory } from '@nestjs/microservices';
+import { SCHEDULE_CRON_OPTIONS } from '@nestjs/schedule/dist/schedule.constants';
 
 describe('AnalyticsService tenant safety', () => {
   beforeEach(() => {
@@ -18,6 +19,47 @@ describe('AnalyticsService tenant safety', () => {
     return {
       lean: jest.fn().mockResolvedValue(value),
     };
+  }
+
+  function mockNewestDirectPerimeterStore(initialRows: Array<Record<string, any>> = []) {
+    const rows = initialRows;
+    const bulkWrite = jest.fn(async (operations: Array<Record<string, any>>) => {
+      for (const operation of operations) {
+        const command = operation.updateOne;
+        const pipeline = command?.update;
+        const directObservation = pipeline?.[0]?.$replaceWith?.$cond?.[1]?.$mergeObjects?.[1];
+        if (!command || !directObservation) throw new Error('expected guarded direct update');
+
+        let row = rows.find(
+          (candidate) =>
+            candidate.tenantId === command.filter.tenantId && candidate.id === command.filter.id,
+        );
+        if (!row) {
+          row = {};
+          rows.push(row);
+        }
+        if (
+          typeof row.lastUpdated !== 'number' ||
+          directObservation.lastUpdated > row.lastUpdated
+        ) {
+          const { createdAt: _createdAt, updatedAt: _updatedAt, ...stored } = directObservation;
+          Object.assign(row, stored);
+        }
+      }
+      return {};
+    });
+    const find = jest.fn((filter: Record<string, any>) => {
+      const selected = Array.isArray(filter.$or)
+        ? rows.filter((row) =>
+            filter.$or.some(
+              (scope: Record<string, any>) =>
+                scope.tenantId === row.tenantId && scope.id === row.id,
+            ),
+          )
+        : rows.filter((row) => Object.entries(filter).every(([key, value]) => row[key] === value));
+      return mockLeanResult(selected);
+    });
+    return { rows, bulkWrite, find };
   }
 
   function mockNativeLprClient() {
@@ -99,6 +141,99 @@ describe('AnalyticsService tenant safety', () => {
 
     expect((service as any).droppedStreamMessages.get('analytics:footfall')).toBe(4);
   });
+
+  it.each([87, 0])(
+    'manual camera recovery preserves a direct reading of %i, cumulative facts, queued observations and stored time',
+    async (count) => {
+      const observedAt = Date.parse('2026-09-05T10:00:00Z');
+      const rows = [
+        {
+          id: 'camera-a_p1',
+          cameraId: 'camera-a',
+          tenantId: 'tenant-a',
+          type: 'perimeter',
+          latestCount: count,
+          lastUpdated: observedAt,
+        },
+        {
+          id: 'camera-a_f1',
+          cameraId: 'camera-a',
+          tenantId: 'tenant-a',
+          type: 'footfall',
+          latestCount: 4,
+          latestIn: 3,
+          latestOut: 1,
+          totalIn: 600,
+          totalOut: 350,
+          lastUpdated: observedAt - 1000,
+        },
+      ];
+      const perimeterModel = { find: jest.fn(() => mockLeanResult(rows)), updateMany: jest.fn() };
+      const broadcast = jest.fn();
+      const service = new AnalyticsService(
+        perimeterModel as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        { broadcast } as never,
+      );
+      const internal = service as any;
+      const target = 'tenant-a:camera-a_p1',
+        otherCamera = 'tenant-a:camera-b_p1',
+        otherTenant = 'tenant-b:camera-a_p1';
+      for (const key of [target, otherCamera, otherTenant]) {
+        internal.lastKnownCounts.set(key, count);
+        internal.lastHistoryTs.set(key, observedAt);
+      }
+      const pending = {
+        tenantId: 'tenant-a',
+        cameraId: 'camera-a',
+        count: count + 1,
+        ts: observedAt + 1000,
+      };
+      internal.pendingUpdates.set(target, pending);
+      internal.footfallDeltaAccum.set('tenant-a:camera-a_f1', { deltaIn: 3, deltaOut: 1 });
+      await service.resetCamera('camera-a', 'tenant-a');
+      expect(perimeterModel.updateMany).not.toHaveBeenCalled();
+      expect(perimeterModel.find).toHaveBeenCalledWith({
+        cameraId: 'camera-a',
+        tenantId: 'tenant-a',
+      });
+      expect(internal.lastKnownCounts.has(target)).toBe(false);
+      expect(internal.lastHistoryTs.has(target)).toBe(false);
+      for (const key of [otherCamera, otherTenant]) {
+        expect(internal.lastKnownCounts.get(key)).toBe(count);
+        expect(internal.lastHistoryTs.get(key)).toBe(observedAt);
+      }
+      expect(internal.pendingUpdates.get(target)).toBe(pending);
+      expect(internal.footfallDeltaAccum.get('tenant-a:camera-a_f1')).toEqual({
+        deltaIn: 3,
+        deltaOut: 1,
+      });
+      expect(broadcast).toHaveBeenCalledWith(
+        {
+          kind: 'analytics_update',
+          items: [
+            expect.objectContaining({ id: rows[0].id, count, ts: observedAt }),
+            expect.objectContaining({
+              id: rows[1].id,
+              count: 4,
+              latestIn: 3,
+              latestOut: 1,
+              totalIn: 600,
+              totalOut: 350,
+              ts: observedAt - 1000,
+            }),
+          ],
+        },
+        'tenant-a',
+      );
+    },
+  );
 
   it('defaults the native LPR RPC client to plaintext unless LPR TLS is explicitly enabled', () => {
     const previousInternalTls = process.env.INTERNAL_SERVICE_TLS_ENABLED;
@@ -255,8 +390,10 @@ describe('AnalyticsService tenant safety', () => {
     };
 
     const ts = Date.parse('2026-05-08T17:13:00.000Z');
+    const perimeterStore = mockNewestDirectPerimeterStore();
     const perimeterModel = {
-      bulkWrite: jest.fn().mockResolvedValue({}),
+      bulkWrite: perimeterStore.bulkWrite,
+      find: perimeterStore.find,
       findOneAndUpdate: jest.fn().mockResolvedValue({ totalIn: 4, totalOut: 1 }),
       updateOne: jest.fn(),
     };
@@ -500,8 +637,10 @@ describe('AnalyticsService tenant safety', () => {
   });
 
   it('persists perimeter calibration correlation and lets item fields override top-level fields', async () => {
+    const perimeterStore = mockNewestDirectPerimeterStore();
     const perimeterModel = {
-      bulkWrite: jest.fn().mockResolvedValue({}),
+      bulkWrite: perimeterStore.bulkWrite,
+      find: perimeterStore.find,
       findOneAndUpdate: jest.fn(),
       updateOne: jest.fn(),
     };
@@ -599,18 +738,31 @@ describe('AnalyticsService tenant safety', () => {
         expect.objectContaining({
           updateOne: expect.objectContaining({
             filter: { tenantId: 'tenant-a', id: 'agent-1-cam-1_p1' },
-            update: expect.objectContaining({
-              $set: expect.objectContaining({
-                registryId: 'agent-1-cam-1',
-                calibrationVersion: 7,
-                topologyCursor: '123',
-                polygonId: 'lobby_density',
-                polygonCalibrationId: 'cal_poly_lobby_density',
-                matchedPolygonCalibrationIds: ['cal_poly_lobby_density'],
-                primaryPolygonCalibrationId: 'cal_poly_lobby_density',
-                eventId: 'ai-event-2',
-              }),
-            }),
+            update: [
+              {
+                $replaceWith: {
+                  $cond: [
+                    expect.any(Object),
+                    {
+                      $mergeObjects: [
+                        '$$ROOT',
+                        expect.objectContaining({
+                          registryId: 'agent-1-cam-1',
+                          calibrationVersion: 7,
+                          topologyCursor: '123',
+                          polygonId: 'lobby_density',
+                          polygonCalibrationId: 'cal_poly_lobby_density',
+                          matchedPolygonCalibrationIds: ['cal_poly_lobby_density'],
+                          primaryPolygonCalibrationId: 'cal_poly_lobby_density',
+                          eventId: 'ai-event-2',
+                        }),
+                      ],
+                    },
+                    '$$ROOT',
+                  ],
+                },
+              },
+            ],
           }),
         }),
       ],
@@ -1413,8 +1565,10 @@ describe('AnalyticsService tenant safety', () => {
   });
 
   it('derives durable source ids from Redis stream message ids when analytics payloads omit them', async () => {
+    const perimeterStore = mockNewestDirectPerimeterStore();
     const perimeterModel = {
-      bulkWrite: jest.fn().mockResolvedValue({}),
+      bulkWrite: perimeterStore.bulkWrite,
+      find: perimeterStore.find,
       findOneAndUpdate: jest.fn().mockResolvedValue({ totalIn: 2, totalOut: 1 }),
       updateOne: jest.fn(),
     };
@@ -1538,8 +1692,10 @@ describe('AnalyticsService tenant safety', () => {
   });
 
   it('keeps analytics flush state and realtime fanout scoped when tenants reuse metric IDs', async () => {
+    const perimeterStore = mockNewestDirectPerimeterStore();
     const perimeterModel = {
-      bulkWrite: jest.fn().mockResolvedValue({}),
+      bulkWrite: perimeterStore.bulkWrite,
+      find: perimeterStore.find,
       findOneAndUpdate: jest.fn(),
       updateOne: jest.fn(),
     };
@@ -1654,39 +1810,27 @@ describe('AnalyticsService tenant safety', () => {
     );
   });
 
-  it('partitions daily reset realtime updates by tenant', async () => {
+  it('does not zero Main Door state or broadcast a false value when scheduled jobs run', async () => {
+    const mainDoor = {
+      tenantId: 'tenant-a',
+      id: 'main-door',
+      type: 'footfall',
+      latestCount: 4,
+      latestIn: 3,
+      latestOut: 1,
+      totalIn: 1245,
+      totalOut: 1015,
+      lastUpdated: Date.parse('2026-09-06T01:29:00.000Z'),
+    };
+    const before = { ...mainDoor };
     const perimeterModel = {
-      updateMany: jest.fn().mockResolvedValue({ modifiedCount: 2 }),
-      find: jest.fn().mockReturnValue(
-        mockLeanResult([
-          {
-            tenantId: 'tenant-a',
-            id: 'agent-1-cam-1_p1',
-            slug: 'gate',
-            label: 'Tenant A Gate',
-            type: 'perimeter',
-            cameraId: 'agent-1-cam-1',
-            agentId: 'agent-1',
-            zoneId: 'zone-1',
-            zoneName: 'Gate',
-          },
-          {
-            tenantId: 'tenant-b',
-            id: 'agent-1-cam-1_p1',
-            slug: 'gate',
-            label: 'Tenant B Gate',
-            type: 'perimeter',
-            cameraId: 'agent-1-cam-1',
-            agentId: 'agent-1',
-            zoneId: 'zone-1',
-            zoneName: 'Gate',
-          },
-        ]),
-      ),
+      updateMany: jest.fn(async (_filter, update) => {
+        Object.assign(mainDoor, update.$set);
+        return { modifiedCount: 1 };
+      }),
+      find: jest.fn().mockReturnValue(mockLeanResult([mainDoor])),
     };
-    const realtimeWs = {
-      broadcast: jest.fn(),
-    };
+    const realtimeWs = { broadcast: jest.fn() };
     const service = new AnalyticsService(
       perimeterModel as never,
       {} as never,
@@ -1699,31 +1843,175 @@ describe('AnalyticsService tenant safety', () => {
       realtimeWs as never,
     );
 
-    await service.resetAll();
+    const scheduledJobs = Object.getOwnPropertyNames(AnalyticsService.prototype)
+      .map((name) => (AnalyticsService.prototype as any)[name])
+      .filter(
+        (candidate) =>
+          typeof candidate === 'function' &&
+          Reflect.getMetadata(SCHEDULE_CRON_OPTIONS, candidate) !== undefined,
+      );
+    for (const job of scheduledJobs) await job.call(service);
 
-    expect(perimeterModel.updateMany).toHaveBeenCalledWith(
-      { tenantId: { $type: 'string', $ne: '' } },
-      expect.any(Object),
-    );
-    expect(perimeterModel.find).toHaveBeenCalledWith({
-      tenantId: { $type: 'string', $ne: '' },
-    });
-    expect(realtimeWs.broadcast).toHaveBeenCalledTimes(2);
-    expect(realtimeWs.broadcast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: 'analytics_update',
-        items: [expect.objectContaining({ label: 'Tenant A Gate' })],
-      }),
-      'tenant-a',
-    );
-    expect(realtimeWs.broadcast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: 'analytics_update',
-        items: [expect.objectContaining({ label: 'Tenant B Gate' })],
-      }),
-      'tenant-b',
-    );
+    expect((service as unknown as Record<string, unknown>).resetAll).toBeUndefined();
+    expect(mainDoor).toEqual(before);
+    expect(perimeterModel.updateMany).not.toHaveBeenCalled();
+    expect(realtimeWs.broadcast).not.toHaveBeenCalled();
   });
+
+  it.each([87, 0] as const)(
+    'keeps the newest unchanged direct reading of %i across reverse arrival and a later replay',
+    async (count) => {
+      const rollover = Date.parse('2026-09-06T07:00:00Z');
+      const priorObservation = rollover - 1000;
+      const nextObservation = rollover + 1000;
+      const row = {
+        tenantId: 'tenant-a',
+        id: 'agent-1-cam-1_p1',
+        type: 'perimeter',
+        latestCount: count,
+        lastUpdated: priorObservation,
+      };
+      const perimeterStore = mockNewestDirectPerimeterStore([row]);
+      const perimeterModel = {
+        findOneAndUpdate: jest.fn(),
+        updateMany: jest.fn(async (filter, update) => {
+          if (filter.type === row.type) Object.assign(row, update.$set);
+          return { modifiedCount: 0 };
+        }),
+        find: perimeterStore.find,
+        bulkWrite: perimeterStore.bulkWrite,
+      };
+      const cameraModel = {
+        find: jest
+          .fn()
+          .mockReturnValue(
+            mockLeanResult([
+              { tenantId: 'tenant-a', id: 'agent-1-cam-1', cameraId: 'cam-1', name: 'Food Court' },
+            ]),
+          ),
+      };
+      const agentModel = {
+        find: jest.fn().mockReturnValue(mockLeanResult([{ tenantId: 'tenant-a', id: 'agent-1' }])),
+      };
+      const zoneModel = { find: jest.fn().mockReturnValue(mockLeanResult([])) };
+      const eventModel = { insertMany: jest.fn().mockResolvedValue([]) };
+      const realtimeWs = { broadcast: jest.fn() };
+      const service = new AnalyticsService(
+        perimeterModel as never,
+        eventModel as never,
+        cameraModel as never,
+        agentModel as never,
+        zoneModel as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        realtimeWs as never,
+      );
+      const stateKey = `tenant-a:${row.id}`;
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(rollover);
+      try {
+        await (service as any).refreshRegistry();
+        (service as any).lastKnownCounts.set(stateKey, count);
+        (service as any).lastHistoryTs.set(stateKey, priorObservation);
+        expect(row.latestCount).toBe(count);
+        expect(row.lastUpdated).toBe(priorObservation);
+        expect(realtimeWs.broadcast).not.toHaveBeenCalled();
+        expect((service as any).lastHistoryTs.get(stateKey)).toBe(priorObservation);
+
+        for (let batch = 0; batch < 3; batch++) {
+          const observedAt = nextObservation + batch * 500;
+          clock.mockReturnValue(observedAt);
+          // A delayed message arriving second must not replace the newer observation already
+          // waiting in the same flush window.
+          for (const ts of [observedAt, observedAt - 1]) {
+            await (service as any).accumulate(
+              [
+                'meta',
+                JSON.stringify({
+                  tenant_id: 'tenant-a',
+                  kind: 'perimeter_data',
+                  agent_id: 'agent-1',
+                  camera_id: 'cam-1',
+                  ts,
+                  data: [{ perimeter_id: 1, name: 'food_court', occupancy: count }],
+                }),
+              ],
+              'perimeter',
+            );
+          }
+          expect(perimeterModel.bulkWrite).toHaveBeenCalledTimes(batch);
+          await (service as any).flush();
+
+          expect(perimeterModel.bulkWrite).toHaveBeenCalledTimes(batch + 1);
+          const operations = perimeterModel.bulkWrite.mock.calls[batch][0];
+          expect(operations).toHaveLength(1);
+          const directObservation =
+            operations[0].updateOne.update[0].$replaceWith.$cond[1].$mergeObjects[1];
+          expect(operations[0].updateOne.timestamps).toBe(false);
+          expect(directObservation.lastUpdated).toBe(observedAt);
+          expect(directObservation.totalIn).toBeUndefined();
+          expect(directObservation.totalOut).toBeUndefined();
+          expect(row.latestCount).toBe(count);
+          expect(row.lastUpdated).toBe(observedAt);
+          expect(realtimeWs.broadcast).toHaveBeenCalledTimes(batch + 1);
+          expect(realtimeWs.broadcast).toHaveBeenNthCalledWith(
+            batch + 1,
+            {
+              kind: 'analytics_update',
+              items: [
+                expect.objectContaining({
+                  id: row.id,
+                  type: 'perimeter',
+                  count,
+                  ts: observedAt,
+                  tenantId: 'tenant-a',
+                }),
+              ],
+            },
+            'tenant-a',
+          );
+        }
+        expect(perimeterModel.findOneAndUpdate).not.toHaveBeenCalled();
+        expect(perimeterModel.updateMany).not.toHaveBeenCalled();
+
+        const newestObservation = nextObservation + 2 * 500;
+        const delayedObservation = newestObservation - 250;
+        // Simulate losing every process memo on restart. The database timestamp is the guard.
+        (service as any).lastKnownCounts.clear();
+        await (service as any).accumulate(
+          [
+            'meta',
+            JSON.stringify({
+              tenant_id: 'tenant-a',
+              kind: 'perimeter_data',
+              agent_id: 'agent-1',
+              camera_id: 'cam-1',
+              ts: delayedObservation,
+              data: [{ perimeter_id: 1, name: 'food_court', occupancy: count }],
+            }),
+          ],
+          'perimeter',
+        );
+        await (service as any).flush();
+        expect(perimeterModel.bulkWrite).toHaveBeenCalledTimes(4);
+        expect(row.latestCount).toBe(count);
+        expect(row.lastUpdated).toBe(newestObservation);
+        expect(realtimeWs.broadcast).toHaveBeenCalledTimes(3);
+        expect(realtimeWs.broadcast).not.toHaveBeenCalledWith(
+          expect.objectContaining({
+            items: [expect.objectContaining({ ts: delayedObservation })],
+          }),
+          'tenant-a',
+        );
+        // Rollover must not defeat the existing history throttle while refreshing the live reading.
+        expect(eventModel.insertMany).not.toHaveBeenCalled();
+        expect((service as any).lastHistoryTs.get(stateKey)).toBe(priorObservation);
+        expect((service as any).pendingUpdates.size).toBe(0);
+      } finally {
+        clock.mockRestore();
+      }
+    },
+  );
 
   it('keeps accepting legacy cam_id for existing analytics producers', async () => {
     const cameraModel = {

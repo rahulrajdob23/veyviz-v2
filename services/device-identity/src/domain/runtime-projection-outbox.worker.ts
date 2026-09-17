@@ -32,6 +32,16 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
   );
   private interval: NodeJS.Timeout | null = null;
   private draining = false;
+  private reconciling = false;
+  private nextAiReconcileAt = 0;
+  private aiTenantCursor: string | null = null;
+  private readonly aiReconcileEnabled = ['1', 'true'].includes(
+    process.env.FORENSICS_AI_INBOX_ENABLED?.trim().toLowerCase() ?? '',
+  );
+  private readonly aiReconcileMs = Math.max(
+    5000,
+    Math.min(60000, readPositiveInt(process.env.DEVICE_IDENTITY_AI_ACL_RECONCILE_MS, 30000)),
+  );
 
   constructor(
     private readonly store: DeviceIdentityStore,
@@ -41,7 +51,11 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
 
   async onApplicationBootstrap() {
     await this.store.enqueueRuntimeProjectionForAllTenants();
+    this.nextAiReconcileAt = Date.now() + this.aiReconcileMs;
     this.interval = setInterval(() => {
+      void this.reconcileAiExpiryIfDue().catch(() => {
+        this.logger.error('AI assignment expiry reconciliation is temporarily unavailable');
+      });
       this.requestDrain();
     }, this.pollMs);
     this.interval.unref?.();
@@ -52,6 +66,28 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
     if (this.interval) {
       clearInterval(this.interval);
       this.interval = null;
+    }
+  }
+
+  /** Periodic expiry invalidation reuses the existing outbox; it grants no authority. */
+  async reconcileAiExpiryIfDue(now = Date.now()) {
+    if (!this.aiReconcileEnabled || this.reconciling || now < this.nextAiReconcileAt) return false;
+    this.reconciling = true;
+    try {
+      const page = await this.store.enqueueAiAssignmentRuntimeProjectionPage(
+        this.aiTenantCursor,
+        200,
+      );
+      this.aiTenantCursor = page.hasMore ? page.lastTenantId : null;
+      // Continue at most one bounded page per poll. A completed scan waits the configured interval.
+      this.nextAiReconcileAt = now + (page.hasMore ? this.pollMs : this.aiReconcileMs);
+      this.requestDrain();
+      return true;
+    } catch (error) {
+      this.nextAiReconcileAt = now + Math.min(this.aiReconcileMs, this.initialBackoffMs);
+      throw error;
+    } finally {
+      this.reconciling = false;
     }
   }
 

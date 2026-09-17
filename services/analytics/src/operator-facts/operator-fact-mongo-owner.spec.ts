@@ -1,0 +1,141 @@
+import type { Connection } from 'mongoose';
+import { MongoOperatorFactDataOwner } from './operator-fact-mongo-owner';
+
+const limits = {
+  maxIdentityBytes: 128,
+  maxAssignments: 10,
+  maxRangeMs: 86_400_000,
+  maxPageSize: 100,
+  maxAggregateEvents: 10_000,
+  queryTimeoutMs: 2_000,
+};
+const range = {
+  tenantId: 'tenant-a',
+  assignments: [{ cameraId: 'door-camera', boundaryId: 'main-door-line' }],
+  fromInclusive: '2026-09-06T01:30:00.000Z',
+  toExclusive: '2026-09-06T01:31:00.000Z',
+};
+
+function setup() {
+  const perimeterFindOne = jest.fn().mockResolvedValue({
+    latestCount: 87,
+    lastUpdated: Date.parse('2026-09-06T01:30:55.000Z'),
+    polygonCalibrationId: 'food-court-v4',
+  });
+  const exactFindOne = jest.fn().mockResolvedValue({
+    observedAt: new Date('2026-09-06T01:30:58.000Z'),
+    entryDelta: 3,
+    exitDelta: 1,
+  });
+  const toArray = jest.fn().mockResolvedValue([
+    {
+      acceptedEvents: 2000,
+      entryCrossings: { toString: () => '1245' },
+      exitCrossings: { toString: () => '1015' },
+    },
+  ]);
+  const aggregate = jest.fn().mockReturnValue({ toArray });
+  const collection = jest.fn((name: string) =>
+    name === 'perimeters' ? { findOne: perimeterFindOne } : { findOne: exactFindOne, aggregate },
+  );
+  const connection = {
+    db: { databaseName: 'veyviz_prod_analytics', collection },
+  } as unknown as Connection;
+  return {
+    owner: MongoOperatorFactDataOwner.fromConnection(connection, 'veyviz_prod_analytics', limits),
+    perimeterFindOne,
+    exactFindOne,
+    aggregate,
+    connection,
+  };
+}
+
+describe('MongoOperatorFactDataOwner', () => {
+  it('reads Food Court only from the Analytics-owned direct-area row', async () => {
+    const s = setup();
+    await expect(
+      s.owner.direct.read({
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        cameraId: 'food-camera',
+        areaId: 'food-court',
+      }),
+    ).resolves.toEqual({
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      cameraId: 'food-camera',
+      areaId: 'food-court',
+      value: 87,
+      observedAt: '2026-09-06T01:30:55.000Z',
+      quality: 'good',
+      methodVersion: 'analytics.direct-area.food-court-v4',
+    });
+    expect(s.perimeterFindOne).toHaveBeenCalledWith(
+      {
+        tenantId: 'tenant-a',
+        cameraId: 'food-camera',
+        id: 'food-court',
+        type: 'perimeter',
+      },
+      expect.objectContaining({
+        readConcern: { level: 'majority' },
+        readPreference: 'primary',
+        maxTimeMS: 2000,
+      }),
+    );
+  });
+
+  it('reads the latest accepted Main Door event by observation time and immutable tie-breaker', async () => {
+    const s = setup();
+    await expect(s.owner.latestCrossing.read(range)).resolves.toMatchObject({
+      range,
+      observedAt: '2026-09-06T01:30:58.000Z',
+      entryDelta: 3,
+      exitDelta: 1,
+      methodVersion: 'operator-first.exact-crossing.v2',
+    });
+    expect(s.exactFindOne).toHaveBeenCalledWith(
+      {
+        tenantId: 'tenant-a',
+        $or: [{ cameraId: 'door-camera', boundaryId: 'main-door-line' }],
+        observedAt: {
+          $gte: new Date(range.fromInclusive),
+          $lt: new Date(range.toExclusive),
+        },
+      },
+      expect.objectContaining({ sort: { observedAt: -1, _id: -1 } }),
+    );
+  });
+
+  it('uses the immutable exact ledger for 1245/1015 instead of legacy counters', async () => {
+    const s = setup();
+    await expect(
+      s.owner.crossings.totals(
+        { tenantId: 'tenant-a', allowedAssignments: range.assignments },
+        range,
+      ),
+    ).resolves.toEqual({
+      acceptedEvents: 2000,
+      entryCrossings: 1245,
+      exitCrossings: 1015,
+    });
+    expect(s.aggregate).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          $match: expect.objectContaining({ tenantId: 'tenant-a' }),
+        }),
+      ]),
+      expect.objectContaining({
+        readConcern: { level: 'majority' },
+        readPreference: 'primary',
+      }),
+    );
+  });
+
+  it('refuses a different configured database instead of opening another storage location', () => {
+    const s = setup();
+    expect(() =>
+      MongoOperatorFactDataOwner.fromConnection(s.connection, 'different-database', limits),
+    ).toThrow('persistence_unavailable');
+  });
+});

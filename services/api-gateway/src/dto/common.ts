@@ -11,6 +11,7 @@ import {
 import { ZoneBoundsSchema } from '@veyviz/shared/dist/domain/dashboard';
 import { IdSchema } from '@veyviz/shared/dist/domain/ids';
 import { SiteSchema } from '@veyviz/shared/dist/domain/site';
+import { SiteReportingTimeInputSchema } from '@veyviz/contracts/dist/operator-facts';
 
 export const PaginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -95,11 +96,15 @@ export type AlertCreateInput = z.infer<typeof AlertCreateSchema>;
 
 export const SiteUpsertSchema = SiteSchema.extend({
   id: IdSchema.optional(),
-}).pick({
-  id: true,
-  name: true,
-  groupId: true,
-});
+  reportingTime: SiteReportingTimeInputSchema.optional(),
+})
+  .pick({
+    id: true,
+    name: true,
+    groupId: true,
+    reportingTime: true,
+  })
+  .strict();
 
 export type SiteUpsertInput = z.infer<typeof SiteUpsertSchema>;
 

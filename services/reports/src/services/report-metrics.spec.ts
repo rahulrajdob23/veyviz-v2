@@ -1,7 +1,9 @@
 import {
   buildWindowScopedAnalyticsMetrics,
   buildWindowScopedOccupancyMetrics,
+  normalizeReportOperatorFacts,
   normalizeReportMetricWindow,
+  operatorFactsForReportWindow,
 } from './report-metrics';
 
 function iso(year: number, monthIndex: number, day: number, hour: number, minute = 0) {
@@ -9,6 +11,209 @@ function iso(year: number, monthIndex: number, day: number, hour: number, minute
 }
 
 describe('report-metrics', () => {
+  it('accepts only the analytics owner facts and preserves zero separately from unavailable', () => {
+    const fact = (
+      metric: string,
+      value: number | null,
+      scope: { kind: string; id: string; label: string },
+      reason?: string,
+    ) => ({
+      responseVersion: 'operator.fact.v1',
+      contractVersion: 2,
+      tenantId: 'tenant-a',
+      metric,
+      unit: metric.endsWith('_crossings') ? 'crossings' : 'people',
+      calculation: metric === 'mall_occupancy_estimate' ? 'entry_exit_balance' : 'direct_reading',
+      scope,
+      status: value === null ? 'unavailable' : 'available',
+      value,
+      observedAt: value === null ? null : '2026-04-17T12:00:00.000Z',
+      businessDate: value === null ? null : '2026-04-17',
+      timezone: value === null ? null : 'Asia/Kolkata',
+      timePolicyVersion: value === null ? null : 1,
+      quality: { state: value === null ? 'unknown' : 'good' },
+      source:
+        value === null
+          ? null
+          : {
+              perimeterOrBoundaryIds: [scope.id],
+              methodVersion: 'fixture-v1',
+              exactness:
+                metric === 'area_people_count' ? 'direct_observation' : 'exact_post_cutover',
+            },
+      ...(reason ? { reason } : {}),
+    });
+    const areaScope = (id: string, label: string) => ({ kind: 'named_area', id, label });
+    const boundaryScope = { kind: 'boundary', id: 'main-door', label: 'Main Door' };
+    const result = normalizeReportOperatorFacts(
+      {
+        responseVersion: 'operator.site-facts.v1',
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        siteLabel: 'Demo Mall',
+        reportingTime: {
+          status: 'available',
+          ianaTimezone: 'Asia/Kolkata',
+          businessDayStartsAt: '07:00',
+          window: {
+            businessDate: '2026-04-17',
+            startInclusive: '2026-04-17T01:30:00.000Z',
+            endExclusive: '2026-04-18T01:30:00.000Z',
+            timezone: 'Asia/Kolkata',
+            timePolicyVersion: 1,
+          },
+        },
+        areas: [
+          fact('area_people_count', 87, areaScope('food-court', 'Food Court')),
+          fact('area_people_count', 0, areaScope('quiet', 'Quiet Area')),
+          fact('area_people_count', null, areaScope('unknown', 'Unknown Area'), 'not_configured'),
+        ],
+        boundaries: [
+          {
+            boundarySetId: 'main-door',
+            label: 'Main Door',
+            latestActivity: {
+              entries: fact('entry_crossings', 3, boundaryScope),
+              exits: fact('exit_crossings', 1, boundaryScope),
+            },
+            businessDayTotals: {
+              entries: fact('entry_crossings', 1245, boundaryScope),
+              exits: fact('exit_crossings', 1015, boundaryScope),
+            },
+            mallOccupancyEstimate: fact('mall_occupancy_estimate', 230, {
+              kind: 'site',
+              id: 'site-a',
+              label: 'Demo Mall',
+            }),
+          },
+        ],
+      },
+      { tenantId: 'tenant-a', siteId: 'site-a' },
+    );
+
+    expect(result.status).toBe('available');
+    expect(result.reportingTime).toEqual({
+      ianaTimezone: 'Asia/Kolkata',
+      businessDayStartsAt: '07:00',
+      businessDate: '2026-04-17',
+      startInclusive: '2026-04-17T01:30:00.000Z',
+      endExclusive: '2026-04-18T01:30:00.000Z',
+      timePolicyVersion: 1,
+    });
+    expect(result.areas.map((area) => area.currentPeople.value)).toEqual([87, 0, null]);
+    expect(result.boundaries[0]).toMatchObject({
+      latestEntries: { value: 3 },
+      latestExits: { value: 1 },
+      dayEntries: { value: 1245 },
+      dayExits: { value: 1015 },
+      mallEstimate: { value: 230 },
+    });
+
+    expect(
+      normalizeReportOperatorFacts(
+        { responseVersion: 'operator.site-facts.v1', tenantId: 'wrong' },
+        { tenantId: 'tenant-a', siteId: 'site-a' },
+      ),
+    ).toMatchObject({ status: 'unavailable', reason: 'analytics_owner_facts_unavailable' });
+
+    expect(
+      operatorFactsForReportWindow(result, {
+        from: '2026-04-17T07:00:00.000+05:30',
+        to: '2026-04-18T07:00:00.000+05:30',
+      }),
+    ).toBe(result);
+
+    const historicalReportFacts = operatorFactsForReportWindow(result, {
+      from: '2026-04-16T01:30:00.000Z',
+      to: '2026-04-17T01:30:00.000Z',
+    });
+    expect(historicalReportFacts).toMatchObject({
+      status: 'unavailable',
+      reason: 'analytics_owner_facts_report_window_mismatch',
+      reportingTime: {
+        businessDate: '2026-04-17',
+        startInclusive: '2026-04-17T01:30:00.000Z',
+        endExclusive: '2026-04-18T01:30:00.000Z',
+      },
+      areas: [],
+      boundaries: [],
+    });
+    const rollingCurrentReportFacts = operatorFactsForReportWindow(result, {
+      from: '2026-04-16T12:00:00.000Z',
+      to: '2026-04-17T12:00:00.000Z',
+    });
+    expect(rollingCurrentReportFacts).toBe(result);
+    expect(rollingCurrentReportFacts).toMatchObject({
+      status: 'available',
+      areas: [
+        { label: 'Food Court', currentPeople: { status: 'available', value: 87 } },
+        { label: 'Quiet Area', currentPeople: { status: 'available', value: 0 } },
+        {
+          label: 'Unknown Area',
+          currentPeople: { status: 'unavailable', value: null, reason: 'not_configured' },
+        },
+      ],
+      boundaries: [
+        {
+          label: 'Main Door',
+          latestEntries: { value: 3 },
+          latestExits: { value: 1 },
+          dayEntries: { value: 1245 },
+          dayExits: { value: 1015 },
+          mallEstimate: { value: 230 },
+        },
+      ],
+    });
+  });
+
+  it('rejects a malformed nested fact instead of showing it as a trusted zero', () => {
+    const result = normalizeReportOperatorFacts(
+      {
+        responseVersion: 'operator.site-facts.v1',
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        siteLabel: 'Demo Mall',
+        reportingTime: {
+          status: 'unavailable',
+          ianaTimezone: null,
+          businessDayStartsAt: null,
+          window: null,
+          reason: 'site_time_policy_missing',
+        },
+        areas: [
+          {
+            responseVersion: 'operator.fact.v1',
+            contractVersion: 2,
+            tenantId: 'another-tenant',
+            metric: 'area_people_count',
+            unit: 'people',
+            calculation: 'direct_reading',
+            scope: { kind: 'named_area', id: 'quiet', label: 'Quiet Area' },
+            status: 'available',
+            value: 0,
+            observedAt: '2026-04-17T12:00:00.000Z',
+            businessDate: '2026-04-17',
+            timezone: 'Asia/Kolkata',
+            timePolicyVersion: 1,
+            quality: { state: 'good' },
+            source: {
+              perimeterOrBoundaryIds: ['quiet'],
+              methodVersion: 'fixture-v1',
+              exactness: 'direct_observation',
+            },
+          },
+        ],
+        boundaries: [],
+      },
+      { tenantId: 'tenant-a', siteId: 'site-a' },
+    );
+
+    expect(result).toMatchObject({
+      status: 'unavailable',
+      reason: 'analytics_owner_facts_invalid',
+    });
+  });
+
   it('builds window-true occupancy metrics and previous-window trends', () => {
     const window = {
       from: Date.UTC(2026, 3, 17, 8, 0, 0),
@@ -23,18 +228,78 @@ describe('report-metrics', () => {
       window,
       previousWindow,
       events: [
-        { ts: Date.UTC(2026, 3, 17, 8, 0, 0), cameraId: 'cam-a', floorId: 'floor-a', zoneName: 'Zone A', peopleCount: 10 },
-        { ts: Date.UTC(2026, 3, 17, 8, 30, 0), cameraId: 'cam-a', floorId: 'floor-a', zoneName: 'Zone A', peopleCount: 14 },
-        { ts: Date.UTC(2026, 3, 17, 9, 0, 0), cameraId: 'cam-b', floorId: 'floor-a', zoneName: 'Zone A', peopleCount: 20 },
-        { ts: Date.UTC(2026, 3, 17, 10, 15, 0), cameraId: 'cam-c', floorId: 'floor-b', zoneName: 'Zone B', peopleCount: 30 },
-        { ts: Date.UTC(2026, 3, 17, 12, 15, 0), cameraId: 'cam-a', floorId: 'floor-a', zoneName: 'Zone A', peopleCount: 40 },
-        { ts: Date.UTC(2026, 3, 17, 14, 0, 0), cameraId: 'cam-a', floorId: 'floor-a', zoneName: 'Zone A', peopleCount: 999 },
+        {
+          ts: Date.UTC(2026, 3, 17, 8, 0, 0),
+          cameraId: 'cam-a',
+          floorId: 'floor-a',
+          zoneName: 'Zone A',
+          peopleCount: 10,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 8, 30, 0),
+          cameraId: 'cam-a',
+          floorId: 'floor-a',
+          zoneName: 'Zone A',
+          peopleCount: 14,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 9, 0, 0),
+          cameraId: 'cam-b',
+          floorId: 'floor-a',
+          zoneName: 'Zone A',
+          peopleCount: 20,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 10, 15, 0),
+          cameraId: 'cam-c',
+          floorId: 'floor-b',
+          zoneName: 'Zone B',
+          peopleCount: 30,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 12, 15, 0),
+          cameraId: 'cam-a',
+          floorId: 'floor-a',
+          zoneName: 'Zone A',
+          peopleCount: 40,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 14, 0, 0),
+          cameraId: 'cam-a',
+          floorId: 'floor-a',
+          zoneName: 'Zone A',
+          peopleCount: 999,
+        },
       ],
       previousEvents: [
-        { ts: Date.UTC(2026, 3, 17, 2, 15, 0), cameraId: 'cam-a', floorId: 'floor-a', zoneName: 'Zone A', peopleCount: 5 },
-        { ts: Date.UTC(2026, 3, 17, 3, 15, 0), cameraId: 'cam-b', floorId: 'floor-a', zoneName: 'Zone A', peopleCount: 5 },
-        { ts: Date.UTC(2026, 3, 17, 6, 15, 0), cameraId: 'cam-c', floorId: 'floor-b', zoneName: 'Zone B', peopleCount: 20 },
-        { ts: Date.UTC(2026, 3, 17, 7, 15, 0), cameraId: 'cam-c', floorId: 'floor-b', zoneName: 'Zone B', peopleCount: 20 },
+        {
+          ts: Date.UTC(2026, 3, 17, 2, 15, 0),
+          cameraId: 'cam-a',
+          floorId: 'floor-a',
+          zoneName: 'Zone A',
+          peopleCount: 5,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 3, 15, 0),
+          cameraId: 'cam-b',
+          floorId: 'floor-a',
+          zoneName: 'Zone A',
+          peopleCount: 5,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 6, 15, 0),
+          cameraId: 'cam-c',
+          floorId: 'floor-b',
+          zoneName: 'Zone B',
+          peopleCount: 20,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 7, 15, 0),
+          cameraId: 'cam-c',
+          floorId: 'floor-b',
+          zoneName: 'Zone B',
+          peopleCount: 20,
+        },
       ],
       floorNamesById: new Map([
         ['floor-a', 'Floor A'],
@@ -54,12 +319,9 @@ describe('report-metrics', () => {
       '08:00',
       '09:00',
       '10:00',
-      '11:00',
       '12:00',
-      '13:00',
     ]);
     expect(metrics.hourly[0]).toMatchObject({ count: 12, sampleCount: 2 });
-    expect(metrics.hourly[3]).toMatchObject({ count: 0, sampleCount: 0 });
 
     expect(metrics.segments).toEqual([
       {
@@ -188,10 +450,42 @@ describe('report-metrics', () => {
         },
       ],
       footfallEvents: [
-        { ts: Date.UTC(2026, 3, 17, 10, 0, 0), perimeterId: 'entry-a', cameraId: 'cam-a', agentId: 'floor-1', type: 'footfall', countIn: 60, countOut: 6 },
-        { ts: Date.UTC(2026, 3, 17, 11, 0, 0), perimeterId: 'entry-a', cameraId: 'cam-a', agentId: 'floor-1', type: 'footfall', countIn: 40, countOut: 4 },
-        { ts: Date.UTC(2026, 3, 17, 10, 0, 0), perimeterId: 'entry-b', cameraId: 'cam-b', agentId: 'floor-1', type: 'footfall', countIn: 60, countOut: 8 },
-        { ts: Date.UTC(2026, 3, 17, 11, 0, 0), perimeterId: 'entry-b', cameraId: 'cam-b', agentId: 'floor-1', type: 'footfall', countIn: 40, countOut: 12 },
+        {
+          ts: Date.UTC(2026, 3, 17, 10, 0, 0),
+          perimeterId: 'entry-a',
+          cameraId: 'cam-a',
+          agentId: 'floor-1',
+          type: 'footfall',
+          countIn: 60,
+          countOut: 6,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 11, 0, 0),
+          perimeterId: 'entry-a',
+          cameraId: 'cam-a',
+          agentId: 'floor-1',
+          type: 'footfall',
+          countIn: 40,
+          countOut: 4,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 10, 0, 0),
+          perimeterId: 'entry-b',
+          cameraId: 'cam-b',
+          agentId: 'floor-1',
+          type: 'footfall',
+          countIn: 60,
+          countOut: 8,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 11, 0, 0),
+          perimeterId: 'entry-b',
+          cameraId: 'cam-b',
+          agentId: 'floor-1',
+          type: 'footfall',
+          countIn: 40,
+          countOut: 12,
+        },
       ],
       perimeterItems: [
         { id: 'zone-a', slug: 'zone-a', label: 'Zone A', cameraId: 'cam-a' },
@@ -199,11 +493,46 @@ describe('report-metrics', () => {
         { id: 'zone-c', slug: 'zone-c', label: 'Zone C', cameraId: 'cam-c' },
       ],
       perimeterEvents: [
-        { ts: Date.UTC(2026, 3, 17, 10, 15, 0), perimeterId: 'zone-a', cameraId: 'cam-a', agentId: 'floor-1', type: 'perimeter', count: 30 },
-        { ts: Date.UTC(2026, 3, 17, 11, 15, 0), perimeterId: 'zone-a', cameraId: 'cam-a', agentId: 'floor-1', type: 'perimeter', count: 70 },
-        { ts: Date.UTC(2026, 3, 17, 10, 15, 0), perimeterId: 'zone-b', cameraId: 'cam-b', agentId: 'floor-1', type: 'perimeter', count: 50 },
-        { ts: Date.UTC(2026, 3, 17, 11, 15, 0), perimeterId: 'zone-b', cameraId: 'cam-b', agentId: 'floor-1', type: 'perimeter', count: 50 },
-        { ts: Date.UTC(2026, 3, 17, 10, 15, 0), perimeterId: 'zone-c', cameraId: 'cam-c', agentId: 'floor-1', type: 'perimeter', count: 10 },
+        {
+          ts: Date.UTC(2026, 3, 17, 10, 15, 0),
+          perimeterId: 'zone-a',
+          cameraId: 'cam-a',
+          agentId: 'floor-1',
+          type: 'perimeter',
+          count: 30,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 11, 15, 0),
+          perimeterId: 'zone-a',
+          cameraId: 'cam-a',
+          agentId: 'floor-1',
+          type: 'perimeter',
+          count: 70,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 10, 15, 0),
+          perimeterId: 'zone-b',
+          cameraId: 'cam-b',
+          agentId: 'floor-1',
+          type: 'perimeter',
+          count: 50,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 11, 15, 0),
+          perimeterId: 'zone-b',
+          cameraId: 'cam-b',
+          agentId: 'floor-1',
+          type: 'perimeter',
+          count: 50,
+        },
+        {
+          ts: Date.UTC(2026, 3, 17, 10, 15, 0),
+          perimeterId: 'zone-c',
+          cameraId: 'cam-c',
+          agentId: 'floor-1',
+          type: 'perimeter',
+          count: 10,
+        },
       ],
     });
 
@@ -215,10 +544,6 @@ describe('report-metrics', () => {
     expect(metrics.footfall.entries.map((entry) => entry.location)).toEqual([
       'Alpha Entry',
       'Beta Entry',
-      'Alpha Store',
-      'Beta Store',
-      'Zero Passage',
-      'Zero Store',
     ]);
 
     expect(metrics.hourlyFootfall).toEqual([
@@ -239,42 +564,20 @@ describe('report-metrics', () => {
     ]);
 
     expect(metrics.perimeters.map((item) => item.zone)).toEqual(['Zone A', 'Zone B', 'Zone C']);
-    expect(metrics.perimeters[0]).toMatchObject({ avgOccupancy: 50, maxOccupancy: 70, sampleCount: 2 });
-
-    expect(metrics.conversionFunnel).toEqual([
-      {
-        storeId: 'store-a',
-        storeName: 'Alpha Store',
-        captureRate: 0,
-        fromPassage: 'Alpha Entry',
-        fromPassageId: 'entry-a',
-        storeEntries: 0,
-        passageTraffic: 100,
-        matchBasis: 'camera',
-      },
-      {
-        storeId: 'store-b',
-        storeName: 'Beta Store',
-        captureRate: 0,
-        fromPassage: 'Alpha Entry',
-        fromPassageId: 'entry-a',
-        storeEntries: 0,
-        passageTraffic: 100,
-        matchBasis: 'agent',
-      },
-    ]);
-    expect(metrics.avgCaptureRate).toBe(0);
-    expect(metrics.topConversionStore).toEqual({
-      name: 'Alpha Store',
-      rate: 0,
-      passage: 'Alpha Entry',
+    expect(metrics.perimeters[0]).toMatchObject({
+      avgOccupancy: 50,
+      maxOccupancy: 70,
+      sampleCount: 2,
     });
+
+    expect(metrics.conversionFunnel).toBeUndefined();
+    expect(metrics.avgCaptureRate).toBeUndefined();
+    expect(metrics.topConversionStore).toBeUndefined();
 
     expect(metrics.leaderboards).toEqual({
       byVolume: [
         { name: 'Alpha Entry', entries: 100 },
         { name: 'Beta Entry', entries: 100 },
-        { name: 'Zero Passage', entries: 0 },
       ],
       byDensity: [
         { name: 'Zone A', count: 50 },
@@ -284,65 +587,89 @@ describe('report-metrics', () => {
       byDwellTime: [],
     });
 
-    expect(metrics.hotColdZones).toEqual({
-      hot: [
+    expect(metrics.hotColdZones?.hot[0]).toMatchObject({
+      perimeterId: 'entry-a',
+      flow: 100,
+      peakPeriod: '10:00',
+      sampleCount: 2,
+    });
+    expect(metrics.hotColdZones?.cold[0]).toMatchObject({
+      perimeterId: 'zone-c',
+      flow: 10,
+      sampleCount: 1,
+    });
+    expect(
+      [...(metrics.hotColdZones?.hot ?? []), ...(metrics.hotColdZones?.cold ?? [])].every(
+        (entry) => entry.sampleCount > 0,
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps missing hourly evidence distinct from an observed zero', () => {
+    const window = {
+      from: Date.UTC(2026, 3, 17, 10, 0, 0),
+      to: Date.UTC(2026, 3, 17, 12, 0, 0),
+    };
+    const configuredDoor = {
+      id: 'main-door',
+      slug: 'main-door',
+      label: 'Main Door',
+      type: 'footfall',
+      is_passage: true,
+    };
+
+    const missingOccupancy = buildWindowScopedOccupancyMetrics({ window, events: [] });
+    const observedZeroOccupancy = buildWindowScopedOccupancyMetrics({
+      window,
+      events: [
         {
-          perimeterId: 'entry-a',
-          name: 'Alpha Entry',
-          flow: 100,
-          peakPeriod: '10:00',
-          peakBucketStartIso: iso(2026, 3, 17, 10),
-          sampleCount: 2,
-          basis: 'window_flow',
-        },
-        {
-          perimeterId: 'entry-b',
-          name: 'Beta Entry',
-          flow: 100,
-          peakPeriod: '10:00',
-          peakBucketStartIso: iso(2026, 3, 17, 10),
-          sampleCount: 2,
-          basis: 'window_flow',
-        },
-        {
-          perimeterId: 'zone-a',
-          name: 'Zone A',
-          flow: 100,
-          peakPeriod: undefined,
-          peakBucketStartIso: undefined,
-          sampleCount: 2,
-          basis: 'window_flow',
-        },
-      ],
-      cold: [
-        {
-          perimeterId: 'store-a',
-          name: 'Alpha Store',
-          flow: 0,
-          peakPeriod: undefined,
-          peakBucketStartIso: undefined,
-          sampleCount: 0,
-          basis: 'window_flow',
-        },
-        {
-          perimeterId: 'store-b',
-          name: 'Beta Store',
-          flow: 0,
-          peakPeriod: undefined,
-          peakBucketStartIso: undefined,
-          sampleCount: 0,
-          basis: 'window_flow',
-        },
-        {
-          perimeterId: 'entry-zero',
-          name: 'Zero Passage',
-          flow: 0,
-          peakPeriod: undefined,
-          peakBucketStartIso: undefined,
-          sampleCount: 0,
-          basis: 'window_flow',
+          ts: Date.UTC(2026, 3, 17, 10, 5, 0),
+          cameraId: 'cam-a',
+          peopleCount: 0,
         },
       ],
     });
+    const missingFootfall = buildWindowScopedAnalyticsMetrics({
+      window,
+      footfallItems: [configuredDoor],
+      footfallEvents: [],
+      perimeterItems: [],
+      perimeterEvents: [],
+    });
+    const observedZeroFootfall = buildWindowScopedAnalyticsMetrics({
+      window,
+      footfallItems: [configuredDoor],
+      footfallEvents: [
+        {
+          ts: Date.UTC(2026, 3, 17, 10, 10, 0),
+          perimeterId: 'main-door',
+          countIn: 0,
+          countOut: 0,
+        },
+      ],
+      perimeterItems: [],
+      perimeterEvents: [],
+    });
+
+    expect(missingOccupancy.hourly).toEqual([]);
+    expect(observedZeroOccupancy.hourly).toEqual([
+      expect.objectContaining({ label: '10:00', count: 0, sampleCount: 1 }),
+    ]);
+    expect(missingFootfall.footfall).toMatchObject({
+      totalIn: undefined,
+      totalOut: undefined,
+      netTally: undefined,
+      entries: [],
+    });
+    expect(missingFootfall.hourlyFootfall).toEqual([]);
+    expect(observedZeroFootfall.footfall).toMatchObject({
+      totalIn: 0,
+      totalOut: 0,
+      netTally: 0,
+      entries: [expect.objectContaining({ sampleCount: 1, totalIn: 0, totalOut: 0 })],
+    });
+    expect(observedZeroFootfall.hourlyFootfall).toEqual([
+      expect.objectContaining({ label: '10:00', count: 0, sampleCount: 1 }),
+    ]);
   });
 });

@@ -1,4 +1,5 @@
-import { Controller, Get, Optional } from '@nestjs/common';
+import { Controller, Get, Optional, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { MessagePattern } from '@nestjs/microservices';
 import {
   HEALTH_DEEP_COMMAND,
@@ -12,9 +13,11 @@ import {
   type HealthStatus,
 } from '@veyviz/contracts';
 import { DashboardProjectionStore } from '../services/dashboard-projection.store';
+import { AnalyticsService } from '../services/analytics.service';
 
 const DASHBOARD_COMMANDS = ['dashboard.snapshot', 'dashboard.history', 'dashboard.events'] as const;
 const DASHBOARD_PROJECTION_REBUILD_PROOF_COMMAND = 'analytics.dashboard-projection.rebuild';
+const EXACT_CROSSING_TELEMETRY_VERSION = 'veyviz.analytics.exact-crossing-metrics.v1';
 
 @Controller()
 export class AnalyticsHealthController {
@@ -27,6 +30,8 @@ export class AnalyticsHealthController {
   constructor(
     @Optional()
     private readonly dashboardProjectionStore?: DashboardProjectionStore,
+    @Optional()
+    private readonly analyticsService?: AnalyticsService,
   ) {}
 
   @Get('/health/live')
@@ -35,21 +40,27 @@ export class AnalyticsHealthController {
   }
 
   @Get('/health/ready')
-  ready(): HealthResponse {
-    return this.response('ready', 'metadata-only', [
+  ready(@Res({ passthrough: true }) http?: Pick<Response, 'status'>): HealthResponse {
+    const response = this.response('ready', 'metadata-only', [
       this.processCheck('ready', 'metadata-only'),
       this.privateDbCheck(),
+      this.exactCrossingCheck(),
     ]);
+    http?.status(response.status === 'fail' ? 503 : 200);
+    return response;
   }
 
   @Get('/health/deep')
-  deep(): HealthResponse {
-    return this.response('deep', 'metadata-only', [
+  deep(@Res({ passthrough: true }) http?: Pick<Response, 'status'>): HealthResponse {
+    const response = this.response('deep', 'metadata-only', [
       this.processCheck('deep', 'metadata-only'),
       this.privateDbCheck(),
+      this.exactCrossingCheck(),
       this.dashboardReadModelCheck(),
       this.operationalTelemetryCheck(),
     ]);
+    http?.status(response.status === 'fail' ? 503 : 200);
+    return response;
   }
 
   @MessagePattern({ cmd: DASHBOARD_PROJECTION_REBUILD_PROOF_COMMAND })
@@ -154,6 +165,20 @@ export class AnalyticsHealthController {
     };
   }
 
+  private exactCrossingCheck(): HealthCheckResult {
+    const status = this.analyticsService?.getExactCrossingStatus();
+    // Absence of the runtime cannot certify enabled ingestion; legacy/off mode is unchanged.
+    const enabled = status?.enabled ?? this.envEnabled('ANALYTICS_EXACT_CROSSING_ENABLED');
+    const ready = status?.ready ?? !enabled;
+    return {
+      name: 'analytics.exact-crossing-consumer',
+      status: ready ? 'pass' : 'fail',
+      criticality: 'required',
+      reasonCode: `exact-crossing-${status?.state ?? (enabled ? 'unavailable' : 'disabled')}`,
+      metadata: { dependency: 'exact-crossing-consumer', mode: 'metadata-only' },
+    };
+  }
+
   private envEnabled(name: string) {
     return ['1', 'true', 'yes'].includes((process.env[name] ?? '').toLowerCase());
   }
@@ -184,6 +209,7 @@ export class AnalyticsHealthController {
   }
 
   private operationalTelemetryCheck(): HealthCheckResult {
+    const exactEnabled = this.analyticsService?.getExactCrossingStatus().enabled ?? false;
     return {
       name: 'analytics.operational-telemetry',
       status: 'pass',
@@ -192,6 +218,8 @@ export class AnalyticsHealthController {
       metadata: {
         dependency: 'analytics-heartbeats-live-states-dashboard-projections',
         mode: 'metadata-only',
+        // The governed health contract permits scalar version metadata, not a nested metrics document.
+        ...(exactEnabled ? { version: EXACT_CROSSING_TELEMETRY_VERSION } : {}),
       },
     };
   }

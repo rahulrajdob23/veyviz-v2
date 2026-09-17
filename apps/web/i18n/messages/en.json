@@ -98,7 +98,7 @@
     "items": {
       "dashboard": {
         "label": "Dashboard",
-        "description": "System health, occupancy overview and quick actions."
+        "description": "System health, people-count overview and quick actions."
       },
       "alerts": {
         "label": "Alert Notifications",
@@ -114,7 +114,7 @@
       },
       "analytics": {
         "label": "Analytics",
-        "description": "Occupancy trends, crowd density and reporting."
+        "description": "People counts, entry and exit activity, and reporting."
       },
       "live": {
         "label": "Live Feed",
@@ -196,6 +196,57 @@
     }
   },
   "analytics": {
+    "entryFlow": {
+      "title": "Historical entry crossings",
+      "description": "Sampled entries returned for the selected {range}. They may undercount and cannot be audited as exact totals. Missing periods are left blank rather than shown as zero.",
+      "rangeView": "{range} view",
+      "seriesEntries": "Entries",
+      "empty": "No saved entry crossings are available for this period.",
+      "ranges": {
+        "day": "day",
+        "week": "week",
+        "month": "month"
+      }
+    },
+    "operatorFacts": {
+      "eyebrow": "Verified site facts",
+      "title": "People counts",
+      "description": "Current people, door movement and reporting-day totals are shown separately so one number cannot be mistaken for another.",
+      "reportingDay": "Reporting day {date}: {timezone}, starts {start}",
+      "reportingTimeUnavailable": "Reporting timezone and day start are unavailable",
+      "selectSite": "Choose one site to see its verified people counts.",
+      "unavailable": "Unavailable",
+      "safeFallback": "No number is shown because the verified source did not return a usable answer.",
+      "peopleHereNow": "People here now",
+      "directAreaCount": "Direct area count",
+      "zeroAndUnavailable": "A real zero is shown as 0. Missing information is shown as Unavailable.",
+      "observedAt": "Observed {value}",
+      "mallEstimate": "Mall people estimate",
+      "estimateMethod": "Opening balance + entries − exits",
+      "latestMovement": "Latest movement",
+      "reportingDayTotals": "Reporting-day totals",
+      "entered": "entered",
+      "exited": "exited",
+      "empty": "No configured people-count areas or door boundaries were returned for this site.",
+      "quality": {
+        "stale": "The last reading is old.",
+        "incomplete": "Some expected information has not arrived.",
+        "unknown": "The reading could not be confirmed."
+      },
+      "reasons": {
+        "site_time_policy_missing": "The site's reporting timezone and day start have not been confirmed.",
+        "direct_reading_missing": "No area reading has arrived yet.",
+        "direct_reading_stale": "The latest area reading is too old to present as current.",
+        "direct_store_unavailable": "The area-count source could not be read.",
+        "crossing_coverage_missing": "The expected door coverage could not be confirmed.",
+        "crossing_window_incomplete": "The reporting day is not complete yet.",
+        "exterior_configuration_missing": "The mall exterior doors have not been confirmed.",
+        "exterior_coverage_unconfirmed": "Complete exterior door coverage has not been confirmed.",
+        "exterior_overlap_unconfirmed": "Door coverage may overlap and cannot be used for this estimate.",
+        "opening_baseline_missing": "The opening number of people has not been confirmed.",
+        "unavailable": "The verified source did not return a usable answer."
+      }
+    },
     "queueBreaches": {
       "title": "Queue breaches in selected range"
     },
@@ -923,14 +974,24 @@
       "coverage": "Coverage",
       "topAlert": "Top Alert",
       "offlineCameras": "Offline Cameras",
-      "topEntry": "Top Entry",
-      "currentOccupancy": "Current Occupancy",
+      "topEntry": "Sampled top entry (not auditable)",
+      "mallPeopleEstimate": "Mall people estimate",
+      "peopleHereNow": "People here now",
+      "latestActivity": "Latest activity",
+      "reportingDayTotals": "Reporting-day totals",
+      "reportingTime": "Reporting time",
+      "reportingTimeValue": "{timezone}, day starts {start}",
+      "entryCount": "{count, plural, one {{formattedCount} entry} other {{formattedCount} entries}}",
+      "exitCount": "{count, plural, one {{formattedCount} exit} other {{formattedCount} exits}}",
+      "crossingPair": "{entries} / {exits}",
+      "unavailable": "Not available",
+      "reportFactsUnavailable": "Authoritative report facts are not available for this window. Any legacy crossing values are sampled and not auditable.",
       "previewTab": "Preview",
       "reviewTab": "Review",
-      "reviewDescription": "Inspect the normalized report payload and review the previewable fields.",
+      "reviewDescription": "Review the approved report facts with clear names and availability states. Legacy crossing values remain excluded from verified people counts.",
       "reportFacts": "Report facts",
       "coverageBadge": "{pct}% coverage",
-      "entries": "Entries",
+      "entries": "Sampled entries (not auditable)",
       "alerts": "Alerts",
       "cameras": "Cameras",
       "offline": "Offline",
@@ -938,8 +999,18 @@
       "noExecutiveSummary": "No executive summary is available for this window.",
       "evidence": "Evidence",
       "supportedClaims": "{count} supported claims",
+      "evidenceSupported": "supported",
+      "evidencePartial": "partial",
+      "evidenceUnavailable": "unavailable",
       "evidenceAppendixMissing": "Evidence appendix has not loaded yet.",
       "backToReports": "Back to reports",
+      "signInRequired": "Sign in required",
+      "signInRequiredDescription": "Use your Hub session to view report templates.",
+      "goToLogin": "Go to login",
+      "templateAccessDenied": "Report template access denied",
+      "templateAccessDeniedDescription": "Your account does not have permission to view report template data.",
+      "returnToReports": "Return to reports",
+      "failedToLoadReportData": "Failed to load report data",
       "lastRefreshedAt": "Last refreshed at",
       "lastResponse": "Last response",
       "deliveryTitle": "Who this went to",
@@ -994,7 +1065,10 @@
       "stateTestOnly": "Test run — nothing was sent",
       "stateTryingAgain": "Trying again",
       "stateCouldNotSend": "Could not be sent",
-      "stateUnknown": "We cannot tell where this report is right now"
+      "stateUnknown": "We cannot tell where this report is right now",
+      "summaryTitle": "Report summary",
+      "summaryUnavailable": "A clear report summary is not available for this request.",
+      "supportDetailsDescription": "Use these references when asking for help. Report contents are shown in the labelled summary and report preview."
     },
     "template": {
       "eyebrow": "Reports",

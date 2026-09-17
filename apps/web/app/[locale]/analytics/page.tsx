@@ -2,9 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import {
-  Users,
-  DoorOpen,
-  Clock,
   RefreshCw,
   Scan,
   AlertTriangle,
@@ -27,15 +24,20 @@ import type {
   ConversionPoint,
   PanelPoint,
   PatternPoint,
-  TrendPoint,
 } from '@/components/analytics/analytics-trend-charts';
+import {
+  buildEntryFlowTrendData,
+  type EntryFlowApiRow,
+  type EntryFlowRange,
+  type EntryFlowTrendPoint,
+} from '@/lib/analytics-entry-flow';
 
 // recharts and the per-camera panel are the two heaviest things on this screen and neither can
 // draw anything until its history has come back from the server. Deferring them lets the numbers,
 // filters and leaderboards paint first, and keeps the charting library out of the server bundle.
 const ChartLoading = () => <div className="bg-muted/30 h-full w-full animate-pulse rounded-lg" />;
 const CHART_MODULE = () => import('@/components/analytics/analytics-trend-charts');
-const GlobalFlowChart = dynamic(() => CHART_MODULE().then((m) => m.GlobalFlowChart), {
+const EntryFlowChart = dynamic(() => CHART_MODULE().then((m) => m.EntryFlowChart), {
   ssr: false,
   loading: ChartLoading,
 });
@@ -74,8 +76,23 @@ import { ANALYTICS_NAV_ACCESS, hasAccess } from '@/lib/access-control';
 import { ALERT_CATEGORIES, alertCategoryLabelKey, type AlertCategory } from '@/lib/alert-taxonomy';
 import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import { buildAnalyticsCameraUnitHistoryId } from '@/lib/dashboard-camera-identity';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
+import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
+import { useOperatorFacts } from '@/hooks/use-operator-facts';
+import { useFiltersStore } from '@/store/filters';
+import {
+  formatAnalyticsCoverage,
+  formatAnalyticsValue,
+  getAnalyticsCopy,
+  interpolateAnalyticsCopy,
+} from '@/i18n/messages/analytics';
+import {
+  beginAnalyticsRefresh,
+  isCurrentAnalyticsRefresh,
+  type AnalyticsRefreshCursor,
+} from '@/lib/analytics-refresh-scope';
+import { resolveCrossingMeasurement } from '@/lib/legacy-analytics-measurements';
 
 const WS_URL = resolveWebSocketUrl(
   process.env.NEXT_PUBLIC_OCCUPANCY_WS ?? process.env.NEXT_PUBLIC_ALERTS_WS,
@@ -149,12 +166,19 @@ function isForbiddenError(error: unknown): boolean {
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 type GlobalKpis = {
-  totalVisitors: number;
-  trueOccupancy: number;
-  densityStores: number;
-  densityCommon: number;
-  avgDwellMinutes: number;
-  peakFlow: string;
+  directAreaReadings: {
+    configured: number | null;
+    available: number | null;
+    unavailable: number | null;
+    stores: ReadingCoverage;
+    commonAreas: ReadingCoverage;
+  };
+};
+
+type ReadingCoverage = {
+  configured: number | null;
+  available: number | null;
+  unavailable: number | null;
 };
 
 type Infrastructure = {
@@ -188,9 +212,9 @@ type QueueBreachItem = {
   geometryId?: string;
   calibrationVersion?: number | string;
   criteriaHash?: string;
-  queueDepth?: number;
-  occupancy?: number;
-  subjectCount?: number;
+  queueDepth?: number | null;
+  directReading?: number | null;
+  subjectCount?: number | null;
 };
 
 type QueueBreachesData = {
@@ -235,10 +259,14 @@ const EMPTY_QUEUE_BREACHES: QueueBreachesData = {
   items: [],
 };
 
-type LeaderboardItem = { name: string; val: string };
+type LeaderboardItem = {
+  name: string;
+  value: number | null;
+  unit: 'percent' | 'crossings' | 'people' | 'minutes';
+};
 type Leaderboards = {
   topStores: LeaderboardItem[];
-  crowdedZones: LeaderboardItem[];
+  directAreaReadings: LeaderboardItem[];
   topPassages: LeaderboardItem[];
   topDwell: LeaderboardItem[];
 };
@@ -264,10 +292,9 @@ type StoreRow = {
   id: string;
   name: string;
   floor: string;
-  visitorCount: number;
-  occupancy: number;
-  density: string;
-  dwell: string;
+  storeEntries: number | null;
+  directReading: number | null;
+  dwellMinutes: number | null;
   cameraId?: string;
   calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
 };
@@ -275,9 +302,10 @@ type PassageRow = {
   id: string;
   name: string;
   floor: string;
-  flowRate: string;
-  totalFlow: number;
-  peakHour: string;
+  entries: number | null;
+  exits: number | null;
+  entriesPerHour: number | null;
+  peakHour: string | null;
   cameraId?: string;
   calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
 };
@@ -285,31 +313,13 @@ type PerimeterRow = {
   id: string;
   name: string;
   floor: string;
-  density: number;
-  avgDwell: string;
+  directReading: number | null;
+  dwellMinutes: number | null;
   type: string;
   cameraId?: string;
   calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
 };
 type DirectoryData = { stores: StoreRow[]; passages: PassageRow[]; perimeters: PerimeterRow[] };
-
-type WsItem = {
-  id: string;
-  slug: string;
-  label: string;
-  count: number;
-  type: string;
-  cameraId: string;
-  agentId: string;
-  zoneId?: string;
-  zoneName?: string;
-  ts: number;
-  latestIn?: number;
-  latestOut?: number;
-  totalIn?: number;
-  totalOut?: number;
-  category?: string;
-};
 
 type SelectedEntity = {
   id?: string;
@@ -318,12 +328,6 @@ type SelectedEntity = {
   cameraId?: string;
   calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
 } & Record<string, unknown>;
-
-type TrendApiRow = {
-  _id?: number | string;
-  avg_occupancy?: number;
-  entries?: number;
-};
 
 type AnalyticsSectionVisibility = {
   globalKpis: boolean;
@@ -375,6 +379,33 @@ const asArray = <T,>(value: unknown): T[] => {
   }
   return [];
 };
+
+const nullableNonNegative = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+
+function normalizeReadingCoverage(value: unknown): ReadingCoverage {
+  const source = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  return {
+    configured: nullableNonNegative(source.configured),
+    available: nullableNonNegative(source.available),
+    unavailable: nullableNonNegative(source.unavailable),
+  };
+}
+
+function normalizeGlobalKpis(value: unknown): GlobalKpis {
+  const source = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const direct =
+    source.directAreaReadings && typeof source.directAreaReadings === 'object'
+      ? (source.directAreaReadings as Record<string, unknown>)
+      : {};
+  return {
+    directAreaReadings: {
+      ...normalizeReadingCoverage(direct),
+      stores: normalizeReadingCoverage(direct.stores),
+      commonAreas: normalizeReadingCoverage(direct.commonAreas),
+    },
+  };
+}
 
 const addTrimmedQueryParam = (params: URLSearchParams, key: string, value: string | undefined) => {
   const trimmed = value?.trim();
@@ -482,7 +513,7 @@ function DirectoryCard({
     <button
       type="button"
       onClick={onClick}
-      className="border-border/60 hover:bg-muted/40 flex w-full flex-col gap-3 rounded-xl border p-4 text-left transition-colors"
+      className="border-border/60 hover:bg-muted/40 flex w-full flex-col gap-3 rounded-xl border p-4 text-start transition-colors"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -510,12 +541,16 @@ function DirectoryCard({
 }
 
 export default function AnalyticsPage() {
+  const locale = useLocale();
+  const analyticsCopy = getAnalyticsCopy(locale);
+  const isArabic = locale.toLowerCase().startsWith('ar');
   const tLpr = useTranslations('dashboard.lprSummary');
   const tQueueBreaches = useTranslations('analytics.queueBreaches');
   const t = useTranslations('analytics.page');
   // The three alert-category words are owned by the dashboard catalog, so Alerts, Settings and this
   // screen cannot drift into three different words for the same three things.
   const tDashboard = useTranslations('dashboard');
+  const tEntryFlow = useTranslations('analytics.entryFlow');
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
@@ -524,6 +559,14 @@ export default function AnalyticsPage() {
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
   const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
   const { cameras } = useCameras({ enabled: !accessLoading && canReadCameras });
+  const selectedSiteId = useFiltersStore((state) => state.siteId);
+  const operatorFactsSiteId = selectedSiteId === 'all' ? null : selectedSiteId;
+  const {
+    facts: operatorFacts,
+    loading: operatorFactsLoading,
+    error: operatorFactsError,
+    refetch: refetchOperatorFacts,
+  } = useOperatorFacts(operatorFactsSiteId);
   const allowedSections = useMemo<AnalyticsSectionVisibility>(
     () => ({
       globalKpis: hasAccess(access, { any: ['analytics.global_kpis.read'] }),
@@ -553,7 +596,13 @@ export default function AnalyticsPage() {
 
   // ─── UI & NAV STATE ─────────────────────────────────────────────────
   const [selectedFloor, setSelectedFloor] = useState<string>('All Floors');
-  const [timeRange, setTimeRange] = useState<string>('Day');
+  const [timeRange, setTimeRange] = useState<EntryFlowRange>('Day');
+  const selectedEntryFlowRange =
+    timeRange === 'Day'
+      ? tEntryFlow('ranges.day')
+      : timeRange === 'Week'
+        ? tEntryFlow('ranges.week')
+        : tEntryFlow('ranges.month');
   const [activeDirectoryTab, setActiveDirectoryTab] = useState<string>('cameras');
   const [alertViewType, setAlertViewType] = useState<string>('floor');
   const [alertCategoryFilter, setAlertCategoryFilter] = useState<AlertCategoryFilter>('all');
@@ -579,12 +628,13 @@ export default function AnalyticsPage() {
   );
 
   const [globalKpis, setGlobalKpis] = useState<GlobalKpis>({
-    totalVisitors: 0,
-    trueOccupancy: 0,
-    densityStores: 0,
-    densityCommon: 0,
-    avgDwellMinutes: 0,
-    peakFlow: '',
+    directAreaReadings: {
+      configured: null,
+      available: null,
+      unavailable: null,
+      stores: { configured: null, available: null, unavailable: null },
+      commonAreas: { configured: null, available: null, unavailable: null },
+    },
   });
   const [infrastructure, setInfrastructure] = useState<Infrastructure>({
     floors: 0,
@@ -612,11 +662,11 @@ export default function AnalyticsPage() {
   );
   const activeInfrastructureAlertGroups: InfrastructureAlertGroup[] =
     alertViewType === 'floor' ? visibleAlertsByFloor : visibleAlertsByZone;
-  const [trendData, setTrendData] = useState<TrendPoint[]>([]);
+  const [trendData, setTrendData] = useState<EntryFlowTrendPoint[]>([]);
   const [conversionData, setConversionData] = useState<ConversionPoint[]>([]);
   const [leaderboards, setLeaderboards] = useState<Leaderboards>({
     topStores: [],
-    crowdedZones: [],
+    directAreaReadings: [],
     topPassages: [],
     topDwell: [],
   });
@@ -630,6 +680,14 @@ export default function AnalyticsPage() {
   const [panelPatternData, setPanelPatternData] = useState<PatternPoint[]>([]);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const dashboardRefreshCursorRef = useRef<AnalyticsRefreshCursor>({
+    requestId: 0,
+    selectionKey: null,
+  });
+  const conversionRefreshCursorRef = useRef<AnalyticsRefreshCursor>({
+    requestId: 0,
+    selectionKey: null,
+  });
 
   // ─── Floor filter options (MUST be declared before any ref sync or callback) ──
   const floorOptions = ['All Floors', ...agents.map((a) => a.name ?? a.id).filter(Boolean)];
@@ -699,28 +757,61 @@ export default function AnalyticsPage() {
   const lprVisitSummary = useLprVisitSummary(lprAnalyticsFilters);
   const lprSummaryLoading = lprStats.loading || lprVisitSummary.loading;
 
-  // Ref that always holds the current agentIdForFilter value.
-  // Used inside the WS effect closure (mounted once) to avoid stale captures.
-  const agentIdFilterRef = useRef<string | undefined>(undefined);
-  agentIdFilterRef.current = agentIdForFilter;
-
   const [sectionWarnings, setSectionWarnings] = useState<string[]>([]);
 
   // ─── Fetch dashboard data ─────────────────────────────────────────────
   const fetchDashboard = useCallback(async () => {
     if (accessLoading || !access) return;
+    const refreshToken = beginAnalyticsRefresh(dashboardRefreshCursorRef.current, {
+      agentId: agentIdForFilter,
+      range: timeRange,
+    });
     setIsLoading(true);
     setError(null);
     setAccessDenied(false);
-    setSectionVisibility(allowedSections);
-    // Only the warning list is cleared here. The data sections keep their previous values while
-    // the refetch is in flight so the numbers do not blink to zero on every floor/range change;
-    // a section whose endpoint then fails under allSettled reports itself through sectionWarnings.
     setSectionWarnings([]);
-    // NOTE: Do NOT clear conversionData here. It has its own dedicated
-    // useEffect fetcher keyed on compareSource/compareTarget. Clearing it
-    // during the 60s auto-reconciliation causes the chart to vanish because
-    // nothing re-triggers the conversion fetch (the selectors haven't changed).
+    if (refreshToken.selectionChanged) {
+      // A value fetched for one floor or time range must never remain visible under another
+      // selection. Empty values also make a failed refresh visibly unavailable instead of
+      // presenting the previous selection as if it were the requested one.
+      setGlobalKpis({
+        directAreaReadings: {
+          configured: null,
+          available: null,
+          unavailable: null,
+          stores: { configured: null, available: null, unavailable: null },
+          commonAreas: { configured: null, available: null, unavailable: null },
+        },
+      });
+      setInfrastructure({
+        floors: 0,
+        stores: 0,
+        storesPerFloor: 0,
+        alertsByFloor: [],
+        alertsByZone: [],
+      });
+      setTrendData([]);
+      setLeaderboards({
+        topStores: [],
+        directAreaReadings: [],
+        topPassages: [],
+        topDwell: [],
+      });
+      setHotColdZones({ hot: null, cold: null });
+      setDirectoryData({ stores: [], passages: [], perimeters: [] });
+      setConversionData([]);
+      setSectionVisibility({
+        ...allowedSections,
+        infrastructure: false,
+        trends: false,
+        leaderboards: false,
+        hotColdZones: false,
+        directory: false,
+        conversion: false,
+      });
+    } else {
+      setSectionVisibility(allowedSections);
+    }
     try {
       if (!hasAnyPrimaryAnalyticsAccess) {
         setAccessDenied(true);
@@ -740,7 +831,7 @@ export default function AnalyticsPage() {
             ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${qs}`)
             : Promise.resolve(null),
           allowedSections.trends
-            ? fetchWithAuth<{ range: string; data: TrendApiRow[] }>(
+            ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[] }>(
                 `/api/analytics/trends?${rangeQs}${agentIdForFilter ? `&agentId=${agentIdForFilter}` : ''}`,
               )
             : Promise.resolve(null),
@@ -754,17 +845,27 @@ export default function AnalyticsPage() {
             ? fetchWithAuth<DirectoryData>(`/api/analytics/directory${qs}`)
             : Promise.resolve(null),
         ]);
+      if (!isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) {
+        return;
+      }
       const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
       const sectionErrors: string[] = [];
       if (!allowedSections.globalKpis) {
         nextVisibility.globalKpis = false;
       } else if (globalRes.status === 'fulfilled' && globalRes.value) {
-        setGlobalKpis(globalRes.value);
+        setGlobalKpis(normalizeGlobalKpis(globalRes.value));
       } else if (globalRes.status === 'rejected' && isForbiddenError(globalRes.reason)) {
         nextVisibility.globalKpis = false;
       } else {
-        // The rejection carries an HTTP status line. The reader gets the name of the part of the
-        // page that is missing instead; the list length and the control flow are unchanged.
+        setGlobalKpis({
+          directAreaReadings: {
+            configured: null,
+            available: null,
+            unavailable: null,
+            stores: { configured: null, available: null, unavailable: null },
+            commonAreas: { configured: null, available: null, unavailable: null },
+          },
+        });
         sectionErrors.push(t('sections.globalKpis'));
       }
       if (!allowedSections.infrastructure) {
@@ -781,106 +882,27 @@ export default function AnalyticsPage() {
       } else if (infraRes.status === 'rejected' && isForbiddenError(infraRes.reason)) {
         nextVisibility.infrastructure = false;
       } else {
+        nextVisibility.infrastructure = false;
+        setInfrastructure({
+          floors: 0,
+          stores: 0,
+          storesPerFloor: 0,
+          alertsByFloor: [],
+          alertsByZone: [],
+        });
         sectionErrors.push(t('sections.infrastructure'));
       }
 
       if (!allowedSections.trends) {
         nextVisibility.trends = false;
       } else if (trendsRes.status === 'fulfilled' && trendsRes.value) {
-        const DOW = ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        // Helper: format 'YYYY-MM-DD' into 'Mon, 23rd Feb'
-        const formatMonthLabel = (isoStr: string) => {
-          try {
-            const d = new Date(isoStr + 'T00:00:00');
-            const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
-            const day = d.getDate();
-            const suffix =
-              day === 1 || day === 21 || day === 31
-                ? 'st'
-                : day === 2 || day === 22
-                  ? 'nd'
-                  : day === 3 || day === 23
-                    ? 'rd'
-                    : 'th';
-            const month = [
-              'Jan',
-              'Feb',
-              'Mar',
-              'Apr',
-              'May',
-              'Jun',
-              'Jul',
-              'Aug',
-              'Sep',
-              'Oct',
-              'Nov',
-              'Dec',
-            ][d.getMonth()];
-            return `${dayName}, ${day}${suffix} ${month}`;
-          } catch {
-            return String(isoStr);
-          }
-        };
-
-        const trendRows = asArray<TrendApiRow>(trendsRes.value?.data);
-        const rawData: TrendPoint[] = trendRows.map((t, index) => {
-          const rawBucket = t._id ?? (timeRange === 'Month' ? `missing-${index}` : index);
-          const numericBucket = typeof rawBucket === 'number' ? rawBucket : Number(rawBucket);
-          const sortKey: number | string =
-            timeRange === 'Month'
-              ? String(rawBucket)
-              : Number.isFinite(numericBucket)
-                ? numericBucket
-                : index;
-          const label =
-            timeRange === 'Day'
-              ? `${Number.isFinite(numericBucket) ? numericBucket : index}:00`
-              : timeRange === 'Week'
-                ? (DOW[Number.isFinite(numericBucket) ? numericBucket : 0] ??
-                  `Day ${String(rawBucket)}`)
-                : formatMonthLabel(String(rawBucket));
-          return {
-            label,
-            _sortKey: sortKey,
-            occupancy: Math.round(t.avg_occupancy ?? 0),
-            flow: t.entries ?? 0,
-            avgDwell: (() => {
-              const avgOcc = t.avg_occupancy ?? 0;
-              const totalEntries = t.entries ?? 0;
-              if (totalEntries <= 0) return 0;
-              const bucketHours = timeRange === 'Day' ? 1 : 24;
-              const arrivalRatePerHour = totalEntries / bucketHours;
-              return Math.round((avgOcc / arrivalRatePerHour) * 60);
-            })(),
-          };
-        });
-
-        // Backfill missing buckets so the chart always shows a continuous timeline.
-        if (timeRange === 'Day') {
-          const existing = new Set(rawData.map((d) => d._sortKey));
-          for (let h = 0; h < 24; h++) {
-            if (!existing.has(h)) {
-              rawData.push({ label: `${h}:00`, _sortKey: h, occupancy: 0, flow: 0, avgDwell: 0 });
-            }
-          }
-          rawData.sort((a, b) => Number(a._sortKey) - Number(b._sortKey));
-        } else if (timeRange === 'Week') {
-          const existing = new Set(rawData.map((d) => d._sortKey));
-          for (let dow = 1; dow <= 7; dow++) {
-            if (!existing.has(dow)) {
-              rawData.push({ label: DOW[dow], _sortKey: dow, occupancy: 0, flow: 0, avgDwell: 0 });
-            }
-          }
-          rawData.sort((a, b) => Number(a._sortKey) - Number(b._sortKey));
-        } else {
-          // Month: already sorted by ISO date string
-          rawData.sort((a, b) => String(a._sortKey).localeCompare(String(b._sortKey)));
-        }
-
-        setTrendData(rawData);
+        const trendRows = asArray<EntryFlowApiRow>(trendsRes.value?.data);
+        setTrendData(buildEntryFlowTrendData(trendRows, timeRange, locale));
       } else if (trendsRes.status === 'rejected' && isForbiddenError(trendsRes.reason)) {
         nextVisibility.trends = false;
       } else {
+        nextVisibility.trends = false;
+        setTrendData([]);
         sectionErrors.push(t('sections.trends'));
       }
 
@@ -890,13 +912,20 @@ export default function AnalyticsPage() {
         const source = leaderRes.value;
         setLeaderboards({
           topStores: asArray<LeaderboardItem>(source.topStores),
-          crowdedZones: asArray<LeaderboardItem>(source.crowdedZones),
+          directAreaReadings: asArray<LeaderboardItem>(source.directAreaReadings),
           topPassages: asArray<LeaderboardItem>(source.topPassages),
           topDwell: asArray<LeaderboardItem>(source.topDwell),
         });
       } else if (leaderRes.status === 'rejected' && isForbiddenError(leaderRes.reason)) {
         nextVisibility.leaderboards = false;
       } else {
+        nextVisibility.leaderboards = false;
+        setLeaderboards({
+          topStores: [],
+          directAreaReadings: [],
+          topPassages: [],
+          topDwell: [],
+        });
         sectionErrors.push(t('sections.leaderboards'));
       }
       if (!allowedSections.hotColdZones) {
@@ -910,6 +939,8 @@ export default function AnalyticsPage() {
       } else if (hotColdRes.status === 'rejected' && isForbiddenError(hotColdRes.reason)) {
         nextVisibility.hotColdZones = false;
       } else {
+        nextVisibility.hotColdZones = false;
+        setHotColdZones({ hot: null, cold: null });
         sectionErrors.push(t('sections.hotColdZones'));
       }
 
@@ -929,6 +960,10 @@ export default function AnalyticsPage() {
         nextVisibility.directory = false;
         nextVisibility.conversion = false;
       } else {
+        nextVisibility.directory = false;
+        nextVisibility.conversion = false;
+        setDirectoryData({ stores: [], passages: [], perimeters: [] });
+        setConversionData([]);
         sectionErrors.push(t('sections.directory'));
       }
 
@@ -941,6 +976,9 @@ export default function AnalyticsPage() {
       }
       setSectionWarnings(sectionErrors);
     } catch (err) {
+      if (!isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) {
+        return;
+      }
       if (isForbiddenError(err)) {
         setAccessDenied(true);
         setSectionWarnings([]);
@@ -949,7 +987,9 @@ export default function AnalyticsPage() {
         setError(t('errors.load'));
       }
     } finally {
-      setIsLoading(false);
+      if (isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) {
+        setIsLoading(false);
+      }
     }
   }, [
     access,
@@ -958,6 +998,7 @@ export default function AnalyticsPage() {
     allowedSections,
     hasAnyPrimaryAnalyticsAccess,
     t,
+    locale,
     timeRange,
   ]);
 
@@ -1019,8 +1060,8 @@ export default function AnalyticsPage() {
     void fetchQueueBreaches();
   }, [accessLoading, fetchQueueBreaches]);
 
-  // Auto-reconciliation: refetch every 60s so density/KPIs stay in sync
-  // with backend truth (WS only patches totalVisitors/trueOccupancy).
+  // Refresh complete endpoint snapshots every 60 seconds. A single realtime item cannot prove
+  // coverage for every configured area.
   useEffect(() => {
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -1033,23 +1074,35 @@ export default function AnalyticsPage() {
 
   // ─── Fetch conversion data ─────────────────────────────────────────────
   useEffect(() => {
+    const refreshToken = beginAnalyticsRefresh(conversionRefreshCursorRef.current, {
+      agentId: `${compareSource ?? 'none'}:${compareTarget ?? 'none'}`,
+      range: timeRange,
+    });
     if (
       !allowedSections.conversion ||
       !sectionVisibility.conversion ||
       !compareSource ||
       !compareTarget
     ) {
+      setConversionData([]);
       return;
     }
+    setConversionData([]);
     const fetchConversion = async () => {
       try {
         const resp = await fetchWithAuth<{ data: ConversionPoint[] }>(
           `/api/analytics/conversion?sourceId=${encodeURIComponent(compareSource)}&targetId=${encodeURIComponent(compareTarget)}&range=${timeRange.toLowerCase()}`,
         );
+        if (!isCurrentAnalyticsRefresh(conversionRefreshCursorRef.current, refreshToken)) {
+          return;
+        }
         const safeItems = asArray<ConversionPoint>((resp as { data?: unknown }).data);
         setSectionVisibility((prev) => ({ ...prev, conversion: true }));
         setConversionData(safeItems);
       } catch (conversionError) {
+        if (!isCurrentAnalyticsRefresh(conversionRefreshCursorRef.current, refreshToken)) {
+          return;
+        }
         if (isForbiddenError(conversionError)) {
           setSectionVisibility((prev) => ({ ...prev, conversion: false }));
           setConversionData([]);
@@ -1133,30 +1186,8 @@ export default function AnalyticsPage() {
         try {
           const msg = JSON.parse(event.data as string);
           if (msg.kind !== 'analytics_update') return;
-          const items: WsItem[] = Array.isArray(msg?.items) ? msg.items : [];
-          if (items.length === 0) return;
-
-          // Use ref (not closed-over variable) so floor changes take effect immediately
-          const currentFloor = agentIdFilterRef.current;
-          const filtered = currentFloor ? items.filter((i) => i.agentId === currentFloor) : items;
-          if (filtered.length === 0) return;
-
-          setGlobalKpis((prev) => {
-            let { totalVisitors, trueOccupancy } = prev;
-            for (const item of filtered) {
-              if (item.type === 'footfall' && item.category === 'entry') {
-                // Mall entry: both totals update from the delta this broadcast carries
-                const deltaIn = item.latestIn ?? 0;
-                const deltaOut = item.latestOut ?? 0;
-                totalVisitors = Math.max(0, totalVisitors + deltaIn);
-                trueOccupancy = Math.max(0, trueOccupancy + deltaIn - deltaOut);
-              }
-            }
-            // density* requires knowing ALL perimeter absolute counts simultaneously;
-            // a single WS item is insufficient to recompute density correctly.
-            // Density is re-fetched on the next fetchDashboard() tick.
-            return { ...prev, totalVisitors, trueOccupancy };
-          });
+          // Push messages contain individual measurements, not a complete current snapshot.
+          // Coverage remains sourced from the bounded endpoint refresh above.
         } catch {
           /* ignore parse errors */
         }
@@ -1192,6 +1223,55 @@ export default function AnalyticsPage() {
     () => directoryData.stores.map((s) => ({ id: s.id, name: s.name })),
     [directoryData.stores],
   );
+  const activeLeaderboardItems =
+    leaderboardTab === 'conversion'
+      ? leaderboards.topStores
+      : leaderboardTab === 'direct'
+        ? leaderboards.directAreaReadings
+        : leaderboardTab === 'flow'
+          ? leaderboards.topPassages
+          : leaderboards.topDwell;
+  const activeLeaderboardLabel =
+    leaderboardTab === 'conversion'
+      ? analyticsCopy.leaderboards.labels.conversion
+      : leaderboardTab === 'direct'
+        ? analyticsCopy.leaderboards.labels.direct
+        : leaderboardTab === 'flow'
+          ? analyticsCopy.leaderboards.labels.flow
+          : analyticsCopy.leaderboards.labels.dwell;
+  const formatLeaderboardValue = (item: LeaderboardItem) => {
+    if (leaderboardTab === 'dwell') return analyticsCopy.common.unavailable;
+    const value = formatAnalyticsValue(item.value, locale);
+    if (item.value === null || !Number.isFinite(item.value)) return value;
+    if (item.unit === 'percent') return `${value}%`;
+    if (item.unit === 'minutes') return `${value} ${analyticsCopy.common.minutesShort}`;
+    return value;
+  };
+  const formatMinutes = (value: number | null | undefined) => {
+    if (value === null || value === undefined || !Number.isFinite(value) || value < 0) {
+      return analyticsCopy.common.unavailable;
+    }
+    return `${formatAnalyticsValue(value, locale)} ${analyticsCopy.common.minutesShort}`;
+  };
+  const observedEntryValues = panelTrendData
+    .map((point) => point.entries)
+    .filter((value): value is number => value !== null && Number.isFinite(value));
+  const observedEntries =
+    observedEntryValues.length > 0
+      ? observedEntryValues.reduce((sum, value) => sum + value, 0)
+      : null;
+  const observedDirectPeaks = panelTrendData
+    .map((point) => point.peakDirectReading)
+    .filter((value): value is number => value !== null && Number.isFinite(value));
+  const peakDirectReading =
+    observedDirectPeaks.length > 0 ? Math.max(...observedDirectPeaks) : null;
+  const showsSampledHistory =
+    sectionVisibility.trends ||
+    sectionVisibility.leaderboards ||
+    sectionVisibility.hotColdZones ||
+    sectionVisibility.directory ||
+    sectionVisibility.conversion ||
+    sectionVisibility.history;
 
   // ─── Labels ────────────────────────────────────────────────────────────
   // `timeRange`, `drillDownRange` and `selectedFloor` are the values the queries are built from, so
@@ -1221,7 +1301,9 @@ export default function AnalyticsPage() {
         <header className="border-border bg-card/90 z-20 shrink-0 border-b px-4 py-4 backdrop-blur sm:px-6">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-4">
-              <h1 className="text-foreground text-lg font-bold tracking-tight">{t('title')}</h1>
+              <h1 className="text-foreground text-lg font-bold tracking-tight">
+                {analyticsCopy.page.title}
+              </h1>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {isLoading && (
@@ -1243,12 +1325,12 @@ export default function AnalyticsPage() {
                     wsConnected ? 'animate-pulse bg-emerald-500' : 'bg-amber-500',
                   )}
                 />
-                {wsConnected ? t('live') : t('reconnecting')}
+                {wsConnected ? analyticsCopy.page.live : analyticsCopy.page.reconnecting}
               </div>
 
               {/* Range Toggle */}
               <div className="border-border bg-muted flex w-full items-center rounded-lg border p-1 sm:w-auto">
-                {['Day', 'Week', 'Month'].map((r) => (
+                {(['Day', 'Week', 'Month'] as const).map((r) => (
                   <button
                     key={r}
                     onClick={() => setTimeRange(r)}
@@ -1268,12 +1350,13 @@ export default function AnalyticsPage() {
                 onClick={() => {
                   void fetchDashboard();
                   void fetchQueueBreaches();
+                  void refetchOperatorFacts();
                 }}
                 disabled={isLoading}
                 className="border-border bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all disabled:opacity-50 sm:w-auto"
               >
                 <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
-                {t('refresh')}
+                {analyticsCopy.page.refresh}
               </button>
             </div>
           </div>
@@ -1301,6 +1384,24 @@ export default function AnalyticsPage() {
                 <span>{t('errors.partial', { sections: sectionWarnings.join(', ') })}</span>
               </div>
             )}
+
+            {sectionVisibility.globalKpis ? (
+              <OperatorFactsPanel
+                siteId={operatorFactsSiteId}
+                facts={operatorFacts}
+                loading={operatorFactsLoading}
+                error={operatorFactsError}
+              />
+            ) : null}
+
+            {showsSampledHistory ? (
+              <div
+                data-testid="analytics-sampled-history-notice"
+                className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+              >
+                {analyticsCopy.measurementTrust.sampledNotice}
+              </div>
+            ) : null}
 
             {canShowLprSummary ? (
               <div className="border-border/70 bg-card/80 rounded-xl border p-4 shadow-sm">
@@ -1432,7 +1533,7 @@ export default function AnalyticsPage() {
                     <span className="text-xs font-bold text-rose-500 dark:text-rose-400">
                       {t('infrastructure.alerts')}
                     </span>
-                    <div className="bg-muted ml-2 flex items-center rounded p-0.5">
+                    <div className="bg-muted ms-2 flex items-center rounded p-0.5">
                       <button
                         onClick={() => setAlertViewType('floor')}
                         className={cn(
@@ -1456,7 +1557,7 @@ export default function AnalyticsPage() {
                         {t('infrastructure.byZone')}
                       </button>
                     </div>
-                    <div className="bg-muted ml-2 flex items-center rounded p-0.5">
+                    <div className="bg-muted ms-2 flex items-center rounded p-0.5">
                       {ALERT_CATEGORY_FILTERS.map((category) => (
                         <button
                           key={category}
@@ -1486,7 +1587,7 @@ export default function AnalyticsPage() {
                               })
                             : t('infrastructure.none')}
                       </span>
-                      <span className="text-foreground hidden text-xs font-bold xl:block xl:min-w-[100px] xl:text-right">
+                      <span className="text-foreground hidden text-xs font-bold xl:block xl:min-w-[100px] xl:text-end">
                         {`${tDashboard(alertCategoryLabelKey(alertCategoryFilter))} · ${
                           activeInfrastructureAlertGroups
                             .map((a) => `${a.name} (${a.count})`)
@@ -1504,12 +1605,14 @@ export default function AnalyticsPage() {
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                   <div>
                     <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.24em]">
-                      {t('queue.eyebrow')}
+                      {analyticsCopy.queue.eyebrow}
                     </div>
                     <h3 className="text-foreground mt-1 text-lg font-bold">
                       {tQueueBreaches('title')}
                     </h3>
-                    <p className="text-muted-foreground mt-1 text-xs">{t('queue.description')}</p>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      {analyticsCopy.queue.description}
+                    </p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[520px] xl:grid-cols-4">
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
@@ -1726,13 +1829,14 @@ export default function AnalyticsPage() {
                           </div>
                           <div className="text-muted-foreground text-xs">
                             <div className="text-foreground font-semibold">
-                              {t('queue.queueDepth', { count: item.queueDepth ?? 0 })}
+                              {analyticsCopy.queue.depth}{' '}
+                              {formatAnalyticsValue(item.queueDepth, locale)}
                             </div>
                             <div>
-                              {t('queue.occupancy', {
-                                occupancy: item.occupancy ?? 0,
-                                subjects: item.subjectCount ?? 0,
-                              })}
+                              {analyticsCopy.queue.directReading}{' '}
+                              {formatAnalyticsValue(item.directReading, locale)} /{' '}
+                              {analyticsCopy.queue.subjects}{' '}
+                              {formatAnalyticsValue(item.subjectCount, locale)}
                             </div>
                           </div>
                           <div className="text-muted-foreground min-w-0 text-xs">
@@ -1781,63 +1885,70 @@ export default function AnalyticsPage() {
 
             {/* 1. THE KPIs */}
             {sectionVisibility.globalKpis && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4">
                 <KpiCard
-                  title={t('kpis.entries')}
-                  value={globalKpis.totalVisitors.toLocaleString()}
-                  color="purple"
-                  icon={DoorOpen}
-                  subtext={
-                    <span className="text-purple-500 dark:text-purple-300">
-                      {t('kpis.peak', { value: globalKpis.peakFlow || '—' })}
-                    </span>
-                  }
-                />
-                <KpiCard
-                  title={t('kpis.occupancy')}
-                  value={globalKpis.trueOccupancy.toLocaleString()}
-                  color="emerald"
-                  icon={Users}
-                  subtext={t('kpis.occupancyHint')}
-                />
-                <KpiCard
-                  title={t('kpis.density')}
-                  value={(globalKpis.densityStores + globalKpis.densityCommon).toLocaleString()}
+                  title={analyticsCopy.directReadings.title}
+                  value={formatAnalyticsCoverage(
+                    globalKpis.directAreaReadings.available,
+                    globalKpis.directAreaReadings.configured,
+                    locale,
+                    analyticsCopy.directReadings.availableOfConfigured,
+                  )}
                   color="cyan"
                   icon={Scan}
-                  subtext={t('kpis.densityHint', {
-                    stores: globalKpis.densityStores,
-                    areas: globalKpis.densityCommon,
-                  })}
-                />
-                <KpiCard
-                  title={t('kpis.dwell')}
-                  value={
-                    globalKpis.avgDwellMinutes > 0
-                      ? t('kpis.minutes', { value: globalKpis.avgDwellMinutes })
-                      : '—'
+                  subtext={
+                    <span className="flex flex-col gap-1">
+                      <span>{analyticsCopy.directReadings.coverage}</span>
+                      <span>
+                        {formatAnalyticsCoverage(
+                          globalKpis.directAreaReadings.stores.available,
+                          globalKpis.directAreaReadings.stores.configured,
+                          locale,
+                          analyticsCopy.directReadings.stores,
+                          analyticsCopy.directReadings.storesUnavailable,
+                        )}{' '}
+                        ·{' '}
+                        {formatAnalyticsCoverage(
+                          globalKpis.directAreaReadings.commonAreas.available,
+                          globalKpis.directAreaReadings.commonAreas.configured,
+                          locale,
+                          analyticsCopy.directReadings.commonAreas,
+                          analyticsCopy.directReadings.commonAreasUnavailable,
+                        )}
+                      </span>
+                    </span>
                   }
-                  color="amber"
-                  icon={Clock}
-                  subtext={t('kpis.dwellHint')}
                 />
               </div>
             )}
 
-            {/* 2. MAIN TRENDS (Flow, Occupancy & Dwell) */}
+            {/* 2. TRUSTED HISTORICAL ENTRY FLOW */}
             {sectionVisibility.trends && (
               <div className="bg-card border-border rounded-xl border p-5">
                 <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="text-foreground text-lg font-bold">{t('trends.title')}</h3>
+                    <h3 className="text-foreground text-lg font-bold">{tEntryFlow('title')}</h3>
                     <p className="text-muted-foreground text-xs">
-                      {t('trends.description', { range: rangeLabel(timeRange) })}
+                      {tEntryFlow('description', { range: selectedEntryFlowRange })}
                     </p>
                   </div>
-                  <Badge variant="primary">{rangeLabel(timeRange)}</Badge>
+                  <Badge variant="primary">
+                    {tEntryFlow('rangeView', { range: selectedEntryFlowRange })}
+                  </Badge>
                 </div>
                 <div className="h-[300px] w-full">
-                  <GlobalFlowChart data={trendData} />
+                  {trendData.length > 0 ? (
+                    <EntryFlowChart
+                      data={trendData}
+                      seriesLabel={tEntryFlow('seriesEntries')}
+                      locale={locale}
+                      unavailable={analyticsCopy.common.unavailable}
+                    />
+                  ) : (
+                    <div className="border-border/60 bg-muted/20 text-muted-foreground flex h-full items-center justify-center rounded-lg border px-6 text-center text-sm">
+                      {tEntryFlow('empty')}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1853,6 +1964,9 @@ export default function AnalyticsPage() {
                     </h3>
                     <p className="text-muted-foreground mt-1 text-sm">
                       {t('conversion.description')}
+                    </p>
+                    <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      {analyticsCopy.measurementTrust.sampledNotice}
                     </p>
                   </div>
 
@@ -1907,7 +2021,11 @@ export default function AnalyticsPage() {
                 </div>
 
                 <div className="bg-muted/30 border-border/50 h-[250px] w-full rounded-lg border p-4">
-                  <CaptureRateChart data={conversionData} />
+                  <CaptureRateChart
+                    data={conversionData}
+                    copy={analyticsCopy.charts}
+                    locale={locale}
+                  />
                 </div>
               </div>
             )}
@@ -1920,68 +2038,82 @@ export default function AnalyticsPage() {
                   <div className="flex flex-col gap-4 xl:col-span-1">
                     <div className="mb-2 flex items-center gap-2">
                       <MapIcon size={18} className="text-muted-foreground" />
-                      <h3 className="text-foreground text-lg font-bold">{t('zones.title')}</h3>
+                      <h3 className="text-foreground text-lg font-bold">
+                        {analyticsCopy.hotCold.title}
+                      </h3>
                     </div>
 
                     {/* Hot Zone */}
-                    <div className="to-card relative flex-1 overflow-hidden rounded-xl border border-rose-500/20 bg-gradient-to-br from-rose-500/10 p-5">
+                    <div
+                      data-measurement-trust="sampled_non_auditable"
+                      className="to-card relative flex-1 overflow-hidden rounded-xl border border-rose-500/20 bg-gradient-to-br from-rose-500/10 p-5"
+                    >
                       <div className="absolute right-0 top-0 p-4 opacity-10">
                         <Zap size={48} className="text-rose-500" />
                       </div>
-                      <Badge variant="danger">{t('zones.hot')}</Badge>
+                      <Badge variant="danger">{analyticsCopy.hotCold.hot}</Badge>
                       <div className="text-foreground mt-3 text-xl font-bold">
                         {hotColdZones.hot?.name ?? '—'}
                       </div>
                       <div className="text-muted-foreground mb-4 mt-2 flex flex-wrap items-center gap-4 font-mono text-xs">
                         <span className="bg-muted border-border rounded border px-2 py-1 text-rose-500 dark:text-rose-300">
-                          {t('zones.flow', { value: hotColdZones.hot?.traffic ?? '0' })}
+                          {hotColdZones.hot?.traffic ?? analyticsCopy.common.unavailable}{' '}
+                          {analyticsCopy.hotCold.sampledTraffic}
                         </span>
                         <span>
-                          {t('zones.peakDay')}{' '}
+                          {analyticsCopy.hotCold.peakDay}:{' '}
                           <span className="text-foreground">
-                            {hotColdZones.hot?.peakDay ?? t('zones.notEnough')}
+                            {analyticsCopy.common.unavailable}
                           </span>
                         </span>
                         <span>
-                          {t('zones.peakMonth')}{' '}
+                          {analyticsCopy.hotCold.peakMonth}:{' '}
                           <span className="text-foreground">
-                            {hotColdZones.hot?.peakMonth ?? t('zones.notEnough')}
+                            {analyticsCopy.common.unavailable}
                           </span>
                         </span>
                       </div>
                       <p className="text-muted-foreground border-l-2 border-rose-500 pl-3 text-sm font-medium">
-                        {hotColdZones.hot?.insight ?? t('zones.noInsight')}
+                        {hotColdZones.hot
+                          ? analyticsCopy.hotCold.insight
+                          : analyticsCopy.common.noData}
                       </p>
                     </div>
 
                     {/* Cold Zone */}
-                    <div className="to-card relative flex-1 overflow-hidden rounded-xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 p-5">
+                    <div
+                      data-measurement-trust="sampled_non_auditable"
+                      className="to-card relative flex-1 overflow-hidden rounded-xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 p-5"
+                    >
                       <div className="absolute right-0 top-0 p-4 opacity-10">
                         <Snowflake size={48} className="text-cyan-500" />
                       </div>
-                      <Badge variant="info">{t('zones.cold')}</Badge>
+                      <Badge variant="info">{analyticsCopy.hotCold.cold}</Badge>
                       <div className="text-foreground mt-3 text-xl font-bold">
                         {hotColdZones.cold?.name ?? '—'}
                       </div>
                       <div className="text-muted-foreground mb-4 mt-2 flex flex-wrap items-center gap-4 font-mono text-xs">
                         <span className="bg-muted border-border rounded border px-2 py-1 text-cyan-500 dark:text-cyan-300">
-                          {t('zones.flow', { value: hotColdZones.cold?.traffic ?? '0' })}
+                          {hotColdZones.cold?.traffic ?? analyticsCopy.common.unavailable}{' '}
+                          {analyticsCopy.hotCold.sampledTraffic}
                         </span>
                         <span>
-                          {t('zones.peakDay')}{' '}
+                          {analyticsCopy.hotCold.peakDay}:{' '}
                           <span className="text-foreground">
-                            {hotColdZones.cold?.peakDay ?? t('zones.notEnough')}
+                            {analyticsCopy.common.unavailable}
                           </span>
                         </span>
                         <span>
-                          {t('zones.peakMonth')}{' '}
+                          {analyticsCopy.hotCold.peakMonth}:{' '}
                           <span className="text-foreground">
-                            {hotColdZones.cold?.peakMonth ?? t('zones.notEnough')}
+                            {analyticsCopy.common.unavailable}
                           </span>
                         </span>
                       </div>
                       <p className="text-muted-foreground border-l-2 border-cyan-500 pl-3 text-sm font-medium">
-                        {hotColdZones.cold?.insight ?? t('zones.noInsight')}
+                        {hotColdZones.cold
+                          ? analyticsCopy.hotCold.insight
+                          : analyticsCopy.common.noData}
                       </p>
                     </div>
                   </div>
@@ -1993,10 +2125,10 @@ export default function AnalyticsPage() {
                     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                       <h3 className="text-foreground flex items-center gap-2 text-lg font-bold">
                         <Target size={18} className="text-emerald-500 dark:text-emerald-400" />{' '}
-                        {t('leaderboards.title')}
+                        {analyticsCopy.leaderboards.title}
                       </h3>
                       <div className="bg-muted border-border flex w-full flex-wrap items-center rounded-lg border p-1 sm:w-auto">
-                        {['conversion', 'flow', 'density', 'dwell'].map((tab) => (
+                        {(['conversion', 'flow', 'direct', 'dwell'] as const).map((tab) => (
                           <button
                             key={tab}
                             onClick={() => setLeaderboardTab(tab)}
@@ -2007,24 +2139,41 @@ export default function AnalyticsPage() {
                                 : 'text-muted-foreground hover:text-foreground',
                             )}
                           >
-                            {t(`leaderboards.tabs.${tab}`)}
+                            {analyticsCopy.leaderboards.tabs[tab]}
                           </button>
                         ))}
                       </div>
                     </div>
 
+                    <p
+                      data-testid="leaderboard-measurement-trust"
+                      className={cn(
+                        'mb-4 text-xs font-medium',
+                        leaderboardTab === 'direct'
+                          ? 'text-muted-foreground'
+                          : 'text-amber-700 dark:text-amber-300',
+                      )}
+                    >
+                      {leaderboardTab === 'direct'
+                        ? analyticsCopy.leaderboards.directNotice
+                        : leaderboardTab === 'dwell'
+                          ? analyticsCopy.measurementTrust.rateUnavailable
+                          : analyticsCopy.leaderboards.sampledNotice}
+                    </p>
+
                     <div className="bg-muted/30 border-border/50 flex-1 rounded-lg border p-4">
                       <div className="space-y-3">
-                        {(leaderboardTab === 'conversion'
-                          ? leaderboards.topStores
-                          : leaderboardTab === 'density'
-                            ? leaderboards.crowdedZones
-                            : leaderboardTab === 'flow'
-                              ? leaderboards.topPassages
-                              : leaderboards.topDwell
-                        ).map((item, i) => (
+                        {activeLeaderboardItems.map((item, i) => (
                           <div
                             key={i}
+                            data-testid={`leaderboard-${leaderboardTab}-${i}`}
+                            data-measurement-trust={
+                              leaderboardTab === 'direct'
+                                ? 'direct_observation'
+                                : leaderboardTab === 'dwell'
+                                  ? 'unavailable'
+                                  : 'sampled_non_auditable'
+                            }
                             className="bg-card hover:bg-muted border-border/50 flex cursor-pointer items-center justify-between rounded-lg border p-4 transition-colors"
                           >
                             <div className="flex items-center gap-4">
@@ -2044,26 +2193,19 @@ export default function AnalyticsPage() {
                                 {item.name}
                               </span>
                             </div>
-                            <div className="text-right">
+                            <div className="text-end">
                               <div className="text-lg font-black text-cyan-500 dark:text-cyan-400">
-                                {item.val}
+                                {formatLeaderboardValue(item)}
                               </div>
                               <div className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
-                                {t(`leaderboards.captions.${leaderboardTab}`)}
+                                {activeLeaderboardLabel}
                               </div>
                             </div>
                           </div>
                         ))}
-                        {(leaderboardTab === 'conversion'
-                          ? leaderboards.topStores
-                          : leaderboardTab === 'density'
-                            ? leaderboards.crowdedZones
-                            : leaderboardTab === 'flow'
-                              ? leaderboards.topPassages
-                              : leaderboards.topDwell
-                        ).length === 0 && (
+                        {activeLeaderboardItems.length === 0 && (
                           <div className="text-muted-foreground py-8 text-center text-sm">
-                            {t('leaderboards.empty')}
+                            {analyticsCopy.leaderboards.empty}
                           </div>
                         )}
                       </div>
@@ -2078,9 +2220,14 @@ export default function AnalyticsPage() {
               <div className="bg-card/60 border-border rounded-xl border p-6">
                 <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
-                    <h3 className="text-foreground text-lg font-bold">{t('directory.title')}</h3>
+                    <h3 className="text-foreground text-lg font-bold">
+                      {analyticsCopy.directory.title}
+                    </h3>
                     <p className="text-muted-foreground mt-1 text-xs">
-                      {t('directory.description')}
+                      {analyticsCopy.directory.description}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      {analyticsCopy.measurementTrust.rateUnavailable}
                     </p>
                   </div>
                   <div className="border-border bg-muted flex w-full flex-wrap items-center gap-1 rounded-lg border p-1 sm:w-max">
@@ -2093,7 +2240,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      {t('directory.tabs.cameras')}
+                      {analyticsCopy.directory.tabs.cameras}
                     </button>
                     <button
                       onClick={() => setActiveDirectoryTab('stores')}
@@ -2104,7 +2251,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      {t('directory.tabs.stores')}
+                      {analyticsCopy.directory.tabs.stores}
                     </button>
                     <button
                       onClick={() => setActiveDirectoryTab('passages')}
@@ -2115,7 +2262,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      {t('directory.tabs.passages')}
+                      {analyticsCopy.directory.tabs.passages}
                     </button>
                     <button
                       onClick={() => setActiveDirectoryTab('perimeters')}
@@ -2126,7 +2273,7 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      {t('directory.tabs.perimeters')}
+                      {analyticsCopy.directory.tabs.perimeters}
                     </button>
                   </div>
                 </div>
@@ -2177,7 +2324,7 @@ export default function AnalyticsPage() {
                       )}
                     </div>
                     <div className="hidden overflow-x-auto lg:block">
-                      <table className="w-full whitespace-nowrap text-left">
+                      <table className="w-full whitespace-nowrap text-start">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
                             <th className="rounded-tl-lg px-4 py-3">
@@ -2189,8 +2336,8 @@ export default function AnalyticsPage() {
                             <th className="px-4 py-3 text-center">
                               {t('directory.cameras.reference')}
                             </th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">
-                              {t('directory.open')}
+                            <th className="rounded-e-lg px-4 py-3 text-end">
+                              {analyticsCopy.directory.action}
                             </th>
                           </tr>
                         </thead>
@@ -2234,7 +2381,7 @@ export default function AnalyticsPage() {
                                   <td className="text-muted-foreground/70 px-4 py-4 text-center font-mono text-[10px]">
                                     {c.id}
                                   </td>
-                                  <td className="px-4 py-4 text-right">
+                                  <td className="px-4 py-4 text-end">
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
                                       {t('directory.viewHistory')}
                                     </span>
@@ -2269,41 +2416,45 @@ export default function AnalyticsPage() {
                           subtitle={s.floor}
                           metrics={[
                             {
-                              label: t('directory.stores.visitors'),
-                              value: s.visitorCount.toLocaleString(),
+                              label: analyticsCopy.directory.storeEntries,
+                              value: formatAnalyticsValue(s.storeEntries, locale),
                             },
-                            { label: t('directory.stores.occupancy'), value: s.occupancy },
-                            { label: t('directory.stores.density'), value: s.density },
-                            { label: t('directory.stores.dwell'), value: s.dwell },
+                            {
+                              label: analyticsCopy.directory.directReading,
+                              value: formatAnalyticsValue(s.directReading, locale),
+                            },
+                            {
+                              label: analyticsCopy.directory.estimatedDwell,
+                              value: analyticsCopy.common.unavailable,
+                            },
                           ]}
                           onClick={() => setSelectedEntity(s)}
                         />
                       ))}
                       {directoryData.stores.length === 0 && (
                         <div className="border-border/50 text-muted-foreground rounded-xl border px-4 py-8 text-center text-sm">
-                          {t('directory.stores.empty')}
+                          {analyticsCopy.directory.noStores}
                         </div>
                       )}
                     </div>
                     <div className="hidden overflow-x-auto lg:block">
-                      <table className="w-full whitespace-nowrap text-left">
+                      <table className="w-full whitespace-nowrap text-start">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
-                            <th className="rounded-tl-lg px-4 py-3">
-                              {t('directory.stores.name')}
+                            <th className="rounded-s-lg px-4 py-3">
+                              {analyticsCopy.directory.storeName}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.stores.visitors')}
+                              {analyticsCopy.directory.storeEntries}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.stores.occupancy')}
+                              {analyticsCopy.directory.directReading}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.stores.density')}
+                              {analyticsCopy.directory.estimatedDwell}
                             </th>
-                            <th className="px-4 py-3 text-center">{t('directory.stores.dwell')}</th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">
-                              {t('directory.open')}
+                            <th className="rounded-e-lg px-4 py-3 text-end">
+                              {analyticsCopy.directory.action}
                             </th>
                           </tr>
                         </thead>
@@ -2328,20 +2479,17 @@ export default function AnalyticsPage() {
                                 <CalibrationCorrelationLine source={s} />
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-blue-500 dark:text-blue-300">
-                                {s.visitorCount.toLocaleString()}
+                                {formatAnalyticsValue(s.storeEntries, locale)}
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-emerald-500 dark:text-emerald-400">
-                                {s.occupancy}
-                              </td>
-                              <td className="text-muted-foreground px-4 py-4 text-center font-mono text-xs">
-                                {s.density}
+                                {formatAnalyticsValue(s.directReading, locale)}
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-amber-500 dark:text-amber-300">
-                                {s.dwell}
+                                {analyticsCopy.common.unavailable}
                               </td>
-                              <td className="px-4 py-4 text-right">
+                              <td className="px-4 py-4 text-end">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
-                                  {t('directory.viewHistory')}
+                                  {analyticsCopy.directory.analyze}
                                 </span>
                               </td>
                             </tr>
@@ -2349,10 +2497,10 @@ export default function AnalyticsPage() {
                           {directoryData.stores.length === 0 && (
                             <tr>
                               <td
-                                colSpan={6}
+                                colSpan={5}
                                 className="text-muted-foreground py-8 text-center text-sm"
                               >
-                                {t('directory.stores.empty')}
+                                {analyticsCopy.directory.noStores}
                               </td>
                             </tr>
                           )}
@@ -2366,92 +2514,144 @@ export default function AnalyticsPage() {
                 {activeDirectoryTab === 'passages' && (
                   <>
                     <div className="grid gap-3 lg:hidden">
-                      {directoryData.passages.map((p) => (
-                        <DirectoryCard
-                          key={p.id}
-                          title={p.name}
-                          subtitle={p.floor}
-                          metrics={[
-                            {
-                              label: t('directory.passages.totalFlow'),
-                              value: p.totalFlow.toLocaleString(),
-                            },
-                            { label: t('directory.passages.flowRate'), value: p.flowRate },
-                            { label: t('directory.passages.peak'), value: p.peakHour },
-                          ]}
-                          onClick={() => setSelectedEntity(p)}
-                        />
-                      ))}
+                      {directoryData.passages.map((p) => {
+                        const crossing = resolveCrossingMeasurement(
+                          p.id,
+                          p.entries,
+                          p.exits,
+                          operatorFacts,
+                        );
+                        const exact = crossing.trust === 'verified_reporting_day';
+                        return (
+                          <div key={p.id} data-measurement-trust={crossing.trust}>
+                            <DirectoryCard
+                              title={p.name}
+                              subtitle={p.floor}
+                              badge={
+                                <Badge variant={exact ? 'success' : 'warning'}>
+                                  {exact
+                                    ? analyticsCopy.measurementTrust.exactDayLabel
+                                    : analyticsCopy.measurementTrust.sampledLabel}
+                                </Badge>
+                              }
+                              metrics={[
+                                {
+                                  label: exact
+                                    ? analyticsCopy.directory.reportingDayEntries
+                                    : analyticsCopy.directory.sampledEntries,
+                                  value: formatAnalyticsValue(crossing.entries, locale),
+                                },
+                                {
+                                  label: exact
+                                    ? analyticsCopy.directory.reportingDayExits
+                                    : analyticsCopy.directory.sampledExits,
+                                  value: formatAnalyticsValue(crossing.exits, locale),
+                                },
+                                {
+                                  label: analyticsCopy.directory.entriesPerHour,
+                                  value: analyticsCopy.common.unavailable,
+                                },
+                                {
+                                  label: analyticsCopy.directory.peakInstance,
+                                  value: analyticsCopy.common.unavailable,
+                                },
+                              ]}
+                              onClick={() => setSelectedEntity(p)}
+                            />
+                          </div>
+                        );
+                      })}
                       {directoryData.passages.length === 0 && (
                         <div className="border-border/50 text-muted-foreground rounded-xl border px-4 py-8 text-center text-sm">
-                          {t('directory.passages.empty')}
+                          {analyticsCopy.directory.noPassages}
                         </div>
                       )}
                     </div>
                     <div className="hidden overflow-x-auto lg:block">
-                      <table className="w-full whitespace-nowrap text-left">
+                      <table className="w-full whitespace-nowrap text-start">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
-                            <th className="rounded-tl-lg px-4 py-3">
-                              {t('directory.passages.name')}
+                            <th className="rounded-s-lg px-4 py-3">
+                              {analyticsCopy.directory.boundaryName}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.passages.totalFlow')}
+                              {analyticsCopy.directory.entries}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.passages.flowRate')}
+                              {analyticsCopy.directory.exits}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.passages.peak')}
+                              {analyticsCopy.directory.entriesPerHour}
                             </th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">
-                              {t('directory.open')}
+                            <th className="px-4 py-3 text-center">
+                              {analyticsCopy.directory.peakInstance}
+                            </th>
+                            <th className="rounded-e-lg px-4 py-3 text-end">
+                              {analyticsCopy.directory.action}
                             </th>
                           </tr>
                         </thead>
                         <tbody className="divide-border/50 divide-y">
-                          {directoryData.passages.map((p) => (
-                            <tr
-                              key={p.id}
-                              onClick={() => setSelectedEntity(p)}
-                              className="hover:bg-muted/40 group cursor-pointer transition-colors"
-                            >
-                              <td className="px-4 py-4">
-                                <div className="text-foreground flex items-center gap-2 font-bold group-hover:text-cyan-500 dark:group-hover:text-cyan-400">
-                                  {p.name}{' '}
-                                  <ArrowUpRight
-                                    size={12}
-                                    className="opacity-0 group-hover:opacity-100"
-                                  />
-                                </div>
-                                <div className="text-muted-foreground mt-0.5 text-[10px]">
-                                  {p.floor}
-                                </div>
-                                <CalibrationCorrelationLine source={p} />
-                              </td>
-                              <td className="px-4 py-4 text-center font-bold text-blue-500 dark:text-blue-300">
-                                {p.totalFlow.toLocaleString()}
-                              </td>
-                              <td className="px-4 py-4 text-center font-bold text-emerald-500 dark:text-emerald-400">
-                                {p.flowRate}
-                              </td>
-                              <td className="text-muted-foreground px-4 py-4 text-center font-mono text-xs">
-                                {p.peakHour}
-                              </td>
-                              <td className="px-4 py-4 text-right">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
-                                  {t('directory.viewHistory')}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
+                          {directoryData.passages.map((p) => {
+                            const crossing = resolveCrossingMeasurement(
+                              p.id,
+                              p.entries,
+                              p.exits,
+                              operatorFacts,
+                            );
+                            const exact = crossing.trust === 'verified_reporting_day';
+                            return (
+                              <tr
+                                key={p.id}
+                                data-measurement-trust={crossing.trust}
+                                onClick={() => setSelectedEntity(p)}
+                                className="hover:bg-muted/40 group cursor-pointer transition-colors"
+                              >
+                                <td className="px-4 py-4">
+                                  <div className="text-foreground flex items-center gap-2 font-bold group-hover:text-cyan-500 dark:group-hover:text-cyan-400">
+                                    {p.name}{' '}
+                                    <ArrowUpRight
+                                      size={12}
+                                      className="opacity-0 group-hover:opacity-100"
+                                    />
+                                  </div>
+                                  <div className="text-muted-foreground mt-0.5 text-[10px]">
+                                    {p.floor}
+                                  </div>
+                                  <CalibrationCorrelationLine source={p} />
+                                </td>
+                                <td className="px-4 py-4 text-center font-bold text-blue-500 dark:text-blue-300">
+                                  {formatAnalyticsValue(crossing.entries, locale)}
+                                  <div className="mt-1 text-[9px] font-medium text-amber-700 dark:text-amber-300">
+                                    {exact
+                                      ? analyticsCopy.measurementTrust.exactDayLabel
+                                      : analyticsCopy.measurementTrust.sampledLabel}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-4 text-center font-bold text-emerald-500 dark:text-emerald-400">
+                                  {formatAnalyticsValue(crossing.exits, locale)}
+                                </td>
+                                <td className="px-4 py-4 text-center font-bold text-cyan-500 dark:text-cyan-400">
+                                  {analyticsCopy.common.unavailable}
+                                </td>
+                                <td className="text-muted-foreground px-4 py-4 text-center font-mono text-xs">
+                                  {analyticsCopy.common.unavailable}
+                                </td>
+                                <td className="px-4 py-4 text-end">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
+                                    {analyticsCopy.directory.analyze}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
                           {directoryData.passages.length === 0 && (
                             <tr>
                               <td
-                                colSpan={5}
+                                colSpan={6}
                                 className="text-muted-foreground py-8 text-center text-sm"
                               >
-                                {t('directory.passages.empty')}
+                                {analyticsCopy.directory.noPassages}
                               </td>
                             </tr>
                           )}
@@ -2470,41 +2670,50 @@ export default function AnalyticsPage() {
                           key={p.id}
                           title={p.name}
                           subtitle={p.floor}
-                          badge={<Badge variant="neutral">{p.type}</Badge>}
+                          badge={
+                            <Badge variant="neutral">
+                              {p.type === 'common_area'
+                                ? analyticsCopy.directory.commonArea
+                                : p.type}
+                            </Badge>
+                          }
                           metrics={[
                             {
-                              label: t('directory.perimeters.density'),
-                              value: t('directory.perimeters.people', { count: p.density }),
+                              label: analyticsCopy.directory.directReading,
+                              value: formatAnalyticsValue(p.directReading, locale),
                             },
-                            { label: t('directory.perimeters.dwell'), value: p.avgDwell },
+                            {
+                              label: analyticsCopy.directory.areaDwell,
+                              value: formatMinutes(p.dwellMinutes),
+                            },
                           ]}
                           onClick={() => setSelectedEntity(p)}
                         />
                       ))}
                       {directoryData.perimeters.length === 0 && (
                         <div className="border-border/50 text-muted-foreground rounded-xl border px-4 py-8 text-center text-sm">
-                          {t('directory.perimeters.empty')}
+                          {analyticsCopy.directory.noAreas}
                         </div>
                       )}
                     </div>
                     <div className="hidden overflow-x-auto lg:block">
-                      <table className="w-full whitespace-nowrap text-left">
+                      <table className="w-full whitespace-nowrap text-start">
                         <thead className="text-muted-foreground border-border bg-muted/50 border-b text-[10px] font-bold uppercase tracking-wider">
                           <tr>
-                            <th className="rounded-tl-lg px-4 py-3">
-                              {t('directory.perimeters.name')}
+                            <th className="rounded-s-lg px-4 py-3">
+                              {analyticsCopy.directory.areaName}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.perimeters.type')}
+                              {analyticsCopy.directory.type}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.perimeters.density')}
+                              {analyticsCopy.directory.directReading}
                             </th>
                             <th className="px-4 py-3 text-center">
-                              {t('directory.perimeters.dwell')}
+                              {analyticsCopy.directory.areaDwell}
                             </th>
-                            <th className="rounded-tr-lg px-4 py-3 text-right">
-                              {t('directory.open')}
+                            <th className="rounded-e-lg px-4 py-3 text-end">
+                              {analyticsCopy.directory.action}
                             </th>
                           </tr>
                         </thead>
@@ -2529,17 +2738,21 @@ export default function AnalyticsPage() {
                                 <CalibrationCorrelationLine source={p} />
                               </td>
                               <td className="px-4 py-4 text-center">
-                                <Badge variant="neutral">{p.type}</Badge>
+                                <Badge variant="neutral">
+                                  {p.type === 'common_area'
+                                    ? analyticsCopy.directory.commonArea
+                                    : p.type}
+                                </Badge>
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-emerald-500 dark:text-emerald-400">
-                                {t('directory.perimeters.people', { count: p.density })}
+                                {formatAnalyticsValue(p.directReading, locale)}
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-amber-500 dark:text-amber-300">
-                                {p.avgDwell}
+                                {formatMinutes(p.dwellMinutes)}
                               </td>
-                              <td className="px-4 py-4 text-right">
+                              <td className="px-4 py-4 text-end">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
-                                  {t('directory.viewHistory')}
+                                  {analyticsCopy.directory.analyze}
                                 </span>
                               </td>
                             </tr>
@@ -2550,7 +2763,7 @@ export default function AnalyticsPage() {
                                 colSpan={5}
                                 className="text-muted-foreground py-8 text-center text-sm"
                               >
-                                {t('directory.perimeters.empty')}
+                                {analyticsCopy.directory.noAreas}
                               </td>
                             </tr>
                           )}
@@ -2578,8 +2791,9 @@ export default function AnalyticsPage() {
         />
         <div
           className={cn(
-            'border-border bg-background fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l shadow-2xl transition-transform duration-300 sm:w-[min(42rem,100vw)] lg:w-[700px]',
-            selectedEntity ? 'translate-x-0' : 'translate-x-full',
+            'border-border bg-background fixed inset-y-0 z-50 flex w-full flex-col shadow-2xl transition-transform duration-300 sm:w-[min(42rem,100vw)] lg:w-[700px]',
+            isArabic ? 'left-0 border-r' : 'right-0 border-l',
+            selectedEntity ? 'translate-x-0' : isArabic ? '-translate-x-full' : 'translate-x-full',
           )}
           tabIndex={-1}
           onKeyDown={(e) => {
@@ -2590,7 +2804,7 @@ export default function AnalyticsPage() {
         >
           <div className="border-border bg-card flex items-start justify-between border-b p-4 sm:p-6">
             <div>
-              <Badge variant="primary">{t('history.badge')}</Badge>
+              <Badge variant="primary">{analyticsCopy.drilldown.badge}</Badge>
               <h2 className="text-foreground mt-2 text-2xl font-bold tracking-tight">
                 {selectedEntity?.name ?? ''}
               </h2>
@@ -2615,7 +2829,7 @@ export default function AnalyticsPage() {
             )}
             {panelAccessDenied ? (
               <div className="border-border bg-card text-muted-foreground rounded-xl border p-6 text-sm">
-                {t('history.accessDenied')}
+                {analyticsCopy.drilldown.accessDenied}
               </div>
             ) : (
               <>
@@ -2631,46 +2845,72 @@ export default function AnalyticsPage() {
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      {rangeLabel(r)}
+                      {
+                        analyticsCopy.drilldown.ranges[
+                          r as keyof typeof analyticsCopy.drilldown.ranges
+                        ]
+                      }
                     </button>
                   ))}
                 </div>
+
+                <p className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                  {analyticsCopy.drilldown.sampledNotice}
+                </p>
 
                 {/* MINI KPIs FOR DRILL DOWN */}
                 <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="bg-card border-border rounded-xl border p-4">
                     <div className="text-muted-foreground mb-1 text-[10px] font-bold uppercase tracking-wider">
-                      {t('history.totalFlow', { range: rangeLabel(drillDownRange) })}
+                      {interpolateAnalyticsCopy(analyticsCopy.drilldown.totalEntries, {
+                        range:
+                          analyticsCopy.drilldown.ranges[
+                            drillDownRange as keyof typeof analyticsCopy.drilldown.ranges
+                          ],
+                      })}
                     </div>
                     <div className="text-2xl font-bold text-blue-500 dark:text-blue-400">
-                      {panelTrendData.reduce((s, p) => s + p.entries, 0).toLocaleString()}
+                      {formatAnalyticsValue(observedEntries, locale)}
                     </div>
                   </div>
                   <div className="bg-card border-border rounded-xl border p-4">
                     <div className="text-muted-foreground mb-1 text-[10px] font-bold uppercase tracking-wider">
-                      {t('history.peakOccupancy', { range: rangeLabel(drillDownRange) })}
+                      {interpolateAnalyticsCopy(analyticsCopy.drilldown.peakDirectReading, {
+                        range:
+                          analyticsCopy.drilldown.ranges[
+                            drillDownRange as keyof typeof analyticsCopy.drilldown.ranges
+                          ],
+                      })}
                     </div>
                     <div className="text-2xl font-bold text-amber-500 dark:text-amber-400">
-                      {Math.max(...panelTrendData.map((p) => p.peakOccupancy), 0)}
+                      {formatAnalyticsValue(peakDirectReading, locale)}
                     </div>
                   </div>
                 </div>
 
                 <div className="bg-card border-border mb-6 rounded-xl border p-5">
                   <h4 className="text-muted-foreground mb-4 text-[10px] font-bold uppercase tracking-wider">
-                    {t('history.trend')}
+                    {analyticsCopy.drilldown.trendTitle}
                   </h4>
                   <div className="h-[250px]">
-                    <PanelTrendChart data={panelTrendData} />
+                    <PanelTrendChart
+                      data={panelTrendData}
+                      copy={analyticsCopy.charts}
+                      locale={locale}
+                    />
                   </div>
                 </div>
 
                 <div className="bg-card border-border mb-6 rounded-xl border p-5">
                   <h4 className="text-muted-foreground mb-4 text-[10px] font-bold uppercase tracking-wider">
-                    {t('history.pattern')}
+                    {analyticsCopy.drilldown.patternTitle}
                   </h4>
                   <div className="h-[150px]">
-                    <PanelPatternChart data={panelPatternData} />
+                    <PanelPatternChart
+                      data={panelPatternData}
+                      copy={analyticsCopy.charts}
+                      locale={locale}
+                    />
                   </div>
                 </div>
 
@@ -2678,9 +2918,12 @@ export default function AnalyticsPage() {
                 {selectedEntity?.cameraId && (
                   <div className="border-border/50 relative mt-8 border-t pt-8">
                     <div className="bg-card text-muted-foreground absolute -top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 px-3 text-[10px] font-bold uppercase tracking-widest">
-                      <Camera className="h-3 w-3" /> {t('history.sharedCamera')}
+                      <Camera className="h-3 w-3" /> {analyticsCopy.drilldown.sharedCamera}
                     </div>
-                    <CameraAnalyticsPanel cameraId={selectedEntity.cameraId} />
+                    <CameraAnalyticsPanel
+                      cameraId={selectedEntity.cameraId}
+                      operatorFacts={operatorFacts}
+                    />
                   </div>
                 )}
               </>

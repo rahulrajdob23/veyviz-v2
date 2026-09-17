@@ -89,6 +89,7 @@ export const ReportSummaryTextSchema = z.object({
 });
 
 export const ReportKpisSchema = z.object({
+  mallPeopleEstimate: z.number().nonnegative().optional(),
   totalOccupancy: z.number().nonnegative().optional(),
   peakOccupancy: z.number().nonnegative().optional(),
   peakTime: OptionalTrimmedStringSchema,
@@ -99,6 +100,45 @@ export const ReportKpisSchema = z.object({
   totalEntries: z.number().nonnegative().optional(),
   floorsMonitored: z.number().int().nonnegative().optional(),
   activeZones: z.number().int().nonnegative().optional(),
+});
+
+export const ReportOperatorFactValueSchema = z.object({
+  status: z.enum(['available', 'unavailable']),
+  value: z.number().nonnegative().nullable(),
+  reason: OptionalTrimmedStringSchema,
+  observedAt: z.string().nullable(),
+});
+
+export const ReportOperatorFactsSchema = z.object({
+  status: z.enum(['available', 'unavailable']),
+  reason: OptionalTrimmedStringSchema,
+  siteId: OptionalTrimmedStringSchema,
+  siteLabel: OptionalTrimmedStringSchema,
+  reportingTime: z
+    .object({
+      ianaTimezone: RequiredTrimmedStringSchema,
+      businessDayStartsAt: RequiredTrimmedStringSchema,
+      businessDate: RequiredTrimmedStringSchema,
+    })
+    .optional(),
+  areas: z.array(
+    z.object({
+      id: RequiredTrimmedStringSchema,
+      label: RequiredTrimmedStringSchema,
+      currentPeople: ReportOperatorFactValueSchema,
+    }),
+  ),
+  boundaries: z.array(
+    z.object({
+      id: RequiredTrimmedStringSchema,
+      label: RequiredTrimmedStringSchema,
+      latestEntries: ReportOperatorFactValueSchema,
+      latestExits: ReportOperatorFactValueSchema,
+      dayEntries: ReportOperatorFactValueSchema,
+      dayExits: ReportOperatorFactValueSchema,
+      mallEstimate: ReportOperatorFactValueSchema,
+    }),
+  ),
 });
 
 export const ReportTemplateToneSchema = z.enum(['good', 'warn', 'bad']);
@@ -309,9 +349,9 @@ export const ReportFootfallEntrySchema = z.object({
 });
 
 export const ReportFootfallAnalyticsSchema = z.object({
-  totalIn: z.number().nonnegative(),
-  totalOut: z.number().nonnegative(),
-  netTally: z.number(),
+  totalIn: z.number().nonnegative().optional(),
+  totalOut: z.number().nonnegative().optional(),
+  netTally: z.number().optional(),
   peakHour: OptionalTrimmedStringSchema,
   entries: z.array(ReportFootfallEntrySchema),
 });
@@ -427,6 +467,7 @@ export const ReportTemplateDataSchema = z.object({
   charts: ReportTemplateChartsSchema,
   visibility: ReportTemplateVisibilitySchema,
   evidence: ReportEvidenceBundleSchema.optional(),
+  operatorFacts: ReportOperatorFactsSchema.optional(),
 });
 
 export const ReportDataSchema = ReportTemplateDataSchema;
@@ -541,6 +582,8 @@ export type ReportZoneFlowEntry = z.infer<typeof ReportZoneFlowEntrySchema>;
 export type ReportTemplateMeta = z.infer<typeof ReportTemplateMetaSchema>;
 export type ReportSummaryText = z.infer<typeof ReportSummaryTextSchema>;
 export type ReportKpis = z.infer<typeof ReportKpisSchema>;
+export type ReportOperatorFactValue = z.infer<typeof ReportOperatorFactValueSchema>;
+export type ReportOperatorFacts = z.infer<typeof ReportOperatorFactsSchema>;
 export type ReportTemplateTone = z.infer<typeof ReportTemplateToneSchema>;
 export type ReportTemplateNamedCount = z.infer<typeof ReportTemplateNamedCountSchema>;
 export type ReportTemplateDataQuality = z.infer<typeof ReportTemplateDataQualitySchema>;

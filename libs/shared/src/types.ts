@@ -505,6 +505,7 @@ export type ServiceClientRequestedPurpose =
   | 'calibration_readiness'
   | 'ai_rule_measurements_ingest'
   | 'forensics_callbacks'
+  | 'ai_jobs'
   | 'self_cert_rotation';
 
 export type ServiceClientAdminStatus = 'active' | 'bootstrap_blocked';

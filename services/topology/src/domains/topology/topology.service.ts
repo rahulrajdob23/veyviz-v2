@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
@@ -13,7 +19,7 @@ import {
   type ResolvedAlertType,
 } from '../../services/drawing-revisions.service';
 import { TenantPurgeService } from '../../services/tenant-purge.service';
-import { SitesService } from '../../services/sites.service';
+import { SitesService, type SitePolicyActor } from '../../services/sites.service';
 import { ZonesService } from '../../services/zones.service';
 import { IamAuthorizationClient } from '../../services/iam-authorization.client';
 import { TopologySyncService } from '../../services/topology-sync.service';
@@ -24,6 +30,10 @@ import {
 } from '../internal-auth';
 import { TopologyReferenceValidationService } from '../../services/topology-reference-validation.service';
 import { RuntimeConfigRefreshService } from '../../services/runtime-config-refresh.service';
+import {
+  SiteOperatorFactConfigurationService,
+  type SiteOperatorFactApprovalActor,
+} from '../../services/site-operator-fact-configuration.service';
 
 type AgentsListMessage = InternalMessage & {
   query: Record<string, unknown>;
@@ -58,6 +68,17 @@ type SiteCommandMessage = InternalMessage & {
   id?: string;
   body?: Record<string, unknown>;
   authContext?: PermissionScopeAuthContext;
+  actor?: SitePolicyActor;
+};
+
+type OperatorFactConfigurationMessage = InternalMessage & {
+  siteId?: string;
+};
+
+type OperatorFactConfigurationAdminMessage = OperatorFactConfigurationMessage & {
+  body?: Record<string, unknown>;
+  authContext?: PermissionScopeAuthContext;
+  actor?: SitePolicyActor;
 };
 
 type TopologySyncMessage = InternalMessage & {
@@ -104,7 +125,7 @@ type AiRuleCriteriaMessage = InternalMessage & {
 
 /**
  * Pack-14 Phase B. `ruleId` and `measurementBindingId` are path parameters on the gateway, so they
- * arrive as their own fields rather than inside `body` — a deactivate carries no body at all.
+ * arrive as their own fields rather than inside `body` â€” a deactivate carries no body at all.
  */
 type DrawingRevisionMessage = InternalMessage & {
   registryId?: string;
@@ -115,7 +136,7 @@ type DrawingRevisionMessage = InternalMessage & {
   body?: Record<string, unknown>;
   query?: Record<string, unknown>;
   actorId?: string;
-  /** Resolved by the gateway from the Alert Type owner — see `assertAlertTypeUsable`. */
+  /** Resolved by the gateway from the Alert Type owner â€” see `assertAlertTypeUsable`. */
   alertType?: ResolvedAlertType | null;
 };
 
@@ -157,6 +178,7 @@ export class TopologyDomainService {
     private readonly drawingRevisions: DrawingRevisionsService,
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
     private readonly tenantPurgeService: TenantPurgeService,
+    private readonly siteOperatorFacts: SiteOperatorFactConfigurationService,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {
@@ -318,13 +340,102 @@ export class TopologyDomainService {
     };
   }
 
+  async operatorFactConfiguration(payload: OperatorFactConfigurationMessage) {
+    requireInternalServiceToken(payload, 'topology service');
+    const tenantId = this.requireTenant(payload);
+    if (
+      typeof payload?.siteId !== 'string' ||
+      !payload.siteId.trim() ||
+      payload.siteId !== payload.siteId.trim()
+    ) {
+      throw new BadRequestException('siteId is required');
+    }
+    return this.siteOperatorFacts.ownerSnapshot(tenantId, payload.siteId);
+  }
+
+  async operatorFactConfigurationAdminRead(payload: OperatorFactConfigurationAdminMessage) {
+    requireInternalServiceToken(payload, 'topology service');
+    const tenantId = this.requireTenant(payload);
+    const siteId = this.requireOperatorFactSiteId(payload.siteId);
+    await this.requireOperatorFactAdmin(payload, tenantId, siteId);
+    return this.siteOperatorFacts.readAdmin(tenantId, siteId);
+  }
+
+  async operatorFactConfigurationAdminSave(payload: OperatorFactConfigurationAdminMessage) {
+    requireInternalServiceToken(payload, 'topology service');
+    const tenantId = this.requireTenant(payload);
+    const siteId = this.requireOperatorFactSiteId(payload.siteId);
+    if (!payload.body || typeof payload.body !== 'object' || Array.isArray(payload.body)) {
+      throw new BadRequestException('body is required');
+    }
+    const actor = await this.requireOperatorFactAdmin(payload, tenantId, siteId);
+    return this.siteOperatorFacts.save(
+      tenantId,
+      siteId,
+      payload.body,
+      actor,
+      this.readRequestId(payload),
+    );
+  }
+
   async sitesUpsert(payload: SiteCommandMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    return this.sites.upsert(payload.body, tenantId);
+    if (payload.body.reportingTime !== undefined) {
+      const auth = payload.authContext;
+      const actor = payload.actor;
+      if (
+        auth?.principalType !== 'user' ||
+        auth.permissionId !== 'topology.sites.write' ||
+        !Array.isArray(auth.principalIds) ||
+        !auth.principalIds.length ||
+        auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
+        !actor ||
+        actor.principalType !== 'user' ||
+        actor.tenantId !== tenantId ||
+        typeof actor.id !== 'string' ||
+        !actor.id.trim() ||
+        !auth.principalIds.map((id) => id.trim()).includes(actor.id.trim()) ||
+        (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string')
+      ) {
+        throw new ForbiddenException('Reporting time requires authenticated user authorization');
+      }
+      const bodyId = payload.body.id;
+      if (
+        (bodyId !== undefined && (typeof bodyId !== 'string' || !bodyId.trim())) ||
+        (payload.id !== undefined && (typeof payload.id !== 'string' || !payload.id.trim())) ||
+        (payload.id !== undefined &&
+          bodyId !== undefined &&
+          payload.id !== (bodyId as string).trim())
+      ) {
+        throw new BadRequestException('site target mismatch or invalid id');
+      }
+      // Resolve a generated POST id once so authorization and persistence use the
+      // exact same site. PUT retains its path id and update-only semantics.
+      const siteId = payload.id ?? (typeof bodyId === 'string' ? bodyId.trim() : randomUUID());
+      let allowed: boolean;
+      try {
+        allowed = await this.iam.hasSiteWritePermission({
+          tenantId,
+          siteId,
+          principalIds: [...new Set(auth.principalIds.map((id) => id.trim()))],
+          sourceIp: auth.sourceIp,
+          requestId: payload.requestId,
+        });
+      } catch {
+        throw new ServiceUnavailableException('Site authorization is unavailable');
+      }
+      if (!allowed) throw new ForbiddenException('Site reporting-time write is not permitted');
+      const body =
+        payload.id === undefined && bodyId === undefined
+          ? { ...payload.body, id: siteId }
+          : payload.body;
+      return this.sites.upsert(body, tenantId, actor, payload.id);
+    }
+    return this.sites.upsert(payload.body, tenantId, payload.actor, payload.id);
   }
 
   async sitesDelete(payload: SiteCommandMessage) {
@@ -773,7 +884,7 @@ export class TopologyDomainService {
   }
 
   /**
-   * `topology.tenant.purge` — the driver sends `{tenantId, purgeId}`, no `body`, no `authContext`.
+   * `topology.tenant.purge` â€” the driver sends `{tenantId, purgeId}`, no `body`, no `authContext`.
    * `purgeId` is not used: every collection is purged unconditionally on `tenantId`, and the resume
    * behaviour that key exists for is `TenantPurgeService`'s idempotent `deleteMany` re-running clean.
    */
@@ -976,6 +1087,54 @@ export class TopologyDomainService {
   private readRequestId(payload: { requestId?: string }) {
     const requestId = typeof payload.requestId === 'string' ? payload.requestId.trim() : '';
     return requestId || undefined;
+  }
+
+  private requireOperatorFactSiteId(value: unknown) {
+    if (typeof value !== 'string' || !value.trim() || value !== value.trim()) {
+      throw new BadRequestException('siteId is required');
+    }
+    return value;
+  }
+
+  private async requireOperatorFactAdmin(
+    payload: OperatorFactConfigurationAdminMessage,
+    tenantId: string,
+    siteId: string,
+  ): Promise<SiteOperatorFactApprovalActor> {
+    const auth = payload.authContext;
+    const actor = payload.actor;
+    if (
+      auth?.principalType !== 'user' ||
+      auth.permissionId !== 'topology.sites.write' ||
+      !Array.isArray(auth.principalIds) ||
+      !auth.principalIds.length ||
+      auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
+      !actor ||
+      actor.principalType !== 'user' ||
+      actor.tenantId !== tenantId ||
+      typeof actor.id !== 'string' ||
+      !actor.id.trim() ||
+      !auth.principalIds.map((id) => id.trim()).includes(actor.id.trim()) ||
+      (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string')
+    ) {
+      throw new ForbiddenException(
+        'People-count setup requires authenticated administrator authorization',
+      );
+    }
+    let allowed: boolean;
+    try {
+      allowed = await this.iam.hasSiteWritePermission({
+        tenantId,
+        siteId,
+        principalIds: [...new Set(auth.principalIds.map((id) => id.trim()))],
+        sourceIp: auth.sourceIp,
+        requestId: payload.requestId,
+      });
+    } catch {
+      throw new ServiceUnavailableException('Site authorization is unavailable');
+    }
+    if (!allowed) throw new ForbiddenException('People-count setup is not permitted for this site');
+    return { id: actor.id.trim(), tenantId, principalType: 'user' };
   }
 
   private readOptionalPositiveInteger(value: unknown, fieldName: string) {

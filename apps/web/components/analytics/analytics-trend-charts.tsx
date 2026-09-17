@@ -7,7 +7,6 @@
 // server-rendered into the route's server bundle, which nothing ever reads.
 
 import {
-  Area,
   Bar,
   BarChart,
   CartesianGrid,
@@ -19,36 +18,32 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-
-export type TrendPoint = {
-  label: string;
-  _sortKey: number | string;
-  occupancy: number;
-  flow: number;
-  avgDwell: number;
-};
+import type { EntryFlowTrendPoint } from '@/lib/analytics-entry-flow';
+import type { AnalyticsCopy } from '@/i18n/messages/analytics';
 
 export type ConversionPoint = {
   label: string;
-  passageFlow: number;
-  storeEntries: number;
-  conversionRate: number;
+  passageFlow: number | null;
+  storeEntries: number | null;
+  conversionRate: number | null;
 };
 
 export type PanelPoint = {
   label: string;
-  entries: number;
-  trueOccupancy: number;
-  peakOccupancy: number;
+  entries: number | null;
+  exits: number | null;
+  directReading: number | null;
+  peakDirectReading: number | null;
 };
 
-export type PatternPoint = { time: string; avgValue: number };
+export type PatternPoint = { time: string; averageDirectReading: number | null };
 
 type TooltipEntry = {
   name?: string;
   value?: unknown;
   color?: string;
   fill?: string;
+  payload?: unknown;
 };
 
 type TooltipProps = {
@@ -62,38 +57,48 @@ type TooltipProps = {
 
 const TOOLTIP_CURSOR = { fill: 'hsl(var(--muted))' } as const;
 
-function ChartTooltip({ active, payload, label }: TooltipProps) {
+type TooltipSeries = {
+  key: string;
+  label: string;
+  color: string;
+  suffix?: string;
+};
+
+function ChartTooltip({
+  active,
+  payload,
+  label,
+  locale,
+  unavailable,
+  series,
+}: TooltipProps & {
+  locale: string;
+  unavailable: string;
+  series: TooltipSeries[];
+}) {
   const entries: TooltipEntry[] = Array.isArray(payload) ? (payload as TooltipEntry[]) : [];
   const labelText = typeof label === 'string' || typeof label === 'number' ? String(label) : '';
   if (!active || !entries.length) return null;
+  const row = entries.find((entry) => entry.payload && typeof entry.payload === 'object')
+    ?.payload as Record<string, unknown> | undefined;
   return (
     <div className="bg-card border-border z-50 min-w-[150px] rounded-lg border p-3 shadow-xl">
       {labelText ? (
         <p className="text-muted-foreground mb-2 text-sm font-bold">{labelText}</p>
       ) : null}
-      {entries.map((entry, i) => {
-        const nameStr = typeof entry.name === 'string' ? entry.name : 'Value';
+      {series.map((item) => {
+        const rawValue = row?.[item.key];
         const valueText =
-          typeof entry.value === 'object'
-            ? JSON.stringify(entry.value ?? '')
-            : String(entry.value ?? '');
+          typeof rawValue === 'number' && Number.isFinite(rawValue)
+            ? `${new Intl.NumberFormat(locale).format(rawValue)}${item.suffix ?? ''}`
+            : unavailable;
         return (
-          <div key={i} className="mt-1 flex items-center justify-between gap-4 text-sm">
+          <div key={item.key} className="mt-1 flex items-center justify-between gap-4 text-sm">
             <div className="flex items-center gap-2">
-              <div
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: entry.color || entry.fill || '#fff' }}
-              />
-              <span className="text-muted-foreground capitalize">{nameStr}:</span>
+              <div className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+              <span className="text-muted-foreground">{item.label}:</span>
             </div>
-            <span className="text-foreground font-bold">
-              {valueText}{' '}
-              {nameStr.includes('Conversion Rate') ||
-              nameStr.includes('Capture') ||
-              nameStr.includes('%')
-                ? '%'
-                : ''}
-            </span>
+            <span className="text-foreground font-bold">{valueText}</span>
           </div>
         );
       })}
@@ -101,16 +106,20 @@ function ChartTooltip({ active, payload, label }: TooltipProps) {
   );
 }
 
-export function GlobalFlowChart({ data }: { data: TrendPoint[] }) {
+export function EntryFlowChart({
+  data,
+  seriesLabel,
+  locale = 'en',
+  unavailable = 'Unavailable',
+}: {
+  data: EntryFlowTrendPoint[];
+  seriesLabel: string;
+  locale?: string;
+  unavailable?: string;
+}) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data}>
-        <defs>
-          <linearGradient id="colorOcc" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-          </linearGradient>
-        </defs>
+      <BarChart data={data}>
         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
         <XAxis
           dataKey="label"
@@ -120,56 +129,44 @@ export function GlobalFlowChart({ data }: { data: TrendPoint[] }) {
           axisLine={false}
         />
         <YAxis
-          yAxisId="left"
           stroke="hsl(var(--muted-foreground))"
           fontSize={11}
           tickLine={false}
           axisLine={false}
         />
-        <YAxis
-          yAxisId="right"
-          orientation="right"
-          stroke="hsl(var(--muted-foreground))"
-          fontSize={11}
-          tickLine={false}
-          axisLine={false}
+        <Tooltip
+          content={
+            <ChartTooltip
+              locale={locale}
+              unavailable={unavailable}
+              series={[{ key: 'entries', label: seriesLabel, color: '#3b82f6' }]}
+            />
+          }
+          cursor={TOOLTIP_CURSOR}
         />
-        <Tooltip content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
         <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
         <Bar
-          yAxisId="left"
-          dataKey="flow"
-          name="Flow Rate (Entries)"
+          dataKey="entries"
+          name={seriesLabel}
           fill="#3b82f6"
           barSize={20}
           radius={[2, 2, 0, 0]}
           opacity={0.8}
         />
-        <Area
-          yAxisId="right"
-          type="monotone"
-          dataKey="occupancy"
-          name="Avg Occupancy"
-          stroke="#10b981"
-          strokeWidth={3}
-          fill="url(#colorOcc)"
-        />
-        <Line
-          yAxisId="right"
-          type="monotone"
-          dataKey="avgDwell"
-          name="Avg Dwell (Mins)"
-          stroke="#f59e0b"
-          strokeWidth={2}
-          strokeDasharray="5 5"
-          dot={false}
-        />
-      </ComposedChart>
+      </BarChart>
     </ResponsiveContainer>
   );
 }
 
-export function CaptureRateChart({ data }: { data: ConversionPoint[] }) {
+export function CaptureRateChart({
+  data,
+  copy,
+  locale,
+}: {
+  data: ConversionPoint[];
+  copy: AnalyticsCopy['charts'];
+  locale: string;
+}) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data}>
@@ -197,12 +194,25 @@ export function CaptureRateChart({ data }: { data: ConversionPoint[] }) {
           axisLine={false}
           tickFormatter={(val: number) => `${val}%`}
         />
-        <Tooltip content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
+        <Tooltip
+          content={
+            <ChartTooltip
+              locale={locale}
+              unavailable={copy.unavailable}
+              series={[
+                { key: 'passageFlow', label: copy.passageEntries, color: '#475569' },
+                { key: 'storeEntries', label: copy.storeEntries, color: '#3b82f6' },
+                { key: 'conversionRate', label: copy.captureRate, color: '#a855f7', suffix: '%' },
+              ]}
+            />
+          }
+          cursor={TOOLTIP_CURSOR}
+        />
         <Legend />
         <Bar
           yAxisId="left"
           dataKey="passageFlow"
-          name="Passage Flow (People)"
+          name={copy.passageEntries}
           fill="#475569"
           barSize={24}
           radius={[2, 2, 0, 0]}
@@ -211,7 +221,7 @@ export function CaptureRateChart({ data }: { data: ConversionPoint[] }) {
         <Bar
           yAxisId="left"
           dataKey="storeEntries"
-          name="Store Entries"
+          name={copy.storeEntries}
           fill="#3b82f6"
           barSize={24}
           radius={[2, 2, 0, 0]}
@@ -220,7 +230,7 @@ export function CaptureRateChart({ data }: { data: ConversionPoint[] }) {
           yAxisId="right"
           type="monotone"
           dataKey="conversionRate"
-          name="Capture Rate %"
+          name={`${copy.captureRate} %`}
           stroke="#a855f7"
           strokeWidth={3}
           dot={{ r: 4, fill: '#a855f7', strokeWidth: 0 }}
@@ -231,7 +241,15 @@ export function CaptureRateChart({ data }: { data: ConversionPoint[] }) {
   );
 }
 
-export function PanelTrendChart({ data }: { data: PanelPoint[] }) {
+export function PanelTrendChart({
+  data,
+  copy,
+  locale,
+}: {
+  data: PanelPoint[];
+  copy: AnalyticsCopy['charts'];
+  locale: string;
+}) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data}>
@@ -259,31 +277,77 @@ export function PanelTrendChart({ data }: { data: PanelPoint[] }) {
           tickLine={false}
           axisLine={false}
         />
-        <Tooltip content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
+        <Tooltip
+          content={
+            <ChartTooltip
+              locale={locale}
+              unavailable={copy.unavailable}
+              series={[
+                { key: 'entries', label: copy.entries, color: '#3b82f6' },
+                { key: 'exits', label: copy.exits, color: '#f43f5e' },
+                { key: 'directReading', label: copy.directReading, color: '#10b981' },
+                {
+                  key: 'peakDirectReading',
+                  label: copy.peakDirectReading,
+                  color: '#f59e0b',
+                },
+              ]}
+            />
+          }
+          cursor={TOOLTIP_CURSOR}
+        />
         <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
         <Bar
           yAxisId="left"
           dataKey="entries"
-          name="Flow Volume"
+          name={copy.entries}
           fill="#3b82f6"
-          barSize={16}
+          barSize={12}
           radius={[2, 2, 0, 0]}
           opacity={0.8}
         />
+        <Bar
+          yAxisId="left"
+          dataKey="exits"
+          name={copy.exits}
+          fill="#f43f5e"
+          barSize={12}
+          radius={[2, 2, 0, 0]}
+          opacity={0.7}
+        />
         <Line
           yAxisId="right"
-          dataKey="trueOccupancy"
-          name="Density / Occupancy"
+          dataKey="directReading"
+          name={copy.directReading}
           stroke="#10b981"
           strokeWidth={3}
           dot={false}
+          connectNulls={false}
+        />
+        <Line
+          yAxisId="right"
+          dataKey="peakDirectReading"
+          name={copy.peakDirectReading}
+          stroke="#f59e0b"
+          strokeWidth={2}
+          strokeDasharray="4 4"
+          dot={false}
+          connectNulls={false}
         />
       </ComposedChart>
     </ResponsiveContainer>
   );
 }
 
-export function PanelPatternChart({ data }: { data: PatternPoint[] }) {
+export function PanelPatternChart({
+  data,
+  copy,
+  locale,
+}: {
+  data: PatternPoint[];
+  copy: AnalyticsCopy['charts'];
+  locale: string;
+}) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data}>
@@ -301,8 +365,28 @@ export function PanelPatternChart({ data }: { data: PatternPoint[] }) {
           tickLine={false}
           axisLine={false}
         />
-        <Tooltip content={<ChartTooltip />} cursor={TOOLTIP_CURSOR} />
-        <Bar dataKey="avgValue" name="Avg Volume" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+        <Tooltip
+          content={
+            <ChartTooltip
+              locale={locale}
+              unavailable={copy.unavailable}
+              series={[
+                {
+                  key: 'averageDirectReading',
+                  label: copy.averageDirectReading,
+                  color: '#8b5cf6',
+                },
+              ]}
+            />
+          }
+          cursor={TOOLTIP_CURSOR}
+        />
+        <Bar
+          dataKey="averageDirectReading"
+          name={copy.averageDirectReading}
+          fill="#8b5cf6"
+          radius={[4, 4, 0, 0]}
+        />
       </BarChart>
     </ResponsiveContainer>
   );

@@ -1,6 +1,5 @@
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ScheduleModule } from '@nestjs/schedule';
 import { MongoModule } from '../config/mongo.module';
 import { AgentEntity, AgentSchema } from '../models/agent.model';
 import { AlertEntity, AlertSchema } from '../models/alert.model';
@@ -37,7 +36,6 @@ const ANALYTICS_MODEL_DEFINITIONS = [
 
 export const DOMAIN_BASE_IMPORTS = [
   ConfigModule.forRoot({ isGlobal: true }),
-  ScheduleModule.forRoot(),
   MongoModule,
   MongooseModule.forFeature(ANALYTICS_MODEL_DEFINITIONS),
 ];

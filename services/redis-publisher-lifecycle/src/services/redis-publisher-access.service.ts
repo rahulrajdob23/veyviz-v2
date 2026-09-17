@@ -15,6 +15,7 @@ import type { Model } from 'mongoose';
 import {
   REDIS_PUBLISHER_ALLOWED_STREAMS,
   REDIS_PUBLISHER_DEFAULT_COMMANDS,
+  resolveRedisPublisherGeneration,
   RedisPublisherAccess,
   RedisPublisherAclFragment,
   RedisPublisherAllowedCommand,
@@ -132,6 +133,7 @@ export class RedisPublisherAccessService {
       environment: this.optionalString(body.environment),
       status: 'active',
       username: this.toRedisUsername(resolvedTenantId, publisherId),
+      producerGeneration: `gen_${randomBytes(16).toString('hex')}`,
       passwordSha256Hex,
       allowedStreams: this.normalizeAllowedStreams(body.allowedStreams),
       allowedCommands: DEFAULT_COMMANDS,
@@ -275,6 +277,7 @@ export class RedisPublisherAccessService {
       tenantId: row.tenantId,
       publisherId: row.publisherId,
       username: row.username,
+      producerGeneration: this.readProducerGeneration(row),
       redisHost,
       redisPort,
       redisDb: row.redisDb ?? 0,
@@ -424,6 +427,7 @@ export class RedisPublisherAccessService {
           tenantId: row.tenantId,
           publisherId: row.publisherId,
           username: row.username,
+          producerGeneration: this.readProducerGeneration(row),
           status: row.status,
           allowedStreams: this.normalizeAllowedStreams(row.allowedStreams),
           keySchema: this.readKeySchema(row),
@@ -511,6 +515,8 @@ export class RedisPublisherAccessService {
     if (!row) {
       throw new NotFoundException('redis publisher not found');
     }
+    // Validate before lifecycle mutations, especially rotation of a shown-once password.
+    this.readProducerGeneration(row);
     return row;
   }
 
@@ -519,6 +525,12 @@ export class RedisPublisherAccessService {
       .findOne({ tenantId, publisherId })
       .lean()
       .exec()) as RedisPublisherRecord | null;
+  }
+
+  private readProducerGeneration(row: RedisPublisherRecord): string {
+    return resolveRedisPublisherGeneration(row, (value) =>
+      createHash('sha256').update(value, 'utf8').digest('hex'),
+    );
   }
 
   private toResponse(row: RedisPublisherRecord): RedisPublisherAccess {
@@ -532,6 +544,7 @@ export class RedisPublisherAccessService {
       environment: row.environment,
       status: row.status,
       username: row.username,
+      producerGeneration: this.readProducerGeneration(row),
       allowedStreams: this.normalizeAllowedStreams(row.allowedStreams),
       allowedCommands: this.normalizeAllowedCommands(row.allowedCommands),
       redisDb: row.redisDb ?? 0,

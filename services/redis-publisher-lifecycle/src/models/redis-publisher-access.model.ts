@@ -5,6 +5,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import {
   REDIS_PUBLISHER_ALLOWED_STREAMS,
   REDIS_PUBLISHER_DEFAULT_COMMANDS,
+  REDIS_PUBLISHER_GENERATION_PATTERN,
   RedisPublisherAllowedCommand,
   RedisPublisherAllowedStream,
   RedisPublisherStatus,
@@ -42,6 +43,10 @@ export class RedisPublisherAccessEntity {
 
   @Prop({ required: true })
   username!: string;
+
+  /** Missing legacy values are derived at read time; never mint a new value on hydration. */
+  @Prop({ immutable: true, maxlength: 128, match: REDIS_PUBLISHER_GENERATION_PATTERN })
+  producerGeneration?: string;
 
   @Prop({ required: true })
   passwordSha256Hex!: string;

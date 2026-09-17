@@ -13,7 +13,10 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal } from 'react-native';
 
-import type { MobileAnalyticsResponse } from '../../services/veyvizPorts';
+import type {
+  MobileAnalyticsResponse,
+  MobileOperatorSiteFactSnapshot,
+} from '../../services/veyvizPorts';
 import { IconButton } from '../design-system/components';
 import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
@@ -56,6 +59,23 @@ function useAnalytics(siteId: string | null, window: AnalyticsWindow) {
   return useResource<MobileAnalyticsResponse>(loader);
 }
 
+function useOperatorFacts(siteId: string | null) {
+  const services = useServices();
+
+  const loader = useCallback(
+    async (signal: AbortSignal): Promise<LoaderResult<MobileOperatorSiteFactSnapshot>> => {
+      if (!siteId) {
+        return { ok: false, error: { code: 'no_site_scope', message: '', retryable: false } };
+      }
+      const result = await services.api.getOperatorFacts(services.session, siteId, signal);
+      return result.ok ? { ok: true, data: result.data } : { ok: false, error: result.error };
+    },
+    [services, siteId],
+  );
+
+  return useResource<MobileOperatorSiteFactSnapshot>(loader);
+}
+
 function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
   const { scope, scopeNotice } = useScope();
   const services = useServices();
@@ -89,12 +109,18 @@ function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
     : null;
 
   const state = useAnalytics(site?.siteId ?? null, window);
+  const peopleCountsState = useOperatorFacts(site?.siteId ?? null);
+  const retryAll = useCallback(() => {
+    state.reload();
+    peopleCountsState.reload();
+  }, [peopleCountsState.reload, state.reload]);
 
   return (
     <InsightsHomeScreen
       onClose={onClose}
-      onRetry={state.reload}
+      onRetry={retryAll}
       onSelectWindow={setWindow}
+      peopleCountsState={peopleCountsState}
       scopeLabel={scopeLabel}
       siteId={site?.siteId ?? null}
       siteNames={services.names?.site}

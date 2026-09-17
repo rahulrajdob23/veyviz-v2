@@ -121,6 +121,7 @@ export class RuntimeConfigRefreshService {
       sourceEventId: sourceEventId?.trim() || randomUUID(),
       observedAt: new Date().toISOString(),
       snapshot: {
+        aiWakeAssociations: deviceSnapshot.aiWakeAssociations ?? [],
         devices: deviceSnapshot.devices,
         agentBindings: deviceSnapshot.agentBindings,
         cameraBindings: deviceSnapshot.cameraBindings,

@@ -1,5 +1,11 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
+import path from 'node:path';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
+
+const EVIDENCE_DIR = path.resolve(
+  __dirname,
+  '../../../../docs/Veyviz_Operator_First_Programme/execution/evidence/r1a-web-analytics-meaning',
+);
 
 function createAccessSummary(permissions: string[]) {
   return {
@@ -90,12 +96,13 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        totalVisitors: 12,
-        trueOccupancy: 7,
-        densityStores: 2,
-        densityCommon: 3,
-        avgDwellMinutes: 4,
-        peakFlow: '10:00',
+        directAreaReadings: {
+          configured: 3,
+          available: 2,
+          unavailable: 1,
+          stores: { configured: 2, available: 1, unavailable: 1 },
+          commonAreas: { configured: 1, available: 1, unavailable: 0 },
+        },
       }),
     });
   });
@@ -126,7 +133,15 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ topStores: [], crowdedZones: [], topPassages: [], topDwell: [] }),
+      body: JSON.stringify({
+        topStores: [],
+        directAreaReadings: [
+          { name: 'Area zero', value: 0, unit: 'people' },
+          { name: 'Area unavailable', value: null, unit: 'people' },
+        ],
+        topPassages: [],
+        topDwell: [],
+      }),
     });
   });
 
@@ -142,7 +157,30 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ stores: [], passages: [], perimeters: [] }),
+      body: JSON.stringify({
+        stores: [
+          {
+            id: 'store-zero',
+            name: 'Zero Store',
+            floor: 'Floor A',
+            storeEntries: 0,
+            directReading: 0,
+            dwellMinutes: null,
+            cameraId: 'cam-queue-1',
+          },
+          {
+            id: 'store-unavailable',
+            name: 'Unavailable Store',
+            floor: 'Floor A',
+            storeEntries: null,
+            directReading: null,
+            dwellMinutes: null,
+            cameraId: 'cam-queue-1',
+          },
+        ],
+        passages: [],
+        perimeters: [],
+      }),
     });
   });
 
@@ -207,7 +245,7 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
             calibrationVersion: 12,
             criteriaHash: 'sha256:queue',
             queueDepth: 9,
-            occupancy: 14,
+            directReading: 14,
             subjectCount: 10,
           },
         ],
@@ -216,21 +254,41 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
   });
 }
 
-test('Analytics shows source-backed queue breaches in selected range with provenance filters', async ({
-  page,
-}) => {
+test('Analytics shows entry-only history and source-backed queue breaches', async ({ page }) => {
   await seedLocalSession(page.context(), 'admin');
+  await page.setViewportSize({ width: 1440, height: 900 });
   const queueRequests: Request[] = [];
   await mockAnalyticsWorkspace(page, (request) => queueRequests.push(request));
 
   await page.goto('/en/analytics', { waitUntil: 'domcontentloaded' });
 
+  await expect(page.getByRole('heading', { name: 'Historical entry crossings' })).toBeVisible();
+  await expect(page.getByText('Avg Occupancy', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Avg Dwell Time', { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Queue breaches in selected range' }),
   ).toBeVisible();
   await expect(page.getByText('Open breaches')).toBeVisible();
   await expect(page.getByText('Checkout Queue').first()).toBeVisible();
-  await expect(page.getByText('depth 9')).toBeVisible();
+  await expect(page.getByText('Queue depth 9')).toBeVisible();
+  await expect(page.getByText('Direct reading 14 / Subjects 10')).toBeVisible();
+
+  await expect(page.getByText('Direct area readings').first()).toBeVisible();
+  await expect(page.getByText('2 of 3 current')).toBeVisible();
+  await page.screenshot({
+    path: path.join(EVIDENCE_DIR, '03-after-en-desktop.png'),
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Top direct readings' }).click();
+  await expect(page.getByText('Area zero')).toBeVisible();
+  await expect(page.getByText('Area unavailable')).toBeVisible();
+  await expect(page.getByTestId('leaderboard-direct-1')).toContainText('Unavailable');
+
+  await page.getByRole('button', { name: 'Stores' }).click();
+  await expect(page.getByRole('table').getByText('Zero Store')).toBeVisible();
+  await expect(page.getByRole('table').getByText('Unavailable Store')).toBeVisible();
+  await expect(page.getByText('Monitored Density', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Occupancy', { exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Floor A' }).click();
   await page.getByRole('textbox', { name: 'Site' }).fill('site-1');
@@ -255,4 +313,28 @@ test('Analytics shows source-backed queue breaches in selected range with proven
   expect(filteredUrl.searchParams.get('calibrationVersion')).toBe('12');
   expect(Number(filteredUrl.searchParams.get('from'))).toBeGreaterThan(0);
   expect(Number(filteredUrl.searchParams.get('to'))).toBeGreaterThan(0);
+});
+
+test('Arabic Analytics preserves zero and unavailable direct-reading states', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockAnalyticsWorkspace(page, () => undefined);
+
+  await page.goto('/ar/analytics', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.getByRole('heading', { name: 'مركز تحليلات العمليات' })).toBeVisible();
+  await expect(page.getByText('قراءات المناطق المباشرة').first()).toBeVisible();
+  await expect(page.getByText('٢ من ٣ قراءات حالية')).toBeVisible();
+  await page.screenshot({
+    path: path.join(EVIDENCE_DIR, '04-after-ar-mobile.png'),
+    fullPage: true,
+  });
+
+  await page.getByRole('button', { name: 'أعلى القراءات المباشرة' }).click();
+  await expect(page.getByTestId('leaderboard-direct-0')).toContainText('Area zero');
+  await expect(page.getByTestId('leaderboard-direct-0')).toContainText('٠');
+  await expect(page.getByTestId('leaderboard-direct-1')).toContainText('Area unavailable');
+  await expect(page.getByTestId('leaderboard-direct-1')).toContainText('غير متاح');
+  await expect(page.getByText('Monitored Density', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Occupancy', { exact: true })).toHaveCount(0);
 });

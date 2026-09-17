@@ -9,9 +9,7 @@ function checkEnvFiles() {
   const missing = requiredPatterns.filter((pattern) => !dockerignore.includes(pattern));
   if (missing.length) {
     throw new Error(
-      `Missing hardened .dockerignore patterns:\n${missing
-        .map((item) => ` - ${item}`)
-        .join('\n')}`,
+      `Missing hardened .dockerignore patterns:\n${missing.map((item) => ` - ${item}`).join('\n')}`,
     );
   }
 }
@@ -24,11 +22,21 @@ function checkDockerfiles() {
       violations.push(file);
     }
   }
+
+  const webDockerfile = readFileSync('apps/web/Dockerfile', 'utf8');
+  for (const required of [
+    'COPY libs/contracts/package.json libs/contracts/package.json',
+    'COPY libs/contracts ./libs/contracts',
+    'pnpm --filter @veyviz/contracts build',
+  ]) {
+    if (!webDockerfile.includes(required)) {
+      violations.push(`apps/web/Dockerfile (missing ${required})`);
+    }
+  }
+
   if (violations.length) {
     throw new Error(
-      `Broad "COPY . ." is forbidden in hardened images:\n${violations
-        .map((item) => ` - ${item}`)
-        .join('\n')}`,
+      `Hardened Dockerfile check failed:\n${violations.map((item) => ` - ${item}`).join('\n')}`,
     );
   }
 }

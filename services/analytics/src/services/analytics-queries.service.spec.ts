@@ -38,6 +38,11 @@ describe('AnalyticsQueriesService LNPR', () => {
     );
 
     await expect(service.listPerimeters('tenant-a')).resolves.toEqual({
+      crossingTotals: {
+        status: 'unavailable',
+        reason: 'saved_site_reporting_window_required',
+        source: 'operator_facts_required',
+      },
       items: [
         expect.objectContaining({
           id: 'cam-1_p1',
@@ -98,8 +103,12 @@ describe('AnalyticsQueriesService LNPR', () => {
       {
         _id: 9,
         entries: 7,
-        trueOccupancy: 4,
-        peakOccupancy: 6,
+        exits: 2,
+        entrySamples: 1,
+        exitSamples: 1,
+        directReading: 4,
+        peakDirectReading: 6,
+        directSamples: 1,
       },
     ];
     const eventModel = {
@@ -110,7 +119,7 @@ describe('AnalyticsQueriesService LNPR', () => {
         const group = pipeline.find((stage) => '$group' in stage)?.$group as
           | Record<string, unknown>
           | undefined;
-        if (group && 'avgValue' in group) {
+        if (group && 'averageDirectReading' in group) {
           return Promise.resolve([]);
         }
         const perimeterFilter = match?.perimeterId as { $in?: string[] } | undefined;
@@ -154,7 +163,15 @@ describe('AnalyticsQueriesService LNPR', () => {
     await expect(
       service.getUnitHistory('tenant-a', 'full-screen-cinemas-ground-cam-03', 'day', 'camera'),
     ).resolves.toEqual({
-      trendData: [{ label: '9:00', entries: 7, trueOccupancy: 4, peakOccupancy: 6 }],
+      trendData: [
+        {
+          label: '9:00',
+          entries: 7,
+          exits: 2,
+          directReading: 4,
+          peakDirectReading: 6,
+        },
+      ],
       patternData: [],
     });
     expect(perimeterModel.find).toHaveBeenCalledWith(
@@ -243,16 +260,17 @@ describe('AnalyticsQueriesService LNPR', () => {
       directionalFlow: [
         expect.objectContaining({
           id: 'cam-03_line_main',
-          totalIn: 12,
-          totalOut: 4,
-          net: 8,
-          direction: 'inbound',
+          totalIn: null,
+          totalOut: null,
+          net: null,
+          direction: 'unavailable',
         }),
       ],
       livePerimeters: [
         expect.objectContaining({
           id: 'cam-03_perimeter_lobby',
-          liveCount: 7,
+          directReading: 7,
+          status: 'available',
           isStale: false,
         }),
       ],
@@ -863,7 +881,7 @@ describe('AnalyticsQueriesService LNPR', () => {
           geometryId: 'geom-queue-1',
           calibrationVersion: 12,
           queueDepth: 11,
-          occupancy: 14,
+          directReading: 14,
           subjectCount: 12,
         }),
       ],
@@ -1309,7 +1327,7 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
   });
 });
 
-describe('AnalyticsQueriesService.getDirectory density', () => {
+describe('AnalyticsQueriesService people-count meaning', () => {
   function buildService(perimeterRows: Array<Record<string, unknown>>) {
     // getDirectory reads perimeters twice (stall entries, then stall perimeters) and once
     // more for passages, so find() is driven by the filter rather than by call order.
@@ -1359,6 +1377,7 @@ describe('AnalyticsQueriesService.getDirectory density', () => {
     label: 'Shoe Store',
     agentId: 'floor-1',
     totalIn: 120,
+    lastUpdated: Date.now(),
   };
 
   function storeArea(extra: Record<string, unknown> = {}) {
@@ -1371,56 +1390,351 @@ describe('AnalyticsQueriesService.getDirectory density', () => {
       zoneName: 'Shoe Store',
       agentId: 'floor-1',
       latestCount: 8,
+      lastUpdated: Date.now(),
       ...extra,
     };
   }
 
-  it('withholds density when the drawn area carries no real floor area', async () => {
-    // The defect this pins: a headcount was divided by a hardcoded 40 sqm and rendered to
-    // customers as a physical measurement. A people-per-square-metre figure may never be
-    // produced from an area nobody supplied.
+  it('returns a direct area reading while withholding legacy lifetime store entries', async () => {
     const service = buildService([storeEntry, storeArea()]);
-
-    const result = (await service.getDirectory('tenant-a')) as {
-      stores: Array<{ density: string }>;
-    };
+    const result = await service.getDirectory('tenant-a');
 
     expect(result.stores).toHaveLength(1);
-    expect(result.stores[0].density).toBe('—');
-    expect(result.stores[0].density).not.toMatch(/sqm/);
+    expect(result.stores[0]).toMatchObject({
+      storeEntries: null,
+      directReading: 8,
+    });
+    expect(result.stores[0]).not.toHaveProperty('occupancy');
+    expect(result.stores[0]).not.toHaveProperty('density');
+    expect(result.stores[0]).not.toHaveProperty('visitorCount');
   });
 
-  it('still reports a real density once the area is genuinely known', async () => {
-    // Guards the opposite mistake: withholding is not the same as deleting the feature.
-    // 8 people over 16 sqm is 0.5 ppl/sqm, and that is a true statement.
-    const service = buildService([storeEntry, storeArea({ areaSqm: 16 })]);
+  it('preserves a measured zero as an available direct reading', async () => {
+    const service = buildService([storeEntry, storeArea({ latestCount: 0 })]);
+    const result = await service.getDirectory('tenant-a');
+    expect(result.stores[0].directReading).toBe(0);
+  });
 
-    const result = (await service.getDirectory('tenant-a')) as {
-      stores: Array<{ density: string }>;
+  it.each([
+    ['missing value', { latestCount: undefined }],
+    ['missing observation time', { lastUpdated: undefined }],
+    ['invalid zero observation time', { lastUpdated: 0 }],
+    ['stale observation', { lastUpdated: Date.now() - 10 * 60 * 1000 }],
+  ])('returns unavailable for a %s instead of zero', async (_label, extra) => {
+    const service = buildService([storeEntry, storeArea(extra)]);
+    const result = await service.getDirectory('tenant-a');
+    expect(result.stores[0].directReading).toBeNull();
+  });
+});
+
+describe('AnalyticsQueriesService direct-reading availability', () => {
+  function serviceWithModels({
+    perimeterModel,
+    eventModel = {},
+    alertModel = {},
+    cameraModel = {},
+  }: {
+    perimeterModel: object;
+    eventModel?: object;
+    alertModel?: object;
+    cameraModel?: object;
+  }) {
+    return new AnalyticsQueriesService(
+      perimeterModel as never,
+      eventModel as never,
+      alertModel as never,
+      {} as never,
+      cameraModel as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+  }
+
+  it('reports current-reading coverage without adding overlapping area counts', async () => {
+    const now = Date.now();
+    const rows = [
+      { latestCount: 7, is_stall: true, lastUpdated: now },
+      { latestCount: 0, is_stall: false, lastUpdated: now },
+      { latestCount: 11, is_stall: false, lastUpdated: now - 10 * 60 * 1000 },
+      { is_stall: true, lastUpdated: now },
+    ];
+    const perimeterModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(rows) }),
+      }),
     };
+    const service = serviceWithModels({ perimeterModel });
 
-    expect(result.stores[0].density).toBe('0.5 ppl/sqm');
+    const result = await service.getGlobalKpis('tenant-a');
+
+    expect(result).toEqual({
+      directAreaReadings: {
+        configured: 4,
+        available: 2,
+        unavailable: 2,
+        stores: { configured: 2, available: 1, unavailable: 1 },
+        commonAreas: { configured: 2, available: 1, unavailable: 1 },
+      },
+    });
+    expect(result).not.toHaveProperty('densityStores');
+    expect(result).not.toHaveProperty('trueOccupancy');
   });
 
-  it('withholds density for a zero, negative or non-numeric area rather than dividing by it', async () => {
-    for (const areaSqm of [0, -5, 'large', null]) {
-      const service = buildService([storeEntry, storeArea({ areaSqm })]);
-      const result = (await service.getDirectory('tenant-a')) as {
-        stores: Array<{ density: string }>;
-      };
-      expect(result.stores[0].density).toBe('—');
-    }
-  });
-
-  it('reports the headcount itself regardless, because that number is genuinely known', async () => {
-    // Withholding the derived physical unit must not withhold the measurement it came from.
-    const service = buildService([storeEntry, storeArea()]);
-
-    const result = (await service.getDirectory('tenant-a')) as {
-      stores: Array<{ occupancy: number; visitorCount: number }>;
+  it('keeps direct area zeroes available and withholds mutable legacy crossing totals', async () => {
+    const now = Date.now();
+    const perimeterModel = {
+      find: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue([
+          {
+            id: 'line-zero',
+            type: 'footfall',
+            cameraId: 'cam-1',
+            label: 'Boundary zero',
+            totalIn: 0,
+            totalOut: 0,
+            lastUpdated: now,
+          },
+          {
+            id: 'line-missing',
+            type: 'footfall',
+            cameraId: 'cam-1',
+            label: 'Boundary missing',
+            totalOut: 3,
+            lastUpdated: now,
+          },
+          {
+            id: 'area-zero',
+            type: 'perimeter',
+            cameraId: 'cam-1',
+            label: 'Area zero',
+            latestCount: 0,
+            lastUpdated: now,
+          },
+          {
+            id: 'area-missing',
+            type: 'perimeter',
+            cameraId: 'cam-1',
+            label: 'Area missing',
+            lastUpdated: now,
+          },
+          {
+            id: 'area-stale',
+            type: 'perimeter',
+            cameraId: 'cam-1',
+            label: 'Area stale',
+            latestCount: 9,
+            lastUpdated: now - 10 * 60 * 1000,
+          },
+        ]),
+      }),
     };
+    const alertModel = { aggregate: jest.fn().mockResolvedValue([]) };
+    const service = serviceWithModels({ perimeterModel, alertModel });
 
-    expect(result.stores[0].occupancy).toBe(8);
-    expect(result.stores[0].visitorCount).toBe(120);
+    const result = await service.getCameraAnalytics('tenant-a', 'cam-1');
+
+    expect(result.directionalFlow).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'line-zero',
+          totalIn: null,
+          totalOut: null,
+          net: null,
+          direction: 'unavailable',
+        }),
+        expect.objectContaining({
+          id: 'line-missing',
+          totalIn: null,
+          totalOut: null,
+          net: null,
+          direction: 'unavailable',
+        }),
+      ]),
+    );
+    expect(result.livePerimeters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'area-zero', directReading: 0, status: 'available' }),
+        expect.objectContaining({
+          id: 'area-missing',
+          directReading: null,
+          status: 'unavailable',
+        }),
+        expect.objectContaining({
+          id: 'area-stale',
+          directReading: null,
+          status: 'unavailable',
+        }),
+      ]),
+    );
+  });
+
+  it('does not rank zones from mutable lifetime boundary counters', async () => {
+    const now = Date.now();
+    const perimeterModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue([
+            { id: 'line-high', label: 'North', totalIn: 8, lastUpdated: now },
+            { id: 'line-zero', label: 'South', totalIn: 0, lastUpdated: now },
+            { id: 'line-missing', label: 'East', lastUpdated: now },
+            {
+              id: 'line-old',
+              label: 'West',
+              totalIn: 4,
+              lastUpdated: now - 10 * 60 * 1000,
+            },
+            { id: 'line-unobserved', label: 'Centre', totalIn: 99, lastUpdated: 0 },
+          ]),
+        }),
+      }),
+    };
+    const eventModel = { aggregate: jest.fn().mockResolvedValue([]) };
+    const service = serviceWithModels({ perimeterModel, eventModel });
+
+    const result = await service.getHotColdZones('tenant-a');
+
+    expect(result).toEqual({
+      hot: null,
+      cold: null,
+      crossingTotals: {
+        status: 'unavailable',
+        reason: 'saved_site_reporting_window_required',
+        source: 'operator_facts_required',
+      },
+    });
+    expect(JSON.stringify(result).toLowerCase()).not.toContain('density');
+  });
+
+  it('keeps conversion zeroes while leaving unpaired buckets unavailable', async () => {
+    const eventModel = {
+      aggregate: jest
+        .fn()
+        .mockResolvedValueOnce([
+          { _id: 9, totalIn: 0 },
+          { _id: 10, totalIn: 4 },
+          { _id: 12, totalIn: 8 },
+        ])
+        .mockResolvedValueOnce([
+          { _id: 9, totalIn: 0 },
+          { _id: 11, totalIn: 3 },
+          { _id: 12, totalIn: 2 },
+        ]),
+    };
+    const service = serviceWithModels({ perimeterModel: {}, eventModel });
+
+    await expect(service.getConversion('tenant-a', 'passage-1', 'store-1')).resolves.toEqual({
+      quality: {
+        status: 'legacy_sampled',
+        reason: 'exact_saved_reporting_window_not_applied',
+      },
+      data: [
+        { label: '9:00', passageFlow: 0, storeEntries: 0, conversionRate: null },
+        { label: '10:00', passageFlow: 4, storeEntries: null, conversionRate: null },
+        { label: '11:00', passageFlow: null, storeEntries: 3, conversionRate: null },
+        { label: '12:00', passageFlow: 8, storeEntries: 2, conversionRate: 25 },
+      ],
+    });
+  });
+
+  it('does not turn an area-only trend bucket into zero boundary entries', async () => {
+    const perimeterModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([]) }),
+      }),
+    };
+    const eventModel = {
+      aggregate: jest
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ _id: 10, avg_occupancy: 3, peak_occupancy: 5 }]),
+    };
+    const service = serviceWithModels({ perimeterModel, eventModel });
+
+    await expect(service.getTrends('tenant-a')).resolves.toEqual({
+      range: 'day',
+      quality: {
+        status: 'legacy_sampled',
+        reason: 'exact_saved_reporting_window_not_applied',
+      },
+      data: [
+        {
+          _id: 10,
+          entries: null,
+          exits: null,
+          avg_occupancy: 3,
+          peak_occupancy: 5,
+        },
+      ],
+    });
+  });
+
+  it('keeps missing history series null while retaining observed zeroes', async () => {
+    const eventModel = {
+      aggregate: jest
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            _id: 9,
+            entries: 0,
+            exits: 0,
+            entrySamples: 1,
+            exitSamples: 1,
+            directSamples: 0,
+          },
+          {
+            _id: 10,
+            entries: 0,
+            exits: 0,
+            entrySamples: 0,
+            exitSamples: 0,
+            directReading: 0,
+            peakDirectReading: 0,
+            directSamples: 1,
+          },
+        ])
+        .mockResolvedValueOnce([
+          { _id: 9, averageDirectReading: 0, directSamples: 1 },
+          { _id: 10, averageDirectReading: null, directSamples: 0 },
+        ]),
+    };
+    const perimeterModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue([{ id: 'area-1' }]),
+      }),
+    };
+    const cameraModel = {
+      findOne: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue(null),
+      }),
+    };
+    const service = serviceWithModels({ perimeterModel, eventModel, cameraModel });
+
+    await expect(service.getUnitHistory('tenant-a', 'cam-1', 'day', 'camera')).resolves.toEqual({
+      trendData: [
+        {
+          label: '9:00',
+          entries: 0,
+          exits: 0,
+          directReading: null,
+          peakDirectReading: null,
+        },
+        {
+          label: '10:00',
+          entries: null,
+          exits: null,
+          directReading: 0,
+          peakDirectReading: 0,
+        },
+      ],
+      patternData: [
+        { time: '9:00', averageDirectReading: 0 },
+        { time: '10:00', averageDirectReading: null },
+      ],
+    });
   });
 });

@@ -27,6 +27,7 @@
     "@radix-ui/react-tabs": "^1.1.0",
     "@radix-ui/react-toast": "^1.1.5",
     "@tanstack/react-virtual": "^3.4.0",
+    "@veyviz/contracts": "workspace:*",
     "@veyviz/shared": "workspace:*",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",

@@ -33,6 +33,10 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
   private subscriber: Redis | null = null;
   private publisher: Redis | null = null;
   private wss: WebSocketServer | null = null;
+  private redisStarting = false;
+  private destroyed = false;
+  private redisRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly redisRetryMs = 10_000;
 
   async onModuleInit() {
     if (!this.redisUrl) {
@@ -40,23 +44,70 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    this.publisher = new Redis(this.redisUrl, { lazyConnect: true });
-    await this.publisher.connect();
+    await this.connectRedis();
+  }
 
-    const subscriber = new Redis(this.redisUrl, { lazyConnect: true });
-    await subscriber.connect();
-    await subscriber.subscribe(this.alertEventChannel);
-    subscriber.on('message', (channel, message) => {
-      if (channel !== this.alertEventChannel) return;
-      this.handleRealtimeEvent(message).catch((error) => {
-        // A rejection is not guaranteed to be an `Error`; the cast this replaces
-        // logged `undefined` for a thrown string and threw again on `null`.
-        this.logger.warn(
-          `Failed to handle realtime event: ${error instanceof Error ? error.message : String(error)}`,
-        );
+  private async connectRedis() {
+    if (this.destroyed || this.redisStarting || this.publisher || this.subscriber || !this.redisUrl)
+      return;
+
+    this.redisStarting = true;
+    let publisher: Redis | null = null;
+    let subscriber: Redis | null = null;
+    try {
+      publisher = this.createRedisClient('publisher');
+      await publisher.connect();
+      if (this.destroyed) return;
+
+      subscriber = this.createRedisClient('subscriber');
+      await subscriber.connect();
+      if (this.destroyed) return;
+      await subscriber.subscribe(this.alertEventChannel);
+      if (this.destroyed) return;
+
+      subscriber.on('message', (channel, message) => {
+        if (channel !== this.alertEventChannel) return;
+        this.handleRealtimeEvent(message).catch((error) => {
+          // A rejection is not guaranteed to be an `Error`; the cast this replaces
+          // logged `undefined` for a thrown string and threw again on `null`.
+          this.logger.warn(
+            `Failed to handle realtime event: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        });
       });
+      this.publisher = publisher;
+      this.subscriber = subscriber;
+      publisher = null;
+      subscriber = null;
+    } catch {
+      if (!this.destroyed) {
+        this.logger.warn(
+          `Realtime Redis fanout is unavailable; retrying in ${this.redisRetryMs}ms`,
+        );
+        this.scheduleRedisRetry();
+      }
+    } finally {
+      publisher?.disconnect();
+      subscriber?.disconnect();
+      this.redisStarting = false;
+    }
+  }
+
+  private createRedisClient(role: 'publisher' | 'subscriber') {
+    const client = new Redis(this.redisUrl, { lazyConnect: true });
+    client.on('error', () => {
+      if (!this.destroyed) this.logger.warn(`Realtime Redis ${role} connection error`);
     });
-    this.subscriber = subscriber;
+    return client;
+  }
+
+  private scheduleRedisRetry() {
+    if (this.destroyed || this.redisRetryTimer) return;
+    this.redisRetryTimer = setTimeout(() => {
+      this.redisRetryTimer = null;
+      void this.connectRedis();
+    }, this.redisRetryMs);
+    this.redisRetryTimer.unref?.();
   }
 
   setServer(wss: WebSocketServer) {
@@ -64,8 +115,11 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
-    await this.subscriber?.quit();
-    await this.publisher?.quit();
+    this.destroyed = true;
+    if (this.redisRetryTimer) clearTimeout(this.redisRetryTimer);
+    this.redisRetryTimer = null;
+    this.subscriber?.disconnect();
+    this.publisher?.disconnect();
     this.subscriber = null;
     this.publisher = null;
   }
@@ -88,7 +142,9 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
 
     this.broadcastLocally(envelope, resolvedTenantId);
     if (this.publisher) {
-      this.publisher.publish(this.alertEventChannel, JSON.stringify(envelope));
+      void this.publisher.publish(this.alertEventChannel, JSON.stringify(envelope)).catch(() => {
+        if (!this.destroyed) this.logger.warn('Realtime Redis publish failed');
+      });
     }
   }
 

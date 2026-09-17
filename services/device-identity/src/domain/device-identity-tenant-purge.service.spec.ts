@@ -46,6 +46,7 @@ const TABLE_BY_KEY: Record<string, string> = {
   serviceClientCertificates: 'device_identity_service_client_certificates',
   bootstrapTokens: 'device_identity_bootstrap_tokens',
   revocations: 'device_identity_revocations',
+  device_identity_ai_assignment_audit: 'device_identity_ai_assignment_audit',
 };
 
 function seedTwoTenants() {

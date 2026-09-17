@@ -50,6 +50,8 @@ describe('ReportsDomainService', () => {
     expect(result.display.locale).toBe('ar');
     expect(result.display.direction).toBe('rtl');
     expect(result.display.text).toBe('هذا ملخص عربي مولّد لتقرير التشغيل.');
+    expect(result).not.toHaveProperty('summary');
+    expect(reports.aggregate).not.toHaveBeenCalled();
     expect(reports.buildTemplateData).toHaveBeenCalledWith(
       60_000,
       'site-a',

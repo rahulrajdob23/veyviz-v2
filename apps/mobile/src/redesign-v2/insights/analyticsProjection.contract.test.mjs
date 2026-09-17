@@ -93,14 +93,8 @@ test('the header says when the figures were built, in words', () => {
   assert.equal(m.updatedLabel('not a time'), 'Updated — unknown');
 });
 
-test('a section switched off for this tenant does not make the figures incomplete', () => {
-  // The repo fixture has occupancy 'partial', which genuinely is incomplete.
-  assert.equal(m.projectCompleteness(response).complete, false);
-  const entitledOnly = {
-    ...response,
-    sections: { ...response.sections, occupancy: section() },
-  };
-  const completeness = m.projectCompleteness(entitledOnly);
+test('the retired legacy occupancy section does not mark visible analytics incomplete', () => {
+  const completeness = m.projectCompleteness(response);
   assert.equal(completeness.complete, true);
   assert.equal(completeness.label, 'Complete');
 });
@@ -110,7 +104,6 @@ test('no diagnostic reason ever reaches customer copy', () => {
     m.projectCompleteness(response),
     m.projectAlertAnalytics(response.sections.alerts),
     m.projectCameraAvailability(response.sections.cameras),
-    m.projectOccupancy(response.sections.occupancy),
     m.analyticsEmptyReason(response),
   ]);
   for (const reason of ['owner_unavailable', 'disabled', 'upstream_service_timeout', 'forbidden']) {
@@ -161,6 +154,21 @@ test('a machine key on a trend point is humanized, never shown raw', () => {
   );
   assert.equal(trend[0].label, 'Crowd threshold exceeded');
   assert.equal(trend[0].label.includes('_'), false);
+});
+
+test('sampled movement history adds only entry and exit samples, never area readings', () => {
+  const trend = m.projectSampledMovementTrend(
+    section({
+      points: [
+        {
+          key: '2026-07-13',
+          values: { entries: 3, exits: 1, avg_occupancy: 87, peak_occupancy: 95 },
+        },
+        { key: '2026-07-14', values: { avg_occupancy: 42, peak_occupancy: 51 } },
+      ],
+    }),
+  );
+  assert.deepEqual(plain(trend), [{ label: 'Mon', total: 4 }]);
 });
 
 test('an already-readable short key is left alone apart from its capital', () => {
@@ -472,41 +480,14 @@ test('no previous-period figure and no delta is ever produced', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Occupancy
+// Legacy occupancy isolation
 // ---------------------------------------------------------------------------
 
-test('occupancy reports only the figures the wire carries', () => {
-  assert.deepEqual(plain(m.projectOccupancy(response.sections.occupancy)), {
-    peopleNow: '8',
-    // The fixture section only sends currentOccupancy - the other two are
-    // omitted, never defaulted to a guessed figure.
-    avgDwellMinutes: null,
-    activeZones: null,
-  });
-  assert.equal(m.projectOccupancy(section()), null);
+test('the ambiguous legacy occupancy field has no customer projection', () => {
+  assert.equal(m.projectOccupancy, undefined);
 });
 
-test('avg dwell time and active zones surface in the Occupancy card when the wire sends them', () => {
-  const occupancy = m.projectOccupancy(
-    section({
-      metrics: [
-        { key: 'currentOccupancy', value: 142 },
-        { key: 'avgDwellMinutes', value: 9 },
-        { key: 'activeZones', value: 3 },
-      ],
-    }),
-  );
-  assert.deepEqual(plain(occupancy), {
-    peopleNow: '142',
-    avgDwellMinutes: '9',
-    activeZones: '3',
-  });
-});
-
-test('the same occupancy figures are never also printed in the Overview card', () => {
-  // The server packs currentOccupancy/avgDwellMinutes/activeZones into both the
-  // overview and occupancy sections (mobile-experience.service.ts). Overview must
-  // only ever show the one figure the design authored for it.
+test('legacy occupancy figures are also excluded from the Overview card', () => {
   const overview = m.projectOverview(
     section({
       metrics: [
@@ -518,6 +499,7 @@ test('the same occupancy figures are never also printed in the Overview card', (
     }),
   );
   assert.deepEqual(plain(overview.map((metric) => metric.key)), ['totalVisitors']);
+  assert.equal(overview[0].label, 'sampled activity reading');
 });
 
 // ---------------------------------------------------------------------------
@@ -604,7 +586,6 @@ test('a watchlist match score never crosses into a projected card', () => {
     m.projectOverview(response.sections.overview),
     m.projectAlertAnalytics(response.sections.alerts),
     m.projectCameraAvailability(response.sections.cameras),
-    m.projectOccupancy(response.sections.occupancy),
     m.projectVehicleActivity(section({ metrics: [{ key: 'monitoredHits', value: 4 }] })),
   ]);
   assert.equal(/score/i.test(rendered), false);

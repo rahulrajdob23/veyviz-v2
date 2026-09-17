@@ -883,12 +883,12 @@ export class MobileExperienceService {
           : Promise.reject(new Error(lprEnabled ? 'lpr_forbidden' : 'lpr_disabled')),
       ]);
 
-    const kpiMetrics = settledMetrics(kpis, [
-      'totalVisitors',
-      'currentOccupancy',
-      'avgDwellMinutes',
-      'activeZones',
-    ]);
+    // `analytics.kpis.currentOccupancy` has no scope or calculation meaning. It
+    // can be an area reading, a crossing delta, or a site estimate depending on
+    // the legacy producer. The typed operator-facts route owns people counts;
+    // the mobile compatibility response must not relabel this ambiguous value
+    // as a trustworthy occupancy figure.
+    const kpiMetrics = settledMetrics(kpis, ['totalVisitors', 'avgDwellMinutes', 'activeZones']);
     const trendPoints = settledAnalyticsPoints(trends);
     const trafficBuckets = settledTrafficBuckets(floorTraffic);
     const cameras =
@@ -930,7 +930,7 @@ export class MobileExperienceService {
         cameras: analyticsSectionFromSettled([liveCameras], { cameras }),
         occupancy: analyticsSectionFromSettled([kpis, trends, floorTraffic], {
           metrics: kpiMetrics.filter((metric) =>
-            ['currentOccupancy', 'avgDwellMinutes', 'activeZones'].includes(metric.key),
+            ['avgDwellMinutes', 'activeZones'].includes(metric.key),
           ),
           points: trendPoints,
           buckets: trafficBuckets,

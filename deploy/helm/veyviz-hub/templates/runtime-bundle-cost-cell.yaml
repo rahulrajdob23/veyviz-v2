@@ -1724,6 +1724,9 @@ metadata:
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
 apiVersion: v1
 data:
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
   CLAMAV_HOST: clamav
   CLAMAV_PORT: '3310'
   CLAMAV_REQUIRED: 'true'
@@ -9702,7 +9705,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-reports-service-config: sha256:1cd1434023f4358b1dc7bae89e6abde7315e617c8d77fa1da0e08da3e629bb28
+        checksum.veyviz.com/configmap-reports-service-config: sha256:53edd949f86badea1e6342d3250351cf453467fbc185ffa9958bfcbfd3733169
         checksum.veyviz.com/secretproviderclass-reports-service-secret-manager-placeholder: sha256:d22ddb642dda1fcf9f00f04347d6ad739d7521017c71f3a606f708b06e4ac08b
       labels:
         app.kubernetes.io/component: reports
@@ -11240,6 +11243,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: operations-ledger-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - port: 7001
           protocol: TCP

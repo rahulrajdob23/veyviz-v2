@@ -33,6 +33,7 @@ export const UNCONFIGURED_API_BASE_URL = 'https://mobile-api-unconfigured.invali
 
 const READ_METHODS = new Set(['GET']);
 const CANONICAL_API_ROOTS = new Set([
+  'analytics',
   'alerts',
   'cameras',
   'dashboard',

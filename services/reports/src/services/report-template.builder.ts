@@ -42,6 +42,9 @@ export type ReportTemplateBuildInput = {
 
 type ReportTopEntryLocation = NonNullable<ReportTemplateData['topEntryLocation']>;
 
+const SAMPLED_CROSSING_CAVEAT =
+  'Pre-cutover crossing history is sampled, can undercount, and is not auditable.';
+
 export function buildReportTemplateData(input: ReportTemplateBuildInput): ReportTemplateData {
   const hourlyFootfallHasData = input.analytics.hourlyFootfall.length > 0;
   const occupancyCurveHasData = input.analytics.occupancyCurve.length > 0;
@@ -168,10 +171,14 @@ function buildDataQuality(input: {
   analytics: ReportAnalytics;
   floorPerformance: ReportFloorPerformance[];
 }): ReportTemplateDataQuality {
+  const sampledCrossingCaveat = hasSampledCrossingHistory(input.analytics)
+    ? ` ${SAMPLED_CROSSING_CAVEAT}`
+    : '';
   const signals = [
     hasText(input.summaryText),
     hasKpiSignal(input.kpis),
-    input.analytics.footfall.entries.length > 0 || input.analytics.hourlyFootfall.length > 0,
+    input.analytics.hourlyFootfall.length > 0 ||
+      input.analytics.footfall.entries.some((entry) => (entry.sampleCount ?? 0) > 0),
     input.analytics.occupancyCurve.length > 0 || input.floorPerformance.length > 0,
     input.alerts.byCategory.length > 0 ||
       input.alerts.byType.length > 0 ||
@@ -185,7 +192,7 @@ function buildDataQuality(input: {
   if (coveragePct >= 80) {
     return {
       label: 'Complete',
-      description: 'Core report sections were populated for this reporting window.',
+      description: `Core report sections were populated for this reporting window.${sampledCrossingCaveat}`,
       coveragePct,
       tone: 'good',
     };
@@ -193,7 +200,7 @@ function buildDataQuality(input: {
   if (coveragePct >= 50) {
     return {
       label: 'Partial',
-      description: 'Some report sections were omitted because the window had sparse data.',
+      description: `Some report sections were omitted because the window had sparse data.${sampledCrossingCaveat}`,
       coveragePct,
       tone: 'warn',
     };
@@ -201,7 +208,7 @@ function buildDataQuality(input: {
 
   return {
     label: 'Limited',
-    description: 'Only a limited portion of the report had usable data in this window.',
+    description: `Only a limited portion of the report had usable data in this window.${sampledCrossingCaveat}`,
     coveragePct,
     tone: 'bad',
   };
@@ -349,41 +356,46 @@ function buildTrafficInsight(
   const totalIn = input.analytics.footfall.totalIn ?? 0;
 
   if (!topEntryLocation && totalIn === 0) {
-    return 'No usable footfall data was recorded in this reporting window.';
+    return 'No sampled pre-cutover crossing history was available for this reporting window.';
   }
 
   if (topEntryLocation && peakHour) {
-    return `Traffic centered on ${topEntryLocation.name} around ${peakHour}, with ${totalIn} total entries.`;
+    return `Sampled pre-cutover crossing history places the most recorded activity at ${topEntryLocation.name} around ${peakHour}, with ${totalIn} recorded entries. These values can undercount and are not auditable totals.`;
   }
 
   if (topEntryLocation) {
-    return `Traffic concentrated at ${topEntryLocation.name}, with ${totalIn} total entries in the window.`;
+    return `Sampled pre-cutover crossing history places the most recorded activity at ${topEntryLocation.name}, with ${totalIn} recorded entries in the window. These values can undercount and are not auditable totals.`;
   }
 
   if (peakHour) {
-    return `Traffic peaked around ${peakHour}, with ${totalIn} total entries in the window.`;
+    return `Sampled pre-cutover crossing history places the highest recorded activity around ${peakHour}, with ${totalIn} recorded entries in the window. These values can undercount and are not auditable totals.`;
   }
 
-  return `Traffic remained light, with ${totalIn} total entries in the window.`;
+  return `Sampled pre-cutover crossing history contains ${totalIn} recorded entries in the window. This value can undercount and is not an auditable total.`;
 }
 
 function buildOccupancyInsight(input: ReportTemplateBuildInput) {
+  const mallPeopleEstimate = input.kpis.mallPeopleEstimate;
   const peakOccupancy = input.kpis.peakOccupancy;
-  const currentOccupancy = input.kpis.totalOccupancy;
+  const averageSampledAreaCount = input.kpis.totalOccupancy;
 
-  if (peakOccupancy === undefined && currentOccupancy === undefined) {
+  if (mallPeopleEstimate !== undefined) {
+    return `Mall people estimate is ${mallPeopleEstimate}. It is derived from the opening people count plus reporting-day entries minus reporting-day exits, and is separate from direct area counts.`;
+  }
+
+  if (peakOccupancy === undefined && averageSampledAreaCount === undefined) {
     return 'No usable occupancy data was recorded in this reporting window.';
   }
 
-  if (peakOccupancy !== undefined && currentOccupancy !== undefined) {
-    return `Peak occupancy reached ${peakOccupancy}, while the current snapshot closed at ${currentOccupancy}.`;
+  if (peakOccupancy !== undefined && averageSampledAreaCount !== undefined) {
+    return `Peak recorded area count reached ${peakOccupancy}, while the average sampled area count was ${averageSampledAreaCount}.`;
   }
 
   if (peakOccupancy !== undefined) {
-    return `Peak occupancy reached ${peakOccupancy} in the reporting window.`;
+    return `Peak recorded area count reached ${peakOccupancy} in the reporting window.`;
   }
 
-  return `The current occupancy snapshot closed at ${currentOccupancy}.`;
+  return `Average sampled area count was ${averageSampledAreaCount} in the reporting window.`;
 }
 
 function buildInfrastructureNarrative(
@@ -484,15 +496,25 @@ function resolveZoneInsight(
   cold: ReportZoneFlowEntry | undefined,
 ) {
   if (hot) {
-    return `Highest activity is concentrated at ${zoneName}.`;
+    return `Sampled legacy activity is highest at ${zoneName}. It can undercount and is not auditable.`;
   }
   if (cold) {
-    return `Lower activity is recorded at ${zoneName}.`;
+    return `Sampled legacy activity is lower at ${zoneName}. It can undercount and is not auditable.`;
   }
   if (perimeter.utilizationPct !== undefined) {
-    return `Utilization closed at ${Math.round(perimeter.utilizationPct)}%.`;
+    return `Sampled area utilization closed at ${Math.round(perimeter.utilizationPct)}%; it is not an auditable crossing total.`;
   }
-  return `Occupancy remained steady for ${zoneName}.`;
+  return `Only sampled legacy activity is available for ${zoneName}; it is not an auditable crossing total.`;
+}
+
+function hasSampledCrossingHistory(analytics: ReportAnalytics) {
+  return (
+    analytics.hourlyFootfall.length > 0 ||
+    analytics.footfall.entries.length > 0 ||
+    analytics.footfall.totalIn !== undefined ||
+    analytics.footfall.totalOut !== undefined ||
+    analytics.footfall.netTally !== undefined
+  );
 }
 
 function normalizeFootfallEntry(entry: ReportFootfallEntry): ReportFootfallEntry {
@@ -530,6 +552,7 @@ function resolveAlertTone(alertTotals: ReportTemplateAlertTotals): ReportTemplat
 
 function hasKpiSignal(kpis: ReportKpis) {
   return (
+    kpis.mallPeopleEstimate !== undefined ||
     kpis.totalOccupancy !== undefined ||
     kpis.peakOccupancy !== undefined ||
     kpis.peakTime !== undefined ||

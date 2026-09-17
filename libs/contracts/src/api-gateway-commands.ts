@@ -372,6 +372,7 @@ export const MOBILE_EXPERIENCE_INTERNAL_COMMANDS = {
 
 export const API_GATEWAY_INTERNAL_COMMANDS = {
   analytics: {
+    operatorFactsCurrent: 'analytics.operator_facts.current',
     queueBreaches: 'analytics.queue_breaches',
     lnprEvents: 'analytics.lnpr_events',
     lnprStats: 'analytics.lnpr_stats',
@@ -469,6 +470,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
 } as const;
 
 export const CRITICAL_API_GATEWAY_COMMANDS = [
+  API_GATEWAY_INTERNAL_COMMANDS.analytics.operatorFactsCurrent,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprEvents,
   API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprStats,
@@ -561,6 +563,9 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
 export type CriticalApiGatewayCommandName = (typeof CRITICAL_API_GATEWAY_COMMANDS)[number];
 
 const payloadSchemas = {
+  [API_GATEWAY_INTERNAL_COMMANDS.analytics.operatorFactsCurrent]: scopedEnvelopeSchema.extend({
+    siteId: nonEmptyStringSchema,
+  }),
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches]: queryEnvelopeSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprEvents]: lprReadEnvelopeSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprStats]: lprReadEnvelopeSchema,

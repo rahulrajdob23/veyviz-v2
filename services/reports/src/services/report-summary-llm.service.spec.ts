@@ -15,7 +15,7 @@ describe('ReportSummaryLlmService', () => {
     },
     kpis: {
       totalEntries: 12,
-      totalOccupancy: 5,
+      mallPeopleEstimate: 5,
       peakOccupancy: 8,
       peakTime: '12:30',
       cameraHealth: 98.5,
@@ -55,7 +55,12 @@ describe('ReportSummaryLlmService', () => {
     global.fetch = jest.fn(async (_input, init) => {
       const body = JSON.parse(String(init?.body));
       expect(body.messages[0].content).toContain('Modern Standard Arabic');
+      expect(body.messages[0].content).toContain(
+        'never call it current occupancy, average occupancy, or a direct area count',
+      );
       expect(body.messages[1].content).toContain('"locale":"ar"');
+      expect(body.messages[1].content).toContain('"mallPeopleEstimate":5');
+      expect(body.messages[1].content).not.toContain('"totalOccupancy"');
       expect(body.messages[1].content).not.toContain('"context"');
       expect(body.messages[1].content).not.toContain('\n');
 

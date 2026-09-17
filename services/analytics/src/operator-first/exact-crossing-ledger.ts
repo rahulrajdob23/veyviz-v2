@@ -115,6 +115,17 @@ function fail(code: CrossingErrorCode): never {
 function sha(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
+function eventIdentity(event: CrossingInput) {
+  return [
+    EXACT_CROSSING_FORMAT,
+    event.tenantId,
+    event.publisherId,
+    event.producerGeneration,
+    event.contractVersion,
+    event.eventFamily,
+    event.sourceEventId,
+  ];
+}
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
@@ -148,6 +159,7 @@ export class ExactCrossingLedger {
     private readonly collection: mongo.Collection<CrossingLedgerDocument>,
     limits: CrossingLedgerLimits,
     private readonly clock: () => Date = () => new Date(),
+    private readonly startSession?: () => Promise<mongo.ClientSession>,
   ) {
     for (const value of Object.values(limits)) if (!integer(value, true)) fail('invalid_input');
     for (const name of [
@@ -184,6 +196,8 @@ export class ExactCrossingLedger {
     return new ExactCrossingLedger(
       connection.db.collection<CrossingLedgerDocument>(EXACT_CROSSING_COLLECTION),
       limits,
+      undefined,
+      () => connection.startSession(),
     );
   }
 
@@ -202,17 +216,70 @@ export class ExactCrossingLedger {
     status: 'accepted' | 'replayed';
     receipt: CrossingReceipt;
   }> {
-    const event = this.validateInput(access, input);
+    const document = this.prepareDocument(access, input);
+    const { _id: ledgerId, contentDigest, canonicalContent } = document;
+    try {
+      const result = await this.collection.insertOne(document, {
+        writeConcern: { w: 'majority', j: true },
+      });
+      if (result.acknowledged !== true)
+        throw new ExactCrossingError('persistence_unavailable', true);
+      return { status: 'accepted', receipt: this.receipt(document) };
+    } catch (error) {
+      if (!record(error) || error.code !== 11000) {
+        throw new ExactCrossingError('persistence_unavailable', true);
+      }
+      let existing: CrossingLedgerDocument | null;
+      try {
+        existing = await this.collection.findOne(
+          { _id: ledgerId, tenantId: document.tenantId },
+          { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs },
+        );
+      } catch {
+        throw new ExactCrossingError('persistence_unavailable', true);
+      }
+      if (!existing) throw new ExactCrossingError('persistence_unavailable', true);
+      if (
+        existing.contentDigest !== contentDigest ||
+        existing.canonicalContent !== canonicalContent
+      )
+        fail('content_conflict');
+      return { status: 'replayed', receipt: this.receipt(existing) };
+    }
+  }
+
+  /**
+   * Read and verify one immutable receipt without creating it. Fixture coverage uses this after
+   * its publisher is fenced; absence or changed content therefore keeps coverage unavailable.
+   */
+  async readReceipt(access: CrossingWriterAccess, input: unknown): Promise<CrossingReceipt | null> {
+    const expected = this.prepareDocument(access, input);
+    let existing: CrossingLedgerDocument | null;
+    try {
+      existing = await this.collection.findOne(
+        { _id: expected._id, tenantId: expected.tenantId },
+        { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs },
+      );
+    } catch {
+      throw new ExactCrossingError('persistence_unavailable', true);
+    }
+    if (!existing) return null;
+    if (
+      existing.contentDigest !== expected.contentDigest ||
+      existing.canonicalContent !== expected.canonicalContent
+    )
+      fail('content_conflict');
+    return this.receipt(existing);
+  }
+
+  private prepareDocument(
+    access: CrossingWriterAccess,
+    input: unknown,
+    allowZero = false,
+  ): CrossingLedgerDocument {
+    const event = this.validateInput(access, input, allowZero);
     // Arrays lock field order and avoid delimiter collisions; strings are not normalized or coerced.
-    const identity = [
-      EXACT_CROSSING_FORMAT,
-      event.tenantId,
-      event.publisherId,
-      event.producerGeneration,
-      event.contractVersion,
-      event.eventFamily,
-      event.sourceEventId,
-    ];
+    const identity = eventIdentity(event);
     const ledgerId = sha(JSON.stringify(identity));
     const canonicalContent = JSON.stringify([
       ...identity,
@@ -226,7 +293,7 @@ export class ExactCrossingLedger {
     const acceptedAt = this.clock();
     if (!(acceptedAt instanceof Date) || !Number.isFinite(acceptedAt.getTime()))
       fail('invalid_input');
-    const document: CrossingLedgerDocument = {
+    return {
       ...event,
       _id: ledgerId,
       format: EXACT_CROSSING_FORMAT,
@@ -237,39 +304,91 @@ export class ExactCrossingLedger {
       entryDelta: mongo.Long.fromNumber(event.entryDelta),
       exitDelta: mongo.Long.fromNumber(event.exitDelta),
     };
-    try {
-      const result = await this.collection.insertOne(document, {
-        writeConcern: { w: 'majority', j: true },
-      });
-      if (result.acknowledged !== true)
-        throw new ExactCrossingError('persistence_unavailable', true);
-      return { status: 'accepted', receipt: this.receipt(document) };
-    } catch (error) {
-      if (!record(error) || error.code !== 11000) {
-        throw new ExactCrossingError('persistence_unavailable', true);
-      }
-      // An ambiguous insert is not a receipt. Only a majority read of the original record permits replay.
-      let existing: CrossingLedgerDocument | null;
-      try {
-        existing = await this.collection.findOne(
-          { _id: ledgerId, tenantId: event.tenantId },
-          {
-            ...MAJORITY_READ,
-            maxTimeMS: this.limits.queryTimeoutMs,
-          },
+  }
+
+  /** No writes at boot: prove the owner supports a snapshot transaction before reading Redis. */
+  async verifyTransactions(): Promise<void> {
+    await this.inTransaction(async (session) => {
+      await this.collection.findOne(
+        { _id: '__exact_crossing_readiness__' },
+        { session, maxTimeMS: this.limits.queryTimeoutMs },
+      );
+    });
+  }
+
+  /** The message's entire write set commits together. A competing transaction is retried from Redis. */
+  async acceptBatch(
+    items: readonly { access: CrossingWriterAccess; event: CrossingInput }[],
+  ): Promise<void> {
+    if (!items.length || items.length > this.limits.maxAssignments) fail('query_limit');
+    const documents = items.map(({ access, event }) => this.prepareDocument(access, event, true));
+    if (new Set(documents.map((row) => row._id)).size !== documents.length) fail('invalid_input');
+    await this.inTransaction(async (session) => {
+      for (const document of documents) {
+        const existing = await this.collection.findOne(
+          { _id: document._id, tenantId: document.tenantId },
+          { session, maxTimeMS: this.limits.queryTimeoutMs },
         );
-      } catch {
-        throw new ExactCrossingError('persistence_unavailable', true);
+        const zero =
+          storedDelta(document.entryDelta) === 0 && storedDelta(document.exitDelta) === 0;
+        if (existing) {
+          if (
+            zero ||
+            existing.canonicalContent !== document.canonicalContent ||
+            existing.contentDigest !== document.contentDigest
+          )
+            fail('content_conflict');
+        } else if (!zero) {
+          const result = await this.collection.insertOne(document, {
+            session,
+            maxTimeMS: this.limits.queryTimeoutMs,
+          });
+          if (result.acknowledged !== true)
+            throw new ExactCrossingError('persistence_unavailable', true);
+        }
       }
-      if (!existing) throw new ExactCrossingError('persistence_unavailable', true);
-      if (
-        existing.contentDigest !== contentDigest ||
-        existing.canonicalContent !== canonicalContent
-      ) {
-        fail('content_conflict');
-      }
-      return { status: 'replayed', receipt: this.receipt(existing) };
+    });
+  }
+
+  private async inTransaction(
+    operation: (session: mongo.ClientSession) => Promise<void>,
+  ): Promise<void> {
+    let session: mongo.ClientSession | undefined;
+    try {
+      if (!this.startSession) throw new Error('Transaction owner required');
+      session = await this.startSession();
+      session.startTransaction({
+        readConcern: { level: 'snapshot' },
+        readPreference: 'primary',
+        writeConcern: { w: 'majority', j: true, wtimeoutMS: this.limits.queryTimeoutMs },
+        maxCommitTimeMS: this.limits.queryTimeoutMs,
+      });
+      await operation(session);
+      await session.commitTransaction();
+    } catch (error) {
+      if (session?.inTransaction()) await session.abortTransaction().catch(() => undefined);
+      if (error instanceof ExactCrossingError) throw error;
+      // Unknown commit outcomes remain pending. A replay checks every immutable record.
+      throw new ExactCrossingError('persistence_unavailable', true);
+    } finally {
+      await session?.endSession();
     }
+  }
+
+  /** Zero/zero creates no accepted identity or receipt, but cannot disguise a changed accepted event. */
+  async assertNoCrossing(access: CrossingWriterAccess, input: unknown): Promise<void> {
+    const event = this.validateInput(access, input, true);
+    if (event.entryDelta !== 0 || event.exitDelta !== 0) fail('invalid_input');
+    let existing: CrossingLedgerDocument | null;
+    try {
+      existing = await this.collection.findOne(
+        { _id: sha(JSON.stringify(eventIdentity(event))), tenantId: event.tenantId },
+        { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs },
+      );
+    } catch {
+      throw new ExactCrossingError('persistence_unavailable', true);
+    }
+    if (existing) fail('content_conflict');
   }
 
   async list(
@@ -378,7 +497,11 @@ export class ExactCrossingLedger {
     return value;
   }
 
-  private validateInput(access: CrossingWriterAccess, input: unknown): CrossingInput {
+  private validateInput(
+    access: CrossingWriterAccess,
+    input: unknown,
+    allowNoCrossing = false,
+  ): CrossingInput {
     if (!record(input) || Object.keys(input).some((key) => !INPUT_KEYS.includes(key)))
       fail('invalid_input');
     const event: CrossingInput = {
@@ -399,7 +522,7 @@ export class ExactCrossingLedger {
       event.eventFamily !== 'crossing' ||
       !integer(event.entryDelta) ||
       !integer(event.exitDelta) ||
-      (!event.entryDelta && !event.exitDelta)
+      (!event.entryDelta && !event.exitDelta && !allowNoCrossing)
     )
       fail('invalid_input');
     if (

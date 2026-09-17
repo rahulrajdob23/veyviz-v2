@@ -228,7 +228,8 @@ describe('report-template.builder', () => {
 
     expect(data.dataQuality).toEqual({
       label: 'Complete',
-      description: 'Core report sections were populated for this reporting window.',
+      description:
+        'Core report sections were populated for this reporting window. Pre-cutover crossing history is sampled, can undercount, and is not auditable.',
       coveragePct: 100,
       tone: 'good',
     });
@@ -255,7 +256,12 @@ describe('report-template.builder', () => {
       offline: 2,
     });
     expect(data.trafficInsight).toContain('East Entry');
-    expect(data.occupancyInsight).toContain('Peak occupancy reached 123');
+    expect(data.trafficInsight).toContain('Sampled pre-cutover crossing history');
+    expect(data.trafficInsight).toContain('not auditable totals');
+    expect(data.occupancyInsight).toBe(
+      'Peak recorded area count reached 123, while the average sampled area count was 87.',
+    );
+    expect(data.occupancyInsight).not.toMatch(/current occupancy|current snapshot/i);
     expect(data.infrastructureNarrative).toContain('2 cameras were offline');
     expect(data.topRisks).toHaveLength(3);
     expect(data.recommendedActions).toEqual([
@@ -289,6 +295,8 @@ describe('report-template.builder', () => {
         peakPeriod: '11:20',
       }),
     ]);
+    expect(data.zonePerformanceRows.every((row) => /sampled/i.test(row.insight))).toBe(true);
+    expect(data.zonePerformanceRows.every((row) => /not auditable/i.test(row.insight))).toBe(true);
     expect(data.analytics.footfall.entries[0]).toMatchObject({
       location: 'West Entry',
       totalFlow: 51,
@@ -316,6 +324,21 @@ describe('report-template.builder', () => {
       },
     });
     expect(data.charts).toEqual({});
+  });
+
+  it('names a derived mall estimate without presenting it as current or average occupancy', () => {
+    const input = createTemplateInput();
+    input.kpis.mallPeopleEstimate = 230;
+    input.kpis.totalOccupancy = undefined;
+    input.kpis.peakOccupancy = undefined;
+
+    const data = buildReportTemplateData(input);
+
+    expect(data.kpis.mallPeopleEstimate).toBe(230);
+    expect(data.occupancyInsight).toBe(
+      'Mall people estimate is 230. It is derived from the opening people count plus reporting-day entries minus reporting-day exits, and is separate from direct area counts.',
+    );
+    expect(data.occupancyInsight).not.toMatch(/current occupancy|average occupancy/i);
   });
 
   it('marks empty sections and charts explicitly when the window has no usable data', () => {
@@ -397,9 +420,48 @@ describe('report-template.builder', () => {
         occupancyCurve: false,
       },
     });
-    expect(data.trafficInsight).toContain('No usable footfall data');
+    expect(data.trafficInsight).toContain('No sampled pre-cutover crossing history');
     expect(data.occupancyInsight).toContain('No usable occupancy data');
     expect(data.infrastructureNarrative).toContain('No camera health data');
+  });
+
+  it('counts a real zero observation as coverage but not a configured source with no observations', () => {
+    const base = createTemplateInput();
+    const silentEntry = {
+      location: 'Main Door',
+      cameraId: 'cam-door',
+      totalIn: 0,
+      totalOut: 0,
+      netTally: 0,
+      sampleCount: 0,
+    };
+    const missing = buildReportTemplateData({
+      ...base,
+      analytics: {
+        ...base.analytics,
+        footfall: { entries: [silentEntry] },
+        hourlyFootfall: [],
+      },
+    });
+    const observedZero = buildReportTemplateData({
+      ...base,
+      analytics: {
+        ...base.analytics,
+        footfall: {
+          totalIn: 0,
+          totalOut: 0,
+          netTally: 0,
+          entries: [{ ...silentEntry, sampleCount: 1 }],
+        },
+        hourlyFootfall: [{ hour: '11:00', count: 0 }],
+      },
+    });
+
+    expect(missing.analytics.hourlyFootfallHasData).toBe(false);
+    expect(missing.visibility.charts.hourlyFootfall).toBe(false);
+    expect(observedZero.analytics.hourlyFootfallHasData).toBe(true);
+    expect(observedZero.visibility.charts.hourlyFootfall).toBe(true);
+    expect(observedZero.dataQuality.coveragePct).toBeGreaterThan(missing.dataQuality.coveragePct);
   });
 
   it('humanizes raw internal labels before they reach customer-facing rows', () => {

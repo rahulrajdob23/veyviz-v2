@@ -109,6 +109,52 @@ create table if not exists device_identity_integration_subscriptions (
   updated_at timestamptz not null default now(),
   primary key (tenant_id, client_id, domain)
 );
+
+-- Permanent removal fence. It carries no customer payload; the tenant slug and purge id are the
+-- retained proof that credentials for a removed customer may never be recreated.
+create table if not exists device_identity_tenant_cutoffs (
+  tenant_id text primary key,
+  purge_id text not null,
+  created_at timestamptz not null default now()
+);
+
+create or replace function device_identity_reject_cutoff_write()
+returns trigger language plpgsql as $$
+begin
+  if current_setting('veyviz.tenant_cutoff_bypass', true) = 'on' then
+    return new;
+  end if;
+  if exists (
+    select 1 from device_identity_tenant_cutoffs where tenant_id = new.tenant_id
+  ) then
+    raise exception 'customer removal is in progress' using errcode = '55000';
+  end if;
+  return new;
+end;
+$$;
+
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'device_identity_devices',
+    'device_identity_device_certificates',
+    'device_identity_service_clients',
+    'device_identity_service_client_certificates',
+    'device_identity_bootstrap_tokens',
+    'device_identity_certificate_authorities',
+    'device_identity_revocations',
+    'device_identity_integration_subscriptions'
+  ] loop
+    execute format('drop trigger if exists device_identity_cutoff_write on %I', table_name);
+    execute format(
+      'create trigger device_identity_cutoff_write before insert or update on %I for each row execute function device_identity_reject_cutoff_write()',
+      table_name
+    );
+  end loop;
+end;
+$$;
 create index if not exists device_identity_integration_subscriptions_active_idx
   on device_identity_integration_subscriptions (tenant_id, domain, enabled);
 create unique index if not exists device_identity_single_active_forensics_processor_idx

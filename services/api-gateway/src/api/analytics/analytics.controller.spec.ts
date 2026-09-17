@@ -15,6 +15,27 @@ describe('AnalyticsController LPR compatibility routes', () => {
     user: requestUser,
   } as unknown as Request & { user?: RequestUser };
 
+  it('routes the operator fact screen through the scoped analytics reader', async () => {
+    const analyticsService = {
+      getOperatorFacts: jest
+        .fn()
+        .mockResolvedValue({ responseVersion: 'operator.site-facts.v1' }),
+    };
+    const controller = new AnalyticsController(
+      analyticsService as unknown as AnalyticsService,
+      {} as LprAuthorityRoutingService,
+    );
+
+    await controller.getOperatorFacts('tenant-a', request, 'site-a');
+
+    expect(analyticsService.getOperatorFacts).toHaveBeenCalledWith(
+      'tenant-a',
+      'site-a',
+      request.user,
+      request.ip,
+    );
+  });
+
   it('routes legacy analytics LPR reads through native authority routing', async () => {
     const analyticsService = {} as AnalyticsService;
     const lprAuthorityRouting = {

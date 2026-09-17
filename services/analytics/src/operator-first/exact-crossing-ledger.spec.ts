@@ -155,7 +155,35 @@ function setup(limits = LIMITS) {
 }
 
 describe('operator-first exact crossing ledger (collection-double unit tests)', () => {
-  it('conserves the unchanged 1000-delivery source fixture as 950 events, 600 entries, 350 exits, including whole replay', async () => {
+  it('never writes a no-crossing marker, refuses changed accepted content and fails on unavailable majority lookup', async () => {
+    const { ledger, documents, fake } = setup();
+    const zero = event({ entryDelta: 0, exitDelta: 0 });
+    await ledger.assertNoCrossing(ACCESS, zero);
+    expect(documents.size).toBe(0);
+    expect(fake.insertOne).not.toHaveBeenCalled();
+    expect(fake.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: ACCESS.tenantId }),
+      expect.objectContaining({ readConcern: { level: 'majority' }, readPreference: 'primary' }),
+    );
+    await expect(
+      ledger.assertNoCrossing({ ...ACCESS, tenantId: 'other' }, zero),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(ledger.assertNoCrossing(ACCESS, event())).rejects.toMatchObject({
+      code: 'invalid_input',
+    });
+    await ledger.accept(ACCESS, event());
+    await expect(ledger.assertNoCrossing(ACCESS, zero)).rejects.toMatchObject({
+      code: 'content_conflict',
+    });
+    expect(documents.size).toBe(1);
+    fake.findOne.mockRejectedValueOnce(new Error('private datastore details'));
+    await expect(ledger.assertNoCrossing(ACCESS, zero)).rejects.toMatchObject({
+      code: 'persistence_unavailable',
+      retryable: true,
+    });
+  });
+
+  it('conserves the unchanged 1000-delivery fixture as 950 events and 600/350 after restart and whole replay', async () => {
     const fixture = JSON.parse(
       readFileSync(join(__dirname, 'fixtures/crossing-1000-deliveries.json'), 'utf8'),
     ) as {
@@ -170,7 +198,7 @@ describe('operator-first exact crossing ledger (collection-double unit tests)', 
     };
     expect(fixture.deliveries).toHaveLength(1000);
     expect(new Set(fixture.deliveries.map((item) => item.sourceEventId)).size).toBe(950);
-    const { ledger, documents } = setup();
+    const { ledger, documents, collection } = setup();
     const inputs = fixture.deliveries.map(({ offsetMs, ...delta }) =>
       event({
         ...delta,
@@ -187,10 +215,15 @@ describe('operator-first exact crossing ledger (collection-double unit tests)', 
       entryCrossings: 600,
       exitCrossings: 350,
     });
+    const restarted = new ExactCrossingLedger(
+      collection,
+      LIMITS,
+      () => new Date(NOW.getTime() + 10_000),
+    );
     for (const input of inputs)
-      expect((await ledger.accept(ACCESS, input)).status).toBe('replayed');
+      expect((await restarted.accept(ACCESS, input)).status).toBe('replayed');
     expect(documents.size).toBe(950);
-    expect(await ledger.totals(READER, RANGE)).toEqual({
+    expect(await restarted.totals(READER, RANGE)).toEqual({
       acceptedEvents: 950,
       entryCrossings: 600,
       exitCrossings: 350,
@@ -240,6 +273,20 @@ describe('operator-first exact crossing ledger (collection-double unit tests)', 
       readConcern: { level: 'majority' },
       readPreference: 'primary',
     });
+  });
+
+  it('reads a durable receipt without creating one and rejects changed expected content', async () => {
+    const { ledger, documents, fake } = setup();
+    await expect(ledger.readReceipt(ACCESS, event())).resolves.toBeNull();
+    expect(fake.insertOne).not.toHaveBeenCalled();
+
+    const accepted = await ledger.accept(ACCESS, event());
+    await expect(ledger.readReceipt(ACCESS, event())).resolves.toEqual(accepted.receipt);
+    expect(documents.size).toBe(1);
+    await expect(ledger.readReceipt(ACCESS, event({ entryDelta: 2 }))).rejects.toMatchObject({
+      code: 'content_conflict',
+    });
+    expect(documents.size).toBe(1);
   });
 
   it('converges concurrent duplicate attempts to one accepted record and one receipt', async () => {

@@ -25,6 +25,23 @@ export class AnalyticsController {
     private readonly lprAuthorityRouting: LprAuthorityRoutingService,
   ) {}
 
+  @Get('operator-facts')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.global_kpis.read')
+  async getOperatorFacts(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('siteId') siteId: string,
+  ) {
+    const sourceIp = req.ip ?? req.socket?.remoteAddress;
+    return this.analyticsService.getOperatorFacts(
+      tenantId,
+      siteId,
+      req.user,
+      sourceIp,
+    );
+  }
+
   @Get('perimeters')
   @Roles('admin', 'viewer')
   @RequirePermission('analytics.perimeters.read')

@@ -11,7 +11,16 @@ import {
   Cpu,
   CircleDot,
   ArrowLeftRight,
+  X,
 } from 'lucide-react';
+import { useLocale } from 'next-intl';
+import {
+  formatAnalyticsValue,
+  getAnalyticsCopy,
+  type AnalyticsCopy,
+} from '@/i18n/messages/analytics';
+import type { OperatorSiteFacts } from '@/lib/operator-facts';
+import { resolveCrossingMeasurement } from '@/lib/legacy-analytics-measurements';
 import {
   BarChart,
   Bar,
@@ -36,9 +45,9 @@ type DirectionalFlowItem = {
   id: string;
   name: string;
   category: string;
-  totalIn: number;
-  totalOut: number;
-  net: number;
+  totalIn: number | null;
+  totalOut: number | null;
+  net: number | null;
   direction: string;
 };
 
@@ -47,7 +56,8 @@ type LivePerimeter = {
   name: string;
   category: string;
   zoneName: string;
-  liveCount: number;
+  directReading: number | null;
+  status: 'available' | 'unavailable';
   isStale: boolean;
   lastUpdated?: number;
 };
@@ -94,28 +104,16 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
   'Common Area': { bg: 'bg-slate-500/15', text: 'text-slate-400' },
 };
 
-/** Every category the analytics service can emit, mapped to its plain-language label. */
-const CATEGORY_LABEL_KEYS: Record<string, string> = {
-  'Mall Entry': 'mallEntry',
-  'Floor Entry': 'floorEntry',
-  'Store Entry': 'storeEntry',
-  'Line Crossing': 'lineCrossing',
-  'Common Area': 'commonArea',
-  Store: 'store',
-  Passage: 'passage',
-  Entry: 'entry',
-};
+function localizedCategory(category: string, copy: AnalyticsCopy['camera']) {
+  if (category === 'Mall Entry') return copy.categories.mallEntry;
+  if (category === 'Floor Entry') return copy.categories.floorEntry;
+  if (category === 'Store') return copy.categories.store;
+  if (category === 'Passage') return copy.categories.passage;
+  return copy.categories.commonArea;
+}
 
-const DIRECTION_LABEL_KEYS: Record<string, string> = {
-  inbound: 'inbound',
-  outbound: 'outbound',
-  balanced: 'balanced',
-};
-
-function CategoryBadge({ category }: { category: string }) {
-  const t = useTranslations('analytics.cameraPanel');
+function CategoryBadge({ category, copy }: { category: string; copy: AnalyticsCopy['camera'] }) {
   const colors = CATEGORY_COLORS[category] ?? CATEGORY_COLORS['Common Area'];
-  const labelKey = CATEGORY_LABEL_KEYS[category];
   return (
     <span
       className={cn(
@@ -124,13 +122,19 @@ function CategoryBadge({ category }: { category: string }) {
         colors.text,
       )}
     >
-      {labelKey ? t(`categories.${labelKey}`) : category}
+      {localizedCategory(category, copy)}
     </span>
   );
 }
 
 /* ── Alert Tooltip ─────────────────────────────────────────────────────── */
-function AlertTooltip({ active, payload, label }: TooltipProps<number, string>) {
+function AlertTooltip({
+  active,
+  payload,
+  label,
+  locale,
+  copy,
+}: TooltipProps<number, string> & { locale: string; copy: AnalyticsCopy['camera'] }) {
   const t = useTranslations('analytics.cameraPanel');
   if (!active || !payload?.length) return null;
   const data = payload[0]?.payload as AlertDensityPoint | undefined;
@@ -139,7 +143,7 @@ function AlertTooltip({ active, payload, label }: TooltipProps<number, string>) 
     <div className="bg-card border-border z-50 min-w-[120px] rounded-lg border p-3 shadow-xl">
       <p className="text-muted-foreground mb-1 text-sm font-bold">{label}</p>
       <p className="text-foreground text-lg font-bold">
-        {t('alerts.count', { count: data.total })}
+        {new Intl.NumberFormat(locale).format(data.total)} {copy.alerts}
       </p>
       {Object.entries(data.byType).map(([type, count]) => (
         <div key={type} className="text-muted-foreground mt-0.5 text-xs">
@@ -158,12 +162,17 @@ export function CameraAnalyticsPanel({
   cameraId,
   cameraName,
   onClose,
+  operatorFacts,
 }: {
   cameraId: string;
   cameraName?: string;
   onClose?: () => void;
+  operatorFacts?: OperatorSiteFacts | null;
 }) {
   const t = useTranslations('analytics.cameraPanel');
+  const locale = useLocale();
+  const analyticsCopy = getAnalyticsCopy(locale);
+  const copy = analyticsCopy.camera;
   const [data, setData] = useState<CameraAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -203,7 +212,7 @@ export function CameraAnalyticsPanel({
     return (
       <div className="text-muted-foreground p-6 text-center">
         <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-amber-500" />
-        <p className="text-sm">{t('error.body')}</p>
+        <p className="text-sm">{copy.failedToLoad}</p>
       </div>
     );
   }
@@ -218,19 +227,22 @@ export function CameraAnalyticsPanel({
           <Camera className="h-5 w-5 text-blue-400" />
         </div>
         <div>
-          <h3 className="text-foreground text-sm font-semibold">{t('header.title')}</h3>
+          <h3 className="text-foreground text-sm font-semibold">
+            {copy.overview} · <span className="font-mono">{cameraName ?? cameraId}</span>
+          </h3>
           <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-            {t('header.body', { camera: cameraName ?? t('header.unnamedCamera') })}
+            {copy.overviewDescription}
           </p>
         </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            aria-label={t('header.close')}
-            className="text-muted-foreground hover:text-foreground ml-auto px-2 text-sm"
+            aria-label={copy.close}
+            title={copy.close}
+            className="text-muted-foreground hover:text-foreground ms-auto rounded p-2"
           >
-            ✕
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -240,7 +252,7 @@ export function CameraAnalyticsPanel({
         <div className="mb-3 flex items-center gap-2">
           <Cpu className="text-muted-foreground h-4 w-4" />
           <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-            {t('config.title')}
+            {copy.configuration}
           </h4>
         </div>
         <div className="mb-3 grid grid-cols-2 gap-3">
@@ -248,13 +260,13 @@ export function CameraAnalyticsPanel({
             <div className="text-foreground text-2xl font-bold tabular-nums">
               {configSummary.totalPerimeters}
             </div>
-            <div className="text-muted-foreground text-xs">{t('config.perimeters')}</div>
+            <div className="text-muted-foreground text-xs">{copy.areas}</div>
           </div>
           <div className="border-border/40 rounded-lg border p-3 text-center">
             <div className="text-foreground text-2xl font-bold tabular-nums">
               {configSummary.totalLines}
             </div>
-            <div className="text-muted-foreground text-xs">{t('config.tripwires')}</div>
+            <div className="text-muted-foreground text-xs">{copy.boundaryLines}</div>
           </div>
         </div>
         <div className="space-y-1.5">
@@ -276,7 +288,7 @@ export function CameraAnalyticsPanel({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-muted-foreground text-xs">{item.zoneName}</span>
-                  <CategoryBadge category={item.category} />
+                  <CategoryBadge category={item.category} copy={copy} />
                 </div>
               </div>
             ))
@@ -290,50 +302,92 @@ export function CameraAnalyticsPanel({
           <div className="mb-3 flex items-center gap-2">
             <ArrowLeftRight className="text-muted-foreground h-4 w-4" />
             <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-              {t('flow.title')}
+              {copy.boundaryCrossings}
             </h4>
           </div>
           <div className="space-y-2">
             {directionalFlow.map((line) => {
-              const totalTraffic = Math.max(line.totalIn + line.totalOut, 1);
-              const inPct = Math.round((line.totalIn / totalTraffic) * 100);
-              const directionKey = DIRECTION_LABEL_KEYS[line.direction];
+              const crossing = resolveCrossingMeasurement(
+                line.id,
+                line.totalIn,
+                line.totalOut,
+                operatorFacts,
+              );
+              const hasCrossingReading = crossing.entries !== null && crossing.exits !== null;
+              const totalTraffic = hasCrossingReading ? crossing.entries! + crossing.exits! : null;
+              const inPct =
+                totalTraffic !== null && totalTraffic > 0
+                  ? Math.round((crossing.entries! / totalTraffic) * 100)
+                  : null;
+              const net = hasCrossingReading ? crossing.entries! - crossing.exits! : null;
+              const directionLabel =
+                net === null
+                  ? copy.unavailable
+                  : net > 0
+                    ? copy.inbound
+                    : net < 0
+                      ? copy.outbound
+                      : copy.balanced;
               return (
-                <div key={line.id} className="border-border/40 rounded-lg border p-3">
+                <div
+                  key={line.id}
+                  data-measurement-trust={crossing.trust}
+                  className="border-border/40 rounded-lg border p-3"
+                >
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-foreground text-sm font-medium">{line.name}</span>
-                    <CategoryBadge category={line.category} />
+                    <CategoryBadge category={line.category} copy={copy} />
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     <div className="flex items-center gap-1 text-emerald-400">
                       <ArrowUpRight className="h-3.5 w-3.5" />
                       <span className="font-semibold tabular-nums">
-                        {line.totalIn.toLocaleString()}
+                        {formatAnalyticsValue(crossing.entries, locale)}
                       </span>
-                      <span className="text-muted-foreground text-xs">{t('flow.in')}</span>
+                      <span className="text-muted-foreground text-xs">{copy.entries}</span>
                     </div>
                     <div className="flex items-center gap-1 text-rose-400">
                       <ArrowDownRight className="h-3.5 w-3.5" />
                       <span className="font-semibold tabular-nums">
-                        {line.totalOut.toLocaleString()}
+                        {formatAnalyticsValue(crossing.exits, locale)}
                       </span>
-                      <span className="text-muted-foreground text-xs">{t('flow.out')}</span>
+                      <span className="text-muted-foreground text-xs">{copy.exits}</span>
                     </div>
                   </div>
+                  <p
+                    className={cn(
+                      'mt-2 text-[10px] font-medium',
+                      crossing.trust === 'verified_reporting_day'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-300',
+                    )}
+                  >
+                    {crossing.trust === 'verified_reporting_day'
+                      ? copy.exactCrossings
+                      : copy.sampledCrossings}
+                  </p>
                   {/* Direction bar */}
-                  <div className="bg-border/40 mt-2 flex h-2 overflow-hidden rounded-full">
-                    <div
-                      className="rounded-l-full bg-emerald-500/70"
-                      style={{ width: `${inPct}%` }}
-                    />
-                    <div className="flex-1 rounded-r-full bg-rose-500/70" />
-                  </div>
-                  <div className="text-muted-foreground mt-1 flex justify-between text-[10px]">
-                    <span>{t('flow.inboundShare', { percent: inPct })}</span>
-                    <span className="font-medium">
-                      {directionKey ? t(`flow.direction.${directionKey}`) : line.direction}
-                    </span>
-                  </div>
+                  {inPct !== null ? (
+                    <>
+                      <div className="bg-border/40 mt-2 flex h-2 overflow-hidden rounded-full">
+                        <div
+                          className="rounded-s-full bg-emerald-500/70"
+                          style={{ width: `${inPct}%` }}
+                        />
+                        <div className="flex-1 rounded-e-full bg-rose-500/70" />
+                      </div>
+                      <div className="text-muted-foreground mt-1 flex justify-between text-[10px]">
+                        <span>
+                          {inPct}% {copy.inbound}
+                        </span>
+                        <span className="font-medium">{directionLabel}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-muted-foreground mt-2 text-xs">
+                      {totalTraffic === 0 ? copy.noCrossings : copy.unavailable}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -341,13 +395,13 @@ export function CameraAnalyticsPanel({
         </section>
       )}
 
-      {/* ── 3. Live Perimeter Density ──────────────────────────── */}
+      {/* ── 3. Direct area readings ────────────────────────────── */}
       {livePerimeters.length > 0 && (
         <section className="border-border/60 bg-card/50 rounded-xl border p-4">
           <div className="mb-3 flex items-center gap-2">
             <CircleDot className="text-muted-foreground h-4 w-4" />
             <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-              {t('live.title')}
+              {copy.directAreaReadings}
             </h4>
           </div>
           <div className="grid grid-cols-1 gap-2">
@@ -359,21 +413,27 @@ export function CameraAnalyticsPanel({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-foreground text-sm font-medium">{peri.name}</span>
-                    <CategoryBadge category={peri.category} />
+                    <CategoryBadge category={peri.category} copy={copy} />
                   </div>
                   <span className="text-muted-foreground text-xs">{peri.zoneName}</span>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <div
                     className={cn(
                       'text-2xl font-bold tabular-nums',
-                      peri.isStale ? 'text-muted-foreground' : 'text-foreground',
+                      peri.status === 'unavailable'
+                        ? 'text-muted-foreground text-base'
+                        : 'text-foreground',
                     )}
                   >
-                    {peri.liveCount}
+                    {formatAnalyticsValue(peri.directReading, locale)}
                   </div>
                   <div className="text-muted-foreground text-[10px]">
-                    {peri.isStale ? t('live.stale') : t('live.fresh')}
+                    {peri.status === 'available'
+                      ? analyticsCopy.common.live
+                      : peri.isStale
+                        ? analyticsCopy.common.stale
+                        : copy.unavailable}
                   </div>
                 </div>
               </div>
@@ -382,16 +442,16 @@ export function CameraAnalyticsPanel({
         </section>
       )}
 
-      {/* ── 4. Alert Density Plot ──────────────────────────────── */}
+      {/* ── 4. Alert counts by hour ────────────────────────────── */}
       <section className="border-border/60 bg-card/50 rounded-xl border p-4">
         <div className="mb-3 flex items-center gap-2">
           <AlertTriangle className="text-muted-foreground h-4 w-4" />
           <h4 className="text-foreground text-sm font-semibold uppercase tracking-wide">
-            {t('alerts.title')}
+            {copy.alertsByHour}
           </h4>
         </div>
         {alertDensity.every((d) => d.total === 0) ? (
-          <p className="text-muted-foreground py-4 text-center text-sm">{t('alerts.empty')}</p>
+          <p className="text-muted-foreground py-4 text-center text-sm">{copy.noAlerts}</p>
         ) : (
           <ResponsiveContainer width="100%" height={160}>
             <BarChart data={alertDensity} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
@@ -408,7 +468,7 @@ export function CameraAnalyticsPanel({
                 tickLine={false}
                 axisLine={false}
               />
-              <Tooltip content={<AlertTooltip />} />
+              <Tooltip content={<AlertTooltip locale={locale} copy={copy} />} />
               <Bar dataKey="total" fill="#f59e0b" radius={[3, 3, 0, 0]} opacity={0.85} />
             </BarChart>
           </ResponsiveContainer>

@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { assignmentVersion, auditAssignment } from '../domain/service-client-ai-assignment';
 import type { PoolClient, QueryResultRow } from 'pg';
 import { DeviceIdentityPostgresService } from './device-identity-postgres.service';
 
@@ -171,6 +172,31 @@ export class DeviceIdentityStore {
     }
   }
 
+  /** One bounded page; unrelated tenants never enter the periodic AI expiry scan. */
+  async enqueueAiAssignmentRuntimeProjectionPage(afterTenantId: string | null, limit = 200) {
+    const boundedLimit = Number.isFinite(limit)
+      ? Math.max(1, Math.min(200, Math.trunc(limit)))
+      : 200;
+    const result = await this.db.query<{ tenant_id: string }>(
+      `select distinct tenant_id from device_identity_service_clients
+       where document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'
+         and ($1::text is null or tenant_id > $1)
+       order by tenant_id asc limit $2`,
+      [afterTenantId, boundedLimit + 1],
+    );
+    const page = result.rows.slice(0, boundedLimit);
+    for (const row of page) {
+      await this.scheduleRuntimeProjectionForTenant(
+        row.tenant_id,
+        'device_identity.ai_assignment_expiry_reconcile.v1',
+      );
+    }
+    return {
+      hasMore: result.rows.length > boundedLimit,
+      lastTenantId: page[page.length - 1]?.tenant_id ?? afterTenantId,
+    };
+  }
+
   async claimRuntimeProjectionEvents(
     limit: number,
     leaseMs: number,
@@ -248,6 +274,16 @@ export class DeviceIdentityStore {
     return rows.rows.map((row) => row.document);
   }
 
+  async listAiAssignmentCandidates(tenantId: string) {
+    const rows = await this.db.query<DocumentRow>(
+      `select document from device_identity_service_clients
+       where tenant_id = $1 and document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'
+       order by client_id limit 10001`,
+      [tenantId],
+    );
+    return rows.rows.map((row) => row.document);
+  }
+
   async getServiceClient(tenantId: string, clientId: string) {
     const row = await this.db.query<DocumentRow>(
       `select document from device_identity_service_clients
@@ -288,12 +324,98 @@ export class DeviceIdentityStore {
       clientId,
       updatedAt: new Date().toISOString(),
     };
-    await this.db.query(
-      `update device_identity_service_clients set document = $3::jsonb, updated_at = now()
-       where tenant_id = $1 and client_id = $2`,
-      [tenantId, clientId, JSON.stringify(document)],
-    );
-    return document;
+    // Merge in PostgreSQL so unrelated edits cannot restore a stale AI grant.
+    const merge = async (runner: {
+      query: (text: string, values: unknown[]) => Promise<{ rows: DocumentRow[] }>;
+    }) => {
+      const result = await runner.query(
+        `update device_identity_service_clients set document = document || $3::jsonb, updated_at = now()
+         where tenant_id = $1 and client_id = $2 returning document`,
+        [
+          tenantId,
+          clientId,
+          JSON.stringify({ ...patch, tenantId, clientId, updatedAt: document.updatedAt }),
+        ],
+      );
+      return result.rows[0]?.document ?? document;
+    };
+    if ('adminStatus' in patch || 'requestedPurposes' in patch) {
+      return this.db.transaction(async (client) => {
+        const saved = await merge(client);
+        await this.scheduleRuntimeProjection(
+          client,
+          tenantId,
+          'device_identity.service_client_access_changed.v1',
+        );
+        return saved;
+      });
+    }
+    return merge(this.db);
+  }
+
+  async saveServiceClientAssignment(
+    tenantId: string,
+    clientId: string,
+    patch: JsonRecord,
+    expectedVersion: number,
+    assignment: JsonRecord,
+    actorId: string,
+    create: boolean,
+  ) {
+    try {
+      return await this.db.transaction(async (client) => {
+        const found = await client.query<DocumentRow>(
+          'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
+          [tenantId, clientId],
+        );
+        const current = found.rows[0]?.document;
+        if (create && current) throw new ConflictException('service client already exists');
+        if (!create && !current) throw new NotFoundException('service client not found');
+        if (
+          assignmentVersion(current?.aiWorkerAssignment) !== expectedVersion ||
+          assignmentVersion(assignment) !== expectedVersion + 1
+        )
+          throw new ConflictException('AI Connector assignment changed; reload before saving');
+        const document = {
+          ...current,
+          ...patch,
+          tenantId,
+          clientId,
+          aiWorkerAssignment: assignment,
+          updatedAt: new Date().toISOString(),
+        };
+        await client.query(
+          create
+            ? 'insert into device_identity_service_clients (tenant_id, client_id, document) values ($1, $2, $3::jsonb)'
+            : 'update device_identity_service_clients set document = $3::jsonb, updated_at = now() where tenant_id = $1 and client_id = $2',
+          [tenantId, clientId, JSON.stringify(document)],
+        );
+        await client.query(
+          `insert into device_identity_ai_assignment_audit
+           (tenant_id, client_id, association_version, actor_id, action, before_assignment, after_assignment)
+           values ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)`,
+          [
+            tenantId,
+            clientId,
+            expectedVersion + 1,
+            actorId,
+            assignment.state,
+            JSON.stringify(auditAssignment(current?.aiWorkerAssignment)),
+            JSON.stringify(auditAssignment(assignment)),
+          ],
+        );
+        await this.scheduleRuntimeProjection(
+          client,
+          tenantId,
+          'device_identity.ai_assignment_changed.v1',
+        );
+        return document;
+      });
+    } catch (error) {
+      if ((error as { code?: string })?.code === '23505')
+        throw new ConflictException('AI Connector assignment changed; reload before saving');
+      throw error;
+    }
   }
 
   async putBootstrapToken(input: {
@@ -366,7 +488,14 @@ export class DeviceIdentityStore {
   }
 
   async insertCertificate(input: CertificateInsert) {
-    await this.insertCertificateWith(this.db, input);
+    await this.db.transaction(async (client) => {
+      await this.insertCertificateWith(client, input);
+      await this.scheduleRuntimeProjection(
+        client,
+        input.tenantId,
+        'device_identity.certificate_issued.v1',
+      );
+    });
   }
 
   /**
@@ -382,6 +511,11 @@ export class DeviceIdentityStore {
     await this.db.transaction(async (client) => {
       await this.revokeActiveWithin(client, input);
       await this.insertCertificateWith(client, input);
+      await this.scheduleRuntimeProjection(
+        client,
+        input.tenantId,
+        'device_identity.certificate_rotated.v1',
+      );
     });
   }
 
@@ -421,6 +555,11 @@ export class DeviceIdentityStore {
     return this.db.transaction(async (client) => {
       const revoked = await this.revokeActiveWithin(client, input);
       if (!revoked) throw new NotFoundException('active certificate not found');
+      await this.scheduleRuntimeProjection(
+        client,
+        input.tenantId,
+        'device_identity.certificate_revoked.v1',
+      );
       return revoked;
     });
   }

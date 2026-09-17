@@ -1,4 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import {
+  SiteBusinessTimePolicySchema,
+  type SiteBusinessTimePolicy,
+} from '@veyviz/contracts/dist/operator-facts';
 
 @Schema({ collection: 'sites', versionKey: false })
 export class SiteEntity {
@@ -13,6 +17,13 @@ export class SiteEntity {
 
   @Prop({ index: true })
   groupId?: string;
+
+  @Prop({
+    type: Object,
+    validate: (value: unknown) =>
+      value === undefined || SiteBusinessTimePolicySchema.safeParse(value).success,
+  })
+  reportingTimePolicy?: SiteBusinessTimePolicy;
 }
 
 export const SiteSchema = SchemaFactory.createForClass(SiteEntity);

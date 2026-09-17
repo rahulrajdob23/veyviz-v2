@@ -13,5 +13,17 @@ describe('Reports support details boundary', () => {
     expect(supportDetails).toBeGreaterThan(formEnd);
     expect(requestId).toBeGreaterThan(supportDetails);
     expect(reportReference).toBeGreaterThan(supportDetails);
+    expect(source).not.toContain('{responseText');
+  });
+
+  it('does not expose raw report payloads on customer report screens', () => {
+    const reportsSource = readFileSync(join(__dirname, '../app/[locale]/reports/page.tsx'), 'utf8');
+    const reviewSource = readFileSync(
+      join(__dirname, '../app/[locale]/reports/template/page.tsx'),
+      'utf8',
+    );
+
+    expect(reportsSource).not.toContain('{responseText');
+    expect(reviewSource).not.toContain('JSON.stringify(data');
   });
 });

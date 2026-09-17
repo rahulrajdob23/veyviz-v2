@@ -1,4 +1,8 @@
 import { AnalyticsHealthController } from './analytics-health.controller';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AnalyticsService } from '../services/analytics.service';
+import { DashboardProjectionStore } from '../services/dashboard-projection.store';
 
 describe('AnalyticsHealthController', () => {
   const previousEnv = { ...process.env };
@@ -17,8 +21,124 @@ describe('AnalyticsHealthController', () => {
     }),
   };
 
+  beforeEach(() => {
+    process.env.ANALYTICS_EXACT_CROSSING_ENABLED = 'false';
+  });
+
   afterEach(() => {
     process.env = { ...previousEnv };
+    jest.restoreAllMocks();
+  });
+
+  it('exposes only a stable scalar telemetry version in deep health without masking readiness errors', () => {
+    const runtime = {
+      getExactCrossingStatus: jest
+        .fn()
+        .mockReturnValue({ enabled: true, ready: false, state: 'unavailable' }),
+    };
+    const controller = new AnalyticsHealthController(
+      dashboardProjectionStore as never,
+      runtime as never,
+    );
+    const deep = controller.deep();
+    expect(deep.status).toBe('fail');
+    const metadata = deep.checks.find(
+      (check) => check.name === 'analytics.operational-telemetry',
+    )?.metadata;
+    expect(metadata).toEqual({
+      dependency: 'analytics-heartbeats-live-states-dashboard-projections',
+      mode: 'metadata-only',
+      version: 'veyviz.analytics.exact-crossing-metrics.v1',
+    });
+    expect(
+      Object.values(metadata ?? {}).every((value) =>
+        ['string', 'number', 'boolean'].includes(typeof value),
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(deep)).not.toMatch(/acceptedDeliveryAttempts|tenantDelaySpread|timings/);
+    expect(JSON.stringify(controller.ready())).not.toContain('acceptedDeliveryAttempts');
+    expect(JSON.stringify(controller.live())).not.toContain('acceptedDeliveryAttempts');
+    runtime.getExactCrossingStatus.mockReturnValue({
+      enabled: false,
+      ready: true,
+      state: 'disabled',
+    });
+    expect(
+      controller.deep().checks.find((check) => check.name === 'analytics.operational-telemetry')
+        ?.metadata,
+    ).toEqual({
+      dependency: 'analytics-heartbeats-live-states-dashboard-projections',
+      mode: 'metadata-only',
+    });
+  });
+
+  it('fails closed when exact ingestion is enabled but the runtime is missing', () => {
+    process.env.ANALYTICS_EXACT_CROSSING_ENABLED = 'true';
+    const controller = new AnalyticsHealthController();
+    for (const result of [controller.ready(), controller.deep()]) {
+      expect(result.status).toBe('fail');
+      expect(result.checks).toContainEqual(
+        expect.objectContaining({
+          name: 'analytics.exact-crossing-consumer',
+          criticality: 'required',
+          status: 'fail',
+          reasonCode: 'exact-crossing-unavailable',
+        }),
+      );
+    }
+    expect(controller.live().status).toBe('pass');
+  });
+
+  it('returns HTTP 503 for starting/failed exact ingestion, then HTTP 200 on recovery or disabled mode', async () => {
+    process.env.ANALYTICS_MONGO_DB = 'veyviz_analytics';
+    process.env.ANALYTICS_MONGO_USER = 'veyviz_analytics_app';
+    const runtime = { getExactCrossingStatus: jest.fn() };
+    const module = await Test.createTestingModule({
+      controllers: [AnalyticsHealthController],
+      providers: [
+        { provide: AnalyticsService, useValue: runtime },
+        { provide: DashboardProjectionStore, useValue: dashboardProjectionStore },
+      ],
+    }).compile();
+    const app = module.createNestApplication();
+    await app.init();
+    try {
+      for (const state of [
+        'starting',
+        'unavailable',
+        'ready',
+        'unavailable',
+        'ready',
+        'disabled',
+      ]) {
+        const ready = state === 'ready' || state === 'disabled';
+        runtime.getExactCrossingStatus.mockReturnValue({
+          enabled: state !== 'disabled',
+          ready,
+          state,
+        });
+        for (const endpoint of ['ready', 'deep']) {
+          const result = await request(app.getHttpServer())
+            .get(`/health/${endpoint}`)
+            .expect(ready ? 200 : 503);
+          expect(result.body.status).toBe(ready ? 'pass' : 'fail');
+          expect(result.body.checks).toContainEqual(
+            expect.objectContaining({
+              name: 'analytics.exact-crossing-consumer',
+              criticality: 'required',
+              reasonCode: `exact-crossing-${state}`,
+              status: ready ? 'pass' : 'fail',
+            }),
+          );
+          expect(JSON.stringify(result.body)).not.toMatch(
+            /tenantId|publisherId|sourceMessageId|Bearer |redis:\/\//i,
+          );
+        }
+        await request(app.getHttpServer()).get('/health/live').expect(200);
+      }
+    } finally {
+      await app.close();
+    }
   });
 
   it('reports pass when the private DB is configured and the projection store is wired', () => {

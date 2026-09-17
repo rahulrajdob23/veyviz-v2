@@ -11,13 +11,14 @@ import { TenantPurgeService } from './tenant-purge.service';
  * RESTATED HERE ON PURPOSE, against the rule that a restated list goes stale: it cannot go stale
  * silently, because the service reports the names it deleted from and every assertion below compares
  * this list to that report. Adding a collection to the service without adding it here goes red, which
- * is the direction that matters — a collection quietly dropped from the purge while the reply still
+ * is the direction that matters â€” a collection quietly dropped from the purge while the reply still
  * says `ok` is this repository's most expensive recurring defect.
  */
 const TENANT_FILTERED_COLLECTIONS = [
   'agents',
   'cameras',
   'sites',
+  'site_operator_fact_configurations',
   'zones',
   'cameraCalibrations',
   'aiRuleCriteria',
@@ -30,13 +31,13 @@ const TENANT_FILTERED_COLLECTIONS = [
 
 /**
  * `sync_counters` is filtered on `_id`, not on `tenantId`, because the model has no `tenantId` field
- * — the tenant is encoded in the key as `tenant:<tenantId>:topology`. Held apart from the list above
+ * â€” the tenant is encoded in the key as `tenant:<tenantId>:topology`. Held apart from the list above
  * so the two filters cannot be asserted as if they were one.
  */
 /**
  * BOTH counter rows. pack-14 Phase B gave the measurement-config projection its own sequence, and a
  * purge that deletes one id and not the other leaves a row keyed to a customer who no longer exists
- * — reporting a count that looks correct, because the count it reports is of the row it did delete.
+ * â€” reporting a count that looks correct, because the count it reports is of the row it did delete.
  */
 const SYNC_COUNTER_IDS = ['tenant:tenant-a:topology', 'tenant:tenant-a:measurement-config'];
 
@@ -76,7 +77,7 @@ function buildService({
   const models = TENANT_FILTERED_COLLECTIONS.map(() => deletingModel(deletedCount));
   const syncCounters = deletingModel(counterCount);
   // Positional, not spread: the constructor takes named models and a spread of an array cannot
-  // satisfy a fixed arity. Written out so the ORDER is visible here too — it is the order the service
+  // satisfy a fixed arity. Written out so the ORDER is visible here too â€” it is the order the service
   // pairs against its own collection list, and a swap would make the reported counts name the wrong
   // collection while every assertion still passed.
   const service = new TenantPurgeService(
@@ -91,6 +92,7 @@ function buildService({
     models[8] as never,
     models[9] as never,
     models[10] as never,
+    models[11] as never,
     syncCounters as never,
     runtimeConfig as never,
   );
@@ -132,7 +134,7 @@ describe('topology.tenant.purge', () => {
   });
 
   // SCOPING, mandatory: the one invariant above all is that a delete filter can never reach another
-  // tenant's rows. Every call is asserted to carry the EXACT tenant id and nothing broader — a
+  // tenant's rows. Every call is asserted to carry the EXACT tenant id and nothing broader â€” a
   // filter of `{}` or a filter keyed on the wrong field would delete every tenant's rows and this
   // assertion is what catches it.
   it('scopes every delete to exactly the requested tenant, leaving another tenant untouched', async () => {
@@ -145,15 +147,30 @@ describe('topology.tenant.purge', () => {
       const filter = model.deleteMany.mock.calls[0][0];
       expect(filter).toEqual({ tenantId: 'tenant-a' });
       // A filter object with exactly one key and that key `tenantId` cannot also match `tenant-b`'s
-      // rows — asserted structurally rather than by running a second tenant through the same mock,
+      // rows â€” asserted structurally rather than by running a second tenant through the same mock,
       // which would prove nothing since the mock does not filter.
       expect(Object.keys(filter)).toEqual(['tenantId']);
     }
     expect(runtimeConfig.purgeTenant).toHaveBeenCalledWith('tenant-a');
   });
 
+  it('refuses completion when deleting saved people-count setup fails', async () => {
+    const { service, models, runtimeConfig } = buildService();
+    const operatorFactConfigurations = models[3];
+    operatorFactConfigurations.deleteMany.mockReturnValue({
+      exec: jest.fn().mockRejectedValue(new Error('operator fact setup deletion failed')),
+    });
+
+    expect(await service.purgeTenant('tenant-a')).toEqual({
+      ok: false,
+      reason: 'topology_purge_store_unavailable',
+    });
+    expect(operatorFactConfigurations.deleteMany).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+    expect(runtimeConfig.purgeTenant).not.toHaveBeenCalled();
+  });
+
   // `sync_counters` has NO `tenantId` FIELD. A `deleteMany({tenantId})` there matches nothing and
-  // reports a truthful-looking `0` — the one failure a count cannot expose, since zero is legitimate
+  // reports a truthful-looking `0` â€” the one failure a count cannot expose, since zero is legitimate
   // on a re-drive. So the filter itself is what gets pinned.
   it('deletes the sync counter by its encoded _id, never by a tenantId field', async () => {
     const { service, syncCounters } = buildService();
@@ -167,7 +184,7 @@ describe('topology.tenant.purge', () => {
   });
 
   // IDEMPOTENCY: a second call after everything is already gone still answers `ok` with honest
-  // zeros — the resume property the whole purge chain depends on.
+  // zeros â€” the resume property the whole purge chain depends on.
   it('is idempotent: a second purge of an already-empty tenant answers ok with zero counts', async () => {
     const { service } = buildService({
       deletedCount: 0,
@@ -182,8 +199,8 @@ describe('topology.tenant.purge', () => {
   });
 
   // Terminal, not retryable-by-default: a `deleteMany` that throws is either a database this service
-  // cannot reach — in which case every other topology command is failing too and an operator needs
-  // to see that — or a malformed filter, which no retry fixes. A fake success here would be the
+  // cannot reach â€” in which case every other topology command is failing too and an operator needs
+  // to see that â€” or a malformed filter, which no retry fixes. A fake success here would be the
   // defect the whole contract exists to refuse.
   it('a store failure mid-walk is a terminal refusal, and the delegate is never asked', async () => {
     const { service, models, runtimeConfig } = buildService();
@@ -233,10 +250,10 @@ describe('topology.tenant.purge', () => {
     });
   });
 
-  // F3 — THE RELAY MUST CARRY THE DELEGATE'S PARK MARKER THROUGH. The tenancy engine matches the
+  // F3 â€” THE RELAY MUST CARRY THE DELEGATE'S PARK MARKER THROUGH. The tenancy engine matches the
   // unconfigured marker with `includes` precisely because this hop prefixes its own; if the relay
   // rewrote or dropped the delegate's reason, a controller with no authority store would read as an
-  // ordinary refusal and spend all eight attempts before parking anyway — with every earlier owner's
+  // ordinary refusal and spend all eight attempts before parking anyway â€” with every earlier owner's
   // data already destroyed.
   it("carries the delegate's unconfigured marker through the relay", async () => {
     const { service } = buildService({

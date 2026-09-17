@@ -1052,6 +1052,13 @@ describe('MobileExperienceService tenant-safe composition', () => {
       status: 'available',
       metrics: expect.arrayContaining([{ key: 'totalVisitors', value: 12 }]),
     });
+    expect(result.sections.overview.metrics).not.toContainEqual(
+      expect.objectContaining({ key: 'currentOccupancy' }),
+    );
+    expect(result.sections.occupancy.metrics).toEqual([
+      { key: 'avgDwellMinutes', value: 8 },
+      { key: 'activeZones', value: 2 },
+    ]);
     expect(result.sections.occupancy.buckets).toEqual([
       { key: 'floor-a', value: 9, category: 'floor' },
     ]);

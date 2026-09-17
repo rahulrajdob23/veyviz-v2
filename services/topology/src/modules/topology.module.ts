@@ -23,10 +23,21 @@ import { TopologyHealthController } from '../health/topology-health.controller';
 import { PolicyAuditBoundaryModule } from './policy-audit-boundary.module';
 import { RuntimeConfigBoundaryModule } from './runtime-config-boundary.module';
 import { TopologyReferenceValidationService } from '../services/topology-reference-validation.service';
+import { SiteOperatorFactConfigurationModule } from './site-operator-fact-configuration.module';
+import { SiteOperatorFactConfigurationController } from '../domains/topology/site-operator-fact-configuration.controller';
 
 @Module({
-  imports: [...DOMAIN_BASE_IMPORTS, PolicyAuditBoundaryModule, RuntimeConfigBoundaryModule],
-  controllers: [TopologyDomainController, TopologyHealthController],
+  imports: [
+    ...DOMAIN_BASE_IMPORTS,
+    PolicyAuditBoundaryModule,
+    RuntimeConfigBoundaryModule,
+    SiteOperatorFactConfigurationModule,
+  ],
+  controllers: [
+    TopologyDomainController,
+    SiteOperatorFactConfigurationController,
+    TopologyHealthController,
+  ],
   providers: [
     AgentsService,
     CamerasService,

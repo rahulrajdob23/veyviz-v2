@@ -52,6 +52,7 @@ describe('RedisPublisherAccessService', () => {
       'demo',
       {
         publisherId: 'Vendor AI Prod',
+        producerGeneration: 'forged-client-choice',
         displayName: 'Vendor AI Production',
         allowedStreams: ['img:stream', 'analytics:footfall'],
       },
@@ -62,6 +63,8 @@ describe('RedisPublisherAccessService', () => {
       /^redis_demo_vendor_ai_prod_[a-f0-9]{16}_writer$/,
     );
     expect(result.data.oneTimePassword).toMatch(/^[A-Za-z0-9_-]{32,}$/);
+    expect(result.data.publisher.producerGeneration).toMatch(/^gen_[a-f0-9]{32}$/);
+    expect(createdRecord?.producerGeneration).toBe(result.data.publisher.producerGeneration);
     expect(result.data.publisher).not.toHaveProperty('passwordSha256Hex');
     expect(createdRecord).toEqual(
       expect.objectContaining({
@@ -105,7 +108,106 @@ describe('RedisPublisherAccessService', () => {
     expect(second.data.publisher.username).toMatch(/^redis_demo_vision_ai_[a-f0-9]{16}_writer$/);
     expect(second.data.publisher.username).not.toBe(first.data.publisher.username);
     expect(created[0].username).not.toBe(created[1].username);
+    expect(second.data.publisher.producerGeneration).not.toBe(
+      first.data.publisher.producerGeneration,
+    );
   });
+
+  it.each([undefined, 'gen_0123456789abcdef0123456789abcdef'])(
+    'keeps generation %s stable through refresh, password rotation, revoke and reactivation',
+    async (producerGeneration) => {
+      let row: Record<string, unknown> | null = {
+        tenantId: 'kgf-studio',
+        publisherId: 'kgf-ai',
+        username: 'redis_kgf_ai_writer',
+        displayName: 'Camera supplier',
+        status: 'active',
+        allowedStreams: ['analytics:lnpr'],
+        passwordSha256Hex: 'a'.repeat(64),
+        redisDb: 0,
+        ...(producerGeneration ? { producerGeneration } : {}),
+      };
+      const model = {
+        findOne: jest.fn(() => leanExecResult(row)),
+        find: jest.fn(() => sortLeanExecResult(row ? [row] : [])),
+        findOneAndUpdate: jest.fn((_filter, update) => {
+          Object.assign(row!, update.$set);
+          for (const key of Object.keys(update.$unset ?? {})) delete row![key];
+          return leanExecResult(row);
+        }),
+        deleteOne: jest.fn(() => {
+          row = null;
+          return execResult({ deletedCount: 1 });
+        }),
+        create: jest.fn(async (record) => {
+          row = { ...record };
+          return row;
+        }),
+      };
+      const service = new RedisPublisherAccessService(model as never, audit as never);
+      const expected =
+        producerGeneration ??
+        'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a';
+      const get = () => service.get('kgf-studio', 'kgf-ai');
+      expect((await get()).data.producerGeneration).toBe(expected);
+      expect((await service.buildRuntimeRegistry()).data.publishers[0].producerGeneration).toBe(
+        expected,
+      );
+      expect((await service.buildRuntimeRegistry()).data.publishers[0].producerGeneration).toBe(
+        expected,
+      );
+      expect(
+        (await service.getHandoffMetadata('kgf-studio', 'kgf-ai')).data.producerGeneration,
+      ).toBe(expected);
+      expect(
+        (await service.rotatePassword('kgf-studio', 'kgf-ai')).data.publisher.producerGeneration,
+      ).toBe(expected);
+      expect((await service.revoke('kgf-studio', 'kgf-ai')).data.producerGeneration).toBe(expected);
+      expect((await service.reactivate('kgf-studio', 'kgf-ai')).data.producerGeneration).toBe(
+        expected,
+      );
+      expect((await service.buildRuntimeRegistry()).data.publishers[0].producerGeneration).toBe(
+        expected,
+      );
+      const oldUsername = row!.username;
+      await service.delete('kgf-studio', 'kgf-ai');
+      const recreated = await service.create('kgf-studio', {
+        publisherId: 'kgf-ai',
+        displayName: 'Camera supplier',
+        allowedStreams: ['analytics:lnpr'],
+      });
+      expect(recreated.data.publisher.producerGeneration).toMatch(/^gen_[a-f0-9]{32}$/);
+      expect(recreated.data.publisher.producerGeneration).not.toBe(expected);
+      expect(recreated.data.publisher.username).not.toBe(oldUsername);
+    },
+  );
+
+  it.each([null, '', 'bad generation', 'x'.repeat(129)])(
+    'rejects malformed stored generation %s without a legacy fallback',
+    async (producerGeneration) => {
+      const row = {
+        tenantId: 'kgf-studio',
+        publisherId: 'kgf-ai',
+        username: 'redis_kgf_ai_writer',
+        producerGeneration,
+        status: 'active',
+        allowedStreams: ['analytics:lnpr'],
+        passwordSha256Hex: 'a'.repeat(64),
+      };
+      const service = new RedisPublisherAccessService(
+        {
+          findOne: jest.fn(() => leanExecResult(row)),
+          find: jest.fn(() => sortLeanExecResult([row])),
+        } as never,
+        audit as never,
+      );
+      await expect(service.get('kgf-studio', 'kgf-ai')).rejects.toThrow(/producerGeneration/);
+      await expect(service.buildRuntimeRegistry()).rejects.toThrow(/producerGeneration/);
+      await expect(service.getHandoffMetadata('kgf-studio', 'kgf-ai')).rejects.toThrow(
+        /producerGeneration/,
+      );
+    },
+  );
 
   it('keeps a maximum-length publisher id inside the Redis ACL username the bridge will parse', async () => {
     const model = {
@@ -478,6 +580,8 @@ describe('RedisPublisherAccessService', () => {
         tenantId: 'kgf-studio',
         publisherId: 'kgf-ai',
         username: 'redis_kgf_ai_writer',
+        producerGeneration:
+          'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a',
         status: 'active',
         allowedStreams: ['analytics:lnpr'],
         keySchema: 'v1',
@@ -486,6 +590,7 @@ describe('RedisPublisherAccessService', () => {
         tenantId: 'pukalakkatt-builders',
         publisherId: 'pb-ai',
         username: 'redis_pb_ai_writer',
+        producerGeneration: expect.stringMatching(/^legacy_[a-f0-9]{64}$/),
         status: 'active',
         allowedStreams: ['img:stream'],
         keySchema: 'v1',

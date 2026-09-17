@@ -1,8 +1,5 @@
 import type { CanonicalReportEmailData } from './report-email-renderer';
-import {
-  renderReportAttachmentEmail,
-  renderReportDeliveryEmail,
-} from './report-email-renderer';
+import { renderReportAttachmentEmail, renderReportDeliveryEmail } from './report-email-renderer';
 
 function createReportFixture(): CanonicalReportEmailData {
   return {
@@ -101,7 +98,87 @@ function createReportFixture(): CanonicalReportEmailData {
   } as unknown as CanonicalReportEmailData;
 }
 
+function withOperatorFacts(report = createReportFixture()): CanonicalReportEmailData {
+  const available = (value: number) => ({
+    status: 'available' as const,
+    value,
+    observedAt: '2026-04-17T12:00:00.000Z',
+  });
+  const unavailable = {
+    status: 'unavailable' as const,
+    value: null,
+    reason: 'not_configured',
+    observedAt: null,
+  };
+  report.kpis.mallPeopleEstimate = 230;
+  report.kpis.totalOccupancy = undefined;
+  report.kpis.peakOccupancy = undefined;
+  report.kpis.totalEntries = 1245;
+  report.operatorFacts = {
+    status: 'available',
+    siteId: 'site-a',
+    siteLabel: 'R1A Test Mall',
+    reportingTime: {
+      ianaTimezone: 'Asia/Kolkata',
+      businessDayStartsAt: '07:00',
+      businessDate: '2026-04-17',
+      startInclusive: '2026-04-17T01:30:00.000Z',
+      endExclusive: '2026-04-18T01:30:00.000Z',
+      timePolicyVersion: 1,
+    },
+    areas: [
+      { id: 'food-court', label: 'Food Court', currentPeople: available(87) },
+      { id: 'atrium', label: 'Atrium', currentPeople: available(0) },
+      { id: 'cinema', label: 'Cinema', currentPeople: unavailable },
+    ],
+    boundaries: [
+      {
+        id: 'main-door',
+        label: 'Main Door',
+        latestEntries: available(3),
+        latestExits: available(1),
+        dayEntries: available(1245),
+        dayExits: available(1015),
+        mallEstimate: available(230),
+      },
+    ],
+  };
+  return report;
+}
+
 describe('report-email-renderer', () => {
+  it('keeps direct area counts, movement, reporting-day totals, and the mall estimate distinct', () => {
+    const rendered = renderReportDeliveryEmail({ report: withOperatorFacts() });
+
+    expect(rendered.text).toContain('Food Court — People here now: 87');
+    expect(rendered.text).toContain('Atrium — People here now: 0');
+    expect(rendered.text).toContain('Cinema — People here now: Unavailable');
+    expect(rendered.text).toContain('Main Door — Latest movement: Entries 3 · Exits 1');
+    expect(rendered.text).toContain(
+      'Main Door — Reporting-day totals: Entries 1,245 · Exits 1,015',
+    );
+    expect(rendered.text).toContain('Main Door — Mall people estimate: 230');
+    expect(rendered.text).toContain('Reporting day: 2026-04-17 · Asia/Kolkata · starts at 07:00');
+    expect(rendered.text).not.toMatch(/current occupancy|avg true occupancy|average occupancy/i);
+  });
+
+  it('localizes the verified people-count email labels in Arabic', () => {
+    const report = withOperatorFacts();
+    report.meta.locale = 'ar';
+    report.meta.direction = 'rtl';
+    if (report.meta.runContext) report.meta.runContext.locale = 'ar';
+
+    const rendered = renderReportDeliveryEmail({ report });
+
+    expect(rendered.html).toContain('dir="rtl"');
+    expect(rendered.text).toContain('Food Court — الأشخاص الموجودون هنا الآن');
+    expect(rendered.text).toContain('Main Door — أحدث حركة');
+    expect(rendered.text).toContain('Main Door — إجماليات يوم التقارير');
+    expect(rendered.text).toContain('Main Door — تقدير الأشخاص في المركز');
+    expect(rendered.text).toContain('غير متاح');
+    expect(rendered.text).not.toMatch(/Current Occupancy|Avg True Occupancy/);
+  });
+
   it('renders deterministic enterprise HTML and text from canonical report data', () => {
     const report = createReportFixture();
 
@@ -133,7 +210,9 @@ describe('report-email-renderer', () => {
     expect(rendered.html).toContain(
       'Edge Infrastructure Health: 1 camera offline. First affected asset: West Gate.',
     );
-    expect(rendered.html).toContain('Mall &lt;North&gt; Operations, Security &amp; Infrastructure Report');
+    expect(rendered.html).toContain(
+      'Mall &lt;North&gt; Operations, Security &amp; Infrastructure Report',
+    );
     expect(rendered.html).toContain('href="https://example.com/report?token=abc&amp;tenant=1"');
     expect(rendered.html).toContain('Open secure report');
     expect(rendered.html).not.toContain('~45 min (est)');
@@ -141,6 +220,9 @@ describe('report-email-renderer', () => {
     expect(rendered.text).toContain('Site: Mall <North>');
     expect(rendered.text).toContain('Date Range: April 16, 2026 - April 17, 2026');
     expect(rendered.text).toContain('Report ID: tenant-1-20260416120000');
+    expect(rendered.text).toContain('Average sampled area count: 87');
+    expect(rendered.text).toContain('Sampled facility entries (not auditable): 1,500');
+    expect(rendered.text).toContain('Sampled peak hourly activity (not auditable): 14:00');
     expect(rendered.text).toContain('Top Risks');
     expect(rendered.text).toContain('Recommended Actions');
     expect(rendered.text).toContain(
@@ -202,7 +284,9 @@ describe('report-email-renderer', () => {
     expect(rendered.html).not.toContain('(-)');
     expect(rendered.html).not.toContain('Top Risks');
     expect(rendered.html).not.toContain('Recommended Actions');
-    expect(rendered.html).not.toContain('No immediate risks were detected in the reporting window.');
+    expect(rendered.html).not.toContain(
+      'No immediate risks were detected in the reporting window.',
+    );
     expect(rendered.html).not.toContain(
       'No immediate action is required. Continue routine monitoring and archive this report.',
     );
@@ -212,7 +296,7 @@ describe('report-email-renderer', () => {
     expect(rendered.text).not.toContain('Last Heartbeat: Unknown');
     expect(rendered.text).not.toContain('A secure browser link is also available below.');
     expect(rendered.text).not.toContain('(-)');
-    expect(rendered.text).toContain('Peak Hourly Flow: 123');
+    expect(rendered.text).toContain('Sampled peak hourly activity (not auditable): 123');
     expect(rendered.text).not.toContain('Top Risks');
     expect(rendered.text).not.toContain('Recommended Actions');
     expect(rendered.text).not.toContain(
@@ -221,6 +305,18 @@ describe('report-email-renderer', () => {
     expect(rendered.text).not.toContain(
       'No immediate action is required. Continue routine monitoring and archive this report.',
     );
+  });
+
+  it('localizes the sampled and not-auditable legacy crossing labels in Arabic', () => {
+    const report = createReportFixture();
+    report.meta.locale = 'ar';
+    report.meta.direction = 'rtl';
+    if (report.meta.runContext) report.meta.runContext.locale = 'ar';
+
+    const rendered = renderReportDeliveryEmail({ report });
+
+    expect(rendered.text).toContain('عمليات دخول مأخوذة بالعينة (غير قابلة للتدقيق)');
+    expect(rendered.text).toContain('أعلى نشاط بالساعة من عينة (غير قابل للتدقيق)');
   });
 
   it('renders attachment-only delivery with HTML and plain-text fallback', () => {

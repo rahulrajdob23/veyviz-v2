@@ -6,9 +6,12 @@ describe('Topology ownership boundary', () => {
 
   it('exposes only retained topology and narrow reference commands', () => {
     const controller = source('topology.controller.ts');
+    const operatorFactController = source('site-operator-fact-configuration.controller.ts');
     expect(controller).toContain("cmd: 'device-identity.references.validate'");
     expect(controller).toContain("cmd: 'topology.iam-camera-references.list'");
     expect(controller).toContain("cmd: 'cameras.live-reference.resolve'");
+    expect(operatorFactController).toContain("cmd: 'topology.operator_facts.configuration'");
+    expect(controller).not.toContain("cmd: 'topology.operator_facts.configuration'");
     expect(controller).not.toMatch(/cmd: 'device-identity\.(?!references\.validate)/);
     expect(controller).not.toMatch(
       /cmd: '(?:device\.(?!identity)|service-client|legal|iam\.audit|dashboard|live\.)/,

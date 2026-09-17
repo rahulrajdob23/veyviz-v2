@@ -112,6 +112,29 @@ test('committed staging workloads never demand more strict zone domains than sta
   );
 });
 
+test('reports can read analytics owner facts in the committed staging chart', () => {
+  const documents = renderHelmChart({ staging: true });
+  const reportsConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'reports-service-config',
+  );
+  assert.equal(reportsConfig?.data?.ANALYTICS_SERVICE_HOST, 'analytics-service');
+  assert.equal(reportsConfig?.data?.ANALYTICS_SERVICE_PORT, '7001');
+
+  const analyticsPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'analytics-ingress-boundary',
+  );
+  const reportRules = analyticsPolicy?.spec?.ingress?.filter((rule) =>
+    rule.from?.some(
+      (source) => source.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'reports-service',
+    ),
+  );
+  assert.equal(reportRules?.length, 1);
+  assert.deepEqual(reportRules[0].ports, [{ protocol: 'TCP', port: 7001 }]);
+});
+
 test('production keeps strict two-zone spread because its app pool spans two zones', () => {
   const tfvars = JSON.parse(
     fs.readFileSync('deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json', 'utf8'),
@@ -821,6 +844,51 @@ test('both Redis stores run as the image redis user, not root', () => {
     assert.equal(container.securityContext?.readOnlyRootFilesystem, true);
     assert.deepEqual(container.securityContext?.capabilities?.drop, ['ALL']);
   }
+});
+
+test('both Redis stores publish Ready endpoints only after an authenticated PONG', () => {
+  const documents = renderHelmChart({ production: true });
+  const stores = new Map(
+    documents
+      .filter((document) => document?.kind === 'StatefulSet')
+      .map((document) => [document.metadata?.name, document]),
+  );
+
+  for (const [name, secretFile] of [
+    ['redis-core', 'REDIS_CORE_ADMIN_PASSWORD_FILE'],
+    ['redis-publisher-gateway', 'REDIS_PUBLISHER_GATEWAY_ADMIN_PASSWORD_FILE'],
+  ]) {
+    const container = stores
+      .get(name)
+      ?.spec.template.spec.containers.find((entry) => entry.name === 'redis');
+    assert.ok(container, `${name} redis container must render`);
+
+    for (const probeName of ['startupProbe', 'readinessProbe', 'livenessProbe']) {
+      const probe = container[probeName];
+      assert.ok(probe?.exec?.command, `${name} must render an exec ${probeName}`);
+      const command = probe.exec.command.join(' ');
+      assert.match(command, new RegExp(`REDISCLI_AUTH=.*\\$${secretFile}`));
+      assert.match(command, /redis-cli .*--raw ping/);
+      assert.match(command, /grep -qx PONG/);
+    }
+
+    assert.ok(
+      container.startupProbe.failureThreshold * container.startupProbe.periodSeconds >= 600,
+      `${name} must allow a persisted store up to ten minutes to load before restart`,
+    );
+  }
+
+  const coreCommand = stores
+    .get('redis-core')
+    .spec.template.spec.containers[0].readinessProbe.exec.command.join(' ');
+  assert.doesNotMatch(coreCommand, /--tls/);
+
+  const gatewayCommand = stores
+    .get('redis-publisher-gateway')
+    .spec.template.spec.containers[0].readinessProbe.exec.command.join(' ');
+  assert.match(gatewayCommand, /--tls/);
+  assert.match(gatewayCommand, /--cacert \/run\/internal-http-pki\/internal-http-ca\.crt/);
+  assert.match(gatewayCommand, /--sni redis-publisher-gateway/);
 });
 
 test('runtime config owner can create missing ConfigMaps and mutate only named ConfigMaps', () => {

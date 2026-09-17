@@ -1,11 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { Pool } from 'pg';
+import { dirname, join } from 'node:path';
 import { applyDeviceIdentitySchema } from './device-identity-schema';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const connectionString = readRequiredFile(args.targetPostgresUrlFile);
-  const sql = readRequiredFile(args.schemaFile);
+  const sql = [
+    readRequiredFile(args.schemaFile),
+    readRequiredFile(join(dirname(args.schemaFile), '002_service_client_ai_assignment_audit.sql')),
+  ].join('\n');
   const pool = new Pool({
     application_name: 'veyviz-device-identity-schema-migration',
     connectionString,

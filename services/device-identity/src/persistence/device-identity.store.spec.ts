@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Test doubles deliberately accept malformed persisted and transport payloads. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -244,4 +245,250 @@ test('revocation selects active migrated certificates using the same expiry fall
 
   assert.match(selectSql, /document->>'validTo'/);
   assert.match(selectSql, /document->>'expiresAt'/);
+});
+
+function assignmentStoreFixture(
+  current: any = { tenantId: 'tenant-a', clientId: 'ai-1' },
+  failure = '',
+) {
+  const statements: Array<{ sql: string; values: unknown[] }> = [];
+  let committed = false;
+  const db: any = {
+    transaction: async (work: any) => {
+      const result = await work({
+        query: async (sql: string, values: unknown[] = []) => {
+          statements.push({ sql, values });
+          if (failure && sql.includes(failure)) throw new Error('write failed');
+          return sql.includes('select document')
+            ? { rows: current ? [{ document: current }] : [] }
+            : { rows: [], rowCount: 1 };
+        },
+      });
+      committed = true;
+      return result;
+    },
+  };
+  return { store: new DeviceIdentityStore(db), statements, committed: () => committed };
+}
+const pendingAssignment = {
+  state: 'disabled',
+  associationVersion: 1,
+  sessionEpoch: 1,
+  connectorDeviceId: 'device-1',
+  connectorAgentId: 'agent-1',
+  installationRef: 'install-1',
+  cameraRefs: ['camera-1'],
+  scopeRefs: ['scope-1'],
+  requestedCapabilityVersions: { fixture_capability: '1' },
+  kinds: ['observation_analysis'],
+};
+test('assignment compare/save, normalized audit and existing projection intent commit together', async () => {
+  const f = assignmentStoreFixture();
+  const saved: any = await f.store.saveServiceClientAssignment(
+    'tenant-a',
+    'ai-1',
+    { displayName: 'Renamed' },
+    0,
+    pendingAssignment,
+    'admin-1',
+    false,
+  );
+  assert.equal(f.committed(), true);
+  assert.equal(saved.aiWorkerAssignment.grant, undefined);
+  assert.match(f.statements[0].sql, /for update/);
+  assert.deepEqual(f.statements[0].values, ['tenant-a', 'ai-1']);
+  const audit = f.statements.find((s) =>
+    s.sql.includes('insert into device_identity_ai_assignment_audit'),
+  )!;
+  assert.deepEqual(audit.values.slice(0, 5), ['tenant-a', 'ai-1', 1, 'admin-1', 'disabled']);
+  assert.equal(JSON.parse(String(audit.values[6])).connectorDeviceId, 'device-1');
+  assert.equal(
+    f.statements.filter((s) =>
+      s.sql.includes('insert into device_identity_runtime_projection_outbox'),
+    ).length,
+    1,
+  );
+});
+for (const failure of [
+  'device_identity_ai_assignment_audit',
+  'device_identity_runtime_projection_outbox',
+]) {
+  test(`assignment cannot commit if ${failure} write fails`, async () => {
+    const f = assignmentStoreFixture(undefined, failure);
+    await assert.rejects(
+      f.store.saveServiceClientAssignment(
+        'tenant-a',
+        'ai-1',
+        {},
+        0,
+        pendingAssignment,
+        'admin-1',
+        false,
+      ),
+    );
+    assert.equal(f.committed(), false);
+  });
+}
+test('stale assignment version refuses all writes after locking current row', async () => {
+  const f = assignmentStoreFixture({ aiWorkerAssignment: { associationVersion: 2 } });
+  await assert.rejects(
+    f.store.saveServiceClientAssignment(
+      'tenant-a',
+      'ai-1',
+      {},
+      0,
+      pendingAssignment,
+      'admin-1',
+      false,
+    ),
+    (e: any) => e.getStatus() === 409,
+  );
+  assert.equal(f.statements.length, 1);
+  assert.equal(f.committed(), false);
+});
+test('new registration with assignment uses one insert transaction and retains no client secret in audit', async () => {
+  const f = assignmentStoreFixture(null);
+  await f.store.saveServiceClientAssignment(
+    'tenant-a',
+    'ai-1',
+    { displayName: 'AI', privateKey: 'not permitted by owner' },
+    0,
+    pendingAssignment,
+    'admin-1',
+    true,
+  );
+  assert.equal(
+    f.statements.filter((s) => s.sql.includes('insert into device_identity_service_clients'))
+      .length,
+    1,
+  );
+  const audit = f.statements.find((s) =>
+    s.sql.includes('insert into device_identity_ai_assignment_audit'),
+  )!;
+  assert.doesNotMatch(JSON.stringify(audit.values), /privateKey|not permitted|displayName/);
+});
+test('certificate issuance durably requests ACL projection in the same transaction', async () => {
+  const f = assignmentStoreFixture();
+  await f.store.insertCertificate({
+    tenantId: 'tenant-a',
+    kind: 'service_client',
+    subjectId: 'ai-1',
+    serial: 'serial-1',
+    document: {},
+  });
+  assert.equal(f.committed(), true);
+  assert.ok(
+    f.statements.some((s) => s.sql.includes('device_identity_service_client_certificates')),
+  );
+  assert.ok(f.statements.some((s) => s.values.includes('device_identity.certificate_issued.v1')));
+});
+
+test('purpose and status changes atomically merge into current document and schedule grant invalidation', async () => {
+  const calls: Array<{ sql: string; values: unknown[] }> = [];
+  let transactions = 0;
+  const db: any = {
+    query: async () => ({
+      rows: [
+        {
+          document: {
+            tenantId: 'tenant-a',
+            clientId: 'ai-1',
+            aiWorkerAssignment: { state: 'active' },
+          },
+        },
+      ],
+    }),
+    transaction: async (work: any) => {
+      transactions++;
+      return work({
+        query: async (sql: string, values: unknown[]) => {
+          calls.push({ sql, values });
+          return {
+            rows: [
+              {
+                document: {
+                  tenantId: 'tenant-a',
+                  clientId: 'ai-1',
+                  adminStatus: 'bootstrap_blocked',
+                },
+              },
+            ],
+          };
+        },
+      });
+    },
+  };
+  await new DeviceIdentityStore(db).updateServiceClient('tenant-a', 'ai-1', {
+    adminStatus: 'bootstrap_blocked',
+  });
+  assert.equal(transactions, 1);
+  assert.match(calls[0].sql, /document = document \|\| \$3::jsonb/);
+  assert.equal(JSON.parse(String(calls[0].values[2])).aiWorkerAssignment, undefined);
+  assert.ok(
+    calls.some((call) => call.values.includes('device_identity.service_client_access_changed.v1')),
+  );
+});
+test('failed grant invalidation cannot acknowledge a purpose change', async () => {
+  let committed = false;
+  const db: any = {
+    query: async () => ({ rows: [{ document: { tenantId: 'tenant-a', clientId: 'ai-1' } }] }),
+    transaction: async (work: any) => {
+      await work({
+        query: async (sql: string) => {
+          if (sql.includes('runtime_projection_outbox')) throw new Error('outbox failed');
+          return { rows: [{ document: {} }] };
+        },
+      });
+      committed = true;
+    },
+  };
+  await assert.rejects(
+    new DeviceIdentityStore(db).updateServiceClient('tenant-a', 'ai-1', { requestedPurposes: [] }),
+  );
+  assert.equal(committed, false);
+});
+
+test('periodic expiry queues only enabled-assignment tenant pages with a bounded limit and cursor', async () => {
+  const statements: Array<{ sql: string; values: unknown[] }> = [];
+  const store = new DeviceIdentityStore({
+    query: async (sql: string, values: unknown[]) => {
+      statements.push({ sql, values });
+      return sql.includes('select distinct tenant_id')
+        ? {
+            rows: Array.from({ length: 201 }, (_, i) => ({
+              tenant_id: `tenant-${String(i + 201).padStart(3, '0')}`,
+            })),
+          }
+        : { rows: [] };
+    },
+  } as never);
+  const page = await store.enqueueAiAssignmentRuntimeProjectionPage('tenant-200', 999999);
+  assert.deepEqual(statements[0].values, ['tenant-200', 201]);
+  assert.match(
+    statements[0].sql,
+    /document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'/,
+  );
+  assert.match(statements[0].sql, /tenant_id > \$1/);
+  assert.equal(statements.length, 201);
+  assert.equal(page.hasMore, true);
+  assert.equal(page.lastTenantId, 'tenant-400');
+  assert.equal(
+    statements.some((s) => s.values[0] === 'tenant-401'),
+    false,
+  );
+});
+test('periodic expiry with no enabled assignments writes no tenant projection', async () => {
+  const calls: string[] = [];
+  const store = new DeviceIdentityStore({
+    query: async (sql: string) => {
+      calls.push(sql);
+      return { rows: [] };
+    },
+  } as never);
+  assert.deepEqual(await store.enqueueAiAssignmentRuntimeProjectionPage(null), {
+    hasMore: false,
+    lastTenantId: null,
+  });
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(calls[0], /device_identity_devices/);
 });

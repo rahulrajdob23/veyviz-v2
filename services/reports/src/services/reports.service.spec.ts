@@ -8,9 +8,22 @@ import {
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ClientProxyFactory } from '@nestjs/microservices';
 import nodemailer from 'nodemailer';
+import type { ReportOperatorFacts } from './report-metrics';
+import { renderReportDeliveryEmail } from './report-email-renderer';
 
 const WINDOW_MS = 60 * 60 * 1000;
+const OWNER_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const OWNER_DAY_CONTEXT = {
+  tenantId: 'tenant-1',
+  site: 'site-a',
+  from: '2026-03-25T01:30:00.000Z',
+  to: '2026-03-26T01:30:00.000Z',
+  generatedAt: '2026-03-26T01:30:00.000Z',
+  timezone: 'Asia/Kolkata',
+  locale: 'en',
+} as const;
 
 type TestLogger = {
   log: jest.Mock;
@@ -19,6 +32,8 @@ type TestLogger = {
 };
 
 type ReportsServiceTestAccess = {
+  analyticsFactsClient?: unknown;
+  analyticsOwnerClient: () => unknown;
   logger: TestLogger;
   renderBrandedPdf: (...args: unknown[]) => Promise<{ pdfBuffer: Buffer; filename: string }>;
   storePdf: (...args: unknown[]) => Promise<string>;
@@ -51,6 +66,79 @@ function testLogger(): TestLogger {
   };
 }
 
+function ownerFactsFixture(tenantId = 'tenant-1', siteId = 'site-a') {
+  const fact = (metric: string, value: number | null, scope: Record<string, string>) => ({
+    responseVersion: 'operator.fact.v1',
+    contractVersion: 2,
+    tenantId,
+    metric,
+    unit: metric.endsWith('_crossings') ? 'crossings' : 'people',
+    calculation: metric === 'mall_occupancy_estimate' ? 'entry_exit_balance' : 'direct_reading',
+    scope,
+    status: value === null ? 'unavailable' : 'available',
+    value,
+    observedAt: value === null ? null : '2026-03-25T11:59:00.000Z',
+    businessDate: value === null ? null : '2026-03-25',
+    timezone: value === null ? null : 'Asia/Kolkata',
+    timePolicyVersion: value === null ? null : 1,
+    quality: { state: value === null ? 'unknown' : 'good' },
+    source:
+      value === null
+        ? null
+        : {
+            perimeterOrBoundaryIds: [scope.id],
+            methodVersion: 'fixture-v1',
+            exactness: metric === 'area_people_count' ? 'direct_observation' : 'exact_post_cutover',
+          },
+    ...(value === null ? { reason: 'direct_reading_missing' } : {}),
+  });
+  const boundaryScope = { kind: 'boundary', id: 'main-door', label: 'Main Door' };
+  return {
+    responseVersion: 'operator.site-facts.v1',
+    tenantId,
+    siteId,
+    siteLabel: 'Demo Mall',
+    reportingTime: {
+      status: 'available',
+      ianaTimezone: 'Asia/Kolkata',
+      businessDayStartsAt: '07:00',
+      window: {
+        businessDate: '2026-03-25',
+        startInclusive: '2026-03-25T01:30:00.000Z',
+        endExclusive: '2026-03-26T01:30:00.000Z',
+        timezone: 'Asia/Kolkata',
+        timePolicyVersion: 1,
+      },
+    },
+    areas: [
+      fact('area_people_count', 87, {
+        kind: 'named_area',
+        id: 'food-court',
+        label: 'Food Court',
+      }),
+    ],
+    boundaries: [
+      {
+        boundarySetId: 'main-door',
+        label: 'Main Door',
+        latestActivity: {
+          entries: fact('entry_crossings', 3, boundaryScope),
+          exits: fact('exit_crossings', 1, boundaryScope),
+        },
+        businessDayTotals: {
+          entries: fact('entry_crossings', 1245, boundaryScope),
+          exits: fact('exit_crossings', 1015, boundaryScope),
+        },
+        mallOccupancyEstimate: fact('mall_occupancy_estimate', 230, {
+          kind: 'site',
+          id: siteId,
+          label: 'Demo Mall',
+        }),
+      },
+    ],
+  };
+}
+
 async function withEnv<T>(updates: Record<string, string | undefined>, fn: () => Promise<T>) {
   const previous = new Map<string, string | undefined>();
   for (const [key, value] of Object.entries(updates)) {
@@ -80,6 +168,274 @@ describe('ReportsService regression coverage', () => {
     jest.restoreAllMocks();
   });
 
+  it('uses the Analytics transport setting instead of the global internal TLS default', async () => {
+    await withEnv(
+      {
+        ANALYTICS_SERVICE_TLS_ENABLED: 'false',
+        INTERNAL_SERVICE_TLS_ENABLED: 'true',
+      },
+      async () => {
+        const analyticsClient = { close: jest.fn() };
+        const createClient = jest
+          .spyOn(ClientProxyFactory, 'create')
+          .mockReturnValue(analyticsClient as never);
+        const { service } = createReportsServiceFixture();
+        const subject = reportsTestAccess(service);
+        subject.analyticsFactsClient = undefined;
+
+        expect(subject.analyticsOwnerClient()).toBe(analyticsClient);
+        expect(createClient).toHaveBeenCalledWith(
+          expect.objectContaining({
+            options: expect.objectContaining({
+              host: 'analytics-service',
+              port: 7001,
+              tlsOptions: undefined,
+            }),
+          }),
+        );
+      },
+    );
+  });
+
+  it('reads the trusted site facts itself and ignores caller-supplied report values', async () => {
+    const { service, operatorFactsSend } = createReportsServiceFixture({
+      operatorFacts: ownerFactsFixture(),
+    });
+
+    const data = await service.buildTemplateData(
+      OWNER_DAY_WINDOW_MS,
+      'site-a',
+      'tenant-1',
+      {
+        locale: 'en',
+        operatorFacts: ownerFactsFixture('wrong-tenant', 'wrong-site'),
+      } as never,
+      { ...OWNER_DAY_CONTEXT, timezone: 'America/New_York' },
+    );
+    const facts = (data as typeof data & { operatorFacts: ReportOperatorFacts }).operatorFacts;
+
+    expect(operatorFactsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.operator_facts.current' },
+      {
+        internalToken: process.env.INTERNAL_SERVICE_TOKEN,
+        tenantId: 'tenant-1',
+        siteId: 'site-a',
+      },
+    );
+    expect(facts).toMatchObject({
+      status: 'available',
+      reportingTime: { ianaTimezone: 'Asia/Kolkata', businessDayStartsAt: '07:00' },
+      areas: [{ label: 'Food Court', currentPeople: { value: 87 } }],
+      boundaries: [
+        {
+          label: 'Main Door',
+          latestEntries: { value: 3 },
+          latestExits: { value: 1 },
+          dayEntries: { value: 1245 },
+          dayExits: { value: 1015 },
+          mallEstimate: { value: 230 },
+        },
+      ],
+    });
+    expect(data.kpis.totalEntries).toBe(1245);
+    expect(data.kpis.mallPeopleEstimate).toBe(230);
+    expect(data.kpis.mallPeopleEstimate).not.toBe(4);
+    expect(data.kpis.totalOccupancy).toBeUndefined();
+  });
+
+  it('keeps the current verified count snapshot in a rolling report and labels its time meaning', async () => {
+    const { service } = createReportsServiceFixture({ operatorFacts: ownerFactsFixture() });
+    const rollingContext = {
+      tenantId: 'tenant-1',
+      site: 'site-a',
+      from: '2026-03-24T12:00:00.000Z',
+      to: '2026-03-25T12:00:00.000Z',
+      generatedAt: '2026-03-25T12:00:00.000Z',
+      timezone: 'America/New_York',
+      locale: 'en',
+    } as const;
+
+    const data = await service.buildTemplateData(
+      OWNER_DAY_WINDOW_MS,
+      'site-a',
+      'tenant-1',
+      { locale: 'en' },
+      rollingContext,
+    );
+
+    expect(data.operatorFacts).toMatchObject({
+      status: 'available',
+      reportingTime: { ianaTimezone: 'Asia/Kolkata', businessDayStartsAt: '07:00' },
+      areas: [{ label: 'Food Court', currentPeople: { value: 87 } }],
+      boundaries: [
+        {
+          label: 'Main Door',
+          latestEntries: { value: 3 },
+          latestExits: { value: 1 },
+          dayEntries: { value: 1245 },
+          dayExits: { value: 1015 },
+          mallEstimate: { value: 230 },
+        },
+      ],
+    });
+    expect(data.kpis.totalEntries).toBe(1245);
+    expect(data.kpis.mallPeopleEstimate).toBe(230);
+    expect(data.kpis.mallPeopleEstimate).not.toBe(4);
+
+    const html = await service.buildTemplateHtml(
+      OWNER_DAY_WINDOW_MS,
+      'site-a',
+      'tenant-1',
+      { locale: 'en' },
+      rollingContext,
+    );
+    expect(html).toContain('Current verified snapshot');
+    expect(html).toContain('Food Court');
+    expect(html).toContain('>87<');
+    expect(html).toContain('Main Door');
+    expect(html).toContain('Entries 3');
+    expect(html).toContain('Exits 1');
+    expect(html).toContain('Entries 1,245');
+    expect(html).toContain('Exits 1,015');
+    expect(html).toContain('>230<');
+
+    // The downloadable PDF prints this same enterprise HTML. The delivery email reads the same
+    // canonical data, so both customer outputs must preserve the same meanings.
+    const email = renderReportDeliveryEmail({ report: data });
+    expect(email.text).toContain('Food Court — People here now: 87');
+    expect(email.text).toContain('Main Door — Latest movement: Entries 3 · Exits 1');
+    expect(email.text).toContain('Main Door — Reporting-day totals: Entries 1,245 · Exits 1,015');
+    expect(email.text).toContain('Main Door — Mall people estimate: 230');
+  });
+
+  it('omits current daily facts from a historical report in export, HTML, PDF source, and email', async () => {
+    const { service } = createReportsServiceFixture({ operatorFacts: ownerFactsFixture() });
+    const historicalContext = {
+      tenantId: 'tenant-1',
+      site: 'site-a',
+      from: '2026-03-24T01:30:00.000Z',
+      to: '2026-03-25T01:30:00.000Z',
+      generatedAt: '2026-03-25T01:30:00.000Z',
+      timezone: 'Asia/Kolkata',
+      locale: 'en',
+    } as const;
+
+    const data = await service.buildTemplateData(
+      OWNER_DAY_WINDOW_MS,
+      'site-a',
+      'tenant-1',
+      { locale: 'en' },
+      historicalContext,
+    );
+
+    expect(data.operatorFacts).toMatchObject({
+      status: 'unavailable',
+      reason: 'analytics_owner_facts_report_window_mismatch',
+      areas: [],
+      boundaries: [],
+    });
+    expect(data.kpis.totalEntries).toBeUndefined();
+    expect(data.kpis.mallPeopleEstimate).toBeUndefined();
+    expect(data.summary.text).toContain('unavailable');
+
+    const exported = JSON.parse(JSON.stringify(data));
+    expect(exported.operatorFacts.status).toBe('unavailable');
+    expect(exported.kpis).not.toHaveProperty('totalEntries');
+    expect(exported.kpis).not.toHaveProperty('mallPeopleEstimate');
+
+    const html = await service.buildTemplateHtml(
+      24 * 60 * 60 * 1000,
+      'site-a',
+      'tenant-1',
+      { locale: 'en' },
+      historicalContext,
+    );
+    expect(html).toContain('Verified people-count data is unavailable');
+    expect(html).not.toContain('Entries 1,245');
+    expect(html).not.toContain('>230<');
+
+    // The PDF renderer consumes this same canonical enterprise HTML, so this verifies its source
+    // as well as the downloadable HTML before Playwright prints it.
+    const email = renderReportDeliveryEmail({ report: data });
+    expect(email.text).toContain('Verified people counts: Unavailable');
+    expect(email.text).not.toContain('Entries 1,245');
+    expect(email.text).not.toContain('Mall people estimate: 230');
+  });
+
+  it('marks trusted counts unavailable when Analytics returns a malformed answer', async () => {
+    const { service } = createReportsServiceFixture({ operatorFacts: { ok: true } });
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+    const facts = (data as typeof data & { operatorFacts: ReportOperatorFacts }).operatorFacts;
+
+    expect(facts).toMatchObject({
+      status: 'unavailable',
+      reason: 'analytics_owner_facts_unavailable',
+    });
+    expect(data.kpis.totalEntries).toBeUndefined();
+    expect(data.kpis.mallPeopleEstimate).toBeUndefined();
+    expect(data.kpis.totalOccupancy).toBeUndefined();
+  });
+
+  it('keeps reporting-day totals unavailable when the Analytics owner has no boundary', async () => {
+    const ownerFacts = ownerFactsFixture();
+    ownerFacts.boundaries = [];
+    const { service } = createReportsServiceFixture({
+      operatorFacts: ownerFacts,
+      occupancyDocs: [],
+      perimeterDocs: [],
+      perimeterEventDocs: [],
+    });
+
+    const data = await service.buildTemplateData(
+      OWNER_DAY_WINDOW_MS,
+      'site-a',
+      'tenant-1',
+      { locale: 'en' },
+      OWNER_DAY_CONTEXT,
+    );
+
+    expect(data.operatorFacts).toMatchObject({ status: 'available', boundaries: [] });
+    expect(data.kpis.totalEntries).toBeUndefined();
+    expect(data.kpis.mallPeopleEstimate).toBeUndefined();
+    expect(data.timeAnalysis.hourly).toEqual([]);
+    expect(data.analytics.hourlyFootfall).toEqual([]);
+    expect(data.analytics.hourlyFootfallHasData).toBe(false);
+    expect(data.summary.text).toContain('Reporting-day entry totals are unavailable');
+    expect(data.summary.text).not.toContain('0 total entries');
+    const reviewJson = JSON.parse(JSON.stringify(data));
+    expect(reviewJson.kpis).not.toHaveProperty('totalEntries');
+    expect(reviewJson.analytics.footfall).not.toHaveProperty('totalIn');
+    expect(reviewJson.analytics.footfall).not.toHaveProperty('totalOut');
+    expect(reviewJson.analytics.footfall).not.toHaveProperty('netTally');
+
+    const arabicData = await service.buildTemplateData(
+      OWNER_DAY_WINDOW_MS,
+      'site-a',
+      'tenant-1',
+      { locale: 'ar' },
+      { ...OWNER_DAY_CONTEXT, locale: 'ar' },
+    );
+    expect(arabicData.summary.text).toContain('إجمالي الدخول ليوم التقرير غير متاح');
+  });
+
+  it('keeps the report honest when the Analytics owner cannot be reached', async () => {
+    const { service } = createReportsServiceFixture({
+      operatorFactsError: new Error('analytics offline'),
+    });
+    const warn = jest.fn();
+    reportsTestAccess(service).logger = { ...testLogger(), warn };
+
+    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+    const facts = (data as typeof data & { operatorFacts: ReportOperatorFacts }).operatorFacts;
+
+    expect(facts.status).toBe('unavailable');
+    expect(data.summary.text).toContain('unavailable');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Analytics owner facts are unavailable'),
+    );
+  });
+
   it('builds canonical report data from the selected site and previous window metrics', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
     const { service, reportSummaryLlm } = createReportsServiceFixture();
@@ -95,9 +451,9 @@ describe('ReportsService regression coverage', () => {
     expect(data.meta.window).toEqual(expect.any(String));
     expect(data.meta.window.length).toBeGreaterThan(0);
     expect(data.kpis).toMatchObject({
-      totalOccupancy: 12,
-      peakOccupancy: 12,
-      peakTime: '11:10',
+      mallPeopleEstimate: 12,
+      peakOccupancy: undefined,
+      peakTime: undefined,
       cameraHealth: 50,
       cameraTotal: 2,
       cameraOffline: 1,
@@ -105,6 +461,7 @@ describe('ReportsService regression coverage', () => {
       floorsMonitored: 1,
       activeZones: 2,
     });
+    expect(data.kpis.totalOccupancy).toBeUndefined();
     expect(data.timeAnalysis.hourly).toEqual([{ time: '11:00', count: 12 }]);
     expect(data.timeAnalysis.segments[0]).toMatchObject({
       avgOccupancy: 12,
@@ -182,8 +539,7 @@ describe('ReportsService regression coverage', () => {
           siteName: 'site-a',
           kpis: expect.objectContaining({
             totalEntries: 12,
-            totalOccupancy: 12,
-            peakOccupancy: 12,
+            mallPeopleEstimate: 12,
             cameraHealth: 50,
             cameraOffline: 1,
             floorsMonitored: 1,
@@ -600,7 +956,7 @@ describe('ReportsService regression coverage', () => {
         }),
         expect.objectContaining({
           id: 'E-003',
-          label: 'Footfall aggregate',
+          label: 'Analytics owner reporting-day crossings',
           kind: 'aggregate',
           recordCount: 1,
         }),
@@ -623,7 +979,7 @@ describe('ReportsService regression coverage', () => {
         }),
         expect.objectContaining({
           id: 'C-003',
-          text: '12 entries were recorded in the selected window.',
+          text: '12 reporting-day entries were recorded by the analytics owner.',
           evidenceIds: ['E-003'],
           status: 'supported',
         }),
@@ -642,10 +998,12 @@ describe('ReportsService regression coverage', () => {
     expect(html).toContain('Methodology & Caveats');
     expect(html).toContain('Evidence Appendix');
     expect(html).toContain('E-001');
-    expect(html).toContain('Traffic &amp; Occupancy');
+    expect(html).toContain('Verified people counts');
+    expect(html).toContain('Latest movement across the line');
+    expect(html).not.toContain('Traffic &amp; Occupancy');
     expect(html).toContain('Alerts, Anomalies &amp; Infrastructure');
-    // Charts are drawn in-process as SVG; no tenant footfall data leaves the platform.
-    expect(html).toContain('data:image/svg+xml;base64,');
+    // Legacy occupancy and traffic charts used different meanings, so this report omits them.
+    expect(html).not.toContain('data:image/svg+xml;base64,');
     expect(html).not.toContain('quickchart');
     expect(html).not.toContain('~45 min (est)');
   });

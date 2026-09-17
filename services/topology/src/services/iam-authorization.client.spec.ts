@@ -1,0 +1,114 @@
+import { ClientProxyFactory } from '@nestjs/microservices';
+import { NEVER, of, throwError } from 'rxjs';
+import { IamAuthorizationClient } from './iam-authorization.client';
+
+describe('IamAuthorizationClient exact site-write resolution', () => {
+  const originalToken = process.env.IAM_INTERNAL_SERVICE_TOKEN;
+  const originalTokenFile = process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE;
+  const input = {
+    tenantId: 'tenant-a',
+    siteId: 'site-b',
+    principalIds: ['admin-a'],
+    sourceIp: '198.51.100.20',
+  };
+  let send: jest.Mock;
+
+  beforeEach(() => {
+    process.env.IAM_INTERNAL_SERVICE_TOKEN = 'test-iam-token';
+    delete process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE;
+    send = jest.fn().mockReturnValue(of({ data: [] }));
+    jest
+      .spyOn(ClientProxyFactory, 'create')
+      .mockReturnValue({ send, close: jest.fn() } as unknown as ReturnType<
+        typeof ClientProxyFactory.create
+      >);
+  });
+
+  afterEach(() => {
+    if (originalToken === undefined) delete process.env.IAM_INTERNAL_SERVICE_TOKEN;
+    else process.env.IAM_INTERNAL_SERVICE_TOKEN = originalToken;
+    if (originalTokenFile === undefined) delete process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE;
+    else process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE = originalTokenFile;
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it('resolves user principals against the exact tenant, site and source IP without any-scope fallback', async () => {
+    send
+      .mockReturnValueOnce(of({ data: [] }))
+      .mockReturnValueOnce(of({ data: ['topology.sites.write'] }));
+    await expect(
+      new IamAuthorizationClient().hasSiteWritePermission({
+        ...input,
+        principalIds: ['admin-a', 'alias-a', 'admin-a'],
+      }),
+    ).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+    for (const [index, principalId] of ['admin-a', 'alias-a'].entries()) {
+      expect(send).toHaveBeenNthCalledWith(
+        index + 1,
+        { cmd: 'iam.permissions.resolve' },
+        {
+          tenantId: 'tenant-a',
+          requestId: undefined,
+          internalToken: 'test-iam-token',
+          body: {
+            principalType: 'user',
+            principalId,
+            context: { siteId: 'site-b', sourceIp: '198.51.100.20' },
+          },
+        },
+      );
+    }
+  });
+
+  it('denies absent permissions and re-resolves on every write', async () => {
+    const client = new IamAuthorizationClient();
+    send
+      .mockReturnValueOnce(of({ data: ['topology.sites.write'] }))
+      .mockReturnValueOnce(of({ data: ['topology.sites.read'] }));
+    await expect(client.hasSiteWritePermission(input)).resolves.toBe(true);
+    await expect(client.hasSiteWritePermission(input)).resolves.toBe(false);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([null, {}, { data: 'topology.sites.write' }, { data: ['topology.sites.write', null] }])(
+    'rejects malformed IAM responses: %j',
+    async (response) => {
+      send.mockReturnValue(of(response));
+      await expect(new IamAuthorizationClient().hasSiteWritePermission(input)).rejects.toThrow(
+        'Invalid IAM permission response',
+      );
+    },
+  );
+
+  it('fails closed if any principal resolution fails, even when another grants permission', async () => {
+    send
+      .mockReturnValueOnce(of({ data: ['topology.sites.write'] }))
+      .mockReturnValueOnce(throwError(() => new Error('unavailable')));
+    await expect(
+      new IamAuthorizationClient().hasSiteWritePermission({
+        ...input,
+        principalIds: ['admin-a', 'alias-a'],
+      }),
+    ).rejects.toThrow('unavailable');
+  });
+
+  it('bounds an unresponsive IAM call to two seconds', async () => {
+    jest.useFakeTimers();
+    send.mockReturnValue(NEVER);
+    const result = expect(
+      new IamAuthorizationClient().hasSiteWritePermission(input),
+    ).rejects.toThrow('Timeout');
+    await jest.advanceTimersByTimeAsync(2000);
+    await result;
+  });
+
+  it('refuses authorization without the caller token', async () => {
+    delete process.env.IAM_INTERNAL_SERVICE_TOKEN;
+    await expect(new IamAuthorizationClient().hasSiteWritePermission(input)).rejects.toThrow(
+      'IAM_INTERNAL_SERVICE_TOKEN is required',
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+});

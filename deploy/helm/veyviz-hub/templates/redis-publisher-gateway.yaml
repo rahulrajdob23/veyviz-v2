@@ -141,6 +141,33 @@ spec:
             - name: redis
               containerPort: 6379
               protocol: TCP
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - REDISCLI_AUTH="$(cat "$REDIS_PUBLISHER_GATEWAY_ADMIN_PASSWORD_FILE")" redis-cli --tls --cacert /run/internal-http-pki/internal-http-ca.crt --sni redis-publisher-gateway -h 127.0.0.1 -p 6379 --raw ping 2>/dev/null | grep -qx PONG
+            failureThreshold: 300
+            periodSeconds: 2
+            timeoutSeconds: 2
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - REDISCLI_AUTH="$(cat "$REDIS_PUBLISHER_GATEWAY_ADMIN_PASSWORD_FILE")" redis-cli --tls --cacert /run/internal-http-pki/internal-http-ca.crt --sni redis-publisher-gateway -h 127.0.0.1 -p 6379 --raw ping 2>/dev/null | grep -qx PONG
+            failureThreshold: 2
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - REDISCLI_AUTH="$(cat "$REDIS_PUBLISHER_GATEWAY_ADMIN_PASSWORD_FILE")" redis-cli --tls --cacert /run/internal-http-pki/internal-http-ca.crt --sni redis-publisher-gateway -h 127.0.0.1 -p 6379 --raw ping 2>/dev/null | grep -qx PONG
+            failureThreshold: 6
+            periodSeconds: 10
+            timeoutSeconds: 2
           resources:
             requests:
               cpu: {{ $requests.cpu | default "50m" | quote }}

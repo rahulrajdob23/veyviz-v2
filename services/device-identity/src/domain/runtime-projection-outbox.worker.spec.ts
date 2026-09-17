@@ -225,3 +225,94 @@ test('reconciles every tenant device in IAM before publishing the runtime snapsh
     'delivered',
   ]);
 });
+
+test('enabled periodic reconciliation schedules unchanged assignments so expired certificates are re-evaluated', async () => {
+  process.env.FORENSICS_AI_INBOX_ENABLED = 'true';
+  process.env.DEVICE_IDENTITY_AI_ACL_RECONCILE_MS = '30000';
+  const actions: string[] = [];
+  const worker = new RuntimeProjectionOutboxWorker(
+    {
+      enqueueAiAssignmentRuntimeProjectionPage: async (cursor: string | null, limit: number) => {
+        actions.push(JSON.stringify({ cursor, limit }));
+        return { hasMore: false, lastTenantId: 'tenant-a' };
+      },
+      claimRuntimeProjectionEvents: async () => [],
+    } as never,
+    {} as never,
+    {} as never,
+  );
+  assert.equal(await worker.reconcileAiExpiryIfDue(1000), true);
+  assert.equal(await worker.reconcileAiExpiryIfDue(30999), false);
+  assert.equal(await worker.reconcileAiExpiryIfDue(31000), true);
+  assert.deepEqual(actions, [
+    JSON.stringify({ cursor: null, limit: 200 }),
+    JSON.stringify({ cursor: null, limit: 200 }),
+  ]);
+});
+test('expiry reconciliation stays disabled with the existing feature flag off', async () => {
+  delete process.env.FORENSICS_AI_INBOX_ENABLED;
+  const worker = new RuntimeProjectionOutboxWorker(
+    { enqueueAiAssignmentRuntimeProjectionPage: async () => assert.fail('disabled') } as never,
+    {} as never,
+    {} as never,
+  );
+  assert.equal(await worker.reconcileAiExpiryIfDue(1000), false);
+});
+test('expiry scheduling is single-flight and a failed enqueue retries after bounded backoff', async () => {
+  process.env.FORENSICS_AI_INBOX_ENABLED = '1';
+  let release!: () => void;
+  let calls = 0;
+  const worker = new RuntimeProjectionOutboxWorker(
+    {
+      enqueueAiAssignmentRuntimeProjectionPage: async () => {
+        calls++;
+        if (calls === 1) {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          throw new Error('queue unavailable');
+        }
+        return { hasMore: false, lastTenantId: 'tenant-a' };
+      },
+      claimRuntimeProjectionEvents: async () => [],
+    } as never,
+    {} as never,
+    {} as never,
+  );
+  const running = worker.reconcileAiExpiryIfDue(1000);
+  assert.equal(await worker.reconcileAiExpiryIfDue(1000), false);
+  release();
+  await assert.rejects(running);
+  assert.equal(await worker.reconcileAiExpiryIfDue(1999), false);
+  assert.equal(await worker.reconcileAiExpiryIfDue(2000), true);
+  assert.equal(calls, 2);
+});
+
+test('periodic scan advances one bounded monotonic page per poll and starts fresh after the last page', async () => {
+  process.env.FORENSICS_AI_INBOX_ENABLED = 'true';
+  process.env.DEVICE_IDENTITY_RUNTIME_PROJECTION_POLL_MS = '1000';
+  const calls: Array<[string | null, number]> = [];
+  const worker = new RuntimeProjectionOutboxWorker(
+    {
+      enqueueAiAssignmentRuntimeProjectionPage: async (cursor: string | null, limit: number) => {
+        calls.push([cursor, limit]);
+        return calls.length === 1
+          ? { hasMore: true, lastTenantId: 'tenant-200' }
+          : { hasMore: false, lastTenantId: 'tenant-250' };
+      },
+      claimRuntimeProjectionEvents: async () => [],
+    } as never,
+    {} as never,
+    {} as never,
+  );
+  assert.equal(await worker.reconcileAiExpiryIfDue(1000), true);
+  assert.equal(await worker.reconcileAiExpiryIfDue(1999), false);
+  assert.equal(await worker.reconcileAiExpiryIfDue(2000), true);
+  assert.equal(await worker.reconcileAiExpiryIfDue(31999), false);
+  assert.equal(await worker.reconcileAiExpiryIfDue(32000), true);
+  assert.deepEqual(calls, [
+    [null, 200],
+    ['tenant-200', 200],
+    [null, 200],
+  ]);
+});

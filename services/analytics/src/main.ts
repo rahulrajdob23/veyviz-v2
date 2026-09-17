@@ -69,5 +69,13 @@ export function loadInternalServiceToken(env: NodeJS.ProcessEnv = process.env) {
 }
 
 if (require.main === module) {
-  void bootstrapAnalyticsService();
+  bootstrapAnalyticsService().catch((error) => {
+    console.error(
+      JSON.stringify({
+        event: 'analytics_service_start_failed',
+        error: error instanceof Error ? error.name : 'UnknownError',
+      }),
+    );
+    process.exit(1);
+  });
 }

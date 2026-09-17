@@ -31,6 +31,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: operations-ledger-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - protocol: TCP
           port: 7001

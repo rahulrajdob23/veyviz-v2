@@ -2,24 +2,24 @@ import type { ReportData } from '@veyviz/shared';
 
 export const enterpriseReportFixture = {
   meta: {
-    reportId: 'enterprise-2026-04-17',
+    reportId: 'enterprise-2026-09-07',
     siteName: 'Veyviz HQ',
     siteLocation: 'Mumbai, India',
     preparedFor: 'Operations Leadership',
-    generatedAt: '2026-04-17T08:30:00.000Z',
-    dateFrom: '2026-04-16T08:30:00.000Z',
-    dateTo: '2026-04-17T08:30:00.000Z',
+    generatedAt: '2026-09-08T02:00:00.000Z',
+    dateFrom: '2026-09-07T01:30:00.000Z',
+    dateTo: '2026-09-08T01:30:00.000Z',
     classification: 'Confidential',
-    window: 'Apr 16, 2026 08:30 to Apr 17, 2026 08:30',
+    window: 'Sep 7, 2026 07:00 to Sep 8, 2026 07:00 (Asia/Kolkata)',
     locale: 'en',
     direction: 'ltr',
   },
   summary: {
     status: 'healthy',
-    text:
-      'Traffic stayed steady across the reporting window, alert volume remained contained, and infrastructure health was stable.',
+    text: 'Sampled pre-cutover crossing history suggests steady traffic, but those crossing values can undercount and are not auditable totals. Alert volume remained contained, and infrastructure health was stable.',
   },
   kpis: {
+    mallPeopleEstimate: 128,
     totalOccupancy: 128,
     peakOccupancy: 184,
     peakTime: '18:15',
@@ -154,10 +154,20 @@ export const enterpriseReportFixture = {
     anomalies: [],
     hotColdZones: {
       hot: [
-        { name: 'Reception', flow: 184, peakPeriod: '18:00-19:00', insight: 'Peak traffic concentrated at closing time.' },
+        {
+          name: 'Reception',
+          flow: 184,
+          peakPeriod: '18:00-19:00',
+          insight: 'Peak traffic concentrated at closing time.',
+        },
       ],
       cold: [
-        { name: 'Parking', flow: 24, peakPeriod: '07:00-08:00', insight: 'Low but consistent flow matched commuter arrival patterns.' },
+        {
+          name: 'Parking',
+          flow: 24,
+          peakPeriod: '07:00-08:00',
+          insight: 'Low but consistent flow matched commuter arrival patterns.',
+        },
       ],
     },
     conversionFunnel: [
@@ -187,12 +197,12 @@ export const enterpriseReportFixture = {
       {
         cameraId: 'CAM-ENT-07',
         location: 'Level 2 / North Hall',
-        lastHeartbeat: '2026-04-17T07:42:00.000Z',
+        lastHeartbeat: '2026-09-08T01:12:00.000Z',
       },
       {
         cameraId: 'CAM-BSM-02',
         location: 'Basement / Parking',
-        lastHeartbeat: '2026-04-17T06:55:00.000Z',
+        lastHeartbeat: '2026-09-08T00:25:00.000Z',
       },
     ],
     systemUptimePct: 97,
@@ -244,8 +254,10 @@ export const enterpriseReportFixture = {
     name: 'Main Lobby',
     totalIn: 1_240,
   },
-  trafficInsight: 'Footfall was concentrated around the evening close, with the main lobby carrying most of the load.',
-  occupancyInsight: 'Occupancy climbed gradually during the day and stabilized after the lunch period.',
+  trafficInsight:
+    'Sampled pre-cutover crossing history suggests activity was concentrated around the evening close, with the main lobby carrying most of the recorded load. These values can undercount and are not auditable totals.',
+  occupancyInsight:
+    'Occupancy climbed gradually during the day and stabilized after the lunch period.',
   infrastructureNarrative:
     'Infrastructure stayed within expected bounds. Investigate the delayed basement heartbeats but no broader outage was observed.',
   zonePerformanceRows: [
@@ -288,7 +300,7 @@ export function createSparseEnterpriseReportFixture(): ReportData {
     ...enterpriseReportFixture,
     meta: {
       ...enterpriseReportFixture.meta,
-      reportId: 'enterprise-2026-04-17-sparse',
+      reportId: 'enterprise-2026-09-07-sparse',
     },
     summary: {
       ...enterpriseReportFixture.summary,
@@ -299,6 +311,7 @@ export function createSparseEnterpriseReportFixture(): ReportData {
       cameraOffline: 0,
       cameraHealth: 100,
       totalEntries: 0,
+      mallPeopleEstimate: 0,
       totalOccupancy: 0,
       peakOccupancy: 0,
       peakTime: undefined,
@@ -360,7 +373,8 @@ export function createSparseEnterpriseReportFixture(): ReportData {
     alertTone: 'good',
     topAlertCategory: undefined,
     topEntryLocation: undefined,
-    trafficInsight: 'No usable footfall data was recorded in this reporting window.',
+    trafficInsight:
+      'No sampled pre-cutover crossing history was available for this reporting window.',
     occupancyInsight: 'No usable occupancy data was recorded in this reporting window.',
     infrastructureNarrative: 'No camera health data was available for this report window.',
     zonePerformanceRows: [],

@@ -56,6 +56,7 @@ describe('AnalyticsService Redis connection', () => {
       quit: jest.fn().mockResolvedValue(undefined),
       // Parks the stream consumers on their own backoff timer rather than
       // spinning, so the retry is what this test observes.
+      xrevrange: jest.fn().mockResolvedValue([]),
       xread: jest.fn().mockRejectedValue(new Error('stream unavailable')),
     };
     (Redis as unknown as jest.Mock).mockImplementation(() => client);
@@ -79,6 +80,7 @@ describe('AnalyticsService Redis connection', () => {
       connect,
       disconnect: jest.fn(),
       quit: jest.fn().mockResolvedValue(undefined),
+      xrevrange: jest.fn().mockResolvedValue([]),
       xread: jest.fn().mockRejectedValue(new Error('stream unavailable')),
     };
     (Redis as unknown as jest.Mock).mockImplementation(() => client);
@@ -108,6 +110,7 @@ describe('AnalyticsService Redis connection', () => {
       connect,
       disconnect: jest.fn(),
       quit: jest.fn().mockResolvedValue(undefined),
+      xrevrange: jest.fn().mockResolvedValue([]),
       xread: jest.fn().mockRejectedValue(new Error('stream unavailable')),
     };
     (Redis as unknown as jest.Mock).mockImplementation(() => client);
@@ -127,5 +130,61 @@ describe('AnalyticsService Redis connection', () => {
     expect((service as any).running).toBe(false);
     expect((service as any).flushTimer).toBeNull();
     expect((service as any).registryRefreshTimer).toBeNull();
+  });
+
+  it('consumes the first event that arrives after an empty stream poll', async () => {
+    const service = buildService();
+    const internal = service as any;
+    const fields = ['meta', JSON.stringify({ kind: 'perimeter_data', tenant_id: 'test1' })];
+    const xread = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce([['analytics:perimeter', [['1-0', fields]]]])
+      .mockImplementationOnce(async () => {
+        internal.running = false;
+        return null;
+      });
+    internal.redis = {
+      xrevrange: jest.fn().mockResolvedValue([]),
+      xread,
+    };
+    internal.running = true;
+    const accumulate = jest.spyOn(internal, 'accumulate').mockResolvedValue(undefined);
+
+    await internal.consumeStream({ key: 'analytics:perimeter', type: 'perimeter' });
+
+    expect(internal.redis.xrevrange).toHaveBeenCalledWith(
+      'analytics:perimeter',
+      '+',
+      '-',
+      'COUNT',
+      1,
+    );
+    expect(xread.mock.calls[0].at(-1)).toBe('0-0');
+    expect(xread.mock.calls[1].at(-1)).toBe('0-0');
+    expect(accumulate).toHaveBeenCalledWith(fields, 'perimeter', {
+      sourceStreamName: 'analytics:perimeter',
+      sourceMessageId: '1-0',
+    });
+  });
+
+  it('starts after the existing tail so historical events are not replayed', async () => {
+    const service = buildService();
+    const internal = service as any;
+    const xread = jest.fn().mockImplementationOnce(async () => {
+      internal.running = false;
+      return null;
+    });
+    internal.redis = {
+      xrevrange: jest.fn().mockResolvedValue([['9-0', ['meta', '{}']]]),
+      xread,
+    };
+    internal.running = true;
+    const accumulate = jest.spyOn(internal, 'accumulate').mockResolvedValue(undefined);
+
+    await internal.consumeStream({ key: 'analytics:perimeter', type: 'perimeter' });
+
+    expect(xread.mock.calls[0].at(-1)).toBe('9-0');
+    expect(accumulate).not.toHaveBeenCalled();
   });
 });

@@ -351,6 +351,39 @@ export class PermissionsGuard implements CanActivate {
     // made `/api/topology/cameras/` miss, which skipped the camera-scope mismatch check below —
     // a body `cameraId` disagreeing with the one in the path stopped being a 403.
     const path = readRequestPath(req) ?? '';
+    const isSiteTarget = /^\/api\/sites\/[^/]+\/?$/i.test(path);
+    if (
+      isSiteTarget ||
+      (path.replace(/\/$/, '').toLowerCase() === '/api/sites' &&
+        req.method === 'POST')
+    ) {
+      const siteId = this.firstNonEmptyString(
+        isSiteTarget ? req.params?.id : req.body?.id,
+      );
+      const source = this.asObject(req.body?.source);
+      // Authorize the same target that the controller sends to Topology. Alternate
+      // selectors must never replace the path id (or the POST body's id).
+      for (const selector of [
+        req.query?.id,
+        req.query?.siteId,
+        req.body?.id,
+        req.body?.siteId,
+        source?.siteId,
+      ]) {
+        if (
+          selector !== undefined &&
+          (typeof selector !== 'string' ||
+            !siteId ||
+            selector.trim() !== siteId)
+        ) {
+          throw new ForbiddenException('site scope mismatch');
+        }
+      }
+      if (isSiteTarget && !siteId)
+        throw new ForbiddenException('site target is required');
+      const sourceIp = this.resolveSourceIp(req);
+      return siteId || sourceIp ? { siteId, sourceIp } : undefined;
+    }
     const topologyPathCameraId = path.startsWith('/api/topology/cameras/')
       ? (this.firstNonEmptyString(req.params?.registryId) ??
         this.cameraIdFromTopologyCameraPath(path))

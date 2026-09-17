@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
@@ -7,11 +7,19 @@ import { withInternalToken } from '../../common/internal-payload';
 import { getPrincipalIds } from '../../common/request-principal';
 import type { InternalMessage } from '../../common/internal-payload';
 import type { InternalAuthContext } from '../../common/request-principal';
+import type { SiteOperatorFactConfigurationInput } from '@veyviz/contracts/dist/operator-facts';
 
 type SitesCommandMessage = InternalMessage & {
   tenantId: string;
   id?: string;
+  siteId?: string;
   body?: Record<string, unknown>;
+  authContext?: InternalAuthContext;
+  actor?: {
+    id: string;
+    tenantId: string;
+    principalType: 'user' | 'client' | 'device';
+  };
 };
 
 type SitesListMessage = InternalMessage & {
@@ -49,14 +57,118 @@ export class SitesService {
     );
   }
 
-  async upsert(body: Record<string, unknown>, tenantId: string, id?: string) {
+  async upsert(
+    body: Record<string, unknown>,
+    tenantId: string,
+    id?: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const actor = user?.sub?.trim()
+      ? {
+          id: user.sub.trim(),
+          tenantId: user.tenantId,
+          principalType: user.principalType ?? ('user' as const),
+        }
+      : undefined;
+    if (
+      body.reportingTime !== undefined &&
+      (!actor || actor.tenantId !== tenantId || actor.principalType !== 'user')
+    ) {
+      throw new ForbiddenException(
+        'Reporting time requires an authenticated user in this tenant',
+      );
+    }
     const payload: SitesCommandMessage = withInternalToken({
       tenantId,
       id,
       body,
+      actor,
+      ...(body.reportingTime !== undefined
+        ? {
+            authContext: {
+              principalType: 'user' as const,
+              principalIds: getPrincipalIds(user),
+              permissionId: 'topology.sites.write',
+              sourceIp: sourceIp?.trim() || undefined,
+            },
+          }
+        : {}),
     });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'sites.upsert' }, payload),
+    );
+  }
+
+  private operatorFactEnvelope(
+    siteId: string,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const actor = user?.sub?.trim()
+      ? {
+          id: user.sub.trim(),
+          tenantId: user.tenantId,
+          principalType: user.principalType ?? ('user' as const),
+        }
+      : undefined;
+    const principalIds = getPrincipalIds(user);
+    if (
+      !siteId.trim() ||
+      !actor ||
+      actor.tenantId !== tenantId ||
+      actor.principalType !== 'user' ||
+      !principalIds.includes(actor.id)
+    ) {
+      throw new ForbiddenException(
+        'People-counting setup requires an authenticated administrator in this tenant',
+      );
+    }
+    return withInternalToken({
+      tenantId,
+      siteId,
+      actor: { ...actor, principalType: 'user' as const },
+      authContext: {
+        principalType: 'user' as const,
+        principalIds,
+        permissionId: 'topology.sites.write',
+        sourceIp: sourceIp?.trim() || undefined,
+      },
+    });
+  }
+
+  async getOperatorFacts(
+    siteId: string,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const payload = this.operatorFactEnvelope(siteId, tenantId, user, sourceIp);
+    return firstValueFrom(
+      this.alertsClient.send<unknown>(
+        { cmd: 'topology.operator_facts.configuration.admin.get' },
+        payload,
+      ),
+    );
+  }
+
+  async saveOperatorFacts(
+    siteId: string,
+    body: SiteOperatorFactConfigurationInput,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const payload = {
+      ...this.operatorFactEnvelope(siteId, tenantId, user, sourceIp),
+      body,
+    };
+    return firstValueFrom(
+      this.alertsClient.send<unknown>(
+        { cmd: 'topology.operator_facts.configuration.admin.save' },
+        payload,
+      ),
     );
   }
 

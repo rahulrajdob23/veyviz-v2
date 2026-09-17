@@ -28,6 +28,8 @@ import { WatchlistController } from './api/watchlist/watchlist.controller';
 import { WatchlistService } from './api/watchlist/watchlist.service';
 import { ForensicsController } from './api/forensics/forensics.controller';
 import { ForensicsService } from './api/forensics/forensics.service';
+import { AiJobsController } from './api/ai-jobs/ai-jobs.controller';
+import { AiJobsService } from './api/ai-jobs/ai-jobs.service';
 import { ForensicsClientPrincipalGuard } from './api/forensics/client-principal.guard';
 import { MediaController } from './api/media/media.controller';
 import { MediaService } from './api/media/media.service';
@@ -272,9 +274,10 @@ const WATCHLIST_BUNDLE: RouteBundle = {
 };
 
 const FORENSICS_BUNDLE: RouteBundle = {
-  controllers: [ForensicsController],
+  controllers: [ForensicsController, AiJobsController],
   providers: [
     ForensicsService,
+    AiJobsService,
     ForensicsClientPrincipalGuard,
     RealtimeWsService,
   ],

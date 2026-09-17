@@ -265,8 +265,70 @@ function buildMetrics(
 ): EmailMetric[] {
   const title = i18n.strings;
   const metrics: EmailMetric[] = [];
+  const operatorFacts = report.operatorFacts;
 
-  pushMetric(metrics, title.kpi.totalFacilityEntries, formatCount(report.kpis.totalEntries, i18n));
+  if (operatorFacts?.status === 'available') {
+    if (operatorFacts.reportingTime) {
+      pushMetric(
+        metrics,
+        i18n.locale === 'ar' ? 'يوم التقارير' : 'Reporting day',
+        i18n.locale === 'ar'
+          ? `${operatorFacts.reportingTime.businessDate} · ${operatorFacts.reportingTime.ianaTimezone} · يبدأ في ${operatorFacts.reportingTime.businessDayStartsAt}`
+          : `${operatorFacts.reportingTime.businessDate} · ${operatorFacts.reportingTime.ianaTimezone} · starts at ${operatorFacts.reportingTime.businessDayStartsAt}`,
+      );
+    }
+    for (const area of operatorFacts.areas) {
+      pushMetric(
+        metrics,
+        `${area.label} — ${i18n.locale === 'ar' ? 'الأشخاص الموجودون هنا الآن' : 'People here now'}`,
+        formatOperatorFactValue(area.currentPeople, i18n),
+      );
+    }
+    for (const boundary of operatorFacts.boundaries) {
+      const entries = formatOperatorFactValue(boundary.latestEntries, i18n);
+      const exits = formatOperatorFactValue(boundary.latestExits, i18n);
+      const dayEntries = formatOperatorFactValue(boundary.dayEntries, i18n);
+      const dayExits = formatOperatorFactValue(boundary.dayExits, i18n);
+      pushMetric(
+        metrics,
+        `${boundary.label} — ${i18n.locale === 'ar' ? 'أحدث حركة' : 'Latest movement'}`,
+        i18n.locale === 'ar'
+          ? `دخول ${entries} · خروج ${exits}`
+          : `Entries ${entries} · Exits ${exits}`,
+      );
+      pushMetric(
+        metrics,
+        `${boundary.label} — ${i18n.locale === 'ar' ? 'إجماليات يوم التقارير' : 'Reporting-day totals'}`,
+        i18n.locale === 'ar'
+          ? `دخول ${dayEntries} · خروج ${dayExits}`
+          : `Entries ${dayEntries} · Exits ${dayExits}`,
+      );
+      pushMetric(
+        metrics,
+        `${boundary.label} — ${i18n.locale === 'ar' ? 'تقدير الأشخاص في المركز' : 'Mall people estimate'}`,
+        formatOperatorFactValue(boundary.mallEstimate, i18n),
+      );
+    }
+  } else if (operatorFacts) {
+    pushMetric(
+      metrics,
+      i18n.locale === 'ar' ? 'تعداد الأشخاص الموثّق' : 'Verified people counts',
+      i18n.locale === 'ar' ? 'غير متاح' : 'Unavailable',
+    );
+  }
+
+  if (operatorFacts?.status !== 'available') {
+    pushMetric(
+      metrics,
+      title.kpi.totalFacilityEntries,
+      formatCount(report.kpis.totalEntries, i18n),
+    );
+    pushMetric(
+      metrics,
+      i18n.locale === 'ar' ? 'تقدير الأشخاص في المركز' : 'Mall people estimate',
+      formatCount(report.kpis.mallPeopleEstimate, i18n),
+    );
+  }
   pushMetric(metrics, title.kpi.avgTrueOccupancy, formatCount(report.kpis.totalOccupancy, i18n));
   pushMetric(metrics, title.kpi.peakHourlyFlow, formatPeakFlowValue(report, i18n));
   pushMetric(metrics, title.kpi.floorsMonitored, formatCount(report.kpis.floorsMonitored, i18n));
@@ -785,12 +847,6 @@ function renderStatCells(metrics: EmailMetric[]) {
     .join('');
 }
 
-function renderSectionHeading(value: string) {
-  return `<div style="margin-top:28px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:${EMAIL_COLORS.accent};font-weight:700;">${escapeHtml(
-    value,
-  )}</div>`;
-}
-
 function pushMetric(metrics: EmailMetric[], label: string, value: string | null) {
   if (!value) {
     return;
@@ -814,6 +870,17 @@ function formatCount(
     return null;
   }
   return i18n.formatCount(value, '0');
+}
+
+function formatOperatorFactValue(
+  fact: CanonicalReportEmailData['operatorFacts']['areas'][number]['currentPeople'],
+  i18n: ReturnType<typeof createReportI18n>,
+) {
+  return fact.status === 'available' && fact.value !== null
+    ? i18n.formatCount(fact.value, '0')
+    : i18n.locale === 'ar'
+      ? 'غير متاح'
+      : 'Unavailable';
 }
 
 function formatPercent(
@@ -1012,10 +1079,6 @@ function prefixBulletLines(items: string[]) {
 
 function uniqueStrings(values: string[]) {
   return Array.from(new Set(values.filter(Boolean)));
-}
-
-function normalizeInlineText(value: unknown) {
-  return normalizeDisplayText(value);
 }
 
 function normalizeMultilineText(value: unknown) {

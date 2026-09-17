@@ -1,6 +1,7 @@
 import {
   buildDashboardActiveAlertFilters,
   getDashboardSideAlertsCount,
+  resolveDashboardConditionTone,
 } from './dashboard-alert-count';
 
 describe('dashboard side alert count', () => {
@@ -14,9 +15,10 @@ describe('dashboard side alert count', () => {
     expect(getDashboardSideAlertsCount(visibleAlerts)).toBe(3);
   });
 
-  it('treats missing alert rows as zero', () => {
-    expect(getDashboardSideAlertsCount(null)).toBe(0);
-    expect(getDashboardSideAlertsCount(undefined)).toBe(0);
+  it('keeps a missing alert answer distinct from a confirmed zero', () => {
+    expect(getDashboardSideAlertsCount([])).toBe(0);
+    expect(getDashboardSideAlertsCount(null)).toBeNull();
+    expect(getDashboardSideAlertsCount(undefined)).toBeNull();
   });
 
   it('builds a current-window alert list filter for dashboard status counts', () => {
@@ -26,5 +28,49 @@ describe('dashboard side alert count', () => {
       from: 1000,
       to: 2000,
     });
+  });
+
+  it('withholds the site condition when current alert evidence is unavailable', () => {
+    expect(
+      resolveDashboardConditionTone({
+        alertEvidenceAvailable: false,
+        criticalAlertsToday: 0,
+        hasAttentionAlerts: false,
+        estimateCapacityPct: 23,
+      }),
+    ).toBeNull();
+  });
+
+  it('reports safe only when alert evidence and a low estimate are both available', () => {
+    expect(
+      resolveDashboardConditionTone({
+        alertEvidenceAvailable: true,
+        criticalAlertsToday: 0,
+        hasAttentionAlerts: false,
+        estimateCapacityPct: 23,
+      }),
+    ).toBe('safe');
+  });
+
+  it('keeps a known estimate warning even when alert evidence is unavailable', () => {
+    expect(
+      resolveDashboardConditionTone({
+        alertEvidenceAvailable: false,
+        criticalAlertsToday: 0,
+        hasAttentionAlerts: false,
+        estimateCapacityPct: 91,
+      }),
+    ).toBe('critical');
+  });
+
+  it('preserves the strongest available condition', () => {
+    expect(
+      resolveDashboardConditionTone({
+        alertEvidenceAvailable: true,
+        criticalAlertsToday: 1,
+        hasAttentionAlerts: true,
+        estimateCapacityPct: 75,
+      }),
+    ).toBe('critical');
   });
 });

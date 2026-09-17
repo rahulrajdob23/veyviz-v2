@@ -39,6 +39,7 @@ import {
   requireTelemetryTenantId,
 } from './telemetry-forwarding.js';
 import { createBridgeServiceTokenProvider } from './bridge-token.js';
+import { handleAiWakePublish } from './ai-wake-publish.js';
 import { buildRetainedStreamPolicyPayload } from './stream-policy-payload.js';
 
 // ---------- ENV ----------
@@ -955,6 +956,18 @@ const server = http.createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || '/', `http://${req.headers.host}`);
+
+  if (url.pathname === '/bridge/ai-notices' && req.method === 'POST') {
+    void handleAiWakePublish(req, res, {
+      enabled: ['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''),
+      authorized: !hasTokenInQuery(req.url) && hasValidInternalToken(req),
+      publish: async (topic, payload, options) => {
+        if (!client.connected) throw new Error('MQTT disconnected');
+        await publishMqtt(topic, payload, options);
+      },
+    });
+    return;
+  }
 
   if (url.pathname === '/bridge/ptz' && req.method === 'POST') {
     if (!applyCorsHeaders(res, req)) {

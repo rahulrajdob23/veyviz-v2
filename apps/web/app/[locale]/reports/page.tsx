@@ -35,14 +35,6 @@ type ReportPayload = {
   idempotencyKey?: string;
 };
 
-function toJson(value: unknown) {
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return String(value);
-  }
-}
-
 /**
  * Only sentences this screen wrote itself are ever shown to a customer. Anything else that reaches
  * a catch block — a network fault, an error page from further in that is not JSON — carries wording
@@ -99,7 +91,7 @@ export default function ReportsPage() {
   const [sendEmail, setSendEmail] = useState(false);
   const [loading, setLoading] = useState<'run' | 'summary' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [responseText, setResponseText] = useState<string>('');
+  const [summaryText, setSummaryText] = useState<string | null>(null);
   const [jobState, setJobState] = useState<string | null>(null);
   const [lastRunMode, setLastRunMode] = useState<'run' | 'summary' | null>(null);
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
@@ -163,7 +155,19 @@ export default function ReportsPage() {
       if (!res.ok) {
         throw ownError(mode === 'run' ? t('runFailed') : t('summaryFailed'));
       }
-      setResponseText(toJson(parsed));
+      if (mode === 'summary') {
+        const display =
+          parsed && typeof parsed === 'object'
+            ? (parsed as { display?: { text?: unknown } }).display
+            : undefined;
+        setSummaryText(
+          typeof display?.text === 'string' && display.text.trim()
+            ? display.text.trim()
+            : t('summaryUnavailable'),
+        );
+      } else {
+        setSummaryText(null);
+      }
       const reportId =
         mode === 'run' && parsed && typeof parsed === 'object'
           ? (parsed as { reportId?: unknown }).reportId
@@ -380,7 +384,7 @@ export default function ReportsPage() {
               setIdempotencyKey(crypto.randomUUID());
               setReportId(null);
               setDeliveries(null);
-              setResponseText('');
+              setSummaryText(null);
               setJobState(null);
             }}
           >
@@ -398,20 +402,32 @@ export default function ReportsPage() {
         </section>
       ) : null}
 
+      {summaryText ? (
+        <section
+          className="bg-card rounded-xl border p-4"
+          aria-live="polite"
+          data-testid="report-summary-result"
+        >
+          <h2 className="mb-1 font-semibold">{t('summaryTitle')}</h2>
+          <p className="text-muted-foreground text-sm">{summaryText}</p>
+        </section>
+      ) : null}
+
       <details className="bg-card rounded-xl border p-4">
         <summary className="cursor-pointer font-semibold">{t('supportDetails')}</summary>
-        <pre className="bg-muted/30 mt-3 max-h-96 overflow-auto rounded-md p-3 text-xs">
-          <p className="text-muted-foreground mt-3 text-xs">
-            {t('requestId')}: <span className="font-mono">{idempotencyKey}</span>
-            {reportId ? (
-              <>
-                {' '}
-                {t('reportReference')}: <span className="font-mono">{reportId}</span>
-              </>
-            ) : null}
-          </p>
-          {responseText || t('emptyResponse')}
-        </pre>
+        <p className="text-muted-foreground mt-2 text-xs">{t('supportDetailsDescription')}</p>
+        <dl className="bg-muted/30 mt-3 grid gap-2 rounded-md p-3 text-xs">
+          <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
+            <dt className="text-muted-foreground">{t('requestId')}</dt>
+            <dd className="break-all font-mono">{idempotencyKey}</dd>
+          </div>
+          {reportId ? (
+            <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
+              <dt className="text-muted-foreground">{t('reportReference')}</dt>
+              <dd className="break-all font-mono">{reportId}</dd>
+            </div>
+          ) : null}
+        </dl>
       </details>
 
       <section className="bg-card rounded-xl border p-4">

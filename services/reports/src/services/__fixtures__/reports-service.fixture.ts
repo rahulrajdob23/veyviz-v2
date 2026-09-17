@@ -6,6 +6,7 @@
    mock matcher — a rewrite of test scaffolding with no product effect. The rule
    stays on for every non-fixture file in this service. */
 import { ReportsService } from '../reports.service';
+import { of, throwError } from 'rxjs';
 
 type AnyDoc = Record<string, any>;
 
@@ -270,7 +271,81 @@ export type ReportsServiceFixtureOptions = {
    * today: the tenant list comes from `REPORT_TENANT_CATALOG_JSON`.
    */
   tenantCatalog?: { refresh: () => Promise<void>; current: () => AnyDoc | undefined };
+  operatorFacts?: unknown | ((request: AnyDoc) => unknown);
+  operatorFactsError?: Error;
 };
+
+function operatorFact(tenantId: string, metric: string, value: number, scope: AnyDoc) {
+  return {
+    responseVersion: 'operator.fact.v1',
+    contractVersion: 2,
+    tenantId,
+    metric,
+    unit: metric.endsWith('_crossings') ? 'crossings' : 'people',
+    calculation: metric === 'mall_occupancy_estimate' ? 'entry_exit_balance' : 'direct_reading',
+    scope,
+    status: 'available',
+    value,
+    observedAt: new Date(FIXED_NOW).toISOString(),
+    businessDate: '2026-03-25',
+    timezone: 'Asia/Kolkata',
+    timePolicyVersion: 1,
+    quality: { state: 'good' },
+    source: {
+      perimeterOrBoundaryIds: [scope.id],
+      methodVersion: 'fixture-v1',
+      exactness: metric === 'area_people_count' ? 'direct_observation' : 'exact_post_cutover',
+    },
+  };
+}
+
+function defaultOperatorFacts(request: AnyDoc) {
+  const boundaryScope = { kind: 'boundary', id: 'main-door', label: 'Main Door' };
+  return {
+    responseVersion: 'operator.site-facts.v1',
+    tenantId: request.tenantId,
+    siteId: request.siteId,
+    siteLabel: request.siteId,
+    reportingTime: {
+      status: 'available',
+      ianaTimezone: 'Asia/Kolkata',
+      businessDayStartsAt: '07:00',
+      window: {
+        businessDate: '2026-03-25',
+        startInclusive: new Date(FIXED_FROM).toISOString(),
+        endExclusive: new Date(FIXED_NOW).toISOString(),
+        timezone: 'Asia/Kolkata',
+        timePolicyVersion: 1,
+      },
+    },
+    areas: [
+      operatorFact(request.tenantId, 'area_people_count', 12, {
+        kind: 'named_area',
+        id: 'food-court',
+        label: 'Food Court',
+      }),
+    ],
+    boundaries: [
+      {
+        boundarySetId: 'main-door',
+        label: 'Main Door',
+        latestActivity: {
+          entries: operatorFact(request.tenantId, 'entry_crossings', 3, boundaryScope),
+          exits: operatorFact(request.tenantId, 'exit_crossings', 1, boundaryScope),
+        },
+        businessDayTotals: {
+          entries: operatorFact(request.tenantId, 'entry_crossings', 12, boundaryScope),
+          exits: operatorFact(request.tenantId, 'exit_crossings', 3, boundaryScope),
+        },
+        mallOccupancyEstimate: operatorFact(request.tenantId, 'mall_occupancy_estimate', 12, {
+          kind: 'site',
+          id: request.siteId,
+          label: request.siteId,
+        }),
+      },
+    ],
+  };
+}
 
 function cloneDocs<T extends AnyDoc>(docs: ReadonlyArray<T>): T[] {
   return docs.map((doc) => ({ ...doc }));
@@ -513,6 +588,7 @@ function makeModelMock(type: string, docs: AnyDoc[]) {
 }
 
 export function createReportsServiceFixture(options: ReportsServiceFixtureOptions = {}) {
+  process.env.INTERNAL_SERVICE_TOKEN ??= 'reports-test-internal-token';
   const agentDocs = cloneDocs(options.agentDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.agentDocs);
   const cameraDocs = cloneDocs(options.cameraDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs);
   const occupancyDocs = cloneDocs(
@@ -564,12 +640,27 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     undefined,
     options.tenantCatalog as any,
   );
+  const operatorFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
+    if (options.operatorFactsError) {
+      return throwError(() => options.operatorFactsError);
+    }
+    const response =
+      typeof options.operatorFacts === 'function'
+        ? options.operatorFacts(request)
+        : (options.operatorFacts ?? defaultOperatorFacts(request));
+    return of(response);
+  });
+  (service as unknown as { analyticsFactsClient: unknown }).analyticsFactsClient = {
+    send: operatorFactsSend,
+    close: jest.fn(),
+  };
 
   return {
     now: options.now ?? FIXED_NOW,
     service,
     scheduledTicks,
     reportSummaryLlm,
+    operatorFactsSend,
     occupancy,
     alerts,
     liveStates,

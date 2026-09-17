@@ -147,6 +147,83 @@ export type MobileAnalyticsResponse = {
     lpr: MobileAnalyticsSection;
   };
 };
+
+export type MobileOperatorFactQuality = {
+  state: 'good' | 'stale' | 'incomplete' | 'unknown';
+  inputCoverage?: number;
+  reason?: string;
+};
+
+export type MobileOperatorFact = {
+  responseVersion: 'operator.fact.v1';
+  contractVersion: 2;
+  tenantId: string;
+  metric:
+    | 'mall_occupancy_estimate'
+    | 'area_people_count'
+    | 'entry_crossings'
+    | 'exit_crossings'
+    | 'dwell_duration'
+    | 'queue_depth'
+    | 'availability_percent';
+  value: number | null;
+  status: 'available' | 'unavailable';
+  reason?: string;
+  unit: 'people' | 'crossings' | 'seconds' | 'percent';
+  calculation: 'direct_reading' | 'entry_exit_balance';
+  scope: {
+    kind: 'mall' | 'site' | 'floor' | 'named_area' | 'boundary';
+    id: string;
+    label: string;
+  };
+  observedAt: string | null;
+  businessDate: string | null;
+  timezone: string | null;
+  timePolicyVersion: number | null;
+  quality: MobileOperatorFactQuality;
+  source: {
+    perimeterOrBoundaryIds: string[];
+    methodVersion: string;
+    exactness: 'direct_observation' | 'exact_post_cutover' | 'sampled_legacy';
+  } | null;
+};
+
+export type MobileOperatorBoundaryFacts = {
+  boundarySetId: string;
+  label: string;
+  latestActivity: { entries: MobileOperatorFact; exits: MobileOperatorFact };
+  businessDayTotals: { entries: MobileOperatorFact; exits: MobileOperatorFact };
+  mallOccupancyEstimate: MobileOperatorFact;
+};
+
+export type MobileOperatorSiteFactSnapshot = {
+  responseVersion: 'operator.site-facts.v1';
+  tenantId: string;
+  siteId: string;
+  siteLabel: string;
+  reportingTime:
+    | {
+        status: 'available';
+        ianaTimezone: string;
+        businessDayStartsAt: string;
+        window: {
+          businessDate: string;
+          startInclusive: string;
+          endExclusive: string;
+          timezone: string;
+          timePolicyVersion: number;
+        };
+      }
+    | {
+        status: 'unavailable';
+        ianaTimezone: null;
+        businessDayStartsAt: null;
+        window: null;
+        reason: string;
+      };
+  areas: MobileOperatorFact[];
+  boundaries: MobileOperatorBoundaryFacts[];
+};
 export type MobileAlertFilters = {
   severity?: string;
   status?: string;
@@ -327,6 +404,11 @@ export type VeyvizApiPorts = {
     window: MobileAnalyticsWindow,
     signal?: AbortSignal,
   ): Promise<MobileApiResult<MobileAnalyticsResponse>>;
+  getOperatorFacts(
+    session: AuthSession,
+    siteId: string,
+    signal?: AbortSignal,
+  ): Promise<MobileApiResult<MobileOperatorSiteFactSnapshot>>;
   getAlerts(
     session: AuthSession,
     siteId?: string,
@@ -685,6 +767,18 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           { signal },
         ),
       ),
+    getOperatorFacts: (session, siteId, signal) => {
+      const requestedSiteId = requireIdentifier(siteId);
+      const requestedTenantId = requireIdentifier(session.tenantId);
+      return mapOperatorFactsResponse(
+        clientFor(session).request<unknown>(
+          withQuery('/api/analytics/operator-facts', { siteId: requestedSiteId }),
+          { signal },
+        ),
+        requestedSiteId,
+        requestedTenantId,
+      );
+    },
     getAlerts: alerts,
     // The list below this rollup sends no from/to, so it is unbounded - all
     // history. The server's own aggregate default (`from` = start of today)
@@ -1033,6 +1127,396 @@ async function mapAnalyticsResponse(
     },
     meta: result.meta,
   };
+}
+
+async function mapOperatorFactsResponse(
+  pending: Promise<MobileApiResult<unknown>>,
+  expectedSiteId: string,
+  expectedTenantId?: string,
+): Promise<MobileApiResult<MobileOperatorSiteFactSnapshot>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const data = parseMobileOperatorSiteFactSnapshot(result.data, expectedSiteId, expectedTenantId);
+  if (data) return { ok: true, data, meta: result.meta };
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_OPERATOR_FACTS_CONTRACT_INVALID',
+      message: 'The people-count response did not match the approved contract.',
+      retryable: true,
+      status: 502,
+    },
+    meta: result.meta,
+  };
+}
+
+const OPERATOR_FACT_METRIC_UNITS = {
+  mall_occupancy_estimate: 'people',
+  area_people_count: 'people',
+  entry_crossings: 'crossings',
+  exit_crossings: 'crossings',
+  dwell_duration: 'seconds',
+  queue_depth: 'people',
+  availability_percent: 'percent',
+} as const;
+
+const OPERATOR_FACT_SCOPE_KINDS = new Set(['mall', 'site', 'floor', 'named_area', 'boundary']);
+const OPERATOR_FACT_QUALITY_STATES = new Set(['good', 'stale', 'incomplete', 'unknown']);
+const OPERATOR_FACT_EXACTNESS = new Set([
+  'direct_observation',
+  'exact_post_cutover',
+  'sampled_legacy',
+]);
+
+export function parseMobileOperatorSiteFactSnapshot(
+  value: unknown,
+  expectedSiteId?: string,
+  expectedTenantId?: string,
+): MobileOperatorSiteFactSnapshot | undefined {
+  const root = objectRecord(value);
+  const tenantId = boundedString(root?.tenantId, 256);
+  const siteId = boundedString(root?.siteId, 256);
+  const siteLabel = boundedString(root?.siteLabel, 256);
+  if (
+    !root ||
+    root.responseVersion !== 'operator.site-facts.v1' ||
+    !tenantId ||
+    !siteId ||
+    !siteLabel ||
+    (expectedTenantId !== undefined && tenantId !== expectedTenantId) ||
+    (expectedSiteId !== undefined && siteId !== expectedSiteId) ||
+    !Array.isArray(root.areas) ||
+    root.areas.length > 256 ||
+    !Array.isArray(root.boundaries) ||
+    root.boundaries.length > 256
+  ) {
+    return undefined;
+  }
+
+  const reportingTime = parseOperatorReportingTime(root.reportingTime);
+  const areas = root.areas.map(parseMobileOperatorFact);
+  const boundaries = root.boundaries.map(parseOperatorBoundaryFacts);
+  if (!reportingTime || areas.some((fact) => !fact) || boundaries.some((item) => !item)) {
+    return undefined;
+  }
+  const parsedAreas = areas as MobileOperatorFact[];
+  const parsedBoundaries = boundaries as MobileOperatorBoundaryFacts[];
+  if (
+    parsedAreas.some(
+      (fact) =>
+        fact.tenantId !== tenantId ||
+        fact.metric !== 'area_people_count' ||
+        fact.calculation !== 'direct_reading' ||
+        fact.scope.kind !== 'named_area',
+    ) ||
+    parsedBoundaries.some((boundary) =>
+      [
+        boundary.latestActivity.entries,
+        boundary.latestActivity.exits,
+        boundary.businessDayTotals.entries,
+        boundary.businessDayTotals.exits,
+        boundary.mallOccupancyEstimate,
+      ].some((fact) => fact.tenantId !== tenantId),
+    )
+  ) {
+    return undefined;
+  }
+
+  return {
+    responseVersion: 'operator.site-facts.v1',
+    tenantId,
+    siteId,
+    siteLabel,
+    reportingTime,
+    areas: parsedAreas,
+    boundaries: parsedBoundaries,
+  };
+}
+
+function parseOperatorReportingTime(
+  value: unknown,
+): MobileOperatorSiteFactSnapshot['reportingTime'] | undefined {
+  const row = objectRecord(value);
+  if (!row) return undefined;
+  if (row.status === 'unavailable') {
+    const reason = boundedString(row.reason, 160);
+    return reason &&
+      row.ianaTimezone === null &&
+      row.businessDayStartsAt === null &&
+      row.window === null
+      ? {
+          status: 'unavailable',
+          ianaTimezone: null,
+          businessDayStartsAt: null,
+          window: null,
+          reason,
+        }
+      : undefined;
+  }
+  if (row.status !== 'available') return undefined;
+  const ianaTimezone = boundedString(row.ianaTimezone, 120);
+  const businessDayStartsAt = boundedString(row.businessDayStartsAt, 5);
+  const window = objectRecord(row.window);
+  const businessDate = boundedString(window?.businessDate, 10);
+  const startInclusive = boundedString(window?.startInclusive, 40);
+  const endExclusive = boundedString(window?.endExclusive, 40);
+  const windowTimezone = boundedString(window?.timezone, 120);
+  const timePolicyVersion = window?.timePolicyVersion;
+  if (
+    !ianaTimezone ||
+    !isIanaTimezone(ianaTimezone) ||
+    !businessDayStartsAt ||
+    !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(businessDayStartsAt) ||
+    !businessDate ||
+    !validBusinessDate(businessDate) ||
+    !startInclusive ||
+    !endExclusive ||
+    !validIsoDate(startInclusive) ||
+    !validIsoDate(endExclusive) ||
+    Date.parse(startInclusive) >= Date.parse(endExclusive) ||
+    windowTimezone !== ianaTimezone ||
+    !Number.isSafeInteger(timePolicyVersion) ||
+    (timePolicyVersion as number) <= 0
+  ) {
+    return undefined;
+  }
+  return {
+    status: 'available',
+    ianaTimezone,
+    businessDayStartsAt,
+    window: {
+      businessDate,
+      startInclusive,
+      endExclusive,
+      timezone: windowTimezone,
+      timePolicyVersion: timePolicyVersion as number,
+    },
+  };
+}
+
+function parseOperatorBoundaryFacts(value: unknown): MobileOperatorBoundaryFacts | undefined {
+  const row = objectRecord(value);
+  const boundarySetId = boundedString(row?.boundarySetId, 256);
+  const label = boundedString(row?.label, 256);
+  const latest = parseOperatorFactPair(row?.latestActivity);
+  const totals = parseOperatorFactPair(row?.businessDayTotals);
+  const estimate = parseMobileOperatorFact(row?.mallOccupancyEstimate);
+  if (!boundarySetId || !label || !latest || !totals || !estimate) return undefined;
+  if (
+    latest.entries.metric !== 'entry_crossings' ||
+    latest.exits.metric !== 'exit_crossings' ||
+    totals.entries.metric !== 'entry_crossings' ||
+    totals.exits.metric !== 'exit_crossings' ||
+    estimate.metric !== 'mall_occupancy_estimate' ||
+    estimate.calculation !== 'entry_exit_balance' ||
+    [latest.entries, latest.exits, totals.entries, totals.exits].some(
+      (fact) => fact.scope.kind !== 'boundary' || fact.scope.id !== boundarySetId,
+    )
+  ) {
+    return undefined;
+  }
+  return {
+    boundarySetId,
+    label,
+    latestActivity: latest,
+    businessDayTotals: totals,
+    mallOccupancyEstimate: estimate,
+  };
+}
+
+function parseOperatorFactPair(
+  value: unknown,
+): { entries: MobileOperatorFact; exits: MobileOperatorFact } | undefined {
+  const row = objectRecord(value);
+  const entries = parseMobileOperatorFact(row?.entries);
+  const exits = parseMobileOperatorFact(row?.exits);
+  return entries && exits ? { entries, exits } : undefined;
+}
+
+function parseMobileOperatorFact(value: unknown): MobileOperatorFact | undefined {
+  const row = objectRecord(value);
+  const tenantId = boundedString(row?.tenantId, 256);
+  const metric = boundedString(row?.metric, 80) as
+    | keyof typeof OPERATOR_FACT_METRIC_UNITS
+    | undefined;
+  const unit = boundedString(row?.unit, 40) as MobileOperatorFact['unit'] | undefined;
+  const calculation = boundedString(row?.calculation, 80) as
+    | MobileOperatorFact['calculation']
+    | undefined;
+  const scopeRow = objectRecord(row?.scope);
+  const scopeKind = boundedString(scopeRow?.kind, 40) as
+    | MobileOperatorFact['scope']['kind']
+    | undefined;
+  const scopeId = boundedString(scopeRow?.id, 256);
+  const scopeLabel = boundedString(scopeRow?.label, 256);
+  const quality = parseOperatorFactQuality(row?.quality);
+  if (
+    !row ||
+    row.responseVersion !== 'operator.fact.v1' ||
+    row.contractVersion !== 2 ||
+    !tenantId ||
+    !metric ||
+    !(metric in OPERATOR_FACT_METRIC_UNITS) ||
+    !unit ||
+    OPERATOR_FACT_METRIC_UNITS[metric] !== unit ||
+    !calculation ||
+    !['direct_reading', 'entry_exit_balance'].includes(calculation) ||
+    !scopeKind ||
+    !OPERATOR_FACT_SCOPE_KINDS.has(scopeKind) ||
+    !scopeId ||
+    !scopeLabel ||
+    !quality
+  ) {
+    return undefined;
+  }
+  if (
+    (metric === 'mall_occupancy_estimate' &&
+      (calculation !== 'entry_exit_balance' || !['mall', 'site'].includes(scopeKind))) ||
+    (metric !== 'mall_occupancy_estimate' && calculation === 'entry_exit_balance') ||
+    (metric.endsWith('_crossings') && scopeKind !== 'boundary')
+  ) {
+    return undefined;
+  }
+
+  const status = row.status;
+  const rawValue = row.value;
+  const observedAt = row.observedAt === null ? null : boundedString(row.observedAt, 40);
+  const factBusinessDate = row.businessDate === null ? null : boundedString(row.businessDate, 10);
+  const timezone = row.timezone === null ? null : boundedString(row.timezone, 120);
+  const timePolicyVersion = row.timePolicyVersion;
+  const source = row.source === null ? null : parseOperatorFactSource(row.source);
+  const reason = row.reason === undefined ? undefined : boundedString(row.reason, 160);
+
+  if (status === 'available') {
+    const wholeCount = unit === 'people' || unit === 'crossings';
+    if (
+      !finiteNumber(rawValue) ||
+      rawValue < 0 ||
+      (wholeCount && !Number.isSafeInteger(rawValue)) ||
+      (unit === 'percent' && rawValue > 100) ||
+      !observedAt ||
+      !validIsoDate(observedAt) ||
+      !factBusinessDate ||
+      !validBusinessDate(factBusinessDate) ||
+      !timezone ||
+      !isIanaTimezone(timezone) ||
+      !Number.isSafeInteger(timePolicyVersion) ||
+      (timePolicyVersion as number) <= 0 ||
+      !source ||
+      quality.state === 'unknown' ||
+      (quality.state !== 'good' && !quality.reason)
+    ) {
+      return undefined;
+    }
+    return {
+      responseVersion: 'operator.fact.v1',
+      contractVersion: 2,
+      tenantId,
+      metric,
+      value: rawValue,
+      status: 'available',
+      unit,
+      calculation,
+      scope: { kind: scopeKind, id: scopeId, label: scopeLabel },
+      observedAt,
+      businessDate: factBusinessDate,
+      timezone,
+      timePolicyVersion: timePolicyVersion as number,
+      quality,
+      source,
+    };
+  }
+
+  if (
+    status !== 'unavailable' ||
+    rawValue !== null ||
+    !reason ||
+    quality.state === 'good' ||
+    (observedAt !== null && (!observedAt || !validIsoDate(observedAt))) ||
+    (factBusinessDate !== null && (!factBusinessDate || !validBusinessDate(factBusinessDate))) ||
+    (timezone !== null && (!timezone || !isIanaTimezone(timezone))) ||
+    (timePolicyVersion !== null &&
+      (!Number.isSafeInteger(timePolicyVersion) || (timePolicyVersion as number) <= 0)) ||
+    (row.source !== null && !source)
+  ) {
+    return undefined;
+  }
+  return {
+    responseVersion: 'operator.fact.v1',
+    contractVersion: 2,
+    tenantId,
+    metric,
+    value: null,
+    status: 'unavailable',
+    reason,
+    unit,
+    calculation,
+    scope: { kind: scopeKind, id: scopeId, label: scopeLabel },
+    observedAt,
+    businessDate: factBusinessDate,
+    timezone,
+    timePolicyVersion: timePolicyVersion === null ? null : (timePolicyVersion as number),
+    quality,
+    source: source ?? null,
+  };
+}
+
+function parseOperatorFactQuality(value: unknown): MobileOperatorFactQuality | undefined {
+  const row = objectRecord(value);
+  const state = boundedString(row?.state, 40) as MobileOperatorFactQuality['state'] | undefined;
+  const inputCoverage = row?.inputCoverage;
+  const reason = row?.reason === undefined ? undefined : boundedString(row.reason, 160);
+  if (
+    !state ||
+    !OPERATOR_FACT_QUALITY_STATES.has(state) ||
+    (inputCoverage !== undefined &&
+      (!finiteNumber(inputCoverage) || inputCoverage < 0 || inputCoverage > 100)) ||
+    (row?.reason !== undefined && !reason)
+  ) {
+    return undefined;
+  }
+  return {
+    state,
+    ...(inputCoverage !== undefined ? { inputCoverage } : {}),
+    ...(reason ? { reason } : {}),
+  };
+}
+
+function parseOperatorFactSource(
+  value: unknown,
+): NonNullable<MobileOperatorFact['source']> | undefined {
+  const row = objectRecord(value);
+  const ids = boundedStringArray(row?.perimeterOrBoundaryIds, 256, 256);
+  const methodVersion = boundedString(row?.methodVersion, 160);
+  const exactness = boundedString(row?.exactness, 40) as
+    | NonNullable<MobileOperatorFact['source']>['exactness']
+    | undefined;
+  if (
+    !ids ||
+    ids.length === 0 ||
+    new Set(ids).size !== ids.length ||
+    !methodVersion ||
+    !exactness ||
+    !OPERATOR_FACT_EXACTNESS.has(exactness)
+  ) {
+    return undefined;
+  }
+  return { perimeterOrBoundaryIds: ids, methodVersion, exactness };
+}
+
+function validBusinessDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = Date.parse(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
+}
+
+function isIanaTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value }).format(0);
+    return value.length > 0 && !/^[+-]/.test(value);
+  } catch {
+    return false;
+  }
 }
 
 export function parseMobileAnalyticsResponse(value: unknown): MobileAnalyticsResponse | undefined {
@@ -1387,7 +1871,7 @@ function clean(value: unknown) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
-function requireIdentifier(value: string) {
+function requireIdentifier(value: unknown) {
   const normalized = clean(value);
   if (!normalized) throw new Error('A non-empty canonical identifier is required.');
   return normalized;

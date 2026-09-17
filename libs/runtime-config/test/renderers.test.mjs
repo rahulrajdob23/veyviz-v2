@@ -21,6 +21,106 @@ function rulesForUser(text, username) {
   return section.split('\n').filter((line) => line.startsWith('topic '));
 }
 
+const aiAssociation = {
+  tenantId: 'v41_acl_a',
+  connectorDeviceId: 'v41_acl_device',
+  connectorAgentId: 'v41_acl_agent',
+  serviceClientId: 'v41_acl_ai',
+  associationVersion: 2,
+  enabled: true,
+};
+const aiSnapshot = () => ({
+  devices: [
+    {
+      tenantId: aiAssociation.tenantId,
+      deviceId: aiAssociation.connectorDeviceId,
+      mqttIdentityEnabled: true,
+    },
+  ],
+  agentBindings: [
+    {
+      tenantId: aiAssociation.tenantId,
+      deviceId: aiAssociation.connectorDeviceId,
+      agentId: aiAssociation.connectorAgentId,
+    },
+  ],
+  aiWakeAssociations: [aiAssociation],
+});
+const aiTopic = 'tenants/v41_acl_a/agents/v41_acl_agent/ai-notices/v41_acl_ai';
+test('AI wake subscription belongs only to current Connector and publication only to existing Hub bridge', () => {
+  const snapshot = aiSnapshot();
+  snapshot.devices.push({
+    tenantId: 'v41_acl_other',
+    deviceId: 'v41_acl_otherdevice',
+    mqttIdentityEnabled: true,
+  });
+  const { text } = renderMqttAclDocument(snapshot);
+  assert.ok(rulesForUser(text, 'v41_acl_device').includes(`topic read ${aiTopic}`));
+  assert.ok(!rulesForUser(text, 'v41_acl_device').includes(`topic write ${aiTopic}`));
+  assert.ok(rulesForUser(text, 'veyviz-bridge').includes(`topic write ${aiTopic}`));
+  for (const user of ['veyviz-signaling', 'veyviz-processor', 'v41_acl_otherdevice', 'v41_acl_ai'])
+    assert.ok(!rulesForUser(text, user).some((rule) => rule.includes('/ai-notices/')));
+  assert.ok(
+    !text
+      .split('\n')
+      .filter((line) => line.includes('/ai-notices/'))
+      .some((line) => /[+#]/.test(line)),
+  );
+  assert.ok(rulesForUser(text, 'v41_acl_device').some((rule) => rule.endsWith('/heartbeats')));
+});
+test('AI subscriptions disappear on unlink, missing device, disabled MQTT or changed agent binding', () => {
+  for (const snapshot of [
+    { ...aiSnapshot(), aiWakeAssociations: [] },
+    { ...aiSnapshot(), devices: [] },
+    { ...aiSnapshot(), devices: [{ ...aiSnapshot().devices[0], mqttIdentityEnabled: false }] },
+    { ...aiSnapshot(), agentBindings: [] },
+  ])
+    assert.doesNotMatch(renderMqttAclDocument(snapshot).text, /ai-notices/);
+});
+test('AI ACL rejects forged routing, duplicate grant, disabled row and internal principal collision', () => {
+  for (const row of [
+    { ...aiAssociation, tenantId: 'v41_acl_a/+' },
+    { ...aiAssociation, connectorAgentId: 'a\nuser attacker' },
+    { ...aiAssociation, enabled: false },
+    { ...aiAssociation, associationVersion: 0 },
+    { ...aiAssociation, credential: 'private' },
+  ])
+    assert.throws(
+      () => renderMqttAclDocument({ ...aiSnapshot(), aiWakeAssociations: [row] }),
+      /invalid AI/,
+    );
+  assert.throws(
+    () =>
+      renderMqttAclDocument({
+        ...aiSnapshot(),
+        aiWakeAssociations: [aiAssociation, aiAssociation],
+      }),
+    /duplicate AI/,
+  );
+  assert.throws(
+    () =>
+      renderMqttAclDocument({
+        devices: [
+          {
+            tenantId: aiAssociation.tenantId,
+            deviceId: 'veyviz-bridge',
+            mqttIdentityEnabled: true,
+          },
+        ],
+        aiWakeAssociations: [{ ...aiAssociation, connectorDeviceId: 'veyviz-bridge' }],
+      }),
+    /collides/,
+  );
+});
+test('AI ACL exact permission follows configured existing bridge principal', () => {
+  const { text } = renderMqttAclDocument(aiSnapshot(), {
+    internalUsers: ['custom-bridge', 'veyviz-signaling'],
+    bridgeUser: 'custom-bridge',
+  });
+  assert.ok(rulesForUser(text, 'custom-bridge').includes(`topic write ${aiTopic}`));
+  assert.ok(!rulesForUser(text, 'veyviz-signaling').some((rule) => rule.includes('/ai-notices/')));
+});
+
 test('renderMqttAclDocument emits deterministic device and internal ACL rules', () => {
   const topology = {
     devices: [{ tenantId: ' demo ', deviceId: 'device-a', mqttIdentityEnabled: true }],

@@ -1,5 +1,6 @@
 import type { ReportPdfData } from './report-pdf';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
+import type { ReportOperatorFacts } from './report-metrics';
 
 function createReportFixture(): ReportPdfData {
   return {
@@ -71,23 +72,67 @@ function createReportFixture(): ReportPdfData {
       ],
       hourlyFootfall: [{ hour: '14:00', count: 42 }],
       occupancyCurve: [{ hour: '14:00', count: 123 }],
-      anomalies: [{ message: 'Door <left> open', time: '2026-04-17 08:45:00', severity: 'critical' }],
+      anomalies: [
+        { message: 'Door <left> open', time: '2026-04-17 08:45:00', severity: 'critical' },
+      ],
       hotColdZones: {
         hot: [{ name: 'Zone Z', flow: 320, insight: 'Busy.' }],
         cold: [{ name: 'Zone C', flow: 20, insight: 'Quiet.' }],
       },
       conversionFunnel: [],
       leaderboards: { byVolume: [], byDensity: [], byDwellTime: [] },
-      offlineCameras: [{ cameraId: 'cam-2', location: 'West Entry', lastHeartbeat: '2026-04-17 11:55:00' }],
+      offlineCameras: [
+        { cameraId: 'cam-2', location: 'West Entry', lastHeartbeat: '2026-04-17 11:55:00' },
+      ],
       systemUptimePct: 98.5,
       avgCaptureRate: 15.5,
     },
   } as unknown as ReportPdfData;
 }
 
+function withOperatorFacts(report: ReportPdfData): ReportPdfData {
+  (report as ReportPdfData & { operatorFacts: ReportOperatorFacts }).operatorFacts = {
+    status: 'available',
+    siteId: 'site-a',
+    siteLabel: 'Demo Mall',
+    reportingTime: {
+      ianaTimezone: 'Asia/Kolkata',
+      businessDayStartsAt: '07:00',
+      businessDate: '2026-04-17',
+      startInclusive: '2026-04-17T01:30:00.000Z',
+      endExclusive: '2026-04-18T01:30:00.000Z',
+      timePolicyVersion: 1,
+    },
+    areas: [
+      {
+        id: 'food-court',
+        label: 'Food Court',
+        currentPeople: { status: 'available', value: 87, observedAt: '2026-04-17T12:00:00.000Z' },
+      },
+      {
+        id: 'empty-area',
+        label: 'Quiet Area',
+        currentPeople: { status: 'available', value: 0, observedAt: '2026-04-17T12:00:00.000Z' },
+      },
+    ],
+    boundaries: [
+      {
+        id: 'main-door',
+        label: 'Main Door',
+        latestEntries: { status: 'available', value: 3, observedAt: '2026-04-17T12:00:00.000Z' },
+        latestExits: { status: 'available', value: 1, observedAt: '2026-04-17T12:00:00.000Z' },
+        dayEntries: { status: 'available', value: 1245, observedAt: '2026-04-17T12:00:00.000Z' },
+        dayExits: { status: 'available', value: 1015, observedAt: '2026-04-17T12:00:00.000Z' },
+        mallEstimate: { status: 'available', value: 230, observedAt: '2026-04-17T12:00:00.000Z' },
+      },
+    ],
+  };
+  return report;
+}
+
 describe('report-html.renderer', () => {
   it('renders the enterprise template from canonical report data deterministically', () => {
-    const report = createReportFixture();
+    const report = withOperatorFacts(createReportFixture());
     const charts = {
       hourlyFootfall: 'data:image/png;base64,aGVsbG8=',
       occupancyCurve: 'data:image/png;base64,d29ybGQ=',
@@ -99,14 +144,58 @@ describe('report-html.renderer', () => {
     expect(first).toBe(second);
     expect(first).toContain('Veyviz Intelligence Report');
     expect(first).toContain('Executive Summary');
-    expect(first).toContain('Traffic &amp; Occupancy');
+    expect(first).toContain('Verified people counts');
     expect(first).toContain('Alerts, Anomalies &amp; Infrastructure');
     expect(first).toContain('Methodology & Caveats');
     expect(first).toContain('Mall &lt;North&gt;');
-    expect(first).toContain('West Entry');
+    expect(first).toContain('Food Court');
     expect(first).toContain('Door &lt;left&gt; open');
+    expect(first).toContain(
+      'Pre-cutover crossing history is sampled, can undercount, and is not auditable.',
+    );
+    expect(first).toContain(
+      'Legacy crossing fields are excluded from verified people-count cards.',
+    );
     expect(first).not.toContain('~45 min (est)');
     expect(first).not.toContain('cam-1');
+  });
+
+  it('keeps direct count, movement, reporting-day totals, estimate, zero, and time policy distinct', () => {
+    const rendered = renderEnterpriseReportHtml({ data: withOperatorFacts(createReportFixture()) });
+
+    expect(rendered).toContain('People here now');
+    expect(rendered).toContain('Food Court');
+    expect(rendered).toContain('>87<');
+    expect(rendered).toContain('Quiet Area');
+    expect(rendered).toContain('>0<');
+    expect(rendered).toContain('Main Door');
+    expect(rendered).toContain('Entries 3 · Exits 1');
+    expect(rendered).toContain('Entries 1,245 · Exits 1,015');
+    expect(rendered).toContain('Mall people estimate');
+    expect(rendered).toContain('>230<');
+    expect(rendered).toContain('Asia/Kolkata');
+    expect(rendered).toContain('07:00');
+    expect(rendered).not.toContain('Current Occupancy');
+    expect(rendered).not.toContain('Peak Occupancy');
+  });
+
+  it('renders unavailable separately from zero and supports Arabic direction and labels', () => {
+    const report = createReportFixture() as ReportPdfData & { operatorFacts: ReportOperatorFacts };
+    report.operatorFacts = {
+      status: 'unavailable',
+      reason: 'not_configured',
+      areas: [],
+      boundaries: [],
+    };
+
+    const english = renderEnterpriseReportHtml({ data: report });
+    const arabic = renderEnterpriseReportHtml({ data: report, localeInput: { locale: 'ar' } });
+
+    expect(english).toContain('Verified people-count data is unavailable');
+    expect(english).not.toContain('Current Occupancy');
+    expect(arabic).toContain('dir="rtl"');
+    expect(arabic).toContain('تعداد الأشخاص الموثّق');
+    expect(arabic).toContain('غير متاحة');
   });
 
   it('hides empty charts and empty detail sections', () => {

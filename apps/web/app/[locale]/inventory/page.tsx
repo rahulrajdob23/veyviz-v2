@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { useMessages } from 'next-intl';
+import { useLocale, useMessages } from 'next-intl';
 import type { Route } from 'next';
 import { useSession } from 'next-auth/react';
 import { z } from 'zod';
@@ -16,7 +16,13 @@ import type {
   ZoneRegistryItem,
   ZoneBounds,
 } from '@veyviz/shared';
-import { useAgents, useInventoryCameras, useSites, useZonesRegistry } from '@/hooks/use-mock-data';
+import {
+  useAgents,
+  useInventoryCameras,
+  useSites,
+  useZonesRegistry,
+  type SiteNodeWithReportingTime,
+} from '@/hooks/use-mock-data';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
@@ -81,6 +87,12 @@ import {
   type DirectFeedAuthorization,
 } from '@/lib/camera-stream-policy';
 import { normalizeServiceClientCollection, type ServiceClientSummary } from '@/lib/service-clients';
+import { buildSiteReportingTimeInput } from '@/lib/site-reporting-time';
+import { SitePeopleCountingSetup } from '@/components/inventory/site-people-counting-setup';
+import {
+  formatInventoryAnalyticsValue,
+  isCurrentInventoryDirectReading,
+} from '@/lib/inventory-analytics-value';
 
 const agentSchema = z.object({
   name: z.string().min(2),
@@ -191,9 +203,11 @@ function AuthorizedInventoryPage({
   access: ReturnType<typeof useEffectiveAccess>['access'];
 }) {
   const copy = useInventoryCopy();
+  const locale = useLocale();
   const menuConfig = useMenuConfig();
   const { data: session } = useSession();
   const canDrawOnSite = canAccessAdminDrawingTools(access, session?.roles);
+  const canWriteSites = hasAccess(access, { any: ['topology.sites.write'] });
   const authHeaders = useMemo<Record<string, string>>(() => ({}), []);
   const jsonHeaders = useMemo<Record<string, string>>(
     () => ({ 'Content-Type': 'application/json' }),
@@ -230,8 +244,15 @@ function AuthorizedInventoryPage({
   const [editingSiteId, setEditingSiteId] = useState<string | null>(null);
   const [newSiteId, setNewSiteId] = useState('');
   const [newSiteName, setNewSiteName] = useState('');
+  const [siteTimezone, setSiteTimezone] = useState('');
+  const [siteBusinessDayStart, setSiteBusinessDayStart] = useState('07:00');
+  const [sitePolicyVersion, setSitePolicyVersion] = useState(0);
   const [siteSubmitting, setSiteSubmitting] = useState(false);
   const [siteError, setSiteError] = useState<string | null>(null);
+  const editingSite = useMemo(
+    () => sites.find((site) => site.id === editingSiteId) ?? null,
+    [editingSiteId, sites],
+  );
   const enabledInventoryTabs = useMemo(
     () => getEnabledInventoryTabs(menuConfig, access),
     [access, menuConfig],
@@ -257,6 +278,7 @@ function AuthorizedInventoryPage({
     totalIn?: number;
     totalOut?: number;
     latestCount?: number;
+    lastUpdated?: number;
   };
   const [analyticsItems, setAnalyticsItems] = useState<AnalyticsItem[]>([]);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -932,114 +954,187 @@ function AuthorizedInventoryPage({
 
           <TabsContent value="sites" className="mt-4 flex-1">
             <div className="border-border/60 bg-card dark:bg-card/40 space-y-4 rounded-lg border p-4">
-              <form
-                className="flex flex-col gap-3 sm:flex-row sm:items-end"
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  const id = newSiteId.trim();
-                  const name = newSiteName.trim();
-                  if (!id || !name) {
-                    setSiteError(copy.site.errorRequired);
-                    return;
-                  }
-                  try {
-                    setSiteSubmitting(true);
-                    setSiteError(null);
-
-                    const isEditing = !!editingSiteId;
-                    const url = isEditing
-                      ? `/web-api/sites/${encodeURIComponent(id)}`
-                      : `/web-api/sites`;
-
-                    const response = await fetch(url, {
-                      method: isEditing ? 'PUT' : 'POST',
-                      headers: jsonHeaders,
-                      body: JSON.stringify({ id, name }),
+              {canWriteSites ? (
+                <form
+                  className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:items-end"
+                  onSubmit={async (event) => {
+                    event.preventDefault();
+                    const id = newSiteId.trim();
+                    const name = newSiteName.trim();
+                    const timezone = siteTimezone.trim();
+                    const reportingTime = buildSiteReportingTimeInput({
+                      ianaTimezone: timezone,
+                      businessDayStartsAt: siteBusinessDayStart,
+                      expectedPolicyVersion: sitePolicyVersion,
                     });
-                    if (!response.ok) {
-                      throw new Error(`Failed to save site (${response.status})`);
+                    if (!id || !name) {
+                      setSiteError(copy.site.errorRequired);
+                      return;
                     }
+                    if (!reportingTime) {
+                      setSiteError(copy.site.errorReportingTime);
+                      return;
+                    }
+                    try {
+                      setSiteSubmitting(true);
+                      setSiteError(null);
 
-                    // Reset form
-                    setNewSiteId('');
-                    setNewSiteName('');
-                    setEditingSiteId(null);
-                    await refetchSites();
-                  } catch (error) {
-                    console.error('Failed to save site', error);
-                    setSiteError(copy.site.errorSave);
-                  } finally {
-                    setSiteSubmitting(false);
-                  }
-                }}
-              >
-                <div className="flex flex-1 flex-col gap-2">
-                  <Label htmlFor="site-id-input">{copy.site.idLabel}</Label>
-                  <Input
-                    id="site-id-input"
-                    placeholder={copy.site.idPlaceholder}
-                    value={newSiteId}
-                    onChange={(event) => setNewSiteId(event.target.value)}
-                    readOnly={!!editingSiteId}
-                    className={editingSiteId ? 'bg-muted text-muted-foreground' : ''}
-                    required
-                  />
-                </div>
-                <div className="flex flex-1 flex-col gap-2">
-                  <Label htmlFor="site-name-input">{copy.site.nameLabel}</Label>
-                  <Input
-                    id="site-name-input"
-                    placeholder={copy.site.namePlaceholder}
-                    value={newSiteName}
-                    onChange={(event) => setNewSiteName(event.target.value)}
-                    required
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button type="submit" disabled={siteSubmitting}>
-                    {siteSubmitting
-                      ? copy.common.saving
-                      : editingSiteId
-                        ? copy.site.update
-                        : copy.site.save}
-                  </Button>
-                  {editingSiteId && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => {
-                        setEditingSiteId(null);
+                      const isEditing = !!editingSiteId;
+                      const url = isEditing
+                        ? `/web-api/sites/${encodeURIComponent(id)}`
+                        : `/web-api/sites`;
+
+                      const response = await fetch(url, {
+                        method: isEditing ? 'PUT' : 'POST',
+                        headers: jsonHeaders,
+                        body: JSON.stringify({
+                          id,
+                          name,
+                          reportingTime,
+                        }),
+                      });
+                      if (!response.ok) {
+                        throw new Error(`Failed to save site (${response.status})`);
+                      }
+
+                      await refetchSites();
+                      if (!isEditing) {
                         setNewSiteId('');
                         setNewSiteName('');
-                      }}
-                      disabled={siteSubmitting}
-                    >
-                      {copy.common.cancel}
+                        setSiteTimezone('');
+                        setSiteBusinessDayStart('07:00');
+                        setSitePolicyVersion(0);
+                        setEditingSiteId(null);
+                      } else {
+                        setSitePolicyVersion((version) => version + 1);
+                      }
+                    } catch (error) {
+                      console.error('Failed to save site', error);
+                      setSiteError(copy.site.errorSave);
+                    } finally {
+                      setSiteSubmitting(false);
+                    }
+                  }}
+                >
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Label htmlFor="site-id-input">{copy.site.idLabel}</Label>
+                    <Input
+                      id="site-id-input"
+                      placeholder={copy.site.idPlaceholder}
+                      value={newSiteId}
+                      onChange={(event) => setNewSiteId(event.target.value)}
+                      readOnly={!!editingSiteId}
+                      className={editingSiteId ? 'bg-muted text-muted-foreground' : ''}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Label htmlFor="site-name-input">{copy.site.nameLabel}</Label>
+                    <Input
+                      id="site-name-input"
+                      placeholder={copy.site.namePlaceholder}
+                      value={newSiteName}
+                      onChange={(event) => setNewSiteName(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Label htmlFor="site-timezone-input">{copy.site.timezoneLabel}</Label>
+                    <Input
+                      id="site-timezone-input"
+                      placeholder={copy.site.timezonePlaceholder}
+                      value={siteTimezone}
+                      onChange={(event) => setSiteTimezone(event.target.value)}
+                      aria-describedby="site-reporting-time-help"
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Label htmlFor="site-day-start-input">{copy.site.dayStartLabel}</Label>
+                    <Input
+                      id="site-day-start-input"
+                      type="time"
+                      value={siteBusinessDayStart}
+                      onChange={(event) => setSiteBusinessDayStart(event.target.value)}
+                      aria-describedby="site-reporting-time-help"
+                      required
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button type="submit" disabled={siteSubmitting}>
+                      {siteSubmitting
+                        ? copy.common.saving
+                        : editingSiteId
+                          ? copy.site.detailsUpdate
+                          : copy.site.save}
                     </Button>
-                  )}
-                  {!editingSiteId && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => refetchSites()}
-                      disabled={siteSubmitting}
-                    >
-                      {copy.common.refresh}
-                    </Button>
-                  )}
-                </div>
-              </form>
+                    {editingSiteId && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => {
+                          setEditingSiteId(null);
+                          setNewSiteId('');
+                          setNewSiteName('');
+                          setSiteTimezone('');
+                          setSiteBusinessDayStart('07:00');
+                          setSitePolicyVersion(0);
+                        }}
+                        disabled={siteSubmitting}
+                      >
+                        {copy.common.cancel}
+                      </Button>
+                    )}
+                    {!editingSiteId && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => refetchSites()}
+                        disabled={siteSubmitting}
+                      >
+                        {copy.common.refresh}
+                      </Button>
+                    )}
+                  </div>
+                  <p
+                    id="site-reporting-time-help"
+                    className="text-muted-foreground text-xs sm:col-span-2 xl:col-span-4"
+                  >
+                    {copy.site.reportingTimeHelp}
+                  </p>
+                </form>
+              ) : (
+                <p className="text-muted-foreground text-sm">{copy.site.readOnlyHelp}</p>
+              )}
               {siteError && <p className="text-destructive text-sm">{siteError}</p>}
               <SiteTree
                 sites={sites}
                 loading={sitesLoading}
-                onDelete={handleDeleteSite}
-                onEdit={(site) => {
-                  setEditingSiteId(site.id);
-                  setNewSiteId(site.id);
-                  setNewSiteName(site.name);
-                }}
+                onDelete={canWriteSites ? handleDeleteSite : undefined}
+                onEdit={
+                  canWriteSites
+                    ? (site) => {
+                        setEditingSiteId(site.id);
+                        setNewSiteId(site.id);
+                        setNewSiteName(site.name);
+                        setSiteTimezone(
+                          site.reportingTimePolicy?.ianaTimezone ?? site.timezone ?? '',
+                        );
+                        setSiteBusinessDayStart(
+                          site.reportingTimePolicy?.businessDayStartsAt ?? '07:00',
+                        );
+                        setSitePolicyVersion(site.reportingTimePolicy?.version ?? 0);
+                      }
+                    : undefined
+                }
               />
+              {canWriteSites && editingSite ? (
+                <SitePeopleCountingSetup
+                  site={editingSite}
+                  cameras={cameras}
+                  copy={copy.site.peopleCounting}
+                />
+              ) : null}
             </div>
           </TabsContent>
           <TabsContent value="zones" className="mt-4 flex-1">
@@ -1100,130 +1195,169 @@ function AuthorizedInventoryPage({
                 {copy.analytics.empty}
               </p>
             ) : (
-              <div className="border-border/60 overflow-x-auto rounded-lg border">
-                <table className="w-full min-w-[760px] text-sm">
-                  <thead>
-                    <tr className="bg-muted/50 border-border/40 border-b">
-                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
-                        {copy.analytics.headers.name}
-                      </th>
-                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
-                        {copy.analytics.headers.type}
-                      </th>
-                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
-                        {copy.analytics.headers.category}
-                      </th>
-                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
-                        {copy.analytics.headers.camera}
-                      </th>
-                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
-                        {copy.analytics.headers.floor}
-                      </th>
-                      <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
-                        {copy.analytics.headers.traffic}
-                      </th>
-                      <th className="text-muted-foreground px-4 py-2.5 text-right text-xs font-bold uppercase tracking-wider">
-                        {copy.analytics.headers.actions}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {analyticsItems.map((item) => {
-                      const categoryKey = item.is_mall_entry
-                        ? 'mallEntry'
-                        : item.is_floor_entry
-                          ? 'floorEntry'
-                          : item.is_stall_entry || item.is_stall
-                            ? 'store'
-                            : item.is_passage
-                              ? 'passage'
-                              : 'commonArea';
-                      const categoryLabel = copy.analytics.category[categoryKey];
-                      const categoryColor =
-                        {
-                          mallEntry: 'bg-blue-500/15 text-blue-400',
-                          floorEntry: 'bg-violet-500/15 text-violet-400',
-                          store: 'bg-emerald-500/15 text-emerald-400',
-                          passage: 'bg-amber-500/15 text-amber-400',
-                          commonArea: 'bg-slate-500/15 text-slate-400',
-                        }[categoryKey] ?? 'bg-slate-500/15 text-slate-400';
+              <div>
+                {analyticsItems.some((item) => item.type === 'footfall') ? (
+                  <div
+                    data-testid="inventory-sampled-crossing-notice"
+                    className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+                  >
+                    {copy.analytics.sampledCrossingNotice}
+                  </div>
+                ) : null}
+                <div className="border-border/60 overflow-x-auto rounded-lg border">
+                  <table className="w-full min-w-[760px] text-sm">
+                    <thead>
+                      <tr className="bg-muted/50 border-border/40 border-b">
+                        <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                          {copy.analytics.headers.name}
+                        </th>
+                        <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                          {copy.analytics.headers.type}
+                        </th>
+                        <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                          {copy.analytics.headers.category}
+                        </th>
+                        <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                          {copy.analytics.headers.camera}
+                        </th>
+                        <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                          {copy.analytics.headers.floor}
+                        </th>
+                        <th className="text-muted-foreground px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider">
+                          {copy.analytics.headers.traffic}
+                        </th>
+                        <th className="text-muted-foreground px-4 py-2.5 text-right text-xs font-bold uppercase tracking-wider">
+                          {copy.analytics.headers.actions}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {analyticsItems.map((item) => {
+                        const categoryKey = item.is_mall_entry
+                          ? 'mallEntry'
+                          : item.is_floor_entry
+                            ? 'floorEntry'
+                            : item.is_stall_entry || item.is_stall
+                              ? 'store'
+                              : item.is_passage
+                                ? 'passage'
+                                : 'commonArea';
+                        const categoryLabel = copy.analytics.category[categoryKey];
+                        const categoryColor =
+                          {
+                            mallEntry: 'bg-blue-500/15 text-blue-400',
+                            floorEntry: 'bg-violet-500/15 text-violet-400',
+                            store: 'bg-emerald-500/15 text-emerald-400',
+                            passage: 'bg-amber-500/15 text-amber-400',
+                            commonArea: 'bg-slate-500/15 text-slate-400',
+                          }[categoryKey] ?? 'bg-slate-500/15 text-slate-400';
 
-                      return (
-                        <tr
-                          key={item.id}
-                          className="border-border/20 hover:bg-muted/30 border-b transition-colors"
-                        >
-                          <td className="px-4 py-3">
-                            <div className="text-foreground font-medium">{item.label}</div>
-                            <div className="text-muted-foreground font-mono text-[10px]">
-                              {item.id}
-                            </div>
-                            <CalibrationCorrelationLine source={item} />
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-1.5">
-                              {item.type === 'perimeter' ? (
-                                <Layers className="text-muted-foreground h-3.5 w-3.5" />
+                        return (
+                          <tr
+                            key={item.id}
+                            className="border-border/20 hover:bg-muted/30 border-b transition-colors"
+                          >
+                            <td className="px-4 py-3">
+                              <div className="text-foreground font-medium">{item.label}</div>
+                              <div className="text-muted-foreground font-mono text-[10px]">
+                                {item.id}
+                              </div>
+                              <CalibrationCorrelationLine source={item} />
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-1.5">
+                                {item.type === 'perimeter' ? (
+                                  <Layers className="text-muted-foreground h-3.5 w-3.5" />
+                                ) : (
+                                  <ArrowLeftRight className="text-muted-foreground h-3.5 w-3.5" />
+                                )}
+                                <span className="text-foreground">
+                                  {item.type === 'perimeter'
+                                    ? copy.analytics.itemType.perimeter
+                                    : copy.analytics.itemType.tripwire}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={cn(
+                                  'rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                                  categoryColor,
+                                )}
+                              >
+                                {categoryLabel}
+                              </span>
+                            </td>
+                            <td className="text-muted-foreground px-4 py-3 font-mono text-xs">
+                              {item.cameraId}
+                            </td>
+                            <td className="text-muted-foreground px-4 py-3 text-xs">
+                              {agentNameMap.get(item.agentId) ?? item.agentId}
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              {item.type === 'footfall' ? (
+                                <div data-measurement-trust="sampled_non_auditable">
+                                  <span className="text-foreground tabular-nums">
+                                    {formatInventoryAnalyticsValue(
+                                      item.totalIn,
+                                      locale,
+                                      copy.common.unavailable,
+                                    )}{' '}
+                                    {copy.common.entered} /{' '}
+                                    {formatInventoryAnalyticsValue(
+                                      item.totalOut,
+                                      locale,
+                                      copy.common.unavailable,
+                                    )}{' '}
+                                    {copy.common.exited}
+                                  </span>
+                                  <div className="mt-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                                    {copy.analytics.sampledCrossingLabel}
+                                  </div>
+                                </div>
                               ) : (
-                                <ArrowLeftRight className="text-muted-foreground h-3.5 w-3.5" />
+                                <div data-measurement-trust="direct_observation">
+                                  <span className="text-foreground tabular-nums">
+                                    {isCurrentInventoryDirectReading(
+                                      item.latestCount,
+                                      item.lastUpdated,
+                                    )
+                                      ? `${formatInventoryAnalyticsValue(
+                                          item.latestCount,
+                                          locale,
+                                          copy.common.unavailable,
+                                        )} ${copy.common.inside}`
+                                      : copy.common.unavailable}
+                                  </span>
+                                  <div className="text-muted-foreground mt-1 text-[10px] font-medium">
+                                    {copy.analytics.directReadingLabel}
+                                  </div>
+                                </div>
                               )}
-                              <span className="text-foreground">
-                                {item.type === 'perimeter'
-                                  ? copy.analytics.itemType.perimeter
-                                  : copy.analytics.itemType.tripwire}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={cn(
-                                'rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
-                                categoryColor,
-                              )}
-                            >
-                              {categoryLabel}
-                            </span>
-                          </td>
-                          <td className="text-muted-foreground px-4 py-3 font-mono text-xs">
-                            {item.cameraId}
-                          </td>
-                          <td className="text-muted-foreground px-4 py-3 text-xs">
-                            {agentNameMap.get(item.agentId) ?? item.agentId}
-                          </td>
-                          <td className="px-4 py-3 text-xs">
-                            {item.type === 'footfall' ? (
-                              <span className="text-foreground tabular-nums">
-                                {(item.totalIn ?? 0).toLocaleString()} {copy.common.entered} /{' '}
-                                {(item.totalOut ?? 0).toLocaleString()} {copy.common.exited}
-                              </span>
-                            ) : (
-                              <span className="text-foreground tabular-nums">
-                                {item.latestCount ?? 0} inside
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleDeleteAnalyticsItem(item);
-                              }}
-                              title={formatInventoryText(copy.analytics.deleteAction, {
-                                label: item.label,
-                              })}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleDeleteAnalyticsItem(item);
+                                }}
+                                title={formatInventoryText(copy.analytics.deleteAction, {
+                                  label: item.label,
+                                })}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </TabsContent>
@@ -1324,10 +1458,10 @@ function SiteTree({
   onDelete,
   onEdit,
 }: {
-  sites: SiteNode[];
+  sites: SiteNodeWithReportingTime[];
   loading?: boolean;
   onDelete?: (id: string) => void;
-  onEdit?: (site: SiteNode) => void;
+  onEdit?: (site: SiteNodeWithReportingTime) => void;
 }) {
   const copy = useInventoryCopy();
 
@@ -1368,6 +1502,23 @@ function SiteTree({
                 </button>
               )}
             </div>
+          </div>
+          <div
+            className="text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs"
+            data-testid={`site-reporting-time-${site.id}`}
+          >
+            {site.reportingTimePolicy ? (
+              <>
+                <span>
+                  {copy.site.timezoneLabel}: {site.reportingTimePolicy.ianaTimezone}
+                </span>
+                <span>
+                  {copy.site.dayStartLabel}: {site.reportingTimePolicy.businessDayStartsAt}
+                </span>
+              </>
+            ) : (
+              <span>{copy.site.reportingTimeUnavailable}</span>
+            )}
           </div>
           {site.children?.length ? (
             <ul className="text-muted-foreground mt-2 space-y-1 pl-6 text-xs">

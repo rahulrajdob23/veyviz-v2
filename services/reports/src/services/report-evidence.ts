@@ -4,6 +4,9 @@ import type {
   ReportEvidenceSource,
   ReportTemplateData,
 } from './report-contract';
+import type { ReportOperatorFacts } from './report-metrics';
+
+type ReportWithOperatorFacts = ReportTemplateData & { operatorFacts?: ReportOperatorFacts };
 
 const SCHEMA_VERSION = 'veyviz.reportEvidence.v1' as const;
 
@@ -19,7 +22,7 @@ type EvidenceSeed = Omit<ReportEvidenceSource, 'generatedAt' | 'tenantId' | 'sit
 type ClaimSeed = Omit<ReportEvidenceClaim, 'status'>;
 
 export function buildReportEvidence(
-  report: ReportTemplateData,
+  report: ReportWithOperatorFacts,
   context: EvidenceContext,
 ): ReportEvidenceBundle {
   const sourceContext = {
@@ -56,22 +59,26 @@ export function buildReportEvidence(
     source(
       {
         id: 'E-003',
-        label: 'Footfall aggregate',
+        label: 'Analytics owner reporting-day crossings',
         kind: 'aggregate',
-        fields: ['perimeterId', 'cameraId', 'countIn', 'countOut', 'ts'],
-        recordCount: report.analytics.footfall.entries.length,
-        queryRef: 'reports.perimeterEvents.footfallAggregate',
+        fields: ['boundarySetId', 'businessDayTotals.entries', 'businessDayTotals.exits'],
+        recordCount:
+          report.operatorFacts?.status === 'available' ? report.operatorFacts.boundaries.length : 0,
+        queryRef: 'analytics.operator_facts.current',
       },
       sourceContext,
     ),
     source(
       {
         id: 'E-004',
-        label: 'Occupancy aggregate',
+        label: 'Analytics owner people-count facts',
         kind: 'aggregate',
-        fields: ['peopleCount', 'ts', 'cameraId', 'floorId', 'zoneName'],
-        recordCount: report.timeAnalysis.hourly.length,
-        queryRef: 'reports.occupancy.windowAggregate',
+        fields: ['areas', 'latestActivity', 'mallOccupancyEstimate', 'reportingTime'],
+        recordCount:
+          report.operatorFacts?.status === 'available'
+            ? report.operatorFacts.areas.length + report.operatorFacts.boundaries.length
+            : 0,
+        queryRef: 'analytics.operator_facts.current',
       },
       sourceContext,
     ),
@@ -110,7 +117,7 @@ export function buildReportEvidence(
     claim(
       {
         id: 'C-003',
-        text: `${report.analytics.footfall.totalIn} entr${report.analytics.footfall.totalIn === 1 ? 'y was' : 'ies were'} recorded in the selected window.`,
+        text: crossingClaim(report),
         type: 'metric',
         evidenceIds: ['E-003'],
       },
@@ -135,6 +142,11 @@ export function buildReportEvidence(
       sources,
     ),
   ];
+  if (report.operatorFacts?.status !== 'available') {
+    for (const item of claims) {
+      if (item.id === 'C-003' || item.id === 'C-004') item.status = 'unavailable';
+    }
+  }
 
   const coverage = {
     supported: claims.filter((item) => item.status === 'supported').length,
@@ -201,10 +213,18 @@ function cameraHealthClaim(report: ReportTemplateData) {
   return `${offline} of ${total} cameras were offline at report end.`;
 }
 
-function occupancyClaim(report: ReportTemplateData) {
-  const peak = report.kpis.peakOccupancy;
-  if (peak !== undefined) {
-    return `Peak occupancy reached ${peak} during the selected window.`;
+function crossingClaim(report: ReportWithOperatorFacts) {
+  const boundary = report.operatorFacts?.boundaries[0];
+  if (boundary?.dayEntries.status === 'available' && boundary.dayEntries.value !== null) {
+    return `${boundary.dayEntries.value} reporting-day entr${boundary.dayEntries.value === 1 ? 'y was' : 'ies were'} recorded by the analytics owner.`;
   }
-  return 'Occupancy data was evaluated for the selected window.';
+  return 'Reporting-day entry totals were unavailable from the analytics owner.';
+}
+
+function occupancyClaim(report: ReportWithOperatorFacts) {
+  const estimate = report.operatorFacts?.boundaries[0]?.mallEstimate;
+  if (estimate?.status === 'available' && estimate.value !== null) {
+    return `The mall people estimate was ${estimate.value}, calculated from the opening balance plus entries minus exits.`;
+  }
+  return 'The mall people estimate was unavailable from the analytics owner.';
 }

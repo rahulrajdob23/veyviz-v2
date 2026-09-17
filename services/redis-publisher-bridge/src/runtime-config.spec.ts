@@ -1,6 +1,52 @@
 import { buildTenantStreamKeys, parseBridgeConfig, parsePublisherRegistry } from './runtime-config';
 
 describe('redis publisher bridge runtime config', () => {
+  const legacy = {
+    publisherId: 'kgf-ai',
+    tenantId: 'kgf-studio',
+    username: 'redis_kgf_ai_writer',
+    status: 'active',
+    allowedStreams: ['analytics:lnpr'],
+  };
+  const parseGeneration = (record: Record<string, unknown>) =>
+    parsePublisherRegistry(JSON.stringify([record]))[0].producerGeneration;
+
+  it('derives the lifecycle legacy generation using only the stable operator identity tuple', () => {
+    const expected = 'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a';
+    expect(parseGeneration(legacy)).toBe(expected);
+    expect(
+      parseGeneration({
+        ...legacy,
+        passwordSha256Hex: 'rotated',
+        status: 'revoked',
+        updatedAt: 'later',
+        keySchema: 'v2',
+        displayName: 'Renamed',
+      }),
+    ).toBe(expected);
+    for (const field of ['tenantId', 'publisherId', 'username']) {
+      expect(
+        parseGeneration({ ...legacy, [field]: `${legacy[field as keyof typeof legacy]}_new` }),
+      ).not.toBe(expected);
+    }
+  });
+
+  it('preserves a bounded explicit generation exactly', () => {
+    expect(
+      parseGeneration({ ...legacy, producerGeneration: 'gen_0123456789abcdef0123456789abcdef' }),
+    ).toBe('gen_0123456789abcdef0123456789abcdef');
+    expect(parseGeneration({ ...legacy, producerGeneration: 'x'.repeat(128) })).toHaveLength(128);
+  });
+
+  it.each([null, '', 42, {}, ' bad', 'bad ', 'bad\n', 'bad:generation', 'x'.repeat(129)])(
+    'rejects malformed explicit producerGeneration %j rather than deriving a legacy value',
+    (producerGeneration) => {
+      expect(() => parseGeneration({ ...legacy, producerGeneration })).toThrow(
+        /producerGeneration/,
+      );
+    },
+  );
+
   it('builds tenant-prefixed stream keys from active publishers only', () => {
     const publishers = parsePublisherRegistry(
       JSON.stringify([

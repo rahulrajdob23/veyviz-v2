@@ -8,6 +8,7 @@ import {
   type ReportLocaleInput,
   type ReportPdfData,
 } from './report-pdf';
+import type { ReportOperatorFacts, ReportOperatorFactValue } from './report-metrics';
 
 export type ReportPdfSectionManifest = { key: string; title: string; fields: string[] };
 export type ReportRendererMode = 'html_playwright' | 'pdfkit';
@@ -20,6 +21,15 @@ export const REPORT_RENDERER_UNAVAILABLE_HINT =
 const PDFKIT_DOWNGRADE_WARNING =
   'REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. ' +
   'The enterprise HTML report design and its charts are NOT included in this PDF.';
+
+export const REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY = [
+  'People here now = latest valid direct reading for one named area.',
+  'Latest movement = most recent entry and exit change at one boundary.',
+  'Reporting-day totals = saved entries and exits for the site business day.',
+  'Mall people estimate = opening balance + reporting-day entries - reporting-day exits.',
+  'A real zero is shown as 0; missing or invalid owner data is shown as unavailable.',
+  'Pre-cutover crossing history is sampled, can undercount, and is not auditable; it is excluded from verified people-count totals.',
+] as const;
 
 export function getReportPdfSectionManifest(_data: ReportPdfData): ReportPdfSectionManifest[] {
   return [
@@ -39,18 +49,9 @@ export function getReportPdfSectionManifest(_data: ReportPdfData): ReportPdfSect
       ],
     },
     {
-      key: 'traffic-occupancy',
-      title: 'Traffic / Occupancy',
-      fields: [
-        'kpis.totalEntries',
-        'kpis.peakOccupancy',
-        'kpis.totalOccupancy',
-        'analytics.footfall',
-        'analytics.hourlyFootfall',
-        'analytics.occupancyCurve',
-        'zonePerformanceRows',
-        'floorPerformance',
-      ],
+      key: 'verified-people-counts',
+      title: 'Verified People Counts',
+      fields: ['operatorFacts', 'kpis.mallPeopleEstimate', 'kpis.totalEntries'],
     },
     {
       key: 'alerts-infrastructure',
@@ -213,7 +214,7 @@ async function launchReportBrowser(): Promise<Browser> {
 }
 
 async function renderLegacyReportPdf(
-  report: ReportPdfData,
+  report: ReportPdfData & { operatorFacts?: ReportOperatorFacts },
   i18n: ReturnType<typeof createReportI18n>,
 ): Promise<Buffer> {
   // pdfkit and its font machinery cost roughly 24 MB of resident memory and
@@ -266,16 +267,46 @@ async function renderLegacyReportPdf(
 
     doc.moveDown();
     writeSection('Executive Summary', [report.summary.status, summary]);
+    const boundary = report.operatorFacts?.boundaries[0];
+    const factValue = (fact: ReportOperatorFactValue | undefined) =>
+      fact?.status === 'available' && fact.value !== null
+        ? i18n.formatCount(fact.value, '-')
+        : 'Unavailable';
     writeSection('Key Metrics', [
-      `Total Entries: ${i18n.formatCount(report.kpis.totalEntries ?? report.analytics.footfall.totalIn, '0')}`,
-      `Peak Occupancy: ${i18n.formatCount(report.kpis.peakOccupancy, '0')}`,
-      `Current Occupancy: ${i18n.formatCount(report.kpis.totalOccupancy, '0')}`,
+      `Reporting-day Entries: ${factValue(boundary?.dayEntries)}`,
+      `Mall People Estimate: ${factValue(boundary?.mallEstimate)}`,
       `Alerts: ${i18n.formatCount(report.alerts.total, '0')}`,
       `System Uptime: ${report.analytics.systemUptimePct === undefined ? '-' : `${i18n.formatPercent(report.analytics.systemUptimePct)}%`}`,
     ]);
+    writeSection(
+      'Verified People Counts',
+      report.operatorFacts?.status === 'available'
+        ? [
+            ...(report.operatorFacts.reportingTime
+              ? [
+                  `Reporting day ${report.operatorFacts.reportingTime.businessDate} in ${report.operatorFacts.reportingTime.ianaTimezone}, starting at ${report.operatorFacts.reportingTime.businessDayStartsAt}`,
+                ]
+              : ['Reporting timezone and day start: Unavailable']),
+            ...report.operatorFacts.areas.map(
+              (area: ReportOperatorFacts['areas'][number]) =>
+                `${area.label} - People here now: ${factValue(area.currentPeople)}`,
+            ),
+            ...report.operatorFacts.boundaries.flatMap(
+              (item: ReportOperatorFacts['boundaries'][number]) => [
+                `${item.label} - Mall people estimate: ${factValue(item.mallEstimate)} (opening balance + entries - exits)`,
+                `${item.label} - Latest movement: Entries ${factValue(item.latestEntries)}, Exits ${factValue(item.latestExits)}`,
+                `${item.label} - Reporting-day totals: Entries ${factValue(item.dayEntries)}, Exits ${factValue(item.dayExits)}`,
+              ],
+            ),
+          ]
+        : [
+            'Verified people-count data is unavailable for this report. It has not been replaced with zero.',
+          ],
+    );
     writeSection('Operational Highlights', [
-      report.trafficInsight,
-      report.occupancyInsight,
+      boundary
+        ? `Mall people estimate ${factValue(boundary.mallEstimate)}; latest movement ${factValue(boundary.latestEntries)} in and ${factValue(boundary.latestExits)} out.`
+        : 'Verified people counts are unavailable.',
       report.infrastructureNarrative,
     ]);
 
@@ -301,11 +332,7 @@ async function renderLegacyReportPdf(
       `Classification: ${report.meta.classification}`,
     ]);
 
-    writeSection('Methodology & Caveats', [
-      'Current Occupancy = latest snapshot at report end.',
-      'Peak Occupancy = highest site occupancy observed in the report window.',
-      'Empty charts and zero-only leaderboards are omitted from the final report.',
-    ]);
+    writeSection('Methodology & Caveats', [...REDUCED_FIDELITY_PEOPLE_COUNT_METHODOLOGY]);
 
     if (report.evidence?.sources.length) {
       writeSection('Evidence Appendix', [

@@ -86,16 +86,16 @@ test('a change to libs/shared builds every image that copies it, and only those'
   }
 });
 
-test('a change to libs/contracts builds every image that copies it, and web is not one of them', () => {
+test('a change to libs/contracts rebuilds every consumer, including web', () => {
   const result = plan(['libs/contracts/src/generated/internal-command-catalog.ts']);
   const expected = EXPECTED_IMAGES.filter((key) =>
     COMMITTED_MANIFEST.images[key].includes('libs/contracts'),
   ).sort();
   assert.deepEqual([...result.build].sort(), expected);
-  // 16 -> 18 on 2026-08-19: forensics-service and runtime-config-controller gained a
-  // `@veyviz/contracts` workspace dependency (tenant purge), so their Dockerfiles copy it now.
-  assert.equal(expected.length, 18);
-  assert.equal(result.build.includes('web'), false);
+  // 18 -> 19: web now imports operator-facts from `@veyviz/contracts`, so a contracts change
+  // must invalidate its image as well as being copied and built inside that image.
+  assert.equal(expected.length, 19);
+  assert.equal(result.build.includes('web'), true);
 });
 
 test('a change to pnpm-lock.yaml builds all', () => {

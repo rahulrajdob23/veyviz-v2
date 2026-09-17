@@ -13,6 +13,7 @@ import {
   MeasurementConfigProjectionOutboxEntity,
 } from '../models/drawing-revisions.model';
 import { SiteEntity } from '../models/site.model';
+import { SiteOperatorFactConfigurationEntity } from '../models/site-operator-fact-configuration.model';
 import { SyncCounterEntity } from '../models/sync-counter.model';
 import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { ZoneEntity } from '../models/zone.model';
@@ -23,8 +24,8 @@ import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
  * `topology.tenant.purge` — a tenant's whole site graph, its sync journal, and the runtime-config
  * store this service is the delegate for.
  *
- * SEVEN OF THE EIGHT LOCAL COLLECTIONS CARRY A PLAIN `tenantId` FIELD, verified against each model:
- * no realm, no slug variant, no primary-key encoding. Those are `deleteMany({tenantId})`, sequential
+ * THE TENANT-SCOPED LOCAL COLLECTIONS CARRY A PLAIN `tenantId` FIELD, verified against each model:
+ * no realm, no slug variant, no primary-key encoding. They use `deleteMany({tenantId})`, sequential
  * and each independently idempotent — no transaction is needed for correctness. A re-drive after a
  * partial run finds nothing left in the collections already cleared and clears the rest, which is the
  * resume property `iam.tenant.purge` relies on and the contract's own header calls legitimate
@@ -56,6 +57,7 @@ const PURGED_COLLECTIONS = [
   'agents',
   'cameras',
   'sites',
+  'site_operator_fact_configurations',
   'zones',
   'cameraCalibrations',
   'aiRuleCriteria',
@@ -90,6 +92,8 @@ export class TenantPurgeService {
     @InjectModel(AgentEntity.name) private readonly agents: Model<AgentEntity>,
     @InjectModel(CameraEntity.name) private readonly cameras: Model<CameraEntity>,
     @InjectModel(SiteEntity.name) private readonly sites: Model<SiteEntity>,
+    @InjectModel(SiteOperatorFactConfigurationEntity.name)
+    private readonly siteOperatorFactConfigurations: Model<SiteOperatorFactConfigurationEntity>,
     @InjectModel(ZoneEntity.name) private readonly zones: Model<ZoneEntity>,
     @InjectModel(CameraCalibrationEntity.name)
     private readonly cameraCalibrations: Model<CameraCalibrationEntity>,
@@ -186,6 +190,7 @@ export class TenantPurgeService {
       this.agents,
       this.cameras,
       this.sites,
+      this.siteOperatorFactConfigurations,
       this.zones,
       this.cameraCalibrations,
       this.aiRuleCriteria,

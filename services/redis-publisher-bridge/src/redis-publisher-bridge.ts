@@ -1,4 +1,6 @@
 import type { RedisPublisherAllowedStream, RedisPublisherStatus } from '@veyviz/shared';
+import { resolveRedisPublisherGeneration } from '@veyviz/shared/dist/domain/redis-publisher';
+import { createHash } from 'node:crypto';
 
 export type RedisPublisherBridgeRejectReason =
   | 'raw_stream_denied'
@@ -34,6 +36,8 @@ export type RegisteredRedisPublisher = {
   publisherId: string;
   tenantId: string;
   username: string;
+  /** Absent only on legacy operator input; resolved before accepting any message. */
+  producerGeneration?: string;
   status: RedisPublisherStatus;
   allowedStreams: RedisPublisherAllowedStream[];
   /** Absent means v1: a publisher registered before WI-1 has not been cut over yet. */
@@ -59,6 +63,7 @@ export type BridgeForwardedEvent = {
   internalStream: RedisPublisherAllowedStream;
   tenantId: string;
   publisherId: string;
+  producerGeneration: string;
   sourceStreamKey: string;
   sourceMessageId: string;
   fields: string[];
@@ -110,6 +115,12 @@ const TENANT_STREAM_PREFIX = 'tenant:';
 const PUBLISHER_KEY_SEGMENT = 'publisher:';
 const TENANT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 const PUBLISHER_USERNAME_PATTERN = /^redis_[a-z0-9_]{1,96}$/;
+
+export function producerGenerationOf(publisher: RegisteredRedisPublisher): string {
+  return resolveRedisPublisherGeneration(publisher, (value) =>
+    createHash('sha256').update(value, 'utf8').digest('hex'),
+  );
+}
 
 export type ParsedTenantStreamKey = {
   tenantId: string;
@@ -220,11 +231,17 @@ function readPayloadTenantId(payload: Record<string, unknown>): string {
 }
 
 export class RedisPublisherBridge {
-  private readonly publishersByUsername = new Map<string, RegisteredRedisPublisher>();
+  private readonly publishersByUsername = new Map<
+    string,
+    RegisteredRedisPublisher & { producerGeneration: string }
+  >();
 
   constructor(private readonly options: RedisPublisherBridgeOptions) {
     for (const publisher of options.publishers) {
-      this.publishersByUsername.set(publisher.username, publisher);
+      this.publishersByUsername.set(publisher.username, {
+        ...publisher,
+        producerGeneration: producerGenerationOf(publisher),
+      });
     }
   }
 
@@ -321,6 +338,7 @@ export class RedisPublisherBridge {
       internalStream: parsedStream.internalStream,
       tenantId: parsedStream.tenantId,
       publisherId: publisher.publisherId,
+      producerGeneration: publisher.producerGeneration,
       sourceStreamKey: message.streamKey,
       sourceMessageId: message.messageId,
       fields: message.fields,

@@ -6,7 +6,11 @@ import {
   type RedisPublisherAllowedStream,
 } from '@veyviz/shared/dist/domain/redis-publisher';
 import { readFileSync } from 'node:fs';
-import { keySchemaOf, type RegisteredRedisPublisher } from './redis-publisher-bridge';
+import {
+  keySchemaOf,
+  producerGenerationOf,
+  type RegisteredRedisPublisher,
+} from './redis-publisher-bridge';
 
 export type RedisPublisherBridgeRuntimeConfig = {
   gatewayUrl: string;
@@ -145,14 +149,17 @@ export function parsePublisherRegistry(value: string): RegisteredRedisPublisher[
       throw new Error(`unsupported publisher keySchema ${String(keySchema)}`);
     }
 
-    return {
+    const publisher: RegisteredRedisPublisher = {
       publisherId: readString(record.publisherId, 'publisherId'),
       tenantId: readString(record.tenantId, 'tenantId'),
       username: readString(record.username, 'username'),
+      // The resolver validates the raw value; do not trim or coerce malformed explicit input.
+      producerGeneration: record.producerGeneration as string | undefined,
       status,
       allowedStreams,
       keySchema: keySchema ?? 'v1',
     };
+    return { ...publisher, producerGeneration: producerGenerationOf(publisher) };
   });
 }
 

@@ -1,4 +1,5 @@
 export type DashboardReportRunPayload = {
+  site?: string;
   email: boolean;
   recipients?: string[];
   delivery: {
@@ -17,6 +18,7 @@ export type DashboardReportRunPayload = {
 };
 
 export type DashboardReportRunOptions = {
+  site?: string;
   recipients?: string[];
   delivery?: {
     email?: {
@@ -55,9 +57,7 @@ function normalizeRecipients(values?: string[]) {
 export function buildDashboardReportRunPayload(
   options: DashboardReportRunOptions = {},
 ): DashboardReportRunPayload {
-  const recipients = normalizeRecipients(
-    options.delivery?.email?.recipients ?? options.recipients,
-  );
+  const recipients = normalizeRecipients(options.delivery?.email?.recipients ?? options.recipients);
   const hasRecipients = recipients.length > 0;
   const enabled = options.delivery?.email?.enabled ?? true;
   const deliveryEmail = {
@@ -67,6 +67,7 @@ export function buildDashboardReportRunPayload(
   };
 
   return {
+    ...(normalizeOptionalSite(options.site) ? { site: normalizeOptionalSite(options.site) } : {}),
     email: enabled,
     ...(hasRecipients ? { recipients } : {}),
     delivery: { email: deliveryEmail },

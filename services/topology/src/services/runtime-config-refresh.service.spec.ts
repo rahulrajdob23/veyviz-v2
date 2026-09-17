@@ -72,6 +72,44 @@ describe('RuntimeConfigRefreshService owner compatibility boundary', () => {
     );
   });
 
+  it('forwards current AI associations and explicitly clears them after owner unlink', async () => {
+    const ownerBackend = owner();
+    const identity = deviceIdentity();
+    const association = {
+      tenantId: 'tenant-a',
+      connectorDeviceId: 'device-1',
+      connectorAgentId: 'agent-1',
+      serviceClientId: 'v41_acl_ai',
+      associationVersion: 2,
+      enabled: true,
+    };
+    identity.loadTenantSnapshot.mockResolvedValue({
+      devices: [],
+      agentBindings: [],
+      cameraBindings: [],
+      aiWakeAssociations: [association],
+    });
+    const service = new RuntimeConfigRefreshService(
+      cameras() as never,
+      identity as never,
+      { ownerBackend } as never,
+    );
+    await service.requestRefresh(['acl'], 'device_identity.ai_assignment_changed.v1', 'tenant-a');
+    expect(
+      ownerBackend.publishTopologySnapshot.mock.calls[0][0].snapshot.aiWakeAssociations,
+    ).toEqual([association]);
+    identity.loadTenantSnapshot.mockResolvedValue({
+      devices: [],
+      agentBindings: [],
+      cameraBindings: [],
+      aiWakeAssociations: [],
+    });
+    await service.requestRefresh(['acl'], 'device_identity.ai_assignment_changed.v1', 'tenant-a');
+    expect(
+      ownerBackend.publishTopologySnapshot.mock.calls[1][0].snapshot.aiWakeAssociations,
+    ).toEqual([]);
+  });
+
   it('waits through the owner and never falls back to topology persistence', async () => {
     const ownerBackend = owner();
     const service = new RuntimeConfigRefreshService(
@@ -127,6 +165,7 @@ describe('RuntimeConfigRefreshService owner compatibility boundary', () => {
         version: expect.any(Number),
         sourceEventId: expect.any(String),
         snapshot: {
+          aiWakeAssociations: [],
           devices: [{ tenantId: 'tenant-a', deviceId: 'device-1', mqttIdentityEnabled: true }],
           agentBindings: [{ tenantId: 'tenant-a', deviceId: 'device-1', agentId: 'agent-1' }],
           cameraBindings: [

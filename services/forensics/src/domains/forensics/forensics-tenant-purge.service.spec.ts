@@ -6,7 +6,12 @@ import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
  * Restated here on purpose: `readPurgeResult` on the driver side refuses a success reply that does
  * not name every one of these, so a handler that quietly stops reporting one goes red here first.
  */
-const OWNED_COLLECTIONS = ['forensicsOutbox', 'forensicsSearches'];
+const OWNED_COLLECTIONS = [
+  'forensicsAiJobs',
+  'forensicsAiNotices',
+  'forensicsOutbox',
+  'forensicsSearches',
+];
 
 /**
  * A tiny in-memory stand-in for the two tables this handler touches, wired to a `client.query` that
@@ -16,14 +21,26 @@ const OWNED_COLLECTIONS = ['forensicsOutbox', 'forensicsSearches'];
  * boundary (caught by the row assertions below) or fails to match the fake's grammar and turns the
  * whole purge into a refusal (caught by the `ok` assertion).
  */
-function makeFakeDb(rows: {
+function makeFakeDb(input: {
+  forensics_ai_jobs?: Array<{ tenant_id: string }>;
+  forensics_ai_notices?: Array<{ tenant_id: string }>;
   forensics_dispatch_outbox: Array<{ tenant_id: string }>;
   forensics_searches: Array<{ tenant_id: string }>;
 }) {
+  const rows = {
+    forensics_ai_jobs: [] as Array<{ tenant_id: string }>,
+    forensics_ai_notices: [] as Array<{ tenant_id: string }>,
+    ...input,
+  };
   const query = jest.fn(async (sql: string, params: unknown[] = []) => {
     const normalized = sql.replace(/\s+/g, ' ').trim();
+    if (
+      normalized.startsWith('SELECT pg_advisory_xact_lock') ||
+      normalized.startsWith('INSERT INTO forensics_ai_tenant_fences')
+    )
+      return { rows: [], rowCount: 0 };
     const match = normalized.match(
-      /^DELETE FROM (forensics_dispatch_outbox|forensics_searches) WHERE tenant_id = \$1$/,
+      /^DELETE FROM (forensics_ai_jobs|forensics_ai_notices|forensics_dispatch_outbox|forensics_searches) WHERE tenant_id = \$1$/,
     );
     if (!match) {
       throw new Error(`unexpected query in test fake: ${normalized}`);
@@ -45,6 +62,28 @@ function makeFakeDb(rows: {
 }
 
 describe('forensics.tenant.purge', () => {
+  it('fences and removes AI jobs and notices only for the selected tenant', async () => {
+    const { db, rows, query } = makeFakeDb({
+      forensics_dispatch_outbox: [],
+      forensics_searches: [],
+      forensics_ai_jobs: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
+      forensics_ai_notices: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
+    });
+    const result = await new ForensicsTenantPurgeService(db as never).purgeTenant('tenant-a');
+    expect(result).toEqual({
+      ok: true,
+      deleted: {
+        forensicsAiJobs: 1,
+        forensicsAiNotices: 1,
+        forensicsOutbox: 0,
+        forensicsSearches: 0,
+      },
+    });
+    expect(rows.forensics_ai_jobs).toEqual([{ tenant_id: 'tenant-b' }]);
+    expect(rows.forensics_ai_notices).toEqual([{ tenant_id: 'tenant-b' }]);
+    expect(query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
+    expect(query.mock.calls[1][0]).toContain('INSERT INTO forensics_ai_tenant_fences');
+  });
   it('deletes only the named tenant, in both owned tables, and leaves every other tenant untouched', async () => {
     const { db, rows } = makeFakeDb({
       forensics_dispatch_outbox: [
@@ -64,7 +103,12 @@ describe('forensics.tenant.purge', () => {
 
     expect(result).toEqual({
       ok: true,
-      deleted: { forensicsOutbox: 2, forensicsSearches: 1 },
+      deleted: {
+        forensicsAiJobs: 0,
+        forensicsAiNotices: 0,
+        forensicsOutbox: 2,
+        forensicsSearches: 1,
+      },
     });
     // ANOTHER TENANT'S ROWS SURVIVE. This is the one invariant above all the others.
     expect(rows.forensics_dispatch_outbox).toEqual([{ tenant_id: 'tenant-b' }]);
@@ -101,9 +145,25 @@ describe('forensics.tenant.purge', () => {
     const first = await service.purgeTenant('tenant-a');
     const second = await service.purgeTenant('tenant-a');
 
-    expect(first).toEqual({ ok: true, deleted: { forensicsOutbox: 1, forensicsSearches: 1 } });
+    expect(first).toEqual({
+      ok: true,
+      deleted: {
+        forensicsAiJobs: 0,
+        forensicsAiNotices: 0,
+        forensicsOutbox: 1,
+        forensicsSearches: 1,
+      },
+    });
     // ALL-ZERO IS A LEGITIMATE SUCCESS, not a fault: nothing was left to find.
-    expect(second).toEqual({ ok: true, deleted: { forensicsOutbox: 0, forensicsSearches: 0 } });
+    expect(second).toEqual({
+      ok: true,
+      deleted: {
+        forensicsAiJobs: 0,
+        forensicsAiNotices: 0,
+        forensicsOutbox: 0,
+        forensicsSearches: 0,
+      },
+    });
   });
 
   it('refuses rather than deletes when the tenant id is missing', async () => {

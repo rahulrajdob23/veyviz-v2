@@ -187,7 +187,13 @@ const GATEWAY_ENVELOPE_FIELD = 'publisher_username';
  * refusing the whole message would drop real events to punish what is far more often a
  * sloppy integration copying our own stamp names back to us.
  */
-const STAMPED_FIELDS = ['publisher_id', 'source_stream', 'source_message_id', 'tenant_id'];
+const STAMPED_FIELDS = [
+  'publisher_id',
+  'publisher_generation',
+  'source_stream',
+  'source_message_id',
+  'tenant_id',
+];
 const RESERVED_FORWARD_FIELDS = new Set([GATEWAY_ENVELOPE_FIELD, ...STAMPED_FIELDS]);
 
 function fieldArrayToMap(fields: string[]): Record<string, string> {
@@ -684,6 +690,8 @@ export class RedisPublisherWorker {
       '*',
       'publisher_id',
       event.publisherId,
+      'publisher_generation',
+      event.producerGeneration,
       'source_stream',
       event.sourceStreamKey,
       'source_message_id',

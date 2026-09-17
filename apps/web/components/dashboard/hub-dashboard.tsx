@@ -19,10 +19,8 @@ import {
   Minimize2,
   MonitorSmartphone,
   RefreshCw,
-  Users,
   X,
 } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import {
   formatDashboardDateTime,
   formatDashboardNumber,
@@ -30,28 +28,11 @@ import {
   resolveDashboardLocale,
 } from '@/components/dashboard/dashboard-format';
 
-// recharts is the single largest thing on this route. Every chart below only draws once its
-// history has loaded, so deferring the library costs nothing visible and keeps it out of the
-// first load.
-// The chart area keeps its height while the library downloads, so the panel does not jump and the
-// operator can see something is still arriving rather than staring at an empty box.
-const ChartLoading = () => <div className="bg-muted/30 h-full w-full animate-pulse rounded-lg" />;
-const OccupancyTrendChart = dynamic(
-  () => import('@/components/dashboard/hub-dashboard-charts').then((m) => m.OccupancyTrendChart),
-  { ssr: false, loading: ChartLoading },
-);
-const PeopleCountTimelineChart = dynamic(
-  () =>
-    import('@/components/dashboard/hub-dashboard-charts').then((m) => m.PeopleCountTimelineChart),
-  { ssr: false, loading: ChartLoading },
-);
 import type {
   AlertTaxonomyEntry,
   InventoryAgent,
   InventoryCamera,
   ZoneRegistryItem,
-  MallOccupancySnapshot,
-  CameraOccupancy,
 } from '@veyviz/shared';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -62,13 +43,10 @@ import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import {
-  buildDashboardCameraLookupKeys,
-  getDashboardCameraDisplayCount,
-  getDashboardCameraMapValue,
-} from '@/lib/dashboard-camera-identity';
-import {
   buildDashboardActiveAlertFilters,
   getDashboardSideAlertsCount,
+  resolveDashboardConditionTone,
+  type DashboardConditionTone,
 } from '@/lib/dashboard-alert-count';
 import {
   Sheet,
@@ -91,13 +69,10 @@ import {
   useAlerts,
   useAlertsStats,
   useDashboardSnapshot,
-  useDashboardHistory,
   useSites,
   useInventoryCameras,
   useZonesRegistry,
 } from '@/hooks/use-mock-data';
-import { timelineConfig } from '@veyviz/shared';
-import type { CameraSample } from '@veyviz/shared';
 import { dashboardConfig } from '@/lib/config/dashboard-config';
 import {
   resolveDashboardWorkspaceTitle,
@@ -115,6 +90,9 @@ import {
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
+import { useOperatorFacts } from '@/hooks/use-operator-facts';
+import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
+import { factDisplayValue } from '@/lib/operator-facts';
 import {
   ALERT_CATEGORIES,
   countAlertCategories,
@@ -122,7 +100,7 @@ import {
   type AlertCategory,
 } from '@/lib/alert-taxonomy';
 
-type SeverityTone = 'safe' | 'attention' | 'critical' | 'offline';
+type SeverityTone = DashboardConditionTone | 'offline';
 type FloorCameraStatus = 'green' | 'orange' | 'red';
 
 type Bounds = { x: number; y: number; width: number; height: number };
@@ -141,19 +119,15 @@ type FloorLayout = {
 type FloorZoneCamera = {
   id: string;
   name: string;
-  count: number;
-  series: AlertTimelinePoint[];
+  status: FloorCameraStatus;
 };
 
 type FloorZone = {
   id: string;
   name: string;
-  density: number;
-  peopleCount: number;
   cameras: FloorZoneCamera[];
   bounds: Bounds;
   registered: boolean;
-  series: AlertTimelinePoint[];
 };
 
 type FloorCamera = {
@@ -163,34 +137,24 @@ type FloorCamera = {
   y: number;
   status: FloorCameraStatus;
   zoneId: string;
-  lastEvent: number;
-  peopleCount: number;
-  series: AlertTimelinePoint[];
 };
 
 type FloorModel = {
   floorId: string;
   name: string;
   layout: FloorLayout;
-  crowdPct: number;
-  camerasLivePct: number;
-  downCount: number;
   zones: FloorZone[];
   cameras: FloorCamera[];
   missingZones: string[];
   siteId?: string;
-  series: AlertTimelinePoint[];
 };
 
 type MallStats = {
   name: string;
   capacity: number;
-  occupancy: number;
   camerasLive: number;
   camerasTotal: number;
 };
-
-type AlertTimelinePoint = { t: string; v: number; ts?: number };
 
 type DashboardAlert = {
   id: string;
@@ -322,12 +286,6 @@ function isForbiddenStatusError(error: unknown): boolean {
   return isForbiddenErrorMessage(error.message);
 }
 
-function toneByPct(value: number): SeverityTone {
-  if (value < 70) return 'safe';
-  if (value < 90) return 'attention';
-  return 'critical';
-}
-
 function toneClass(tone: SeverityTone) {
   return (
     {
@@ -344,6 +302,7 @@ function toneClass(tone: SeverityTone) {
 
 function Header({
   mall,
+  mallEstimate,
   globalStatus,
   statusReason,
   onRefresh,
@@ -357,7 +316,8 @@ function Header({
   offlineCount = 0,
 }: {
   mall: MallStats;
-  globalStatus: SeverityTone;
+  mallEstimate: number | null;
+  globalStatus: SeverityTone | null;
   statusReason: string;
   onRefresh(): void;
   loading: boolean;
@@ -371,8 +331,9 @@ function Header({
 }) {
   const locale = useLocale();
   const t = useTranslations('dashboard');
-  const statusKey =
-    `common.status${globalStatus[0].toUpperCase()}${globalStatus.slice(1)}` as never;
+  const statusKey = globalStatus
+    ? (`common.status${globalStatus[0].toUpperCase()}${globalStatus.slice(1)}` as never)
+    : null;
 
   return (
     <header className="border-border/70 bg-background/90 dark:bg-background/60 sticky top-0 z-10 border-b backdrop-blur">
@@ -390,9 +351,11 @@ function Header({
             <h1 className="text-xl font-bold tracking-tight">{mall.name}</h1>
           </div>
           <span className="text-muted-foreground text-xs font-medium">
-            {formatDashboardNumber(mall.occupancy, locale)} {t('header.visitors')}{' '}
-            <span className="text-muted-foreground/50 mx-1">/</span>{' '}
-            {formatDashboardNumber(mall.capacity, locale)} {t('header.capacityShort')}
+            {mallEstimate === null
+              ? t('header.peopleEstimateUnavailable')
+              : t('header.peopleEstimate', {
+                  count: formatDashboardNumber(mallEstimate, locale),
+                })}
           </span>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end md:gap-3">
@@ -403,13 +366,15 @@ function Header({
             </span>
           ) : (
             <>
-              <Badge
-                variant="outline"
-                className={cn('border px-3 py-1 text-xs uppercase', toneClass(globalStatus))}
-                title={statusReason}
-              >
-                {t('header.status')} {' | '} {t(statusKey)}
-              </Badge>
+              {globalStatus && statusKey ? (
+                <Badge
+                  variant="outline"
+                  className={cn('border px-3 py-1 text-xs uppercase', toneClass(globalStatus))}
+                  title={statusReason}
+                >
+                  {t('header.status')} {' | '} {t(statusKey)}
+                </Badge>
+              ) : null}
               {offlineCount > 0 && (
                 <Badge
                   variant="outline"
@@ -419,7 +384,7 @@ function Header({
                   {t('header.offline')} {' | '} {offlineCount}
                 </Badge>
               )}
-              {globalStatus !== 'safe' && statusReason && (
+              {globalStatus && globalStatus !== 'safe' && statusReason && (
                 <span
                   className="text-muted-foreground hidden text-xs sm:inline"
                   title={statusReason}
@@ -462,145 +427,6 @@ function Header({
         </div>
       </div>
     </header>
-  );
-}
-
-function KpiOccupancy({
-  current,
-  capacity,
-  series,
-  ready = true,
-}: {
-  current: number;
-  capacity: number;
-  series: AlertTimelinePoint[];
-  ready?: boolean;
-}) {
-  const locale = useLocale();
-  const t = useTranslations('dashboard');
-  const percentage = pct(current, capacity);
-  const sortedSeries = useMemo(() => {
-    return [...series].sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
-  }, [series]);
-  const bucketMs = 30 * 60 * 1000;
-  const windowMs = 24 * 60 * 60 * 1000;
-  const bucketsPerWindow = windowMs / bucketMs;
-
-  const chartSeries = useMemo(() => {
-    const now = Date.now();
-    const windowStart = Math.floor((now - windowMs + 1) / bucketMs) * bucketMs;
-
-    const buckets = Array.from({ length: bucketsPerWindow }, (_, i) => {
-      const bs = windowStart + i * bucketMs;
-      return {
-        ts: bs,
-        t: formatTimelineLabel(bs, {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }),
-        v: 0 as number | null,
-        min: null as number | null,
-        max: null as number | null,
-        count: 0,
-        _isFuture: bs > now,
-        _vals: [] as number[],
-      };
-    });
-
-    for (const point of sortedSeries) {
-      const ts = point.ts ?? 0;
-      if (ts < windowStart || ts > now) continue;
-
-      const bucketIndex = Math.floor((ts - windowStart) / bucketMs);
-      if (bucketIndex >= 0 && bucketIndex < buckets.length) {
-        buckets[bucketIndex]._vals.push(point.v);
-      }
-    }
-
-    let carry = 0;
-    const series = buckets.map((bucket) => {
-      if (bucket._isFuture) {
-        bucket.v = null;
-      } else if (bucket._vals.length === 0) {
-        // Gap in past data -> carry forward the last known value
-        bucket.v = carry;
-      } else {
-        const vals = bucket._vals;
-        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-        bucket.v = parseFloat(avg.toFixed(1));
-        bucket.min = parseFloat(Math.min(...vals).toFixed(1));
-        bucket.max = parseFloat(Math.max(...vals).toFixed(1));
-        bucket.count = vals.length;
-        carry = bucket.v;
-      }
-      return bucket;
-    });
-
-    // Keep chart endpoint aligned with the live KPI number.
-    const lastPastBucket = series.findLast((b) => !b._isFuture);
-    if (lastPastBucket) {
-      lastPastBucket.v = current;
-    }
-
-    return series;
-  }, [current, sortedSeries, windowMs, bucketMs, bucketsPerWindow]);
-  const hasData = chartSeries.some((b) => b.count > 0) || current > 0;
-  // Opt-in to bar overlay via env (default: line only)
-  const showBars = process.env.NEXT_PUBLIC_DASHBOARD_SHOW_OCCUPANCY_BARS === 'true';
-
-  return (
-    <Card className="border-border/70 bg-card dark:bg-card/60 flex h-full flex-col">
-      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-6">
-        <div>
-          <p className="text-muted-foreground mb-2 text-[10px] font-bold uppercase tracking-wider">
-            {t('occupancy.title')}
-          </p>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-foreground text-4xl font-bold tabular-nums leading-none">
-              {formatDashboardNumber(current, locale)}
-            </h3>
-            <span className="text-muted-foreground text-sm font-medium">
-              {t('occupancy.ofCapacity', {
-                percentage,
-                capacity: formatDashboardNumber(capacity, locale),
-              })}
-            </span>
-          </div>
-        </div>
-        <div className="border-border/40 bg-muted/30 text-muted-foreground rounded-lg border p-2">
-          <Users className="h-5 w-5" />
-        </div>
-      </CardHeader>
-      <CardContent className="relative h-[260px] overflow-hidden p-0 pb-4">
-        {!ready ? (
-          <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-1 text-sm">
-            <Users className="h-6 w-6 opacity-40" />
-            <span>{t('occupancy.awaitingDataTitle')}</span>
-            <span className="text-xs opacity-60">{t('occupancy.awaitingDataDescription')}</span>
-          </div>
-        ) : hasData ? (
-          <>
-            {/* Subtle grid overlay */}
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                backgroundImage:
-                  'linear-gradient(rgba(99,210,190,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(99,210,190,0.03) 1px, transparent 1px)',
-                backgroundSize: '40px 40px',
-              }}
-            />
-            <OccupancyTrendChart data={chartSeries} showBars={showBars} />
-          </>
-        ) : (
-          <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-1 text-sm">
-            <Users className="h-6 w-6 opacity-40" />
-            <span>{t('occupancy.awaitingDataTitle')}</span>
-            <span className="text-xs opacity-60">{t('occupancy.awaitingDataDescription')}</span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -774,8 +600,9 @@ function FloorCard({
   onClick: () => void;
 }) {
   const t = useTranslations('dashboard');
-  const isCrowded = item.crowdPct > 80;
-  const liveCameras = item.cameras.length - item.downCount;
+  const liveCameras = item.cameras.filter((camera) => camera.status === 'green').length;
+  const liveCameraPct = item.cameras.length ? pct(liveCameras, item.cameras.length) : 0;
+  const configuredZones = item.zones.filter((zone) => zone.registered).length;
 
   return (
     <button
@@ -795,28 +622,20 @@ function FloorCard({
         <span
           className={cn(
             'mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full',
-            item.camerasLivePct >= 90 ? 'bg-emerald-500' : 'bg-rose-500',
+            liveCameraPct >= 90 ? 'bg-emerald-500' : 'bg-rose-500',
           )}
         />
       </div>
 
       <div className="w-full space-y-4">
-        <div>
-          <div className="text-muted-foreground mb-1.5 flex justify-between text-[11px] font-bold uppercase tracking-wider">
-            <span>{t('floorCard.crowdDensity')}</span>
-            <span className={cn('font-bold', isCrowded ? 'text-rose-500' : 'text-foreground')}>
-              {item.crowdPct}%
-            </span>
-          </div>
-          <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
-            <div
-              className={cn(
-                'h-full rounded-full transition-all duration-500',
-                isCrowded ? 'bg-rose-500' : 'bg-emerald-500',
-              )}
-              style={{ width: `${Math.min(item.crowdPct, 100)}%` }}
-            />
-          </div>
+        <div
+          className="text-muted-foreground flex justify-between text-[11px] font-bold uppercase tracking-wider"
+          data-testid={`floor-${item.floorId}-configured-zones`}
+        >
+          <span>{t('floorCard.zonesConfigured')}</span>
+          <span className="text-foreground font-bold">
+            {t('floorCard.configuredZoneCount', { count: configuredZones })}
+          </span>
         </div>
 
         <div>
@@ -829,7 +648,7 @@ function FloorCard({
           <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
             <div
               className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-              style={{ width: `${item.camerasLivePct}%` }}
+              style={{ width: `${liveCameraPct}%` }}
             />
           </div>
         </div>
@@ -901,10 +720,12 @@ function ZoneTabs({
   floor,
   activeZoneId,
   setActiveZoneId,
+  canManageInventory,
 }: {
   floor: FloorModel;
   activeZoneId: string | null;
   setActiveZoneId: (zone: string) => void;
+  canManageInventory: boolean;
 }) {
   const t = useTranslations('dashboard');
   const locale = useLocale();
@@ -953,68 +774,44 @@ function ZoneTabs({
           <span>
             {t('floorDetails.zonesNeedRegistration', { count: floor.missingZones.length })}
           </span>
-          <Link
-            href={REGISTER_ZONE_URL}
-            className="font-semibold text-amber-200 underline-offset-2 hover:underline"
-          >
-            {t('floorDetails.registerZones')}
-          </Link>
+          {canManageInventory ? (
+            <Link
+              href={REGISTER_ZONE_URL}
+              className="font-semibold text-amber-200 underline-offset-2 hover:underline"
+            >
+              {t('floorDetails.registerZones')}
+            </Link>
+          ) : null}
         </div>
       )}
     </>
   );
 }
 
-function CameraLeaderboard({
+function CameraInventoryList({
   zone,
   onSelectCamera,
   selectedCameraId,
+  canManageInventory,
 }: {
   zone: FloorZone | null;
   onSelectCamera: (cameraId: string) => void;
   selectedCameraId: string | null;
+  canManageInventory: boolean;
 }) {
   const t = useTranslations('dashboard');
   const locale = useLocale();
-  const [sortMode, setSortMode] = useState<'count' | 'name'>('count');
-  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(null);
 
   const data = useMemo(() => {
     if (!zone) return [];
-    const items = zone.cameras.map((camera) => ({
-      name: camera.name,
-      id: camera.id,
-      count: camera.count,
-    }));
-
-    if (sortMode === 'name') {
-      return items.sort((a, b) => a.name.localeCompare(b.name, resolveDashboardLocale(locale)));
-    }
-
-    // Count sort logic with freezing
-    if (frozenOrder) {
-      const ordered: typeof items = [];
-      const lookup = new Map(items.map((i) => [i.id, i]));
-
-      // Reconstruct order from frozen list
-      frozenOrder.forEach((id) => {
-        const item = lookup.get(id);
-        if (item) {
-          ordered.push(item);
-          lookup.delete(id);
-        }
-      });
-
-      // Append any new items (e.g. just added) at the end sorted by count
-      const remaining = Array.from(lookup.values()).sort((a, b) => b.count - a.count);
-      ordered.push(...remaining);
-
-      return ordered;
-    }
-
-    // Default live sort
-    return items.sort((a, b) => b.count - a.count);
-  }, [zone, sortMode, frozenOrder, locale]);
+    return zone.cameras
+      .map((camera) => ({
+        name: camera.name,
+        id: camera.id,
+        status: camera.status,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, resolveDashboardLocale(locale)));
+  }, [zone, locale]);
 
   if (!zone) {
     return (
@@ -1028,12 +825,14 @@ function CameraLeaderboard({
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 text-center text-sm text-amber-100">
         <span>{t('floorDetails.zoneNotRegistered', { name: zone.name })}</span>
-        <Link
-          href={REGISTER_ZONE_URL}
-          className="text-amber-200 underline-offset-2 hover:underline"
-        >
-          {t('floorDetails.registerZone')}
-        </Link>
+        {canManageInventory ? (
+          <Link
+            href={REGISTER_ZONE_URL}
+            className="text-amber-200 underline-offset-2 hover:underline"
+          >
+            {t('floorDetails.registerZone')}
+          </Link>
+        ) : null}
       </div>
     );
   }
@@ -1046,208 +845,64 @@ function CameraLeaderboard({
     );
   }
 
-  const maxCount = Math.max(...data.map((d) => d.count), 1);
-
   return (
     <div
       className="border-border/60 bg-card dark:bg-card/40 flex h-64 flex-col rounded-xl border"
-      onMouseEnter={() => {
-        if (sortMode === 'count') {
-          setFrozenOrder(data.map((d) => d.id));
-        }
-      }}
-      onMouseLeave={() => setFrozenOrder(null)}
+      data-testid="zone-camera-inventory"
     >
-      <div className="border-border/60 bg-muted/20 flex items-center justify-between border-b px-3 py-2">
+      <div className="border-border/60 bg-muted/20 border-b px-3 py-2">
         <span className="text-muted-foreground text-xs font-semibold uppercase">
-          {t('floorDetails.leaderboard')}
+          {t('floorDetails.camerasInSelectedZone')}
         </span>
-        <div className="flex items-center gap-2">
-          <span className="text-muted-foreground text-[10px] uppercase">{t('common.sort')}</span>
-          <div className="bg-muted flex rounded-md p-0.5">
-            <button
-              type="button"
-              onClick={() => setSortMode('count')}
-              className={cn(
-                'rounded-sm px-2 py-0.5 text-[10px] font-medium transition-all',
-                sortMode === 'count'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t('common.count')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortMode('name')}
-              className={cn(
-                'rounded-sm px-2 py-0.5 text-[10px] font-medium transition-all',
-                sortMode === 'name'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t('common.name')}
-            </button>
-          </div>
-        </div>
       </div>
       <div className="flex-1 space-y-1 overflow-y-auto p-2">
         {data.map((item) => {
-          const pct = (item.count / maxCount) * 100;
           const isSelected = selectedCameraId === item.id;
+          const statusKey =
+            item.status === 'green'
+              ? 'floorDetails.cameraOnline'
+              : item.status === 'red'
+                ? 'floorDetails.cameraOffline'
+                : 'floorDetails.cameraStatusUnknown';
           return (
             <button
               key={item.id}
               onClick={() => onSelectCamera(item.id)}
               className={cn(
-                'hover:bg-muted group flex w-full flex-col gap-1 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                'hover:bg-muted group flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm transition-colors',
                 isSelected && 'bg-muted ring-foreground/10 ring-1 ring-inset',
               )}
+              data-testid={`zone-camera-${item.id}`}
             >
-              <div className="flex w-full items-center justify-between">
-                <span
-                  className={cn(
-                    'truncate font-medium',
-                    isSelected
-                      ? 'text-foreground'
-                      : 'text-muted-foreground group-hover:text-foreground',
-                  )}
-                >
-                  {item.name}
-                </span>
-                <span className="font-semibold tabular-nums">{item.count}</span>
-              </div>
-              <div className="bg-muted/50 h-1.5 w-full overflow-hidden rounded-full">
-                <div
-                  className={cn(
-                    'h-full rounded-full transition-all duration-500',
-                    item.count > 15
-                      ? 'bg-red-500'
-                      : item.count > 5
-                        ? 'bg-amber-400'
-                        : 'bg-emerald-500',
-                  )}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+              <span
+                className={cn(
+                  'truncate font-medium',
+                  isSelected
+                    ? 'text-foreground'
+                    : 'text-muted-foreground group-hover:text-foreground',
+                )}
+              >
+                {item.name}
+              </span>
+              <span
+                className={cn(
+                  'shrink-0 text-xs font-semibold',
+                  item.status === 'green'
+                    ? 'text-emerald-600 dark:text-emerald-300'
+                    : item.status === 'red'
+                      ? 'text-rose-600 dark:text-rose-300'
+                      : 'text-amber-600 dark:text-amber-300',
+                )}
+              >
+                {t(statusKey as never)}
+              </span>
             </button>
           );
         })}
       </div>
-    </div>
-  );
-}
-
-// Five-minute averages. Both zone and camera timelines bucket the same way.
-function bucketPeopleCountSeries(points: AlertTimelinePoint[]) {
-  const BUCKET_MS = 5 * 60 * 1000;
-  const bucketMap = new Map<number, { sum: number; count: number }>();
-
-  points.forEach((point) => {
-    const ts = point.ts ?? Date.now();
-    const bucketId = Math.floor(ts / BUCKET_MS) * BUCKET_MS;
-    const current = bucketMap.get(bucketId) ?? { sum: 0, count: 0 };
-    bucketMap.set(bucketId, { sum: current.sum + point.v, count: current.count + 1 });
-  });
-
-  return Array.from(bucketMap.entries())
-    .map(([ts, bucket]) => ({ ts, value: Math.round(bucket.sum / bucket.count) }))
-    .sort((a, b) => a.ts - b.ts);
-}
-
-function ZoneTimeline({ zone }: { zone: FloorZone | null }) {
-  const t = useTranslations('dashboard');
-
-  const series = useMemo(
-    () =>
-      zone
-        ? bucketPeopleCountSeries(
-            zone.series.length > 0 ? zone.series : mergeCameraSeries(zone.cameras ?? []),
-          )
-        : [],
-    [zone],
-  );
-
-  if (!zone) {
-    return (
-      <div className="border-border/60 bg-card dark:bg-card/60 flex h-56 items-center justify-center rounded-xl border border-dashed">
-        <span className="text-muted-foreground text-sm">
-          {t('floorDetails.selectZoneTimeline')}
-        </span>
-      </div>
-    );
-  }
-
-  if (!zone.registered) {
-    return (
-      <div className="flex h-56 flex-col items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 text-center text-sm text-amber-100">
-        <span>{t('floorDetails.timelineUnavailable', { name: zone.name })}</span>
-        <Link
-          href={REGISTER_ZONE_URL}
-          className="text-amber-200 underline-offset-2 hover:underline"
-        >
-          {t('floorDetails.registerZone')}
-        </Link>
-      </div>
-    );
-  }
-
-  if (!series.length) {
-    return (
-      <div className="border-border/60 bg-card dark:bg-card/60 flex h-56 items-center justify-center rounded-xl border border-dashed">
-        <span className="text-muted-foreground text-sm">{t('floorDetails.timelinePending')}</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="border-border/70 bg-card dark:bg-card/60 h-56 rounded-xl border">
-      <PeopleCountTimelineChart data={series} gradientId="zoneGrad" height="100%" />
-    </div>
-  );
-}
-
-function mergeCameraSeries(cameras: FloorZoneCamera[]): AlertTimelinePoint[] {
-  if (!cameras?.length) return [];
-  const merged = new Map<number, number>();
-  cameras.forEach((camera) => {
-    camera.series.forEach((point, index) => {
-      const ts = point.ts ?? Date.now() - (camera.series.length - index) * 1000;
-      merged.set(ts, (merged.get(ts) ?? 0) + point.v);
-    });
-  });
-  return Array.from(merged.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([ts, value]) => ({
-      t: formatTimelineLabel(ts, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }),
-      v: value,
-      ts,
-    }));
-}
-
-function CameraTimeline({
-  cameraId,
-  cameraName,
-  series,
-}: {
-  cameraId: string;
-  cameraName: string;
-  series: AlertTimelinePoint[];
-}) {
-  const t = useTranslations('dashboard');
-  const data = useMemo(() => bucketPeopleCountSeries(series), [series]);
-  return (
-    <div className="border-border/70 bg-card dark:bg-card/60 mt-3 h-40 rounded-xl border">
-      <div className="text-muted-foreground mb-1 px-3 pt-3 text-xs">
-        {t('floorDetails.cameraLiveTimeline', { cameraName, cameraId })}
-      </div>
-      <PeopleCountTimelineChart data={data} gradientId="cameraGrad" height="85%" showSeconds />
+      <p className="text-muted-foreground border-border/60 border-t px-3 py-2 text-xs">
+        {t('floorDetails.peopleReadingsInVerifiedFacts')}
+      </p>
     </div>
   );
 }
@@ -1257,11 +912,13 @@ function FloorMap({
   activeCameraId,
   activeZoneId,
   onCameraClick,
+  canManageInventory,
 }: {
   floor: FloorModel;
   activeCameraId: string | null;
   activeZoneId: string | null;
   onCameraClick: (cameraId: string) => void;
+  canManageInventory: boolean;
 }) {
   const t = useTranslations('dashboard');
   const layout = floor.layout ?? DEFAULT_FLOOR_LAYOUT;
@@ -1304,12 +961,14 @@ function FloorMap({
           <div className="bg-background/80 text-foreground dark:bg-background/70 pointer-events-none absolute inset-0 grid place-items-center text-center text-sm">
             <div>
               <p>{t('floorDetails.noRegisteredZones')}</p>
-              <Link
-                href={REGISTER_ZONE_URL}
-                className="text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-300"
-              >
-                {t('floorDetails.registerZonesInInventory')}
-              </Link>
+              {canManageInventory ? (
+                <Link
+                  href={REGISTER_ZONE_URL}
+                  className="text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-300"
+                >
+                  {t('floorDetails.registerZonesInInventory')}
+                </Link>
+              ) : null}
             </div>
           </div>
         )}
@@ -1325,18 +984,6 @@ function FloorMap({
                 ? 'bg-amber-400 ring-4 ring-amber-400/30'
                 : 'bg-emerald-400';
 
-          // Override status based on people count density if stream is up
-          let visualStatus = statusClass;
-          if (camera.status === 'green') {
-            const densityTone =
-              camera.peopleCount > 15
-                ? 'bg-red-500 ring-4 ring-red-500/30'
-                : camera.peopleCount > 5
-                  ? 'bg-amber-400 ring-4 ring-amber-400/30'
-                  : 'bg-emerald-400';
-            visualStatus = densityTone;
-          }
-
           const isActive = activeCameraId === camera.id;
           return (
             <button
@@ -1345,14 +992,14 @@ function FloorMap({
               onClick={() => onCameraClick(camera.id)}
               className={cn(
                 'border-background/80 group absolute -translate-x-1/2 -translate-y-1/2 rounded-full border p-1 shadow transition dark:border-slate-900',
-                visualStatus,
+                statusClass,
                 isActive && 'ring-offset-background ring-2 ring-blue-400 ring-offset-2',
               )}
               style={style}
             >
               <Eye className="h-4 w-4 text-slate-900" />
               <span className="bg-card/95 dark:bg-card/95 text-foreground absolute left-1/2 top-8 z-50 hidden -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-[10px] shadow group-hover:block">
-                {camera.name} ({camera.peopleCount})
+                {camera.name}
               </span>
             </button>
           );
@@ -1379,117 +1026,6 @@ function normalizeId(value?: string | null) {
   return value.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
-function toTimelinePoints(samples?: Array<{ ts: number; value: number }>): AlertTimelinePoint[] {
-  if (!samples?.length) return [];
-  return samples
-    .slice()
-    .sort((a, b) => a.ts - b.ts)
-    .map((sample) => ({
-      t: formatTimelineLabel(sample.ts, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }),
-      v: sample.value,
-      ts: sample.ts,
-    }));
-}
-
-function formatTimelineLabel(
-  ts: number,
-  options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false },
-) {
-  const dateObj = new Date(ts);
-  const timeStr = dateObj.toLocaleTimeString([], options);
-  const dateStr = dateObj.toLocaleDateString([], { month: 'short', day: 'numeric' });
-  return `${dateStr} ${timeStr}`;
-}
-
-function appendTimelinePoint(
-  series: AlertTimelinePoint[],
-  ts: number,
-  value: number,
-  windowMs: number,
-  options?: Intl.DateTimeFormatOptions,
-  bucketMs?: number,
-): AlertTimelinePoint[] {
-  const normalizedTs = bucketMs ? Math.floor(ts / bucketMs) * bucketMs : ts;
-  const next = series.length ? [...series] : [];
-  const byTs = new Map<number, AlertTimelinePoint>();
-  next.forEach((point) => {
-    if (typeof point.ts === 'number') {
-      byTs.set(point.ts, point);
-    }
-  });
-  const label = formatTimelineLabel(normalizedTs, options);
-  byTs.set(normalizedTs, { t: label, v: value, ts: normalizedTs });
-  const cutoff = normalizedTs - windowMs;
-  return Array.from(byTs.values())
-    .filter((point) => (point.ts ?? 0) >= cutoff)
-    .sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
-}
-
-function updateHistoryMap(
-  prev: Map<string, AlertTimelinePoint[]>,
-  entries: Array<{ key: string; value: number }>,
-  ts: number,
-  windowMs: number,
-  options?: Intl.DateTimeFormatOptions,
-  bucketMs?: number,
-): Map<string, AlertTimelinePoint[]> {
-  const next = new Map(prev);
-  entries.forEach(({ key, value }) => {
-    const normalized = normalizeId(key) || key;
-    if (!normalized) return;
-    const existing = next.get(normalized) ?? [];
-    next.set(normalized, appendTimelinePoint(existing, ts, value, windowMs, options, bucketMs));
-  });
-  return next;
-}
-
-function recordToHistoryMap(
-  source?: Record<string, CameraSample[]>,
-): Map<string, AlertTimelinePoint[]> {
-  const map = new Map<string, AlertTimelinePoint[]>();
-  Object.entries(source ?? {}).forEach(([key, samples]) => {
-    map.set(normalizeId(key), toTimelinePoints(samples));
-  });
-  return map;
-}
-
-function mergeSeriesByTs(
-  base: AlertTimelinePoint[],
-  overlay: AlertTimelinePoint[],
-): AlertTimelinePoint[] {
-  if (!base.length) return overlay.slice();
-  if (!overlay.length) return base.slice();
-  const byTs = new Map<number, AlertTimelinePoint>();
-  base.forEach((point) => {
-    if (typeof point.ts === 'number') {
-      byTs.set(point.ts, point);
-    }
-  });
-  overlay.forEach((point) => {
-    if (typeof point.ts === 'number') {
-      byTs.set(point.ts, point);
-    }
-  });
-  return Array.from(byTs.values()).sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
-}
-
-function mergeHistoryMaps(
-  prev: Map<string, AlertTimelinePoint[]>,
-  incoming: Map<string, AlertTimelinePoint[]>,
-): Map<string, AlertTimelinePoint[]> {
-  const merged = new Map(incoming);
-  prev.forEach((series, key) => {
-    const existing = incoming.get(key) ?? [];
-    merged.set(key, mergeSeriesByTs(existing, series));
-  });
-  return merged;
-}
-
 function getLayoutForAgent(agentId: string, registeredZones?: FloorLayoutZone[]) {
   return {
     image: DEFAULT_FLOOR_LAYOUT.image,
@@ -1513,19 +1049,17 @@ function distributePositions(count: number, bounds: Bounds) {
   });
 }
 
+function floorCameraStatus(camera: InventoryCamera): FloorCameraStatus {
+  if (camera.streamStatus === 'up') return 'green';
+  if (camera.streamStatus === 'down') return 'red';
+  return 'orange';
+}
+
 function buildFloors(
   agents: InventoryAgent[],
   cameras: InventoryCamera[],
   zonesRegistry: ZoneRegistryItem[],
-  snapshot: MallOccupancySnapshot | null,
-  inventoryById: Map<string, InventoryCamera>,
-  floorHistory: Map<string, AlertTimelinePoint[]>,
-  zoneHistory: Map<string, AlertTimelinePoint[]>,
-  cameraHistory: Map<string, AlertTimelinePoint[]>,
 ): FloorModel[] {
-  const snapshotFloorMap = new Map<string, MallOccupancySnapshot['floors'][number]>();
-  snapshot?.floors?.forEach((floor) => snapshotFloorMap.set(normalizeId(floor.floorId), floor));
-
   return agents
     .map((agent) => {
       const normalizedFloorId = normalizeId(agent.id);
@@ -1540,268 +1074,69 @@ function buildFloors(
         agent.id,
         registeredZones.length ? registeredZones : undefined,
       );
-      const layoutZones = layout.zones;
-      const placementZones = layout.zones.length ? layout.zones : DEFAULT_FLOOR_LAYOUT.zones;
-      const snapshotFloor = snapshotFloorMap.get(normalizedFloorId);
-      const floorSeries = floorHistory.get(normalizedFloorId) ?? [];
-      const occupancyZoneMap = new Map<
-        string,
-        MallOccupancySnapshot['floors'][number]['zones'][number]
-      >();
-      const occupancyCameraMap = new Map<string, CameraOccupancy>();
-      snapshotFloor?.zones?.forEach((zone) => {
-        const key = normalizeId(zone.zoneId);
-        occupancyZoneMap.set(key, zone);
-        zone.cameras?.forEach((camera) => {
-          const camKey = normalizeId(camera.cameraId);
-          if (camKey) {
-            occupancyCameraMap.set(camKey, camera);
-          }
-        });
-      });
-
+      const layoutZoneById = new Map(layout.zones.map((zone) => [zone.id, zone]));
       const floorCameras = cameras.filter(
         (camera) => normalizeId(camera.agentId) === normalizedFloorId,
       );
       const zoneBuckets = new Map<string, InventoryCamera[]>();
-      if (floorCameras.length) {
-        let fallbackIndex = 0;
-        floorCameras.forEach((camera) => {
-          const normalizedZone = normalizeId(camera.zoneId);
-          const fallbackZoneId =
-            placementZones[fallbackIndex++ % Math.max(placementZones.length, 1)]?.id ??
-            'unassigned';
-          const assignedId = normalizedZone || fallbackZoneId;
-          const bucket = zoneBuckets.get(assignedId);
-          if (bucket) bucket.push(camera);
-          else zoneBuckets.set(assignedId, [camera]);
-        });
-      } else if (layoutZones.length) {
-        zoneBuckets.set(layoutZones[0].id, []);
-      }
+
+      layout.zones.forEach((zone) => zoneBuckets.set(zone.id, []));
+      floorCameras.forEach((camera) => {
+        const zoneId = normalizeId(camera.zoneId) || 'unassigned';
+        const bucket = zoneBuckets.get(zoneId);
+        if (bucket) bucket.push(camera);
+        else zoneBuckets.set(zoneId, [camera]);
+      });
 
       const zones: FloorZone[] = [];
       const cameraEntries: FloorCamera[] = [];
       const missingZones: string[] = [];
 
-      const ensureBounds = (zoneId: string): Bounds => {
-        const layoutZone = layout.zones.find((zone) => zone.id === zoneId);
-        if (layoutZone) return layoutZone.bounds;
-        const fallback = placementZones.find((zone) => zone.id === zoneId);
-        return fallback?.bounds ?? DEFAULT_ZONE_BOUNDS;
-      };
-
       zoneBuckets.forEach((bucket, zoneId) => {
-        const normalizedZoneKey = normalizeId(zoneId);
-        const layoutZone =
-          layout.zones.find((zone) => zone.id === zoneId) ??
-          layoutZones.find((zone) => zone.id === zoneId);
-        const occupancyZone = occupancyZoneMap.get(normalizedZoneKey);
-        const bounds = ensureBounds(zoneId);
+        const layoutZone = layoutZoneById.get(zoneId);
+        const registered = Boolean(layoutZone);
+        const bounds = layoutZone?.bounds ?? DEFAULT_ZONE_BOUNDS;
         const positions = distributePositions(bucket.length, bounds);
-        const zonePeople = occupancyZone?.peopleCount ?? 0;
-        const density =
-          snapshotFloor && snapshotFloor.capacity
-            ? Math.min(100, pct(zonePeople, snapshotFloor.capacity))
-            : Math.min(100, bucket.length ? 35 + bucket.length * 12 : 0);
-        const cameraModels = bucket.map((camera, index) => {
-          const pos = positions[index] ?? {
+        if (!registered) missingZones.push(zoneId);
+
+        const zoneCameras = bucket.map((camera, index) => {
+          const position = positions[index] ?? {
             x: bounds.x + bounds.width / 2,
             y: bounds.y + bounds.height / 2,
           };
-          const cameraLookupKeys = buildDashboardCameraLookupKeys(camera);
-          const occupancyCamera =
-            getDashboardCameraMapValue(occupancyCameraMap, cameraLookupKeys) ?? null;
-          const historySeries =
-            getDashboardCameraMapValue(cameraHistory, cameraLookupKeys) ??
-            toTimelinePoints(occupancyCamera?.series ?? []);
-          const status: FloorCameraStatus =
-            camera.streamStatus === 'up'
-              ? 'green'
-              : camera.streamStatus === 'down'
-                ? 'red'
-                : 'orange';
-
+          const status = floorCameraStatus(camera);
+          cameraEntries.push({
+            id: camera.id,
+            name: camera.name,
+            x: position.x,
+            y: position.y,
+            status,
+            zoneId,
+          });
           return {
-            camera,
-            occupancyCamera,
-            historySeries,
-            peopleCount: getDashboardCameraDisplayCount(
-              occupancyCamera?.peopleCount,
-              historySeries,
-            ),
-            entry: {
-              id: camera.id,
-              name: camera.name,
-              x: pos.x,
-              y: pos.y,
-              status,
-              zoneId,
-              lastEvent: Date.now() - (index + 1) * 90_000,
-              peopleCount: getDashboardCameraDisplayCount(
-                occupancyCamera?.peopleCount,
-                historySeries,
-              ),
-              series: historySeries,
-            },
+            id: camera.id,
+            name: camera.name,
+            status,
           };
         });
-
-        cameraModels.forEach(({ entry }) => {
-          cameraEntries.push(entry);
-        });
-
-        const hasCameraSeries = cameraModels.some((model) => model.historySeries.length > 0);
-        const zoneSeries = hasCameraSeries ? (zoneHistory.get(normalizedZoneKey) ?? []) : [];
 
         zones.push({
           id: zoneId,
           name: layoutZone?.name ?? zoneId,
-          density,
-          peopleCount: zonePeople,
           bounds,
-          cameras: cameraModels.map((model) => ({
-            id: model.camera.id,
-            name: model.camera.name,
-            count: model.peopleCount,
-            series: model.historySeries,
-          })),
-          registered: true,
-          series: zoneSeries,
-        });
-
-        occupancyZoneMap.delete(normalizedZoneKey);
-      });
-
-      const unregisteredBuckets = Array.from(zoneBuckets.entries()).filter(
-        ([zoneId]) => !layoutZones.some((zone) => zone.id === zoneId),
-      );
-
-      unregisteredBuckets.forEach(([zoneId, bucket]) => {
-        missingZones.push(zoneId);
-        const bounds = DEFAULT_ZONE_BOUNDS;
-        const positions = distributePositions(bucket.length, bounds);
-        bucket.forEach((camera, index) => {
-          const pos = positions[index] ?? {
-            x: bounds.x + bounds.width / 2,
-            y: bounds.y + bounds.height / 2,
-          };
-          const cameraSeries =
-            getDashboardCameraMapValue(cameraHistory, buildDashboardCameraLookupKeys(camera)) ?? [];
-          const status: FloorCameraStatus =
-            camera.streamStatus === 'up'
-              ? 'green'
-              : camera.streamStatus === 'down'
-                ? 'red'
-                : 'orange';
-
-          cameraEntries.push({
-            id: camera.id,
-            name: camera.name,
-            x: pos.x,
-            y: pos.y,
-            status,
-            zoneId: 'unregistered',
-            lastEvent: Date.now() - (index + 1) * 90_000,
-            peopleCount: 0,
-            series: cameraSeries,
-          });
-        });
-        zones.push({
-          id: zoneId,
-          name: zoneId,
-          density: 0,
-          peopleCount: 0,
-          bounds,
-          cameras: bucket.map((camera) => {
-            const historySeries =
-              getDashboardCameraMapValue(cameraHistory, buildDashboardCameraLookupKeys(camera)) ??
-              [];
-            return {
-              id: camera.id,
-              name: camera.name,
-              count: 0,
-              series: historySeries,
-            };
-          }),
-          registered: false,
-          series: [],
+          cameras: zoneCameras,
+          registered,
         });
       });
-
-      occupancyZoneMap.forEach((zone, key) => {
-        const zoneName = zone.name ?? zone.zoneId;
-        const normalizedZoneKey = normalizeId(key || zone.zoneId);
-        const zoneSeries = zoneHistory.get(normalizedZoneKey) ?? toTimelinePoints(zone.series);
-        missingZones.push(zoneName);
-        zones.push({
-          id: key || zone.zoneId,
-          name: zoneName,
-          density:
-            snapshotFloor && snapshotFloor.capacity
-              ? Math.min(100, pct(zone.peopleCount, snapshotFloor.capacity))
-              : 0,
-          peopleCount: zone.peopleCount,
-          bounds: DEFAULT_ZONE_BOUNDS,
-          cameras:
-            zone.cameras?.map((camera) => {
-              const meta = inventoryById.get(camera.cameraId);
-              const normalizedCameraKey = normalizeId(camera.cameraId);
-              const historySeries =
-                normalizedCameraKey && cameraHistory.get(normalizedCameraKey)
-                  ? cameraHistory.get(normalizedCameraKey)!
-                  : toTimelinePoints(camera.series ?? []);
-              return {
-                id: meta?.id ?? camera.cameraId,
-                name: meta?.name ?? camera.cameraId,
-                count: camera.peopleCount,
-                series: historySeries.length
-                  ? historySeries
-                  : [
-                      {
-                        t: formatTimelineLabel(Date.now()),
-                        v: camera.peopleCount,
-                        ts: Date.now(),
-                      },
-                    ],
-              };
-            }) ?? [],
-          registered: false,
-          series: zoneSeries,
-        });
-      });
-
-      const liveCount = floorCameras.filter((camera) => camera.streamStatus === 'up').length;
-      const totalCount = floorCameras.length;
-      const floorPeople =
-        snapshotFloor?.peopleCount ??
-        floorSeries[floorSeries.length - 1]?.v ??
-        zones.reduce((acc, zone) => acc + zone.peopleCount, 0);
-      const floorCapacity = Math.max(snapshotFloor?.capacity ?? 0, 1);
-      const crowdPct = Math.min(100, pct(floorPeople, floorCapacity));
-      const camerasLivePct =
-        snapshotFloor && snapshotFloor.camerasTotal
-          ? pct(snapshotFloor.camerasLive, snapshotFloor.camerasTotal || 1)
-          : totalCount
-            ? pct(liveCount, totalCount)
-            : 0;
-      const downCount =
-        snapshotFloor && snapshotFloor.camerasTotal
-          ? Math.max(snapshotFloor.camerasTotal - snapshotFloor.camerasLive, 0)
-          : totalCount - liveCount;
 
       return {
         floorId: agent.id,
         name: agent.name || agent.id,
         layout,
-        crowdPct,
-        camerasLivePct,
-        downCount,
         zones,
         cameras: cameraEntries,
         missingZones,
         siteId: agent.siteId,
-        series: floorSeries,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -1812,7 +1147,6 @@ function buildFloors(
 const buildInitialMall = (workspace: string | undefined): MallStats => ({
   name: resolveInitialDashboardWorkspaceTitle(dashboardConfig.mallName, workspace),
   capacity: dashboardConfig.mallCapacity,
-  occupancy: 0,
   camerasLive: 0,
   camerasTotal: 0,
 });
@@ -1823,6 +1157,7 @@ export function HubDashboardExperience() {
   const isRtl = isRtlLocale(locale);
   const { access } = useEffectiveAccess();
   const menuConfig = useMenuConfig();
+  const canManageInventory = hasAccess(access, INVENTORY_NAV_ACCESS);
   const {
     agents,
     loading: agentsLoading,
@@ -1846,6 +1181,7 @@ export function HubDashboardExperience() {
   );
   const {
     alerts: rawAlerts,
+    loading: alertsLoading,
     error: alertsError,
     refetch: refetchAlerts,
   } = useAlerts(dashboardAlertFilters);
@@ -1861,35 +1197,27 @@ export function HubDashboardExperience() {
     severity: severityFilter,
   });
   const { snapshot, error: snapshotError, refetch: refetchSnapshot } = useDashboardSnapshot();
-  const {
-    history,
-    loading: historyLoading,
-    error: historyError,
-    refetch: refetchHistory,
-  } = useDashboardHistory();
   const { sites } = useSites();
   const { zones: zoneRegistry } = useZonesRegistry();
   const siteFilterId = useFiltersStore((state) => state.siteId);
   const setSiteOptions = useFiltersStore((state) => state.setSiteOptions);
   const setSiteId = useFiltersStore((state) => state.setSiteId);
+  const operatorFactsSiteId = useMemo(() => {
+    if (siteFilterId !== 'all') return siteFilterId;
+    return sites.length === 1 ? (sites[0]?.id ?? null) : null;
+  }, [siteFilterId, sites]);
+  const {
+    facts: operatorFacts,
+    loading: operatorFactsLoading,
+    error: operatorFactsError,
+    refetch: refetchOperatorFacts,
+  } = useOperatorFacts(operatorFactsSiteId);
 
   const [mall, setMall] = useState<MallStats>(() => buildInitialMall(menuConfig.tenant));
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
-  const [showTimeline, setShowTimeline] = useState(false);
   const [floorDetailsOpen, setFloorDetailsOpen] = useState(true);
   const [playerCamId, setPlayerCamId] = useState<string | null>(null);
-  const [occupancySeries, setOccupancySeries] = useState<AlertTimelinePoint[]>([]);
-  const [floorHistory, setFloorHistory] = useState<Map<string, AlertTimelinePoint[]>>(
-    () => new Map(),
-  );
-  const [zoneHistory, setZoneHistory] = useState<Map<string, AlertTimelinePoint[]>>(
-    () => new Map(),
-  );
-  const [cameraHistory, setCameraHistory] = useState<Map<string, AlertTimelinePoint[]>>(
-    () => new Map(),
-  );
-  const [historyReady, setHistoryReady] = useState(false);
   const [sendingReport, setSendingReport] = useState(false);
   const reportPollAbortRef = useRef<AbortController | null>(null);
   const [refreshingDashboard, setRefreshingDashboard] = useState(false);
@@ -1902,12 +1230,6 @@ export function HubDashboardExperience() {
     : sidebarCollapsed
       ? 'xl:pr-24'
       : 'xl:pr-[352px]';
-  const zoneBucketMinutes = Math.max(1, Math.round(timelineConfig.bucketMs.zone / 60_000));
-  const zoneTimelineLabel =
-    zoneBucketMinutes === 1
-      ? t('floorDetails.timelinePerMinute')
-      : t('floorDetails.timelinePerMinutes', { count: zoneBucketMinutes });
-
   const handleRefreshDashboard = useCallback(() => {
     if (refreshingDashboard) {
       return;
@@ -1919,7 +1241,7 @@ export function HubDashboardExperience() {
       Promise.resolve(refetchAlerts()),
       Promise.resolve(refetchAlertStats()),
       Promise.resolve(refetchSnapshot()),
-      Promise.resolve(refetchHistory()),
+      Promise.resolve(refetchOperatorFacts()),
     ]).finally(() => {
       setRefreshingDashboard(false);
     });
@@ -1927,8 +1249,8 @@ export function HubDashboardExperience() {
     refetchAgents,
     refetchAlertStats,
     refetchAlerts,
-    refetchHistory,
     refetchInventory,
+    refetchOperatorFacts,
     refetchSnapshot,
     refreshingDashboard,
   ]);
@@ -1955,107 +1277,14 @@ export function HubDashboardExperience() {
 
   useEffect(() => {
     if (!snapshot) return;
-    const ts = snapshot.ts && snapshot.ts > 0 ? snapshot.ts : Date.now();
     setMall((prev) => ({
       ...prev,
       name: resolveDashboardWorkspaceTitle(snapshot, menuConfig.tenant),
       capacity: snapshot.mallCapacity,
-      occupancy: snapshot.peopleCount,
       camerasLive: snapshot.camerasOnline,
       camerasTotal: snapshot.camerasTotal,
     }));
-    setOccupancySeries((prev) =>
-      appendTimelinePoint(
-        prev,
-        ts,
-        snapshot.peopleCount,
-        timelineConfig.mallWindowMs,
-        { hour: '2-digit', minute: '2-digit' },
-        timelineConfig.bucketMs.mall,
-      ),
-    );
-    const floorEntries =
-      snapshot.floors?.map((floor) => ({
-        key: floor.floorId,
-        value: floor.peopleCount,
-      })) ?? [];
-    setFloorHistory((prev) =>
-      updateHistoryMap(
-        prev,
-        floorEntries,
-        ts,
-        timelineConfig.floorWindowMs,
-        { hour: '2-digit', minute: '2-digit' },
-        timelineConfig.bucketMs.floor,
-      ),
-    );
-    const zoneEntries =
-      snapshot.floors?.flatMap(
-        (floor) =>
-          floor.zones?.map((zone) => ({
-            key: zone.zoneId,
-            value: zone.peopleCount,
-          })) ?? [],
-      ) ?? [];
-    setZoneHistory((prev) =>
-      updateHistoryMap(
-        prev,
-        zoneEntries,
-        ts,
-        timelineConfig.zoneWindowMs,
-        { hour: '2-digit', minute: '2-digit' },
-        timelineConfig.bucketMs.zone,
-      ),
-    );
-    const cameraEntries =
-      snapshot.floors?.flatMap(
-        (floor) =>
-          floor.zones?.flatMap(
-            (zone) =>
-              zone.cameras?.map((camera) => ({
-                key: camera.cameraId,
-                value: camera.peopleCount,
-              })) ?? [],
-          ) ?? [],
-      ) ?? [];
-    setCameraHistory((prev) =>
-      updateHistoryMap(
-        prev,
-        cameraEntries,
-        ts,
-        timelineConfig.cameraWindowMs,
-        { hour: '2-digit', minute: '2-digit' },
-        timelineConfig.bucketMs.camera,
-      ),
-    );
-    // `menuConfig.tenant` is the heading fallback when the snapshot names no workspace — the
-    // customer's own identity, which must re-render if the session moves to another workspace.
   }, [snapshot, menuConfig.tenant]);
-
-  useEffect(() => {
-    if (!history) {
-      return;
-    }
-
-    const hasHistoryPayload =
-      (history.mall?.length ?? 0) > 0 ||
-      Object.keys(history.floors ?? {}).length > 0 ||
-      Object.keys(history.zones ?? {}).length > 0 ||
-      Object.keys(history.cameras ?? {}).length > 0;
-
-    if (hasHistoryPayload) {
-      setOccupancySeries((prev) => mergeSeriesByTs(toTimelinePoints(history.mall), prev));
-      setFloorHistory((prev) => mergeHistoryMaps(prev, recordToHistoryMap(history.floors)));
-      setZoneHistory((prev) => mergeHistoryMaps(prev, recordToHistoryMap(history.zones)));
-      setCameraHistory((prev) => mergeHistoryMaps(prev, recordToHistoryMap(history.cameras)));
-      setHistoryReady(true);
-      return;
-    }
-
-    if (!historyLoading) {
-      setHistoryReady(true);
-    }
-  }, [history, historyLoading]);
 
   const siteOptions = useMemo(() => {
     const map = new Map<string, { id: string; name: string; registered: boolean }>();
@@ -2128,27 +1357,8 @@ export function HubDashboardExperience() {
   }, [filteredCameras]);
 
   const floors = useMemo(
-    () =>
-      buildFloors(
-        filteredAgents,
-        filteredCameras,
-        zoneRegistry,
-        snapshot,
-        inventoryById,
-        floorHistory,
-        zoneHistory,
-        cameraHistory,
-      ),
-    [
-      filteredAgents,
-      filteredCameras,
-      zoneRegistry,
-      snapshot,
-      inventoryById,
-      floorHistory,
-      zoneHistory,
-      cameraHistory,
-    ],
+    () => buildFloors(filteredAgents, filteredCameras, zoneRegistry),
+    [filteredAgents, filteredCameras, zoneRegistry],
   );
 
   const alerts = useMemo<DashboardAlert[]>(() => {
@@ -2194,7 +1404,8 @@ export function HubDashboardExperience() {
     });
     return items;
   }, [inventoryById, rawAlerts, siteFilterId, taxonomyByKey]);
-  const sideAlertsCount = getDashboardSideAlertsCount(alerts);
+  const alertsAvailable = !alertsLoading && alertsError === null;
+  const sideAlertsCount = getDashboardSideAlertsCount(alertsAvailable ? alerts : null);
 
   const selectedFloor = useMemo(
     () =>
@@ -2212,11 +1423,6 @@ export function HubDashboardExperience() {
     if (!playerCamId) return null;
     return inventoryById.get(playerCamId) ?? null;
   }, [inventoryById, playerCamId]);
-
-  const activeCameraEntry = useMemo(() => {
-    if (!playerCamId || !selectedFloor) return null;
-    return selectedFloor.cameras.find((camera) => camera.id === playerCamId) ?? null;
-  }, [playerCamId, selectedFloor]);
 
   useEffect(() => {
     if (!floors.length) {
@@ -2238,13 +1444,16 @@ export function HubDashboardExperience() {
     }
   }, [floors, selectedFloor, selectedFloorId, activeZoneId]);
 
-  const occupancy = pct(mall.occupancy, mall.capacity);
+  const mallEstimateFact = operatorFacts?.boundaries[0]?.mallOccupancyEstimate ?? null;
+  const mallEstimate = mallEstimateFact ? factDisplayValue(mallEstimateFact) : null;
+  const estimateCapacityPct = mallEstimate === null ? null : pct(mallEstimate, mall.capacity);
   const offlineCameras = (mall.camerasTotal || 0) - (mall.camerasLive || 0);
   const criticalAlertsToday = alertStats.total ?? 0;
   // A null total means no answer has arrived — either the first request is still in flight or it
   // failed with nothing cached. A cached count is a real answer and is still worth showing; the
   // header banner already says it is the last synchronized copy.
   const alertCountTrusted = alertStats.total !== null;
+  const alertEvidenceAvailable = alertsAvailable && alertStatsError === null && alertCountTrusted;
   const floorCriticalMap = useMemo(() => {
     if (!alertStats.byFloor) {
       return null;
@@ -2256,10 +1465,9 @@ export function HubDashboardExperience() {
     return map;
   }, [alertStats.byFloor]);
 
-  const globalStatus: SeverityTone = useMemo(() => {
-    const occTone = toneByPct(occupancy);
+  const globalStatus: SeverityTone | null = useMemo(() => {
     // Offline cameras are shown as their own badge, so they are deliberately excluded from the
-    // headline status. The headline is alerts + occupancy only — an offline camera is an
+    // headline status. The headline is alerts + the verified mall estimate only — an offline camera is an
     // equipment problem, not a site-safety one, and folding it in would make every maintenance
     // window read as Critical.
 
@@ -2267,17 +1475,13 @@ export function HubDashboardExperience() {
     // since midnight in the browser's own timezone — not the site's. The mobile dashboard uses
     // the site timezone (dayWindow.ts), so an operator viewing a site from another timezone sees
     // a different day boundary on web than on the phone.
-    const hasActiveCritical = criticalAlertsToday > 0;
-
-    const alertTone = hasActiveCritical
-      ? 'critical'
-      : alerts.some((alert) => alert.severity === 'attention')
-        ? 'attention'
-        : 'safe';
-
-    const rank: Record<SeverityTone, number> = { safe: 0, attention: 1, critical: 2, offline: 0 }; // Offline ignored here
-    return ([occTone, alertTone] as SeverityTone[]).sort((a, b) => rank[b] - rank[a])[0];
-  }, [alerts, criticalAlertsToday, occupancy]);
+    return resolveDashboardConditionTone({
+      alertEvidenceAvailable,
+      criticalAlertsToday,
+      hasAttentionAlerts: alerts.some((alert) => alert.severity === 'attention'),
+      estimateCapacityPct,
+    });
+  }, [alertEvidenceAvailable, alerts, criticalAlertsToday, estimateCapacityPct]);
 
   const statusReason = useMemo(() => {
     const reasons: string[] = [];
@@ -2288,16 +1492,23 @@ export function HubDashboardExperience() {
     if (criticalAlerts > 0) reasons.push(t('header.criticalAlerts', { count: criticalAlerts }));
     if (attentionAlerts > 0) reasons.push(t('header.attentionAlerts', { count: attentionAlerts }));
 
-    if (occupancy >= 90) reasons.push(t('header.highOccupancy'));
-    else if (occupancy >= 70) reasons.push(t('header.elevatedOccupancy'));
-    return reasons.join(' | ') || t('header.systemHealthy');
-  }, [alerts, criticalAlertsToday, occupancy, t]);
+    if (estimateCapacityPct !== null && estimateCapacityPct >= 90)
+      reasons.push(t('header.highOccupancy'));
+    else if (estimateCapacityPct !== null && estimateCapacityPct >= 70)
+      reasons.push(t('header.elevatedOccupancy'));
+    return (
+      reasons.join(' | ') ||
+      (estimateCapacityPct === null
+        ? t('header.peopleEstimateUnavailable')
+        : t('header.systemHealthy'))
+    );
+  }, [alerts, criticalAlertsToday, estimateCapacityPct, t]);
   // A denial on one of these means the operator may not see the dashboard at all. The alert-stats
   // request is deliberately not one of them: it is a single widget, and a 403 on it alone used to
   // blank the whole page for someone who could otherwise work.
   const coreDashboardErrors = useMemo(
-    () => [agentsError, inventoryError, alertsError, snapshotError, historyError],
-    [agentsError, inventoryError, alertsError, snapshotError, historyError],
+    () => [agentsError, inventoryError, alertsError, snapshotError],
+    [agentsError, inventoryError, alertsError, snapshotError],
   );
   const dashboardAccessDenied = useMemo(
     () => coreDashboardErrors.some((error) => isForbiddenErrorMessage(error)),
@@ -2313,10 +1524,7 @@ export function HubDashboardExperience() {
     [alertStatsError, coreDashboardErrors],
   );
 
-  const openCamera = (
-    cameraId: string,
-    opts?: { selectFloor?: boolean; focusTimeline?: boolean },
-  ) => {
+  const openCamera = (cameraId: string, opts?: { selectFloor?: boolean }) => {
     const camera = inventoryById.get(cameraId);
     if (!camera) return;
     if (opts?.selectFloor ?? true) {
@@ -2327,9 +1535,6 @@ export function HubDashboardExperience() {
       setActiveZoneId(layoutZone?.id ?? null);
     }
     setPlayerCamId(camera.id);
-    if (opts?.focusTimeline ?? true) {
-      setShowTimeline(true);
-    }
   };
 
   useEffect(
@@ -2385,7 +1590,9 @@ export function HubDashboardExperience() {
     try {
       const reportId = await requestDashboardReport({
         fetcher: fetch,
-        payload: buildDashboardReportRunPayload(),
+        payload: buildDashboardReportRunPayload({
+          site: operatorFactsSiteId ?? undefined,
+        }),
         missingReportIdMessage: t('header.reportMissingIdDescription'),
         onQueued: () => {
           toast({
@@ -2436,6 +1643,7 @@ export function HubDashboardExperience() {
     <div className="text-foreground relative">
       <Header
         mall={mall}
+        mallEstimate={mallEstimate}
         globalStatus={globalStatus}
         statusReason={statusReason}
         onRefresh={handleRefreshDashboard}
@@ -2444,7 +1652,7 @@ export function HubDashboardExperience() {
         onSendReport={handleSendReport}
         error={dashboardHeaderError}
         contentInsetClass={desktopAlertsInsetClass}
-        showManageInventory={hasAccess(access, INVENTORY_NAV_ACCESS)}
+        showManageInventory={canManageInventory}
         showSendReport={hasAccess(access, REPORT_EXECUTE_ACCESS)}
         offlineCount={offlineCameras}
       />
@@ -2458,11 +1666,11 @@ export function HubDashboardExperience() {
         <section className="mt-4">
           <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[1fr_360px]">
             <div className="flex h-full w-full min-w-0 flex-col">
-              <KpiOccupancy
-                current={mall.occupancy}
-                capacity={mall.capacity}
-                series={occupancySeries}
-                ready={historyReady}
+              <OperatorFactsPanel
+                siteId={operatorFactsSiteId}
+                facts={operatorFacts}
+                loading={operatorFactsLoading}
+                error={operatorFactsError}
               />
             </div>
             <div className="flex flex-col gap-4">
@@ -2511,8 +1719,13 @@ export function HubDashboardExperience() {
                 {isRtl ? <ArrowRight className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
               </Button>
               <h3 className="text-foreground font-semibold">{selectedFloor.name}</h3>
-              <span className={cn('bg-muted rounded px-2 py-0.5 text-xs', isRtl ? 'mr-2' : 'ml-2')}>
-                {t('floorDetails.crowdLastMinute', { value: selectedFloor.crowdPct })}
+              <span
+                className={cn('bg-muted rounded px-2 py-0.5 text-xs', isRtl ? 'mr-2' : 'ml-2')}
+                data-testid="selected-floor-configured-zones"
+              >
+                {t('floorDetails.zonesConfigured', {
+                  count: selectedFloor.zones.filter((zone) => zone.registered).length,
+                })}
               </span>
               <div className={cn('w-full sm:w-auto', isRtl ? 'sm:mr-auto' : 'sm:ml-auto')}>
                 <Button
@@ -2534,56 +1747,22 @@ export function HubDashboardExperience() {
                     <ZoneTabs
                       floor={selectedFloor}
                       activeZoneId={activeZoneId}
+                      canManageInventory={canManageInventory}
                       setActiveZoneId={(zoneId) => {
                         setActiveZoneId(zoneId);
                         setPlayerCamId(null);
                       }}
                     />
                   </div>
-                  <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="text-muted-foreground text-sm">
-                      {activeZone?.name ?? t('floorDetails.zones')} -{' '}
-                      {showTimeline ? zoneTimelineLabel : t('floorDetails.cameraLeaderboard')}
-                    </div>
-                    <div className="flex w-full items-center gap-2 sm:w-auto">
-                      <Button
-                        size="sm"
-                        variant={showTimeline ? 'outline' : 'default'}
-                        className="flex-1 sm:flex-none"
-                        onClick={() => setShowTimeline(false)}
-                      >
-                        {t('floorDetails.list')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={showTimeline ? 'default' : 'outline'}
-                        className="flex-1 sm:flex-none"
-                        onClick={() => setShowTimeline(true)}
-                      >
-                        {t('floorDetails.timeline')}
-                      </Button>
-                    </div>
+                  <div className="text-muted-foreground mb-2 text-sm">
+                    {activeZone?.name ?? t('floorDetails.zones')}
                   </div>
-                  {!showTimeline ? (
-                    <CameraLeaderboard
-                      zone={activeZone}
-                      onSelectCamera={(cameraId) =>
-                        openCamera(cameraId, { selectFloor: false, focusTimeline: false })
-                      }
-                      selectedCameraId={playerCamId}
-                    />
-                  ) : (
-                    <div className="h-64">
-                      <ZoneTimeline zone={activeZone} />
-                    </div>
-                  )}
-                  {playerCamId && activeCameraEntry && activeCameraEntry.series.length > 0 && (
-                    <CameraTimeline
-                      cameraId={playerCamId}
-                      cameraName={inventoryById.get(playerCamId)?.name ?? playerCamId}
-                      series={activeCameraEntry.series}
-                    />
-                  )}
+                  <CameraInventoryList
+                    zone={activeZone}
+                    onSelectCamera={(cameraId) => openCamera(cameraId, { selectFloor: false })}
+                    selectedCameraId={playerCamId}
+                    canManageInventory={canManageInventory}
+                  />
                   <div className="text-muted-foreground mt-2 text-xs">
                     {t('floorDetails.snapshot')}{' '}
                     {formatDashboardTime(new Date(), locale, {
@@ -2600,7 +1779,6 @@ export function HubDashboardExperience() {
                       variant="ghost"
                       className="text-muted-foreground gap-2 text-xs"
                       onClick={() => {
-                        setShowTimeline(false);
                         setPlayerCamId(null);
                       }}
                     >
@@ -2613,6 +1791,7 @@ export function HubDashboardExperience() {
                     activeCameraId={playerCamId}
                     activeZoneId={activeZoneId}
                     onCameraClick={(cameraId) => openCamera(cameraId, { selectFloor: false })}
+                    canManageInventory={canManageInventory}
                   />
                 </div>
               </div>
@@ -2660,7 +1839,7 @@ function SideAlertsPanel({
 }: {
   alerts: DashboardAlert[];
   taxonomyByKey: ReadonlyMap<string, AlertTaxonomyEntry>;
-  totalAlertsCount: number;
+  totalAlertsCount: number | null;
   onOpenLive(cameraId: string): void;
   onAlertClick(alert: DashboardAlert): void;
   registeredCount: number;
@@ -2671,6 +1850,7 @@ function SideAlertsPanel({
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
   const [isSectionCollapsed, setIsSectionCollapsed] = useState(false);
+  const alertsAvailable = totalAlertsCount !== null;
   const normalizedAlerts = useMemo(
     () =>
       alerts.map((alert) => ({
@@ -2760,9 +1940,13 @@ function SideAlertsPanel({
           <div className="flex min-h-0 flex-1 flex-col items-center gap-2">
             <div
               className="bg-primary/15 text-primary min-w-9 rounded-full px-2 py-1 text-center text-xs font-bold tabular-nums"
-              title={t('alertsPanel.open', { count: totalAlertsCount })}
+              title={
+                alertsAvailable
+                  ? t('alertsPanel.open', { count: totalAlertsCount })
+                  : t('alertsPanel.unavailable')
+              }
             >
-              {totalAlertsCount}
+              {alertsAvailable ? totalAlertsCount : '—'}
             </div>
             <div className="mt-1 flex flex-col gap-2">
               {ALERT_CATEGORIES.map((category) => {
@@ -2782,11 +1966,15 @@ function SideAlertsPanel({
                         ? 'border-sky-500 bg-sky-500/10 text-sky-300'
                         : 'border-border/60 text-muted-foreground hover:border-border hover:text-foreground',
                     )}
-                    title={`${formatAlertCategoryLabel(category, t)}: ${count}`}
-                    aria-label={`${formatAlertCategoryLabel(category, t)}: ${count}`}
+                    title={`${formatAlertCategoryLabel(category, t)}: ${
+                      alertsAvailable ? count : t('systemAlerts.unavailable')
+                    }`}
+                    aria-label={`${formatAlertCategoryLabel(category, t)}: ${
+                      alertsAvailable ? count : t('systemAlerts.unavailable')
+                    }`}
                   >
                     <span>{category === 'operational' ? 'O' : 'S'}</span>
-                    <span className="mt-1 tabular-nums">{count}</span>
+                    <span className="mt-1 tabular-nums">{alertsAvailable ? count : '—'}</span>
                   </button>
                 );
               })}
@@ -2810,7 +1998,7 @@ function SideAlertsPanel({
       >
         <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
         {t('alertsPanel.alerts')}
-        {totalAlertsCount > 0 && (
+        {alertsAvailable && totalAlertsCount > 0 && (
           <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
             {totalAlertsCount}
           </span>
@@ -2824,7 +2012,7 @@ function SideAlertsPanel({
             <SheetTitle className="flex items-center gap-2 text-sm">
               <AlertTriangle className="h-4 w-4 text-amber-400" />
               {activeCategoryLabel}
-              {totalAlertsCount > 0 && (
+              {alertsAvailable && totalAlertsCount > 0 && (
                 <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
                   {totalAlertsCount}
                 </span>
@@ -2846,6 +2034,11 @@ function SideAlertsPanel({
             </div>
           </SheetHeader>
           <div className="space-y-2 p-3">
+            {!alertsAvailable && (
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-200">
+                {t('alertsPanel.unavailable')}
+              </p>
+            )}
             {filtered.slice(0, 24).map((alert) => (
               <button
                 type="button"
@@ -2865,7 +2058,7 @@ function SideAlertsPanel({
                 </div>
               </button>
             ))}
-            {filtered.length === 0 && (
+            {alertsAvailable && filtered.length === 0 && (
               <p className="text-muted-foreground py-8 text-center text-sm">
                 {t('alertsPanel.noAlerts')}
               </p>
@@ -2905,16 +2098,20 @@ function SideAlertsPanel({
               >
                 {formatAlertCategoryLabel(category, t)}
                 <span className="ml-2 text-xs opacity-80">
-                  {category === 'operational'
-                    ? categoryCounts.operational
-                    : categoryCounts.suspicious}
+                  {alertsAvailable
+                    ? category === 'operational'
+                      ? categoryCounts.operational
+                      : categoryCounts.suspicious
+                    : '—'}
                 </span>
               </button>
             ))}
           </div>
           <div className={cn('flex items-center gap-2', isRtl ? 'mr-auto' : 'ml-auto')}>
             <div className="text-muted-foreground text-xs">
-              {t('floorCard.alerts', { count: totalAlertsCount })}
+              {alertsAvailable
+                ? t('floorCard.alerts', { count: totalAlertsCount })
+                : t('systemAlerts.unavailable')}
             </div>
             <button
               type="button"
@@ -2937,7 +2134,9 @@ function SideAlertsPanel({
 
         {isSectionCollapsed ? (
           <div className="border-border/60 bg-card/90 dark:bg-card/70 text-muted-foreground mx-3 mt-4 flex-1 rounded-xl border border-dashed px-3 py-4 text-center text-xs">
-            {t('alertsPanel.minimizedMessage', { label: activeLabel, count: totalAlertsCount })}
+            {alertsAvailable
+              ? t('alertsPanel.minimizedMessage', { label: activeLabel, count: totalAlertsCount })
+              : t('alertsPanel.unavailable')}
             <div className="mt-3">
               <Button size="sm" variant="ghost" onClick={toggleCollapsed}>
                 {t('alertsPanel.expand')}
@@ -2953,6 +2152,11 @@ function SideAlertsPanel({
                   isRtl ? 'pl-2' : 'pr-2',
                 )}
               >
+                {!alertsAvailable && (
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-200">
+                    {t('alertsPanel.unavailable')}
+                  </div>
+                )}
                 {filtered.slice(0, 24).map((alert) => (
                   <button
                     type="button"
@@ -3031,7 +2235,7 @@ function SideAlertsPanel({
                     </div>
                   </button>
                 ))}
-                {!filtered.length && (
+                {alertsAvailable && !filtered.length && (
                   <div className="text-muted-foreground py-6 text-center text-xs">
                     {t('alertsPanel.allResolvedForCategory', {
                       label: activeLabel,

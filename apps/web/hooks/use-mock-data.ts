@@ -937,40 +937,73 @@ export function useWatchlist(options?: { personId?: string | null }) {
   };
 }
 
+export type SiteNodeWithReportingTime = SiteNode & {
+  timezone?: string;
+  reportingTimePolicy?: {
+    version?: number;
+    ianaTimezone?: string;
+    businessDayStartsAt?: string;
+    boundaryDisambiguation?: 'reject' | 'earlier' | 'later';
+    effectiveFrom?: string;
+    confirmedBy?: string;
+  };
+};
+
 export function useSites(options?: { enabled?: boolean }) {
   const enabled = options?.enabled ?? true;
-  type RawSite = { id?: string; name?: string; groupId?: string };
+  type RawSite = {
+    id?: string;
+    name?: string;
+    groupId?: string;
+    timezone?: string;
+    reportingTimePolicy?: {
+      version?: number;
+      ianaTimezone?: string;
+      businessDayStartsAt?: string;
+      boundaryDisambiguation?: 'reject' | 'earlier' | 'later';
+      effectiveFrom?: string;
+      confirmedBy?: string;
+    };
+  };
   const request = React.useCallback(async () => {
     if (!enabled) {
-      return { items: [] as SiteNode[] };
+      return { items: [] as SiteNodeWithReportingTime[] };
     }
     try {
       const payload = await fetchJson<{ data?: RawSite[] }>(resolveApiUrl('/api/sites'), {
         cache: 'no-store',
       });
       return {
-        items: normalizeArray<RawSite>(payload).map((site) => ({
-          id: site.id ?? '',
-          name: site.name ?? site.id ?? 'Site',
-          children: [],
-        })),
+        items: normalizeArray<RawSite>(payload).map(
+          (site): SiteNodeWithReportingTime => ({
+            id: site.id ?? '',
+            name: site.name ?? site.id ?? 'Site',
+            timezone: site.timezone,
+            reportingTimePolicy: site.reportingTimePolicy,
+            children: [],
+          }),
+        ),
       };
     } catch (error) {
       const status = fetchErrorStatus(error);
       if (status === 403) {
-        return { items: [] as SiteNode[] };
+        return { items: [] as SiteNodeWithReportingTime[] };
       }
       throw error;
     }
   }, [enabled]);
 
-  const fallback = { items: [] as SiteNode[] };
+  const fallback = { items: [] as SiteNodeWithReportingTime[] };
 
-  const { data, ...rest } = useDataLoader<{ items: SiteNode[] }>(request, fallback, {
-    cacheKey: enabled ? 'sites' : undefined,
-    offlineError: 'Offline. Showing the last synchronized site list.',
-    staleError: 'Showing the last synchronized site list while the API is unavailable.',
-  });
+  const { data, ...rest } = useDataLoader<{ items: SiteNodeWithReportingTime[] }>(
+    request,
+    fallback,
+    {
+      cacheKey: enabled ? 'sites' : undefined,
+      offlineError: 'Offline. Showing the last synchronized site list.',
+      staleError: 'Showing the last synchronized site list while the API is unavailable.',
+    },
+  );
 
   return { sites: data.items, ...rest };
 }
@@ -1042,9 +1075,9 @@ export function useDashboardSnapshot() {
 
     if (typeof window !== 'undefined' && !window.navigator.onLine) {
       if (cachedSnapshot) {
-        setError('Offline. Showing the last synchronized occupancy snapshot.');
+        setError('Offline. Showing the last synchronized dashboard snapshot.');
       } else {
-        setError('Offline and no cached occupancy snapshot is available yet.');
+        setError('Offline and no cached dashboard snapshot is available yet.');
       }
       setLoading(false);
       return;
@@ -1059,7 +1092,7 @@ export function useDashboardSnapshot() {
     } catch (err) {
       if (cachedSnapshot && isRecoverableDataError(err)) {
         setSnapshot(cachedSnapshot);
-        setError('Showing the last synchronized occupancy snapshot while the API is unavailable.');
+        setError('Showing the last synchronized dashboard snapshot while the API is unavailable.');
       } else {
         const message = err instanceof Error ? err.message : 'Failed to load snapshot';
         setError(message);

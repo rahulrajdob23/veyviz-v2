@@ -6,9 +6,8 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
-import { InjectModel } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import type { Connection, Model } from 'mongoose';
 import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -21,7 +20,7 @@ import {
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import type { AiRuleCriteria } from '@veyviz/shared/dist/domain/ai-rule-criteria';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom } from 'rxjs';
 import { RealtimeWsService } from '../ws/realtime-ws.service';
@@ -40,6 +39,13 @@ import { OperationsLedgerService } from './operations-ledger.service';
 import type { AlertCreateMessage } from './alert-create-message';
 import { formatLprVisitDecisionLabel, type LprVisitDecisionValue } from './lpr-visit-decision';
 import { withInternalToken } from './watch-service-support';
+import {
+  ExactCrossingAdapterError,
+  ExactCrossingBridgeAdapter,
+  loadExactCrossingAdapterConfig,
+  type ExactCrossingAdapterConfig,
+} from '../operator-first/exact-crossing-bridge-adapter';
+import { ExactCrossingConsumer } from '../operator-first/exact-crossing-consumer';
 
 /** Derive category from stream flags — source of truth from AI service.
  *  Priority: store > entry > common
@@ -62,6 +68,8 @@ type StreamConfig = {
 type RedisStreamSource = {
   sourceStreamName: string;
   sourceMessageId: string;
+  /** Set only by the independent exact consumer after it claims this run's publisher tuple. */
+  exactCrossingDelivery?: true;
 };
 
 type AnalyticsCorrelationFields = {
@@ -78,10 +86,6 @@ type AnalyticsCorrelationFields = {
   sourceEventId?: string;
   eventId?: string;
 };
-
-const TENANT_OWNED_ANALYTICS_FILTER = {
-  tenantId: { $type: 'string', $ne: '' },
-} as const;
 
 /**
  * A pending perimeter (occupancy) update — flat count.
@@ -291,6 +295,26 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   /** Set once onModuleDestroy has run, so a late Redis retry cannot restart the service. */
   private destroyed = false;
   private readonly redisUrl = resolveAnalyticsRedisUrl();
+  private readonly exactCrossingConfig: ExactCrossingAdapterConfig | null;
+  private readonly exactCrossingRequested: boolean;
+  private readonly exactCrossingConfigInvalid: boolean;
+  private exactCrossingAdapter: ExactCrossingBridgeAdapter | null = null;
+  private exactRedis: Redis | null = null;
+  private exactConsumer: ExactCrossingConsumer | null = null;
+  private exactConsumerState: 'starting' | 'ready' | 'unavailable' | 'stopped' = 'starting';
+  private exactStarting = false;
+  private exactRetryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Bounded process-local transport status; contains no tenant, message or credential details. */
+  getExactCrossingStatus() {
+    if (!this.exactCrossingRequested)
+      return { enabled: false, ready: true, state: 'disabled' as const };
+    return {
+      enabled: true,
+      ready: this.exactConsumerState === 'ready',
+      state: this.exactConsumerState,
+    };
+  }
 
   private readonly FLUSH_INTERVAL_MS = 500;
   /** How long to wait before retrying a Redis connection that failed at boot. */
@@ -373,7 +397,21 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     @Optional()
     @InjectModel(AlertEntity.name)
     private readonly alertModel?: Model<AlertEntity>,
+    @Optional()
+    @InjectConnection()
+    private readonly analyticsConnection?: Connection,
   ) {
+    let config: ExactCrossingAdapterConfig | null = null;
+    let invalid = false;
+    try {
+      config = loadExactCrossingAdapterConfig(process.env);
+    } catch {
+      // A bad optional fixture configuration must not stop normal customer analytics.
+      invalid = true;
+    }
+    this.exactCrossingConfig = config;
+    this.exactCrossingRequested = config !== null || invalid;
+    this.exactCrossingConfigInvalid = invalid;
     this.alertsClient = createInternalTcpClient({
       hostEnvKeys: ['ALERTS_SERVICE_HOST'],
       portEnvKeys: ['ALERTS_SERVICE_PORT'],
@@ -394,9 +432,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit() {
-    if (this.destroyed) {
-      return;
-    }
+    if (this.destroyed || this.running) return;
     try {
       this.redis = new Redis(this.redisUrl, { lazyConnect: true });
       await this.redis.connect();
@@ -409,11 +445,13 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         this.redis = null;
         return;
       }
+      // Resolve canonical ownership before any stream reader can accept a message.
+      await this.refreshRegistry();
       this.running = true;
 
-      this.streams.forEach((stream) => {
-        void this.consumeStream(stream);
-      });
+      // The normal readers always own every shared analytics stream. Exact fixture handling uses
+      // a separate Redis group and cannot replace or pause these customer-facing readers.
+      this.streams.forEach((stream) => void this.consumeStream(stream));
 
       this.flushTimer = setInterval(() => {
         void this.flush();
@@ -424,7 +462,6 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
           `(flush every ${this.FLUSH_INTERVAL_MS}ms)`,
       );
 
-      await this.refreshRegistry();
       void this.ensureLprVisitSessionBackfill();
       this.registryRefreshTimer = setInterval(() => {
         void this.refreshRegistry();
@@ -438,11 +475,10 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       // zero footfall, zero perimeter crossings and zero plates as fact, until
       // a human happened to restart it.
       //
-      // Retrying rather than rethrowing: the RPC read path here answers
-      // dashboard queries out of Mongo and keeps working without Redis, so
-      // crash-looping the pod would take that away too. Nothing has started at
-      // this point — the consumers and both timers are set up after `connect()`
-      // returns — so re-entering `onModuleInit` cannot double-start them.
+      // Retrying rather than rethrowing: the RPC read path here answers dashboard queries out of
+      // Mongo and keeps working without Redis, so crash-looping the pod would take that away too.
+      // Registry hydration runs before `running` is set, so a retry cannot duplicate readers.
+      if (this.exactCrossingRequested && !this.destroyed) this.exactConsumerState = 'unavailable';
       this.logger.error(
         `Failed to connect to Redis for Analytics; no camera events will be ` +
           `recorded until this succeeds. Retrying in ${this.REDIS_RETRY_MS}ms`,
@@ -450,6 +486,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       );
       this.redis?.disconnect();
       this.redis = null;
+      this.running = false;
+      if (this.flushTimer) clearInterval(this.flushTimer);
+      this.flushTimer = null;
+      if (this.registryRefreshTimer) clearInterval(this.registryRefreshTimer);
+      this.registryRefreshTimer = null;
       if (this.destroyed) {
         return;
       }
@@ -458,12 +499,114 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         void this.onModuleInit();
       }, this.REDIS_RETRY_MS);
       this.redisRetryTimer.unref?.();
+      return;
     }
+
+    if (this.exactCrossingConfigInvalid) {
+      this.exactConsumerState = 'unavailable';
+      this.logger.warn(
+        'Exact footfall fixture configuration unavailable; normal analytics remains active',
+      );
+      return;
+    }
+    await this.startExactCrossing();
+  }
+
+  /** Starts and retries the optional fixture reader without touching the normal stream readers. */
+  private async startExactCrossing() {
+    const config = this.exactCrossingConfig;
+    if (!config || this.destroyed || !this.running || this.exactStarting || this.exactConsumer)
+      return;
+    this.exactStarting = true;
+    this.exactConsumerState = 'starting';
+    let exactRedis: Redis | null = null;
+    let exactConsumer: ExactCrossingConsumer | null = null;
+    try {
+      if (!this.exactCrossingAdapter) {
+        this.exactCrossingAdapter = await ExactCrossingBridgeAdapter.initialize(
+          config,
+          this.analyticsConnection,
+        );
+      }
+      await this.refreshRegistry(true);
+      for (const assignment of config.assignments) {
+        if (
+          this.resolveCanonicalCameraId(
+            assignment.canonicalCameraId,
+            undefined,
+            assignment.tenantId,
+          ) !== assignment.canonicalCameraId
+        )
+          throw new ExactCrossingAdapterError('unresolved_scope');
+      }
+      const stream = this.streams.find((item) => item.type === 'footfall');
+      if (!stream) throw new ExactCrossingAdapterError('invalid_config');
+      exactRedis = new Redis(this.redisUrl, {
+        lazyConnect: true,
+        commandTimeout: config.consumer.blockMs + 5000,
+        maxRetriesPerRequest: 1,
+      });
+      await exactRedis.connect();
+      const adapter = this.exactCrossingAdapter;
+      if (!adapter) throw new ExactCrossingAdapterError('activation_unavailable');
+      exactConsumer = new ExactCrossingConsumer(
+        exactRedis,
+        stream.key,
+        `exact-${randomUUID()}`,
+        config.consumer,
+        async (fields, id) => {
+          if (!adapter.claimsFootfallDelivery(fields)) return 'ignored';
+          await this.accumulate(fields, 'footfall', {
+            sourceStreamName: stream.key,
+            sourceMessageId: id,
+            exactCrossingDelivery: true,
+          });
+          return 'accepted';
+        },
+        (id, code) =>
+          this.logger.warn(
+            `Exact footfall delivery ${id}: ${code}; acceptance/ACK incomplete or retained payload missing`,
+          ),
+      );
+      await exactConsumer.initialize();
+      if (this.destroyed || !this.running) {
+        exactConsumer.stop();
+        exactRedis.disconnect();
+        return;
+      }
+      this.exactRedis = exactRedis;
+      this.exactConsumer = exactConsumer;
+      void this.consumeExactFootfall();
+    } catch {
+      exactConsumer?.stop();
+      exactRedis?.disconnect();
+      if (!this.destroyed) {
+        this.exactConsumerState = 'unavailable';
+        this.logger.warn('Exact footfall fixture unavailable; normal analytics remains active');
+        this.scheduleExactCrossingRetry();
+      }
+    } finally {
+      this.exactStarting = false;
+    }
+  }
+
+  private scheduleExactCrossingRetry() {
+    if (this.exactRetryTimer || !this.exactCrossingConfig || this.destroyed || !this.running)
+      return;
+    this.exactRetryTimer = setTimeout(() => {
+      this.exactRetryTimer = null;
+      void this.startExactCrossing();
+    }, this.exactCrossingConfig.consumer.retryBackoffMs);
+    this.exactRetryTimer.unref?.();
   }
 
   async onModuleDestroy() {
     this.destroyed = true;
+    this.exactConsumerState = 'stopped';
     this.running = false;
+    this.exactConsumer?.stop();
+    this.exactRedis?.disconnect();
+    if (this.exactRetryTimer) clearTimeout(this.exactRetryTimer);
     if (this.redisRetryTimer) clearTimeout(this.redisRetryTimer);
     if (this.flushTimer) clearInterval(this.flushTimer);
     if (this.registryRefreshTimer) clearInterval(this.registryRefreshTimer);
@@ -472,13 +615,52 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ─── Stream consumer ────────────────────────────────────────
+  private async consumeExactFootfall() {
+    const consumer = this.exactConsumer;
+    if (!consumer || !this.exactCrossingConfig) return;
+    while (this.running && !this.destroyed) {
+      await this.pollExactFootfallOnce(consumer);
+      if (this.running && !this.destroyed) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, this.exactCrossingConfig!.consumer.retryBackoffMs).unref();
+        });
+      }
+    }
+  }
+
+  private async pollExactFootfallOnce(consumer: ExactCrossingConsumer) {
+    try {
+      // Group creation alone does not prove XAUTOCLAIM/XREADGROUP capability.
+      const ready = await consumer.pollOnce();
+      if (!this.destroyed) this.exactConsumerState = ready ? 'ready' : 'unavailable';
+    } catch {
+      if (!this.destroyed) this.exactConsumerState = 'unavailable';
+      this.logger.warn(
+        'Exact footfall transport unavailable; pending deliveries retained for retry',
+      );
+    }
+  }
+
   private async consumeStream(config: StreamConfig) {
     if (!this.redis) return;
-    let lastId = '$';
+    // Resolve `$` once. Reusing `$` after an empty blocking read skips a first message that
+    // lands between polls because Redis moves `$` to the new tail on every call. A concrete
+    // cursor keeps startup history out while consuming the first message on an empty stream.
+    let lastId: string | null = null;
 
     while (this.running && this.redis) {
       try {
-        const response = await this.redis.xread('BLOCK', 5000, 'STREAMS', config.key, lastId);
+        if (lastId === null) {
+          const latest = await this.redis.xrevrange(config.key, '+', '-', 'COUNT', 1);
+          lastId = Array.isArray(latest) && latest.length > 0 ? String(latest[0][0]) : '0-0';
+        }
+        const response = (await this.redis.xread(
+          'BLOCK',
+          5000,
+          'STREAMS',
+          config.key,
+          lastId,
+        )) as Array<[string, Array<[string, string[]]>]> | null;
         if (!response) continue;
 
         const [, entries] = response[0];
@@ -516,6 +698,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     streamType: 'perimeter' | 'footfall' | 'lnpr',
     source?: RedisStreamSource,
   ) {
+    const exactDelivery = source?.exactCrossingDelivery === true;
     const payload = this.parseStreamFields(fields);
 
     // ── Extract JSON from whichever Redis field the AI service uses ──
@@ -538,17 +721,18 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     // fact, so a broken producer must not pass for a quiet day.
     // Never log the payload itself — LNPR bodies carry plate text, which is personal data.
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      if (exactDelivery) throw new ExactCrossingAdapterError('invalid_item');
       this.noteDroppedStreamMessage(streamType, source);
       return;
     }
     const meta = parsed as Record<string, unknown>;
+    if (exactDelivery && meta.kind !== undefined && meta.kind !== 'footfall_data')
+      throw new ExactCrossingAdapterError('invalid_item');
 
     if (streamType === 'lnpr') {
       await this.accumulateLnpr(meta, source);
       return;
     }
-
-    if (!meta.data) return;
 
     // ── Resolve type from `kind` field (source of truth), stream config as fallback ──
     // AI schema: kind = 'perimeter_data' | 'footfall_data'
@@ -558,6 +742,14 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         : meta.kind === 'footfall_data'
           ? 'footfall'
           : streamType;
+
+    const exactFootfall = type === 'footfall' && exactDelivery;
+    if (exactFootfall && streamType !== 'footfall')
+      throw new ExactCrossingAdapterError('unresolved_scope');
+    if (!meta.data) {
+      if (exactFootfall) throw new ExactCrossingAdapterError('invalid_item');
+      return;
+    }
 
     const ts = Number(meta.ts) || Date.now();
     const explicitTenantId =
@@ -595,14 +787,17 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       !this.knownCameras.has(cameraId) &&
       !(compositeCameraId && this.knownCameras.has(compositeCameraId))
     ) {
+      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     const zoneName = meta.zone_name ? String(meta.zone_name) : undefined;
     if (!explicitTenantId) {
+      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     const tenantId = this.resolveTenantIdForCamera(cameraId, compositeCameraId, explicitTenantId);
     if (!tenantId) {
+      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     // An event naming an agent or zone this tenant does not own is dropped whole, rather than
@@ -610,9 +805,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     // counted against the wrong site. Tenant scoping is the point of both checks; see
     // resolveTenantIdForCamera above.
     if (agentId && !this.isKnownAgentForTenant(agentId, tenantId)) {
+      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     if (zoneId && !this.isKnownZoneForTenant(zoneId, tenantId)) {
+      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
 
@@ -625,6 +822,19 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     //   footfall_data:  [{ line_entrance_id, name, in, out }, ...]
     const items = Array.isArray(meta.data) ? meta.data : [];
     const topLevelCorrelation = this.extractAnalyticsCorrelation(meta);
+
+    if (exactFootfall) {
+      if (!this.exactCrossingAdapter) throw new ExactCrossingAdapterError('activation_unavailable');
+      await this.exactCrossingAdapter.acceptFootfallItems(
+        fields,
+        { tenantId, canonicalCameraId: resolvedCameraId },
+        meta.data,
+        meta.ts,
+      );
+      // Exact deliveries never feed mutable legacy counters, alerts, or realtime. Replays
+      // are acknowledged from the immutable ledger only; reader cutover remains separate.
+      return;
+    }
 
     // Count name occurrences to detect duplicates
     const nameCounts = new Map<string, number>();
@@ -667,7 +877,14 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         const count = Number(rawCount);
         if (isNaN(count)) continue;
 
-        this.pendingUpdates.set(this.analyticsStateKey(tenantId, perimeterId), {
+        const stateKey = this.analyticsStateKey(tenantId, perimeterId);
+        const pending = this.pendingUpdates.get(stateKey);
+        // Redis replay and reconnect can deliver observations out of order. A flush window is a
+        // coalescing boundary, so keep the newest level reading rather than whichever message
+        // happened to arrive last.
+        if (pending?.kind === 'perimeter' && pending.ts >= ts) continue;
+
+        this.pendingUpdates.set(stateKey, {
           kind: 'perimeter',
           id: perimeterId,
           slug: name,
@@ -1837,46 +2054,91 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       }
 
       // ═══ 1) Perimeter bulk upsert ══════════════════════════
+      let acceptedPerimeters: PendingPerimeterUpdate[] = [];
+      if (perimeterUpdates.length > 0) {
+        const bulkOps = perimeterUpdates.map((u) => {
+          const directObservation = {
+            id: u.id,
+            slug: u.slug,
+            label: u.label,
+            latestCount: u.count,
+            type: u.type,
+            cameraId: u.cameraId,
+            agentId: u.agentId,
+            zoneId: u.zoneId,
+            zoneName: u.zoneName,
+            tenantId: u.tenantId,
+            lastUpdated: u.ts,
+            is_mall_entry: u.is_mall_entry,
+            is_floor_entry: u.is_floor_entry,
+            is_stall: u.is_stall,
+            is_stall_entry: u.is_stall_entry,
+            is_passage: u.is_passage,
+            category: u.category,
+            ...u.correlation,
+            createdAt: { $ifNull: ['$createdAt', '$$NOW'] },
+            updatedAt: '$$NOW',
+          };
+          return {
+            updateOne: {
+              filter: { tenantId: u.tenantId, id: u.id },
+              // The comparison and field replacement happen in one database operation. This is
+              // the durable ordering guard: a delayed/replayed reading cannot overwrite a newer
+              // observation after a flush, process restart, or competing service instance.
+              update: [
+                {
+                  $replaceWith: {
+                    $cond: [
+                      {
+                        $or: [
+                          { $eq: [{ $type: '$lastUpdated' }, 'missing'] },
+                          { $lt: ['$lastUpdated', u.ts] },
+                        ],
+                      },
+                      { $mergeObjects: ['$$ROOT', directObservation] },
+                      '$$ROOT',
+                    ],
+                  },
+                },
+              ],
+              upsert: true,
+              // Pipeline writes carry their own conditional timestamps. Letting Mongoose append an
+              // unconditional updatedAt stage would make a rejected old observation look accepted.
+              timestamps: false,
+            },
+          };
+        });
+        await this.perimeterModel.bulkWrite(bulkOps, { ordered: false });
+
+        // Read back the batch once so only the observations actually retained by the atomic guard
+        // can drive history, rules, and realtime. A concurrent newer write also wins this check.
+        const storedPerimeters = await this.perimeterModel
+          .find({
+            $or: perimeterUpdates.map((u) => ({ tenantId: u.tenantId, id: u.id })),
+          })
+          .lean();
+        const storedByKey = new Map(
+          storedPerimeters.map((row) => [
+            this.analyticsStateKey(row.tenantId, row.id),
+            { count: row.latestCount, ts: row.lastUpdated },
+          ]),
+        );
+        acceptedPerimeters = perimeterUpdates.filter((u) => {
+          const stored = storedByKey.get(this.analyticsStateKey(u.tenantId, u.id));
+          return stored?.ts === u.ts && stored.count === u.count;
+        });
+      }
+
+      // Every accepted direct observation refreshes live state, even when its count is unchanged.
+      // Count-change suppression remains only for legacy history/rule evaluation.
       const changedPerimeters: PendingPerimeterUpdate[] = [];
-      for (const u of perimeterUpdates) {
+      for (const u of acceptedPerimeters) {
         const stateKey = this.analyticsStateKey(u.tenantId, u.id);
         const prev = this.lastKnownCounts.get(stateKey);
         if (prev !== u.count) {
           changedPerimeters.push(u);
           this.lastKnownCounts.set(stateKey, u.count);
         }
-      }
-
-      if (changedPerimeters.length > 0) {
-        const bulkOps = changedPerimeters.map((u) => ({
-          updateOne: {
-            filter: { tenantId: u.tenantId, id: u.id },
-            update: {
-              $set: {
-                id: u.id,
-                slug: u.slug,
-                label: u.label,
-                latestCount: u.count,
-                type: u.type,
-                cameraId: u.cameraId,
-                agentId: u.agentId,
-                zoneId: u.zoneId,
-                zoneName: u.zoneName,
-                tenantId: u.tenantId,
-                lastUpdated: u.ts,
-                is_mall_entry: u.is_mall_entry,
-                is_floor_entry: u.is_floor_entry,
-                is_stall: u.is_stall,
-                is_stall_entry: u.is_stall_entry,
-                is_passage: u.is_passage,
-                category: u.category,
-                ...u.correlation,
-              },
-            },
-            upsert: true,
-          },
-        }));
-        await this.perimeterModel.bulkWrite(bulkOps, { ordered: false });
       }
 
       // ═══ 2) Footfall: $inc totals and compute tally ════════
@@ -2029,7 +2291,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       // ═══ 4) WebSocket broadcast ════════════════════════════
       const wsItems: Array<Record<string, unknown>> = [];
 
-      for (const u of changedPerimeters) {
+      for (const u of acceptedPerimeters) {
         wsItems.push({
           id: u.id,
           slug: u.slug,
@@ -2218,37 +2480,19 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   // ─── Reset Logic ─────────────────────────────────────────────
 
   /**
-   * Resets analytics for a specific camera (manual trigger).
-   * Clears occupancy counts and cumulative footfall totals.
+   * Non-destructive recovery refresh for one camera. Facts change only on observation.
    */
   async resetCamera(cameraId: string, tenantId: string): Promise<void> {
-    // 1. Reset DB
-    await this.perimeterModel.updateMany(
-      { cameraId, tenantId },
-      {
-        $set: {
-          latestCount: 0,
-          latestIn: 0,
-          latestOut: 0,
-          totalIn: 0,
-          totalOut: 0,
-          lastUpdated: Date.now(),
-        },
-      },
-    );
-
-    // 2. Broadcast 0 values to UI
     const items = await this.perimeterModel.find({ cameraId, tenantId }).lean();
 
-    // 3. Clear in-memory caches for this camera's items.
+    // Observation/history memo caches can be rebuilt. Buffered observations and
+    // unflushed deltas are facts awaiting persistence, so recovery must retain them.
     for (const item of items) {
       const id = typeof item.id === 'string' ? item.id : '';
       if (!id) continue;
       const stateKey = this.analyticsStateKey(tenantId, id);
       this.lastKnownCounts.delete(stateKey);
       this.lastHistoryTs.delete(stateKey);
-      this.footfallDeltaAccum.delete(stateKey);
-      this.pendingUpdates.delete(stateKey);
     }
 
     this.realtimeWs.broadcast(
@@ -2258,80 +2502,24 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
           id: u.id,
           slug: u.slug,
           label: u.label,
-          count: 0,
-          latestIn: 0,
-          latestOut: 0,
-          totalIn: 0,
-          totalOut: 0,
+          count: u.latestCount,
+          latestIn: u.latestIn,
+          latestOut: u.latestOut,
+          totalIn: u.totalIn,
+          totalOut: u.totalOut,
           type: u.type,
           cameraId: u.cameraId,
           agentId: u.agentId,
           zoneId: u.zoneId,
           zoneName: u.zoneName,
           tenantId: u.tenantId,
-          ts: Date.now(),
+          ts: u.lastUpdated,
         })),
       },
       tenantId,
     );
 
-    this.logger.log(`Reset analytics for camera: ${cameraId}`);
-  }
-
-  /**
-   * Resets ALL analytics data (daily scheduled task).
-   * Runs at 7:00 AM server time every day.
-   */
-  @Cron('0 7 * * *')
-  async resetAll() {
-    this.logger.log('Executing daily analytics reset (7 AM)');
-
-    // 1. Reset DB (all tenants)
-    await this.perimeterModel.updateMany(TENANT_OWNED_ANALYTICS_FILTER, {
-      $set: {
-        latestCount: 0,
-        latestIn: 0,
-        latestOut: 0,
-        totalIn: 0,
-        totalOut: 0,
-        lastUpdated: Date.now(),
-      },
-    });
-
-    // 2. Clear all memory caches
-    this.lastKnownCounts.clear();
-    this.footfallDeltaAccum.clear();
-    this.pendingUpdates.clear();
-    this.lastHistoryTs.clear();
-
-    // 3. Broadcast the freshly zeroed rows rather than a "refresh required" signal, so an open
-    // dashboard shows the reset immediately instead of waiting for the next update from the AI
-    // service. This reads every tenant's perimeter rows in one pass, which the estate's size
-    // (a handful of tenants, hundreds of rows each) makes safe; page it if that stops holding.
-    const items = await this.perimeterModel.find(TENANT_OWNED_ANALYTICS_FILTER).lean();
-    if (items.length > 0) {
-      this.broadcastAnalyticsUpdatesByTenant(
-        items
-          .filter((u) => typeof u.tenantId === 'string' && u.tenantId.trim())
-          .map((u) => ({
-            id: u.id,
-            slug: u.slug,
-            label: u.label,
-            count: 0,
-            latestIn: 0,
-            latestOut: 0,
-            totalIn: 0,
-            totalOut: 0,
-            type: u.type,
-            cameraId: u.cameraId,
-            agentId: u.agentId,
-            zoneId: u.zoneId,
-            zoneName: u.zoneName,
-            tenantId: u.tenantId,
-            ts: Date.now(),
-          })),
-      );
-    }
+    this.logger.log(`Refreshed retained analytics for camera: ${cameraId}`);
   }
 
   // ─── Helpers ─────────────────────────────────────────────────
@@ -3909,7 +4097,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     return payload;
   }
 
-  private async refreshRegistry() {
+  private async refreshRegistry(required = false) {
     try {
       const cameras = await this.cameraModel
         .find({}, { id: 1, cameraId: 1, tenantId: 1, siteId: 1, name: 1, lprFlowRole: 1 })
@@ -3938,6 +4126,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       }
     } catch (error) {
       this.logger.error('Failed to refresh registry', error);
+      if (required) throw new ExactCrossingAdapterError('activation_unavailable');
     }
   }
 

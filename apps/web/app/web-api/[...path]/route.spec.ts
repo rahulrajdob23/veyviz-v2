@@ -15,7 +15,7 @@ jest.mock('@/lib/server/upstream-policy', () => ({
 
 import { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { GET } from './route';
+import { GET, PUT } from './route';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 
@@ -103,6 +103,38 @@ describe('web-api catch-all routing', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('x-request-id')).toBeTruthy();
     expect(await response.text()).toBe('core-ok');
+  });
+
+  it('routes site people-count setup reads and saves to the topology service', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValue(
+        new Response('{"data":{"status":"configured"}}', { status: 200 }),
+      ) as jest.MockedFunction<typeof fetch>;
+    global.fetch = fetchMock;
+
+    await GET(new NextRequest('https://hub.localtest.me/web-api/sites/site-a/operator-facts'), {
+      params: Promise.resolve({ path: ['sites', 'site-a', 'operator-facts'] }),
+    });
+    await PUT(
+      new NextRequest('https://hub.localtest.me/web-api/sites/site-a/operator-facts', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ expectedConfigurationRevision: 0 }),
+      }),
+      { params: Promise.resolve({ path: ['sites', 'site-a', 'operator-facts'] }) },
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://topology.example/api/sites/site-a/operator-facts',
+    );
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(
+      'https://topology.example/api/sites/site-a/operator-facts',
+    );
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: 'PUT' });
+    expect((fetchMock.mock.calls[1]?.[1]?.headers as Headers).get('content-type')).toBe(
+      'application/json',
+    );
   });
 
   it('routes recording media proxy requests to the core upstream and preserves streaming headers', async () => {

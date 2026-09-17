@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import type { ReportData } from '@veyviz/shared';
+import type { ReportData, ReportOperatorFactValue } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import {
   hasAccess,
 } from '@/lib/access-control';
 import { buildDashboardReportTemplateRequest } from '@/lib/report-run';
+import { formatReportReviewNumber } from '@/lib/report-review-values';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,14 +46,9 @@ const CLAIM_STATUS_LABEL_KEYS = {
   unavailable: 'claimUnavailable',
 } as const;
 
-function formatNumber(value?: number | null) {
-  if (value === undefined || value === null || Number.isNaN(value)) {
-    return '-';
-  }
-  return value.toLocaleString();
-}
+const formatNumber = formatReportReviewNumber;
 
-function formatDateTime(value?: string | null) {
+function formatDateTime(value?: string | null, locale = 'en') {
   if (!value) {
     return '-';
   }
@@ -60,7 +56,19 @@ function formatDateTime(value?: string | null) {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString();
+  return date.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US');
+}
+
+function availableFactValue(fact?: ReportOperatorFactValue) {
+  return fact?.status === 'available' && fact.value !== null ? fact.value : null;
+}
+
+function testIdSegment(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 function humanizeLabel(value?: string | null) {
@@ -116,6 +124,7 @@ function buildSummary(data: ReportData | null) {
 
 function TemplateInner() {
   const t = useTranslations('reports.template');
+  const tFacts = useTranslations('reports.page');
   const { status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canPreviewTemplate = hasAccess(access, REPORT_TEMPLATE_ACCESS);
@@ -132,7 +141,10 @@ function TemplateInner() {
   );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
-  const [filters, setFilters] = useState<Filters>({ windowMinutes: '60', site: '' });
+  const [filters, setFilters] = useState<Filters>(() => ({
+    windowMinutes: '60',
+    site: buildDashboardReportTemplateRequest({ site: params?.get('site') ?? '' }).site ?? '',
+  }));
   const [data, setData] = useState<ReportData | null>(null);
   const [html, setHtml] = useState('');
   const [error, setError] = useState<LoadFailure | null>(null);
@@ -217,6 +229,27 @@ function TemplateInner() {
   }, [canFetchTemplatePreview]);
 
   const summary = buildSummary(data);
+  const operatorFacts = data?.operatorFacts;
+
+  const formatReportFact = (fact?: ReportOperatorFactValue) => {
+    const value = availableFactValue(fact);
+    return value === null ? tFacts('unavailable') : formatNumber(value);
+  };
+
+  const formatCrossings = (entries?: ReportOperatorFactValue, exits?: ReportOperatorFactValue) => {
+    const entryValue = availableFactValue(entries);
+    const exitValue = availableFactValue(exits);
+    if (entryValue === null || exitValue === null) {
+      return tFacts('unavailable');
+    }
+    return tFacts('crossingPair', {
+      entries: tFacts('entryCount', {
+        count: entryValue,
+        formattedCount: formatNumber(entryValue),
+      }),
+      exits: tFacts('exitCount', { count: exitValue, formattedCount: formatNumber(exitValue) }),
+    });
+  };
 
   const handlePrint = () => {
     iframeRef.current?.contentWindow?.print();
@@ -271,7 +304,12 @@ function TemplateInner() {
                 {t('lastRefreshedAt')}: {lastRefreshedAt}
               </span>
             ) : null}
-            <Button type="button" variant="outline" asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className="bg-slate-950 text-white hover:bg-slate-800 hover:text-white"
+              asChild
+            >
               <Link href="/reports">{t('backToReports')}</Link>
             </Button>
           </div>
@@ -307,7 +345,13 @@ function TemplateInner() {
                   <Button type="button" onClick={() => void loadPreview()} disabled={loading}>
                     {loading ? t('loading') : t('refresh')}
                   </Button>
-                  <Button type="button" variant="outline" onClick={handlePrint} disabled={!html}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="bg-slate-950 text-white hover:bg-slate-800 hover:text-white"
+                    onClick={handlePrint}
+                    disabled={!html}
+                  >
                     {t('print')}
                   </Button>
                 </div>
@@ -327,14 +371,16 @@ function TemplateInner() {
                   <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
                     {t('fromLabel')}
                   </dt>
-                  <dd className="mt-1 text-slate-700">{formatDateTime(data?.meta.dateFrom)}</dd>
+                  <dd className="mt-1 text-slate-700">
+                    {formatDateTime(data?.meta.dateFrom, data?.meta.locale)}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
                     {t('toLabel')}
                   </dt>
                   <dd className="mt-1 text-slate-700">
-                    {formatDateTime(data?.meta.dateTo ?? data?.meta.generatedAt)}
+                    {formatDateTime(data?.meta.dateTo ?? data?.meta.generatedAt, data?.meta.locale)}
                   </dd>
                 </div>
               </dl>
@@ -354,7 +400,13 @@ function TemplateInner() {
                   <TabsTrigger value="preview">{t('previewTab')}</TabsTrigger>
                   <TabsTrigger value="review">{t('reviewTab')}</TabsTrigger>
                 </TabsList>
-                <Button type="button" variant="outline" onClick={handlePrint} disabled={!html}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="bg-slate-950 text-white hover:bg-slate-800 hover:text-white"
+                  onClick={handlePrint}
+                  disabled={!html}
+                >
                   {t('print')}
                 </Button>
               </div>
@@ -445,17 +497,22 @@ function TemplateInner() {
                   </div>
                   <div className="rounded-lg border border-slate-200 p-3">
                     <div className="text-[11px] uppercase tracking-[0.08em] text-slate-500">
-                      {t('currentOccupancy')}
+                      {tFacts('mallPeopleEstimate')}
                     </div>
-                    <div className="mt-1 font-semibold text-slate-950">
-                      {formatNumber(data?.kpis.totalOccupancy)}
+                    <div
+                      className="mt-1 font-semibold text-slate-950"
+                      data-testid="report-mall-people-estimate"
+                      data-status={
+                        data?.kpis.mallPeopleEstimate === undefined ||
+                        data?.kpis.mallPeopleEstimate === null
+                          ? 'unavailable'
+                          : 'available'
+                      }
+                    >
+                      {formatNumber(data?.kpis.mallPeopleEstimate, t('unavailable'))}
                     </div>
                   </div>
                 </div>
-
-                <pre className="max-h-[620px] overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100">
-                  {JSON.stringify(data, null, 2)}
-                </pre>
               </section>
             </TabsContent>
           </Tabs>
@@ -470,58 +527,147 @@ function TemplateInner() {
                   {t('coverageBadge', { pct: summary?.coveragePct ?? '-' })}
                 </Badge>
               </div>
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
-                    {t('entries')}
-                  </dt>
-                  <dd className="mt-1 font-semibold text-slate-950">
-                    {formatNumber(data?.kpis.totalEntries)}
-                  </dd>
+              {operatorFacts?.status === 'available' ? (
+                <div className="mt-3 divide-y divide-slate-200 text-sm">
+                  {operatorFacts.areas.map((area) => (
+                    <div
+                      key={area.id}
+                      className="flex items-start justify-between gap-4 py-3 first:pt-0"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium text-slate-950">{area.label}</div>
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {tFacts('peopleHereNow')}
+                        </div>
+                      </div>
+                      <div
+                        className="shrink-0 text-end font-semibold text-slate-950"
+                        data-testid={`report-area-${testIdSegment(area.id)}-value`}
+                        data-status={area.currentPeople.status}
+                      >
+                        {formatReportFact(area.currentPeople)}
+                      </div>
+                    </div>
+                  ))}
+                  {operatorFacts.boundaries.map((boundary) => (
+                    <div key={boundary.id} className="divide-y divide-slate-200">
+                      <div className="flex items-start justify-between gap-4 py-3">
+                        <div className="min-w-0">
+                          <div className="font-medium text-slate-950">{boundary.label}</div>
+                          <div className="mt-0.5 text-xs text-slate-500">
+                            {tFacts('latestActivity')}
+                          </div>
+                        </div>
+                        <div
+                          className="shrink-0 text-end font-semibold text-slate-950"
+                          data-testid={`report-boundary-${testIdSegment(boundary.id)}-latest`}
+                        >
+                          {formatCrossings(boundary.latestEntries, boundary.latestExits)}
+                        </div>
+                      </div>
+                      <div className="flex items-start justify-between gap-4 py-3">
+                        <div className="min-w-0">
+                          <div className="font-medium text-slate-950">{boundary.label}</div>
+                          <div className="mt-0.5 text-xs text-slate-500">
+                            {tFacts('reportingDayTotals')}
+                          </div>
+                        </div>
+                        <div
+                          className="shrink-0 text-end font-semibold text-slate-950"
+                          data-testid={`report-boundary-${testIdSegment(boundary.id)}-day-totals`}
+                        >
+                          {formatCrossings(boundary.dayEntries, boundary.dayExits)}
+                        </div>
+                      </div>
+                      <div className="flex items-start justify-between gap-4 py-3">
+                        <div className="font-medium text-slate-950">
+                          {tFacts('mallPeopleEstimate')}
+                        </div>
+                        <div
+                          className="shrink-0 text-end font-semibold text-slate-950"
+                          data-testid={`report-boundary-${testIdSegment(boundary.id)}-estimate`}
+                          data-status={boundary.mallEstimate.status}
+                        >
+                          {formatReportFact(boundary.mallEstimate)}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {operatorFacts.reportingTime ? (
+                    <div className="flex items-start justify-between gap-4 pt-3">
+                      <div className="font-medium text-slate-950">{tFacts('reportingTime')}</div>
+                      <div
+                        className="max-w-[11rem] text-end font-semibold text-slate-950"
+                        data-testid="report-reporting-time"
+                      >
+                        {tFacts('reportingTimeValue', {
+                          timezone: operatorFacts.reportingTime.ianaTimezone,
+                          start: operatorFacts.reportingTime.businessDayStartsAt,
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
-                <div>
-                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
-                    {t('alerts')}
-                  </dt>
-                  <dd className="mt-1 font-semibold text-slate-950">
-                    {formatNumber(data?.alerts.total)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
-                    {t('cameras')}
-                  </dt>
-                  <dd className="mt-1 font-semibold text-slate-950">
-                    {formatNumber(data?.kpis.cameraTotal)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
-                    {t('offline')}
-                  </dt>
-                  <dd className="mt-1 font-semibold text-slate-950">
-                    {formatNumber(summary?.offline)}
-                  </dd>
-                </div>
-              </dl>
+              ) : operatorFacts ? (
+                <p className="mt-3 text-sm text-slate-500" data-status="unavailable">
+                  {tFacts('reportFactsUnavailable')}
+                </p>
+              ) : (
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                      {t('entries')}
+                    </dt>
+                    <dd className="mt-1 font-semibold text-slate-950">
+                      {formatNumber(data?.kpis.totalEntries)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                      {t('alerts')}
+                    </dt>
+                    <dd className="mt-1 font-semibold text-slate-950">
+                      {formatNumber(data?.alerts.total)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                      {t('cameras')}
+                    </dt>
+                    <dd className="mt-1 font-semibold text-slate-950">
+                      {formatNumber(data?.kpis.cameraTotal)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.08em] text-slate-500">
+                      {t('offline')}
+                    </dt>
+                    <dd className="mt-1 font-semibold text-slate-950">
+                      {formatNumber(summary?.offline)}
+                    </dd>
+                  </div>
+                </dl>
+              )}
             </section>
 
-            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-slate-950">{t('summaryTitle')}</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-700">
-                {data?.summary.text || t('noSummary')}
-              </p>
-            </section>
+            {operatorFacts?.status === 'available' ? null : (
+              <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                <h2 className="text-sm font-semibold text-slate-950">{t('summaryTitle')}</h2>
+                <p className="mt-3 text-sm leading-6 text-slate-700">
+                  {data?.summary.text || t('noSummary')}
+                </p>
+              </section>
+            )}
 
             <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-slate-950">{t('evidenceTitle')}</h2>
-                <Badge variant="outline">
+                <Badge variant="outline" className="text-slate-700">
                   {t('supportedClaims', { count: data?.evidence?.coverage.supported ?? 0 })}
                 </Badge>
               </div>
               <div className="mt-3 space-y-3">
-                {(data?.evidence?.claims ?? []).slice(0, 4).map((claim) => (
+                {(data?.evidence?.claims ?? []).map((claim) => (
                   <div key={claim.id} className="rounded-lg border border-slate-200 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs text-slate-500">{claim.id}</span>

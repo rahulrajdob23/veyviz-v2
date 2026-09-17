@@ -223,14 +223,16 @@ export class ReportsDomainService {
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
     const from = Date.parse(context.from);
     const to = Date.parse(context.to);
-    const [summary, templateData] = await Promise.all([
-      this.reports.aggregate(from, to, site, tenantId),
-      this.reports.buildTemplateData(windowMs, site, tenantId, payload, context),
-    ]);
+    const templateData = await this.reports.buildTemplateData(
+      windowMs,
+      site,
+      tenantId,
+      payload,
+      context,
+    );
     const i18n = createReportI18n(context);
 
     return {
-      summary,
       window: { from, to },
       site: context.site,
       display: {

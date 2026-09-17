@@ -1,0 +1,338 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Test doubles deliberately accept malformed persisted and transport payloads. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { AiWorkerAuthorityService } from './ai-worker-authority.service';
+
+function fixture() {
+  const grant = {
+    association: {
+      tenantId: 'tenant-a',
+      connectorAgentId: 'agent-1',
+      serviceClientId: 'ai-1',
+      associationVersion: 2,
+      enabled: true,
+    },
+    installationRef: 'install-1',
+    sessionEpoch: 3,
+    capabilities: { picture_review: 1 },
+    cameraRefs: ['camera-1'],
+    scopeRefs: ['zone-1'],
+    kinds: ['observation_analysis'],
+  };
+  const client: Record<string, any> = {
+    tenantId: 'tenant-a',
+    clientId: 'ai-1',
+    adminStatus: 'active',
+    requestedPurposes: ['ai_jobs'],
+    aiWorkerAssignment: { connectorDeviceId: 'device-1', grant },
+  };
+  const cert: Record<string, any> = {
+    tenantId: 'tenant-a',
+    clientId: 'ai-1',
+    validFrom: new Date(Date.now() - 60000).toISOString(),
+    validTo: new Date(Date.now() + 60000).toISOString(),
+  };
+  const deviceCert: Record<string, any> = { ...cert, clientId: undefined, deviceId: 'device-1' };
+  const connector: Record<string, any> = {
+    tenantId: 'tenant-a',
+    deviceId: 'device-1',
+    status: 'active',
+    mqttIdentityEnabled: true,
+    agents: ['agent-1'],
+    cameras: [{ agentId: 'agent-1', cameraId: 'camera-1', siteId: 'site-1' }],
+  };
+  const reads: unknown[][] = [];
+  const store = {
+    listAiAssignmentCandidates: async () => [client],
+    getServiceClient: async (tenant: string, id: string) => {
+      reads.push(['client', tenant, id]);
+      return client;
+    },
+    getActiveCertificate: async (...args: unknown[]) => {
+      reads.push(['certificate', ...args]);
+      return args[1] === 'device' ? deviceCert : cert;
+    },
+    getDevice: async (tenant: string, id: string) => {
+      reads.push(['device', tenant, id]);
+      return connector;
+    },
+  };
+  const topology = {
+    validateMappings: async (...args: unknown[]) => {
+      reads.push(['topology', ...args]);
+      return { valid: true };
+    },
+  };
+  const service = new AiWorkerAuthorityService(store as never, topology as never);
+  const identity = {
+    kind: 'service_client',
+    tenantId: 'tenant-a',
+    serviceClientId: 'ai-1',
+    installationRef: 'install-1',
+    sessionEpoch: 3,
+  };
+  const request = {
+    schemaVersion: 'veyviz.ai-job.v1.target',
+    requestId: 'request-1',
+    kind: 'observation_analysis',
+    binding: {
+      ...grant.association,
+      enabled: undefined,
+      jobId: 'job-1',
+      cameraRef: 'camera-1',
+      scopeRef: 'zone-1',
+      sourceEpoch: 'epoch-1',
+      configurationRevision: 'config-1',
+      recipeVersion: 'recipe-1',
+      providerVersion: 'provider-1',
+      modelGeneration: 'model-1',
+    },
+    capability: 'picture_review',
+    requestedInterval: {
+      from: new Date(Date.now() - 1000).toISOString(),
+      to: new Date().toISOString(),
+    },
+    createdAt: new Date().toISOString(),
+    deadlineAt: new Date(Date.now() + 60000).toISOString(),
+    priority: 1,
+    costBudget: { maxRuntimeMs: 1000 },
+    requester: { owner: 'alerts', referenceId: 'alert-1', generation: 1 },
+  };
+  delete (request.binding as any).enabled;
+  const notice = {
+    schemaVersion: 'veyviz.ai-wake.v1',
+    noticeId: 'notice-1',
+    kind: 'ai.jobs.available',
+    tenantId: 'tenant-a',
+    connectorAgentId: 'agent-1',
+    serviceClientId: 'ai-1',
+    associationVersion: 2,
+    createdAt: new Date(Date.now() - 1000).toISOString(),
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+  };
+  return {
+    deviceCert,
+    store,
+    service,
+    client,
+    cert,
+    connector,
+    grant,
+    identity,
+    request,
+    notice,
+    reads,
+    topology,
+  };
+}
+
+test('resolves only the persisted own worker grant and validates current topology', async () => {
+  const f = fixture();
+  assert.deepEqual(await f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }), {
+    data: f.grant,
+  });
+  assert.deepEqual(
+    f.reads.find((row) => row[0] === 'certificate'),
+    ['certificate', 'tenant-a', 'service_client', 'ai-1'],
+  );
+  assert.deepEqual(
+    f.reads.find((row) => row[0] === 'topology'),
+    [
+      'topology',
+      'tenant-a',
+      ['agent-1'],
+      [{ agentId: 'agent-1', cameraId: 'camera-1', siteId: 'site-1' }],
+    ],
+  );
+});
+
+test('fails closed for missing assignment, disabled client/purpose/cert/connector/mapping', async () => {
+  const mutations: Array<(f: ReturnType<typeof fixture>) => void> = [
+    (f) => {
+      delete f.client.aiWorkerAssignment;
+    },
+    (f) => {
+      f.client.adminStatus = 'disabled';
+    },
+    (f) => {
+      f.client.requestedPurposes = [];
+    },
+    (f) => {
+      f.cert.revokedAt = new Date().toISOString();
+    },
+    (f) => {
+      f.cert.validTo = new Date(Date.now() - 1).toISOString();
+    },
+    (f) => {
+      f.cert.clientId = 'other-client';
+    },
+    (f) => {
+      f.connector.tenantId = 'tenant-b';
+    },
+    (f) => {
+      f.connector.status = 'disabled';
+    },
+    (f) => {
+      f.connector.cameras = [];
+    },
+    (f) => {
+      f.connector.cameras[0].agentId = 'other-agent';
+    },
+    (f) => {
+      f.grant.association.enabled = false;
+    },
+    (f) => {
+      f.grant.association.serviceClientId = 'other-client';
+    },
+  ];
+  for (const mutate of mutations) {
+    const f = fixture();
+    mutate(f);
+    await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }));
+  }
+});
+
+test('rejects body grants, cross-tenant identities, stale installation and session', async () => {
+  const f = fixture();
+  for (const identity of [
+    { ...f.identity, tenantId: 'tenant-b' },
+    { ...f.identity, kind: 'device' },
+    { ...f.identity, installationRef: 'old' },
+    { ...f.identity, sessionEpoch: 2 },
+  ]) {
+    await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity }));
+  }
+  await assert.rejects(
+    f.service.resolve({ tenantId: 'tenant-a', identity: f.identity, grant: f.grant }),
+  );
+});
+
+test('rechecks grants on every read rather than caching a revoked assignment', async () => {
+  const f = fixture();
+  await f.service.resolve({ tenantId: 'tenant-a', identity: f.identity });
+  f.client.adminStatus = 'disabled';
+  await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }));
+});
+
+test('source request authorization enforces camera, scope, capability, kind and association version', async () => {
+  const f = fixture();
+  assert.deepEqual(await f.service.authorizeRequest({ tenantId: 'tenant-a', request: f.request }), {
+    data: f.grant,
+  });
+  for (const binding of [
+    { ...f.request.binding, cameraRef: 'other-camera' },
+    { ...f.request.binding, scopeRef: 'other-scope' },
+    { ...f.request.binding, associationVersion: 1 },
+  ]) {
+    await assert.rejects(
+      f.service.authorizeRequest({ tenantId: 'tenant-a', request: { ...f.request, binding } }),
+    );
+  }
+  for (const patch of [{ capability: 'unknown' }, { kind: 'read_investigation' }]) {
+    await assert.rejects(
+      f.service.authorizeRequest({ tenantId: 'tenant-a', request: { ...f.request, ...patch } }),
+    );
+  }
+});
+
+test('notice authorization rejects stale, future, revoked or disabled MQTT assignments', async () => {
+  const f = fixture();
+  assert.deepEqual(await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.notice }), {
+    data: { authorized: true },
+  });
+  for (const patch of [
+    { associationVersion: 1 },
+    { createdAt: new Date(Date.now() + 1000).toISOString() },
+    { expiresAt: new Date(Date.now() - 1).toISOString() },
+  ]) {
+    assert.deepEqual(
+      await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: { ...f.notice, ...patch } }),
+      { data: { authorized: false } },
+    );
+  }
+  f.connector.mqttIdentityEnabled = false;
+  assert.deepEqual(await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.notice }), {
+    data: { authorized: false },
+  });
+});
+
+test('missing or unavailable topology proof cannot authorize the worker', async () => {
+  const f = fixture();
+  f.topology.validateMappings = async () => ({ valid: false });
+  await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }));
+  f.topology.validateMappings = async () => {
+    throw new Error('topology unavailable');
+  };
+  await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }));
+});
+
+test('wake snapshot checks both actual certificates and preserves HTTPS fallback', async () => {
+  const f = fixture();
+  assert.deepEqual(
+    (await f.service.runtimeSnapshot({ tenantId: 'tenant-a' })).data.aiWakeAssociations,
+    [
+      {
+        tenantId: 'tenant-a',
+        connectorDeviceId: 'device-1',
+        connectorAgentId: 'agent-1',
+        serviceClientId: 'ai-1',
+        associationVersion: 2,
+        enabled: true,
+      },
+    ],
+  );
+  f.deviceCert.revokedAt = new Date().toISOString();
+  assert.deepEqual(
+    (await f.service.runtimeSnapshot({ tenantId: 'tenant-a' })).data.aiWakeAssociations,
+    [],
+  );
+  assert.equal(
+    (await f.service.resolve({ tenantId: 'tenant-a', identity: f.identity })).data.association
+      .serviceClientId,
+    'ai-1',
+  );
+});
+test('pending or unlinked association cannot enter wake snapshot', async () => {
+  const f = fixture();
+  f.client.aiWorkerAssignment = { state: 'disabled', associationVersion: 3 };
+  assert.deepEqual(
+    (await f.service.runtimeSnapshot({ tenantId: 'tenant-a' })).data.aiWakeAssociations,
+    [],
+  );
+});
+test('snapshot fails unavailable rather than returning a truncated or cross-tenant list', async () => {
+  const f = fixture();
+  f.store.listAiAssignmentCandidates = async () => Array(10001).fill(f.client);
+  await assert.rejects(
+    f.service.runtimeSnapshot({ tenantId: 'tenant-a' }),
+    (e: any) => e.getStatus() === 503,
+  );
+  f.store.listAiAssignmentCandidates = async () => [{ ...f.client, tenantId: 'other' }];
+  await assert.rejects(
+    f.service.runtimeSnapshot({ tenantId: 'tenant-a' }),
+    (e: any) => e.getStatus() === 503,
+  );
+});
+
+for (const invalid of [
+  { tenantId: 'other' },
+  { deviceId: 'other' },
+  { validFrom: '2099-01-01T00:00:00Z' },
+  { validTo: '2020-01-01T00:00:00Z' },
+]) {
+  test(`wake snapshot excludes wrong or invalid Connector certificate ${JSON.stringify(invalid)}`, async () => {
+    const f = fixture();
+    Object.assign(f.deviceCert, invalid);
+    assert.deepEqual(
+      (await f.service.runtimeSnapshot({ tenantId: 'tenant-a' })).data.aiWakeAssociations,
+      [],
+    );
+  });
+}
+test('snapshot propagates unavailable source rather than returning a partial grant set', async () => {
+  const f = fixture();
+  f.store.listAiAssignmentCandidates = async () => {
+    throw new Error('owner unavailable');
+  };
+  await assert.rejects(f.service.runtimeSnapshot({ tenantId: 'tenant-a' }), /owner unavailable/);
+});

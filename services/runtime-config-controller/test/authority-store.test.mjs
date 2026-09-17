@@ -4,6 +4,72 @@ import { MongoRuntimeConfigAuthorityStore, planRuntimeConfigRender } from '../di
 import { MemoryDb } from './memory-mongo.mjs';
 import { RUNTIME_CONFIG_OWNED_COLLECTIONS } from './owned-collections.mjs';
 
+test('AI association lifecycle persists current revision, clears full-device omission and preserves camera-only refresh', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  const association = {
+    tenantId: 'v41_acl_a',
+    connectorDeviceId: 'v41_acl_device',
+    connectorAgentId: 'v41_acl_agent',
+    serviceClientId: 'v41_acl_ai',
+    associationVersion: 1,
+    enabled: true,
+  };
+  const publish = (version, snapshot) =>
+    store.publishSnapshot({
+      tenantId: 'v41_acl_a',
+      version,
+      sourceEventId: `v41_acl_event_${version}`,
+      snapshot,
+    });
+  const first = await publish(1, {
+    devices: [{ tenantId: 'v41_acl_a', deviceId: 'v41_acl_device', mqttIdentityEnabled: true }],
+    aiWakeAssociations: [association],
+  });
+  assert.deepEqual((await store.loadSnapshot()).aiWakeAssociations, [association]);
+  await publish(2, { cameras: [] });
+  assert.deepEqual((await store.loadSnapshot()).aiWakeAssociations, [association]);
+  const updated = { ...association, associationVersion: 2 };
+  const next = await publish(3, { aiWakeAssociations: [updated] });
+  assert.notEqual(next.contentHash, first.contentHash);
+  assert.deepEqual((await store.loadSnapshot()).aiWakeAssociations, [updated]);
+  await publish(4, { devices: [] });
+  assert.deepEqual((await store.loadSnapshot()).aiWakeAssociations, []);
+  await publish(5, { aiWakeAssociations: [updated] });
+  await publish(6, { aiWakeAssociations: [] });
+  assert.deepEqual((await store.loadSnapshot()).aiWakeAssociations, []);
+  await assert.rejects(publish(5, { aiWakeAssociations: [updated] }), /version_stale/);
+  assert.deepEqual((await store.loadSnapshot()).aiWakeAssociations, []);
+});
+
+test('AI snapshot store refuses cross-tenant, duplicate, disabled or malformed association projections', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  const association = {
+    tenantId: 'v41_acl_a',
+    connectorDeviceId: 'v41_acl_device',
+    connectorAgentId: 'v41_acl_agent',
+    serviceClientId: 'v41_acl_ai',
+    associationVersion: 1,
+    enabled: true,
+  };
+  for (const aiWakeAssociations of [
+    [{ ...association, tenantId: 'other' }],
+    [association, association],
+    [{ ...association, enabled: false }],
+    [{ ...association, serviceClientId: '+' }],
+  ])
+    await assert.rejects(
+      store.publishSnapshot({
+        tenantId: 'v41_acl_a',
+        version: 1,
+        sourceEventId: 'v41_acl_invalid',
+        snapshot: { aiWakeAssociations },
+      }),
+    );
+  assert.deepEqual((await store.loadSnapshot()).aiWakeAssociations, []);
+});
+
 test('authority initialization relies on Mongo built-in _id index', async () => {
   const db = new MemoryDb();
   const store = new MongoRuntimeConfigAuthorityStore(db);
@@ -135,6 +201,7 @@ test('fresh authority bootstrap renders ACL from the first complete tenant snaps
   // wedge the reconcile forever. An empty ACL is the correct authorisation set for a cell with no
   // tenants; a store that cannot be read still throws its own driver error.
   assert.deepEqual(await store.loadSnapshot(), {
+    aiWakeAssociations: [],
     devices: [],
     agentBindings: [],
     cameraBindings: [],

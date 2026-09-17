@@ -66,6 +66,7 @@ export const INTERNAL_COMMANDS = [
   'analytics.lpr_visit_sessions.rebuild',
   'analytics.lpr_visit_sessions.visitor_log',
   'analytics.lpr_visit_summary',
+  'analytics.operator_facts.current',
   'analytics.perimeters',
   'analytics.queue_breaches',
   'analytics.reset_camera',
@@ -94,6 +95,10 @@ export const INTERNAL_COMMANDS = [
   'dashboard.events',
   'dashboard.history',
   'dashboard.snapshot',
+  'device_identity.ai-associations.runtime_snapshot',
+  'device_identity.ai-notice.authorize',
+  'device_identity.ai-request.authorize',
+  'device_identity.ai-worker.resolve',
   'device-identity.references.validate',
   'device-identity.tenant.purge',
   'device.bootstrap-token.issue',
@@ -110,6 +115,11 @@ export const INTERNAL_COMMANDS = [
   'features.create',
   'features.delete',
   'features.list',
+  'forensics.ai-jobs.accept',
+  'forensics.ai-jobs.claim',
+  'forensics.ai-jobs.reject',
+  'forensics.ai-jobs.renew',
+  'forensics.ai-jobs.result',
   'forensics.callbacks.ingest',
   'forensics.dependencies.execute',
   'forensics.searches.get',
@@ -302,6 +312,7 @@ export const INTERNAL_COMMANDS = [
   'reports.tenant.purge',
   'reports.upload',
   'runtime-config.acl.device-identity-projection',
+  'service-client.registry.get',
   'sites.delete',
   'sites.list',
   'sites.upsert',
@@ -323,6 +334,9 @@ export const INTERNAL_COMMANDS = [
   'tenancy.tenant.retry',
   'tenancy.tenant.suspend',
   'topology.iam-camera-references.list',
+  'topology.operator_facts.configuration',
+  'topology.operator_facts.configuration.admin.get',
+  'topology.operator_facts.configuration.admin.save',
   'topology.sync.changes',
   'topology.sync.snapshot',
   'topology.tenant.purge',
@@ -681,6 +695,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'analytics.operator_facts.current',
+    handlers: ['services/analytics/src/operator-facts/operator-fact.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'analytics.perimeters',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
@@ -825,6 +844,26 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/dashboard/dashboard.service.ts'],
   },
   {
+    command: 'device_identity.ai-associations.runtime_snapshot',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-notice.authorize',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-request.authorize',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-worker.resolve',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'device-identity.references.validate',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
@@ -903,6 +942,31 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'features.list',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/features/features.service.ts'],
+  },
+  {
+    command: 'forensics.ai-jobs.accept',
+    handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'forensics.ai-jobs.claim',
+    handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'forensics.ai-jobs.reject',
+    handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'forensics.ai-jobs.renew',
+    handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'forensics.ai-jobs.result',
+    handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'forensics.callbacks.ingest',
@@ -1900,6 +1964,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'service-client.registry.get',
+    handlers: [],
+    gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
+  },
+  {
     command: 'sites.delete',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
@@ -2003,6 +2072,27 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'topology.iam-camera-references.list',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'topology.operator_facts.configuration',
+    handlers: [
+      'services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
+    command: 'topology.operator_facts.configuration.admin.get',
+    handlers: [
+      'services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts',
+    ],
+    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
+  },
+  {
+    command: 'topology.operator_facts.configuration.admin.save',
+    handlers: [
+      'services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts',
+    ],
+    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
   },
   {
     command: 'topology.sync.changes',

@@ -7,6 +7,10 @@ import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { API_GATEWAY_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import {
+  OperatorSiteFactSnapshotSchema,
+  type OperatorSiteFactSnapshot,
+} from '@veyviz/contracts/dist/operator-facts';
+import {
   withInternalToken,
   withContractPayload,
 } from '../../common/internal-payload';
@@ -35,6 +39,12 @@ type AnalyticsHistoryMessage = InternalMessage & {
 type AnalyticsSimpleMessage = InternalMessage & {
   tenantId: string;
   agentId?: string;
+  allowedCameraIds?: string[];
+};
+
+type AnalyticsOperatorFactsMessage = InternalMessage & {
+  tenantId: string;
+  siteId: string;
   allowedCameraIds?: string[];
 };
 
@@ -236,6 +246,30 @@ export class AnalyticsService {
           }) satisfies AnalyticsListPerimetersMessage,
         ),
     );
+  }
+
+  async getOperatorFacts(
+    tenantId: string,
+    siteId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ): Promise<OperatorSiteFactSnapshot> {
+    const response = await this.sendScoped(
+      tenantId,
+      'analytics.global_kpis.read',
+      user,
+      sourceIp,
+      (allowedCameraIds) =>
+        this.alertsClient.send<unknown>(
+          { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.operatorFactsCurrent },
+          withInternalToken({
+            tenantId,
+            siteId,
+            allowedCameraIds,
+          }) satisfies AnalyticsOperatorFactsMessage,
+        ),
+    );
+    return OperatorSiteFactSnapshotSchema.parse(response);
   }
 
   getHistory(

@@ -48,6 +48,170 @@ export const SiteBusinessTimePolicySchema = z
   .strict();
 export type SiteBusinessTimePolicy = z.infer<typeof SiteBusinessTimePolicySchema>;
 
+/** Public administrator input. Attribution, effective time and the new version belong to the owner. */
+export const SiteReportingTimeInputSchema = SiteBusinessTimePolicySchema.pick({
+  ianaTimezone: true,
+  businessDayStartsAt: true,
+  boundaryDisambiguation: true,
+})
+  .extend({
+    // Zero confirms an unconfigured site; otherwise compare with the policy read by the editor.
+    expectedPolicyVersion: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER - 1),
+  })
+  .strict();
+export type SiteReportingTimeInput = z.infer<typeof SiteReportingTimeInputSchema>;
+
+const operatorConfigurationIdentifier = id
+  .max(256)
+  .refine(
+    (value) => !/[\u0000-\u001f\u007f]/u.test(value) && !/[\uD800-\uDFFF]/u.test(value),
+    'Identifiers and labels must contain valid printable text',
+  );
+
+export const SiteOperatorFactDirectAreaSchema = z
+  .object({
+    cameraId: operatorConfigurationIdentifier,
+    areaId: operatorConfigurationIdentifier,
+    label: operatorConfigurationIdentifier,
+  })
+  .strict();
+
+export const SiteOperatorFactBoundaryAssignmentSchema = z
+  .object({
+    cameraId: operatorConfigurationIdentifier,
+    boundaryId: operatorConfigurationIdentifier,
+  })
+  .strict();
+
+export const SiteOperatorFactBoundarySetSchema = z
+  .object({
+    id: operatorConfigurationIdentifier,
+    label: operatorConfigurationIdentifier,
+    assignments: z.array(SiteOperatorFactBoundaryAssignmentSchema).min(1).max(256),
+    // These are explicit administrator confirmations. A missing/false value cannot activate an
+    // estimate, even if the submitted geometry looks plausible.
+    completeExteriorCoverage: z.literal(true),
+    nonOverlapping: z.literal(true),
+    openingBaseline: z
+      .object({
+        value: safeCount,
+        asOf: utcInstant,
+      })
+      .strict(),
+  })
+  .strict();
+
+/** Public administrator input. Attribution and the next revision belong to Topology. */
+export const SiteOperatorFactConfigurationInputSchema = z
+  .object({
+    // Zero means the administrator reviewed an unconfigured site. Any later value is optimistic
+    // concurrency control against the immutable revision history.
+    expectedConfigurationRevision: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER - 1),
+    expectedTimePolicyVersion: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    directAreas: z.array(SiteOperatorFactDirectAreaSchema).max(256),
+    boundarySets: z.array(SiteOperatorFactBoundarySetSchema).min(1).max(256),
+  })
+  .strict()
+  .superRefine((input, ctx) => {
+    const duplicate = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
+    const areaIds = new Set<string>();
+    input.directAreas.forEach((area, index) => {
+      if (areaIds.has(area.areaId))
+        duplicate(['directAreas', index, 'areaId'], 'Area IDs must be unique');
+      areaIds.add(area.areaId);
+    });
+    const setIds = new Set<string>();
+    const boundaryOwners = new Map<string, string>();
+    input.boundarySets.forEach((set, setIndex) => {
+      if (setIds.has(set.id))
+        duplicate(['boundarySets', setIndex, 'id'], 'Boundary set IDs must be unique');
+      setIds.add(set.id);
+      const assignmentIds = new Set<string>();
+      set.assignments.forEach((assignment, assignmentIndex) => {
+        if (assignmentIds.has(assignment.boundaryId)) {
+          duplicate(
+            ['boundarySets', setIndex, 'assignments', assignmentIndex, 'boundaryId'],
+            'A boundary may appear only once in a set',
+          );
+        }
+        assignmentIds.add(assignment.boundaryId);
+        const existingCamera = boundaryOwners.get(assignment.boundaryId);
+        if (existingCamera && existingCamera !== assignment.cameraId) {
+          duplicate(
+            ['boundarySets', setIndex, 'assignments', assignmentIndex],
+            'A boundary cannot belong to different cameras',
+          );
+        }
+        boundaryOwners.set(assignment.boundaryId, assignment.cameraId);
+      });
+    });
+  });
+export type SiteOperatorFactConfigurationInput = z.infer<
+  typeof SiteOperatorFactConfigurationInputSchema
+>;
+
+const siteOperatorFactApproval = z
+  .object({
+    source: z.literal('operator_confirmed'),
+    confirmedBy: operatorConfigurationIdentifier,
+    confirmedAt: utcInstant,
+    requestId: operatorConfigurationIdentifier.optional(),
+  })
+  .strict();
+
+/** Exact administrator readback; customer-facing analytics uses the narrower owner snapshot. */
+export const SiteOperatorFactConfigurationAdminResponseSchema = z
+  .object({
+    data: z.discriminatedUnion('status', [
+      z
+        .object({
+          status: z.literal('configured'),
+          tenantId: operatorConfigurationIdentifier,
+          siteId: operatorConfigurationIdentifier,
+          siteLabel: operatorConfigurationIdentifier,
+          configurationRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+          timePolicyVersion: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+          directAreas: z.array(SiteOperatorFactDirectAreaSchema).max(256),
+          boundarySets: z.array(SiteOperatorFactBoundarySetSchema).min(1).max(256),
+          approval: siteOperatorFactApproval,
+        })
+        .strict(),
+      z
+        .object({
+          status: z.literal('unavailable'),
+          tenantId: operatorConfigurationIdentifier,
+          siteId: operatorConfigurationIdentifier,
+          siteLabel: operatorConfigurationIdentifier,
+          configurationRevision: z
+            .number()
+            .int()
+            .nonnegative()
+            .max(Number.MAX_SAFE_INTEGER - 1),
+          timePolicyVersion: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
+          directAreas: z.array(SiteOperatorFactDirectAreaSchema).length(0),
+          boundarySets: z.array(SiteOperatorFactBoundarySetSchema).length(0),
+          reason: z.enum([
+            'operator_fact_configuration_missing',
+            'operator_fact_configuration_invalid',
+          ]),
+        })
+        .strict(),
+    ]),
+  })
+  .strict();
+export type SiteOperatorFactConfigurationAdminResponse = z.infer<
+  typeof SiteOperatorFactConfigurationAdminResponseSchema
+>;
+
 const commonFact = {
   responseVersion: z.literal(OPERATOR_FACT_CONTRACT),
   contractVersion: z.literal(2),
@@ -143,6 +307,133 @@ export const OperatorFactSchema = z
     }
   });
 export type OperatorFact = z.infer<typeof OperatorFactSchema>;
+
+export const OPERATOR_SITE_FACT_SNAPSHOT_CONTRACT = 'operator.site-facts.v1' as const;
+export const OPERATOR_FACT_COMMANDS = {
+  current: 'analytics.operator_facts.current',
+} as const;
+
+export const OperatorFactCurrentRequestSchema = z
+  .object({
+    tenantId: id,
+    siteId: id,
+    allowedCameraIds: z.array(id).optional(),
+  })
+  .strict();
+export type OperatorFactCurrentRequest = z.infer<typeof OperatorFactCurrentRequestSchema>;
+
+const reportingWindow = z
+  .object({
+    businessDate,
+    startInclusive: utcInstant,
+    endExclusive: utcInstant,
+    timezone: z.string().refine(isIanaTimezone),
+    timePolicyVersion: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict();
+
+const crossingFacts = z
+  .object({
+    entries: OperatorFactSchema,
+    exits: OperatorFactSchema,
+  })
+  .strict();
+
+export const OperatorBoundaryFactSnapshotSchema = z
+  .object({
+    boundarySetId: id,
+    label: id,
+    latestActivity: crossingFacts,
+    businessDayTotals: crossingFacts,
+    mallOccupancyEstimate: OperatorFactSchema,
+  })
+  .strict()
+  .superRefine((snapshot, ctx) => {
+    const fail = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
+    if (snapshot.latestActivity.entries.metric !== 'entry_crossings')
+      fail(['latestActivity', 'entries', 'metric'], 'Latest entries require entry_crossings');
+    if (snapshot.latestActivity.exits.metric !== 'exit_crossings')
+      fail(['latestActivity', 'exits', 'metric'], 'Latest exits require exit_crossings');
+    if (snapshot.businessDayTotals.entries.metric !== 'entry_crossings')
+      fail(['businessDayTotals', 'entries', 'metric'], 'Day entries require entry_crossings');
+    if (snapshot.businessDayTotals.exits.metric !== 'exit_crossings')
+      fail(['businessDayTotals', 'exits', 'metric'], 'Day exits require exit_crossings');
+    if (snapshot.mallOccupancyEstimate.metric !== 'mall_occupancy_estimate')
+      fail(['mallOccupancyEstimate', 'metric'], 'Mall estimate requires mall_occupancy_estimate');
+    for (const [path, fact] of [
+      [['latestActivity', 'entries'], snapshot.latestActivity.entries],
+      [['latestActivity', 'exits'], snapshot.latestActivity.exits],
+      [['businessDayTotals', 'entries'], snapshot.businessDayTotals.entries],
+      [['businessDayTotals', 'exits'], snapshot.businessDayTotals.exits],
+    ] as const) {
+      if (fact.scope.id !== snapshot.boundarySetId)
+        fail([...path, 'scope', 'id'], 'Crossing fact must match its boundary set');
+    }
+  });
+export type OperatorBoundaryFactSnapshot = z.infer<typeof OperatorBoundaryFactSnapshotSchema>;
+
+export const OperatorSiteFactSnapshotSchema = z
+  .object({
+    responseVersion: z.literal(OPERATOR_SITE_FACT_SNAPSHOT_CONTRACT),
+    tenantId: id,
+    siteId: id,
+    siteLabel: id,
+    reportingTime: z.discriminatedUnion('status', [
+      z
+        .object({
+          status: z.literal('available'),
+          ianaTimezone: z.string().refine(isIanaTimezone),
+          businessDayStartsAt: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+          window: reportingWindow,
+        })
+        .strict(),
+      z
+        .object({
+          status: z.literal('unavailable'),
+          ianaTimezone: z.null(),
+          businessDayStartsAt: z.null(),
+          window: z.null(),
+          reason: id,
+        })
+        .strict(),
+    ]),
+    areas: z.array(OperatorFactSchema),
+    boundaries: z.array(OperatorBoundaryFactSnapshotSchema),
+  })
+  .strict()
+  .superRefine((snapshot, ctx) => {
+    const check = (fact: OperatorFact, path: (string | number)[]) => {
+      if (fact.tenantId !== snapshot.tenantId)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [...path, 'tenantId'],
+          message: 'Fact tenant must match its snapshot',
+        });
+    };
+    snapshot.areas.forEach((fact, index) => {
+      check(fact, ['areas', index]);
+      if (fact.metric !== 'area_people_count')
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['areas', index, 'metric'],
+          message: 'Area rows require area_people_count',
+        });
+    });
+    snapshot.boundaries.forEach((boundary, index) => {
+      check(boundary.latestActivity.entries, ['boundaries', index, 'latestActivity', 'entries']);
+      check(boundary.latestActivity.exits, ['boundaries', index, 'latestActivity', 'exits']);
+      check(boundary.businessDayTotals.entries, [
+        'boundaries',
+        index,
+        'businessDayTotals',
+        'entries',
+      ]);
+      check(boundary.businessDayTotals.exits, ['boundaries', index, 'businessDayTotals', 'exits']);
+      check(boundary.mallOccupancyEstimate, ['boundaries', index, 'mallOccupancyEstimate']);
+    });
+  });
+export type OperatorSiteFactSnapshot = z.infer<typeof OperatorSiteFactSnapshotSchema>;
 
 type LocalParts = {
   year: number;

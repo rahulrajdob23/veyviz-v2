@@ -30,3 +30,59 @@ describe('service-client registry schemas', () => {
     expect('tailnetAddress' in updated).toBe(false);
   });
 });
+
+const assignment = {
+  action: 'save_disabled',
+  expectedAssociationVersion: 0,
+  connectorDeviceId: 'device-1',
+  connectorAgentId: 'agent-1',
+  cameraRefs: ['camera-1'],
+  scopeRefs: ['scope-1'],
+  requestedCapabilityVersions: { fixture_capability: '1' },
+  kinds: ['observation_analysis'],
+};
+describe('Service Clients AI assignment boundary', () => {
+  it('carries pending selection and version through existing create/update DTOs', () => {
+    expect(
+      ServiceClientRegistryCreateSchema.parse({
+        clientId: 'ai-1',
+        displayName: 'AI',
+        aiWorkerAssignment: assignment,
+      }).aiWorkerAssignment,
+    ).toEqual(assignment);
+    expect(
+      ServiceClientRegistryUpdateSchema.parse({
+        aiWorkerAssignment: assignment,
+      }).aiWorkerAssignment,
+    ).toEqual(assignment);
+  });
+  it.each([
+    { grant: {} },
+    { callbackUrl: 'https://untrusted.test' },
+    { sessionEpoch: 99 },
+    { scopeRefs: ['../other'] },
+    { cameraRefs: ['camera-1', 'camera-1'] },
+  ])('rejects raw authority and invalid references %j', (extra) => {
+    expect(
+      ServiceClientRegistryUpdateSchema.safeParse({
+        aiWorkerAssignment: { ...assignment, ...extra },
+      }).success,
+    ).toBe(false);
+  });
+  it('accepts strict versioned unlink only', () => {
+    expect(
+      ServiceClientRegistryUpdateSchema.parse({
+        aiWorkerAssignment: { action: 'unlink', expectedAssociationVersion: 1 },
+      }).aiWorkerAssignment,
+    ).toEqual({ action: 'unlink', expectedAssociationVersion: 1 });
+    expect(
+      ServiceClientRegistryUpdateSchema.safeParse({
+        aiWorkerAssignment: {
+          action: 'unlink',
+          expectedAssociationVersion: 1,
+          grant: {},
+        },
+      }).success,
+    ).toBe(false);
+  });
+});

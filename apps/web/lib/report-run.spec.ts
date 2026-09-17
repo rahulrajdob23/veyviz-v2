@@ -1,7 +1,4 @@
-import {
-  buildDashboardReportRunPayload,
-  buildDashboardReportTemplateRequest,
-} from './report-run';
+import { buildDashboardReportRunPayload, buildDashboardReportTemplateRequest } from './report-run';
 
 describe('buildDashboardReportRunPayload', () => {
   it('always requests email delivery for dashboard-triggered reports', () => {
@@ -23,6 +20,7 @@ describe('buildDashboardReportRunPayload', () => {
   it('allows explicit recipients and context metadata while preserving dashboard defaults', () => {
     expect(
       buildDashboardReportRunPayload({
+        site: '  north-campus  ',
         recipients: [' Ops@example.com ', 'ops@example.com', 'alerts@example.com'],
         context: {
           reason: 'Nightly ops review',
@@ -35,6 +33,7 @@ describe('buildDashboardReportRunPayload', () => {
         },
       }),
     ).toEqual({
+      site: 'north-campus',
       email: true,
       recipients: ['ops@example.com', 'alerts@example.com'],
       delivery: {
@@ -51,6 +50,10 @@ describe('buildDashboardReportRunPayload', () => {
         requestedBy: 'alice@example.com',
       },
     });
+  });
+
+  it('omits an empty site instead of generating a misleading cross-site people report', () => {
+    expect(buildDashboardReportRunPayload({ site: '   ' })).not.toHaveProperty('site');
   });
 
   it('normalizes preview request inputs for the HTML template surface', () => {

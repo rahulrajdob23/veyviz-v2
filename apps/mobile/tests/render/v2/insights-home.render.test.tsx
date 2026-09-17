@@ -52,8 +52,8 @@ const response = {
     overview: section({
       metrics: [{ key: 'totalVisitors', value: 14 }],
       points: [
-        { key: '2026-07-13', values: { total: 3 } },
-        { key: '2026-07-14', values: { total: 6 } },
+        { key: '2026-07-13', values: { entries: 2, exits: 1, avg_occupancy: 87 } },
+        { key: '2026-07-14', values: { entries: 4, exits: 2, peak_occupancy: 95 } },
       ],
     }),
     alerts: section({
@@ -88,6 +88,123 @@ const response = {
   },
 };
 
+const operatorFact = (
+  metric: 'area_people_count' | 'entry_crossings' | 'exit_crossings' | 'mall_occupancy_estimate',
+  value: number,
+  scope: { kind: 'named_area' | 'boundary' | 'site'; id: string; label: string },
+) => ({
+  responseVersion: 'operator.fact.v1' as const,
+  contractVersion: 2 as const,
+  tenantId: 'tenant-a',
+  metric,
+  value,
+  status: 'available' as const,
+  unit: metric.endsWith('_crossings') ? ('crossings' as const) : ('people' as const),
+  calculation:
+    metric === 'mall_occupancy_estimate'
+      ? ('entry_exit_balance' as const)
+      : ('direct_reading' as const),
+  scope,
+  observedAt: '2026-07-18T04:45:00.000Z',
+  businessDate: '2026-07-18',
+  timezone: 'Asia/Kolkata',
+  timePolicyVersion: 3,
+  quality: { state: 'good' as const, inputCoverage: 100 },
+  source: {
+    perimeterOrBoundaryIds: [scope.id],
+    methodVersion: 'r1a.fixture.v1',
+    exactness:
+      metric === 'area_people_count'
+        ? ('direct_observation' as const)
+        : ('exact_post_cutover' as const),
+  },
+});
+
+const operatorFacts = {
+  responseVersion: 'operator.site-facts.v1' as const,
+  tenantId: 'tenant-a',
+  siteId: 'site-1',
+  siteLabel: 'City Mall',
+  reportingTime: {
+    status: 'available' as const,
+    ianaTimezone: 'Asia/Kolkata',
+    businessDayStartsAt: '07:00',
+    window: {
+      businessDate: '2026-07-18',
+      startInclusive: '2026-07-18T01:30:00.000Z',
+      endExclusive: '2026-07-19T01:30:00.000Z',
+      timezone: 'Asia/Kolkata',
+      timePolicyVersion: 3,
+    },
+  },
+  areas: [
+    operatorFact('area_people_count', 87, {
+      kind: 'named_area',
+      id: 'food-court',
+      label: 'Food Court',
+    }),
+    operatorFact('area_people_count', 0, {
+      kind: 'named_area',
+      id: 'atrium',
+      label: 'Atrium',
+    }),
+    {
+      ...operatorFact('area_people_count', 1, {
+        kind: 'named_area' as const,
+        id: 'cinema',
+        label: 'Cinema',
+      }),
+      value: null,
+      status: 'unavailable' as const,
+      reason: 'operator_fact_configuration_missing',
+      observedAt: null,
+      businessDate: null,
+      timezone: null,
+      timePolicyVersion: null,
+      quality: {
+        state: 'unknown' as const,
+        reason: 'operator_fact_configuration_missing',
+      },
+      source: null,
+    },
+  ],
+  boundaries: [
+    {
+      boundarySetId: 'exterior',
+      label: 'Main Door',
+      latestActivity: {
+        entries: operatorFact('entry_crossings', 3, {
+          kind: 'boundary',
+          id: 'exterior',
+          label: 'Main Door',
+        }),
+        exits: operatorFact('exit_crossings', 1, {
+          kind: 'boundary',
+          id: 'exterior',
+          label: 'Main Door',
+        }),
+      },
+      businessDayTotals: {
+        entries: operatorFact('entry_crossings', 1245, {
+          kind: 'boundary',
+          id: 'exterior',
+          label: 'Main Door',
+        }),
+        exits: operatorFact('exit_crossings', 1015, {
+          kind: 'boundary',
+          id: 'exterior',
+          label: 'Main Door',
+        }),
+      },
+      mallOccupancyEstimate: operatorFact('mall_occupancy_estimate', 230, {
+        kind: 'site',
+        id: 'site-1',
+        label: 'City Mall',
+      }),
+    },
+  ],
+};
+
 const siteNames: ReadonlyMap<string, string> = new Map([['site-1', 'Central Warehouse']]);
 
 const ready = (data: unknown = response) =>
@@ -100,6 +217,7 @@ function renderScreen(overrides: Record<string, unknown> = {}) {
       onSelectWindow={jest.fn()}
       siteId="site-1"
       siteNames={siteNames}
+      peopleCountsState={ready(operatorFacts)}
       state={ready()}
       window="7d"
       {...overrides}
@@ -108,22 +226,157 @@ function renderScreen(overrides: Record<string, unknown> = {}) {
 }
 
 describe('InsightsHomeScreen', () => {
-  it('draws the five distinct cards the design has, not one panel five times', () => {
+  it('draws the distinct analytics cards and the typed people-count section', () => {
     const view = renderScreen();
-    // Not "What changed" - the wire has no previous-window figure, so this
-    // card is four current totals, never a delta the heading would promise.
-    expect(view.getByText('Right now')).toBeTruthy();
+    expect(view.getByText('Sampled movement history')).toBeTruthy();
+    expect(
+      view.getByText(
+        'Approximate history from periodic samples. Do not use it as an exact entry, exit, or occupancy total.',
+      ),
+    ).toBeTruthy();
+    expect(view.queryByText('Right now')).toBeNull();
     expect(view.getByText('Alert analytics')).toBeTruthy();
     expect(view.getByText('Camera availability')).toBeTruthy();
-    expect(view.getByText('Occupancy')).toBeTruthy();
     expect(view.getByText('Number plates')).toBeTruthy();
+    expect(view.getByText('People counts')).toBeTruthy();
+    expect(view.queryByText('Occupancy')).toBeNull();
+  });
+
+  it('shows Food Court as a direct reading and keeps a real zero distinct from missing data', () => {
+    const view = renderScreen();
+    const foodCourt = within(view.getByTestId('insights-area-food-court'));
+    expect(foodCourt.getByText('Food Court')).toBeTruthy();
+    expect(foodCourt.getByTestId('insights-area-value-food-court').props.children).toBe('87');
+    expect(foodCourt.getByText('Direct camera reading')).toBeTruthy();
+
+    const atrium = within(view.getByTestId('insights-area-atrium'));
+    expect(atrium.getByTestId('insights-area-value-atrium').props.children).toBe('0');
+    expect(atrium.getByLabelText('Good')).toBeTruthy();
+
+    const cinema = within(view.getByTestId('insights-area-cinema'));
+    expect(cinema.getByTestId('insights-area-value-cinema').props.children).toBe('Unavailable');
+    expect(cinema.queryByText('0')).toBeNull();
+  });
+
+  it('shows the whole-site estimate as unavailable when direct areas exist without an entrance boundary', () => {
+    const view = renderScreen({
+      peopleCountsState: ready({
+        ...operatorFacts,
+        boundaries: [],
+      }),
+    });
+
+    const foodCourt = within(view.getByTestId('insights-area-food-court'));
+    expect(foodCourt.getByTestId('insights-area-value-food-court').props.children).toBe('87');
+    const atrium = within(view.getByTestId('insights-area-atrium'));
+    expect(atrium.getByTestId('insights-area-value-atrium').props.children).toBe('0');
+
+    const estimate = within(view.getByTestId('insights-whole-site-estimate-unavailable'));
+    expect(estimate.getByText('City Mall')).toBeTruthy();
+    expect(estimate.getByText('Mall people estimate')).toBeTruthy();
+    expect(estimate.getByTestId('insights-whole-site-estimate-value').props.children).toBe(
+      'Unavailable',
+    );
+    expect(
+      estimate.getByText('The exterior entrances and exits have not been confirmed.'),
+    ).toBeTruthy();
+    expect(
+      estimate.getByText(
+        'Setup incomplete. Add and confirm every exterior entrance and exit before using a whole-site estimate.',
+      ),
+    ).toBeTruthy();
+    expect(estimate.queryByText('4')).toBeNull();
+    expect(estimate.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('keeps Main Door movement, reporting-day totals and site estimate separate', () => {
+    const view = renderScreen();
+    const boundary = within(view.getByTestId('insights-boundary-exterior'));
+    expect(boundary.getByText('Main Door')).toBeTruthy();
+
+    const estimate = within(view.getByTestId('insights-mall-estimate-exterior'));
+    expect(estimate.getByText('Mall people estimate')).toBeTruthy();
+    expect(estimate.getByText('230')).toBeTruthy();
+    expect(estimate.queryByText('4')).toBeNull();
+    expect(estimate.getByText('Opening count + entries − exits')).toBeTruthy();
+
+    const latest = within(view.getByTestId('insights-latest-movement-exterior'));
+    expect(latest.getByText('3')).toBeTruthy();
+    expect(latest.getByText('1')).toBeTruthy();
+    const reportingDay = within(view.getByTestId('insights-reporting-day-exterior'));
+    expect(reportingDay.getByText('1,245')).toBeTruthy();
+    expect(reportingDay.getByText('1,015')).toBeTruthy();
+    expect(view.getByTestId('insights-reporting-time').props.children).toBe(
+      'Asia/Kolkata · day starts 07:00',
+    );
+    expect(view.queryByText('people here now')).toBeNull();
+  });
+
+  it('shows people-count permission and load failures without inventing numbers', () => {
+    const denied = renderScreen({
+      peopleCountsState: { status: 'denied', data: null, error: null, truncated: null },
+    });
+    expect(denied.getByText('Your account cannot view people counts for this site.')).toBeTruthy();
+    expect(denied.queryByText('Food Court')).toBeNull();
+
+    const failed = renderScreen({
+      peopleCountsState: { status: 'error', data: null, error: null, truncated: null },
+    });
+    expect(
+      failed.getByText('People counts could not be loaded. Pull down to try again.'),
+    ).toBeTruthy();
+    expect(failed.queryByText('Food Court')).toBeNull();
+  });
+
+  it('renders the repaired section in Arabic with RTL flow and localized digits', () => {
+    const view = renderScreen({ languageOverride: 'ar' });
+    const heading = view.getByText('أعداد الأشخاص');
+    expect(heading.props.style).toEqual(
+      expect.objectContaining({ textAlign: 'right', writingDirection: 'rtl' }),
+    );
+    expect(view.getByLabelText('٧ أيام')).toBeTruthy();
+    expect(view.getAllByText('قراءة مباشرة من الكاميرا').length).toBeGreaterThan(0);
+    expect(view.getAllByText('غير متاح').length).toBeGreaterThan(0);
+    expect(view.getByText('٢٣٠')).toBeTruthy();
+    expect(view.getByText('سجل حركة تقريبي')).toBeTruthy();
+    expect(
+      view.getByText(
+        'سجل تقريبي من عينات دورية. لا تستخدمه كإجمالي دقيق للدخول أو الخروج أو عدد الأشخاص الموجودين.',
+      ),
+    ).toBeTruthy();
+    expect(view.getByText('آخر ٧ أيام')).toBeTruthy();
+  });
+
+  it('keeps the missing whole-site estimate and setup guidance right-to-left in Arabic', () => {
+    const view = renderScreen({
+      languageOverride: 'ar',
+      peopleCountsState: ready({
+        ...operatorFacts,
+        boundaries: [],
+      }),
+    });
+    const estimate = within(view.getByTestId('insights-whole-site-estimate-unavailable'));
+
+    expect(estimate.getByTestId('insights-whole-site-estimate-value').props.children).toBe(
+      'غير متاح',
+    );
+    expect(estimate.getByText('لم يتم تأكيد المداخل والمخارج الخارجية.')).toBeTruthy();
+    const guidance = estimate.getByText(
+      'الإعداد غير مكتمل. أضف كل مدخل ومخرج خارجي وأكّد إعداده قبل استخدام تقدير الموقع بالكامل.',
+    );
+    expect(guidance.props.style).toEqual(
+      expect.objectContaining({ textAlign: 'right', writingDirection: 'rtl' }),
+    );
+    const atrium = within(view.getByTestId('insights-area-atrium'));
+    expect(atrium.getByTestId('insights-area-value-atrium').props.children).toBe('٠');
+    expect(estimate.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('says how fresh the figures are and whether anything is missing', () => {
     const view = renderScreen();
-    // The design's dot + "Updated 4 min ago · Complete". Occupancy is partial in
-    // this fixture, so the honest half of that line is the other one.
-    expect(view.getByText(/^Updated .+ · Some parts missing$/)).toBeTruthy();
+    // The retired legacy occupancy field is not a visible card and cannot make
+    // the remaining visible analytics claim they are incomplete.
+    expect(view.getByText(/^Updated .+ · Complete$/)).toBeTruthy();
   });
 
   it('offers the window control the design draws, and reports the choice', () => {
@@ -137,11 +390,9 @@ describe('InsightsHomeScreen', () => {
 
   it('states the window every headline figure belongs to', () => {
     const view = renderScreen();
-    // Three cards carry a windowed count - overview, alerts and plates - and all
-    // three name the window rather than leaving a lifetime-looking number under
-    // a bare heading. The alerts card needs it most: its "total" and its "still
-    // open" are both counts within the window, not the account's whole backlog.
-    expect(view.getAllByText('Covering the last 7 days').length).toBe(3);
+    expect(view.getByText('Last 7 days')).toBeTruthy();
+    // Alerts and plates keep their exact answered-window wording.
+    expect(view.getAllByText('Covering the last 7 days').length).toBe(2);
   });
 
   it('gives the camera count a denominator, a percentage and a per-site split', () => {
@@ -174,12 +425,20 @@ describe('InsightsHomeScreen', () => {
   });
 
   it('flags a partial section as incomplete rather than hiding it', () => {
-    const view = renderScreen();
+    const view = renderScreen({
+      state: ready({
+        ...response,
+        sections: {
+          ...response.sections,
+          alerts: { ...response.sections.alerts, status: 'partial' },
+        },
+      }),
+    });
     expect(view.getByText('Partial')).toBeTruthy();
     expect(view.getByText('Some of this could not be loaded.')).toBeTruthy();
   });
 
-  it('says one section could not load instead of blanking it while the other four still render', () => {
+  it('says one section could not load instead of blanking the cards that still render', () => {
     const view = renderScreen({
       state: ready({
         ...response,
@@ -189,11 +448,10 @@ describe('InsightsHomeScreen', () => {
         },
       }),
     });
-    // The other four cards are still there...
-    expect(view.getByText('Right now')).toBeTruthy();
+    // The other visible cards are still there...
+    expect(view.getByText('Sampled movement history')).toBeTruthy();
     expect(view.getByText('Alert analytics')).toBeTruthy();
     expect(view.getByText('Camera availability')).toBeTruthy();
-    expect(view.getByText('Occupancy')).toBeTruthy();
     // ...and the fifth says plainly it is missing, naming the card, not the reason.
     expect(view.getByText('Number plates')).toBeTruthy();
     expect(view.getByText('This part could not be loaded right now.')).toBeTruthy();

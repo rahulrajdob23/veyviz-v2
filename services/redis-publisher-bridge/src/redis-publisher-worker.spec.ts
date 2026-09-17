@@ -409,6 +409,8 @@ describe('RedisPublisherWorker', () => {
         '*',
         'publisher_id',
         'kgf-ai',
+        'publisher_generation',
+        'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a',
         'source_stream',
         LNPR_STREAM,
         'source_message_id',
@@ -1186,6 +1188,10 @@ describe('RedisPublisherWorker reserved fields', () => {
       'redis_kgf_ai_writer',
       'publisher_id',
       'somebody-elses-publisher',
+      'publisher_generation',
+      'forged-generation',
+      'publisher_generation',
+      'another-forged-generation',
       'source_stream',
       'tenant:pukalakkatt-builders:analytics:lnpr',
       'source_message_id',
@@ -1197,54 +1203,60 @@ describe('RedisPublisherWorker reserved fields', () => {
     ],
   });
 
-  it('drops vendor-supplied provenance so a forged stamp can never reach a consumer', async () => {
-    const gatewayRedis = new FakeGatewayRedis();
-    const internalRedis = new FakeSink();
-    const worker = new RedisPublisherWorker({
-      gatewayRedis,
-      internalRedis,
-      deadLetterRedis: new FakeSink(),
-      publishers: [publisher],
-      streams: [LNPR_STREAM],
-      blockMs: 1,
-    });
+  it.each([undefined, 'gen_0123456789abcdef0123456789abcdef'])(
+    'drops vendor-supplied provenance and forwards trusted generation %s',
+    async (producerGeneration) => {
+      const gatewayRedis = new FakeGatewayRedis();
+      const internalRedis = new FakeSink();
+      const worker = new RedisPublisherWorker({
+        gatewayRedis,
+        internalRedis,
+        deadLetterRedis: new FakeSink(),
+        publishers: [{ ...publisher, producerGeneration }],
+        streams: [LNPR_STREAM],
+        blockMs: 1,
+      });
 
-    await register(worker);
-    gatewayRedis.seed(LNPR_STREAM, [forgedEntry('1710000000000-0')]);
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    let lines: string[];
-    try {
-      await worker.pollOnce();
-      gatewayRedis.seed(LNPR_STREAM, [forgedEntry('1710000000000-1')]);
-      await worker.pollOnce();
-      lines = warn.mock.calls.map((call) => String(call[0]));
-    } finally {
-      warn.mockRestore();
-    }
+      await register(worker);
+      gatewayRedis.seed(LNPR_STREAM, [forgedEntry('1710000000000-0')]);
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      let lines: string[];
+      try {
+        await worker.pollOnce();
+        gatewayRedis.seed(LNPR_STREAM, [forgedEntry('1710000000000-1')]);
+        await worker.pollOnce();
+        lines = warn.mock.calls.map((call) => String(call[0]));
+      } finally {
+        warn.mockRestore();
+      }
 
-    // Every reserved field appears once, with the bridge's value. Downstream builds its field
-    // map by overwrite, so a surviving vendor copy after ours would be the one that counts.
-    expect(internalRedis.xaddCalls[0]).toEqual([
-      'analytics:lnpr',
-      'MAXLEN',
-      '~',
-      20000,
-      '*',
-      'publisher_id',
-      'kgf-ai',
-      'source_stream',
-      LNPR_STREAM,
-      'source_message_id',
-      '1710000000000-0',
-      'meta',
-      expect.stringContaining('"tenant_id":"kgf-studio"'),
-    ]);
-    // One line per stream, not one per message.
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain(
-      'dropped vendor-supplied reserved field(s) publisher_id, source_message_id, source_stream, tenant_id',
-    );
-  });
+      // Every reserved field appears once, with the bridge's value. Downstream builds its field
+      // map by overwrite, so a surviving vendor copy after ours would be the one that counts.
+      expect(internalRedis.xaddCalls[0]).toEqual([
+        'analytics:lnpr',
+        'MAXLEN',
+        '~',
+        20000,
+        '*',
+        'publisher_id',
+        'kgf-ai',
+        'publisher_generation',
+        producerGeneration ??
+          'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a',
+        'source_stream',
+        LNPR_STREAM,
+        'source_message_id',
+        '1710000000000-0',
+        'meta',
+        expect.stringContaining('"tenant_id":"kgf-studio"'),
+      ]);
+      // One line per stream, not one per message.
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(
+        'dropped vendor-supplied reserved field(s) publisher_generation, publisher_id, source_message_id, source_stream, tenant_id',
+      );
+    },
+  );
 });
 
 describe('RedisPublisherWorker img:stream (pack 08 G12)', () => {

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { AiWakeRuntimeSnapshotSchema } from '@veyviz/contracts';
 import { normalizeTargets } from './constants';
 import type { Db, Document } from 'mongodb';
 import type {
@@ -446,6 +447,10 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     const collection = this.db.collection<SnapshotDocument>(SNAPSHOT_COLLECTION);
     const existing = await collection.findOne({ _id: tenantId });
     const mergedSnapshot: RuntimeConfigTopologySnapshot = {
+      // A complete device snapshot replaces authority; camera-only updates preserve its partition.
+      aiWakeAssociations:
+        input.snapshot.aiWakeAssociations ??
+        (input.snapshot.devices !== undefined ? [] : (existing?.snapshot.aiWakeAssociations ?? [])),
       devices: input.snapshot.devices ?? existing?.snapshot.devices ?? [],
       agentBindings: input.snapshot.agentBindings ?? existing?.snapshot.agentBindings ?? [],
       cameraBindings: input.snapshot.cameraBindings ?? existing?.snapshot.cameraBindings ?? [],
@@ -535,6 +540,10 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     );
     return rows.reduce<Required<RuntimeConfigTopologySnapshot>>(
       (result, row) => ({
+        aiWakeAssociations: [
+          ...result.aiWakeAssociations,
+          ...(row.snapshot.aiWakeAssociations ?? []),
+        ],
         devices: [...result.devices, ...(row.snapshot.devices ?? [])],
         agentBindings: [...result.agentBindings, ...(row.snapshot.agentBindings ?? [])],
         cameraBindings: [...result.cameraBindings, ...(row.snapshot.cameraBindings ?? [])],
@@ -559,7 +568,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           }),
         ],
       }),
-      { devices: [], agentBindings: [], cameraBindings: [], cameras: [] },
+      { devices: [], agentBindings: [], cameraBindings: [], cameras: [], aiWakeAssociations: [] },
     );
   }
 
@@ -965,7 +974,9 @@ function assertAiHdDirectFeedInput(input: CameraStreamPolicyWrite) {
 }
 
 function assertTenantSnapshot(tenantId: string, snapshot: RuntimeConfigTopologySnapshot) {
+  AiWakeRuntimeSnapshotSchema.parse({ aiWakeAssociations: snapshot.aiWakeAssociations ?? [] });
   const rows = [
+    ...(snapshot.aiWakeAssociations ?? []),
     ...(snapshot.devices ?? []),
     ...(snapshot.agentBindings ?? []),
     ...(snapshot.cameraBindings ?? []),

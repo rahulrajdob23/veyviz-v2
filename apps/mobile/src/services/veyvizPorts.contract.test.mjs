@@ -404,6 +404,28 @@ const session = {
   principalId: 'user-1',
 };
 
+test('people counts use the authorized operator-facts route and reject a legacy number', async () => {
+  const { api, calls } = createHarness({
+    handler: (url) =>
+      url.pathname === '/api/analytics/operator-facts'
+        ? json({ data: { currentOccupancy: 4 } })
+        : undefined,
+  });
+
+  const result = await api.getOperatorFacts(session, 'site-1');
+
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'MOBILE_OPERATOR_FACTS_CONTRACT_INVALID');
+  const call = calls.find((item) => item.url.includes('/api/analytics/operator-facts'));
+  assert.ok(call);
+  assert.ok(call.url.endsWith('/api/analytics/operator-facts?siteId=site-1'));
+  assert.equal(call.headers.authorization, 'Bearer access-token-1');
+  assert.throws(
+    () => api.getOperatorFacts({ ...session, tenantId: undefined }, 'site-1'),
+    /canonical identifier/i,
+  );
+});
+
 test('maps adaptable capabilities to the mobile BFF with bounded queries', async () => {
   const { api, calls } = createHarness();
 

@@ -52,6 +52,55 @@ describe('AnalyticsService LNPR access', () => {
     };
   }
 
+  it('reads operator facts with server-resolved camera scope and validates the owner response', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const snapshot = {
+      responseVersion: 'operator.site-facts.v1',
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      siteLabel: 'Test Mall',
+      reportingTime: {
+        status: 'unavailable',
+        ianaTimezone: null,
+        businessDayStartsAt: null,
+        window: null,
+        reason: 'site_time_policy_missing',
+      },
+      areas: [],
+      boundaries: [],
+    };
+    analyticsSend.mockReturnValueOnce(of(snapshot));
+    const service = new AnalyticsService(permissionsResolver as never);
+
+    await expect(
+      service.getOperatorFacts(
+        'tenant-a',
+        'site-a',
+        makeUser() as never,
+        '10.0.0.8',
+      ),
+    ).resolves.toEqual(snapshot);
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1', 'alias-1'],
+      'analytics.global_kpis.read',
+      '10.0.0.8',
+    );
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.operator_facts.current' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
   it('sends lnpr events requests with camera-scoped permission resolution', async () => {
     const permissionsResolver = {
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),

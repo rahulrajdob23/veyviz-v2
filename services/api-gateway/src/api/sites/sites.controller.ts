@@ -17,6 +17,11 @@ import { Tenant } from '../../auth/tenant.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import type { RequestUser } from '../../auth/types';
+import { resolveRequestSourceIp } from '../../common/request-audit';
+import {
+  SiteOperatorFactConfigurationInputSchema,
+  type SiteOperatorFactConfigurationInput,
+} from '@veyviz/contracts/dist/operator-facts';
 
 @ApiTags('sites')
 @Controller('api/sites')
@@ -34,6 +39,41 @@ export class SitesController {
     return this.sitesService.list(tenantId, req.user, sourceIp);
   }
 
+  @Get(':id/operator-facts')
+  @Roles('admin')
+  @RequirePermission('topology.sites.write')
+  async getOperatorFacts(
+    @Param('id') id: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.sitesService.getOperatorFacts(
+      id,
+      tenantId,
+      req.user,
+      resolveRequestSourceIp(req, 'auth'),
+    );
+  }
+
+  @Put(':id/operator-facts')
+  @Roles('admin')
+  @RequirePermission('topology.sites.write')
+  async saveOperatorFacts(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(SiteOperatorFactConfigurationInputSchema))
+    body: SiteOperatorFactConfigurationInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.sitesService.saveOperatorFacts(
+      id,
+      body,
+      tenantId,
+      req.user,
+      resolveRequestSourceIp(req, 'auth'),
+    );
+  }
+
   @Post()
   @Roles('admin')
   @RequirePermission('topology.sites.write')
@@ -41,8 +81,15 @@ export class SitesController {
     @Body(new ZodValidationPipe(SiteUpsertSchema))
     body: SiteUpsertInput,
     @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.sitesService.upsert(body, tenantId);
+    return this.sitesService.upsert(
+      body,
+      tenantId,
+      undefined,
+      req.user,
+      resolveRequestSourceIp(req, 'auth'),
+    );
   }
 
   @Put(':id')
@@ -53,8 +100,15 @@ export class SitesController {
     @Body(new ZodValidationPipe(SiteUpsertSchema))
     body: SiteUpsertInput,
     @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.sitesService.upsert(body, tenantId, id);
+    return this.sitesService.upsert(
+      body,
+      tenantId,
+      id,
+      req.user,
+      resolveRequestSourceIp(req, 'auth'),
+    );
   }
 
   @Delete(':id')

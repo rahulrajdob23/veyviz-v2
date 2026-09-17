@@ -1141,6 +1141,11 @@ function validateNetworkPolicyContracts(documents) {
       'analytics-ingress-boundary must allow operations-ledger-service to reach analytics-service on TCP 7001 for operations-ledger compatibility reads',
     );
   }
+  if (analyticsPolicy && !allowsIngressFromPodOnPort(analyticsPolicy, 'reports-service', 7001)) {
+    issues.push(
+      'analytics-ingress-boundary must allow reports-service to reach analytics-service on TCP 7001 for owner-backed report facts',
+    );
+  }
   if (analyticsPolicy && !allowsIngressFromPodOnPort(analyticsPolicy, 'lpr-service', 7001)) {
     issues.push(
       'analytics-ingress-boundary must allow lpr-service to reach analytics-service on TCP 7001 for versioned LPR summary facts',
@@ -2301,6 +2306,13 @@ function validateServiceDiscoveryContracts(documents) {
     (document) =>
       document?.kind === 'ConfigMap' && document?.metadata?.name === 'alerts-service-config',
   );
+  const reportsDeployment = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'reports-service',
+  );
+  const reportsConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'reports-service-config',
+  );
 
   if (analyticsDeployment && analyticsConfig) {
     const topologyHost = String(analyticsConfig?.data?.TOPOLOGY_SERVICE_HOST ?? '').trim();
@@ -2412,6 +2424,21 @@ function validateServiceDiscoveryContracts(documents) {
     if (!containerHasExplicitEnv(alertsContainer, 'TOPOLOGY_SERVICE_PORT')) {
       issues.push(
         'alerts-service must bind explicit env TOPOLOGY_SERVICE_PORT so ConfigMap discovery overrides Kubernetes service env defaults',
+      );
+    }
+  }
+
+  if (reportsDeployment && reportsConfig) {
+    const analyticsHost = String(reportsConfig?.data?.ANALYTICS_SERVICE_HOST ?? '').trim();
+    const analyticsPort = String(reportsConfig?.data?.ANALYTICS_SERVICE_PORT ?? '').trim();
+    if (analyticsHost !== 'analytics-service') {
+      issues.push(
+        'reports-service-config must define ANALYTICS_SERVICE_HOST=analytics-service for owner-backed report facts',
+      );
+    }
+    if (analyticsPort !== '7001') {
+      issues.push(
+        'reports-service-config must define ANALYTICS_SERVICE_PORT=7001 for owner-backed report facts',
       );
     }
   }

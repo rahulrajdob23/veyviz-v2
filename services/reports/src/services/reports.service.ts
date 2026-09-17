@@ -1,9 +1,12 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
+import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import type { ConnectionOptions } from 'node:tls';
+import { firstValueFrom, timeout } from 'rxjs';
 // nodemailer costs roughly 13 MB of resident memory to load and is only reached
 // when a report is actually emailed, so it is loaded on the send path instead of
 // at boot. Every reports pod used to carry it whether or not it ever sent mail.
@@ -28,6 +31,9 @@ import { stabilizeReportPdfData, type ReportLocaleInput } from './report-pdf';
 import {
   buildWindowScopedAnalyticsMetrics,
   buildWindowScopedOccupancyMetrics,
+  normalizeReportOperatorFacts,
+  operatorFactsForReportWindow,
+  type ReportOperatorFacts,
 } from './report-metrics';
 import { StorageService } from './storage.service';
 import { ReportSettingsService, type ReportSettingsValue } from './report-settings.service';
@@ -84,6 +90,7 @@ const SCHEDULED_TICK_LEASE_MS = 5 * MINUTE_MS;
 // enough that the collection is still readable when someone asks why a report ran twice.
 const SCHEDULED_TICK_RETENTION_MS = 7 * 24 * 60 * MINUTE_MS;
 const MONGO_DUPLICATE_KEY_CODE = 11000;
+const OPERATOR_FACT_READ_TIMEOUT_MS = 5_000;
 
 type LiveStateSnapshot = Pick<LiveStateEntity, 'cameraId' | 'status' | 'updatedAt'>;
 type OfflineCameraEntry = NonNullable<TemplateData['analytics']['offlineCameras']>[number];
@@ -169,14 +176,16 @@ function normalizeTenantReportCatalog(parsed: Record<string, unknown>) {
  * the contract does not make.
  */
 type TemplateData = ReportTemplateData;
+type TemplateDataWithOperatorFacts = TemplateData & { operatorFacts: ReportOperatorFacts };
 
 @Injectable()
-export class ReportsService {
+export class ReportsService implements OnModuleDestroy {
   private readonly logger = new Logger(ReportsService.name);
   // Identifies this replica in a claim token, so a pod whose lease has already been
   // taken from it cannot release or complete the tick the new holder is running.
   private readonly workerId = randomUUID();
   private scheduledTickIndexesReady?: Promise<unknown>;
+  private analyticsFactsClient?: ClientProxy;
 
   constructor(
     @InjectModel(OccupancyEventEntity.name)
@@ -225,6 +234,67 @@ export class ReportsService {
     }
   }
 
+  onModuleDestroy(): void {
+    void this.analyticsFactsClient?.close();
+  }
+
+  private analyticsOwnerClient(): ClientProxy {
+    const host = process.env.ANALYTICS_SERVICE_HOST?.trim() || 'analytics-service';
+    this.analyticsFactsClient ??= ClientProxyFactory.create({
+      transport: Transport.TCP,
+      options: {
+        host,
+        port: Number(process.env.ANALYTICS_SERVICE_PORT?.trim() || 7001),
+        tlsOptions: this.internalTlsOptions(host, ['ANALYTICS_SERVICE_TLS_ENABLED']),
+      },
+    });
+    return this.analyticsFactsClient;
+  }
+
+  private internalTlsOptions(
+    servername: string,
+    tlsEnabledEnvKeys: string[] = [],
+  ): ConnectionOptions | undefined {
+    const enabled =
+      [...tlsEnabledEnvKeys, 'INTERNAL_SERVICE_TLS_ENABLED']
+        .map((key) => process.env[key]?.trim().toLowerCase())
+        .find((value) => Boolean(value)) ?? 'true';
+    if (['false', '0', 'off'].includes(enabled)) return undefined;
+    const caPath =
+      process.env.INTERNAL_SERVICE_CA_CERT_FILE?.trim() ||
+      '/run/internal-http-pki/internal-http-ca.crt';
+    if (!existsSync(caPath)) {
+      throw new Error(`internal CA certificate is missing or unreadable: ${caPath}`);
+    }
+    return {
+      ca: [readFileSync(caPath)],
+      minVersion: 'TLSv1.2',
+      rejectUnauthorized: true,
+      servername,
+    };
+  }
+
+  private async readOperatorFacts(tenantId: string, siteId: string): Promise<ReportOperatorFacts> {
+    if (siteId === 'all') {
+      return normalizeReportOperatorFacts(undefined, { tenantId, siteId });
+    }
+    try {
+      const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+      if (!internalToken) throw new Error('INTERNAL_SERVICE_TOKEN is required');
+      const response = await firstValueFrom(
+        this.analyticsOwnerClient()
+          .send({ cmd: 'analytics.operator_facts.current' }, { internalToken, tenantId, siteId })
+          .pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
+      );
+      return normalizeReportOperatorFacts(response, { tenantId, siteId });
+    } catch (error) {
+      this.logger.warn(
+        `Analytics owner facts are unavailable for this report: ${error instanceof Error ? error.message : 'unknown read failure'}`,
+      );
+      return normalizeReportOperatorFacts(undefined, { tenantId, siteId });
+    }
+  }
+
   private uniqueIds(values: Array<string | undefined | null>) {
     return Array.from(
       new Set(
@@ -239,9 +309,15 @@ export class ReportsService {
     totalEntries?: number;
     alertCount: number;
   }) {
+    if (input.totalEntries === undefined) {
+      const alertCount = input.i18n.formatCount(input.alertCount, '0');
+      return input.i18n.locale === 'ar'
+        ? `يغطي هذا التقرير ${input.siteName}. إجمالي الدخول ليوم التقرير غير متاح. يتضمن التقرير ${alertCount} تنبيهات خلال الفترة المحددة.`
+        : `This report covers ${input.siteName}. Reporting-day entry totals are unavailable. It includes ${alertCount} alerts in the selected window.`;
+    }
     return input.i18n.formatMessage(input.i18n.strings.summary.text, {
       siteName: input.siteName,
-      entries: input.i18n.formatCount(input.totalEntries ?? 0, '0'),
+      entries: input.i18n.formatCount(input.totalEntries, '0'),
       alerts: input.i18n.formatCount(input.alertCount, '0'),
     });
   }
@@ -1121,7 +1197,7 @@ export class ReportsService {
     tenantId: string,
     localeInput?: ReportLocaleInput,
     executionContext?: ReportRunContext,
-  ): Promise<TemplateData> {
+  ): Promise<TemplateDataWithOperatorFacts> {
     // Same reason as the scheduler's: an on-demand report for a tenant created minutes ago must
     // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
     // RPC per window across every caller, not one per report.
@@ -1140,6 +1216,23 @@ export class ReportsService {
       preparedForFallback: i18n.strings.preparedForFallback,
     });
     const reportSiteName = reportIdentity.siteName;
+    const operatorFacts = operatorFactsForReportWindow(
+      await this.readOperatorFacts(tenantId, site),
+      {
+        from: context.from ?? new Date(from).toISOString(),
+        to: context.to ?? new Date(now).toISOString(),
+      },
+    );
+    const primaryBoundary =
+      operatorFacts.status === 'available' ? operatorFacts.boundaries[0] : undefined;
+    const ownerDayEntries =
+      primaryBoundary?.dayEntries.status === 'available'
+        ? (primaryBoundary.dayEntries.value ?? undefined)
+        : undefined;
+    const ownerMallEstimate =
+      primaryBoundary?.mallEstimate.status === 'available'
+        ? (primaryBoundary.mallEstimate.value ?? undefined)
+        : undefined;
     const agentById = new Map<string, AgentEntity>();
     agents.forEach((a) => a.id && agentById.set(a.id, a));
 
@@ -1267,56 +1360,61 @@ export class ReportsService {
     };
 
     const reportId = context.reportRunId ?? this.createReportId(tenantId, now);
-    const fallbackSummaryText = this.buildFallbackSummaryText({
-      i18n,
-      siteName: reportSiteName,
-      totalEntries: analyticsSection.footfall.totalIn ?? 0,
-      alertCount: alerts.length,
-    });
+    const fallbackSummaryText =
+      operatorFacts.status === 'available'
+        ? this.buildFallbackSummaryText({
+            i18n,
+            siteName: reportSiteName,
+            totalEntries: ownerDayEntries,
+            alertCount: alerts.length,
+          })
+        : i18n.locale === 'ar'
+          ? 'تعداد الأشخاص الموثّق غير متاح لهذا التقرير. تبقى معلومات التنبيهات والكاميرات معروضة من مصادرها المنفصلة.'
+          : 'Verified people counts are unavailable for this report. Alert and camera information remains available from its separate sources.';
     const generatedSummaryText =
-      (await this.reportSummaryLlm.generateSummary({
-        locale: i18n.locale,
-        localeTag: i18n.localeTag,
-        context,
-        facts: {
-          siteName: reportSiteName,
-          window: {
-            from: context.from ?? new Date(from).toISOString(),
-            to: context.to ?? new Date(now).toISOString(),
-          },
-          kpis: {
-            totalEntries: analyticsSection.footfall.totalIn || undefined,
-            totalOccupancy: occupancyMetrics.totalOccupancy,
-            peakOccupancy: occupancyMetrics.peakOccupancy,
-            peakTime: occupancyMetrics.peakTime,
-            cameraHealth,
-            cameraOffline: cameraTotal ? cameraTotal - cameraOnline : undefined,
-            floorsMonitored: agents.length || undefined,
-            activeZones:
-              analyticsSection.perimeters.length + analyticsSection.footfall.entries.length ||
-              undefined,
-          },
-          alerts: {
-            total: alerts.length,
-            byCategory: Array.from(alertsByCategory.entries()).map(([category, count]) => ({
-              category,
-              count,
-            })),
-            byType: Array.from(
-              alerts.reduce<Map<string, number>>((map, alert) => {
-                map.set(alert.type, (map.get(alert.type) ?? 0) + 1);
-                return map;
-              }, new Map()),
-            ).map(([type, count]) => ({ type, count })),
-            ...(queueBreaches.length ? { queueBreaches } : {}),
-          },
-          anomalies: (analyticsSection.anomalies ?? []).slice(0, 3).map((anomaly) => ({
-            message: anomaly.message,
-            severity: anomaly.severity,
-            time: anomaly.time,
-          })),
-        },
-      })) ?? fallbackSummaryText;
+      operatorFacts.status === 'available'
+        ? ((await this.reportSummaryLlm.generateSummary({
+            locale: i18n.locale,
+            localeTag: i18n.localeTag,
+            context,
+            facts: {
+              siteName: reportSiteName,
+              window: {
+                from: context.from ?? new Date(from).toISOString(),
+                to: context.to ?? new Date(now).toISOString(),
+              },
+              kpis: {
+                totalEntries: ownerDayEntries,
+                mallPeopleEstimate: ownerMallEstimate,
+                cameraHealth,
+                cameraOffline: cameraTotal ? cameraTotal - cameraOnline : undefined,
+                floorsMonitored: agents.length || undefined,
+                activeZones:
+                  analyticsSection.perimeters.length + analyticsSection.footfall.entries.length ||
+                  undefined,
+              },
+              alerts: {
+                total: alerts.length,
+                byCategory: Array.from(alertsByCategory.entries()).map(([category, count]) => ({
+                  category,
+                  count,
+                })),
+                byType: Array.from(
+                  alerts.reduce<Map<string, number>>((map, alert) => {
+                    map.set(alert.type, (map.get(alert.type) ?? 0) + 1);
+                    return map;
+                  }, new Map()),
+                ).map(([type, count]) => ({ type, count })),
+                ...(queueBreaches.length ? { queueBreaches } : {}),
+              },
+              anomalies: (analyticsSection.anomalies ?? []).slice(0, 3).map((anomaly) => ({
+                message: anomaly.message,
+                severity: anomaly.severity,
+                time: anomaly.time,
+              })),
+            },
+          })) ?? fallbackSummaryText)
+        : fallbackSummaryText;
 
     const template = buildReportTemplateData({
       meta: {
@@ -1338,14 +1436,14 @@ export class ReportsService {
         text: generatedSummaryText,
       },
       kpis: {
-        totalOccupancy: occupancyMetrics.totalOccupancy,
-        peakOccupancy: occupancyMetrics.peakOccupancy,
-        peakTime: occupancyMetrics.peakTime,
+        mallPeopleEstimate: ownerMallEstimate,
+        peakOccupancy: undefined,
+        peakTime: undefined,
         avgDwellTime: undefined,
         cameraHealth,
         cameraTotal,
         cameraOffline: cameraTotal ? cameraTotal - cameraOnline : undefined,
-        totalEntries: analyticsSection.footfall.totalIn || undefined,
+        totalEntries: ownerDayEntries,
         floorsMonitored: agents.length || undefined,
         activeZones:
           analyticsSection.perimeters.length + analyticsSection.footfall.entries.length ||
@@ -1402,15 +1500,18 @@ export class ReportsService {
       },
       analytics: analyticsSection,
     });
-    template.evidence = buildReportEvidence(template, {
+    const templateWithOperatorFacts = Object.assign(template, {
+      operatorFacts,
+    }) as TemplateDataWithOperatorFacts;
+    templateWithOperatorFacts.evidence = buildReportEvidence(templateWithOperatorFacts, {
       tenantId,
       site,
-      generatedAt: template.meta.generatedAt,
-      from: template.meta.dateFrom,
-      to: template.meta.dateTo ?? template.meta.generatedAt,
+      generatedAt: templateWithOperatorFacts.meta.generatedAt,
+      from: templateWithOperatorFacts.meta.dateFrom,
+      to: templateWithOperatorFacts.meta.dateTo ?? templateWithOperatorFacts.meta.generatedAt,
     });
 
-    return stabilizeReportPdfData(template) as TemplateData;
+    return stabilizeReportPdfData(templateWithOperatorFacts) as TemplateDataWithOperatorFacts;
   }
 
   async buildTemplateHtml(
@@ -1582,9 +1683,9 @@ export class ReportsService {
 
     const template = {
       footfall: {
-        totalIn: analyticsMetrics.footfall.totalIn ?? 0,
-        totalOut: analyticsMetrics.footfall.totalOut ?? 0,
-        netTally: analyticsMetrics.footfall.netTally ?? 0,
+        totalIn: analyticsMetrics.footfall.totalIn,
+        totalOut: analyticsMetrics.footfall.totalOut,
+        netTally: analyticsMetrics.footfall.netTally,
         peakHour: analyticsMetrics.footfall.peakHour,
         entries: analyticsMetrics.footfall.entries.map((entry) => ({
           location: entry.location,
@@ -1593,6 +1694,11 @@ export class ReportsService {
           totalOut: entry.totalOut,
           netTally: entry.netTally,
           busiestHour: entry.busiestHour,
+          perimeterId: entry.perimeterId,
+          totalFlow: entry.totalFlow,
+          busiestBucketStartIso: entry.busiestBucketStartIso,
+          sampleCount: entry.sampleCount,
+          category: entry.category,
         })),
       },
       perimeters: analyticsMetrics.perimeters.map((entry) => ({

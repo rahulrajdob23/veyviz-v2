@@ -5,7 +5,9 @@ type DashboardCameraIdentity = {
 };
 
 type DashboardCameraSeriesPoint = {
+  t?: string;
   v?: number | null;
+  ts?: number;
 };
 
 function normalizeDashboardId(value?: string | null) {
@@ -57,11 +59,11 @@ export function getDashboardCameraDisplayCount(
   historySeries: DashboardCameraSeriesPoint[] | undefined,
 ) {
   if (typeof snapshotPeopleCount === 'number' && Number.isFinite(snapshotPeopleCount)) {
-    if (snapshotPeopleCount !== 0) return snapshotPeopleCount;
+    return snapshotPeopleCount;
   }
   const latestHistoryValue = historySeries
     ?.slice()
     .reverse()
     .find((point) => typeof point.v === 'number' && Number.isFinite(point.v))?.v;
-  return typeof latestHistoryValue === 'number' ? latestHistoryValue : (snapshotPeopleCount ?? 0);
+  return typeof latestHistoryValue === 'number' ? latestHistoryValue : 0;
 }
