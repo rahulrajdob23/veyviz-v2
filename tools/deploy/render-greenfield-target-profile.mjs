@@ -1220,7 +1220,7 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
   // though Terraform and DNS were correctly generated from ingestDomain.
   helm = replaceLines(
     helm,
-    /^ {2}domains:\n {4}hub: .*$/gmu,
+    /^ {2}domains:\n {4}hub: .*(?:\n {4}ingest: .*)?$/gmu,
     ['  domains:', `    hub: ${config.hubDomain}`, `    ingest: ${config.ingestDomain}`].join('\n'),
     'tenant.domains',
   );
