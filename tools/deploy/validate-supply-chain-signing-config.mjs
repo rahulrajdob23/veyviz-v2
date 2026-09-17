@@ -109,7 +109,7 @@ export function validateSupplyChainSigningConfig({
   }
   if (
     cloudBuildConfig?.substitutions?._SOURCE_URI !==
-    'https://github.com/accumenbridge/veyviz-mobile-app-v1.git'
+    'https://github.com/accumenbridge/veyviz-mobile-app-v2.git'
   ) {
     issues.push('release signing provenance must identify the current source repository');
   }

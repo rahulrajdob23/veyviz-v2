@@ -63,7 +63,7 @@ for ($index = 0; $index -lt $Forward.Count; $index++) {
 # string restores the old local-upload path deliberately rather than by forgetting.
 if (-not $forwarded.ContainsKey('SourceRepositoryResource')) {
   $forwarded['SourceRepositoryResource'] =
-    'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v1'
+    'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 }
 
 Write-Host 'Target: veyviz-staging (the only deployment target).'

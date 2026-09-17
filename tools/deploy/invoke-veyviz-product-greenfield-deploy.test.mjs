@@ -183,14 +183,14 @@ test('orchestrator fixes the target and preserves the required stage order', () 
 });
 
 test('greenfield provenance is bound to the current repository and complete declarative inputs', () => {
-  assert.match(source, /https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v1\.git/);
+  assert.match(source, /https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v2\.git/);
   assert.doesNotMatch(source, /veyviz_Phase2_k8s_tenant_provision_flow/);
   assert.match(source, /deploy\\terraform\\bootstrap-state/);
   assert.match(source, /-SourceUri \$buildSource\.remoteUrl/);
   const signing = readFileSync('cloudbuild.sign-image.yaml', 'utf8');
   assert.match(
     signing,
-    /_SOURCE_URI: https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v1\.git/,
+    /_SOURCE_URI: https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v2\.git/,
   );
   assert.match(signing, /reproducible: false/);
   assert.doesNotMatch(signing, /reproducible: true/);
@@ -2298,7 +2298,7 @@ test('the staging wrapper defaults the build source to the connected repository'
   assert.match(wrapper, /if \(-not \$forwarded\.ContainsKey\('SourceRepositoryResource'\)\) \{/u);
   assert.match(
     wrapper,
-    /'projects\/veyviz-staging\/locations\/asia-south1\/connections\/veyviz-staging-repo\/repositories\/veyviz-mobile-app-v1'/u,
+    /'projects\/veyviz-staging\/locations\/asia-south1\/connections\/veyviz-staging-repo\/repositories\/veyviz-mobile-app-v2'/u,
   );
   // The resource names the same project and region the wrapper pins, so the
   // orchestrator's own check on it cannot be the thing that fails.

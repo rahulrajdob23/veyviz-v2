@@ -6,7 +6,7 @@ substitutions:
   _CLOUD_SDK_IMAGE: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0
   _IMAGE_REF: REQUIRED_IMAGE_DIGEST_REF
   _KMS_KEY_REF: gcpkms://projects/veyviz-product/locations/asia-south1/keyRings/veyviz-product-release-signing/cryptoKeys/cosign-release-signing
-  _SOURCE_URI: https://github.com/accumenbridge/veyviz-mobile-app-v1.git
+  _SOURCE_URI: https://github.com/accumenbridge/veyviz-mobile-app-v2.git
   _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
   _ORIGIN_BUILD_ID: REQUIRED_ORIGIN_BUILD_ID
   _IMAGE_CLASSIFICATION: REQUIRED_IMAGE_CLASSIFICATION

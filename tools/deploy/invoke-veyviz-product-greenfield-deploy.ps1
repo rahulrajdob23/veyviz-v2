@@ -37,7 +37,7 @@ param(
   [string]$RunId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'),
   [string]$BuildTag = '',
   [string]$DeclaredSourceRemote = 'origin',
-  [string]$DeclaredSourceRepository = 'https://github.com/accumenbridge/veyviz-mobile-app-v1.git',
+  [string]$DeclaredSourceRepository = 'https://github.com/accumenbridge/veyviz-mobile-app-v2.git',
   [ValidateRange(1, 240)]
   [int]$CertificatePollAttempts = 40,
   [ValidateRange(1, 300)]
