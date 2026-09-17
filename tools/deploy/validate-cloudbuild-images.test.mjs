@@ -129,12 +129,11 @@ test('Mobile Experience runtime pins fixed OpenSSL libraries and excludes npm to
   assert.doesNotMatch(dockerfile, /FROM node:(?:latest|\d|alpine)/u);
 });
 
-test('Cloud processor runtime pins the fixed OpenSSL libraries', async () => {
+test('Cloud processor runtime upgrades the fixed OpenSSL libraries', async () => {
   const dockerfile = await fs.readFile('services/cloud-processor/Dockerfile', 'utf8');
 
   assert.match(dockerfile, /FROM cgr\.dev\/chainguard\/python@sha256:[a-f0-9]{64}/u);
-  assert.match(dockerfile, /libcrypto3=3\.5\.8-r0/u);
-  assert.match(dockerfile, /libssl3=3\.5\.8-r0/u);
+  assert.match(dockerfile, /apk add --no-cache --upgrade libcrypto3 libssl3/u);
 });
 
 test('Cloud Build validator rejects a Node runtime without the fixed OpenSSL packages', () => {
