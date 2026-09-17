@@ -936,6 +936,36 @@ test('runtime config install render seeds only missing controller-owned ConfigMa
   );
 });
 
+test('staging fresh install clears only retained controller-owned runtime ConfigMaps before seeding', () => {
+  const rendered = renderHelmChart({ staging: true });
+  const role = rendered.find(
+    (document) =>
+      document.kind === 'Role' &&
+      document.metadata?.name === 'runtime-config-lifecycle-veyviz-hub-clean-install',
+  );
+  const job = rendered.find(
+    (document) =>
+      document.kind === 'Job' &&
+      document.metadata?.name === 'runtime-config-lifecycle-veyviz-hub-clean-install',
+  );
+
+  assert.deepEqual(role.rules[0].apiGroups, ['']);
+  assert.deepEqual(role.rules[0].resources, ['configmaps']);
+  assert.deepEqual(role.rules[0].verbs, ['delete']);
+  assert.deepEqual(
+    role.rules[0].resourceNames.sort(),
+    CONTROLLER_OWNED_RUNTIME_CONFIGMAPS.filter((name) => name !== 'runtime-config-status').sort(),
+  );
+  assert.equal(job.metadata.annotations['helm.sh/hook'], 'pre-install');
+  assert.equal(job.metadata.annotations['helm.sh/hook-weight'], '-38');
+  const deleteArgs = job.spec.template.spec.containers[0].args.slice(3, 8);
+  assert.equal(deleteArgs[0], 'configmap');
+  assert.deepEqual(
+    deleteArgs.slice(1).sort(),
+    CONTROLLER_OWNED_RUNTIME_CONFIGMAPS.filter((name) => name !== 'runtime-config-status').sort(),
+  );
+});
+
 test('runtime config upgrade render never reapplies controller-owned ConfigMap data', () => {
   const configMaps = renderedRuntimeConfigMaps({ upgrade: true });
   assert.deepEqual(
