@@ -7,7 +7,8 @@ WORKDIR /app
 
 USER root
 
-RUN apk add --no-cache ffmpeg-8.1
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ffmpeg-8.1
 
 COPY main.py ./main.py
 
