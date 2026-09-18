@@ -1,7 +1,7 @@
 substitutions:
   _REGISTRY: asia-south1-docker.pkg.dev/veyviz-product/veyviz
   _TAG: keycloak-theme-manual
-  _KEYCLOAK_BASE_IMAGE: quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4
+  _KEYCLOAK_BASE_IMAGE: quay.io/keycloak/keycloak@sha256:3d911baa186f352563854039b95f21a7e2c01c76b527fdc64f24a0885b927bdf
 
 options:
   requestedVerifyOption: VERIFIED

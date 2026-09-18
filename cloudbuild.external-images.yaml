@@ -49,14 +49,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/library/haproxy@sha256:c7f5037a567378929d0aba734eb78b73497209c72456519420ce5e68a42d60ac',
+        'docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4',
       ]
   - id: tag-haproxy
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/library/haproxy@sha256:c7f5037a567378929d0aba734eb78b73497209c72456519420ce5e68a42d60ac',
+        'docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4',
         '${_REGISTRY}/haproxy:${_MIRROR_TAG}',
       ]
   - id: pull-cloud-sdk

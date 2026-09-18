@@ -42,7 +42,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'haproxy',
-    'docker.io/library/haproxy@sha256:c7f5037a567378929d0aba734eb78b73497209c72456519420ce5e68a42d60ac',
+    'docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4',
   ],
   [
     'kubectl',
