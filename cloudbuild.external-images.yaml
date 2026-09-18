@@ -33,14 +33,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/coturn/coturn@sha256:59af4221a2c45c1195a1a4a865542b3ea744be1dd8e228d11bde87c6631081cf',
+        'docker.io/coturn/coturn@sha256:908d02955aee04adac06b4b04805de55ca0fda04c2677cb50efa3e8407bb4366',
       ]
   - id: tag-coturn
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/coturn/coturn@sha256:59af4221a2c45c1195a1a4a865542b3ea744be1dd8e228d11bde87c6631081cf',
+        'docker.io/coturn/coturn@sha256:908d02955aee04adac06b4b04805de55ca0fda04c2677cb50efa3e8407bb4366',
         '${_REGISTRY}/coturn:${_MIRROR_TAG}',
       ]
   - id: pull-haproxy
@@ -65,14 +65,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:80132b28e077cbdcfe50f7e3f779df9a5aac7383f2e1401e72bd6c97bcf3d7a5',
+        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138',
       ]
   - id: tag-cloud-sdk
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:80132b28e077cbdcfe50f7e3f779df9a5aac7383f2e1401e72bd6c97bcf3d7a5',
+        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138',
         '${_REGISTRY}/cloud-sdk:${_MIRROR_TAG}',
       ]
   - id: pull-kubectl

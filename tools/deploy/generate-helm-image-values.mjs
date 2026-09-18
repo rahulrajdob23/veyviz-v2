@@ -30,7 +30,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'cloud-sdk',
-    'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:80132b28e077cbdcfe50f7e3f779df9a5aac7383f2e1401e72bd6c97bcf3d7a5',
+    'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138',
   ],
   [
     'cloud-sql-proxy',
@@ -38,7 +38,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'coturn',
-    'docker.io/coturn/coturn@sha256:59af4221a2c45c1195a1a4a865542b3ea744be1dd8e228d11bde87c6631081cf',
+    'docker.io/coturn/coturn@sha256:908d02955aee04adac06b4b04805de55ca0fda04c2677cb50efa3e8407bb4366',
   ],
   [
     'haproxy',
