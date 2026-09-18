@@ -33,14 +33,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/coturn/coturn@sha256:908d02955aee04adac06b4b04805de55ca0fda04c2677cb50efa3e8407bb4366',
+        'docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d',
       ]
   - id: tag-coturn
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/coturn/coturn@sha256:908d02955aee04adac06b4b04805de55ca0fda04c2677cb50efa3e8407bb4366',
+        'docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d',
         '${_REGISTRY}/coturn:${_MIRROR_TAG}',
       ]
   - id: pull-haproxy

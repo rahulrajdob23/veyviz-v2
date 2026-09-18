@@ -38,7 +38,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'coturn',
-    'docker.io/coturn/coturn@sha256:908d02955aee04adac06b4b04805de55ca0fda04c2677cb50efa3e8407bb4366',
+    'docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d',
   ],
   [
     'haproxy',
