@@ -115,6 +115,7 @@ steps:
           {"image":"keycloak","firstParty":true,"package":"pcre2-syntax","vulnerability":"CVE-2026-89161","expires":"2026-10-03","reason":"Same immutable Keycloak vendor base finding reported on the pcre2-syntax subpackage; remove when the vendor image includes the fixed package."}
           ,{"image":"keycloak","firstParty":true,"package":"pcre2","vulnerability":"CVE-2026-86145","expires":"2026-10-03","reason":"Keycloak vendor base carries the same unfixed pcre2 package advisory; remove when the vendor publishes a fixed runtime image."}
           ,{"image":"keycloak","firstParty":true,"package":"pcre2-syntax","vulnerability":"CVE-2026-86145","expires":"2026-10-03","reason":"Keycloak vendor base carries the same unfixed pcre2-syntax advisory; remove when the vendor publishes a fixed runtime image."}
+          ,{"image":"keycloak","firstParty":true,"package":"netty-handler","vulnerability":"GHSA-c4c3-7fpv-j4q5","expires":"2026-10-03","reason":"Keycloak 26.7.4 vendor runtime bundles netty-handler and is immutable; remove this short acceptance when Keycloak publishes a base with the fixed Netty version."}
         ];
         const [classification, imageRef, out] = process.argv.slice(1);
         // A first-party image gets an acceptance ONLY when the entry opts in explicitly.
