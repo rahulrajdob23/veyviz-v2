@@ -76,11 +76,11 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   // other, and the gate stays green.
   [
     'tailscale-operator',
-    'docker.io/tailscale/k8s-operator:v1.102.2@sha256:eaef921470ada74a84ca8bbbf4a6a89452ed2581d51a0551758507aca8dc2a01',
+    'docker.io/tailscale/k8s-operator:v1.102.4@sha256:3c8958c42fb3c46068e8553e11b944f2133b4671d4f36c86adc11f206746bf34',
   ],
   [
     'tailscale-proxy',
-    'docker.io/tailscale/tailscale:v1.102.2@sha256:321ce041508c19079b57a28b6666c8d81ab0b08accc0a2585b3ab663d557ac24',
+    'docker.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3',
   ],
 ]);
 const SHA256_DIGEST = /^sha256:[a-f0-9]{64}$/;
