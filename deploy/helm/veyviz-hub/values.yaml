@@ -228,7 +228,7 @@ images:
   redis-publisher-lifecycle-service: {}
   redis-publisher-gateway:
     repository: redis
-    digest: sha256:298e5b3bc566bade82f46ad5511777a4a07a294097ce16ada2f6a42be5239df5
+    digest: sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0
   live-transcoder: {}
   mediamtx: {}
   mobile-experience-service: {}

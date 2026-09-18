@@ -58,7 +58,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'redis-publisher-gateway',
-    'docker.io/library/redis@sha256:298e5b3bc566bade82f46ad5511777a4a07a294097ce16ada2f6a42be5239df5',
+    'docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0',
   ],
   // The two tailscale refs carry `:v<version>` as well as the digest because the
   // operator image and the vendored Helm chart under deploy/helm/tailscale-operator
