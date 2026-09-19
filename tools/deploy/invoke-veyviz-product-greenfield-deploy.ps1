@@ -1002,6 +1002,7 @@ function Assert-OrchestratorOnlyResume {
       'tools/deploy/render-greenfield-target-profile.mjs',
       'tools/deploy/render-greenfield-target-profile.test.mjs',
       'tools/deploy/render-helm-runtime-bundle.mjs',
+      'tools/deploy/keycloak-private-admin-helm.test.mjs',
       'tools/deploy/device-identity-ca-ownership.test.mjs',
       'tools/deploy/detect-turn-tcp-ownership.mjs',
       'tools/deploy/machine-ingress-mode.test.mjs',
