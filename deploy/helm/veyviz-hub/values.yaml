@@ -773,7 +773,9 @@ mongodbIndexMigrations:
   enabled: true
   hookWeight: -5
   backoffLimit: 1
-  activeDeadlineSeconds: 900
+  # A stale lock can be claimed after 15 minutes. Leave time for that claim and
+  # the migration itself instead of killing a retry at the lock's exact expiry.
+  activeDeadlineSeconds: 1200
   ttlSecondsAfterFinished: 86400
   # A run killed mid-flight leaves its lock behind; another run may take it over
   # after this many minutes.
