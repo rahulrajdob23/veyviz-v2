@@ -517,6 +517,10 @@ function annotateConfigMapDependencyChecksums(documents) {
       podTemplate.metadata.annotations['checksum.veyviz.com/tenant-ingest-domain'] =
         `{{ ${TENANT_INGEST_DOMAIN_CHECKSUM_EXPRESSION} }}`;
     }
+    if (dependencies.includes('keycloak-config')) {
+      podTemplate.metadata.annotations['checksum.veyviz.com/keycloak-admin-url'] =
+        '{{ include "veyviz-hub.keycloakAdminFrontendUrl" . | sha256sum }}';
+    }
     for (const name of [...new Set(dependencies)].sort()) {
       podTemplate.metadata.annotations[configMapChecksumAnnotation(name)] =
         configMapHashes.get(name);
@@ -607,6 +611,10 @@ function annotateSecretProviderClassDependencyChecksums(documents) {
 
     podTemplate.metadata ??= {};
     podTemplate.metadata.annotations ??= {};
+    if (dependencies.includes('keycloak-config')) {
+      podTemplate.metadata.annotations['checksum.veyviz.com/keycloak-admin-url'] =
+        '{{ include "veyviz-hub.keycloakAdminFrontendUrl" . | sha256sum }}';
+    }
     for (const name of [...new Set(dependencies)].sort()) {
       podTemplate.metadata.annotations[secretProviderClassChecksumAnnotation(name)] =
         secretProviderClassHashes.get(name);

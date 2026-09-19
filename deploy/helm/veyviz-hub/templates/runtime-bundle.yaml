@@ -8626,6 +8626,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/keycloak-admin-url: '{{ include "veyviz-hub.keycloakAdminFrontendUrl" . | sha256sum }}'
         checksum.veyviz.com/configmap-keycloak-config: sha256:e15f5d5b2d1f70b95cf4355d64ce61fc26a8676aec4cfd556222eb3ae8743e63
       labels:
         app.kubernetes.io/component: phase-8jk-z-auth-bootstrap
