@@ -59,7 +59,11 @@ locals {
       neg_name        = lookup(var.backend_neg_names, "keycloak", "veyviz-prod-keycloak")
       port            = 8080
       health_protocol = "HTTP"
-      health_path     = "/keycloak/health/ready"
+      # Keycloak 26 serves its management health endpoints on its management
+      # interface, not on the public HTTP listener behind this NEG.  Probe the
+      # public master-realm document instead: it is available only after the
+      # Keycloak application and database are ready, and is reachable on 8080.
+      health_path     = "/keycloak/realms/master"
     }
     api-core = {
       neg_name        = lookup(var.backend_neg_names, "api-core", "veyviz-prod-api-core")

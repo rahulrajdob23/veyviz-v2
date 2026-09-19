@@ -71,8 +71,8 @@ variable "ip_name_or_address" {
 
 variable "keycloak_health_check_path" {
   type        = string
-  description = "Keycloak readiness path used by the global load balancer health check."
-  default     = "/keycloak/health/ready"
+  description = "Keycloak public readiness path used by the global load balancer health check."
+  default     = "/keycloak/realms/master"
 }
 
 variable "name_prefix" {

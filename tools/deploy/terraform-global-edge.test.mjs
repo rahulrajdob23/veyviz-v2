@@ -12,6 +12,10 @@ const globalEdgeVariables = readFileSync(
   path.join(repoRoot, 'deploy/terraform/modules/global-edge/variables.tf'),
   'utf8',
 );
+const idpAdminIapEdgeVariables = readFileSync(
+  path.join(repoRoot, 'deploy/terraform/modules/idp-admin-iap-edge/variables.tf'),
+  'utf8',
+);
 
 function extractResourceBlock(source, type, name) {
   const startPattern = new RegExp(`resource\\s+"${type}"\\s+"${name}"\\s+\\{`);
@@ -83,6 +87,19 @@ test('ingest edge injects trusted service-client ingress marker and strips spoof
     ingestUrlMap,
     /priority\s*=\s*110[\s\S]*?header_action\s*\{[\s\S]*?request_headers_to_remove\s*=\s*local\.ingest_client_cert_header_names[\s\S]*?request_headers_to_add[\s\S]*?header_name\s*=\s*request_headers_to_add\.value\.name[\s\S]*?header_value\s*=\s*request_headers_to_add\.value\.value[\s\S]*?path_template_match\s*=\s*"\/connector-api\/\{path=\*\*\}"/,
     'connector-api traffic must strip spoofable headers and then inject LB-verified client-certificate headers at the route rule',
+  );
+});
+
+test('Keycloak edge health checks use a public endpoint served by the Keycloak listener', () => {
+  assert.match(
+    globalEdgeMain,
+    /keycloak\s*=\s*\{[\s\S]*?health_path\s*=\s*"\/keycloak\/realms\/master"/,
+    'the public Keycloak backend must not probe the management-only /health endpoint on port 8080',
+  );
+  assert.match(
+    idpAdminIapEdgeVariables,
+    /variable\s+"keycloak_health_check_path"\s*\{[\s\S]*?default\s*=\s*"\/keycloak\/realms\/master"/,
+    'the IAP Keycloak backend must use the same public readiness endpoint',
   );
 });
 
