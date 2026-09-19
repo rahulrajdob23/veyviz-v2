@@ -492,9 +492,12 @@ resource "google_service_account_iam_member" "workload_private_media_signer" {
 resource "google_storage_bucket" "tenant" {
   for_each = local.bucket_enabled ? toset(var.bucket_names) : toset([])
 
-  name                        = each.key
-  location                    = var.region
-  project                     = var.gcp_project_id
+  name     = each.key
+  location = var.region
+  project  = var.gcp_project_id
+  # This release is reconciling a clean staging cell. Tenant buckets that are no
+  # longer declared must be removable together with their retained object versions.
+  force_destroy               = true
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
 
