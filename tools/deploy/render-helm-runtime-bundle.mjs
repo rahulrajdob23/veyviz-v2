@@ -1830,9 +1830,9 @@ export function materializeRuntimePlaceholders(text) {
         if (name === 'keycloak-admin-host-overlay') {
           const indentation = prefix.match(/^(\s*)/)?.[1] ?? '';
           return [
-            `${indentation}{{ $keycloakAdminHost := include "veyviz-hub.keycloakAdminUrl" . }}`,
-            `${indentation}{{ if $keycloakAdminHost }}`,
-            `${prefix}{{ $keycloakAdminHost | quote }}${suffix}`,
+            `${indentation}{{ $keycloakAdminUrl := include "veyviz-hub.keycloakAdminFrontendUrl" . }}`,
+            `${indentation}{{ if $keycloakAdminUrl }}`,
+            `${prefix}{{ $keycloakAdminUrl | quote }}${suffix}`,
             `${indentation}{{ end }}`,
           ].join('\n');
         }
