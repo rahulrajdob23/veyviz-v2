@@ -1341,7 +1341,7 @@ data:
   KC_DB: postgres
   KC_DB_URL: jdbc:postgresql://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-host") }}:{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-port") }}/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-database") }}
   KC_HEALTH_ENABLED: 'true'
-  KC_HOSTNAME: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") | quote }}
+  KC_HOSTNAME: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/keycloak
   {{ $keycloakAdminUrl := include "veyviz-hub.keycloakAdminFrontendUrl" . }}
   {{ if $keycloakAdminUrl }}
   KC_HOSTNAME_ADMIN: {{ $keycloakAdminUrl | quote }}
@@ -8626,8 +8626,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/keycloak-admin-url: '{{ include "veyviz-hub.keycloakAdminFrontendUrl" . | sha256sum }}'
-        checksum.veyviz.com/configmap-keycloak-config: sha256:e15f5d5b2d1f70b95cf4355d64ce61fc26a8676aec4cfd556222eb3ae8743e63
+        checksum.veyviz.com/keycloak-admin-url: '{{ toJson (dict "hostname" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay")) "adminUrl" (include "veyviz-hub.keycloakAdminFrontendUrl" .)) | sha256sum }}'
+        checksum.veyviz.com/configmap-keycloak-config: sha256:91c0ef0a4f5af917fbd1f4dcbdec672a7ff203bf7d229f04eaf971044537ad5e
       labels:
         app.kubernetes.io/component: phase-8jk-z-auth-bootstrap
         app.kubernetes.io/name: keycloak

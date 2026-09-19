@@ -265,7 +265,7 @@ test('IAP admin profile disables Tailscale service and configures Keycloak admin
   const keycloakConfig = documents.find(
     (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'keycloak-config',
   );
-  assert.equal(keycloakConfig?.data?.KC_HOSTNAME, 'hub.veyviz.com');
+  assert.equal(keycloakConfig?.data?.KC_HOSTNAME, 'https://hub.veyviz.com/keycloak');
   assert.equal(keycloakConfig?.data?.KC_HOSTNAME_ADMIN, 'https://idp-admin.veyviz.com/keycloak');
 
   const bootstrapJob = documents.find(

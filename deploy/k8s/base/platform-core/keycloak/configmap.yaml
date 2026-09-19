@@ -13,7 +13,7 @@ data:
   KC_HTTP_ENABLED: 'true'
   KC_HTTP_PORT: '8080'
   KC_HTTP_RELATIVE_PATH: /keycloak
-  KC_HOSTNAME: <hub-domain-overlay>
+  KC_HOSTNAME: https://<hub-domain-overlay>/keycloak
   KC_HOSTNAME_ADMIN: <keycloak-admin-host-overlay>
   KC_HOSTNAME_STRICT: 'false'
   KC_PROXY_HEADERS: xforwarded
