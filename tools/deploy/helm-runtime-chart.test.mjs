@@ -307,8 +307,16 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
     bootstrap,
     /optionalClientScopes: isMobile \|\| isNativeMobile \? \['offline_access'\] : \[\]/,
   );
-  assert.match(bootstrap, /async function ensureOptionalClientScopes/);
-  assert.match(bootstrap, /optional-client-scopes\/\$\{encodeURIComponent\(scope\.id\)\}/);
+  assert.match(
+    bootstrap,
+    /defaultClientScopes: \['basic', 'profile', 'email', 'roles', 'web-origins'\]/,
+  );
+  assert.match(bootstrap, /async function ensureClientScopes/);
+  assert.match(bootstrap, /\$\{kind\}-client-scopes\/\$\{encodeURIComponent\(scope\.id\)\}/);
+  assert.match(
+    bootstrap,
+    /ensureClientScopes\(matches\[0\]\.id, 'default', representation\.defaultClientScopes\)/,
+  );
   const uatBootstrap = fs.readFileSync(
     'deploy/helm/veyviz-hub/templates/uat-golden-data-job.yaml',
     'utf8',

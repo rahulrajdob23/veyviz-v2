@@ -269,7 +269,7 @@ function smtpHashKey() {
 }
 
 /**
- * The protocol mappers Keycloak 24 seeds into each built-in client scope, keyed on the mapper
+ * The protocol mappers Keycloak 26 seeds into each built-in client scope, keyed on the mapper
  * `name` AND its `protocolMapper` type — the mapper's identity, so an impostor that reuses a
  * seeded NAME with a claim-forging TYPE is still outside the baseline.
  *
@@ -281,19 +281,24 @@ function smtpHashKey() {
  * rewrite; `ensureClientScopes` therefore DETECTS rather than remediates — a scope carrying a
  * mapper outside this baseline fails the converge closed, naming the scope and the mapper.
  *
- * Values are verbatim from Keycloak 24.0.5 `OIDCLoginProtocolFactory` (`initBuiltIns` and
+ * The profile/email/roles/web-origins values remain verbatim from Keycloak 24.0.5. Keycloak 25+
+ * moved the mandatory OIDC `sub` and `auth_time` claims into the `basic` default client scope;
+ * the two `basic` entries below were verified against the deployed Keycloak 26.7.4 catalogue.
+ * The older values came from `OIDCLoginProtocolFactory` (`initBuiltIns` and
  * `createDefaultClientScopesImpl` / `addRolesClientScope` / `addWebOriginsClientScope`):
  * https://github.com/keycloak/keycloak/blob/24.0.5/services/src/main/java/org/keycloak/protocol/oidc/OIDCLoginProtocolFactory.java
  *
  * Only the scopes this provisioner assigns to a client are pinned; a desired scope with no
- * entry here fails closed rather than passing uninspected. Pinned to KC24 for the same reason
- * the scope assignments are — a KC25+ cell revisits this in the upgrade commit (KC25's `basic`
- * scope, for one, seeds `sub`/`auth_time` mappers KC24 has no scope for).
+ * entry here fails closed rather than passing uninspected.
  */
-const KC24_BASELINE_SCOPE_MAPPERS: Record<
+const KC26_BASELINE_SCOPE_MAPPERS: Record<
   string,
   ReadonlyArray<readonly [name: string, protocolMapper: string]>
 > = {
+  basic: [
+    ['sub', 'oidc-sub-mapper'],
+    ['auth_time', 'oidc-usersessionmodel-note-mapper'],
+  ],
   profile: [
     ['full name', 'oidc-full-name-mapper'],
     ['family name', 'oidc-usermodel-attribute-mapper'],
@@ -329,8 +334,8 @@ const KC24_BASELINE_SCOPE_MAPPERS: Record<
 const scopeMapperKey = (name: unknown, protocolMapper: unknown) =>
   `${String(name)}\u0000${String(protocolMapper)}`;
 
-const KC24_BASELINE_SCOPE_MAPPER_KEYS: Record<string, Set<string>> = Object.fromEntries(
-  Object.entries(KC24_BASELINE_SCOPE_MAPPERS).map(([scope, mappers]) => [
+const KC26_BASELINE_SCOPE_MAPPER_KEYS: Record<string, Set<string>> = Object.fromEntries(
+  Object.entries(KC26_BASELINE_SCOPE_MAPPERS).map(([scope, mappers]) => [
     scope,
     new Set(mappers.map(([name, protocolMapper]) => scopeMapperKey(name, protocolMapper))),
   ]),
@@ -791,12 +796,12 @@ export class KeycloakProvisionerService {
    * client, not a licence for a given client to keep any of it. `microprofile-jwt` on `hub-web`
    * would add `upn`/`groups`; `phone` would add phone claims — neither belongs, so a realm-wide
    * allowlist that retained them was a claim leak. Each managed client keeps EXACTLY the scopes
-   * it declares in `clientRepresentation` (hub-api / hub-web: `profile`, `email`, `roles`,
+   * it declares in `clientRepresentation` (hub-api / hub-web: `basic`, `profile`, `email`, `roles`,
    * `web-origins` default and no optional; the mobile clients add `offline_access` optional).
    *
    * Then, because a client scope carries its own protocol mappers and those live on the SCOPE
    * — unreachable from `ensureProtocolMappers` — every scope the client will carry is checked
-   * against its pinned KC24 mapper baseline, failing the converge closed on anything planted
+   * against its pinned mapper baseline, failing the converge closed on anything planted
    * there. The scope is realm-shared and not this provisioner's to rewrite, so it detects
    * rather than remediates: see `assertScopeMappersPinned`.
    *
@@ -883,7 +888,7 @@ export class KeycloakProvisionerService {
 
   /**
    * Fails the converge closed if any scope the client will carry holds a protocol mapper outside
-   * its pinned KC24 baseline (`KC24_BASELINE_SCOPE_MAPPERS`). These mappers live on the SCOPE and
+   * its pinned baseline (`KC26_BASELINE_SCOPE_MAPPERS`). These mappers live on the SCOPE and
    * are invisible to the client's own mapper reconciliation, so a claim planted on `roles` (or
    * any assigned scope) was otherwise inherited by every managed client and reported `unchanged`.
    *
@@ -901,7 +906,7 @@ export class KeycloakProvisionerService {
     realmClientScopes: () => Promise<Array<{ id?: string; name?: string }>>,
   ) {
     for (const name of desired) {
-      const baseline = KC24_BASELINE_SCOPE_MAPPER_KEYS[name];
+      const baseline = KC26_BASELINE_SCOPE_MAPPER_KEYS[name];
       // A desired scope with no pinned baseline cannot be vouched for — fail closed rather than
       // pass it uninspected. Reachable only if a new desired scope is added without a baseline.
       if (!baseline) throw new ConvergeFailure(subResource, `scope_baseline_unpinned_${name}`);
@@ -1034,7 +1039,7 @@ export class KeycloakProvisionerService {
       // Keycloak silently dropped it on create. Now that the default scopes are reconciled
       // against what the realm actually offers, an assignment that can never be satisfied
       // would fail every converge.
-      defaultClientScopes: ['profile', 'email', 'roles', 'web-origins'],
+      defaultClientScopes: ['basic', 'profile', 'email', 'roles', 'web-origins'],
       optionalClientScopes: isMobile || isNativeMobile ? ['offline_access'] : [],
     });
   }

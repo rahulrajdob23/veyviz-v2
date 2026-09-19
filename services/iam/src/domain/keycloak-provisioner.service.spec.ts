@@ -30,20 +30,18 @@ function fakeKeycloak() {
   const truncatedBodies: Array<{ match: RegExp; method: string }> = [];
 
   /**
-   * The client scopes a Keycloak **24** realm ships with. Named rather than stubbed to one
+   * The client scopes the deployed Keycloak **26** realm ships with. Named rather than stubbed to one
    * entry, because the scope reconciler resolves every desired scope against this catalogue,
    * fails closed on one the realm does not offer, and — per client, not per realm — detaches
    * anything assigned that the client does not declare, seeded or not.
    *
-   * `basic` is deliberately absent. An earlier version of this fake invented it here: `basic`
-   * arrived in Keycloak **25** (https://www.keycloak.org/2024/06/keycloak-2500-released) and
-   * KC24 emits `sub`/`auth_time` directly instead. `microprofile-jwt` and `role_list` are
-   * present because KC24 does ship them.
-   * https://www.keycloak.org/docs/24.0.5/server_admin/#_client_scopes
+   * `basic` arrived in Keycloak 25 and is required on Keycloak 26 because it carries the
+   * mandatory `sub` and `auth_time` claims used by authorization identity resolution.
    */
   const realmClientScopes = [
     'acr',
     'address',
+    'basic',
     'email',
     'microprofile-jwt',
     'offline_access',
@@ -55,12 +53,16 @@ function fakeKeycloak() {
   ].map((name) => ({ id: `scope-${name}`, name }));
 
   /**
-   * KC24 seeds each client scope with protocol mappers that live on the SCOPE, not on the
+   * Keycloak seeds each client scope with protocol mappers that live on the SCOPE, not on the
    * client. Modeled so the provisioner's fail-closed inspection sees a clean baseline in steady
    * state and an injected claim as drift. Values are verbatim from KC24.0.5
    * `OIDCLoginProtocolFactory`; only the scopes the provisioner assigns need seeding.
    */
   const seededScopeMappers: Record<string, Array<{ name: string; protocolMapper: string }>> = {
+    basic: [
+      { name: 'sub', protocolMapper: 'oidc-sub-mapper' },
+      { name: 'auth_time', protocolMapper: 'oidc-usersessionmodel-note-mapper' },
+    ],
     profile: [
       { name: 'full name', protocolMapper: 'oidc-full-name-mapper' },
       { name: 'family name', protocolMapper: 'oidc-usermodel-attribute-mapper' },
@@ -811,6 +813,7 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
     });
     expect(world.scopesOf('default', uuid)).not.toContain('exfiltrate-claims');
     expect(world.scopesOf('default', uuid).sort()).toEqual([
+      'basic',
       'email',
       'profile',
       'roles',

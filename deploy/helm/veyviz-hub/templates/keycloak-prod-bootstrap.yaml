@@ -516,7 +516,7 @@ data:
             },
           },
         ],
-        defaultClientScopes: ['openid', 'profile', 'email', 'roles', 'web-origins'],
+        defaultClientScopes: ['basic', 'profile', 'email', 'roles', 'web-origins'],
         optionalClientScopes: isMobile || isNativeMobile ? ['offline_access'] : [],
       };
     }
@@ -564,17 +564,16 @@ data:
       }
     }
 
-    async function ensureOptionalClientScopes(clientUuid, scopeNames) {
-      if (!scopeNames?.length) return;
+    async function ensureClientScopes(clientUuid, kind, scopeNames) {
       const available = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/client-scopes`);
-      const assigned = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes`);
+      const assigned = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/${kind}-client-scopes`);
       const assignedNames = new Set((assigned ?? []).map((scope) => scope?.name).filter(Boolean));
-      for (const scopeName of scopeNames) {
+      for (const scopeName of scopeNames ?? []) {
         if (assignedNames.has(scopeName)) continue;
         const scope = (available ?? []).find((candidate) => candidate?.name === scopeName);
         if (!scope?.id) throw new Error(`client scope ${scopeName} is unavailable in realm ${realm}`);
         await adminFetch(
-          `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/optional-client-scopes/${encodeURIComponent(scope.id)}`,
+          `/admin/realms/${encodeURIComponent(realm)}/clients/${encodeURIComponent(clientUuid)}/${kind}-client-scopes/${encodeURIComponent(scope.id)}`,
           { method: 'PUT' },
           [204],
         );
@@ -591,7 +590,8 @@ data:
           body: JSON.stringify(existingClientUpdateRepresentation(representation)),
         }, [204]);
         await ensureClientProtocolMappers(matches[0].id, representation.protocolMappers);
-        await ensureOptionalClientScopes(matches[0].id, representation.optionalClientScopes);
+        await ensureClientScopes(matches[0].id, 'default', representation.defaultClientScopes);
+        await ensureClientScopes(matches[0].id, 'optional', representation.optionalClientScopes);
         return matches[0].id;
       }
       await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/clients`, {
@@ -604,7 +604,8 @@ data:
         throw new Error(`client ${clientId} was not created`);
       }
       await ensureClientProtocolMappers(created[0].id, representation.protocolMappers);
-      await ensureOptionalClientScopes(created[0].id, representation.optionalClientScopes);
+      await ensureClientScopes(created[0].id, 'default', representation.defaultClientScopes);
+      await ensureClientScopes(created[0].id, 'optional', representation.optionalClientScopes);
       return created[0].id;
     }
 
