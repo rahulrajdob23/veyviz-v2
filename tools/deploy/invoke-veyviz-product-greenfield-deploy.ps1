@@ -115,7 +115,11 @@ param(
   # history, a git diff that exits non-zero, a global input, a changed path claimed by no image,
   # a committed input manifest that no longer matches the Dockerfiles, or a digest that cannot
   # be proven to still exist in Artifact Registry.
-  [switch]$IncrementalBuilds
+  [switch]$IncrementalBuilds,
+  # Staging's focused release path does not require per-image signing. The build digest and
+  # source provenance gates remain mandatory; this switch only skips the expensive signing,
+  # SBOM-attestation and verification fan-out and the matching Runtime assertion.
+  [switch]$SkipImageSigning
 )
 
 $ErrorActionPreference = 'Stop'
@@ -2441,15 +2445,19 @@ foreach ($currentPhase in $selectedPhases) {
         '--build', $firstPartyBuildPath, '--external', $externalEvidencePath,
         '--registry', $registry, '--out', $imageOverlayPath
       )
-      Invoke-ReleaseImageSigning -SourceRevision $sourceRevision `
-        -SourceUri $buildSource.remoteUrl `
-        -ReleaseServiceAccount $releaseServiceAccount `
-        -ReleaseConfigDigest $script:releaseConfigSnapshot.digest -EvidenceBucket $evidenceBucket
+      if (-not $SkipImageSigning) {
+        Invoke-ReleaseImageSigning -SourceRevision $sourceRevision `
+          -SourceUri $buildSource.remoteUrl `
+          -ReleaseServiceAccount $releaseServiceAccount `
+          -ReleaseConfigDigest $script:releaseConfigSnapshot.digest -EvidenceBucket $evidenceBucket
+      }
     }
     'Runtime' {
       Assert-Artifact -Path $firstPartyBuildPath -Description 'first-party Cloud Build evidence'
       Assert-Artifact -Path $externalEvidencePath -Description 'external image mirror evidence'
-      Assert-ReleaseImageSigningEvidence
+      if (-not $SkipImageSigning) {
+        Assert-ReleaseImageSigningEvidence
+      }
 
       Invoke-NativeCapture -Stage $currentPhase -FilePath 'terraform' -Arguments @(
         "-chdir=$terraformDir", 'output', '-json', 'helm_runtime_values'
