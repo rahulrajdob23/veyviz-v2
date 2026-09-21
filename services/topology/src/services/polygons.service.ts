@@ -7,6 +7,47 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import Redis from 'ioredis';
+import {
+  CameraCalibrationEntranceLineSchema,
+  CameraCalibrationPerimeterPolygonSchema,
+  CameraCalibrationLprGateRuleMetadataSchema,
+  CameraCalibrationLineRuleScheduleSchema,
+  CameraCalibrationRuleIntentSchema,
+  CameraCalibrationRuleObjectClassSchema,
+  CameraCalibrationRuleCountBehaviorSchema,
+} from '@veyviz/shared';
+
+// The legacy drawing mirror retains calibration fields; published calibration owns activation.
+const RoiMeasurementMetadataSchema = CameraCalibrationEntranceLineSchema.pick({
+  enabled: true,
+  lineType: true,
+  enterFrom: true,
+  isMallEntry: true,
+  isFloorEntry: true,
+  isPassage: true,
+  isStallEntry: true,
+  priority: true,
+  measurementTarget: true,
+})
+  .partial()
+  .extend({
+    ...CameraCalibrationPerimeterPolygonSchema.innerType()
+      .pick({
+        areaType: true,
+        isStall: true,
+        isCommonArea: true,
+        crowd: true,
+        dwellThresholdSeconds: true,
+      })
+      .partial().shape,
+    ruleId: CameraCalibrationLprGateRuleMetadataSchema.shape.ruleId.optional(),
+    intent: CameraCalibrationRuleIntentSchema.optional(),
+    objectClass: CameraCalibrationRuleObjectClassSchema.optional(),
+    countBehavior: CameraCalibrationRuleCountBehaviorSchema.optional(),
+    lineSchedule: CameraCalibrationLineRuleScheduleSchema.optional(),
+    gateDirection: CameraCalibrationLprGateRuleMetadataSchema.shape.gateDirection.optional(),
+  })
+  .strip();
 import { randomUUID } from 'node:crypto';
 import { isAlertsDomainEnabled } from '../domains/runtime-domain';
 import { resolveTopologyRedisUrl } from './topology-redis-url';
@@ -20,7 +61,7 @@ import { resolveTopologyRedisUrl } from './topology-redis-url';
  */
 export type RoiPoint = { x: number; y: number };
 
-export type Roi = {
+export type Roi = ReturnType<typeof RoiMeasurementMetadataSchema.parse> & {
   id: string;
   type: string;
   featureId: string;
@@ -211,8 +252,11 @@ export class PolygonsService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException(problem);
     }
 
+    const metadata = RoiMeasurementMetadataSchema.safeParse(payloadObj);
+    if (!metadata.success) throw new BadRequestException('Invalid measurement metadata');
     return {
-      id: (roiId as string).trim(),
+      ...metadata.data,
+      id: roiId as string,
       type: this.toString(payloadObj.type) || 'polygon',
       featureId: this.toString(payloadObj.featureId) || '',
       name: this.toString(payloadObj.name) || '',
@@ -230,7 +274,10 @@ export class PolygonsService implements OnModuleInit, OnModuleDestroy {
       }
       // Same rule as the write path. Anything that fails it is reported by `list` as an
       // unreadable field, never as a valid zone.
-      return findRoiShapeProblem(parsed.id, parsed.points) ? null : (parsed as Roi);
+      return findRoiShapeProblem(parsed.id, parsed.points) ||
+        !RoiMeasurementMetadataSchema.safeParse(parsed).success
+        ? null
+        : (parsed as Roi);
     } catch {
       return null;
     }

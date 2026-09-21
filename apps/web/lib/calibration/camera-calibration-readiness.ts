@@ -29,7 +29,15 @@ function titleCase(value: string) {
 export function pickCameraCalibrationReadiness(
   state: CameraCalibrationReadinessState | null,
 ): CameraCalibrationReadiness | null {
-  return state?.data?.latestForPublished ?? state?.data?.latest ?? null;
+  const data = state?.data;
+  const version = data?.publishedCalibrationVersion;
+  if (version === null) return null;
+  const candidates = [data?.latestForPublished, data?.latest, ...(data?.items ?? [])];
+  return (
+    candidates.find(
+      (item) => item && (version === undefined || item.calibrationVersion === version),
+    ) ?? null
+  );
 }
 
 export function pickCameraCalibrationRuleReadiness(
@@ -45,31 +53,16 @@ export function pickCameraCalibrationRuleReadiness(
   const rules = readiness?.ruleReadiness ?? [];
   if (!rules.length) return null;
 
-  const criteriaHash = target.criteriaHash?.trim();
-  if (criteriaHash) {
-    const match = rules.find((rule) => rule.criteriaHash === criteriaHash);
-    if (match) return match;
-  }
-
-  const criteriaRevisionId = target.criteriaRevisionId?.trim();
-  if (criteriaRevisionId) {
-    const match = rules.find((rule) => rule.criteriaRevisionId === criteriaRevisionId);
-    if (match) return match;
-  }
-
-  const ruleId = target.ruleId?.trim();
-  if (ruleId) {
-    const match = rules.find((rule) => rule.ruleId === ruleId);
-    if (match) return match;
-  }
-
-  const geometryId = target.geometryId?.trim();
-  const intent = target.intent?.trim();
-  if (geometryId && intent) {
-    return rules.find((rule) => rule.geometryId === geometryId && rule.intent === intent) ?? null;
-  }
-
-  return null;
+  const selectors = [
+    'ruleId',
+    'geometryId',
+    'intent',
+    'criteriaRevisionId',
+    'criteriaHash',
+  ] as const;
+  const supplied = selectors.filter((key) => target[key]);
+  if (!supplied.length) return null;
+  return rules.find((rule) => supplied.every((key) => rule[key] === target[key])) ?? null;
 }
 
 export function formatCameraCalibrationReadiness(

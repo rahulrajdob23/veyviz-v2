@@ -95,10 +95,14 @@ function reportFact(
     value.status === 'available' &&
     countValue(value.value) &&
     utcInstant(value.observedAt) &&
-    text(value.businessDate) &&
-    ianaTimezone(value.timezone) &&
-    Number.isSafeInteger(value.timePolicyVersion) &&
-    Number(value.timePolicyVersion) >= 1 &&
+    ((metric === 'area_people_count' &&
+      value.businessDate === null &&
+      value.timezone === null &&
+      value.timePolicyVersion === null) ||
+      (text(value.businessDate) &&
+        ianaTimezone(value.timezone) &&
+        Number.isSafeInteger(value.timePolicyVersion) &&
+        Number(value.timePolicyVersion) >= 1)) &&
     quality.state !== 'unknown' &&
     record(source) &&
     Array.isArray(source.perimeterOrBoundaryIds) &&
@@ -113,9 +117,10 @@ function reportFact(
       status: 'available',
       value: value.value,
       observedAt: value.observedAt,
-      businessDate: value.businessDate,
-      timezone: value.timezone,
-      timePolicyVersion: Number(value.timePolicyVersion),
+      businessDate: text(value.businessDate) ? value.businessDate : undefined,
+      timezone: text(value.timezone) ? value.timezone : undefined,
+      timePolicyVersion:
+        value.timePolicyVersion === null ? undefined : Number(value.timePolicyVersion),
     };
   }
   if (
@@ -217,7 +222,7 @@ export function normalizeReportOperatorFacts(
       candidate.mallOccupancyEstimate,
       'mall_occupancy_estimate',
       expected.tenantId,
-      ['mall', 'site'],
+      ['mall', 'site', 'floor', 'named_area'],
     );
     const factScopes = [
       candidate.latestActivity.entries,
@@ -293,7 +298,9 @@ export function normalizeReportOperatorFacts(
 
   if (reportingTime) {
     const facts = [
-      ...areas.map((area) => area.currentPeople),
+      ...areas
+        .map((area) => area.currentPeople)
+        .filter((fact) => fact.timePolicyVersion !== undefined),
       ...boundaries.flatMap((boundary) => [
         boundary.latestEntries,
         boundary.latestExits,

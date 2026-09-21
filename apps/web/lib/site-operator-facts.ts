@@ -116,7 +116,7 @@ function localDateTimeValue(instant: string, ianaTimezone: string): string {
   }
 }
 
-function localDateTimeInstant(
+export function localDateTimeInstant(
   value: string,
   ianaTimezone: string,
   disambiguation: 'reject' | 'earlier' | 'later',

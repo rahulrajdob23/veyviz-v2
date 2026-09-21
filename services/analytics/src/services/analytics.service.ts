@@ -1325,7 +1325,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
     this.assertAiRuleMeasurementMeasurable(event, criteria);
     const count = this.resolveAiRuleMeasurementCount(event, criteria);
-    const perimeterId = `ai:${event.registryId}:${event.geometryId}`;
+    const perimeterId = `ai:${encodeURIComponent(event.registryId)}:${encodeURIComponent(event.geometryId)}:${event.calibrationVersion}:${event.objectClass}:${event.intent}`;
     const correlation = this.aiRuleMeasurementCorrelation(event);
     const aiRuleProvenance = this.aiRuleMeasurementProvenance(event, criteria);
     const item = {
@@ -1349,21 +1349,29 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       category: 'common' as const,
       ...correlation,
       ...aiRuleProvenance,
+      objectClass: event.objectClass,
     };
+    const observationDigest = createHash('sha256')
+      .update(
+        JSON.stringify([
+          event.registryId,
+          event.geometryId,
+          event.calibrationVersion,
+          event.objectClass,
+          event.intent,
+          ts,
+          count,
+          this.aiRuleMeasurements(event),
+        ]),
+      )
+      .digest('hex');
     let matchedExistingEvent = false;
 
-    if (criteria.contributesToAnalytics !== false || criteria.contributesToOccupancy === true) {
-      await this.perimeterModel.findOneAndUpdate(
-        { tenantId: event.tenantId, id: perimeterId },
-        {
-          $set: {
-            ...item,
-            latestCount: count,
-            lastUpdated: ts,
-          },
-        },
-        { upsert: true, new: true },
-      );
+    if (
+      event.intent === 'count_zone' ||
+      criteria.contributesToAnalytics !== false ||
+      criteria.contributesToOccupancy === true
+    ) {
       try {
         const historyResult = await this.eventModel.updateOne(
           { tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId },
@@ -1381,6 +1389,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
               tenantId: event.tenantId,
               ...correlation,
               ...aiRuleProvenance,
+              objectClass: event.objectClass,
+              observationDigest,
             },
           },
           { upsert: true },
@@ -1392,7 +1402,70 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         }
         matchedExistingEvent = true;
       }
-      if (!matchedExistingEvent) {
+      if (matchedExistingEvent) {
+        const original = await this.eventModel
+          .findOne({ tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId })
+          .lean();
+        if (!original || original.observationDigest !== observationDigest)
+          throw new BadRequestException(
+            'AI measurement replay conflicts with the original observation',
+          );
+      }
+      // Replays repair interrupted projection writes; older events cannot rewind the latest observation.
+      const projection = [
+        {
+          $replaceWith: {
+            $cond: [
+              {
+                $or: [
+                  { $eq: [{ $type: '$lastUpdated' }, 'missing'] },
+                  { $gt: [ts, '$lastUpdated'] },
+                ],
+              },
+              {
+                $mergeObjects: [
+                  '$$ROOT',
+                  {
+                    $literal: {
+                      ...item,
+                      latestCount: count,
+                      lastUpdated: ts,
+                      observationConflict: false,
+                    },
+                  },
+                ],
+              },
+              {
+                $cond: [
+                  { $and: [{ $eq: [ts, '$lastUpdated'] }, { $ne: [count, '$latestCount'] }] },
+                  { $mergeObjects: ['$$ROOT', { observationConflict: true }] },
+                  '$$ROOT',
+                ],
+              },
+            ],
+          },
+        },
+      ];
+      let projected;
+      try {
+        projected = await this.perimeterModel.findOneAndUpdate(
+          { tenantId: event.tenantId, id: perimeterId },
+          projection,
+          { upsert: true, new: true },
+        );
+      } catch (error) {
+        if (!this.isDuplicateKeyError(error)) throw error;
+        projected = await this.perimeterModel.findOneAndUpdate(
+          { tenantId: event.tenantId, id: perimeterId },
+          projection,
+          { new: true },
+        );
+      }
+      if (
+        !matchedExistingEvent &&
+        projected?.lastUpdated === ts &&
+        !projected.observationConflict
+      ) {
         this.realtimeWs.broadcast({ kind: 'analytics_update', items: [item] }, event.tenantId);
         await this.publishOperationsLedgerAnalyticsEvents([
           {
@@ -1578,6 +1651,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     camera: CameraEntity,
     criteria: AiRuleMeasurementCriteria,
   ) {
+    if (criteria.enabled === false) return;
     const alertType = this.resolveAiRuleAlertType(event, criteria);
     if (!alertType) return;
     const severity = criteria.severity ?? 'medium';

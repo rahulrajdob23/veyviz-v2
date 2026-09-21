@@ -39,10 +39,45 @@ function exactKeys(value: Record<string, unknown>, keys: readonly string[]) {
 }
 
 function area(value: unknown): AreaAssignment {
-  if (!record(value) || !exactKeys(value, ['cameraId', 'areaId', 'label'])) {
+  if (
+    !record(value) ||
+    !['cameraId', 'areaId', 'label'].every((key) => key in value) ||
+    Object.keys(value).some(
+      (key) =>
+        ![
+          'cameraId',
+          'areaId',
+          'label',
+          'calibrationVersion',
+          'calibrationId',
+          'objectClass',
+          'effectiveFrom',
+        ].includes(key),
+    )
+  ) {
     throw new Error('Topology operator-fact owner returned an invalid area');
   }
-  return { cameraId: id(value.cameraId), areaId: id(value.areaId), label: id(value.label) };
+  const versioned = value.calibrationVersion !== undefined || value.calibrationId !== undefined;
+  if (
+    (versioned &&
+      (!Number.isSafeInteger(value.calibrationVersion) ||
+        (value.calibrationVersion as number) <= 0)) ||
+    (value.objectClass !== undefined && value.objectClass !== 'person')
+  )
+    throw new Error('Topology operator-fact owner returned an invalid area version');
+  return {
+    cameraId: id(value.cameraId),
+    areaId: id(value.areaId),
+    label: id(value.label),
+    ...(versioned
+      ? {
+          calibrationVersion: value.calibrationVersion as number,
+          calibrationId: id(value.calibrationId),
+        }
+      : {}),
+    ...(value.objectClass === 'person' ? { objectClass: 'person' as const } : {}),
+    ...(value.effectiveFrom !== undefined ? { effectiveFrom: id(value.effectiveFrom) } : {}),
+  };
 }
 
 function assignment(value: unknown) {
@@ -55,15 +90,37 @@ function assignment(value: unknown) {
 function boundarySet(value: unknown): BoundarySet {
   if (
     !record(value) ||
-    !exactKeys(value, ['id', 'label', 'assignments']) ||
+    !['id', 'label', 'assignments'].every((key) => key in value) ||
+    Object.keys(value).some(
+      (key) => !['id', 'label', 'assignments', 'scope', 'configurationVersion'].includes(key),
+    ) ||
     !Array.isArray(value.assignments)
   ) {
     throw new Error('Topology operator-fact owner returned an invalid boundary set');
   }
+  if (
+    value.scope !== undefined &&
+    (!record(value.scope) ||
+      !exactKeys(value.scope, ['kind', 'id', 'label']) ||
+      !['site', 'floor', 'named_area'].includes(value.scope.kind as string))
+  )
+    throw new Error('Topology operator-fact owner returned an invalid boundary scope');
   return {
     id: id(value.id),
     label: id(value.label),
     assignments: value.assignments.map(assignment),
+    ...(value.scope !== undefined
+      ? {
+          scope: {
+            kind: (value.scope as Record<string, unknown>).kind as 'site' | 'floor' | 'named_area',
+            id: id((value.scope as Record<string, unknown>).id),
+            label: id((value.scope as Record<string, unknown>).label),
+          },
+        }
+      : {}),
+    ...(value.configurationVersion !== undefined
+      ? { configurationVersion: id(value.configurationVersion) }
+      : {}),
   };
 }
 

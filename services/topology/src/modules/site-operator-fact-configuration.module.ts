@@ -8,12 +8,21 @@ import {
 } from '../models/site-operator-fact-configuration.model';
 import { SiteEntity, SiteSchema } from '../models/site.model';
 import { SiteOperatorFactConfigurationService } from '../services/site-operator-fact-configuration.service';
+import { DerivedMeasurementConfigurationService } from '../services/derived-measurement-configuration.service';
+import { CameraCalibrationEntity, CameraCalibrationSchema } from '../models/camera-calibration.model';
+import { CameraCalibrationReadinessEntity, CameraCalibrationReadinessSchema } from '../models/camera-calibration-readiness.model';
+import { AgentEntity, AgentSchema } from '../models/agent.model';
+import { ZoneEntity, ZoneSchema } from '../models/zone.model';
 
 @Module({
   imports: [
     MongoModule,
     MongooseModule.forFeature([
       { name: CameraEntity.name, schema: CameraSchema },
+      { name: AgentEntity.name, schema: AgentSchema },
+      { name: ZoneEntity.name, schema: ZoneSchema },
+      { name: CameraCalibrationEntity.name, schema: CameraCalibrationSchema },
+      { name: CameraCalibrationReadinessEntity.name, schema: CameraCalibrationReadinessSchema },
       {
         name: SiteOperatorFactConfigurationEntity.name,
         schema: SiteOperatorFactConfigurationSchema,
@@ -21,7 +30,7 @@ import { SiteOperatorFactConfigurationService } from '../services/site-operator-
       { name: SiteEntity.name, schema: SiteSchema },
     ]),
   ],
-  providers: [SiteOperatorFactConfigurationService],
-  exports: [MongooseModule, SiteOperatorFactConfigurationService],
+  providers: [SiteOperatorFactConfigurationService, DerivedMeasurementConfigurationService],
+  exports: [MongooseModule, SiteOperatorFactConfigurationService, DerivedMeasurementConfigurationService],
 })
 export class SiteOperatorFactConfigurationModule {}

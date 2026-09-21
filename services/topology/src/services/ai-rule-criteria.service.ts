@@ -207,7 +207,12 @@ export class AiRuleCriteriaService {
       camera.id,
       parsed.calibrationVersion,
     );
-    this.findRuleGeometry(published, parsed);
+    const measured = this.findRuleGeometry(published, parsed).geometry;
+    if (measured.enabled === false) throw new BadRequestException('Measurement geometry is disabled');
+    if ('objectClass' in parsed && measured.rule && 'objectClass' in measured.rule &&
+        measured.rule.objectClass !== 'any' && measured.rule.objectClass !== parsed.objectClass) {
+      throw new BadRequestException('Measurement object class does not match configured geometry');
+    }
 
     const activeCriteria = await this.criteriaModel
       .findOne({
@@ -221,7 +226,7 @@ export class AiRuleCriteriaService {
         criteriaHash: parsed.criteriaHash,
         intent: parsed.intent,
         active: true,
-        enabled: true,
+        ...(parsed.intent === 'count_zone' ? {} : { enabled: true }),
       })
       .lean<AiRuleCriteriaEntity>()
       .exec();
@@ -233,7 +238,8 @@ export class AiRuleCriteriaService {
     if (criteria.criteriaRevisionId && criteria.criteriaRevisionId !== parsed.criteriaRevisionId) {
       throw new BadRequestException('AI rule criteria revision does not match measurement');
     }
-    if (!this.isScheduleActive(criteria.schedule, parsed.occurredAt)) {
+    const scheduleActive = this.isScheduleActive(criteria.schedule, parsed.occurredAt);
+    if (parsed.intent !== 'count_zone' && !scheduleActive) {
       return {
         data: {
           accepted: false,
@@ -253,7 +259,10 @@ export class AiRuleCriteriaService {
           zoneId: camera.zoneId,
           zoneName: camera.zoneLabel,
         },
-        criteria,
+        // Count acquisition continues when an independent alert policy is disabled/out of hours.
+        criteria: parsed.intent === 'count_zone'
+          ? { ...criteria, enabled: criteria.enabled && scheduleActive }
+          : criteria,
       },
     };
   }

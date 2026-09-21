@@ -88,7 +88,6 @@ import {
 } from '@/lib/camera-stream-policy';
 import { normalizeServiceClientCollection, type ServiceClientSummary } from '@/lib/service-clients';
 import { buildSiteReportingTimeInput } from '@/lib/site-reporting-time';
-import { SitePeopleCountingSetup } from '@/components/inventory/site-people-counting-setup';
 import {
   formatInventoryAnalyticsValue,
   isCurrentInventoryDirectReading,
@@ -990,13 +989,19 @@ function AuthorizedInventoryPage({
                         body: JSON.stringify({
                           id,
                           name,
-                          reportingTime,
+                          ...(editingSite?.reportingTimePolicy?.ianaTimezone ===
+                            reportingTime.ianaTimezone &&
+                          editingSite.reportingTimePolicy.businessDayStartsAt ===
+                            reportingTime.businessDayStartsAt
+                            ? {}
+                            : { reportingTime }),
                         }),
                       });
                       if (!response.ok) {
                         throw new Error(`Failed to save site (${response.status})`);
                       }
 
+                      const savedSite = await response.json();
                       await refetchSites();
                       if (!isEditing) {
                         setNewSiteId('');
@@ -1006,7 +1011,9 @@ function AuthorizedInventoryPage({
                         setSitePolicyVersion(0);
                         setEditingSiteId(null);
                       } else {
-                        setSitePolicyVersion((version) => version + 1);
+                        setSitePolicyVersion(
+                          savedSite.reportingTimePolicy?.version ?? sitePolicyVersion,
+                        );
                       }
                     } catch (error) {
                       console.error('Failed to save site', error);
@@ -1128,13 +1135,6 @@ function AuthorizedInventoryPage({
                     : undefined
                 }
               />
-              {canWriteSites && editingSite ? (
-                <SitePeopleCountingSetup
-                  site={editingSite}
-                  cameras={cameras}
-                  copy={copy.site.peopleCounting}
-                />
-              ) : null}
             </div>
           </TabsContent>
           <TabsContent value="zones" className="mt-4 flex-1">

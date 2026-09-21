@@ -137,3 +137,33 @@ describe('PolygonsService write path', () => {
     expect(redis.hset).not.toHaveBeenCalled();
   });
 });
+
+describe('PolygonsService measurement metadata', () => {
+  it('persists disabled physical classification and exact identity, rejecting malformed metadata before writes', async () => {
+    const service = new PolygonsService();
+    const redis = { hset: jest.fn().mockResolvedValue(1) };
+    (service as any).redis = redis;
+    const body = {
+      id: 'Legacy.Door:ID',
+      type: 'line',
+      points: [
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+      ],
+      enabled: false,
+      isMallEntry: false,
+      isFloorEntry: true,
+      isStallEntry: true,
+      measurementTarget: { floorId: 'floor-a', zoneId: 'store-a' },
+      ruleId: 'Rule.Exact:ID',
+      intent: 'entry_line',
+      countBehavior: 'count_net',
+    };
+    expect(await service.saveOne('tenant-a', 'camera-a', body)).toMatchObject(body);
+    expect(JSON.parse(redis.hset.mock.calls[0][2])).toMatchObject(body);
+    await expect(
+      service.saveOne('tenant-a', 'camera-a', { ...body, isMallEntry: 'yes' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(redis.hset).toHaveBeenCalledTimes(1);
+  });
+});

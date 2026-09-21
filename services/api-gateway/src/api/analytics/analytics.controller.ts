@@ -1,5 +1,6 @@
 ﻿import {
   Controller,
+  Body,
   Delete,
   Get,
   HttpCode,
@@ -24,6 +25,39 @@ export class AnalyticsController {
     private readonly analyticsService: AnalyticsService,
     private readonly lprAuthorityRouting: LprAuthorityRoutingService,
   ) {}
+
+  @Get('operator-facts/correction')
+  @Roles('admin')
+  @RequirePermission('topology.polygons.write')
+  getCorrectionContext(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query('siteId') siteId: string,
+    @Query('boundarySetId') boundarySetId: string,
+  ) {
+    return this.analyticsService.getCorrectionContext(
+      tenantId,
+      { siteId, boundarySetId },
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
+    );
+  }
+
+  @Post('operator-facts/correction')
+  @Roles('admin')
+  @RequirePermission('topology.polygons.write')
+  correctOccupancy(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Body() body: unknown,
+  ) {
+    return this.analyticsService.correctOccupancy(
+      tenantId,
+      body,
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
+    );
+  }
 
   @Get('operator-facts')
   @Roles('admin', 'viewer')

@@ -11,7 +11,9 @@ const ANALYTICS_DATABASE = 'veyviz_prod_analytics';
 
 function connectionWith(perimeterRow: unknown = null) {
   const findOne = jest.fn().mockResolvedValue(perimeterRow);
-  const collection = jest.fn(() => ({ findOne }));
+  const collection = jest.fn((name: string) =>
+    name === 'occupancy_corrections' ? { findOne: jest.fn().mockResolvedValue(null) } : { findOne },
+  );
   return {
     connection: {
       db: { databaseName: ANALYTICS_DATABASE, collection },
@@ -269,7 +271,7 @@ describe('Topology-backed operator-fact runtime', () => {
         reason: 'crossing_coverage_missing',
       },
     });
-    expect(mongo.collection).toHaveBeenCalledTimes(1);
+    expect(mongo.collection).toHaveBeenCalledTimes(2);
     expect(mongo.collection).toHaveBeenCalledWith('perimeters');
   });
 

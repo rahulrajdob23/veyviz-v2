@@ -21,6 +21,7 @@ const PRIMARY_MAJORITY = {
 };
 
 type DirectAreaRow = {
+  observationConflict?: boolean;
   latestCount?: unknown;
   lastUpdated?: unknown;
   polygonCalibrationId?: unknown;
@@ -58,16 +59,28 @@ export class MongoDirectAreaFactOwner implements Pick<OperatorFactDataOwner, 'di
     siteId: string;
     cameraId: string;
     areaId: string;
+    calibrationVersion?: number;
+    calibrationId?: string;
+    effectiveFrom?: string;
   }): Promise<DirectAreaObservation | null> {
     try {
       const row = await this.database.collection<DirectAreaRow>('perimeters').findOne(
         {
           tenantId: target.tenantId,
           cameraId: target.cameraId,
-          id: target.areaId,
+          ...(target.calibrationVersion !== undefined
+            ? {
+                calibrationVersion: target.calibrationVersion,
+                polygonCalibrationId: target.calibrationId,
+                objectClass: 'person',
+                aiRuleIntent: 'count_zone',
+                siteId: target.siteId,
+              }
+            : { id: target.areaId }),
           type: 'perimeter',
+          ...(target.effectiveFrom ? { lastUpdated: { $gte: Date.parse(target.effectiveFrom) } } : {}),
         },
-        { ...PRIMARY_MAJORITY, maxTimeMS: this.queryTimeoutMs },
+        { ...PRIMARY_MAJORITY, maxTimeMS: this.queryTimeoutMs, sort: { lastUpdated: -1, _id: -1 } },
       );
       if (!row) return null;
       const timestamp = Number(row.lastUpdated);
@@ -76,8 +89,14 @@ export class MongoDirectAreaFactOwner implements Pick<OperatorFactDataOwner, 'di
         ...target,
         value: row.latestCount as number,
         observedAt: observedAt.toISOString(),
-        quality: 'good',
+        quality: row.observationConflict ? 'unknown' : 'good',
         methodVersion: directMethod(row),
+        ...(Number.isSafeInteger(row.calibrationVersion)
+          ? { calibrationVersion: row.calibrationVersion as number }
+          : {}),
+        ...(typeof row.polygonCalibrationId === 'string'
+          ? { calibrationId: row.polygonCalibrationId }
+          : {}),
       };
     } catch {
       throw new ExactCrossingError('persistence_unavailable', true);

@@ -136,16 +136,23 @@ export class SitesService {
           if ((current?.version ?? 0) !== expectedPolicyVersion) {
             throw new ConflictException('Reporting time policy changed; reload the site');
           }
-          policy = SiteBusinessTimePolicySchema.parse({
-            ...settings,
-            contractVersion: 'site.business-time.v1',
-            tenantId,
-            siteId: id,
-            version: expectedPolicyVersion + 1,
-            source: 'admin_confirmed',
-            effectiveFrom: new Date().toISOString(),
-            confirmedBy: actor!.id.trim(),
-          });
+          const unchanged =
+            current &&
+            current.ianaTimezone === settings.ianaTimezone &&
+            current.businessDayStartsAt === settings.businessDayStartsAt &&
+            current.boundaryDisambiguation === settings.boundaryDisambiguation;
+          policy = unchanged
+            ? undefined
+            : SiteBusinessTimePolicySchema.parse({
+                ...settings,
+                contractVersion: 'site.business-time.v1',
+                tenantId,
+                siteId: id,
+                version: expectedPolicyVersion + 1,
+                source: 'admin_confirmed',
+                effectiveFrom: new Date().toISOString(),
+                confirmedBy: actor!.id.trim(),
+              });
           filter['reportingTimePolicy.version'] = current ? current.version : { $exists: false };
           upsert = !existing && pathId === undefined;
         }
@@ -164,7 +171,8 @@ export class SitesService {
           .lean<SiteEntity>()
           .exec();
         if (!updated) {
-          if (policy) throw new ConflictException('Reporting time policy changed; reload the site');
+          if (reportingTime)
+            throw new ConflictException('Reporting time policy changed; reload the site');
           throw new NotFoundException('Site not found');
         }
         await this.topologySyncOutbox.appendSiteUpsert(session, tenantId, updated);

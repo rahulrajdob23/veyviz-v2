@@ -50,6 +50,12 @@ export class CameraCalibrationReadinessEntity {
   @Prop({ required: true })
   checkedAt!: Date;
 
+  @Prop()
+  appliedAt?: Date;
+
+  @Prop()
+  processorGeneration?: string;
+
   @Prop({ required: true, index: true })
   receivedAt!: Date;
 

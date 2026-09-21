@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -34,6 +34,14 @@ export class CameraCalibrationReadinessService {
   async ingest(tenantId: string, input: unknown) {
     const body = this.parseInput(input);
     const camera = await this.resolveCamera(tenantId, body.registryId);
+    if (body.siteId !== camera.siteId || body.agentId !== camera.agentId || body.cameraId !== camera.cameraId ||
+        (body.tenantId !== undefined && body.tenantId !== tenantId)) {
+      throw new BadRequestException('Readiness identity does not match the registered camera');
+    }
+    if (Date.parse(body.checkedAt) > Date.now() || (body.appliedAt === undefined) !== (body.processorGeneration === undefined) ||
+        (body.appliedAt && (Date.parse(body.appliedAt) > Date.now() || Date.parse(body.appliedAt) > Date.parse(body.checkedAt)))) {
+      throw new BadRequestException('Application receipt requires generation and a non-future effective time');
+    }
     const published = await this.findLatestPublished(tenantId, camera.id);
     this.assertReadinessReport(body, published);
 
@@ -49,6 +57,7 @@ export class CameraCalibrationReadinessService {
       topologyCursor: body.topologyCursor,
       streamVariant: body.streamVariant,
       checkedAt: new Date(body.checkedAt),
+      ...(body.appliedAt ? { appliedAt: new Date(body.appliedAt), processorGeneration: body.processorGeneration } : {}),
       receivedAt,
       errors: body.errors ?? [],
       warnings: body.warnings ?? [],
@@ -65,12 +74,16 @@ export class CameraCalibrationReadinessService {
           registryId: camera.id,
           calibrationVersion: body.calibrationVersion,
           streamVariant: body.streamVariant,
+          $or: [{ checkedAt: { $lte: new Date(body.checkedAt) } }, { checkedAt: { $exists: false } }],
         },
         { $set: record },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       )
       .lean<CameraCalibrationReadinessEntity>()
-      .exec();
+      .exec().catch(error => {
+        if (error?.code === 11000) throw new ConflictException('A newer processor report is already recorded');
+        throw error;
+      });
 
     return { data: this.toReadiness(saved) };
   }
@@ -170,6 +183,7 @@ export class CameraCalibrationReadinessService {
       topologyCursor: row.topologyCursor,
       streamVariant: row.streamVariant,
       checkedAt: this.toIsoString(row.checkedAt),
+      ...(row.appliedAt ? { appliedAt: this.toIsoString(row.appliedAt), processorGeneration: row.processorGeneration } : {}),
       receivedAt: this.toIsoString(row.receivedAt),
       errors: row.errors ?? [],
       warnings: row.warnings ?? [],

@@ -127,13 +127,19 @@ function parseFact(value: unknown): OperatorFact {
   }
 
   if (status === 'available') {
+    const directWithoutReporting =
+      metric === 'area_people_count' &&
+      value.businessDate === null &&
+      value.timezone === null &&
+      value.timePolicyVersion === null;
     if (
       !isCount(value.value) ||
       !isUtcInstant(value.observedAt) ||
-      !isNonEmpty(value.businessDate) ||
-      !isIanaTimezone(value.timezone) ||
-      !Number.isSafeInteger(value.timePolicyVersion) ||
-      Number(value.timePolicyVersion) < 1 ||
+      (!directWithoutReporting &&
+        (!isNonEmpty(value.businessDate) ||
+          !isIanaTimezone(value.timezone) ||
+          !Number.isSafeInteger(value.timePolicyVersion) ||
+          Number(value.timePolicyVersion) < 1)) ||
       !isObject(source) ||
       !Array.isArray(source.perimeterOrBoundaryIds) ||
       source.perimeterOrBoundaryIds.length < 1 ||
@@ -251,7 +257,7 @@ export function parseOperatorSiteFacts(input: unknown): OperatorSiteFacts {
       ) ||
       mallOccupancyEstimate.tenantId !== raw.tenantId ||
       mallOccupancyEstimate.metric !== 'mall_occupancy_estimate' ||
-      !['mall', 'site'].includes(mallOccupancyEstimate.scope.kind) ||
+      !['mall', 'site', 'floor', 'named_area'].includes(mallOccupancyEstimate.scope.kind) ||
       (mallOccupancyEstimate.scope.kind === 'site' && mallOccupancyEstimate.scope.id !== raw.siteId)
     ) {
       throw new OperatorFactsResponseError();

@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { Observable } from 'rxjs';
@@ -8,6 +12,9 @@ import { PermissionsResolverService } from '../../auth/permissions-resolver.serv
 import { API_GATEWAY_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import {
   OperatorSiteFactSnapshotSchema,
+  OccupancyCorrectionInputSchema,
+  OccupancyCorrectionContextSchema,
+  OccupancyCorrectionSchema,
   type OperatorSiteFactSnapshot,
 } from '@veyviz/contracts/dist/operator-facts';
 import {
@@ -270,6 +277,71 @@ export class AnalyticsService {
         ),
     );
     return OperatorSiteFactSnapshotSchema.parse(response);
+  }
+
+  private correctionActor(tenantId: string, user?: RequestUser) {
+    if (
+      !user?.sub?.trim() ||
+      user.tenantId !== tenantId ||
+      (user.principalType ?? 'user') !== 'user'
+    ) {
+      throw new ForbiddenException(
+        'Occupancy corrections require an authenticated tenant user',
+      );
+    }
+    return user.sub;
+  }
+
+  async getCorrectionContext(
+    tenantId: string,
+    target: { siteId: string; boundarySetId: string },
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    this.correctionActor(tenantId, user);
+    if (!target.siteId?.trim() || !target.boundarySetId?.trim())
+      throw new BadRequestException('Site and measured place are required');
+    const response = await this.sendScoped(
+      tenantId,
+      'topology.polygons.write',
+      user,
+      sourceIp,
+      (allowedCameraIds) =>
+        this.alertsClient.send<unknown>(
+          { cmd: 'analytics.operator_facts.correction_context' },
+          withInternalToken({ tenantId, ...target, allowedCameraIds }),
+        ),
+    );
+    return OccupancyCorrectionContextSchema.parse(response);
+  }
+
+  async correctOccupancy(
+    tenantId: string,
+    body: unknown,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const actor = this.correctionActor(tenantId, user);
+    const parsed = OccupancyCorrectionInputSchema.safeParse(body);
+    if (!parsed.success || Date.parse(parsed.data.effectiveAt) > Date.now())
+      throw new BadRequestException('Invalid occupancy correction');
+    const response = await this.sendScoped(
+      tenantId,
+      'topology.polygons.write',
+      user,
+      sourceIp,
+      (allowedCameraIds) =>
+        this.alertsClient.send<unknown>(
+          { cmd: 'analytics.operator_facts.correct' },
+          withInternalToken({
+            tenantId,
+            ...parsed.data,
+            actor,
+            allowedCameraIds,
+          }),
+        ),
+    );
+    return OccupancyCorrectionSchema.parse(response);
   }
 
   getHistory(

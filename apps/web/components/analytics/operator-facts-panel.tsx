@@ -4,7 +4,7 @@ import { Clock3, DoorOpen, MapPin, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
-import { hasAccess } from '@/lib/access-control';
+import { ADMIN_DRAWING_TOOL_ACCESS, hasAccess } from '@/lib/access-control';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
 import { factDisplayValue, reasonKey } from '@/lib/operator-facts';
 
@@ -16,8 +16,8 @@ type Props = {
   className?: string;
 };
 
-const PEOPLE_COUNTING_SETUP_HREF = '/inventory#sites';
-const PEOPLE_COUNTING_SETUP_ACCESS = { any: ['topology.sites.write'] };
+const PEOPLE_COUNTING_SETUP_HREF = '/admin/tools/drawing';
+const PEOPLE_COUNTING_SETUP_ACCESS = ADMIN_DRAWING_TOOL_ACCESS;
 
 const ESTIMATE_SETUP_ERROR_KEYS = {
   exterior_configuration_missing: 'boundary_set_missing',
@@ -58,6 +58,7 @@ function EstimateSetupNotice({
   testId: string;
 }) {
   const setup = useTranslations('inventory.site.peopleCounting');
+  const locale = useLocale();
   const setupErrorKey =
     ESTIMATE_SETUP_ERROR_KEYS[fact.reason as keyof typeof ESTIMATE_SETUP_ERROR_KEYS];
 
@@ -73,11 +74,11 @@ function EstimateSetupNotice({
       </p>
       {canConfigure ? (
         <Link
-          href={PEOPLE_COUNTING_SETUP_HREF}
+          href={{ pathname: `/${locale}${PEOPLE_COUNTING_SETUP_HREF}` }}
           data-testid={`${testId}-setup-link`}
           className="mt-2 inline-flex font-semibold underline underline-offset-2"
         >
-          {setup('title')}
+          {locale.startsWith('ar') ? 'مراجعة إعداد القياسات' : 'Review measurement configuration'}
         </Link>
       ) : null}
     </div>
@@ -131,7 +132,12 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
   const canConfigurePeopleCounting = hasAccess(access, PEOPLE_COUNTING_SETUP_ACCESS);
   const isRtl = locale.toLowerCase().startsWith('ar');
   const missingSiteEstimate =
-    facts?.boundaries.length === 0 ? unavailableSiteEstimate(facts) : null;
+    facts &&
+    !facts.boundaries.some(({ mallOccupancyEstimate }) =>
+      ['mall', 'site'].includes(mallOccupancyEstimate.scope.kind),
+    )
+      ? unavailableSiteEstimate(facts)
+      : null;
 
   return (
     <section

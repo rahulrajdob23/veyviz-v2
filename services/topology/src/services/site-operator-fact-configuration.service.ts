@@ -1,7 +1,7 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
+  GoneException,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -18,6 +18,8 @@ import type { Model } from 'mongoose';
 import { CameraEntity } from '../models/camera.model';
 import { SiteOperatorFactConfigurationEntity } from '../models/site-operator-fact-configuration.model';
 import { SiteEntity } from '../models/site.model';
+
+import { DerivedMeasurementConfigurationService } from './derived-measurement-configuration.service';
 
 const MAX_IDENTITY_BYTES = 256;
 
@@ -59,47 +61,19 @@ export class SiteOperatorFactConfigurationService {
     private readonly siteModel: Model<SiteEntity>,
     @InjectModel(CameraEntity.name)
     private readonly cameraModel: Model<CameraEntity>,
+    private readonly derived: DerivedMeasurementConfigurationService,
   ) {}
 
   /** Exact owner response consumed by Analytics. No caller-supplied scope or arithmetic enters it. */
   async ownerSnapshot(tenantId: string, siteId: string) {
     const target = this.target(tenantId, siteId);
-    const { site, configuration } = await this.load(target.tenantId, target.siteId);
-    const siteLabel = this.siteLabel(site);
-    const policy = this.policy(site, target);
-    const parsed = configuration ? this.parseStored(configuration) : null;
-    const currentConfiguration =
-      parsed && (await this.siteCamerasAreCurrent(target, parsed)) ? parsed : null;
-    const usableApproval =
-      currentConfiguration && policy ? this.approvalIsCurrent(currentConfiguration, policy) : false;
+    const site = await this.siteModel.findOne({ tenantId, id: siteId }).lean<SiteEntity | null>().exec();
+    if (!site) throw new NotFoundException('Site not found');
+    const sources = await this.derived.read(tenantId, siteId);
     return {
-      authority: {
-        ...target,
-        siteLabel,
-        policy,
-        areas: currentConfiguration?.directAreas ?? [],
-        boundarySets:
-          currentConfiguration?.boundarySets.map(({ id, label, assignments }) => ({
-            id,
-            label,
-            assignments,
-          })) ?? [],
-      },
-      approvals:
-        currentConfiguration && usableApproval
-          ? currentConfiguration.boundarySets.map((set) => ({
-              ...target,
-              source: 'operator_confirmed' as const,
-              confirmedBy: currentConfiguration.approvedBy,
-              confirmedAt: currentConfiguration.approvedAt,
-              timePolicyVersion: currentConfiguration.expectedTimePolicyVersion,
-              boundarySetId: set.id,
-              assignments: set.assignments,
-              completeExteriorCoverage: set.completeExteriorCoverage,
-              nonOverlapping: set.nonOverlapping,
-              openingBaseline: set.openingBaseline,
-            }))
-          : [],
+      authority: { ...target, siteLabel: this.siteLabel(site), policy: this.policy(site, target), ...sources },
+      // Legacy blanket checkboxes and opening values are not commissioning/correction evidence.
+      approvals: [],
     };
   }
 
@@ -135,76 +109,7 @@ export class SiteOperatorFactConfigurationService {
     actor: SiteOperatorFactApprovalActor,
     requestId?: string,
   ): Promise<SiteOperatorFactConfigurationAdminResponse> {
-    const target = this.target(tenantId, siteId);
-    const input = SiteOperatorFactConfigurationInputSchema.safeParse(body);
-    if (!input.success) throw new BadRequestException('Invalid operator-fact configuration');
-    this.assertInputByteLimits(input.data);
-    if (
-      !actor ||
-      actor.principalType !== 'user' ||
-      actor.tenantId !== target.tenantId ||
-      exactId(actor.id, 'actor id') !== actor.id
-    ) {
-      throw new BadRequestException('A tenant administrator is required');
-    }
-    const auditRequestId = requestId === undefined ? undefined : exactId(requestId, 'request id');
-    const { site, configuration } = await this.load(target.tenantId, target.siteId);
-    const siteLabel = this.siteLabel(site);
-    const policy = this.policy(site, target);
-    if (!policy) {
-      throw new ConflictException(
-        'Confirm the site reporting time before configuring people counts',
-      );
-    }
-    if (input.data.expectedTimePolicyVersion !== policy.version) {
-      throw new ConflictException('Reporting time changed; reload the site setup');
-    }
-    const currentRevision = configuration?.configurationRevision ?? 0;
-    if (
-      !Number.isSafeInteger(currentRevision) ||
-      currentRevision < 0 ||
-      input.data.expectedConfigurationRevision !== currentRevision
-    ) {
-      throw new ConflictException('People-count setup changed; reload the site');
-    }
-    this.assertOpeningBaselines(input.data, policy);
-    await this.assertSiteCameras(target, input.data);
-
-    const approvedAt = new Date();
-    const nextRevision = currentRevision + 1;
-    const payload: SiteOperatorFactConfigurationEntity = {
-      ...target,
-      configurationRevision: nextRevision,
-      supersedesRevision: currentRevision || null,
-      timePolicyVersion: policy.version,
-      directAreas: input.data.directAreas,
-      boundarySets: input.data.boundarySets.map((set) => ({
-        ...set,
-        openingBaseline: {
-          value: set.openingBaseline.value,
-          asOf: new Date(set.openingBaseline.asOf),
-        },
-      })),
-      approvedBy: actor.id,
-      approvedAt,
-      ...(auditRequestId ? { approvalRequestId: auditRequestId } : {}),
-    };
-    try {
-      await this.configurationModel.create(payload);
-    } catch (error) {
-      if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
-        throw new ConflictException('People-count setup changed; reload the site');
-      }
-      throw error;
-    }
-    return this.configured(target, siteLabel, {
-      ...input.data,
-      configurationRevision: nextRevision,
-      supersedesRevision: currentRevision || null,
-      approvedBy: actor.id,
-      approvedAt: approvedAt.toISOString(),
-      approvalRequestId: auditRequestId,
-    });
+    throw new GoneException('Counting sources are derived from applied measurement configuration; manual site counting setup is retired');
   }
 
   private async load(tenantId: string, siteId: string) {
@@ -350,64 +255,6 @@ export class SiteOperatorFactConfigurationService {
             : 'operator_fact_configuration_invalid',
       },
     });
-  }
-
-  private assertInputByteLimits(input: SiteOperatorFactConfigurationInput) {
-    for (const area of input.directAreas) {
-      exactId(area.cameraId, 'cameraId');
-      exactId(area.areaId, 'areaId');
-      exactId(area.label, 'area label');
-    }
-    for (const set of input.boundarySets) {
-      exactId(set.id, 'boundary set id');
-      exactId(set.label, 'boundary set label');
-      for (const assignment of set.assignments) {
-        exactId(assignment.cameraId, 'cameraId');
-        exactId(assignment.boundaryId, 'boundaryId');
-      }
-    }
-  }
-
-  private assertOpeningBaselines(
-    input: SiteOperatorFactConfigurationInput,
-    policy: SiteBusinessTimePolicy,
-  ) {
-    const now = Date.now();
-    const policyStart = Date.parse(policy.effectiveFrom);
-    if (
-      input.boundarySets.some((set) => {
-        const baseline = Date.parse(set.openingBaseline.asOf);
-        return baseline < policyStart || baseline > now;
-      })
-    ) {
-      throw new BadRequestException(
-        'Opening baselines must be within the active reporting-time policy and cannot be in the future',
-      );
-    }
-  }
-
-  private approvalIsCurrent(
-    configuration: NonNullable<ReturnType<SiteOperatorFactConfigurationService['parseStored']>>,
-    policy: SiteBusinessTimePolicy,
-  ) {
-    if (configuration.expectedTimePolicyVersion !== policy.version) return false;
-    const policyStart = Date.parse(policy.effectiveFrom);
-    const approvedAt = Date.parse(configuration.approvedAt);
-    return configuration.boundarySets.every((set) => {
-      const baseline = Date.parse(set.openingBaseline.asOf);
-      return baseline >= policyStart && baseline <= approvedAt;
-    });
-  }
-
-  private async assertSiteCameras(
-    target: { tenantId: string; siteId: string },
-    input: SiteOperatorFactConfigurationInput,
-  ) {
-    if (!(await this.siteCamerasAreCurrent(target, input))) {
-      throw new BadRequestException(
-        'Every configured camera must belong to this customer and site',
-      );
-    }
   }
 
   private async siteCamerasAreCurrent(

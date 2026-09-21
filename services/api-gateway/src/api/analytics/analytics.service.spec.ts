@@ -101,6 +101,77 @@ describe('AnalyticsService LNPR access', () => {
     );
   });
 
+  it('requires a human tenant actor and resolves correction camera scope on the write permission', async () => {
+    const permissionsResolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    };
+    const service = new AnalyticsService(permissionsResolver as never);
+    const input = {
+      siteId: 'site-a',
+      boundarySetId: 'place-a',
+      correctionId: 'correction-a',
+      expectedRevision: 0,
+      configurationVersion: 'a'.repeat(64),
+      value: 12,
+      effectiveAt: '2026-01-01T00:00:00.000Z',
+      reason: 'Verified manual count',
+      evidence: 'Inspection log 12',
+    };
+    const { expectedRevision: _revision, ...recordInput } = input;
+    const result = {
+      ...recordInput,
+      tenantId: 'tenant-a',
+      actor: 'user-1',
+      revision: 1,
+      recordedAt: '2026-01-01T00:01:00.000Z',
+      previousBalance: null,
+    };
+    analyticsSend.mockReturnValueOnce(of(result));
+    await expect(
+      service.correctOccupancy('tenant-a', input, makeUser() as never),
+    ).resolves.toEqual(result);
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['user-1', 'alias-1'],
+      'topology.polygons.write',
+      undefined,
+    );
+    expect(analyticsSend).toHaveBeenCalledWith(
+      { cmd: 'analytics.operator_facts.correct' },
+      expect.objectContaining({
+        ...input,
+        actor: 'user-1',
+        tenantId: 'tenant-a',
+        allowedCameraIds: ['cam-1'],
+      }),
+    );
+    for (const user of [
+      undefined,
+      { ...makeUser(), principalType: 'device' },
+      { ...makeUser(), tenantId: 'tenant-b' },
+    ]) {
+      await expect(
+        service.correctOccupancy('tenant-a', input, user as never),
+      ).rejects.toThrow('authenticated tenant user');
+    }
+    for (const patch of [
+      { actor: 'forged' },
+      { tenantId: 'other' },
+      { value: -1 },
+      { effectiveAt: '2999-01-01T00:00:00.000Z' },
+    ]) {
+      await expect(
+        service.correctOccupancy(
+          'tenant-a',
+          { ...input, ...patch },
+          makeUser() as never,
+        ),
+      ).rejects.toThrow('Invalid occupancy correction');
+    }
+    expect(analyticsSend).toHaveBeenCalledTimes(1);
+  });
+
   it('sends lnpr events requests with camera-scoped permission resolution', async () => {
     const permissionsResolver = {
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),

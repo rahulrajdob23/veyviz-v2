@@ -38,8 +38,22 @@ const MAX_REPORTING_WINDOW_SLICES = 2;
 // one checkpoint, while older retained chains resume from their latest durable checkpoint.
 // This is an application-work bound, not a supplier throughput or retention promise.
 const MAX_CHECKPOINT_ADVANCES_PER_READ = 32;
-export type AreaAssignment = { cameraId: string; areaId: string; label: string };
-export type BoundarySet = { id: string; label: string; assignments: CrossingAssignment[] };
+export type AreaAssignment = {
+  cameraId: string;
+  areaId: string;
+  label: string;
+  calibrationVersion?: number;
+  calibrationId?: string;
+  effectiveFrom?: string;
+  objectClass?: 'person';
+};
+export type BoundarySet = {
+  id: string;
+  label: string;
+  assignments: CrossingAssignment[];
+  scope?: Scope;
+  configurationVersion?: string;
+};
 
 /** Loaded by an authenticated owner adapter, never accepted as a customer's request body. */
 export type FactReadAuthority = Target & {
@@ -49,6 +63,8 @@ export type FactReadAuthority = Target & {
   boundarySets: BoundarySet[];
 };
 export type DirectAreaObservation = Target & {
+  calibrationVersion?: number;
+  calibrationId?: string;
   cameraId: string;
   areaId: string;
   value: number;
@@ -87,7 +103,8 @@ export type MallEstimateApproval = Target & {
 export type FactQueryPorts = {
   direct: {
     read(
-      target: Target & { cameraId: string; areaId: string },
+      target: Target &
+        Pick<AreaAssignment, 'cameraId' | 'areaId' | 'calibrationVersion' | 'calibrationId' | 'effectiveFrom'>,
     ): Promise<DirectAreaObservation | null>;
   };
   crossings: Pick<ExactCrossingLedger, 'totals'>;
@@ -182,7 +199,6 @@ export class FactQueryCore {
       source: Source | null = null,
     ) =>
       this.fact(owner, scope, 'area_people_count', null, reason, state, observedAt, window, source);
-    if (!owner.policy) return empty('site_time_policy_missing');
     let reading: DirectAreaObservation | null;
     try {
       reading = await this.ports.direct.read({
@@ -190,6 +206,13 @@ export class FactQueryCore {
         siteId: owner.siteId,
         cameraId: area.cameraId,
         areaId: area.areaId,
+        ...(area.calibrationVersion !== undefined
+          ? {
+              calibrationVersion: area.calibrationVersion,
+              calibrationId: area.calibrationId,
+              ...(area.effectiveFrom ? { effectiveFrom: area.effectiveFrom } : {}),
+            }
+          : {}),
       });
     } catch {
       return empty('direct_store_unavailable');
@@ -204,6 +227,12 @@ export class FactQueryCore {
       reading.areaId !== area.areaId
     )
       fail('scope_mismatch');
+    if (
+      area.calibrationVersion !== undefined &&
+      (reading.calibrationVersion !== area.calibrationVersion ||
+        reading.calibrationId !== area.calibrationId)
+    )
+      return empty('direct_configuration_mismatch');
     let observed: number;
     try {
       observed = instant(reading.observedAt);
@@ -211,21 +240,22 @@ export class FactQueryCore {
       return empty('direct_observation_time_invalid');
     }
     if (observed > this.now()) return empty('direct_observation_in_future');
-    let window: Window;
+    if (area.effectiveFrom && observed < instant(area.effectiveFrom))
+      return empty('direct_observation_before_application');
+    let window: Window | null = null;
     try {
-      if (observed < instant(owner.policy.effectiveFrom)) {
-        return empty('observation_time_policy_unavailable', 'unknown', reading.observedAt);
-      }
       // The shared helper requires policy coverage for an entire day. Direct observations
       // require coverage only at the instant checked above. Use a calendar-only copy with
       // the contract's earliest supported date to calculate the containing window; preserve
       // the real policy/version and all timezone/DST rules. No owner policy is changed.
-      window = businessWindowForInstant(reading.observedAt, {
-        ...owner.policy,
-        effectiveFrom: '0000-01-01T00:00:00Z',
-      });
+      if (owner.policy && observed >= instant(owner.policy.effectiveFrom))
+        window = businessWindowForInstant(reading.observedAt, {
+          ...owner.policy,
+          effectiveFrom: '0000-01-01T00:00:00Z',
+        });
     } catch {
-      return empty('observation_time_policy_unavailable', 'unknown', reading.observedAt);
+      // Reporting metadata may be unavailable while the physical observation remains valid.
+      window = null;
     }
     if (!count(reading.value) || !quality(reading.quality))
       return empty('direct_reading_invalid', 'unknown', reading.observedAt, window);
@@ -277,7 +307,11 @@ export class FactQueryCore {
     const set = owner.boundarySets.find((s) => s.id === request.boundarySetId);
     if (!set) fail('forbidden');
     const scope: Scope = { kind: 'boundary', id: set.id, label: set.label };
-    const mallScope: Scope = { kind: 'site', id: owner.siteId, label: owner.siteLabel };
+    const mallScope: Scope = set.scope ?? {
+      kind: 'site',
+      id: owner.siteId,
+      label: owner.siteLabel,
+    };
     let window: Window | null = null;
     const unavailable = (reason: string, state: Quality = 'unknown') => ({
       window,
@@ -349,7 +383,22 @@ export class FactQueryCore {
     let estimateState: Quality = 'unknown';
     let balance: number | null = null;
     if (!reason && approved?.openingBaseline) {
-      const opening = await this.openingBalance(owner, set, window, approved);
+      const estimateTotals =
+        instant(approved.openingBaseline.asOf) > instant(range.fromInclusive)
+          ? instant(approved.openingBaseline.asOf) === instant(range.toExclusive)
+            ? { ...exact, totals: { acceptedEvents: 0, entryCrossings: 0, exitCrossings: 0 } }
+            : await this.exactTotals(
+                owner,
+                set,
+                { ...range, fromInclusive: approved.openingBaseline.asOf },
+                window.timePolicyVersion,
+                'crossing_coverage_time_invalid',
+              )
+          : exact;
+      const opening =
+        estimateTotals.status === 'unavailable'
+          ? estimateTotals
+          : await this.openingBalance(owner, set, window, approved);
       if (opening.status === 'unavailable') {
         reason = opening.reason;
         estimateState = opening.state;
@@ -360,7 +409,13 @@ export class FactQueryCore {
           exteriorCoverageConfirmed: true,
           approvedBoundaryIds: [set.id],
           boundaries: [
-            { boundaryId: set.id, entries: totals.entryCrossings, exits: totals.exitCrossings },
+            {
+              boundaryId: set.id,
+              entries:
+                estimateTotals.status === 'available' ? estimateTotals.totals.entryCrossings : 0,
+              exits:
+                estimateTotals.status === 'available' ? estimateTotals.totals.exitCrossings : 0,
+            },
           ],
         });
         if (result.status === 'available') balance = result.value;
@@ -407,7 +462,11 @@ export class FactQueryCore {
     const set = owner.boundarySets.find((candidate) => candidate.id === request.boundarySetId);
     if (!set) fail('forbidden');
     const boundaryScope: Scope = { kind: 'boundary', id: set.id, label: set.label };
-    const mallScope: Scope = { kind: 'site', id: owner.siteId, label: owner.siteLabel };
+    const mallScope: Scope = set.scope ?? {
+      kind: 'site',
+      id: owner.siteId,
+      label: owner.siteLabel,
+    };
     let window: Window | null = null;
     const unavailable = (reason: string, state: Quality = 'unknown') => ({
       window,
@@ -682,7 +741,22 @@ export class FactQueryCore {
     let estimateState: Quality = 'unknown';
     let balance: number | null = null;
     if (!reason && approved?.openingBaseline) {
-      const opening = await this.openingBalance(owner, set, window, approved);
+      const estimateTotals =
+        instant(approved.openingBaseline.asOf) > instant(range.fromInclusive)
+          ? instant(approved.openingBaseline.asOf) === instant(range.toExclusive)
+            ? { ...exact, totals: { acceptedEvents: 0, entryCrossings: 0, exitCrossings: 0 } }
+            : await this.exactTotals(
+                owner,
+                set,
+                { ...range, fromInclusive: approved.openingBaseline.asOf },
+                window.timePolicyVersion,
+                'crossing_coverage_time_invalid',
+              )
+          : exact;
+      const opening =
+        estimateTotals.status === 'unavailable'
+          ? estimateTotals
+          : await this.openingBalance(owner, set, window, approved);
       if (opening.status === 'unavailable') {
         reason = opening.reason;
         estimateState = opening.state;
@@ -692,7 +766,13 @@ export class FactQueryCore {
           exteriorCoverageConfirmed: true,
           approvedBoundaryIds: [set.id],
           boundaries: [
-            { boundaryId: set.id, entries: totals.entryCrossings, exits: totals.exitCrossings },
+            {
+              boundaryId: set.id,
+              entries:
+                estimateTotals.status === 'available' ? estimateTotals.totals.entryCrossings : 0,
+              exits:
+                estimateTotals.status === 'available' ? estimateTotals.totals.exitCrossings : 0,
+            },
           ],
         });
         if (result.status === 'available') balance = result.value;
@@ -751,7 +831,7 @@ export class FactQueryCore {
       return { status: 'unavailable', reason: 'opening_baseline_missing', state: 'unknown' };
     const target = instant(window.startInclusive);
     const baselineAt = instant(baseline.asOf);
-    if (baselineAt === target) return { status: 'available', value: baseline.value };
+    if (baselineAt >= target) return { status: 'available', value: baseline.value };
     const scope: ReportingDayCheckpointScope = {
       tenantId: owner.tenantId,
       siteId: owner.siteId,
@@ -803,7 +883,10 @@ export class FactQueryCore {
         };
       let priorWindow: Window;
       try {
-        priorWindow = businessWindowForInstant(new Date(cursor + 1).toISOString(), owner.policy!);
+        priorWindow = businessWindowForInstant(new Date(cursor + 1).toISOString(), {
+          ...owner.policy!,
+          effectiveFrom: '0000-01-01T00:00:00Z',
+        });
       } catch {
         return {
           status: 'unavailable',
@@ -811,7 +894,7 @@ export class FactQueryCore {
           state: 'unknown',
         };
       }
-      if (instant(priorWindow.startInclusive) !== cursor) {
+      if (instant(priorWindow.startInclusive) !== cursor && cursor !== baselineAt) {
         return {
           status: 'unavailable',
           reason: 'reporting_day_checkpoint_invalid',
@@ -905,10 +988,10 @@ export class FactQueryCore {
       const previousAt = instant(checkpoint.previousCheckpointAt);
       const expectedOpening =
         checkpoint.startingBalance + checkpoint.entryCrossings - checkpoint.exitCrossings;
-      const completedWindow = businessWindowForInstant(
-        new Date(previousAt + 1).toISOString(),
-        policy,
-      );
+      const completedWindow = businessWindowForInstant(new Date(previousAt + 1).toISOString(), {
+        ...policy,
+        effectiveFrom: '0000-01-01T00:00:00Z',
+      });
       this.id(checkpoint.exactMethodVersion);
       return (
         this.sameCheckpointScope(checkpoint, scope) &&
@@ -916,7 +999,8 @@ export class FactQueryCore {
         previousAt >= instant(scope.baselineAt) &&
         checkpointAt <= target &&
         completedWindow.businessDate === checkpoint.businessDate &&
-        instant(completedWindow.startInclusive) === previousAt &&
+        (instant(completedWindow.startInclusive) === previousAt ||
+          previousAt === instant(scope.baselineAt)) &&
         instant(completedWindow.endExclusive) === checkpointAt &&
         count(checkpoint.startingBalance) &&
         (previousAt !== instant(scope.baselineAt) ||
@@ -1158,13 +1242,10 @@ export class FactQueryCore {
       fail('invalid_input');
     if (input.openingBaseline) {
       const baselineAt = instant(input.openingBaseline.asOf);
-      if (baselineAt > instant(window.startInclusive) || !owner.policy) fail('scope_mismatch');
+      if (baselineAt >= instant(window.endExclusive) || baselineAt > this.now() || !owner.policy)
+        fail('scope_mismatch');
       try {
-        const baselineWindow = businessWindowForInstant(
-          new Date(baselineAt).toISOString(),
-          owner.policy,
-        );
-        if (instant(baselineWindow.startInclusive) !== baselineAt) fail('scope_mismatch');
+        businessWindowForInstant(new Date(baselineAt).toISOString(), owner.policy);
       } catch (error) {
         if (error instanceof FactQueryError) throw error;
         fail('scope_mismatch');
@@ -1197,6 +1278,12 @@ export class FactQueryCore {
       this.id(a.cameraId);
       this.id(a.areaId);
       this.id(a.label);
+      if (a.effectiveFrom !== undefined) instant(a.effectiveFrom);
+      if (a.calibrationVersion !== undefined || a.calibrationId !== undefined) {
+        if (!Number.isSafeInteger(a.calibrationVersion) || a.calibrationVersion! <= 0)
+          fail('invalid_input');
+        this.id(a.calibrationId);
+      }
       if (areaIds.has(a.areaId)) fail('invalid_input');
       areaIds.add(a.areaId);
     }

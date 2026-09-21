@@ -65,6 +65,34 @@ export const SiteReportingTimeInputSchema = SiteBusinessTimePolicySchema.pick({
   .strict();
 export type SiteReportingTimeInput = z.infer<typeof SiteReportingTimeInputSchema>;
 
+/** Human-verified physical balance; never a site identity property or a coverage assertion. */
+export const OccupancyCorrectionInputSchema = z.object({
+  siteId: id.max(256),
+  boundarySetId: id.max(256),
+  correctionId: id.max(128),
+  expectedRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1),
+  configurationVersion: z.string().regex(/^[a-f0-9]{64}$/),
+  value: safeCount,
+  effectiveAt: utcInstant,
+  reason: id.max(1000),
+  evidence: id.max(2000),
+}).strict();
+export type OccupancyCorrectionInput = z.infer<typeof OccupancyCorrectionInputSchema>;
+export const OccupancyCorrectionSchema = OccupancyCorrectionInputSchema.omit({ expectedRevision: true }).extend({
+  tenantId: id.max(256),
+  actor: id.max(256),
+  revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  recordedAt: utcInstant,
+  previousBalance: safeCount.nullable(),
+}).strict();
+export const OccupancyCorrectionContextSchema = z.object({
+  configurationVersion: z.string().regex(/^[a-f0-9]{64}$/),
+  revision: z.number().int().nonnegative(),
+  latest: OccupancyCorrectionSchema.nullable(),
+}).strict();
+export type OccupancyCorrection = z.infer<typeof OccupancyCorrectionSchema>;
+export type OccupancyCorrectionContext = z.infer<typeof OccupancyCorrectionContextSchema>;
+
 const operatorConfigurationIdentifier = id
   .max(256)
   .refine(
@@ -256,7 +284,11 @@ const commonFact = {
 export const OperatorFactSchema = z
   .discriminatedUnion('status', [
     z
-      .object({ ...commonFact, status: z.literal('available'), value: z.number().finite() })
+      .object({ ...commonFact, status: z.literal('available'), value: z.number().finite(),
+        businessDate: commonFact.businessDate.nullable(),
+        timezone: commonFact.timezone.nullable(),
+        timePolicyVersion: commonFact.timePolicyVersion.nullable(),
+      })
       .strict(),
     z
       .object({
@@ -281,8 +313,8 @@ export const OperatorFactSchema = z
     if (fact.metric === 'mall_occupancy_estimate') {
       if (fact.calculation !== 'entry_exit_balance')
         fail(['calculation'], 'Mall estimate requires an entry/exit balance');
-      if (!['mall', 'site'].includes(fact.scope.kind))
-        fail(['scope'], 'Mall estimate requires mall/site scope');
+      if (!['mall', 'site', 'floor', 'named_area'].includes(fact.scope.kind))
+        fail(['scope'], 'Occupancy estimate requires a physical place scope');
     } else if (fact.calculation === 'entry_exit_balance') {
       fail(['calculation'], 'An entry/exit balance is not a direct reading');
     }
@@ -290,6 +322,11 @@ export const OperatorFactSchema = z
       fail(['scope'], 'Crossings require a boundary scope');
     }
     if (fact.status === 'available') {
+      const reporting = [fact.businessDate, fact.timezone, fact.timePolicyVersion];
+      if (reporting.some(value => value === null) &&
+          (fact.metric !== 'area_people_count' || reporting.some(value => value !== null))) {
+        fail(['timePolicyVersion'], 'Only direct area observations may omit all reporting metadata');
+      }
       if (
         fact.value < 0 ||
         ((fact.unit === 'people' || fact.unit === 'crossings') && !Number.isSafeInteger(fact.value))

@@ -190,6 +190,39 @@ describe('SitesService reporting-time policy', () => {
     });
   });
 
+  it.each(['Site A', 'Renamed'])(
+    'preserves policy attribution and version when saving unchanged settings with name %s',
+    async (name) => {
+      const { service, siteModel } = setup({
+        id: 'site-a',
+        tenantId: 'tenant-a',
+        name: 'Site A',
+        reportingTimePolicy: oldPolicy,
+      });
+      const result = await service.upsert(
+        {
+          id: 'site-a',
+          name,
+          reportingTime: {
+            ianaTimezone: oldPolicy.ianaTimezone,
+            businessDayStartsAt: oldPolicy.businessDayStartsAt,
+            boundaryDisambiguation: oldPolicy.boundaryDisambiguation,
+            expectedPolicyVersion: oldPolicy.version,
+          },
+        },
+        'tenant-a',
+        actor,
+        'site-a',
+      );
+      expect(result.name).toBe(name);
+      expect(result.reportingTimePolicy).toEqual(oldPolicy);
+      expect(siteModel.findOneAndUpdate.mock.calls[0][1].$set).not.toHaveProperty(
+        'reportingTimePolicy',
+      );
+      expect(siteModel.findOneAndUpdate.mock.calls[0][0]['reportingTimePolicy.version']).toBe(4);
+    },
+  );
+
   it.each([
     undefined,
     { ...actor, id: '' },

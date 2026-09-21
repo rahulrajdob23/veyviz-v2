@@ -11,7 +11,7 @@ function iso(year: number, monthIndex: number, day: number, hour: number, minute
 }
 
 describe('report-metrics', () => {
-  it('accepts only the analytics owner facts and preserves zero separately from unavailable', () => {
+  it.each(['site', 'floor', 'named_area'])('accepts %s owner estimates and preserves zero separately from unavailable', (scopeKind) => {
     const fact = (
       metric: string,
       value: number | null,
@@ -65,7 +65,7 @@ describe('report-metrics', () => {
         },
         areas: [
           fact('area_people_count', 87, areaScope('food-court', 'Food Court')),
-          fact('area_people_count', 0, areaScope('quiet', 'Quiet Area')),
+          { ...fact('area_people_count', 0, areaScope('quiet', 'Quiet Area')), businessDate: null, timezone: null, timePolicyVersion: null },
           fact('area_people_count', null, areaScope('unknown', 'Unknown Area'), 'not_configured'),
         ],
         boundaries: [
@@ -81,8 +81,8 @@ describe('report-metrics', () => {
               exits: fact('exit_crossings', 1015, boundaryScope),
             },
             mallOccupancyEstimate: fact('mall_occupancy_estimate', 230, {
-              kind: 'site',
-              id: 'site-a',
+              kind: scopeKind,
+              id: scopeKind === 'site' ? 'site-a' : 'place-a',
               label: 'Demo Mall',
             }),
           },
@@ -101,6 +101,7 @@ describe('report-metrics', () => {
       timePolicyVersion: 1,
     });
     expect(result.areas.map((area) => area.currentPeople.value)).toEqual([87, 0, null]);
+    expect(result.areas[1].currentPeople.timePolicyVersion).toBeUndefined();
     expect(result.boundaries[0]).toMatchObject({
       latestEntries: { value: 3 },
       latestExits: { value: 1 },

@@ -114,6 +114,37 @@ function siteFacts(estimate = 230) {
 }
 
 describe('operator facts screen adapter', () => {
+  it.each(['floor', 'named_area'] as const)(
+    'preserves a %s estimate without treating it as site occupancy',
+    (kind) => {
+      const input = parseOperatorSiteFacts(siteFacts());
+      input.boundaries[0].mallOccupancyEstimate.scope = {
+        kind,
+        id: 'place-a',
+        label: 'Measured place',
+      };
+      expect(parseOperatorSiteFacts(input).boundaries[0].mallOccupancyEstimate.scope).toEqual({
+        kind,
+        id: 'place-a',
+        label: 'Measured place',
+      });
+    },
+  );
+
+  it('accepts direct observations without a reporting clock while rejecting partial metadata and clockless estimates', () => {
+    const input = parseOperatorSiteFacts(siteFacts());
+    Object.assign(input.areas[0], { businessDate: null, timezone: null, timePolicyVersion: null });
+    expect(parseOperatorSiteFacts(input).areas[0].value).toBe(87);
+    input.areas[0].timezone = 'UTC';
+    expect(() => parseOperatorSiteFacts(input)).toThrow('verified people-count response');
+    const estimateInput = parseOperatorSiteFacts(siteFacts());
+    Object.assign(estimateInput.boundaries[0].mallOccupancyEstimate, {
+      businessDate: null,
+      timezone: null,
+      timePolicyVersion: null,
+    });
+    expect(() => parseOperatorSiteFacts(estimateInput)).toThrow('verified people-count response');
+  });
   it('keeps Food Court direct people, Main Door movement, day totals and estimate separate', () => {
     const parsed = parseOperatorSiteFacts(siteFacts());
     expect(parsed.areas[0]).toMatchObject({ metric: 'area_people_count', value: 87 });

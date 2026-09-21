@@ -51,6 +51,31 @@ function setup() {
 }
 
 describe('MongoOperatorFactDataOwner', () => {
+  it('resolves a derived geometry through its applied calibration instead of a legacy row id', async () => {
+    const s = setup();
+    await s.owner.direct.read({
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      cameraId: 'food-camera',
+      areaId: 'geometry-a',
+      calibrationId: 'geometry-a',
+      calibrationVersion: 4,
+    });
+    expect(s.perimeterFindOne).toHaveBeenCalledWith(
+      {
+        tenantId: 'tenant-a',
+        cameraId: 'food-camera',
+        type: 'perimeter',
+        polygonCalibrationId: 'geometry-a',
+        calibrationVersion: 4,
+        objectClass: 'person',
+        aiRuleIntent: 'count_zone',
+        siteId: 'site-a',
+      },
+      expect.objectContaining({ sort: { lastUpdated: -1, _id: -1 } }),
+    );
+  });
+
   it('reads Food Court only from the Analytics-owned direct-area row', async () => {
     const s = setup();
     await expect(
@@ -69,6 +94,7 @@ describe('MongoOperatorFactDataOwner', () => {
       observedAt: '2026-09-06T01:30:55.000Z',
       quality: 'good',
       methodVersion: 'analytics.direct-area.food-court-v4',
+      calibrationId: 'food-court-v4',
     });
     expect(s.perimeterFindOne).toHaveBeenCalledWith(
       {

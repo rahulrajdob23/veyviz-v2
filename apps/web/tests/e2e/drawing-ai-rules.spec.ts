@@ -691,3 +691,123 @@ test('drawing calibration draft save requires a real captured frame before persi
   ).toBeVisible();
   expect(calibrationWriteAttempts).toBe(0);
 });
+
+test('measurement review preserves disabled scope across draft save and reload', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await seedLocalSession(page.context(), 'admin');
+  const line = {
+    id: 'Legacy.Door:Exact',
+    name: 'Internal doorway',
+    enabled: false,
+    lineType: 'entrance',
+    enterFrom: 'left',
+    isMallEntry: false,
+    isFloorEntry: true,
+    isPassage: false,
+    isStallEntry: true,
+    measurementTarget: { floorId: 'floor-1', zoneId: 'zone-1' },
+    points: [
+      { x: 0.1, y: 0.5 },
+      { x: 0.9, y: 0.5 },
+    ],
+    rule: {
+      ruleId: 'Rule.Exact',
+      intent: 'entry_line',
+      objectClass: 'person',
+      countBehavior: 'count_net',
+    },
+  };
+  let model = calibrationModel({
+    status: 'published',
+    calibrationVersion: 8,
+    detectionGate: { enabled: true, minConfidence: 0.8, minTrackAgeMs: 1500 },
+    perimeterPolygons: [],
+    entranceLines: [line],
+    frame: {
+      sourceFrameId: 'frame-1',
+      streamVariant: 'sd',
+      width: 1280,
+      height: 720,
+      rotationDegrees: 0,
+      mirrored: false,
+      capturedAt: '2026-07-06T07:50:00.000Z',
+    },
+  });
+  let saved: Record<string, unknown> | undefined;
+  await mockDrawingToolApis(page, {
+    calibrationState: { data: { draft: null, published: model } },
+    calibrationReadiness: {
+      data: {
+        publishedCalibrationVersion: 8,
+        latestForPublished: null,
+        latest: {
+          calibrationVersion: 7,
+          status: 'ready',
+          checkedAt: '2026-07-06T07:50:00.000Z',
+          streamVariant: 'hd_ai',
+        },
+        items: [
+          {
+            calibrationVersion: 7,
+            status: 'ready',
+            checkedAt: '2026-07-06T07:50:00.000Z',
+            streamVariant: 'hd_ai',
+          },
+        ],
+      },
+    },
+  });
+  await page.route('**/web-api/agents**', (route) =>
+    route.fulfill({
+      json: { data: [{ id: 'floor-1', name: 'Registered floor', siteId: 'site-1' }] },
+    }),
+  );
+  await page.route('**/web-api/zones**', (route) =>
+    route.fulfill({
+      json: { items: [{ id: 'zone-1', floorId: 'floor-1', name: 'Registered store' }] },
+    }),
+  );
+  await page.route('**/web-api/topology/cameras/camera-registry-1/calibration', async (route) => {
+    if (route.request().method() === 'PUT') {
+      saved = route.request().postDataJSON();
+      model = { ...model, ...saved };
+      await route.fulfill({ json: { data: model } });
+    } else await route.fulfill({ json: { data: { draft: null, published: model } } });
+  });
+  await page.goto('/en/admin/tools/drawing', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Select Camera').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+  const review = page.getByTestId('measurement-readiness-review');
+  await expect(review).toContainText('0 enabled / 1 configured');
+  await expect(review).toContainText('Previous version report: v7');
+  await expect(review).toContainText('No matching per-measurement report');
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  const canvas = page.locator('canvas').first();
+  const bounds = await canvas.boundingBox();
+  await canvas.click({ position: { x: bounds!.width * 0.4, y: bounds!.height * 0.5 } });
+  await expect(page.getByTestId('measurement-classification')).toBeVisible();
+  await expect(page.getByLabel('Measurement enabled', { exact: true })).not.toBeChecked();
+  await expect(page.getByLabel('Site exterior entry', { exact: true })).not.toBeChecked();
+  await expect(page.getByLabel('Floor entry', { exact: true })).toBeChecked();
+  await expect(page.getByLabel('Store entry', { exact: true })).toBeChecked();
+  await page.getByLabel('Rule name', { exact: true }).fill('Renamed internal doorway');
+  await page.getByRole('button', { name: 'Save Draft', exact: true }).click();
+  await expect.poll(() => saved).toBeTruthy();
+  expect(saved!.expectedDraftUpdatedAt).toBeNull();
+  expect(saved!.detectionGate).toEqual({ enabled: true, minConfidence: 0.8, minTrackAgeMs: 1500 });
+  expect((saved!.entranceLines as Array<Record<string, unknown>>)[0]).toMatchObject({
+    ...line,
+    name: 'Renamed internal doorway',
+  });
+  saved = undefined;
+  await page.getByRole('button', { name: 'Save Draft', exact: true }).click();
+  await expect.poll(() => saved?.expectedDraftUpdatedAt).toBe('2026-07-06T07:50:00.000Z');
+  expect(saved!.detectionGate).toEqual({ enabled: true, minConfidence: 0.8, minTrackAgeMs: 1500 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByText('Select Camera').click();
+  await page.getByRole('option', { name: 'Main Entry Camera' }).click();
+  await expect(review).toContainText('Renamed internal doorway');
+  await expect(review).toContainText('0 enabled / 1 configured');
+});

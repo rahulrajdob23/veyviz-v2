@@ -11,6 +11,7 @@ import {
 } from '../operator-first/exact-crossing-ledger';
 import type { CrossingEvidence, FactQueryLimits } from './fact-query-core';
 import { ANALYTICS_DEFAULT_DATABASE } from '../config/analytics-database';
+import { MongoOccupancyCorrectionStore } from './occupancy-correction.store';
 import { MongoDirectAreaFactOwner, MongoOperatorFactDataOwner } from './operator-fact-mongo-owner';
 import {
   OperatorFactSiteReader,
@@ -246,29 +247,32 @@ export function buildTopologyBackedOperatorFactReader(
     ANALYTICS_DEFAULT_DATABASE,
     config?.limits.queryTimeoutMs ?? DIRECT_AREA_QUERY_TIMEOUT_MS,
   );
+  const corrections = new MongoOccupancyCorrectionStore(
+    connection.db!.collection('occupancy_corrections'),
+  );
   if (!config) {
     return new OperatorFactSiteReader(
       configurationOwner,
       { direct: directOwner.direct, ...unavailableExactDataOwner },
       limits(config),
+      undefined,
+      corrections,
     );
   }
   if (config.ownerDatabaseName !== ANALYTICS_DEFAULT_DATABASE) {
     throw new ExactCrossingError('persistence_unavailable');
   }
-  const ledger = ExactCrossingLedger.fromConnection(
-    connection,
-    ANALYTICS_DEFAULT_DATABASE,
-    config.limits,
-  );
   const dataOwner = MongoOperatorFactDataOwner.fromConnection(
     connection,
     ANALYTICS_DEFAULT_DATABASE,
     config.limits,
   );
-  const owner: OperatorFactConfigurationOwner = {
-    read: (request) => configurationOwner.read(request),
-    coverage: new SealedR1aFixtureCoverageOwner(ledger, config),
-  };
-  return new OperatorFactSiteReader(owner, dataOwner, limits(config));
+  // A finite test fixture cannot attest an ongoing customer stream.
+  return new OperatorFactSiteReader(
+    configurationOwner,
+    dataOwner,
+    limits(config),
+    undefined,
+    corrections,
+  );
 }

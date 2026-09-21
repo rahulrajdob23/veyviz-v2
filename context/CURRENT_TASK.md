@@ -1,3 +1,8 @@
+## 2026-09-21 — Measurement workflow corrections, incomplete
+
+Work on codex/release-v2 stopped to preserve the user's 2% usage reserve; account reported 3% remaining. Implementation and focused tests are substantial but final combined validation, real UI-to-backend proof, and qualified external crossing/application evidence remain outstanding. No deployment or live migration. Resume from artifacts/measurement-workflow-20260921/HANDOFF.md; preserve unrelated instruction/config changes. Isolated Mongo helper stopped.
+
+---
 ## 2026-09-05 — Operator First SET-01 reconciliation and partial R1A source repairs
 
 Owner order is attached-handoff repairs, then Dashboard, then existing Drawing → form Rules → existing Taxonomy → Alerts → Notifications. P0 stays CLOSED. Checkout/subscriptions stay HELD; platform operators control grants.

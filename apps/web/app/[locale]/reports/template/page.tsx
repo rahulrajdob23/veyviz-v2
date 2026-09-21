@@ -581,7 +581,7 @@ function TemplateInner() {
                       </div>
                       <div className="flex items-start justify-between gap-4 py-3">
                         <div className="font-medium text-slate-950">
-                          {tFacts('mallPeopleEstimate')}
+                          {boundary.label} · {tFacts('mallPeopleEstimate')}
                         </div>
                         <div
                           className="shrink-0 text-end font-semibold text-slate-950"

@@ -1371,7 +1371,7 @@ function parseMobileOperatorFact(value: unknown): MobileOperatorFact | undefined
   }
   if (
     (metric === 'mall_occupancy_estimate' &&
-      (calculation !== 'entry_exit_balance' || !['mall', 'site'].includes(scopeKind))) ||
+      (calculation !== 'entry_exit_balance' || !['mall', 'site', 'floor', 'named_area'].includes(scopeKind))) ||
     (metric !== 'mall_occupancy_estimate' && calculation === 'entry_exit_balance') ||
     (metric.endsWith('_crossings') && scopeKind !== 'boundary')
   ) {
@@ -1389,6 +1389,7 @@ function parseMobileOperatorFact(value: unknown): MobileOperatorFact | undefined
 
   if (status === 'available') {
     const wholeCount = unit === 'people' || unit === 'crossings';
+    const unconfiguredDirect = metric === 'area_people_count' && factBusinessDate === null && timezone === null && timePolicyVersion === null;
     if (
       !finiteNumber(rawValue) ||
       rawValue < 0 ||
@@ -1396,12 +1397,8 @@ function parseMobileOperatorFact(value: unknown): MobileOperatorFact | undefined
       (unit === 'percent' && rawValue > 100) ||
       !observedAt ||
       !validIsoDate(observedAt) ||
-      !factBusinessDate ||
-      !validBusinessDate(factBusinessDate) ||
-      !timezone ||
-      !isIanaTimezone(timezone) ||
-      !Number.isSafeInteger(timePolicyVersion) ||
-      (timePolicyVersion as number) <= 0 ||
+      (!unconfiguredDirect && (!factBusinessDate || !validBusinessDate(factBusinessDate) ||
+        !timezone || !isIanaTimezone(timezone) || !Number.isSafeInteger(timePolicyVersion) || (timePolicyVersion as number) <= 0)) ||
       !source ||
       quality.state === 'unknown' ||
       (quality.state !== 'good' && !quality.reason)
@@ -1419,9 +1416,9 @@ function parseMobileOperatorFact(value: unknown): MobileOperatorFact | undefined
       calculation,
       scope: { kind: scopeKind, id: scopeId, label: scopeLabel },
       observedAt,
-      businessDate: factBusinessDate,
-      timezone,
-      timePolicyVersion: timePolicyVersion as number,
+      businessDate: factBusinessDate ?? null,
+      timezone: timezone ?? null,
+      timePolicyVersion: timePolicyVersion === null ? null : timePolicyVersion as number,
       quality,
       source,
     };

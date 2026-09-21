@@ -4354,12 +4354,21 @@ describe('AnalyticsService tenant safety', () => {
       ? input?.topologyCamera
       : defaultCamera;
     const perimeterModel = {
-      findOneAndUpdate: jest.fn().mockResolvedValue({ id: 'ai:agent-1-cam-01:cal_poly_queue_1' }),
+      findOneAndUpdate: jest
+        .fn()
+        .mockImplementation(
+          async (_filter, pipeline) => pipeline[0].$replaceWith.$cond[1].$mergeObjects[1].$literal,
+        ),
     };
     const eventModel = {
       insertMany: jest.fn().mockResolvedValue([]),
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
+    (eventModel as any).findOne = jest
+      .fn()
+      .mockImplementation(() => ({
+        lean: async () => eventModel.updateOne.mock.calls[0]?.[1]?.$setOnInsert,
+      }));
     const alertModel = {
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
@@ -4492,7 +4501,7 @@ describe('AnalyticsService tenant safety', () => {
       expect(eventModel.updateOne).toHaveBeenCalledWith(
         {
           tenantId: 'tenant-a',
-          perimeterId: 'ai:agent-1-cam-01:cal_poly_queue_1',
+          perimeterId: 'ai:agent-1-cam-01:cal_poly_queue_1:12:person:queue_zone',
           sourceEventId: 'evt-topology-camera-fallback',
         },
         expect.any(Object),
@@ -4632,7 +4641,11 @@ describe('AnalyticsService tenant safety', () => {
     const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
     const perimeterModel = {
-      findOneAndUpdate: jest.fn().mockResolvedValue({ id: 'ai:agent-1-cam-01:cal_poly_queue_1' }),
+      findOneAndUpdate: jest
+        .fn()
+        .mockImplementation(
+          async (_filter, pipeline) => pipeline[0].$replaceWith.$cond[1].$mergeObjects[1].$literal,
+        ),
     };
     const eventModel = {
       insertMany: jest.fn().mockResolvedValue([]),
@@ -4709,36 +4722,33 @@ describe('AnalyticsService tenant safety', () => {
         } as any,
       );
 
-      expect(perimeterModel.findOneAndUpdate).toHaveBeenCalledWith(
-        { tenantId: 'tenant-a', id: 'ai:agent-1-cam-01:cal_poly_queue_1' },
-        expect.objectContaining({
-          $set: expect.objectContaining({
-            latestCount: 18,
-            aiRuleIntent: 'queue_zone',
-            aiRuleId: 'rule_queue_1',
-            aiRuleName: 'Lobby queue breach',
-            aiRuleGeometryId: 'cal_poly_queue_1',
-            polygonId: 'cal_poly_queue_1',
-            criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-            criteriaSummary: 'queueDepth >= 10',
-            queueDepth: 12,
-            occupancy: 18,
-            subjectCount: 12,
-            eventId: 'evt-queue-1',
-          }),
-        }),
-        expect.objectContaining({ upsert: true, new: true }),
-      );
+      expect(
+        perimeterModel.findOneAndUpdate.mock.calls[0][1][0].$replaceWith.$cond[1].$mergeObjects[1]
+          .$literal,
+      ).toMatchObject({
+        latestCount: 18,
+        aiRuleIntent: 'queue_zone',
+        aiRuleId: 'rule_queue_1',
+        aiRuleName: 'Lobby queue breach',
+        aiRuleGeometryId: 'cal_poly_queue_1',
+        polygonId: 'cal_poly_queue_1',
+        criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        criteriaSummary: 'queueDepth >= 10',
+        queueDepth: 12,
+        occupancy: 18,
+        subjectCount: 12,
+        eventId: 'evt-queue-1',
+      });
       expect(eventModel.updateOne).toHaveBeenCalledWith(
         {
           tenantId: 'tenant-a',
-          perimeterId: 'ai:agent-1-cam-01:cal_poly_queue_1',
+          perimeterId: 'ai:agent-1-cam-01:cal_poly_queue_1:12:person:queue_zone',
           sourceEventId: 'evt-queue-1',
         },
         expect.objectContaining({
           $setOnInsert: expect.objectContaining({
             tenantId: 'tenant-a',
-            perimeterId: 'ai:agent-1-cam-01:cal_poly_queue_1',
+            perimeterId: 'ai:agent-1-cam-01:cal_poly_queue_1:12:person:queue_zone',
             count: 18,
             aiRuleIntent: 'queue_zone',
             aiRuleId: 'rule_queue_1',
@@ -4825,7 +4835,7 @@ describe('AnalyticsService tenant safety', () => {
           kind: 'analytics_update',
           items: [
             expect.objectContaining({
-              id: 'ai:agent-1-cam-01:cal_poly_queue_1',
+              id: 'ai:agent-1-cam-01:cal_poly_queue_1:12:person:queue_zone',
               count: 18,
               tenantId: 'tenant-a',
             }),
@@ -4880,12 +4890,12 @@ describe('AnalyticsService tenant safety', () => {
       expect(eventModel.updateOne).toHaveBeenCalledWith(
         {
           tenantId: 'tenant-a',
-          perimeterId: 'ai:agent-1-cam-01:cal_poly_dwell_1',
+          perimeterId: 'ai:agent-1-cam-01:cal_poly_dwell_1:12:person:dwell_zone',
           sourceEventId: 'evt-dwell-1',
         },
         expect.objectContaining({
           $setOnInsert: expect.objectContaining({
-            perimeterId: 'ai:agent-1-cam-01:cal_poly_dwell_1',
+            perimeterId: 'ai:agent-1-cam-01:cal_poly_dwell_1:12:person:dwell_zone',
             count: 3,
             polygonId: 'cal_poly_dwell_1',
             sourceEventId: 'evt-dwell-1',
@@ -4963,12 +4973,12 @@ describe('AnalyticsService tenant safety', () => {
       expect(eventModel.updateOne).toHaveBeenCalledWith(
         {
           tenantId: 'tenant-a',
-          perimeterId: 'ai:agent-1-cam-01:cal_poly_count_1',
+          perimeterId: 'ai:agent-1-cam-01:cal_poly_count_1:12:person:count_zone',
           sourceEventId: 'evt-count-1',
         },
         expect.objectContaining({
           $setOnInsert: expect.objectContaining({
-            perimeterId: 'ai:agent-1-cam-01:cal_poly_count_1',
+            perimeterId: 'ai:agent-1-cam-01:cal_poly_count_1:12:person:count_zone',
             count: 7,
             aiRuleIntent: 'count_zone',
             aiRuleId: 'rule_count_1',

@@ -214,7 +214,7 @@ export function projectOperatorFacts(
       limitation: fact.status === 'unavailable' ? unavailableReason(fact, copy) : null,
     })),
     missingSiteEstimate:
-      snapshot.boundaries.length === 0
+      !snapshot.boundaries.some(boundary => ['mall', 'site'].includes(boundary.mallOccupancyEstimate.scope.kind))
         ? {
             id: snapshot.siteId,
             label: snapshot.siteLabel,
@@ -243,7 +243,9 @@ export function projectOperatorFacts(
         estimate: {
           value: factValue(estimate, language, copy),
           available: estimate.status === 'available',
-          metricLabel: copy.mallPeopleEstimate,
+          metricLabel: ['floor', 'named_area'].includes(estimate.scope.kind)
+            ? (language === 'ar' ? 'تقدير الإشغال' : 'Occupancy estimate')
+            : copy.mallPeopleEstimate,
           methodLabel: copy.openingBalanceMethod,
           quality: qualityLabel(estimate, copy),
           observedLabel: observedLabel(estimate, language, copy),

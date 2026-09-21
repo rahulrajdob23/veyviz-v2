@@ -120,6 +120,14 @@ const snapshot = {
   ],
 };
 
+test('a floor estimate does not imply a whole-site estimate', () => {
+  const floorOnly = structuredClone(snapshot);
+  floorOnly.boundaries[0].mallOccupancyEstimate.scope = { kind: 'floor', id: 'floor-1', label: 'Floor 1' };
+  const result = projection.projectOperatorFacts(floorOnly, 'en');
+  assert.ok(result.missingSiteEstimate);
+  assert.equal(result.boundaries[0].estimate.metricLabel, 'Occupancy estimate');
+});
+
 test('projects direct area counts separately from a whole-site estimate and crossings', () => {
   const result = plain(projection.projectOperatorFacts(snapshot, 'en'));
   assert.deepEqual(

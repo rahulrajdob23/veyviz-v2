@@ -1,127 +1,162 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+
 import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'perimeters', versionKey: false, timestamps: true })
 export class PerimeterEntity {
-    @Prop({ required: true, index: true })
-    id!: string; // Constructed as `cameraId_slug` or UUID
+  @Prop()
+  siteId?: string;
 
-    @Prop({ required: true, index: true })
-    slug!: string; // The raw key from Redis (e.g., 'stall_1', 'main_entrance')
+  @Prop()
+  objectClass?: string;
 
-    @Prop({ required: true })
-    label!: string; // The display name (defaults to slug, editable)
+  @Prop()
+  aiRuleIntent?: string;
 
-    @Prop({ required: true, index: true })
-    tenantId!: string;
+  @Prop()
+  observationDigest?: string;
 
-    @Prop({ required: true, index: true })
-    agentId!: string;
+  @Prop()
+  observationConflict?: boolean;
 
-    @Prop({ required: true, index: true })
-    cameraId!: string;
+  @Prop({ required: true, index: true })
+  id!: string; // Constructed as `cameraId_slug` or UUID
 
-    @Prop()
-    zoneId?: string;
+  @Prop({ required: true, index: true })
+  slug!: string; // The raw key from Redis (e.g., 'stall_1', 'main_entrance')
 
-    @Prop()
-    zoneName?: string;
+  @Prop({ required: true })
+  label!: string; // The display name (defaults to slug, editable)
 
-    @Prop({ required: true, index: true, enum: ['perimeter', 'footfall'] })
-    type!: string;
+  @Prop({ required: true, index: true })
+  tenantId!: string;
 
-    // ─── Common (used by perimeter type, and as tally for footfall) ───
-    @Prop({ default: 0 })
-    latestCount!: number; // perimeter: current occupancy; footfall: tally (totalIn - totalOut)
+  @Prop({ required: true, index: true })
+  agentId!: string;
 
-    // ─── Footfall-specific fields ────────────────────────────────────
-    /** Latest delta in from the most recent message */
-    @Prop({ default: 0 })
-    latestIn?: number;
+  @Prop({ required: true, index: true })
+  cameraId!: string;
 
-    /** Latest delta out from the most recent message */
-    @Prop({ default: 0 })
-    latestOut?: number;
+  @Prop()
+  zoneId?: string;
 
-    /** Cumulative total people in (sum of all in deltas) */
-    @Prop({ default: 0 })
-    totalIn?: number;
+  @Prop()
+  zoneName?: string;
 
-    /** Cumulative total people out (sum of all out deltas) */
-    @Prop({ default: 0 })
-    totalOut?: number;
+  @Prop({ required: true, index: true, enum: ['perimeter', 'footfall'] })
+  type!: string;
 
-    // ─── Truthful Flags (from Redis stream, default false) ────────
-    /** footfall + perimeter: true for building exterior entry points */
-    @Prop({ default: false })
-    is_mall_entry?: boolean;
+  // ─── Common (used by perimeter type, and as tally for footfall) ───
 
-    /** footfall: true for floor-level connectors (escalators/elevators) */
-    @Prop({ default: false })
-    is_floor_entry?: boolean;
+  @Prop({ default: 0 })
+  latestCount!: number; // perimeter: current occupancy; footfall: tally (totalIn - totalOut)
 
-    /** footfall: true for retail store entrances (line-crossing at stall door) */
-    @Prop({ default: false })
-    is_stall_entry?: boolean;
+  // ─── Footfall-specific fields ────────────────────────────────────
 
-    /** footfall: true for hallway / corridor checkpoints */
-    @Prop({ default: false })
-    is_passage?: boolean;
+  /** Latest delta in from the most recent message */
 
-    /** perimeter: true when the polygon covers a retail store (box sensor inside stall) */
-    @Prop({ default: false })
-    is_stall?: boolean;
+  @Prop({ default: 0 })
+  latestIn?: number;
 
-    // ─── Category classification (derived from stream flags) ─────
-    /**
+  /** Latest delta out from the most recent message */
+
+  @Prop({ default: 0 })
+  latestOut?: number;
+
+  /** Cumulative total people in (sum of all in deltas) */
+
+  @Prop({ default: 0 })
+  totalIn?: number;
+
+  /** Cumulative total people out (sum of all out deltas) */
+
+  @Prop({ default: 0 })
+  totalOut?: number;
+
+  // ─── Truthful Flags (from Redis stream, default false) ────────
+
+  /** footfall + perimeter: true for building exterior entry points */
+
+  @Prop({ default: false })
+  is_mall_entry?: boolean;
+
+  /** footfall: true for floor-level connectors (escalators/elevators) */
+
+  @Prop({ default: false })
+  is_floor_entry?: boolean;
+
+  /** footfall: true for retail store entrances (line-crossing at stall door) */
+
+  @Prop({ default: false })
+  is_stall_entry?: boolean;
+
+  /** footfall: true for hallway / corridor checkpoints */
+
+  @Prop({ default: false })
+  is_passage?: boolean;
+
+  /** perimeter: true when the polygon covers a retail store (box sensor inside stall) */
+
+  @Prop({ default: false })
+  is_stall?: boolean;
+
+  // ─── Category classification (derived from stream flags) ─────
+
+  /**
+
      * 'store'  → is_stall (perimeter) or is_stall_entry (footfall)
+
      * 'entry'  → is_mall_entry (footfall) — building exterior door
+
      * 'common' → everything else (corridors, hallways, atriums)
+
      */
-    @Prop({ default: 'common', enum: ['store', 'entry', 'common'], required: true })
-    category!: string;
 
-    @Prop()
-    registryId?: string;
+  @Prop({ default: 'common', enum: ['store', 'entry', 'common'], required: true })
+  category!: string;
 
-    @Prop()
-    calibrationVersion?: number;
+  @Prop()
+  registryId?: string;
 
-    @Prop()
-    topologyCursor?: string;
+  @Prop()
+  calibrationVersion?: number;
 
-    @Prop()
-    lineId?: string;
+  @Prop()
+  topologyCursor?: string;
 
-    @Prop()
-    lineCalibrationId?: string;
+  @Prop()
+  lineId?: string;
 
-    @Prop()
-    polygonId?: string;
+  @Prop()
+  lineCalibrationId?: string;
 
-    @Prop()
-    polygonCalibrationId?: string;
+  @Prop()
+  polygonId?: string;
 
-    @Prop({ type: [String], default: undefined })
-    matchedPolygonCalibrationIds?: string[];
+  @Prop()
+  polygonCalibrationId?: string;
 
-    @Prop()
-    primaryPolygonCalibrationId?: string;
+  @Prop({ type: [String], default: undefined })
+  matchedPolygonCalibrationIds?: string[];
 
-    @Prop({ type: [String], default: undefined })
-    ignoreRegionIds?: string[];
+  @Prop()
+  primaryPolygonCalibrationId?: string;
 
-    @Prop()
-    sourceEventId?: string;
+  @Prop({ type: [String], default: undefined })
+  ignoreRegionIds?: string[];
 
-    @Prop()
-    eventId?: string;
+  @Prop()
+  sourceEventId?: string;
 
-    @Prop()
-    lastUpdated?: number;
+  @Prop()
+  eventId?: string;
+
+  @Prop()
+  lastUpdated?: number;
 }
 
 export type PerimeterDocument = HydratedDocument<PerimeterEntity>;
+
 export const PerimeterSchema = SchemaFactory.createForClass(PerimeterEntity);
 
 PerimeterSchema.index({ tenantId: 1, agentId: 1 });

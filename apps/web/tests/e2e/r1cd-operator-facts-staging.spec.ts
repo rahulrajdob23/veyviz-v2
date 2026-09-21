@@ -309,27 +309,6 @@ async function assertFixture(page: Page, arabic = false) {
   await expect(panel).toContainText(arabic ? 'الأشخاص الموجودون هنا الآن' : 'People here now');
 }
 
-function currentKolkataReportingStart(): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(Date.now())
-      .map((part) => [part.type, part.value]),
-  );
-  const localDate = `${parts.year}-${parts.month}-${parts.day}`;
-  if (`${parts.hour}:${parts.minute}` >= '07:00') return `${localDate}T07:00`;
-  const previous = new Date(`${localDate}T00:00:00.000Z`);
-  previous.setUTCDate(previous.getUTCDate() - 1);
-  return `${previous.toISOString().slice(0, 10)}T07:00`;
-}
-
 test.describe('R1CD staged screen proof with controlled facts', () => {
   test.setTimeout(240_000);
   test.skip(!evidenceDir, 'R1CD_EVIDENCE_DIR is required');
@@ -555,7 +534,7 @@ test.describe('R1CD staged screen proof with controlled facts', () => {
     await context.close();
   });
 
-  test('administrator saves and reads the Food Court and Main Door setup in desktop and Arabic mobile views', async ({
+  test('site edit excludes manual people counting setup in desktop and Arabic mobile views', async ({
     browser,
     baseURL,
   }) => {
@@ -573,33 +552,11 @@ test.describe('R1CD staged screen proof with controlled facts', () => {
     await expect(siteRow).toBeVisible({ timeout: 60_000 });
     await siteRow.getByRole('button', { name: 'Edit' }).click();
 
-    const setup = page.getByTestId('site-people-counting-setup');
-    await expect(setup).toBeVisible();
-    await setup.getByLabel('Area name').first().fill('Food Court');
-    await setup.getByLabel('Camera').first().click();
-    await page.getByRole('option', { name: /Food Court/ }).click();
-    await setup.getByLabel('Source area ID').first().fill('food-court');
-    await setup.getByLabel('Estimate name').first().fill('Main Door');
-    await setup.getByLabel('Opening people count').first().fill('228');
-    await setup.getByLabel('Opening count time').first().fill(currentKolkataReportingStart());
-    await setup.getByLabel('Camera (boundary)').first().click();
-    await page.getByRole('option', { name: /Main Door/ }).click();
-    await setup.getByLabel('Boundary ID').first().fill('main-door-line');
-    await setup.getByLabel('All exterior entrances and exits are included').check();
-    await setup.getByLabel('These boundaries do not overlap').check();
-    await expect(setup.getByTestId('people-counting-readiness')).toHaveText('Ready to calculate');
-    await setup.getByRole('button', { name: 'Save people counting setup' }).click();
-    await expect(page.getByText('People counting setup saved')).toBeVisible();
-
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    const reloadedSiteRow = page.locator('li').filter({ hasText: 'R1A Test Mall' }).first();
-    await reloadedSiteRow.getByRole('button', { name: 'Edit' }).click();
-    const reloadedSetup = page.getByTestId('site-people-counting-setup');
-    await expect(reloadedSetup.getByLabel('Area name').first()).toHaveValue('Food Court');
-    await expect(reloadedSetup.getByLabel('Estimate name').first()).toHaveValue('Main Door');
-    await expect(reloadedSetup.getByLabel('Opening people count').first()).toHaveValue('228');
+    await expect(page.getByTestId('site-people-counting-setup')).toHaveCount(0);
+    await expect(page.locator('#site-timezone-input')).toBeVisible();
+    await expect(page.locator('#site-day-start-input')).toBeVisible();
     await page.screenshot({
-      path: path.join(evidenceDir!, 'site-people-counting-configured-desktop.png'),
+      path: path.join(evidenceDir!, 'site-edit-desktop.png'),
       fullPage: true,
     });
     await context.close();
@@ -615,13 +572,12 @@ test.describe('R1CD staged screen proof with controlled facts', () => {
     const mobileSiteRow = mobilePage.locator('li').filter({ hasText: 'R1A Test Mall' }).first();
     await expect(mobileSiteRow).toBeVisible({ timeout: 60_000 });
     await mobileSiteRow.getByRole('button', { name: 'تعديل' }).click();
-    const arabicSetup = mobilePage.getByTestId('site-people-counting-setup');
-    await expect(arabicSetup).toBeVisible();
-    await expect(arabicSetup.getByLabel('اسم المنطقة').first()).toHaveValue('Food Court');
-    await expect(arabicSetup.getByLabel('اسم التقدير').first()).toHaveValue('Main Door');
+    await expect(mobilePage.getByTestId('site-people-counting-setup')).toHaveCount(0);
+    await expect(mobilePage.locator('#site-timezone-input')).toBeVisible();
+    await expect(mobilePage.locator('#site-day-start-input')).toBeVisible();
     await expect(mobilePage.locator('html')).toHaveAttribute('dir', 'rtl');
     await mobilePage.screenshot({
-      path: path.join(evidenceDir!, 'site-people-counting-configured-arabic-mobile.png'),
+      path: path.join(evidenceDir!, 'site-edit-arabic-mobile.png'),
       fullPage: true,
     });
     await mobile.close();

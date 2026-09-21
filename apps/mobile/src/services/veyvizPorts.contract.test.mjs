@@ -426,6 +426,18 @@ test('people counts use the authorized operator-facts route and reject a legacy 
   );
 });
 
+test('direct zero stays available without reporting policy; nested estimates retain their scope', () => {
+  const { parseMobileOperatorSiteFactSnapshot } = loadPorts();
+  const fact = { responseVersion: 'operator.fact.v1', contractVersion: 2, tenantId: 'tenant-a', metric: 'area_people_count', value: 0, status: 'available', unit: 'people', calculation: 'direct_reading', scope: { kind: 'named_area', id: 'area', label: 'Area' }, observedAt: '2026-09-21T01:00:00.000Z', businessDate: null, timezone: null, timePolicyVersion: null, quality: { state: 'good' }, source: { perimeterOrBoundaryIds: ['area'], methodVersion: 'v1', exactness: 'direct_observation' } };
+  const snapshot = { responseVersion: 'operator.site-facts.v1', tenantId: 'tenant-a', siteId: 'site-1', siteLabel: 'Site', reportingTime: { status: 'unavailable', ianaTimezone: null, businessDayStartsAt: null, window: null, reason: 'site_time_policy_missing' }, areas: [fact], boundaries: [] };
+  assert.equal(parseMobileOperatorSiteFactSnapshot(snapshot)?.areas[0].value, 0);
+  assert.equal(parseMobileOperatorSiteFactSnapshot({ ...snapshot, areas: [{ ...fact, timezone: 'UTC' }] }), undefined);
+  const crossing = metric => ({ ...fact, metric, status: 'unavailable', value: null, reason: 'coverage_missing', scope: { kind: 'boundary', id: 'floor:1', label: 'Floor' }, unit: 'crossings', quality: { state: 'unknown' }, source: null });
+  const estimate = { ...crossing('mall_occupancy_estimate'), scope: { kind: 'floor', id: '1', label: 'Floor' }, unit: 'people', calculation: 'entry_exit_balance' };
+  const parsed = parseMobileOperatorSiteFactSnapshot({ ...snapshot, boundaries: [{ boundarySetId: 'floor:1', label: 'Floor', latestActivity: { entries: crossing('entry_crossings'), exits: crossing('exit_crossings') }, businessDayTotals: { entries: crossing('entry_crossings'), exits: crossing('exit_crossings') }, mallOccupancyEstimate: estimate }] });
+  assert.equal(parsed?.boundaries[0].mallOccupancyEstimate.scope.kind, 'floor');
+});
+
 test('maps adaptable capabilities to the mobile BFF with bounded queries', async () => {
   const { api, calls } = createHarness();
 

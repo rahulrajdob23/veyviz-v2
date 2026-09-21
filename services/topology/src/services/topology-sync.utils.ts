@@ -101,6 +101,7 @@ export function toTopologySyncCameraCalibration(
     status: calibration.status,
     calibrationVersion: calibration.calibrationVersion,
     frame: {
+      sourceFrameId: calibration.frame.sourceFrameId,
       streamVariant: calibration.frame.streamVariant,
       width: calibration.frame.width,
       height: calibration.frame.height,

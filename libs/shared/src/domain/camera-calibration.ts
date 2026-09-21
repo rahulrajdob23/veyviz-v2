@@ -245,6 +245,12 @@ export const CameraCalibrationRuleMetadataSchema = z.discriminatedUnion('intent'
   CameraCalibrationIgnoreRegionRuleMetadataSchema,
 ]);
 
+// References existing Topology places. The camera's mounting location is not the measured place.
+export const CameraCalibrationMeasurementTargetSchema = z.object({
+  floorId: z.string().trim().min(1).max(256),
+  zoneId: z.string().trim().min(1).max(256).optional(),
+}).strict();
+
 export const CameraCalibrationEntranceLineSchema = z
   .object({
     id: z.string().min(1),
@@ -258,6 +264,7 @@ export const CameraCalibrationEntranceLineSchema = z
     isFloorEntry: z.boolean().default(false),
     isPassage: z.boolean().default(false),
     isStallEntry: z.boolean().default(false),
+    measurementTarget: CameraCalibrationMeasurementTargetSchema.optional(),
     points: z.tuple([CameraCalibrationPointSchema, CameraCalibrationPointSchema]),
     priority: z.number().int().min(0).optional(),
     rule: CameraCalibrationLineGeometryRuleMetadataSchema.optional(),
@@ -274,6 +281,7 @@ export const CameraCalibrationPerimeterPolygonSchema = z
       .default('custom'),
     isStall: z.boolean().default(false),
     isCommonArea: z.boolean().default(true),
+    measurementTarget: CameraCalibrationMeasurementTargetSchema.optional(),
     points: z.array(CameraCalibrationPointSchema).min(3),
     crowd: z
       .object({
@@ -366,6 +374,7 @@ export const CameraCalibrationAuditSchema = z
 
 export const CameraCalibrationDraftInputSchema = z
   .object({
+    expectedDraftUpdatedAt: z.string().datetime({ offset: true }).nullable().optional(),
     schemaVersion: z.literal('1').default('1'),
     frame: CameraCalibrationFrameSchema,
     entranceLines: z.array(CameraCalibrationEntranceLineSchema).default([]),
@@ -453,6 +462,9 @@ export const CameraCalibrationReadinessBaseSchema = z
     topologyCursor: z.string().min(1),
     streamVariant: z.enum(['sd', 'hd', 'hd_ai', 'viewer_hd']).default('hd_ai'),
     checkedAt: z.string().datetime({ offset: true }),
+    // Optional for legacy readiness clients. Activation requires an explicit processor receipt.
+    appliedAt: z.string().datetime({ offset: true }).optional(),
+    processorGeneration: z.string().trim().min(1).max(180).optional(),
     errors: z.array(CameraCalibrationReadinessIssueSchema).default([]),
     warnings: z.array(CameraCalibrationReadinessIssueSchema).default([]),
     ruleReadiness: z.array(CameraCalibrationRuleReadinessSchema).max(500).default([]),

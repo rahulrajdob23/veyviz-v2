@@ -3,6 +3,17 @@ import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'perimeter_events', versionKey: false })
 export class PerimeterEventEntity {
+  @Prop()
+  siteId?: string;
+  @Prop()
+  objectClass?: string;
+  @Prop()
+  aiRuleIntent?: string;
+  @Prop()
+  observationDigest?: string;
+  @Prop()
+  observationConflict?: boolean;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 

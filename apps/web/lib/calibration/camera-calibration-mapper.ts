@@ -6,6 +6,7 @@ import type {
   CameraCalibrationFrameRecord,
   CameraCalibrationLineRuleSchedule,
   CameraCalibrationModel,
+  CameraCalibrationPerimeterPolygon,
   CameraCalibrationRuleCountBehavior,
   CameraCalibrationRuleIntent,
   CameraCalibrationRuleMetadata,
@@ -53,6 +54,19 @@ export type CalibrationRoi = {
   id: string;
   type: 'polygon' | 'line';
   points: CalibrationPoint[];
+  measurementTarget?: CameraCalibrationEntranceLine['measurementTarget'];
+  enabled?: boolean;
+  isMallEntry?: boolean;
+  isFloorEntry?: boolean;
+  isPassage?: boolean;
+  isStallEntry?: boolean;
+  areaType?: CameraCalibrationPerimeterPolygon['areaType'];
+  isStall?: boolean;
+  isCommonArea?: boolean;
+  crowd?: CameraCalibrationPerimeterPolygon['crowd'];
+  dwellThresholdSeconds?: number;
+  priority?: number;
+  gateDirection?: 'entry' | 'exit' | 'bidirectional';
   featureId?: string;
   name?: string;
   color?: string;
@@ -325,7 +339,7 @@ function buildRuleMetadata(
   roi: CalibrationRoi,
   intent: CalibrationRuleIntent,
 ): CameraCalibrationRuleMetadata {
-  const ruleId = stablePrefixedId('rule', roi.ruleId || roi.id || roi.name, 'rule');
+  const ruleId = roi.ruleId ?? stablePrefixedId('rule', roi.id || roi.name, 'rule');
   if (intent === 'ignore_region') {
     return {
       ruleId,
@@ -342,7 +356,7 @@ function buildRuleMetadata(
       ruleId,
       intent,
       objectClass: 'vehicle',
-      gateDirection: 'bidirectional',
+      gateDirection: roi.gateDirection ?? 'bidirectional',
     };
   }
 
@@ -396,12 +410,15 @@ function ruleCountBehavior(rule: CameraCalibrationRuleMetadata | undefined) {
 function ruleMetadataToRoiFields(
   rule: CameraCalibrationRuleMetadata | undefined,
   fallbackIntent?: CalibrationRuleIntent,
-): Pick<CalibrationRoi, 'ruleId' | 'intent' | 'objectClass' | 'countBehavior' | 'lineSchedule'> {
+): Pick<
+  CalibrationRoi,
+  'ruleId' | 'intent' | 'objectClass' | 'countBehavior' | 'lineSchedule' | 'gateDirection'
+> {
   const intent = normalizeRuleIntent(rule?.intent) ?? fallbackIntent;
   if (!intent) return {};
   const fields: Pick<
     CalibrationRoi,
-    'ruleId' | 'intent' | 'objectClass' | 'countBehavior' | 'lineSchedule'
+    'ruleId' | 'intent' | 'objectClass' | 'countBehavior' | 'lineSchedule' | 'gateDirection'
   > = {
     intent,
     objectClass:
@@ -435,6 +452,7 @@ function ruleMetadataToRoiFields(
   ) {
     fields.lineSchedule = rule.schedule;
   }
+  if (rule?.intent === 'lpr_gate') fields.gateDirection = rule.gateDirection;
   if (rule?.ruleId) fields.ruleId = rule.ruleId;
   return fields;
 }
@@ -511,19 +529,21 @@ export function roisToCameraCalibrationDraft(
       const lineType = lineTypeForIntent(lineIntent, roi.lineType);
       const rule = lineIntent ? buildRuleMetadata(roi, lineIntent) : undefined;
       return {
-        id: stablePrefixedId('cal_line', roi.id || roi.name, 'line'),
+        id: roi.id || stablePrefixedId('cal_line', roi.name, 'line'),
         name: roi.name?.trim() || undefined,
-        enabled: true,
+        enabled: roi.enabled ?? true,
+        ...(roi.measurementTarget ? { measurementTarget: roi.measurementTarget } : {}),
         lineType,
         enterFrom: normalizeLineEnterFrom(roi.enterFrom),
-        isMallEntry: lineType === 'entrance',
-        isFloorEntry: false,
-        isPassage: lineType === 'passage',
-        isStallEntry: false,
+        isMallEntry: roi.isMallEntry ?? false,
+        isFloorEntry: roi.isFloorEntry ?? false,
+        isPassage: roi.isPassage ?? lineType === 'passage',
+        isStallEntry: roi.isStallEntry ?? false,
         points: [normalizePoint(roi.points[0]), normalizePoint(roi.points[1])] as [
           CalibrationPoint,
           CalibrationPoint,
         ],
+        ...(roi.priority !== undefined ? { priority: roi.priority } : {}),
         ...(rule ? { rule } : {}),
       };
     });
@@ -546,13 +566,23 @@ export function roisToCameraCalibrationDraft(
         rule = buildRuleMetadata(roi, intent);
       }
       return {
-        id: stablePrefixedId('cal_poly', roi.id || roi.name, 'polygon'),
+        id: roi.id || stablePrefixedId('cal_poly', roi.name, 'polygon'),
         name: roi.name?.trim() || undefined,
-        enabled: true,
-        areaType: 'generic_zone' as const,
-        isStall: false,
-        isCommonArea: true,
+        enabled: roi.enabled ?? true,
+        ...(roi.measurementTarget ? { measurementTarget: roi.measurementTarget } : {}),
+        areaType: roi.areaType ?? 'generic_zone',
+        isStall: roi.isStall ?? false,
+        isCommonArea: roi.isCommonArea ?? true,
+        ...(roi.crowd && !isObjectZoneRuleIntent(intent) && intent !== 'queue_zone'
+          ? { crowd: roi.crowd }
+          : {}),
+        ...(roi.dwellThresholdSeconds !== undefined &&
+        !isObjectZoneRuleIntent(intent) &&
+        intent !== 'queue_zone'
+          ? { dwellThresholdSeconds: roi.dwellThresholdSeconds }
+          : {}),
         points: roi.points.map(normalizePoint),
+        ...(roi.priority !== undefined ? { priority: roi.priority } : {}),
         ...(rule ? { rule } : {}),
       };
     });
@@ -560,9 +590,9 @@ export function roisToCameraCalibrationDraft(
   const ignoreRegions = completePolygonRois
     .filter((roi) => resolveRoiIntent(roi) === 'ignore_region')
     .map((roi) => ({
-      id: stablePrefixedId('cal_ignore', roi.id || roi.name, 'ignore'),
+      id: roi.id || stablePrefixedId('cal_ignore', roi.name, 'ignore'),
       name: roi.name?.trim() || undefined,
-      enabled: true,
+      enabled: roi.enabled ?? true,
       points: roi.points.map(normalizePoint),
       rule: buildRuleMetadata(roi, 'ignore_region'),
     }));
@@ -586,7 +616,7 @@ export function cameraCalibrationToRois(
   if (!calibration) return [];
 
   const lineRois: CalibrationRoi[] = (calibration.entranceLines ?? [])
-    .filter((line) => line.enabled !== false && line.points.length >= 2)
+    .filter((line) => line.points.length >= 2)
     .map((line) => {
       const ruleFields = ruleMetadataToRoiFields(
         line.rule,
@@ -596,6 +626,13 @@ export function cameraCalibrationToRois(
         id: line.id,
         type: 'line',
         name: line.name,
+        enabled: line.enabled,
+        measurementTarget: line.measurementTarget,
+        isMallEntry: line.isMallEntry,
+        isFloorEntry: line.isFloorEntry,
+        isPassage: line.isPassage,
+        isStallEntry: line.isStallEntry,
+        priority: line.priority,
         lineType: normalizeLineType(line.lineType),
         enterFrom: normalizeLineEnterFrom(line.enterFrom, 'unknown'),
         ...ruleFields,
@@ -605,13 +642,21 @@ export function cameraCalibrationToRois(
     });
 
   const polygonRois: CalibrationRoi[] = (calibration.perimeterPolygons ?? [])
-    .filter((polygon) => polygon.enabled !== false && polygon.points.length >= 3)
+    .filter((polygon) => polygon.points.length >= 3)
     .map((polygon) => {
       const ruleFields = ruleMetadataToRoiFields(polygon.rule);
       return {
         id: polygon.id,
         type: 'polygon',
         name: polygon.name,
+        enabled: polygon.enabled,
+        measurementTarget: polygon.measurementTarget,
+        areaType: polygon.areaType,
+        isStall: polygon.isStall,
+        isCommonArea: polygon.isCommonArea,
+        crowd: polygon.crowd,
+        dwellThresholdSeconds: polygon.dwellThresholdSeconds,
+        priority: polygon.priority,
         ...ruleFields,
         color: INTENT_COLORS[ruleFields.intent as CalibrationRuleIntent] ?? '#22c55e',
         points: polygon.points.map(normalizePoint),
@@ -619,11 +664,12 @@ export function cameraCalibrationToRois(
     });
 
   const ignoreRegionRois: CalibrationRoi[] = (calibration.ignoreRegions ?? [])
-    .filter((region) => region.enabled !== false && region.points.length >= 3)
+    .filter((region) => region.points.length >= 3)
     .map((region) => ({
       id: region.id,
       type: 'polygon',
       name: region.name,
+      enabled: region.enabled,
       ...ruleMetadataToRoiFields(region.rule, 'ignore_region'),
       color: INTENT_COLORS.ignore_region,
       points: region.points.map(normalizePoint),

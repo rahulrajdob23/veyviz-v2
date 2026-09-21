@@ -207,6 +207,79 @@ async function evidenceOverride(
 }
 
 describe('pure operator fact query core', () => {
+  it('rejects stale calibration readings while allowing the applied version', async () => {
+    const s = setup();
+    Object.assign(s.owner.areas[0], { calibrationVersion: 4, calibrationId: 'geometry-a' });
+    unavailable(await s.core.directArea(s.owner, directRequest), 'direct_configuration_mismatch');
+    s.direct.mockResolvedValue({
+      ...s.reading,
+      calibrationVersion: 3,
+      calibrationId: 'geometry-a',
+    });
+    unavailable(await s.core.directArea(s.owner, directRequest), 'direct_configuration_mismatch');
+    s.direct.mockResolvedValue({
+      ...s.reading,
+      calibrationVersion: 4,
+      calibrationId: 'geometry-a',
+    });
+    expect(await s.core.directArea(s.owner, directRequest)).toMatchObject({
+      status: 'available',
+      value: 87,
+    });
+    s.owner.areas[0].effectiveFrom = '2026-09-06T07:00:56.000Z';
+    unavailable(await s.core.directArea(s.owner, directRequest), 'direct_observation_before_application');
+  });
+
+  it('starts a corrected balance mid-day without including pre-correction events again', async () => {
+    const s = setup();
+    const corrected = approval(s.owner);
+    corrected.openingBaseline = { value: 17, asOf: '2026-09-06T07:00:30.000Z' };
+    s.latestCrossing.mockImplementation(async (range) => ({
+      range,
+      observedAt: '2026-09-06T07:00:40.000Z',
+      entryDelta: 2,
+      exitDelta: 1,
+      methodVersion: 'test.v1',
+    }));
+    s.totals.mockImplementation(async (_access, range) =>
+      range.fromInclusive === corrected.openingBaseline!.asOf
+        ? { acceptedEvents: 1, entryCrossings: 2, exitCrossings: 1 }
+        : { acceptedEvents: 4, entryCrossings: 100, exitCrossings: 20 },
+    );
+    const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), corrected);
+    expect(result.entries).toMatchObject({ status: 'available', value: 100 });
+    expect(result.mallEstimate).toMatchObject({ status: 'available', value: 18 });
+    expect(s.seal).not.toHaveBeenCalled();
+  });
+
+  it('carries a mid-day correction through a partial first day and reuses it after restart', async () => {
+    const checkpoints: ReportingDayCheckpoint[] = [];
+    const s = setup(authority(), () => now, limits, checkpoints);
+    const corrected = approval(s.owner);
+    corrected.openingBaseline = { value: 17, asOf: '2026-09-05T12:00:00.000Z' };
+    s.latestCrossing.mockImplementation(async (range) => ({
+      range,
+      observedAt: '2026-09-06T07:00:40.000Z',
+      entryDelta: 3,
+      exitDelta: 1,
+      methodVersion: 'test.v1',
+    }));
+    const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), corrected);
+    expect(result.mallEstimate).toMatchObject({ status: 'available', value: 21 });
+    expect(checkpoints).toHaveLength(1);
+    expect(checkpoints[0]).toMatchObject({
+      previousCheckpointAt: corrected.openingBaseline.asOf,
+      openingBalance: 19,
+    });
+    const restarted = setup(authority(), () => now, limits, checkpoints);
+    restarted.latestCrossing.mockImplementation(s.latestCrossing.getMockImplementation()!);
+    expect(
+      (await restarted.core.currentCrossings(restarted.owner, targetWithBoundary(), corrected))
+        .mallEstimate,
+    ).toMatchObject({ status: 'available', value: 21 });
+    expect(restarted.seal).not.toHaveBeenCalled();
+  });
+
   it('projects 87 as one named direct area observation with its actual time and lineage', async () => {
     const s = setup();
     const fact = await s.core.directArea(s.owner, directRequest);
@@ -268,10 +341,7 @@ describe('pure operator fact query core', () => {
     const s = setup(authority(), () => new Date('2026-09-06T13:00:01Z'));
     s.owner.policy!.effectiveFrom = '2026-09-06T13:00:00Z';
     s.direct.mockResolvedValue({ ...s.reading, observedAt: '2026-09-06T12:59:59.999Z' });
-    unavailable(
-      await s.core.directArea(s.owner, directRequest),
-      'observation_time_policy_unavailable',
-    );
+    expect(await s.core.directArea(s.owner, directRequest)).toMatchObject({ status: 'available', value: 87, timePolicyVersion: null, businessDate: null, timezone: null });
   });
   it('accepts a real zero observed exactly when the mid-day policy becomes effective', async () => {
     const s = setup(authority(), () => new Date('2026-09-06T13:00:01Z'));
@@ -726,24 +796,23 @@ describe('pure operator fact query core', () => {
       reason,
     );
   });
-  it('returns explicit null context for missing time policy without reading stores', async () => {
+  it('keeps direct observations available without a reporting policy', async () => {
     const s = setup();
     s.owner.policy = null;
     const direct = await s.core.directArea(s.owner, directRequest);
     expect(direct).toMatchObject({
-      status: 'unavailable',
-      value: null,
-      observedAt: null,
+      status: 'available',
+      value: 87,
+      observedAt: '2026-09-06T07:00:55.000Z',
       businessDate: null,
       timezone: null,
       timePolicyVersion: null,
-      source: null,
     });
     unavailable(
       (await s.core.crossingDay(s.owner, crossingRequest)).entries,
       'site_time_policy_missing',
     );
-    expect(s.direct).not.toHaveBeenCalled();
+    expect(s.direct).toHaveBeenCalledTimes(1);
     expect(s.coverage).not.toHaveBeenCalled();
   });
   it.each(['tenantId', 'siteId'] as const)(
@@ -810,7 +879,7 @@ describe('pure operator fact query core', () => {
       timePolicyVersion: 2,
       boundarySetId: 'other',
       assignments: [{ cameraId: 'camera-2', boundaryId: 'door-1' }],
-      openingBaseline: { value: 0, asOf: '2026-09-05T00:00:00Z' },
+      openingBaseline: { value: 0, asOf: '2026-09-07T00:00:00Z' },
     };
     await expect(
       s.core.crossingDay(s.owner, crossingRequest, { ...approved, [key]: changes[key] }),

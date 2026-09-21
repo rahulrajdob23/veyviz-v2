@@ -1,9 +1,10 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, GoneException, NotFoundException } from '@nestjs/common';
 import type { Model } from 'mongoose';
 import type { SiteOperatorFactConfigurationInput } from '@veyviz/contracts/dist/operator-facts';
 import type { CameraEntity } from '../models/camera.model';
 import type { SiteOperatorFactConfigurationEntity } from '../models/site-operator-fact-configuration.model';
 import type { SiteEntity } from '../models/site.model';
+import type { DerivedMeasurementConfigurationService } from './derived-measurement-configuration.service';
 import { SiteOperatorFactConfigurationService } from './site-operator-fact-configuration.service';
 
 const now = '2026-09-05T02:00:00.000Z';
@@ -100,6 +101,7 @@ function setup(configuration: SiteOperatorFactConfigurationEntity | null = null)
       configurationModel as unknown as Model<SiteOperatorFactConfigurationEntity>,
       siteModel as unknown as Model<SiteEntity>,
       cameraModel as unknown as Model<CameraEntity>,
+      { read: jest.fn().mockResolvedValue({ areas: [], boundarySets: [] }) } as unknown as DerivedMeasurementConfigurationService,
     ),
     siteModel,
     siteRead,
@@ -142,179 +144,12 @@ describe('SiteOperatorFactConfigurationService', () => {
     });
   });
 
-  it('saves a zero opening baseline as an immutable first approval and reads the owner shape', async () => {
-    const f = setup();
-    const result = await f.service.save('tenant-a', 'site-a', input(), actor, 'request-a');
-    expect(result).toEqual({
-      data: {
-        status: 'configured',
-        tenantId: 'tenant-a',
-        siteId: 'site-a',
-        siteLabel: 'Example Mall',
-        configurationRevision: 1,
-        timePolicyVersion: 3,
-        directAreas: input().directAreas,
-        boundarySets: input().boundarySets,
-        approval: {
-          source: 'operator_confirmed',
-          confirmedBy: 'admin-a',
-          confirmedAt: now,
-          requestId: 'request-a',
-        },
-      },
-    });
-    expect(f.configurationModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        siteId: 'site-a',
-        configurationRevision: 1,
-        supersedesRevision: null,
-        timePolicyVersion: 3,
-        approvedBy: 'admin-a',
-        approvedAt: new Date(now),
-        boundarySets: [
-          expect.objectContaining({
-            completeExteriorCoverage: true,
-            nonOverlapping: true,
-            openingBaseline: { value: 0, asOf: new Date(opening) },
-          }),
-        ],
-      }),
-    );
-    expect(f.cameraModel.find).toHaveBeenCalledWith(
-      {
-        tenantId: 'tenant-a',
-        siteId: 'site-a',
-        id: { $in: ['food-camera', 'atrium-camera', 'door-camera'] },
-      },
-      { _id: 0, id: 1, tenantId: 1, siteId: 1 },
-    );
-
-    const owner = setup(stored());
-    await expect(owner.service.ownerSnapshot('tenant-a', 'site-a')).resolves.toEqual({
-      authority: {
-        tenantId: 'tenant-a',
-        siteId: 'site-a',
-        siteLabel: 'Example Mall',
-        policy,
-        areas: input().directAreas,
-        boundarySets: [
-          {
-            id: 'exterior-doors',
-            label: 'Exterior doors',
-            assignments: [{ cameraId: 'door-camera', boundaryId: 'main-door-line' }],
-          },
-        ],
-      },
-      approvals: [
-        {
-          tenantId: 'tenant-a',
-          siteId: 'site-a',
-          source: 'operator_confirmed',
-          confirmedBy: 'admin-a',
-          confirmedAt: now,
-          timePolicyVersion: 3,
-          boundarySetId: 'exterior-doors',
-          assignments: [{ cameraId: 'door-camera', boundaryId: 'main-door-line' }],
-          completeExteriorCoverage: true,
-          nonOverlapping: true,
-          openingBaseline: { value: 0, asOf: opening },
-        },
-      ],
-    });
-  });
-
-  it('creates the next revision only from the version the administrator reviewed', async () => {
-    const current = stored({ configurationRevision: 4, supersedesRevision: 3 });
-    const f = setup(current);
-    await expect(
-      f.service.save('tenant-a', 'site-a', input({ expectedConfigurationRevision: 3 }), actor),
-    ).rejects.toBeInstanceOf(ConflictException);
+  it('retires manual counting writes without modifying legacy history', async () => {
+    const f = setup(stored());
+    await expect(f.service.save('tenant-a', 'site-a', input(), actor)).rejects.toBeInstanceOf(GoneException);
     expect(f.configurationModel.create).not.toHaveBeenCalled();
-
-    await f.service.save('tenant-a', 'site-a', input({ expectedConfigurationRevision: 4 }), actor);
-    expect(f.configurationModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({ configurationRevision: 5, supersedesRevision: 4 }),
-    );
-  });
-
-  it('maps a concurrent same-revision insert to a reload conflict', async () => {
-    const f = setup();
-    f.configurationModel.create.mockRejectedValue({ code: 11000 });
-    await expect(f.service.save('tenant-a', 'site-a', input(), actor)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
-  });
-
-  it('rejects baselines outside the active reporting-time policy and the wrong reviewed version', async () => {
-    const f = setup();
-    await expect(
-      f.service.save(
-        'tenant-a',
-        'site-a',
-        input({
-          boundarySets: [
-            {
-              ...input().boundarySets[0],
-              openingBaseline: { value: 0, asOf: '2026-09-05T02:00:01.000Z' },
-            },
-          ],
-        }),
-        actor,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    await expect(
-      f.service.save(
-        'tenant-a',
-        'site-a',
-        input({
-          boundarySets: [
-            {
-              ...input().boundarySets[0],
-              openingBaseline: { value: 0, asOf: '2026-08-31T01:30:00.000Z' },
-            },
-          ],
-        }),
-        actor,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    await expect(
-      f.service.save('tenant-a', 'site-a', input({ expectedTimePolicyVersion: 2 }), actor),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(f.configurationModel.create).not.toHaveBeenCalled();
-  });
-
-  it('requires every direct and boundary camera to exist in the exact customer site', async () => {
-    const f = setup();
-    f.cameraRead.exec.mockResolvedValue([
-      { id: 'food-camera', tenantId: 'tenant-a', siteId: 'site-a' },
-      { id: 'door-camera', tenantId: 'tenant-a', siteId: 'site-a' },
-    ]);
-    await expect(f.service.save('tenant-a', 'site-a', input(), actor)).rejects.toThrow(
-      'Every configured camera',
-    );
-    expect(f.cameraModel.find.mock.calls[0][0]).toMatchObject({
-      tenantId: 'tenant-a',
-      siteId: 'site-a',
-    });
-    expect(f.configurationModel.create).not.toHaveBeenCalled();
-  });
-
-  it('keeps a confirmed 228 baseline approved after the next 07:00 reporting boundary', async () => {
-    const rollover = setup(
-      stored({
-        boundarySets: stored().boundarySets.map((set) => ({
-          ...set,
-          openingBaseline: { value: 228, asOf: new Date(opening) },
-        })),
-      }),
-    );
-    jest.setSystemTime(new Date('2026-09-06T02:00:00.000Z'));
-    const result = await rollover.service.ownerSnapshot('tenant-a', 'site-a');
-    expect(result.authority.areas).toEqual(input().directAreas);
-    expect(result.authority.boundarySets).toHaveLength(1);
-    expect(result.approvals).toHaveLength(1);
-    expect(result.approvals[0].openingBaseline).toEqual({ value: 228, asOf: opening });
+    expect((await f.service.ownerSnapshot('tenant-a', 'site-a')).authority.areas).toEqual([]);
+    expect((await f.service.ownerSnapshot('tenant-a', 'site-a')).approvals).toEqual([]);
   });
 
   it('keeps mappings readable but withholds approval after the time policy changes', async () => {

@@ -387,12 +387,14 @@ describe('AiRuleCriteriaService', () => {
     });
   });
 
-  it('validates count-zone criteria and measurements against published count geometry', async () => {
+  it.each([true, false])('acquires count measurements independently of alert enabled=%s', async (enabled) => {
     const activeCriteriaRow = {
       ...countCriteria,
       criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
       criteria: {
         ...countCriteria,
+        enabled,
+        schedule: { mode: 'windows', timezone: 'UTC', windows: [{ daysOfWeek: ['sun'], startLocal: '00:00', endLocal: '01:00' }] },
         criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
       },
     };
@@ -453,6 +455,7 @@ describe('AiRuleCriteriaService', () => {
       throw new Error('expected count-zone measurement to be accepted');
     }
     expect(result.data.event.intent).toBe('count_zone');
+    expect(result.data.criteria.enabled).toBe(false);
     expect(result.data.criteria).toEqual(
       expect.objectContaining({
         intent: 'count_zone',
@@ -470,7 +473,6 @@ describe('AiRuleCriteriaService', () => {
       criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
       intent: 'count_zone',
       active: true,
-      enabled: true,
     });
   });
 

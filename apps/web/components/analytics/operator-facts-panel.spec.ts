@@ -7,7 +7,7 @@ let mockAccess = {
   principalType: 'user' as const,
   principalIds: ['admin-a'],
   roles: ['admin'],
-  permissions: ['topology.sites.write'],
+  permissions: ['topology.polygons.write'],
   scopedPermissions: [] as string[],
 };
 
@@ -29,8 +29,8 @@ jest.mock('next-intl', () => ({
       peopleHereNow: 'People here now',
       directAreaCount: 'Direct area count',
       zeroAndUnavailable: 'Zero is a real reading.',
-      mallEstimate: 'Mall people estimate',
-      estimateMethod: 'Opening balance + entries - exits',
+      mallEstimate: 'Estimated people in this place',
+      estimateMethod: 'Verified balance + entries - exits',
       latestMovement: 'Latest movement',
       reportingDayTotals: 'Reporting-day totals',
       entered: 'entered',
@@ -168,13 +168,27 @@ function fixture(): OperatorSiteFacts {
 }
 
 describe('OperatorFactsPanel', () => {
+  it('keeps a floor estimate separate from an unavailable whole-site estimate', () => {
+    const facts = fixture();
+    facts.boundaries[0].mallOccupancyEstimate.scope = {
+      kind: 'floor',
+      id: 'floor-one',
+      label: 'First floor',
+    };
+    facts.boundaries[0].label = 'First floor';
+    const html = renderToStaticMarkup(
+      OperatorFactsPanel({ siteId: 'site-a', facts, loading: false, error: null }),
+    );
+    expect(html).toContain('First floor');
+    expect(html).toContain('data-testid="whole-site-estimate-unavailable"');
+  });
   beforeEach(() => {
     mockLocale = 'en';
     mockAccess = {
       principalType: 'user',
       principalIds: ['admin-a'],
       roles: ['admin'],
-      permissions: ['topology.sites.write'],
+      permissions: ['topology.polygons.write'],
       scopedPermissions: [],
     };
   });
@@ -227,8 +241,8 @@ describe('OperatorFactsPanel', () => {
     expect(html).toContain('The mall exterior doors have not been confirmed.');
     expect(html).toContain('Add at least one complete exterior boundary set.');
     expect(html).toContain('data-testid="whole-site-estimate-setup-link"');
-    expect(html).toContain('href="/inventory#sites"');
-    expect(html).toContain('>People counting setup<');
+    expect(html).toContain('href="/en/admin/tools/drawing"');
+    expect(html).toContain('>Review measurement configuration<');
   });
 
   it('keeps the unavailable explanation but hides setup navigation from a restricted viewer', () => {
@@ -249,7 +263,7 @@ describe('OperatorFactsPanel', () => {
     expect(html).toContain('data-testid="whole-site-estimate-unavailable"');
     expect(html).toContain('Add at least one complete exterior boundary set.');
     expect(html).not.toContain('data-testid="whole-site-estimate-setup-link"');
-    expect(html).not.toContain('href="/inventory#sites"');
+    expect(html).not.toContain('href="/en/admin/tools/drawing"');
   });
 
   it('links an operator to setup when an existing entrance set is still incomplete', () => {
@@ -285,7 +299,7 @@ describe('OperatorFactsPanel', () => {
     expect(html).toContain('>غير متاح<');
     expect(html).toContain('لم يتم تأكيد أبواب المركز الخارجية.');
     expect(html).toContain('أضف مجموعة كاملة واحدة على الأقل من الحدود الخارجية.');
-    expect(html).toContain('>إعداد عدّ الأشخاص<');
+    expect(html).toContain('>مراجعة إعداد القياسات<');
     expect(html).toContain('data-testid="area-fact-quiet-area-value"');
     expect(html).toContain('>0<');
   });

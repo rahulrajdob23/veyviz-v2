@@ -22,7 +22,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { useCameras } from '@/hooks/use-mock-data';
+import { useCameras, useAgents, useZonesRegistry } from '@/hooks/use-mock-data';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -516,7 +516,8 @@ const DEFAULT_UI_TEXT = {
   downstreamAuditLog: 'Audit Log',
   downstreamStatusIndicatorLabel: '{label}: {status}. Status indicator; select to inspect details.',
   flowBlocked: 'Flow blocked by AI readiness.',
-  flowHealthy: 'Flow healthy.',
+  readinessReportedHint:
+    'Processor readiness reported. Live measurements and aggregate qualification are not verified here.',
   flowWaiting: 'Flow waiting for AI readiness.',
   noPublishedCalibration: 'No published calibration yet.',
   publishedCalibrationSummary:
@@ -545,7 +546,7 @@ const DEFAULT_UI_TEXT = {
   directionLeftToRight: 'Left -> Right',
   directionRightToLeft: 'Right -> Left',
   unknown: 'Unknown',
-  updated: 'Updated',
+  readinessReported: 'Readiness reported',
   stale: 'Stale',
   tracked: 'Tracked',
   waiting: 'Waiting',
@@ -812,9 +813,39 @@ function normalizeRois(value: unknown): ROI[] {
       : [];
 
     return {
-      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : crypto.randomUUID(),
+      id: typeof item.id === 'string' && item.id.trim() ? item.id : crypto.randomUUID(),
       type: item.type === 'line' ? 'line' : 'polygon',
       points,
+      ...Object.fromEntries(
+        [
+          'enabled',
+          'isMallEntry',
+          'isFloorEntry',
+          'isPassage',
+          'isStallEntry',
+          'isStall',
+          'isCommonArea',
+        ]
+          .filter((key) => typeof item[key] === 'boolean')
+          .map((key) => [key, item[key]]),
+      ),
+      ...(item.measurementTarget && typeof item.measurementTarget === 'object'
+        ? { measurementTarget: item.measurementTarget as ROI['measurementTarget'] }
+        : {}),
+      ...(typeof item.areaType === 'string' ? { areaType: item.areaType as ROI['areaType'] } : {}),
+      ...(typeof item.priority === 'number' ? { priority: item.priority } : {}),
+      ...(item.crowd && typeof item.crowd === 'object'
+        ? { crowd: item.crowd as ROI['crowd'] }
+        : {}),
+      ...(typeof item.dwellThresholdSeconds === 'number'
+        ? { dwellThresholdSeconds: item.dwellThresholdSeconds }
+        : {}),
+      ...(item.lineSchedule && typeof item.lineSchedule === 'object'
+        ? { lineSchedule: item.lineSchedule as ROI['lineSchedule'] }
+        : {}),
+      ...(typeof item.gateDirection === 'string'
+        ? { gateDirection: item.gateDirection as ROI['gateDirection'] }
+        : {}),
       featureId:
         typeof item.featureId === 'string' && item.featureId.trim()
           ? item.featureId.trim()
@@ -823,8 +854,7 @@ function normalizeRois(value: unknown): ROI[] {
       color: typeof item.color === 'string' && item.color.trim() ? item.color.trim() : undefined,
       lineType: item.type === 'line' ? normalizeLinePurpose(item.lineType) : undefined,
       enterFrom: item.type === 'line' ? normalizeLineDirection(item.enterFrom) : undefined,
-      ruleId:
-        typeof item.ruleId === 'string' && item.ruleId.trim() ? item.ruleId.trim() : undefined,
+      ruleId: typeof item.ruleId === 'string' && item.ruleId.trim() ? item.ruleId : undefined,
       intent: normalizeRuleIntent(item.intent),
       objectClass: normalizeRuleObjectClass(item.objectClass),
       countBehavior:
@@ -969,14 +999,7 @@ function operationalBadgeClasses(tone: OperationalTone) {
 }
 
 function geometryIdForRoi(roi: ROI) {
-  if (roi.id.startsWith('cal_line_') || roi.id.startsWith('cal_poly_')) {
-    return roi.id;
-  }
-  return stablePrefixedId(
-    roi.type === 'line' ? 'cal_line' : 'cal_poly',
-    roi.id || roi.name,
-    roi.type,
-  );
+  return roi.id;
 }
 
 function ruleIdForRoi(roi: ROI) {
@@ -998,6 +1021,8 @@ export default function VideoCanvasOverlay() {
   const { data: session } = useSession();
   const { access } = useEffectiveAccess();
   const { cameras } = useCameras();
+  const { agents } = useAgents();
+  const { zones } = useZonesRegistry();
   const [sourceType, setSourceType] = useState<'camera' | 'rtsp'>('camera');
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const [rtspUrl, setRtspUrl] = useState<string>('');
@@ -1275,11 +1300,23 @@ export default function VideoCanvasOverlay() {
   );
   const displayCalibration = calibrationPublished ?? calibrationDraft;
   const calibrationVersion = calibrationPublished?.calibrationVersion;
+  const publishedShapesById = useMemo(
+    () => new Map(cameraCalibrationToRois(calibrationPublished).map((roi) => [roi.id, roi])),
+    [calibrationPublished],
+  );
+  const lastApplicationReceipt = [...(calibrationReadiness?.data?.items ?? [])]
+    .filter((report) => report.appliedAt && report.processorGeneration)
+    .sort((a, b) => Date.parse(b.appliedAt!) - Date.parse(a.appliedAt!))[0];
   const calibrationUpdatedAt =
     calibrationPublished?.audit.publishedAt ??
     calibrationPublished?.audit.updatedAt ??
     calibrationDraft?.audit.updatedAt;
-  const activeReadiness = pickCameraCalibrationReadiness(calibrationReadiness);
+  const activeReadiness = pickCameraCalibrationReadiness({
+    data: {
+      ...calibrationReadiness?.data,
+      publishedCalibrationVersion: calibrationVersion ?? null,
+    },
+  });
   const isAdvancedRuleSelected = isAdvancedCriteriaIntent(activeRuleIntent);
   const activeSelectedCriteria = useMemo(() => {
     if (!selectedRoi) return undefined;
@@ -1359,7 +1396,7 @@ export default function VideoCanvasOverlay() {
   const downstreamImpactStatus = !calibrationVersion
     ? UI_TEXT.pending
     : activeReadiness?.status === 'ready'
-      ? UI_TEXT.updated
+      ? UI_TEXT.readinessReported
       : activeReadiness?.status === 'blocked' || activeReadiness?.status === 'error'
         ? UI_TEXT.blocked
         : activeReadiness?.status === 'stale'
@@ -1399,16 +1436,28 @@ export default function VideoCanvasOverlay() {
       ? cameraCalibrationToRois(calibrationPublished)
       : [];
     const publishedLineIds = new Set(
-      publishedGeometry.filter((roi) => roi.type === 'line').map((roi) => geometryIdForRoi(roi)),
+      publishedGeometry
+        .filter((roi) => roi.enabled !== false && roi.type === 'line')
+        .map((roi) => geometryIdForRoi(roi)),
     );
     const publishedPolygonIds = new Set(
       publishedGeometry
-        .filter((roi) => roi.type === 'polygon' && intentForRoi(roi) !== 'ignore_region')
+        .filter(
+          (roi) =>
+            roi.enabled !== false &&
+            roi.type === 'polygon' &&
+            intentForRoi(roi) !== 'ignore_region',
+        )
         .map((roi) => geometryIdForRoi(roi)),
     );
     const publishedIgnoreRegionIds = new Set(
       publishedGeometry
-        .filter((roi) => roi.type === 'polygon' && intentForRoi(roi) === 'ignore_region')
+        .filter(
+          (roi) =>
+            roi.enabled !== false &&
+            roi.type === 'polygon' &&
+            intentForRoi(roi) === 'ignore_region',
+        )
         .map((roi) => geometryIdForRoi(roi)),
     );
     const hasPublishedGeometry =
@@ -2700,6 +2749,7 @@ export default function VideoCanvasOverlay() {
           body: JSON.stringify({
             cameraId: cameraKey,
             rois: nextRois.map((roi) => ({
+              ...roi,
               id: roi.id,
               type: roi.type,
               featureId: roi.featureId || '',
@@ -2778,10 +2828,12 @@ export default function VideoCanvasOverlay() {
       const draft = roisToCameraCalibrationDraft(rois, frame);
       return {
         ...draft,
+        detectionGate: (calibrationDraft ?? calibrationPublished)?.detectionGate,
+        expectedDraftUpdatedAt: calibrationDraft?.audit.updatedAt ?? null,
         validationErrors: ruleValidationErrors,
       };
     },
-    [rois, ruleValidationErrors],
+    [rois, ruleValidationErrors, calibrationDraft, calibrationPublished],
   );
 
   const handleCaptureCalibrationFrame = useCallback(async () => {
@@ -3569,6 +3621,126 @@ export default function VideoCanvasOverlay() {
                   ) : null}
                 </div>
               </div>
+              {selectedRoi ? (
+                <fieldset className="space-y-2" data-testid="measurement-classification">
+                  <legend className="text-slate-400">Physical measurement classification</legend>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selectedRoi.enabled !== false}
+                      onChange={(event) => updateSelectedRoi({ enabled: event.target.checked })}
+                    />
+                    Measurement enabled
+                  </label>
+                  {(selectedRoi.type === 'line'
+                    ? ([
+                        ['isMallEntry', 'Site exterior entry'],
+                        ['isFloorEntry', 'Floor entry'],
+                        ['isPassage', 'Internal passage'],
+                        ['isStallEntry', 'Store entry'],
+                      ] as const)
+                    : ([
+                        ['isStall', 'Store area'],
+                        ['isCommonArea', 'Common area'],
+                      ] as const)
+                  ).map(([field, label]) => (
+                    <label key={field} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedRoi[field] ?? field === 'isCommonArea'}
+                        onChange={(event) => updateSelectedRoi({ [field]: event.target.checked })}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                  {selectedRoi.type === 'polygon' && selectedRoi.intent !== 'ignore_region' ? (
+                    <label className="block">
+                      Area type
+                      <select
+                        aria-label="Measurement area type"
+                        className="w-full bg-slate-950 p-2"
+                        value={selectedRoi.areaType ?? 'generic_zone'}
+                        onChange={(event) =>
+                          updateSelectedRoi({ areaType: event.target.value as ROI['areaType'] })
+                        }
+                      >
+                        {[
+                          'perimeter',
+                          'crowd',
+                          'dwell',
+                          'queue',
+                          'restricted',
+                          'generic_zone',
+                          'custom',
+                        ].map((value) => (
+                          <option key={value} value={value}>
+                            {value.replace('_', ' ')}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {selectedRoi.intent !== 'ignore_region' ? (
+                    <>
+                      <label className="block">
+                        Physical floor
+                        <select
+                          aria-label="Measurement floor"
+                          className="w-full bg-slate-950 p-2"
+                          value={selectedRoi.measurementTarget?.floorId ?? ''}
+                          onChange={(event) =>
+                            updateSelectedRoi({
+                              measurementTarget: event.target.value
+                                ? { floorId: event.target.value }
+                                : undefined,
+                            })
+                          }
+                        >
+                          <option value="">Select registered floor</option>
+                          {agents
+                            .filter((agent) => agent.siteId === selectedCamera?.site)
+                            .map((agent) => (
+                              <option key={agent.id} value={agent.id}>
+                                {agent.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <label className="block">
+                        Physical area / store
+                        <select
+                          aria-label="Measurement area"
+                          className="w-full bg-slate-950 p-2"
+                          disabled={!selectedRoi.measurementTarget?.floorId}
+                          value={selectedRoi.measurementTarget?.zoneId ?? ''}
+                          onChange={(event) =>
+                            updateSelectedRoi({
+                              measurementTarget: {
+                                floorId: selectedRoi.measurementTarget!.floorId,
+                                ...(event.target.value ? { zoneId: event.target.value } : {}),
+                              },
+                            })
+                          }
+                        >
+                          <option value="">Floor scope</option>
+                          {zones
+                            .filter(
+                              (zone) => zone.floorId === selectedRoi.measurementTarget?.floorId,
+                            )
+                            .map((zone) => (
+                              <option key={zone.id} value={zone.id}>
+                                {zone.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    </>
+                  ) : null}
+                  <p className="text-[11px] text-slate-500">
+                    Classify the physical scope. A door name does not classify the people using it.
+                  </p>
+                </fieldset>
+              ) : null}
               {showLineSchedule ? (
                 <div data-testid="line-rule-schedule" className="space-y-2">
                   <span className="block text-slate-400">{UI_TEXT.lineSchedule}</span>
@@ -3980,6 +4152,143 @@ export default function VideoCanvasOverlay() {
         </aside>
       </div>
 
+      <section
+        data-testid="measurement-readiness-review"
+        className="rounded-lg border border-slate-700/70 bg-slate-950/40 p-4"
+      >
+        <h2 className="text-sm font-semibold">Measurement configuration review</h2>
+        <p className="mt-2 text-xs text-slate-300">
+          {rois.filter((roi) => roi.enabled !== false).length} enabled / {rois.length} configured
+          shapes. Published version: {calibrationVersion ? `v${calibrationVersion}` : 'none'}. Last
+          application receipt:{' '}
+          {lastApplicationReceipt
+            ? `v${lastApplicationReceipt.calibrationVersion} at ${lastApplicationReceipt.appliedAt}`
+            : 'not reported'}
+          . Latest readiness is not proof of application.
+          {calibrationDirty ? ' Unsaved changes are not active measurements.' : ''}
+        </p>
+        {calibrationReadiness?.data?.items
+          ?.filter((report) => report.calibrationVersion !== calibrationVersion)
+          .map((report) => (
+            <p
+              key={`${report.calibrationVersion}:${report.streamVariant}`}
+              className="mt-1 text-xs text-amber-200"
+            >
+              Previous version report: v{report.calibrationVersion ?? '?'} � {report.status} at{' '}
+              {report.checkedAt}. This does not establish which version is currently applied while
+              replacement is pending.
+            </p>
+          ))}
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr>
+                <th className="p-2">Drawing / source</th>
+                <th className="p-2">Physical scope / direction</th>
+                <th className="p-2">Configuration</th>
+                <th className="p-2">Published processor report</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rois.map((roi) => {
+                const intent = intentForRoi(roi);
+                const publishedShape = publishedShapesById.get(roi.id);
+                const report = pickCameraCalibrationRuleReadiness(activeReadiness, {
+                  ruleId: ruleIdForRoi(roi),
+                  geometryId: roi.id,
+                  intent,
+                });
+                const expectedMetric = intent
+                  ? (
+                      {
+                        entry_line: 'line_crossing',
+                        exit_line: 'line_crossing',
+                        passage_line: 'line_crossing',
+                        count_zone: 'count',
+                        queue_zone: 'queue_depth',
+                        dwell_zone: 'dwell_seconds',
+                        restricted_zone: 'restricted_presence',
+                        lpr_gate: 'lpr_gate',
+                        ignore_region: undefined,
+                      } as const
+                    )[intent]
+                  : undefined;
+                const scope = [
+                  roi.isMallEntry && 'Site exterior',
+                  roi.isFloorEntry && 'Floor entry',
+                  roi.isPassage && 'Internal passage',
+                  roi.isStallEntry && 'Store entry',
+                  roi.isStall && 'Store area',
+                  roi.isCommonArea && 'Common area',
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                const floor = agents.find((agent) => agent.id === roi.measurementTarget?.floorId);
+                const zone = zones.find((entry) => entry.id === roi.measurementTarget?.zoneId);
+                const missingScope =
+                  intent !== 'ignore_region' &&
+                  (!roi.measurementTarget ||
+                    ((roi.isStallEntry || roi.isStall) && !roi.measurementTarget.zoneId));
+                return (
+                  <tr key={roi.id} className="border-t border-slate-700">
+                    <td className="p-2">
+                      {roi.name || roi.id}
+                      <br />
+                      {selectedCamera?.name || 'No registered camera'}
+                      <br />
+                      {intentLabel(intent)}
+                    </td>
+                    <td className="p-2">
+                      {scope ||
+                        (roi.type === 'line'
+                          ? 'Unclassified crossing'
+                          : (roi.areaType ?? 'Unclassified area'))}
+                      <br />
+                      {floor?.name || 'No registered floor'}
+                      {zone ? ` / ${zone.name}` : ''}
+                      <br />
+                      {roi.type === 'line'
+                        ? `Enter from ${roi.enterFrom ?? 'unknown'}`
+                        : 'Latest area observation; no complete-coverage assumption'}
+                    </td>
+                    <td className="p-2">
+                      {roi.enabled === false
+                        ? 'Disabled'
+                        : missingScope
+                          ? 'Physical target needs review'
+                          : 'Target configured'}
+                      <br />
+                      {publishedShape
+                        ? `Present in published v${calibrationVersion}`
+                        : 'Draft only'}
+                      {calibrationDirty ? '; edits pending' : ''}
+                    </td>
+                    <td className="p-2">
+                      {!publishedShape
+                        ? 'Not published'
+                        : !report
+                          ? 'No matching per-measurement report'
+                          : `${report.status}; checked ${report.checkedAt ?? activeReadiness?.checkedAt ?? 'time unknown'}; ${activeReadiness?.appliedAt && activeReadiness.processorGeneration ? 'application receipt recorded' : 'application unconfirmed'}`}
+                      <br />
+                      {expectedMetric &&
+                      report &&
+                      !report.supportedMetricKinds.includes(expectedMetric)
+                        ? `Required ${expectedMetric} capability not reported`
+                        : ''}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-amber-200">
+          Live observation freshness, continuity, physical completeness and overlapping-camera
+          reconciliation are not verified by a save or readiness acknowledgement. Counts remain
+          unqualified until those checks have evidence.
+        </p>
+      </section>
+
       <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className="rounded-lg border border-slate-700/70 bg-slate-950/40 p-4">
           <div className="mb-3 flex items-center justify-between">
@@ -4059,7 +4368,7 @@ export default function VideoCanvasOverlay() {
             )}
           >
             {activeReadiness?.status === 'ready'
-              ? UI_TEXT.flowHealthy
+              ? UI_TEXT.readinessReportedHint
               : activeReadiness?.status === 'blocked' || activeReadiness?.status === 'error'
                 ? UI_TEXT.flowBlocked
                 : UI_TEXT.flowWaiting}{' '}

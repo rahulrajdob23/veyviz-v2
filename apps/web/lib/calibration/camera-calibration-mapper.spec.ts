@@ -44,7 +44,7 @@ describe('camera calibration ROI mapper', () => {
     expect(CameraCalibrationDraftInputSchema.safeParse(draft).success).toBe(true);
     expect(draft.entranceLines).toEqual([
       {
-        id: 'cal_line_line-main-entry',
+        id: 'line-main-entry',
         name: 'Main Entry',
         enabled: true,
         lineType: 'generic_counter',
@@ -83,7 +83,7 @@ describe('camera calibration ROI mapper', () => {
     expect(draft.entranceLines[0]).toMatchObject({
       lineType: 'entrance',
       enterFrom: 'bottom',
-      isMallEntry: true,
+      isMallEntry: false,
       isFloorEntry: false,
       isPassage: false,
       isStallEntry: false,
@@ -161,7 +161,7 @@ describe('camera calibration ROI mapper', () => {
     expect(CameraCalibrationDraftInputSchema.safeParse(draft).success).toBe(true);
     expect(draft.perimeterPolygons).toEqual([
       {
-        id: 'cal_poly_food-court',
+        id: 'food-court',
         name: 'Food Court',
         enabled: true,
         areaType: 'generic_zone',
@@ -226,7 +226,7 @@ describe('camera calibration ROI mapper', () => {
     expect(CameraCalibrationDraftInputSchema.safeParse(draft).success).toBe(true);
     expect(draft.entranceLines).toEqual([
       expect.objectContaining({
-        id: 'cal_line_main-entry',
+        id: 'main-entry',
         name: 'Main Entry',
         lineType: 'entrance',
         enterFrom: 'bottom',
@@ -240,7 +240,7 @@ describe('camera calibration ROI mapper', () => {
     ]);
     expect(draft.perimeterPolygons).toEqual([
       expect.objectContaining({
-        id: 'cal_poly_lobby-count',
+        id: 'lobby-count',
         name: 'Lobby Count',
         areaType: 'generic_zone',
         rule: {
@@ -253,7 +253,7 @@ describe('camera calibration ROI mapper', () => {
     ]);
     expect(draft.ignoreRegions).toEqual([
       expect.objectContaining({
-        id: 'cal_ignore_glass-reflection',
+        id: 'glass-reflection',
         name: 'Glass Reflection',
         rule: {
           ruleId: 'rule_glass-reflection',
@@ -323,7 +323,7 @@ describe('camera calibration ROI mapper', () => {
     expect(CameraCalibrationDraftInputSchema.safeParse(draft).success).toBe(true);
     expect(draft.entranceLines).toEqual([
       expect.objectContaining({
-        id: 'cal_line_lpr-gate-east',
+        id: 'lpr-gate-east',
         lineType: 'lpr_gate',
         rule: {
           ruleId: 'rule_lpr-gate-east',
@@ -335,7 +335,7 @@ describe('camera calibration ROI mapper', () => {
     ]);
     expect(draft.perimeterPolygons).toEqual([
       expect.objectContaining({
-        id: 'cal_poly_queue-zone',
+        id: 'queue-zone',
         areaType: 'generic_zone',
         rule: {
           ruleId: 'rule_queue-zone',
@@ -345,7 +345,7 @@ describe('camera calibration ROI mapper', () => {
         },
       }),
       expect.objectContaining({
-        id: 'cal_poly_dwell-zone',
+        id: 'dwell-zone',
         areaType: 'generic_zone',
         rule: {
           ruleId: 'rule_dwell-zone',
@@ -354,7 +354,7 @@ describe('camera calibration ROI mapper', () => {
         },
       }),
       expect.objectContaining({
-        id: 'cal_poly_restricted-zone',
+        id: 'restricted-zone',
         areaType: 'generic_zone',
         rule: {
           ruleId: 'rule_restricted-zone',
@@ -375,23 +375,23 @@ describe('camera calibration ROI mapper', () => {
       }),
     ).toEqual([
       expect.objectContaining({
-        id: 'cal_line_lpr-gate-east',
+        id: 'lpr-gate-east',
         intent: 'lpr_gate',
         objectClass: 'vehicle',
       }),
       expect.objectContaining({
-        id: 'cal_poly_queue-zone',
+        id: 'queue-zone',
         intent: 'queue_zone',
         objectClass: 'person',
         countBehavior: 'count_latest',
       }),
       expect.objectContaining({
-        id: 'cal_poly_dwell-zone',
+        id: 'dwell-zone',
         intent: 'dwell_zone',
         objectClass: 'person',
       }),
       expect.objectContaining({
-        id: 'cal_poly_restricted-zone',
+        id: 'restricted-zone',
         intent: 'restricted_zone',
         objectClass: 'person',
       }),
@@ -486,6 +486,7 @@ describe('camera calibration ROI mapper', () => {
         id: 'cal_line_main',
         type: 'line',
         name: 'Main Entry',
+        enabled: true,
         lineType: 'entrance',
         enterFrom: 'bottom',
         intent: 'entry_line',
@@ -501,6 +502,8 @@ describe('camera calibration ROI mapper', () => {
         id: 'cal_poly_zone',
         type: 'polygon',
         name: 'Zone A',
+        enabled: true,
+        areaType: 'custom',
         color: '#22c55e',
         points: [
           { x: 0.1, y: 0.1 },
@@ -570,6 +573,7 @@ describe('camera calibration ROI mapper', () => {
         id: 'line-main-entry',
         type: 'line',
         name: 'Main Entry',
+        enabled: true,
         lineType: 'entrance',
         enterFrom: 'bottom',
         intent: 'entry_line',
@@ -599,11 +603,102 @@ describe('camera calibration ROI mapper', () => {
     });
 
     expect(roundtrip[0]).toMatchObject({
-      id: 'cal_line_line-main-entry',
+      id: 'line-main-entry',
       intent: 'entry_line',
       lineSchedule,
     });
   });
+
+  it('preserves all physical classifications, disabled geometry, rule identities and polygon metadata through editing', () => {
+    const points = [
+      { x: 0.1, y: 0.1 },
+      { x: 0.8, y: 0.1 },
+      { x: 0.8, y: 0.8 },
+    ];
+    const draft = CameraCalibrationDraftInputSchema.parse({
+      schemaVersion: '1',
+      frame,
+      entranceLines: ['isMallEntry', 'isFloorEntry', 'isPassage', 'isStallEntry'].map(
+        (field, index) => ({
+          id: `Legacy.Door:${index}`,
+          name: 'Staff door',
+          enabled: false,
+          lineType: 'entrance',
+          enterFrom: 'right',
+          [field]: true,
+          measurementTarget: { floorId: 'floor-a', zoneId: 'store-a' },
+          points: points.slice(0, 2),
+          priority: index,
+          rule: {
+            ruleId: `Rule.Exact:${index}`,
+            intent: 'entry_line',
+            objectClass: 'person',
+            countBehavior: 'count_net',
+          },
+        }),
+      ),
+      perimeterPolygons: [
+        {
+          id: 'Zone.Mixed:ID',
+          enabled: false,
+          areaType: 'crowd',
+          isStall: true,
+          isCommonArea: false,
+          priority: 2,
+          crowd: { enabled: true, threshold: 5 },
+          dwellThresholdSeconds: 30,
+          points,
+          rule: {
+            ruleId: 'Rule.Zone:ID',
+            intent: 'count_zone',
+            objectClass: 'person',
+            countBehavior: 'count_latest',
+          },
+        },
+      ],
+      ignoreRegions: [
+        {
+          id: 'Ignore.Mixed:ID',
+          enabled: false,
+          points,
+          rule: { ruleId: 'Rule.Ignore:ID', intent: 'ignore_region' },
+        },
+      ],
+    });
+    const rois = cameraCalibrationToRois(draft);
+    const saved = roisToCameraCalibrationDraft(rois, frame);
+    expect(saved).toEqual(draft);
+    rois[0].name = 'Renamed doorway';
+    const renamed = roisToCameraCalibrationDraft(rois, frame);
+    expect(renamed.entranceLines[0]).toEqual({
+      ...draft.entranceLines[0],
+      name: 'Renamed doorway',
+    });
+  });
+
+  it.each(['entry', 'exit', 'bidirectional'] as const)(
+    'preserves LPR %s direction and rule ID',
+    (gateDirection) => {
+      const draft = roisToCameraCalibrationDraft(
+        [
+          {
+            id: 'Gate:Exact',
+            type: 'line',
+            intent: 'lpr_gate',
+            ruleId: 'Rule:Exact',
+            gateDirection,
+            points: [
+              { x: 0, y: 0 },
+              { x: 1, y: 1 },
+            ],
+          },
+        ],
+        frame,
+      );
+      expect(roisToCameraCalibrationDraft(cameraCalibrationToRois(draft), frame)).toEqual(draft);
+      expect(draft.entranceLines[0].rule).toMatchObject({ ruleId: 'Rule:Exact', gateDirection });
+    },
+  );
 
   it('builds temporary UI preview frame metadata without raw stream URLs', () => {
     const metadata = buildTemporaryCalibrationFrame(

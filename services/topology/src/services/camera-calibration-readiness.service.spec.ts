@@ -105,6 +105,7 @@ describe('CameraCalibrationReadinessService', () => {
         registryId: 'agent-1-cam-01',
         calibrationVersion: 7,
         streamVariant: 'hd_ai',
+        $or: [{ checkedAt: { $lte: new Date(readyPayload.checkedAt) } }, { checkedAt: { $exists: false } }],
       },
       expect.objectContaining({
         $set: expect.objectContaining({

@@ -104,3 +104,44 @@ describe('camera calibration readiness UI helpers', () => {
     ).toBe('ready');
   });
 });
+
+describe('replacement and source identity safety', () => {
+  it('does not use an older ready report as readiness for the new published version', () => {
+    expect(
+      pickCameraCalibrationReadiness({
+        data: {
+          publishedCalibrationVersion: 8,
+          latestForPublished: null,
+          latest: { status: 'ready', calibrationVersion: 7, streamVariant: 'hd_ai' },
+        },
+      }),
+    ).toBeNull();
+  });
+  it('does not fall back to a matching rule when geometry or criteria disagree', () => {
+    const readiness = {
+      status: 'ready',
+      calibrationVersion: 7,
+      ruleReadiness: [
+        {
+          ruleId: 'rule-a',
+          geometryId: 'door-a',
+          intent: 'entry_line',
+          criteriaHash: 'old',
+          status: 'ready',
+        },
+      ],
+    };
+    expect(
+      pickCameraCalibrationRuleReadiness(readiness as never, {
+        ruleId: 'rule-a',
+        geometryId: 'door-b',
+      }),
+    ).toBeNull();
+    expect(
+      pickCameraCalibrationRuleReadiness(readiness as never, {
+        ruleId: 'rule-a',
+        criteriaHash: 'new',
+      }),
+    ).toBeNull();
+  });
+});

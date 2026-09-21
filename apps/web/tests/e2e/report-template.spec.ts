@@ -109,7 +109,7 @@ test.describe('enterprise report preview and output flows', () => {
     ).toBeVisible();
     await expect(page.getByText('Top Alert')).toBeVisible();
     await expect(page.getByText('Sampled top entry (not auditable)')).toBeVisible();
-    await expect(page.getByText('Mall people estimate')).toBeVisible();
+    await expect(page.getByText(/Estimated people in this place/)).toBeVisible();
     await expect(page.getByTestId('report-mall-people-estimate')).toHaveText('128');
     await expect(page.getByText('Current Occupancy')).toHaveCount(0);
     await expect(page.getByRole('tabpanel', { name: 'Review' })).not.toContainText(

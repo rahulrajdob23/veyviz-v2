@@ -1,4 +1,5 @@
 import { businessWindowForInstant } from '@veyviz/contracts/dist/operator-facts';
+import type { MongoOccupancyCorrectionStore } from './occupancy-correction.store';
 import type {
   CrossingEvidence,
   DirectAreaObservation,
@@ -117,6 +118,8 @@ function setup(owner = authority(), clock = now) {
   };
   return {
     reader: new OperatorFactSiteReader(configurationOwner, dataOwner, limits, () => clock),
+    configurationOwner,
+    dataOwner,
     readAuthority,
     readCoverage,
     readDirect,
@@ -127,6 +130,48 @@ function setup(owner = authority(), clock = now) {
 }
 
 describe('OperatorFactSiteReader', () => {
+  it('binds corrections to authorized source versions but preserves them across reporting changes', async () => {
+    const owner = authority();
+    owner.boundarySets[0].configurationVersion = 'source-v4';
+    const s = setup(owner);
+    const corrections = {
+      latest: jest.fn().mockResolvedValue(null),
+      append: jest.fn().mockResolvedValue({ revision: 1 }),
+    };
+    const reader = new OperatorFactSiteReader(
+      s.configurationOwner,
+      s.dataOwner,
+      limits,
+      () => now,
+      corrections as unknown as MongoOccupancyCorrectionStore,
+    );
+    const request = { ...target, boundarySetId: 'main-door' };
+    const original = await reader.correctionContext(request);
+    owner.policy!.version += 1;
+    owner.siteLabel = 'Renamed site';
+    expect((await reader.correctionContext(request)).configurationVersion).toBe(
+      original.configurationVersion,
+    );
+    await expect(
+      reader.correctionContext({ ...request, allowedCameraIds: ['food-camera'] }),
+    ).rejects.toThrow('Forbidden correction scope');
+    owner.boundarySets[0].configurationVersion = 'source-v5';
+    await expect(
+      reader.correct({
+        ...request,
+        correctionId: 'correction-1',
+        expectedRevision: 0,
+        configurationVersion: original.configurationVersion,
+        value: 0,
+        effectiveAt: '2026-09-06T01:28:00.000Z',
+        actor: 'operator-1',
+        reason: 'Verified empty',
+        evidence: 'Walk-through',
+      }),
+    ).rejects.toMatchObject({ code: 'revision_conflict' });
+    expect(corrections.append).not.toHaveBeenCalled();
+  });
+
   it('returns the complete Food Court and Main Door screen/report envelope', async () => {
     const s = setup();
     const result = await s.reader.current(target);
@@ -181,9 +226,8 @@ describe('OperatorFactSiteReader', () => {
       reason: 'site_time_policy_missing',
     });
     expect(result.areas[0]).toMatchObject({
-      status: 'unavailable',
-      value: null,
-      reason: 'site_time_policy_missing',
+      status: 'available',
+      value: 87,
     });
   });
 

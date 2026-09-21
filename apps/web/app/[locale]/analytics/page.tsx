@@ -72,13 +72,14 @@ import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useLnprStats, useLprVisitSummary } from '@/hooks/use-lnpr';
-import { ANALYTICS_NAV_ACCESS, hasAccess } from '@/lib/access-control';
+import { ANALYTICS_NAV_ACCESS, canAccessAdminDrawingTools, hasAccess } from '@/lib/access-control';
 import { ALERT_CATEGORIES, alertCategoryLabelKey, type AlertCategory } from '@/lib/alert-taxonomy';
 import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import { buildAnalyticsCameraUnitHistoryId } from '@/lib/dashboard-camera-identity';
 import { useLocale, useTranslations } from 'next-intl';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
+import { OccupancyCorrection } from '@/components/analytics/occupancy-correction';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { useFiltersStore } from '@/store/filters';
 import {
@@ -1391,6 +1392,18 @@ export default function AnalyticsPage() {
                 facts={operatorFacts}
                 loading={operatorFactsLoading}
                 error={operatorFactsError}
+              />
+            ) : null}
+
+            {operatorFacts &&
+            canAccessAdminDrawingTools(access) &&
+            hasAccess(access, { any: ['topology.polygons.write'] }) ? (
+              <OccupancyCorrection
+                key={operatorFacts.siteId}
+                facts={operatorFacts}
+                onSaved={() => {
+                  void refetchOperatorFacts();
+                }}
               />
             ) : null}
 
