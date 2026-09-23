@@ -13,8 +13,15 @@ function query<T>(value: T) {
 
 describe('OperationalTelemetryService ownership', () => {
   it('keeps only bounded known capability versions', () => {
-    const {service} = fixture();
-    expect((service as any).connectorCapabilities({sdCloudPolicy: 1, viewerPeer: '1', directAiSessionLease: -1, unknown: 1})).toEqual({sdCloudPolicy: 1});
+    const { service } = fixture();
+    expect(
+      (service as any).connectorCapabilities({
+        sdCloudPolicy: 1,
+        viewerPeer: '1',
+        directAiSessionLease: -1,
+        unknown: 1,
+      }),
+    ).toEqual({ sdCloudPolicy: 1 });
     expect((service as any).connectorCapabilities(undefined)).toBeUndefined();
   });
   const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -69,14 +76,30 @@ describe('OperationalTelemetryService ownership', () => {
     const { service } = fixture();
     const before = Date.now();
     const runtime = (service as any).normalizeStreamRuntime({
-      viewerPeer: { running: true, ready: true, bootId: 'boot-1', reportedAt: 9999999999999 },
+      viewerPeer: {
+        running: true,
+        ready: true,
+        bootId: 'boot-1',
+        signalingScope: 'camera',
+        reportedAt: 9999999999999,
+      },
     });
-    expect(runtime.viewerPeer).toMatchObject({ running: true, ready: true, bootId: 'boot-1' });
+    expect(runtime.viewerPeer).toMatchObject({
+      running: true,
+      ready: true,
+      bootId: 'boot-1',
+      signalingScope: 'camera',
+    });
     expect(runtime.viewerPeer.reportedAt).toBeGreaterThanOrEqual(before);
     expect(runtime.viewerPeer.reportedAt).toBeLessThanOrEqual(Date.now());
     expect(
       (service as any).normalizeStreamRuntime({ viewerPeer: { running: 'yes', ready: true } })
         .viewerPeer,
+    ).toBeUndefined();
+    expect(
+      (service as any).normalizeStreamRuntime({
+        viewerPeer: { running: true, ready: true, signalingScope: 'other-agent' },
+      }).viewerPeer,
     ).toBeUndefined();
   });
 

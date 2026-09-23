@@ -20,6 +20,7 @@ type StreamRuntime = {
     ready: boolean;
     bootId?: string;
     configVersion?: string;
+    signalingScope?: 'camera';
     reportedAt: number;
   };
   directFeed?: {

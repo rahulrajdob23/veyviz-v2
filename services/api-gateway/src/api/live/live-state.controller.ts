@@ -130,6 +130,7 @@ export const UpsertLiveStateSchema = z.object({
           ready: z.boolean(),
           bootId: z.string().trim().min(1).max(128).optional(),
           configVersion: z.string().trim().min(1).max(128).optional(),
+          signalingScope: z.literal('camera').optional(),
         })
         .optional(),
       lastAppliedVersion: z.coerce.number().int().nonnegative().optional(),

@@ -141,9 +141,21 @@ test('renderMqttAclDocument emits deterministic device and internal ACL rules', 
 
   assert.equal(first.text, second.text);
   assert.match(first.text, /user device-a/);
-  assert.ok(rulesForUser(first.text, 'device-a').includes('topic read tenants/demo/agents/agent-1/webrtc/offer'));
-  assert.ok(rulesForUser(first.text, 'device-a').includes('topic write tenants/demo/agents/agent-1/webrtc/answer'));
-  assert.ok(!rulesForUser(first.text, 'device-a').some((rule) => rule.includes('tenants/+/agents/+/webrtc')));
+  assert.ok(
+    rulesForUser(first.text, 'device-a').includes(
+      'topic read tenants/demo/agents/agent-1/webrtc/offer',
+    ),
+  );
+  assert.ok(
+    rulesForUser(first.text, 'device-a').includes(
+      'topic write tenants/demo/agents/agent-1/webrtc/answer',
+    ),
+  );
+  assert.ok(
+    !rulesForUser(first.text, 'device-a').some((rule) =>
+      rule.includes('tenants/+/agents/+/webrtc'),
+    ),
+  );
   assert.match(first.text, /topic write tenants\/demo\/agents\/agent-1\/heartbeats/);
   assert.match(first.text, /topic read tenants\/demo\/agents\/agent-1\/cameras\/cam-1\/policy/);
   assert.match(first.text, /user veyviz-processor/);
@@ -218,6 +230,40 @@ test('renderMqttAclDocument grants Signaling from an active device camera bindin
     /user veyviz-signaling[\s\S]*topic write tenants\/tenant-a\/agents\/agent-a\/cameras\/cam-a\/control/,
   );
   assert.doesNotMatch(result.text, /topic write tenants\/\+/);
+  const deviceRules = rulesForUser(result.text, 'device-a');
+  assert.ok(deviceRules.includes('topic write tenants/tenant-a/agents/agent-a/heartbeats'));
+  assert.ok(
+    deviceRules.includes('topic read tenants/tenant-a/agents/agent-a/cameras/cam-a/webrtc/offer'),
+  );
+  assert.ok(
+    deviceRules.includes('topic write tenants/tenant-a/agents/agent-a/cameras/cam-a/webrtc/answer'),
+  );
+  assert.ok(!deviceRules.some((rule) => /[+#]/.test(rule)));
+  assert.ok(!deviceRules.some((rule) => rule.includes('/agents/agent-a/webrtc/')));
+  assert.ok(!deviceRules.some((rule) => rule.includes('/cameras/cam-b/')));
+  const signalingRules = rulesForUser(result.text, 'veyviz-signaling');
+  assert.ok(signalingRules.includes('topic read tenants/+/agents/+/cameras/+/webrtc/answer'));
+  assert.ok(
+    signalingRules.includes(
+      'topic write tenants/tenant-a/agents/agent-a/cameras/cam-a/webrtc/offer',
+    ),
+  );
+});
+
+test('camera heartbeat and signaling grants disappear when the binding or MQTT identity is removed', () => {
+  const device = { tenantId: 'tenant-a', deviceId: 'device-a', mqttIdentityEnabled: true };
+  const binding = {
+    tenantId: 'tenant-a',
+    deviceId: 'device-a',
+    agentId: 'agent-a',
+    cameraId: 'cam-a',
+  };
+  for (const snapshot of [
+    { devices: [device], cameraBindings: [] },
+    { devices: [{ ...device, mqttIdentityEnabled: false }], cameraBindings: [binding] },
+    { devices: [device], cameraBindings: [{ ...binding, tenantId: 'other-tenant' }] },
+  ])
+    assert.deepEqual(rulesForUser(renderMqttAclDocument(snapshot).text, 'device-a'), []);
 });
 
 test('renderMqttAclDocument never emits tenantless or wildcard-write legacy topics', () => {

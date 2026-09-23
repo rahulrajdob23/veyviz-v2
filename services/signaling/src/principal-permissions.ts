@@ -1,3 +1,4 @@
+import { selectConnectorScope, type ConnectorSignalingScope } from './connector-mqtt-routing.js';
 /**
  * Resolves the canonical permission set a signed-in principal holds in their
  * tenant, so a connector introduction can be authorised against something real
@@ -105,6 +106,29 @@ export class PrincipalPermissionResolver {
   }
 
   /** Resolve exactly one camera through the existing scope-authorized endpoint. */
+  async resolveConnectorScope(
+    bearer: string,
+    target: { resourceId: string; agentId: string; cameraId: string },
+  ): Promise<ConnectorSignalingScope | null> {
+    if (!this.baseUrl || !bearer.trim()) return null;
+    try {
+      const response = await this.fetchImpl(`${this.baseUrl}/api/live/cameras`, {
+        headers: { authorization: `Bearer ${bearer}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+      if (!response.ok) return null;
+      const payload = (await response.json()) as { data?: unknown[] };
+      if (!Array.isArray(payload.data)) return null;
+      const matches = payload.data.filter(
+        (row) =>
+          row && typeof row === 'object' && (row as { id?: unknown }).id === target.resourceId,
+      );
+      return matches.length === 1 ? selectConnectorScope(matches[0], target) : null;
+    } catch {
+      return null;
+    }
+  }
+
   async resolveCamera(
     bearer: string,
     target: unknown,

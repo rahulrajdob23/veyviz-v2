@@ -119,6 +119,7 @@ function policyRulesForInternalUser(
       return [
         { access: 'read', topic: 'signaling/offer/results' },
         { access: 'read', topic: 'tenants/+/agents/+/webrtc/answer' },
+        { access: 'read', topic: 'tenants/+/agents/+/cameras/+/webrtc/answer' },
         { access: 'read', topic: 'tenants/+/agents/+/webrtc/ice/from-agent' },
       ];
     }
@@ -150,6 +151,7 @@ function policyRulesForInternalUser(
     const rules: MqttAclRule[] = [
       { access: 'read', topic: 'signaling/offer/results' },
       { access: 'read', topic: 'tenants/+/agents/+/webrtc/answer' },
+      { access: 'read', topic: 'tenants/+/agents/+/cameras/+/webrtc/answer' },
       { access: 'read', topic: 'tenants/+/agents/+/webrtc/ice/from-agent' },
     ];
     for (const agentTopic of scopedAgentTopics) {
@@ -168,6 +170,7 @@ function policyRulesForInternalUser(
     // the concrete camera control topic, so do not widen this to a wildcard.
     for (const topic of scopedCameraTopics) {
       rules.push({ access: 'write', topic: `${topic}/control` });
+      rules.push({ access: 'write', topic: `${topic}/webrtc/offer` });
     }
     return rules;
   }
@@ -320,6 +323,9 @@ export function renderMqttAclDocument(
       if (!mappedAgent) continue;
       const topicBase = `tenants/${tenantId}/agents/${mappedAgent}/cameras/${cameraId}`;
       perCameraRules.push(
+        { access: 'write', topic: `tenants/${tenantId}/agents/${mappedAgent}/heartbeats` },
+        { access: 'read', topic: `${topicBase}/webrtc/offer` },
+        { access: 'write', topic: `${topicBase}/webrtc/answer` },
         { access: 'write', topic: `${topicBase}/state` },
         { access: 'write', topic: `${topicBase}/sd/frame` },
         { access: 'write', topic: `${topicBase}/control/ack` },
@@ -336,6 +342,8 @@ export function renderMqttAclDocument(
         { access: 'write' as const, topic: `${agentTopic}/heartbeats` },
         { access: 'read' as const, topic: `${agentTopic}/webrtc/offer` },
         { access: 'write' as const, topic: `${agentTopic}/webrtc/answer` },
+        { access: 'read' as const, topic: `${agentTopic}/cameras/+/webrtc/offer` },
+        { access: 'write' as const, topic: `${agentTopic}/cameras/+/webrtc/answer` },
         { access: 'write' as const, topic: `${agentTopic}/cameras/+/state` },
         { access: 'write' as const, topic: `${agentTopic}/cameras/+/sd/frame` },
         { access: 'write' as const, topic: `${agentTopic}/cameras/+/control/ack` },

@@ -277,15 +277,27 @@ export class OperationalTelemetryService {
         .aggregate([
           { $match: { tenantId } },
           { $sort: { agentId: 1, ts: -1 } },
-          { $group: { _id: '$agentId', ts: { $first: '$ts' }, live: { $first: '$live' }, connectorCapabilities: { $first: '$connectorCapabilities' } } },
+          {
+            $group: {
+              _id: '$agentId',
+              ts: { $first: '$ts' },
+              live: { $first: '$live' },
+              connectorCapabilities: { $first: '$connectorCapabilities' },
+            },
+          },
         ])
         .exec(),
     ]);
     const now = Date.now();
     const heartbeatByAgent = new Map(
-      (latestHeartbeats as Array<{ _id: string; ts?: number; live?: Record<string, unknown>; connectorCapabilities?: HeartbeatEntity['connectorCapabilities'] }>).map(
-        (heartbeat) => [String(heartbeat._id), heartbeat],
-      ),
+      (
+        latestHeartbeats as Array<{
+          _id: string;
+          ts?: number;
+          live?: Record<string, unknown>;
+          connectorCapabilities?: HeartbeatEntity['connectorCapabilities'];
+        }>
+      ).map((heartbeat) => [String(heartbeat._id), heartbeat]),
     );
     const cameraAgent = new Map<string, string>();
     cameras.forEach((camera) => cameraAgent.set(camera.id, camera.agentId));
@@ -632,7 +644,13 @@ export class OperationalTelemetryService {
     const result: Record<string, number> = {};
     for (const key of ['sdPolicy', 'sdCloudPolicy', 'directAiSessionLease', 'viewerPeer']) {
       const version = raw[key];
-      if (typeof version === 'number' && Number.isInteger(version) && version >= 0 && version <= 100) result[key] = version;
+      if (
+        typeof version === 'number' &&
+        Number.isInteger(version) &&
+        version >= 0 &&
+        version <= 100
+      )
+        result[key] = version;
     }
     return Object.keys(result).length ? result : undefined;
   }
@@ -684,12 +702,16 @@ export class OperationalTelemetryService {
         ? (source.viewerPeer as Record<string, unknown>)
         : undefined;
     const viewerPeer =
-      peer && typeof peer.running === 'boolean' && typeof peer.ready === 'boolean'
+      peer &&
+      typeof peer.running === 'boolean' &&
+      typeof peer.ready === 'boolean' &&
+      (peer.signalingScope === undefined || peer.signalingScope === 'camera')
         ? {
             running: peer.running,
             ready: peer.ready,
             bootId: this.boundedOptionalString(peer.bootId, 128),
             configVersion: this.boundedOptionalString(peer.configVersion, 128),
+            ...(peer.signalingScope === 'camera' ? { signalingScope: 'camera' as const } : {}),
             // Receipt time is server-owned; a connector cannot extend freshness.
             reportedAt: Date.now(),
           }

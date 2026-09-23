@@ -1,3 +1,11 @@
+import {
+  connectorOfferTopic,
+  parseConnectorTopic,
+  connectorAnswerMatches,
+  subscribeCameraAnswers,
+  type ConnectorMqttBinding,
+  type ConnectorSignalingScope,
+} from './connector-mqtt-routing.js';
 import { AiSessionRevocationFanout } from './ai-session-revocation.js';
 import { AiSessionOwner, createAiSessionRouter } from './ai-session-owner.js';
 import cors from 'cors';
@@ -297,6 +305,7 @@ type SignalData = {
 };
 
 type PendingOffer = {
+  mqttBinding?: ConnectorMqttBinding;
   tenantId: string;
   room: string;
   sessionId: string;
@@ -306,6 +315,7 @@ type PendingOffer = {
 };
 
 type OfferResponsePayload = {
+  mqttBinding?: ConnectorMqttBinding;
   source: string;
   type: 'offer-response';
   tenantId?: string;
@@ -414,22 +424,6 @@ function pendingKey(tenantId: string, room: string, sessionId: string) {
 
 function agentWebrtcTopic(tenantId: string, agentId: string, leaf: string) {
   return `tenants/${tenantId}/agents/${agentId}/webrtc/${leaf}`;
-}
-
-function parseAgentWebrtcTopic(
-  topic: string,
-): { tenantId: string; agentId: string; leaf: string } | null {
-  const parts = topic.split('/');
-  if (parts.length < 6 || parts[0] !== 'tenants' || parts[2] !== 'agents') {
-    return null;
-  }
-  const tenantId = parts[1]?.trim();
-  const agentId = parts[3]?.trim();
-  const leaf = parts.slice(4).join('/');
-  if (!tenantId || !agentId || !leaf.startsWith('webrtc/')) {
-    return null;
-  }
-  return { tenantId, agentId, leaf };
 }
 
 function redisReady() {
@@ -704,12 +698,19 @@ async function handleClusterSignal(payload: ClusterSignalPayload) {
   }
 }
 
-function resolvePendingOffer(tenantId: string, room: string, sessionId: string, sdp: string) {
+function resolvePendingOffer(
+  tenantId: string,
+  room: string,
+  sessionId: string,
+  sdp: string,
+  binding?: ConnectorMqttBinding,
+) {
   const key = pendingKey(tenantId, room, sessionId);
   const pending = pendingOffers.get(key);
   if (!pending) {
     return false;
   }
+  if (pending.mqttBinding && !connectorAnswerMatches(pending.mqttBinding, binding)) return false;
   pendingOffers.delete(key);
   clearTimeout(pending.timer);
   pending.resolve({ sdp });
@@ -734,11 +735,13 @@ async function publishOfferResponse(
   sessionId: string,
   answer?: string,
   error?: string,
+  mqttBinding?: ConnectorMqttBinding,
 ) {
   const redis = requireRedis('publishOfferResponse');
   const payload = {
     source: INSTANCE_ID,
     type: 'offer-response' as const,
+    mqttBinding,
     tenantId,
     room,
     sessionId,
@@ -794,6 +797,7 @@ function resolvePendingOfferBySession(
   if (!entry) {
     return false;
   }
+  if (entry.offer.mqttBinding) return false;
   pendingOffers.delete(entry.key);
   clearTimeout(entry.offer.timer);
   entry.offer.resolve({ sdp });
@@ -816,6 +820,23 @@ function rejectPendingOfferBySession(
   return true;
 }
 
+function settleMqttAnswer(
+  tenantId: string,
+  cameraId: string,
+  sessionId: string,
+  binding: ConnectorMqttBinding,
+  sdp?: string,
+  error?: string,
+) {
+  const pending = pendingOffers.get(pendingKey(tenantId, cameraId, sessionId));
+  if (!pending || !connectorAnswerMatches(pending.mqttBinding, binding)) return false;
+  return error
+    ? rejectPendingOffer(tenantId, cameraId, sessionId, error)
+    : sdp
+      ? resolvePendingOffer(tenantId, cameraId, sessionId, sdp, binding)
+      : false;
+}
+
 function handleOfferResponse(payload: OfferResponsePayload) {
   if (payload.source === INSTANCE_ID) {
     return;
@@ -831,6 +852,18 @@ function handleOfferResponse(payload: OfferResponsePayload) {
     });
     return;
   }
+  if (payload.mqttBinding) {
+    settleMqttAnswer(
+      tenantId,
+      payload.room,
+      payload.sessionId,
+      payload.mqttBinding,
+      payload.sdp,
+      payload.error,
+    );
+    return;
+  }
+  if (pendingOffers.get(pendingKey(tenantId, payload.room, payload.sessionId))?.mqttBinding) return;
   if (payload.sdp) {
     const resolved = resolvePendingOffer(tenantId, payload.room, payload.sessionId, payload.sdp);
     if (!resolved) {
@@ -1069,7 +1102,8 @@ async function issueSignalingWsTicket(
   let permissions = resolved.ok
     ? resolved.permissions.filter((permission) => SIGNALING_TICKET_PERMISSIONS.includes(permission))
     : [];
-  const camera = target === undefined ? null : await principalPermissionResolver.resolveCamera(bearer, target);
+  const camera =
+    target === undefined ? null : await principalPermissionResolver.resolveCamera(bearer, target);
   if (target !== undefined && !camera) throw new Error('camera_access_denied');
   if (camera) permissions = [...new Set([...permissions, CONNECTOR_PEER_READ_PERMISSION])];
   const ticket = await new SignJWT({
@@ -1093,7 +1127,12 @@ async function issueSignalingWsTicket(
 async function verifySignalingWsTicketScope(
   ticket: string,
   expectedScope: AlertsTicketScope,
-): Promise<{ tenantId: string; permissions: string[]; permissionsExpireAtMs: number; cameraResourceId?: string }> {
+): Promise<{
+  tenantId: string;
+  permissions: string[];
+  permissionsExpireAtMs: number;
+  cameraResourceId?: string;
+}> {
   const { payload } = await jwtVerify(ticket, SIGNALING_WS_TICKET_KEY, {
     issuer: SIGNALING_WS_TICKET_ISSUER,
     audience: SIGNALING_WS_TICKET_AUDIENCE,
@@ -1131,8 +1170,13 @@ async function verifySignalingWsTicketScope(
     typeof payload.exp === 'number' && Number.isFinite(payload.exp)
       ? Math.floor(payload.exp * 1000)
       : 0;
-  return { tenantId, permissions, permissionsExpireAtMs,
-    cameraResourceId: typeof payload.cameraResourceId === 'string' ? payload.cameraResourceId : undefined };
+  return {
+    tenantId,
+    permissions,
+    permissionsExpireAtMs,
+    cameraResourceId:
+      typeof payload.cameraResourceId === 'string' ? payload.cameraResourceId : undefined,
+  };
 }
 
 function parseCsv(v?: string): string[] {
@@ -1335,10 +1379,17 @@ app.post('/signaling/offer', async (req, res) => {
   if (requestedTenantId && requestedTenantId !== tenantId) {
     return res.status(403).json({ error: 'tenant mismatch' });
   }
-  const target = await principalPermissionResolver.resolveCamera(bearer, { agentId: reqAgentId, cameraId, resourceId });
+  const target = await principalPermissionResolver.resolveCamera(bearer, {
+    agentId: reqAgentId,
+    cameraId,
+    resourceId,
+  });
   if (!target || typeof ticket !== 'string' || ticket.length > 16384) {
     return res.status(403).json({ error: 'camera_access_denied' });
   }
+
+  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, target);
+  if (!signalingScope) return res.status(503).json({ error: 'connector_not_ready' });
 
   if (MOCK_ANSWER) {
     const answer = {
@@ -1396,6 +1447,7 @@ app.post('/signaling/offer', async (req, res) => {
       }, OFFER_TIMEOUT_MS);
 
       pendingOffers.set(key, {
+        mqttBinding: { agentId: target.agentId, cameraId: target.cameraId, scope: signalingScope },
         tenantId,
         room: cameraId,
         sessionId: session,
@@ -1408,7 +1460,17 @@ app.post('/signaling/offer', async (req, res) => {
         },
       });
 
-      publishOffer(tenantId, agentId, cameraId, session, sdp, getIceFromMeta(meta), ticket, target.resourceId);
+      publishOffer(
+        tenantId,
+        agentId,
+        cameraId,
+        session,
+        sdp,
+        getIceFromMeta(meta),
+        ticket,
+        target.resourceId,
+        signalingScope,
+      );
     });
 
     res.json({ answer: { type: 'answer' as const, sdp: answer.sdp, mock: false } });
@@ -1422,17 +1484,38 @@ app.post('/signaling/offer', async (req, res) => {
 const server = createServer(app);
 app.post('/signaling/peer-session', async (req, res) => {
   const bearer = extractBearer(req.headers.authorization);
-  if (!bearer || hasTokenInQuery(req.url)) return res.status(401).json({ error: 'authorization_required' });
+  if (!bearer || hasTokenInQuery(req.url))
+    return res.status(401).json({ error: 'authorization_required' });
   let user: VerifiedUser;
-  try { user = await verifySignalingBearerJwt(bearer); } catch (error) { return refuseSignalingBearer(res, error); }
+  try {
+    user = await verifySignalingBearerJwt(bearer);
+  } catch (error) {
+    return refuseSignalingBearer(res, error);
+  }
   const { agentId, cameraId, resourceId, sessionId, ticket, action } = req.body ?? {};
-  if (!['renew', 'close'].includes(action) || typeof sessionId !== 'string' || !/^[a-fA-F0-9-]{36}$/.test(sessionId)
-      || typeof ticket !== 'string' || ticket.length > 16384) return res.status(400).json({ error: 'invalid_request' });
-  const target = await principalPermissionResolver.resolveCamera(bearer, { agentId, cameraId, resourceId });
+  if (
+    !['renew', 'close'].includes(action) ||
+    typeof sessionId !== 'string' ||
+    !/^[a-fA-F0-9-]{36}$/.test(sessionId) ||
+    typeof ticket !== 'string' ||
+    ticket.length > 16384
+  )
+    return res.status(400).json({ error: 'invalid_request' });
+  const target = await principalPermissionResolver.resolveCamera(bearer, {
+    agentId,
+    cameraId,
+    resourceId,
+  });
   if (!target) return res.status(403).json({ error: 'camera_access_denied' });
   if (!mq.connected) return res.status(503).json({ error: 'connector_control_unavailable' });
   const tenantId = normalizeTenantId(user.tenantId);
-  mq.publish(agentWebrtcTopic(tenantId, target.agentId, 'offer'), JSON.stringify({ tenantId, ...target, sessionId, ticket, action }), { qos: 1, retain: false });
+  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, target);
+  if (!signalingScope) return res.status(503).json({ error: 'connector_not_ready' });
+  mq.publish(
+    connectorOfferTopic(tenantId, { ...target, scope: signalingScope }),
+    JSON.stringify({ tenantId, ...target, sessionId, ticket, action }),
+    { qos: 1, retain: false },
+  );
   return res.status(202).json({ accepted: true });
 });
 
@@ -1468,7 +1551,13 @@ async function validateTicketUpgrade(
   req: IncomingMessage,
   scope: 'signaling-events' | 'alerts',
 ): Promise<
-  | { ok: true; tenantId: string; permissions: string[]; permissionsExpireAtMs: number; cameraResourceId?: string }
+  | {
+      ok: true;
+      tenantId: string;
+      permissions: string[];
+      permissionsExpireAtMs: number;
+      cameraResourceId?: string;
+    }
   | { ok: false; code: number; reason: string }
 > {
   const originValidation = validateWsOriginHeader(req.headers.origin, corsAllowedOrigins);
@@ -1950,8 +2039,12 @@ const mq = mqtt.connect(MQTT_URL, mqttOpts);
 
 const liveControlStore = new RedisLiveControlStore(() => requireRedis('live-control'));
 const aiSessionOwner = new AiSessionOwner(() => requireRedis('ai-session-authority'));
-app.use('/internal/live-control', createAiSessionRouter(aiSessionOwner, SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN,
-  input => aiSessionRevocation.reconcileCertificates(input)));
+app.use(
+  '/internal/live-control',
+  createAiSessionRouter(aiSessionOwner, SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN, (input) =>
+    aiSessionRevocation.reconcileCertificates(input),
+  ),
+);
 const liveControlService = new LiveControlService(
   liveControlStore,
   async ({ tenantId, topic, payload }) => {
@@ -2062,12 +2155,16 @@ const viewerSecurityStream = new RedisViewerSecurityEventStream(
     consumer: INSTANCE_ID,
   },
 );
-const aiSessionRevocation = new AiSessionRevocationFanout(aiSessionOwner, () => requireRedis('ai-revocation-outbox'), SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN);
+const aiSessionRevocation = new AiSessionRevocationFanout(
+  aiSessionOwner,
+  () => requireRedis('ai-revocation-outbox'),
+  SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN,
+);
 const viewerSecurityConsumer = new ViewerSecurityEventConsumer(
   viewerSecurityStream,
   viewerReaderAuthority,
   IAM_LIVE_READER_SECURITY_SIGNING_SECRET,
-  { onAppliedEvent: event => aiSessionRevocation.apply(event) },
+  { onAppliedEvent: (event) => aiSessionRevocation.apply(event) },
 );
 const viewerReaderScheduler = new ViewerReaderScheduler(
   viewerReaderAuthority,
@@ -2147,7 +2244,10 @@ void startSignalingRuntime().catch((error: unknown) => {
   process.exit(1);
 });
 
+let stopCameraAnswerSubscription: (() => void) | undefined;
 mq.on('connect', () => {
+  stopCameraAnswerSubscription?.();
+  stopCameraAnswerSubscription = subscribeCameraAnswers(mq);
   log('info', 'mqtt_connected', { broker: MQTT_URL, service: 'signaling' });
   mq.subscribe([
     'tenants/+/agents/+/webrtc/answer',
@@ -2196,7 +2296,7 @@ mq.on('message', (topic: string, payload: Buffer, _packet: Packet) => {
     return;
   }
 
-  const parsedTopic = parseAgentWebrtcTopic(topic);
+  const parsedTopic = parseConnectorTopic(topic);
   if (!parsedTopic) return;
   const { tenantId, agentId, leaf } = parsedTopic;
 
@@ -2205,10 +2305,30 @@ mq.on('message', (topic: string, payload: Buffer, _packet: Packet) => {
     const cameraId = typeof json.cameraId === 'string' ? json.cameraId : undefined;
     const sessionId = typeof json.sessionId === 'string' ? json.sessionId : undefined;
     if (!cameraId || !sessionId) return;
+    if (parsedTopic.cameraId && parsedTopic.cameraId !== cameraId) return;
+    if (json.tenantId && json.tenantId !== tenantId) return;
+    const mqttBinding: ConnectorMqttBinding = { agentId, cameraId, scope: parsedTopic.scope };
 
     if (leaf === 'webrtc/answer') {
       if (typeof json.error === 'string' && json.error) {
-        rejectPendingOffer(tenantId, cameraId, sessionId, 'connector_offer_refused');
+        if (
+          !settleMqttAnswer(
+            tenantId,
+            cameraId,
+            sessionId,
+            mqttBinding,
+            undefined,
+            'connector_offer_refused',
+          )
+        )
+          void publishOfferResponse(
+            tenantId,
+            cameraId,
+            sessionId,
+            undefined,
+            'connector_offer_refused',
+            mqttBinding,
+          ).catch(() => log('warn', 'connector_error_routing_failed'));
         return;
       }
       const sdpRaw = typeof json.sdp === 'string' ? json.sdp : '';
@@ -2236,15 +2356,17 @@ mq.on('message', (topic: string, payload: Buffer, _packet: Packet) => {
         });
         return;
       }
-      const resolved = resolvePendingOfferBySession(tenantId, cameraId, sessionId, sdp);
+      const resolved = settleMqttAnswer(tenantId, cameraId, sessionId, mqttBinding, sdp);
       if (!resolved) {
-        void publishOfferResponse(tenantId, cameraId, sessionId, sdp).catch((error: unknown) => {
-          log('warn', 'offer_answer_orphan_cluster_publish_failed', {
-            room: cameraId,
-            sessionId,
-            message: error instanceof Error ? error.message : String(error),
-          });
-        });
+        void publishOfferResponse(tenantId, cameraId, sessionId, sdp, undefined, mqttBinding).catch(
+          (error: unknown) => {
+            log('warn', 'offer_answer_orphan_cluster_publish_failed', {
+              room: cameraId,
+              sessionId,
+              message: error instanceof Error ? error.message : String(error),
+            });
+          },
+        );
       }
       log('info', resolved ? 'mqtt_answer_matched' : 'mqtt_answer_orphan', {
         cameraId,
@@ -2385,9 +2507,18 @@ function publishOffer(
   ice?: unknown[],
   ticket?: string,
   resourceId?: string,
+  scope: ConnectorSignalingScope = 'agent',
 ) {
-  const topic = agentWebrtcTopic(tenantId, agentId, 'offer');
-  const payload = JSON.stringify({ tenantId, cameraId, sessionId, resourceId, ticket, sdp, ice: ice || [] });
+  const topic = connectorOfferTopic(tenantId, { agentId, cameraId, scope });
+  const payload = JSON.stringify({
+    tenantId,
+    cameraId,
+    sessionId,
+    resourceId,
+    ticket,
+    sdp,
+    ice: ice || [],
+  });
   mq.publish(topic, payload, { qos: 1, retain: false });
 }
 
@@ -2407,6 +2538,7 @@ let signalingShutdownStarted = false;
 async function shutdownSignalingRuntime(signal: 'SIGINT' | 'SIGTERM') {
   if (signalingShutdownStarted) return;
   signalingShutdownStarted = true;
+  stopCameraAnswerSubscription?.();
   viewerSecurityScheduler.stop();
   viewerReaderScheduler.stop();
   if (server.listening) {

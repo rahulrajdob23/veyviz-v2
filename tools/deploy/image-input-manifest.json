@@ -189,6 +189,8 @@
     "mqtt-bridge": [
       "docker/prune-node-runtime.sh",
       "docker/strip-package-managers.sh",
+      "libs/contracts",
+      "libs/contracts/package.json",
       "libs/shared",
       "libs/shared/package.json",
       "package.json",

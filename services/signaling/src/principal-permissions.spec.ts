@@ -400,3 +400,40 @@ test('realmAdmissionFrom admits an ok result only, and asks with the caller own 
 // passed identically when the suspension reason was collapsed back into `unauthorized` — proven by
 // mutation. A test that cannot distinguish the thing it names is worse than no test, because it
 // counts.
+
+test('connector route readiness is fetched fresh with caller bearer and fails closed', async () => {
+  const target = { resourceId: 'box-cam-05', agentId: 'box', cameraId: 'cam-05' };
+  let calls = 0;
+  const resolver = resolverReturning(async (url, init) => {
+    calls++;
+    assert.equal(url, BASE_URL + '/api/live/cameras');
+    assert.equal((init?.headers as Record<string, string>).authorization, 'Bearer camera-reader');
+    return jsonResponse(200, {
+      data: [
+        {
+          id: target.resourceId,
+          agentId: target.agentId,
+          cameraId: target.cameraId,
+          status: 'online',
+          streamRuntime: {
+            viewerPeer: {
+              ready: true,
+              running: true,
+              reportedAt: Date.now(),
+              signalingScope: calls === 1 ? 'camera' : 'agent',
+            },
+          },
+        },
+      ],
+    });
+  });
+  assert.equal(await resolver.resolveConnectorScope('camera-reader', target), 'camera');
+  assert.equal(await resolver.resolveConnectorScope('camera-reader', target), 'agent');
+  assert.equal(calls, 2);
+  const denied = resolverReturning(async () => jsonResponse(403, {}));
+  assert.equal(await denied.resolveConnectorScope('camera-reader', target), null);
+  const duplicated = resolverReturning(async () =>
+    jsonResponse(200, { data: [{ id: target.resourceId }, { id: target.resourceId }] }),
+  );
+  assert.equal(await duplicated.resolveConnectorScope('camera-reader', target), null);
+});

@@ -12,11 +12,37 @@ describe('UpsertLiveStateSchema', () => {
 
   it('keeps viewer readiness separate and strips connector-supplied receipt time', () => {
     const parsed = UpsertLiveStateSchema.parse({
-      ...basePayload, status: 'online',
-      streamRuntime: { viewerPeer: { running: true, ready: true, bootId: 'boot-1', reportedAt: 9999999999999 } },
+      ...basePayload,
+      status: 'online',
+      streamRuntime: {
+        viewerPeer: {
+          running: true,
+          ready: true,
+          bootId: 'boot-1',
+          signalingScope: 'camera',
+          reportedAt: 9999999999999,
+        },
+      },
     });
-    expect(parsed.streamRuntime?.viewerPeer).toEqual({ running: true, ready: true, bootId: 'boot-1' });
+    expect(parsed.streamRuntime?.viewerPeer).toEqual({
+      running: true,
+      ready: true,
+      bootId: 'boot-1',
+      signalingScope: 'camera',
+    });
     expect(parsed.streamRuntime?.directFeed).toBeUndefined();
+    expect(
+      UpsertLiveStateSchema.safeParse({
+        ...basePayload,
+        streamRuntime: {
+          viewerPeer: {
+            running: true,
+            ready: true,
+            signalingScope: 'other-agent',
+          },
+        },
+      }).success,
+    ).toBe(false);
   });
 
   it('normalizes connector streaming status to online', () => {

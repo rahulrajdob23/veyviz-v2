@@ -60,6 +60,7 @@ export type LiveCameraRow = {
       ready: boolean;
       bootId?: string;
       configVersion?: string;
+      signalingScope?: 'camera';
       reportedAt: number;
     };
     directFeed?: {

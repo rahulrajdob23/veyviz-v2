@@ -92,10 +92,8 @@ test('a change to libs/contracts rebuilds every consumer, including web', () => 
     COMMITTED_MANIFEST.images[key].includes('libs/contracts'),
   ).sort();
   assert.deepEqual([...result.build].sort(), expected);
-  // 18 -> 19: web now imports operator-facts from `@veyviz/contracts`, so a contracts change
-  // must invalidate its image as well as being copied and built inside that image.
-  assert.equal(expected.length, 19);
   assert.equal(result.build.includes('web'), true);
+  assert.equal(result.build.includes('mqtt-bridge'), true);
 });
 
 test('a change to pnpm-lock.yaml builds all', () => {
