@@ -1,3 +1,4 @@
+import { BRIDGE_SUBSCRIPTION_OPTIONS, bridgeSubscriptionResult } from './mqtt-subscription';
 import 'dotenv/config';
 import http from 'http';
 import { Duplex } from 'stream';
@@ -415,9 +416,13 @@ function hasValidStreamPolicyToken(req: http.IncomingMessage): boolean {
   return headerValue(req.headers['x-internal-token']) === INTERNAL_SERVICE_TOKEN;
 }
 
-const aiSessionControl = new AiSessionControl((topic, payload) => publishMqtt(topic, payload, {
-  qos: 1, retain: false, properties: { userProperties: { tenantId: topic.split('/')[1] } },
-}));
+const aiSessionControl = new AiSessionControl((topic, payload) =>
+  publishMqtt(topic, payload, {
+    qos: 1,
+    retain: false,
+    properties: { userProperties: { tenantId: topic.split('/')[1] } },
+  }),
+);
 
 function publishMqtt(topic: string, payload: string, options: IClientPublishOptions) {
   return new Promise<void>((resolve, reject) => {
@@ -1128,7 +1133,10 @@ const server = http.createServer(async (req, res) => {
     let oversized = false;
     req.on('data', (chunk) => {
       raw += chunk;
-      if (raw.length > 20_000) { oversized = true; raw = ''; }
+      if (raw.length > 20_000) {
+        oversized = true;
+        raw = '';
+      }
     });
     req.on('end', async () => {
       try {
@@ -1752,6 +1760,7 @@ wssState.on('connection', (ws) => {
 const opts: IClientOptions = {
   username: MQTT_USERNAME,
   password: MQTT_PASSWORD,
+  ...BRIDGE_SUBSCRIPTION_OPTIONS,
   reconnectPeriod: 1000, // ms
   protocolVersion: 5,
   ...buildMqttTlsOptions(),
@@ -1764,6 +1773,7 @@ let mqttSubscribeAttempt = 0;
 
 client.on('reconnect', () => m_mqtt_reconnects.inc());
 function markMqttNotReady() {
+  ++mqttSubscribeAttempt; // A late SUBACK from the disconnected generation cannot restore readiness.
   mqttConnected = false;
   mqttSubscriptionsReady = false;
 }
@@ -1808,18 +1818,11 @@ function subscribeBridgeTopics() {
       scheduleBridgeSubscribeRetry(attempt, 'error');
       return;
     }
-    const normalizedGranted = (granted ?? []).map((entry) => ({
-      topic: entry.topic,
-      qos: entry.qos,
-    }));
-    const grantedTopics = new Set(
-      normalizedGranted.filter((entry) => entry.qos !== 128).map((entry) => entry.topic),
+    const { normalizedGranted, rejectedTopics, missingTopics, ready } = bridgeSubscriptionResult(
+      bridgeSubscriptions,
+      granted,
     );
-    const rejectedTopics = normalizedGranted
-      .filter((entry) => entry.qos === 128)
-      .map((entry) => entry.topic);
-    const missingTopics = bridgeSubscriptions.filter((topic) => !grantedTopics.has(topic));
-    if (rejectedTopics.length > 0 || missingTopics.length > 0) {
+    if (!ready) {
       log('error', 'mqtt_subscribe_incomplete', {
         broker: MQTT_URL,
         requestedTopics: bridgeSubscriptions,
