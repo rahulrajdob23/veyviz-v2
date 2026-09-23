@@ -1,3 +1,4 @@
+export {};
 const mockRedisConstructor = jest.fn().mockImplementation(function RedisMock(this: {
   status: string;
   on: jest.Mock;

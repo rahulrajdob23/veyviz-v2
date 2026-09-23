@@ -20,6 +20,7 @@ function visit(overrides: Partial<LnprVisitLedgerEntry>): LnprVisitLedgerEntry {
     watchlistStatus: overrides.watchlistStatus ?? 'unknown',
     snapshots: overrides.snapshots ?? [],
     visitorLog: overrides.visitorLog ?? [],
+    visitDecisions: overrides.visitDecisions ?? [],
   };
 }
 

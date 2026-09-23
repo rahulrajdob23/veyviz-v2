@@ -121,6 +121,7 @@ describe('requireRequestAuth', () => {
     } as never);
 
     expect(response).toMatchObject({ status: 429 });
+    if (!('headers' in response)) throw new Error('Expected rate-limit response');
     expect(response.headers.get('Retry-After')).toBe('15');
     expect(readNextAuthTokenMock).not.toHaveBeenCalled();
   });

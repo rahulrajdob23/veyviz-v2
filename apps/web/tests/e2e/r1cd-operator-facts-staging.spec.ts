@@ -516,7 +516,7 @@ test.describe('R1CD staged screen proof with controlled facts', () => {
     const savedPolicy = page.getByTestId('site-reporting-time-r1a-test-mall');
     await expect(savedPolicy).toBeVisible({ timeout: 60_000 });
 
-    const desiredPolicy = /Asia\/Kolkata.*07:00/s;
+    const desiredPolicy = /Asia\/Kolkata[\s\S]*07:00/;
     if (!(await savedPolicy.textContent())?.match(desiredPolicy)) {
       const siteRow = page.locator('li').filter({ hasText: 'R1A Test Mall' }).first();
       await siteRow.getByRole('button', { name: 'Edit' }).click();

@@ -11,8 +11,7 @@ async function captureDownload(run: () => void): Promise<CapturedDownload | null
   const originalCreateObjectUrl = URL.createObjectURL;
   const originalRevokeObjectUrl = URL.revokeObjectURL;
 
-  let capturedBlob: Blob | null = null;
-  let capturedAnchor: { href: string; download: string; clicks: number } | null = null;
+  const capture: { blob?: Blob; anchor?: { href: string; download: string; clicks: number } } = {};
 
   Object.defineProperty(global, 'document', {
     configurable: true,
@@ -22,26 +21,26 @@ async function captureDownload(run: () => void): Promise<CapturedDownload | null
         if (tag !== 'a') {
           throw new Error(`Unexpected element ${tag}`);
         }
-        capturedAnchor = {
+        capture.anchor = {
           href: '',
           download: '',
           clicks: 0,
         };
         return {
           set href(value: string) {
-            if (capturedAnchor) capturedAnchor.href = value;
+            if (capture.anchor) capture.anchor.href = value;
           },
           get href() {
-            return capturedAnchor?.href ?? '';
+            return capture.anchor?.href ?? '';
           },
           set download(value: string) {
-            if (capturedAnchor) capturedAnchor.download = value;
+            if (capture.anchor) capture.anchor.download = value;
           },
           get download() {
-            return capturedAnchor?.download ?? '';
+            return capture.anchor?.download ?? '';
           },
           click() {
-            if (capturedAnchor) capturedAnchor.clicks += 1;
+            if (capture.anchor) capture.anchor.clicks += 1;
           },
           remove() {},
         };
@@ -49,20 +48,20 @@ async function captureDownload(run: () => void): Promise<CapturedDownload | null
     },
   });
   URL.createObjectURL = jest.fn((blob: Blob) => {
-    capturedBlob = blob;
+    capture.blob = blob;
     return 'blob:veyviz-export';
   });
   URL.revokeObjectURL = jest.fn();
 
   try {
     run();
-    if (!capturedBlob || !capturedAnchor) {
+    if (!capture.blob || !capture.anchor) {
       return null;
     }
     return {
-      filename: capturedAnchor.download,
-      type: capturedBlob.type,
-      text: await capturedBlob.text(),
+      filename: capture.anchor.download,
+      type: capture.blob.type,
+      text: await capture.blob.text(),
     };
   } finally {
     Object.defineProperty(global, 'document', {

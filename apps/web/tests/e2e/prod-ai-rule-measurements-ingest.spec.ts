@@ -507,9 +507,9 @@ async function pollApiContains(page: Page, pathName: string, expected: string, l
         }
         return response.text.includes(expected) ? 'found' : response.text.slice(0, 180);
       },
-      { timeout: 120_000 },
+      { timeout: 120_000, message: label },
     )
-    .toBe('found', { message: label });
+    .toBe('found');
 }
 
 function getPayloadRows(payload: unknown): Record<string, unknown>[] {

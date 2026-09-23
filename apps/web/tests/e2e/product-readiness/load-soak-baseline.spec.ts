@@ -6,7 +6,7 @@ import {
   type BrowserContext,
   type Page,
 } from '@playwright/test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -147,8 +147,16 @@ async function launchLoadContext(storageState: string) {
       headless: !chromeExtensionPath,
       ignoreHTTPSErrors: true,
       args: launchArgs,
-      storageState,
     });
+    // Persistent contexts do not accept storageState; restore the same cookies/origin storage explicitly.
+    const state: Awaited<ReturnType<BrowserContext['storageState']>> = JSON.parse(
+      await readFile(storageState, 'utf8'),
+    );
+    await context.addCookies(state.cookies);
+    await context.addInitScript((origins) => {
+      const origin = origins.find((entry) => entry.origin === location.origin);
+      for (const entry of origin?.localStorage ?? []) localStorage.setItem(entry.name, entry.value);
+    }, state.origins);
   } else {
     browser = await chromium.launch({
       executablePath: chromeExecutablePath || undefined,

@@ -230,7 +230,7 @@ function collectProblemListeners(page: Page) {
       return;
     }
     if (
-      /\[next-auth\]\[error\]\[CLIENT_FETCH_ERROR\].*\/api\/auth\/session.*Failed to fetch/is.test(
+      /\[next-auth\]\[error\]\[CLIENT_FETCH_ERROR\][\s\S]*\/api\/auth\/session[\s\S]*Failed to fetch/i.test(
         text,
       )
     ) {

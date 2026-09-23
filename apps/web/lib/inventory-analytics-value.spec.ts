@@ -32,7 +32,10 @@ describe('inventory analytics values', () => {
     expect(INVENTORY_MESSAGES.en.inventory.analytics.directReadingLabel).toContain(
       'direct area reading',
     );
-    expect(INVENTORY_MESSAGES.ar.inventory.analytics.sampledCrossingNotice).toContain('بالعينة');
+    const analytics = INVENTORY_MESSAGES.ar.inventory.analytics;
+    if (typeof analytics !== 'object' || !analytics)
+      throw new Error('Missing Arabic analytics messages');
+    expect(analytics.sampledCrossingNotice).toContain('بالعينة');
   });
 
   it('only treats a direct area reading as current when it has a recent observation time', () => {

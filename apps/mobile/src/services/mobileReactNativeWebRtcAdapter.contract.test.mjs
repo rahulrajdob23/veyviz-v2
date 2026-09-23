@@ -137,7 +137,7 @@ test('React Native WebRTC adapter requires media stats and surfaces failed peer 
   setTimeout(() => {
     native.peers[0].stats = [{ type: 'inbound-rtp', kind: 'video', bytesReceived: 200 }];
   }, 20);
-  await peer.waitForRenderableMedia(500);
+  await assert.rejects(peer.waitForRenderableMedia(150), /timed out/i);
 
   const failures = [];
   const unsubscribe = peer.subscribeToConnectionFailure((state) => failures.push(state));

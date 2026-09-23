@@ -16,6 +16,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import WebRTCPlayer from '@/components/webrtc/WebRTCPlayer';
+import { prepareLiveNetwork, invalidateLiveNetwork } from '@/components/webrtc/WebRTCPlayer';
+import { useSession } from 'next-auth/react';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import PTZPad from '@/components/PTZPad';
 import { Button } from '@/components/ui/button';
@@ -50,8 +52,37 @@ const GAP = 24;
 const UNASSIGNED_AGENT_ID = '__unassigned__';
 
 export function LiveGrid() {
-  const t = useTranslations('live.grid');
   const { cameras, loading, error } = useCameras();
+  const networkConfiguration = JSON.stringify(
+    cameras.map((camera) => [
+      camera.id,
+      camera.agentId,
+      camera.status,
+      camera.streams,
+      camera.streamCapabilities,
+    ]),
+  );
+  const { data: session } = useSession();
+  const networkScope =
+    session?.tenant && session?.sessionHandle ? `${session.tenant}:${session.sessionHandle}` : '';
+  useEffect(() => {
+    const prepare = () => {
+      invalidateLiveNetwork();
+      if (networkScope) void prepareLiveNetwork(networkScope);
+    };
+    prepare();
+    window.addEventListener('online', prepare);
+    window.addEventListener('offline', invalidateLiveNetwork);
+    const connection = (navigator as Navigator & { connection?: EventTarget }).connection;
+    connection?.addEventListener('change', prepare);
+    return () => {
+      invalidateLiveNetwork();
+      window.removeEventListener('online', prepare);
+      window.removeEventListener('offline', invalidateLiveNetwork);
+      connection?.removeEventListener('change', prepare);
+    };
+  }, [networkScope, networkConfiguration]);
+  const t = useTranslations('live.grid');
   const selectedSiteId = useFiltersStore((state) => state.siteId);
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();

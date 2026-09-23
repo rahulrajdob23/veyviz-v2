@@ -10,8 +10,8 @@ describe('Watchlist visible refresh', () => {
   function harness() {
     let visible = true;
     let online = true;
-    let visibilityListener = () => undefined;
-    let onlineListener = () => undefined;
+    let visibilityListener: () => void = () => undefined;
+    let onlineListener: () => void = () => undefined;
     const environment: WatchlistRefreshEnvironment<ReturnType<typeof setTimeout>> = {
       isVisible: () => visible,
       isOnline: () => online,

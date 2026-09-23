@@ -69,7 +69,7 @@ describe('nextauth auth session rotation', () => {
       failOpen: false,
     });
     mockRecordAuthSessionEvent.mockResolvedValue(undefined);
-    process.env.NODE_ENV = originalNodeEnv;
+    process.env = { ...process.env, NODE_ENV: originalNodeEnv };
     delete process.env.NEXTAUTH_DEBUG;
     process.env.NEXT_PUBLIC_DEFAULT_TENANT = 'tenant-a';
     process.env.KEYCLOAK_BASE_URL = 'http://keycloak:8080';
@@ -294,7 +294,7 @@ describe('nextauth auth session rotation', () => {
     const debugSpy = jest.fn();
     console.error = errorSpy;
     console.debug = debugSpy;
-    process.env.NODE_ENV = 'production';
+    process.env = { ...process.env, NODE_ENV: 'production' };
     process.env.NEXTAUTH_DEBUG = 'true';
 
     try {
@@ -305,6 +305,7 @@ describe('nextauth auth session rotation', () => {
         account: { access_token: 'header.payload.signature' },
       });
       options.logger?.error?.('ERROR_EVENT', {
+        error: new Error('Test logger error'),
         provider: {
           clientSecret: 'raw-client-secret',
         },
@@ -324,7 +325,7 @@ describe('nextauth auth session rotation', () => {
     } finally {
       console.error = originalError;
       console.debug = originalDebug;
-      process.env.NODE_ENV = originalNodeEnv;
+      process.env = { ...process.env, NODE_ENV: originalNodeEnv };
     }
   });
 

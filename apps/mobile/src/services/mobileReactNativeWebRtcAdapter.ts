@@ -209,7 +209,6 @@ function adaptPeer(
         throw new Error('Native WebRTC renderability evidence is unavailable.');
       }
       const deadline = Date.now() + Math.max(1, Math.min(timeoutMs, 15_000));
-      let previousInboundBytes = 0;
       let initialFrames: number | undefined;
       while (!closed && Date.now() <= deadline) {
         const failure = connectionFailureState(peer);
@@ -222,23 +221,6 @@ function adaptPeer(
             evidence.framesDecoded - initialFrames >= minimumDecodedFrames - 1)
         )
           return;
-        if (
-          minimumDecodedFrames <= 1 &&
-          !evidence.decoderCounterAvailable &&
-          evidence.framesReceived > 0 &&
-          evidence.bytesReceived > 0
-        ) {
-          return;
-        }
-        if (
-          minimumDecodedFrames <= 1 &&
-          !evidence.decoderCounterAvailable &&
-          previousInboundBytes > 0 &&
-          evidence.bytesReceived > previousInboundBytes
-        ) {
-          return;
-        }
-        previousInboundBytes = Math.max(previousInboundBytes, evidence.bytesReceived);
         if (Date.now() >= deadline) break;
         await delay(Math.min(100, Math.max(1, deadline - Date.now())));
       }

@@ -367,8 +367,6 @@ describe('access-control matchers', () => {
   it('requires admin role and direct permission for Redis publisher management', () => {
     expect(
       canManageRedisPublishers({
-        principalType: 'user',
-        principalIds: ['admin'],
         roles: ['admin'],
         permissions: ['topology.service_identity.configure'],
         scopedPermissions: [],
@@ -377,8 +375,6 @@ describe('access-control matchers', () => {
 
     expect(
       canManageRedisPublishers({
-        principalType: 'user',
-        principalIds: ['admin'],
         roles: ['admin'],
         permissions: [],
         scopedPermissions: [],
@@ -387,8 +383,6 @@ describe('access-control matchers', () => {
 
     expect(
       canManageRedisPublishers({
-        principalType: 'user',
-        principalIds: ['operator'],
         roles: ['operator'],
         permissions: ['topology.service_identity.configure'],
         scopedPermissions: [],
@@ -397,8 +391,6 @@ describe('access-control matchers', () => {
 
     expect(
       canManageRedisPublishers({
-        principalType: 'user',
-        principalIds: ['admin'],
         roles: ['admin'],
         permissions: [],
         scopedPermissions: ['topology.service_identity.configure'],

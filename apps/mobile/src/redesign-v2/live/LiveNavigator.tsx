@@ -230,6 +230,7 @@ function LiveGridRoute({
 // tab would silently keep its placeholder with every test still green.
 export default function LiveNavigator() {
   const services = useServices();
+  const liveFocused = useIsFocused();
   const recordingsEnabled = useCapability('recordings');
   const state = useLiveCameras();
   const [search, setSearch] = useState('');
@@ -246,6 +247,13 @@ export default function LiveNavigator() {
   // behind it. AppState is read here rather than in the screen so the screen stays
   // pure props and testable without a platform module.
   const [appActive, setAppActive] = useState(() => isForeground(AppState.currentState));
+  useEffect(() => {
+    if (!liveFocused || !appActive) {
+      services.livePool.invalidateNetwork?.();
+      return;
+    }
+    return services.livePool.beginNetworkPreparation?.();
+  }, [services.livePool, services.session.accessToken, liveFocused, appActive, state.data]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) =>
       setAppActive(isForeground(next)),

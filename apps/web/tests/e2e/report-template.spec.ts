@@ -217,8 +217,8 @@ test.describe('enterprise report preview and output flows', () => {
           },
           site: enterpriseReportFixture.meta.siteName,
           window: {
-            from: Date.parse(enterpriseReportFixture.meta.dateFrom),
-            to: Date.parse(enterpriseReportFixture.meta.dateTo),
+            from: Date.parse(enterpriseReportFixture.meta.dateFrom!),
+            to: Date.parse(enterpriseReportFixture.meta.dateTo!),
           },
         }),
       });

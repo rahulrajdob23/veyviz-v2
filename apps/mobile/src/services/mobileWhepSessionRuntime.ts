@@ -57,6 +57,7 @@ export type WhepSessionState = {
 
 export type NativeMobileWhepSessionRuntimeOptions = {
   requestStartedAt?: number;
+  preparedIce?: () => Promise<MobileIceServer[] | undefined>;
   acquireCloudDescriptor?: () => Promise<MobileApiResult<MobileWhepSessionDescriptor>>;
   routeHistory?: RecentMediaRoutes;
   routeHistoryKey?: string;
@@ -361,7 +362,12 @@ export class NativeMobileWhepSessionRuntime {
       );
       // Deliberately not awaited: the picture is already up, and a statistics
       // read must never delay or fail playback.
-      void this.reportRoute(peer, descriptor.data.cameraId, Date.now() - startedAt, 'cloud');
+      void this.reportRoute(
+        peer,
+        descriptor.data.cameraId,
+        Date.now() - this.requestStartedAt,
+        'cloud',
+      );
       return {
         ok: true,
         data: {
@@ -895,7 +901,7 @@ export class NativeMobileWhepSessionRuntime {
         descriptor.compatibilityLease?.leaseId,
         'route_changed',
       );
-      void this.reportRoute(peer, cameraId, Date.now() - startedAt, 'connector');
+      void this.reportRoute(peer, cameraId, Date.now() - this.requestStartedAt, 'connector');
       return {
         ok: true,
         data: {
@@ -1053,7 +1059,12 @@ export class NativeMobileWhepSessionRuntime {
         }
       };
       renewTimer = setTimeout(() => void renew(), 10_000);
-      void this.reportRoute(peer, descriptor.cameraId, Date.now() - began, 'connector');
+      void this.reportRoute(
+        peer,
+        descriptor.cameraId,
+        Date.now() - this.requestStartedAt,
+        'connector',
+      );
       return {
         ok: true,
         data: {
@@ -1294,6 +1305,8 @@ export class NativeMobileWhepSessionRuntime {
     accessToken: string,
     signal?: AbortSignal,
   ): Promise<MobileApiResult<MobileIceServer[]>> {
+    const prepared = await this.options.preparedIce?.();
+    if (prepared?.length) return { ok: true, data: prepared, meta: {} };
     let endpoint: string;
     try {
       endpoint = new URL('/signaling/ice', normalizedBaseUrl(this.options.baseUrl)).toString();

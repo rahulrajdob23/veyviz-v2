@@ -456,6 +456,10 @@ describe('camera calibration ROI mapper', () => {
       entranceLines: [
         {
           id: 'cal_line_main',
+          isMallEntry: false,
+          isFloorEntry: false,
+          isPassage: false,
+          isStallEntry: false,
           name: 'Main Entry',
           enabled: true,
           lineType: 'entrance',
@@ -469,6 +473,8 @@ describe('camera calibration ROI mapper', () => {
       perimeterPolygons: [
         {
           id: 'cal_poly_zone',
+          isStall: false,
+          isCommonArea: false,
           name: 'Zone A',
           enabled: true,
           areaType: 'custom',
@@ -484,6 +490,7 @@ describe('camera calibration ROI mapper', () => {
     expect(rois).toEqual([
       {
         id: 'cal_line_main',
+        isMallEntry:false,isFloorEntry:false,isPassage:false,isStallEntry:false,
         type: 'line',
         name: 'Main Entry',
         enabled: true,
@@ -500,6 +507,7 @@ describe('camera calibration ROI mapper', () => {
       },
       {
         id: 'cal_poly_zone',
+        isStall:false,isCommonArea:false,
         type: 'polygon',
         name: 'Zone A',
         enabled: true,
@@ -524,6 +532,9 @@ describe('camera calibration ROI mapper', () => {
           lineType: 'entrance',
           enterFrom: 'right',
           isMallEntry: true,
+          isFloorEntry: false,
+          isPassage: false,
+          isStallEntry: false,
           points: [
             { x: 0.2, y: 0.2 },
             { x: 0.8, y: 0.2 },
@@ -558,7 +569,7 @@ describe('camera calibration ROI mapper', () => {
       timezone: 'Asia/Calcutta',
       windows: [
         {
-          daysOfWeek: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const,
+          daysOfWeek: [...(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const)],
           startLocal: '09:00',
           endLocal: '21:00',
         },
@@ -710,7 +721,7 @@ describe('camera calibration ROI mapper', () => {
           sd: 'https://signed.example.test/whep',
           hd: 'rtsp://user:password@example.test/raw',
         },
-        rtspUrl: 'rtsp://user:password@example.test/raw',
+        ...{ rtspUrl: 'rtsp://user:password@example.test/raw' },
         streamPolicy: { aiHdEnabled: true },
       },
       { width: 800, height: 450 },

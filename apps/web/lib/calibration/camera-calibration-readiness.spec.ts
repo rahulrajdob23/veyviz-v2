@@ -1,3 +1,20 @@
+import type { CameraCalibrationReadiness } from '@veyviz/shared';
+const base: CameraCalibrationReadiness = {
+  tenantId: 'tenant',
+  siteId: 'site',
+  agentId: 'agent',
+  cameraId: 'camera',
+  registryId: 'agent-camera',
+  topologyCursor: '1',
+  receivedAt: '2026-04-27T10:40:00.000Z',
+  checkedAt: '2026-04-27T10:40:00.000Z',
+  status: 'ready',
+  calibrationVersion: 7,
+  streamVariant: 'hd_ai',
+  errors: [],
+  warnings: [],
+  ruleReadiness: [],
+};
 import {
   formatCameraCalibrationReadiness,
   pickCameraCalibrationReadiness,
@@ -7,6 +24,7 @@ import {
 describe('camera calibration readiness UI helpers', () => {
   it('formats a ready status with version, stream, worker, and timestamp', () => {
     const display = formatCameraCalibrationReadiness({
+      ...base,
       status: 'ready',
       calibrationVersion: 7,
       streamVariant: 'hd_ai',
@@ -25,6 +43,7 @@ describe('camera calibration readiness UI helpers', () => {
 
   it('formats blocked status with the first error message', () => {
     const display = formatCameraCalibrationReadiness({
+      ...base,
       status: 'blocked',
       calibrationVersion: null,
       streamVariant: 'hd_ai',
@@ -53,8 +72,13 @@ describe('camera calibration readiness UI helpers', () => {
   it('prefers the readiness record for the published calibration when present', () => {
     const readiness = pickCameraCalibrationReadiness({
       data: {
-        latest: { status: 'stale', calibrationVersion: 6, streamVariant: 'hd_ai' },
-        latestForPublished: { status: 'ready', calibrationVersion: 7, streamVariant: 'hd_ai' },
+        latest: { ...base, status: 'stale', calibrationVersion: 6, streamVariant: 'hd_ai' },
+        latestForPublished: {
+          ...base,
+          status: 'ready',
+          calibrationVersion: 7,
+          streamVariant: 'hd_ai',
+        },
       },
     });
 
@@ -63,7 +87,8 @@ describe('camera calibration readiness UI helpers', () => {
   });
 
   it('selects per-rule readiness by criteria hash before falling back to rule id', () => {
-    const readiness = {
+    const readiness: CameraCalibrationReadiness = {
+      ...base,
       status: 'ready',
       calibrationVersion: 7,
       streamVariant: 'hd_ai',
@@ -112,13 +137,14 @@ describe('replacement and source identity safety', () => {
         data: {
           publishedCalibrationVersion: 8,
           latestForPublished: null,
-          latest: { status: 'ready', calibrationVersion: 7, streamVariant: 'hd_ai' },
+          latest: { ...base, status: 'ready', calibrationVersion: 7, streamVariant: 'hd_ai' },
         },
       }),
     ).toBeNull();
   });
   it('does not fall back to a matching rule when geometry or criteria disagree', () => {
-    const readiness = {
+    const readiness: CameraCalibrationReadiness = {
+      ...base,
       status: 'ready',
       calibrationVersion: 7,
       ruleReadiness: [
@@ -127,6 +153,9 @@ describe('replacement and source identity safety', () => {
           geometryId: 'door-a',
           intent: 'entry_line',
           criteriaHash: 'old',
+          supportedMetricKinds: [],
+          errors: [],
+          warnings: [],
           status: 'ready',
         },
       ],

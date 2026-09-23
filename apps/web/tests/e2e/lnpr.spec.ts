@@ -1025,7 +1025,9 @@ test.describe('LPR browser slice', () => {
     page,
   }) => {
     let savedPolicyCount = 0;
-    let savedDecision: { url: string; body: Record<string, unknown> } | null = null;
+    const savedDecisionCapture: { value: { url: string; body: Record<string, unknown> } | null } = {
+      value: null,
+    };
 
     await installBrowserStubs(page);
     await mockLprApis(page, {
@@ -1033,7 +1035,7 @@ test.describe('LPR browser slice', () => {
         savedPolicyCount += 1;
       },
       onVisitDecision: (body, request) => {
-        savedDecision = { url: request.url(), body };
+        savedDecisionCapture.value = { url: request.url(), body };
       },
     });
     await seedLocalSession(page.context(), 'admin');
@@ -1056,13 +1058,15 @@ test.describe('LPR browser slice', () => {
     }
     await inspectorSheet.getByRole('button', { name: 'Denied entry' }).click();
 
-    expect(savedDecision).toMatchObject({
+    expect(savedDecisionCapture.value).toMatchObject({
       body: {
         decision: 'denied_entry',
         approvalNote: 'Denied entry',
       },
     });
-    expect(savedDecision?.url).toContain('/web-api/lpr/visit-sessions/visit-1/decision');
+    expect(savedDecisionCapture.value?.url).toContain(
+      '/web-api/lpr/visit-sessions/visit-1/decision',
+    );
     expect(savedPolicyCount).toBe(0);
     await expect(inspectorSheet.getByText('Decision history')).toBeVisible();
     await expect(inspectorSheet.getByText('operator@example.test')).toBeVisible();
@@ -1098,7 +1102,9 @@ test.describe('LPR browser slice', () => {
   test('existing vehicle policy edits use the policy id instead of creating duplicates', async ({
     page,
   }) => {
-    let savedRequest: { method: string; url: string; body: Record<string, unknown> } | null = null;
+    const savedRequestCapture: {
+      value: { method: string; url: string; body: Record<string, unknown> } | null;
+    } = { value: null };
 
     await installBrowserStubs(page);
     await mockLprApis(page, {
@@ -1117,7 +1123,7 @@ test.describe('LPR browser slice', () => {
         ],
       },
       onPolicySave: (body, request) => {
-        savedRequest = { method: request.method(), url: request.url(), body };
+        savedRequestCapture.value = { method: request.method(), url: request.url(), body };
       },
     });
     await seedLocalSession(page.context(), 'admin');
@@ -1131,7 +1137,7 @@ test.describe('LPR browser slice', () => {
     await page.getByRole('button', { name: 'Restrict Entry' }).click();
     await page.getByRole('button', { name: 'Save vehicle policy' }).click();
 
-    expect(savedRequest).toMatchObject({
+    expect(savedRequestCapture.value).toMatchObject({
       method: 'PUT',
       body: {
         plateText: 'DL10CV8821',
@@ -1140,7 +1146,9 @@ test.describe('LPR browser slice', () => {
         restrictEntry: true,
       },
     });
-    expect(savedRequest?.url).toContain('/web-api/lpr/vehicle-policies/policy-allowed-1');
+    expect(savedRequestCapture.value?.url).toContain(
+      '/web-api/lpr/vehicle-policies/policy-allowed-1',
+    );
   });
 
   test('authorized users see distinct watchlist, policy, and visit-state semantics in the inspector', async ({

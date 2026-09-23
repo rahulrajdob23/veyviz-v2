@@ -1,6 +1,8 @@
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import type { ConnectionMode } from '../../../../../libs/shared/src/media/connection-mode';
 import { RecentMediaRoutes } from '../../../../../libs/shared/src/media/recent-routes';
+import { resolveMobileApiBaseUrl } from '../../services/mobileServerEndpoints';
+import { normalizeIceServers } from '../../services/mobileNativeMediaAdapter';
 import { createReactNativeWebRtcVideoAdapter } from '../../services/mobileReactNativeWebRtcAdapter';
 import {
   createNativeWhepSessionRuntimeFromEnv,
@@ -11,6 +13,13 @@ import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
 
 type GridCameraIdentity = { resourceId: string; cameraId: string; agentId?: string };
 declare const require: (name: string) => {
+  addEventListener(
+    listener: (state: {
+      type?: string;
+      isConnected?: boolean;
+      details?: { ipAddress?: string; cellularGeneration?: string };
+    }) => void,
+  ): () => void;
   fetch(): Promise<{
     type?: string;
     isConnected?: boolean;
@@ -52,6 +61,67 @@ export class NativeLiveGridPlaybackPool {
       maxSessions?: number;
     },
   ) {}
+
+  invalidateNetwork() {
+    this.routeHistory.clear();
+  }
+
+  beginNetworkPreparation() {
+    void this.prepareNetwork();
+    let unsubscribe: (() => void) | undefined;
+    try {
+      unsubscribe = require('@react-native-community/netinfo').addEventListener((state) => {
+        const fingerprint = JSON.stringify([
+          state.type,
+          state.isConnected,
+          state.details?.ipAddress,
+          state.details?.cellularGeneration,
+        ]);
+        if (fingerprint !== this.networkFingerprint) this.invalidateNetwork();
+        this.networkFingerprint = fingerprint;
+        if (state.isConnected) void this.prepareNetwork();
+      });
+    } catch {
+      this.invalidateNetwork();
+    }
+    return () => {
+      unsubscribe?.();
+      this.invalidateNetwork();
+    };
+  }
+
+  async prepareNetwork() {
+    const session = this.options.session();
+    if (!session) {
+      this.routeHistory.clear();
+      return undefined;
+    }
+    const base = resolveMobileApiBaseUrl();
+    try {
+      return await this.routeHistory.prepareNetwork(
+        `${base}:${session.tenantId}:${session.accessToken}`,
+        async () => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3000);
+          try {
+            const response = await fetch(new URL('/signaling/ice', base).toString(), {
+              headers: {
+                authorization: `Bearer ${session.accessToken}`,
+                accept: 'application/json',
+              },
+              signal: controller.signal,
+            });
+            if (!response.ok) throw new Error('Network credentials unavailable');
+            return normalizeIceServers((await response.json()).iceServers);
+          } finally {
+            clearTimeout(timer);
+          }
+        },
+      );
+    } catch {
+      return undefined;
+    }
+  }
 
   async start(
     camera: GridCameraIdentity,
@@ -126,6 +196,7 @@ export class NativeLiveGridPlaybackPool {
 
     const runtime = createNativeWhepSessionRuntimeFromEnv({
       requestStartedAt,
+      preparedIce: () => this.prepareNetwork(),
       acquireCloudDescriptor: () =>
         this.options.api.requestStreamToken(
           this.options.session() ?? session,

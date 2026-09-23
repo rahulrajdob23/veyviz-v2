@@ -1,3 +1,4 @@
+export {};
 const redisCommands = {
   set: jest.fn(),
   incr: jest.fn(),

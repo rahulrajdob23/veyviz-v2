@@ -249,21 +249,35 @@ async function fetchCameraWhepUrl(
   }
 }
 
-async function fetchMediaCredentials(signal?: AbortSignal): Promise<MediaCredentials | null> {
-  const request = (async () => {
-    const res = await fetch('/web-api/live/credentials', {
-      headers: { accept: 'application/json' },
-      cache: 'no-store',
-      signal,
-    });
-    if (!res.ok) return null;
-    const payload = (await res.json()) as { iceServers?: unknown };
-    return {
-      iceServers: payload?.iceServers,
-    };
-  })().catch(() => null);
+export function invalidateLiveNetwork() {
+  RECENT_VIEWER_ROUTES.clear();
+}
+export function prepareLiveNetwork(scope: string) {
+  return fetchMediaCredentials(undefined, scope);
+}
+async function fetchMediaCredentials(
+  signal?: AbortSignal,
+  scope = '',
+): Promise<MediaCredentials | null> {
+  if (signal?.aborted) return null;
+  return RECENT_VIEWER_ROUTES.prepareNetwork(scope, async () => {
+    const request = (async () => {
+      const res = await fetch('/web-api/live/credentials', {
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) throw new Error('Network credentials unavailable');
+      const payload = (await res.json()) as { iceServers?: unknown };
+      return {
+        iceServers: payload?.iceServers,
+      };
+    })().catch(() => null);
 
-  return request;
+    const value = await request;
+    if (!value) throw new Error('Network credentials unavailable');
+    return value;
+  }).catch(() => null);
 }
 
 async function fetchStreamToken(
@@ -1083,7 +1097,7 @@ export default function WebRTCPlayer({
       }
       startFallbackTimer();
       const credentialAttempt = attemptSignal(startupSignal, startupDeadline);
-      const credentials = await fetchMediaCredentials(credentialAttempt.signal).finally(
+      const credentials = await fetchMediaCredentials(credentialAttempt.signal, routeScope).finally(
         credentialAttempt.dispose,
       );
       throwIfStopped();
@@ -1351,7 +1365,7 @@ export default function WebRTCPlayer({
         Math.max(0, (firstFrameAttempt?.startedAt ?? Date.now()) + 10000 - Date.now()),
       );
       try {
-        const credentials = await fetchMediaCredentials(connectorController.signal);
+        const credentials = await fetchMediaCredentials(connectorController.signal, routeScope);
         const iceServers = parseIceServers(credentials?.iceServers);
         if (!iceServers || cancelled) throw new Error('Connector credentials unavailable');
         const candidate = await openConnectorPeer({

@@ -93,29 +93,27 @@ async function mockOperationsLedgerApis(
       }),
     });
   });
-  const exceptions =
-    options?.exceptions ??
-    [
-      {
-        id: 'event-1',
-        tenantId: 'kgf-studio',
-        siteId: area.siteId,
-        areaId: area.id,
-        ruleId: 'rule-1',
-        rulePackId: 'entry_outside_window',
-        title: 'Entry outside approved window',
-        plainLanguageIssue: 'Movement was detected outside the approved context window.',
-        limitation: 'The system confirms a configured rule match, not legal liability.',
-        status: 'open',
-        occurredAt: '2026-07-02T04:30:00.000Z',
-        cameraId: 'cam-05',
-        evidenceHealth: {
-          status: 'warning',
-          message: 'Snapshot is usable; lighting should be reviewed.',
-        },
-        financialBasisStatus: 'not_configured',
+  const exceptions = options?.exceptions ?? [
+    {
+      id: 'event-1',
+      tenantId: 'kgf-studio',
+      siteId: area.siteId,
+      areaId: area.id,
+      ruleId: 'rule-1',
+      rulePackId: 'entry_outside_window',
+      title: 'Entry outside approved window',
+      plainLanguageIssue: 'Movement was detected outside the approved context window.',
+      limitation: 'The system confirms a configured rule match, not legal liability.',
+      status: 'open',
+      occurredAt: '2026-07-02T04:30:00.000Z',
+      cameraId: 'cam-05',
+      evidenceHealth: {
+        status: 'warning',
+        message: 'Snapshot is usable; lighting should be reviewed.',
       },
-    ];
+      financialBasisStatus: 'not_configured',
+    },
+  ];
 
   await page.route('**/web-api/operations-ledger/exceptions/*/decision', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}') as Record<string, unknown>;
@@ -253,7 +251,9 @@ test('operations ledger setup keeps dark UI surfaces and hides raw camera identi
 });
 
 test('queue breach ledger exception can be resolved from Operations Ledger', async ({ page }) => {
-  let savedDecision: { url: string; body: Record<string, unknown> } | null = null;
+  const savedDecisionCapture: { value: { url: string; body: Record<string, unknown> } | null } = {
+    value: null,
+  };
 
   await seedLocalSession(page.context(), 'admin');
   await mockOperationsLedgerApis(page, {
@@ -286,7 +286,7 @@ test('queue breach ledger exception can be resolved from Operations Ledger', asy
       },
     ],
     onExceptionDecision: (body, request) => {
-      savedDecision = { url: request.url(), body };
+      savedDecisionCapture.value = { url: request.url(), body };
     },
   });
 
@@ -299,11 +299,11 @@ test('queue breach ledger exception can be resolved from Operations Ledger', asy
   ).toBeVisible();
   await page.getByRole('button', { name: 'Resolve' }).click();
 
-  await expect.poll(() => savedDecision).not.toBeNull();
-  expect(savedDecision?.url).toContain(
+  await expect.poll(() => savedDecisionCapture.value).not.toBeNull();
+  expect(savedDecisionCapture.value?.url).toContain(
     '/web-api/operations-ledger/exceptions/event-queue-1/decision',
   );
-  expect(savedDecision?.body).toMatchObject({
+  expect(savedDecisionCapture.value?.body).toMatchObject({
     decision: 'resolved',
     note: 'Reviewed from Operations Ledger.',
   });
