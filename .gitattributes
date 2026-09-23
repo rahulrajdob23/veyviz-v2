@@ -1,1 +1,2 @@
 *.sh text eol=lf
+tools/deploy/image-input-manifest.json text eol=lf
