@@ -2969,6 +2969,7 @@ metadata:
     veyviz.io/cost-cell: e2-standard-2
   name: turn-udp
 spec:
+  externalTrafficPolicy: Local
   loadBalancerClass: networking.gke.io/l4-regional-external
   ports:
     - name: turn-udp

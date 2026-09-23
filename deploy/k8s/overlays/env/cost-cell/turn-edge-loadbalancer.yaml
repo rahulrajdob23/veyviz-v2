@@ -11,6 +11,7 @@ metadata:
     networking.gke.io/load-balancer-ip-addresses: <turn-static-ip-name-overlay-only>
 spec:
   type: LoadBalancer
+  externalTrafficPolicy: Local
   loadBalancerClass: networking.gke.io/l4-regional-external
   selector:
     app.kubernetes.io/name: turn
