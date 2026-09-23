@@ -1,4 +1,5 @@
 export const BRIDGE_SUBSCRIPTIONS = [
+  'tenants/+/agents/+/cameras/+/ai-sessions/ack',
   'tenants/+/agents/+/cameras/+/sd/frame',
   'tenants/+/agents/+/cameras/+/state',
   'tenants/+/agents/+/cameras/+/proc/state',

@@ -119,6 +119,7 @@ describe('MobileLiveController', () => {
       { sub: 'viewer-1' },
       undefined,
       'site-1',
+      false,
     );
     expect(result.data).toEqual([
       { id: 'camera-1', cameraId: 'cam-01', status: 'online' },

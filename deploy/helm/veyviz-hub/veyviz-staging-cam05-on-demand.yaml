@@ -1,0 +1,9 @@
+# Apply only after compatible connector digest/readiness and policy ACK are verified.
+# Additional values overlay to the canonical staging values; never a replacement.
+runtime:
+  sdDemandEnabled: 'true'
+  sdDemandSeedOnDemand: 'false'
+  sdDemandTenants: 'test-an'
+  sdDemandCameras: 'box-cam-05'
+tenantClientReconcile:
+  enabled: false

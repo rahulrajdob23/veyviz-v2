@@ -13,7 +13,91 @@ const stream = {
   expiresInSec: 60,
 };
 
+test('canonical connector HTTP session acquires one local demand lease and closes its scoped session', async () => {
+  const loaded = loadServiceModule('mobileWhepSessionRuntime.ts', {
+    requireOverrides: {
+      'expo-crypto': { randomUUID: () => '7a9f43db-39e5-4ad8-958a-4f059661d88a' },
+    },
+  });
+  const calls = [];
+  const attached = [];
+  let remote;
+  const peer = {
+    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    setLocalDescription: async () => {},
+    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\na=candidate:complete\r\n' }),
+    waitForIceGatheringComplete: async () => {},
+    setRemoteDescription: async () => remote?.({ id: 'connector-stream' }),
+    subscribeToRemoteStream: (listener) => {
+      remote = listener;
+      return () => {};
+    },
+    subscribeToConnectionFailure: () => () => {},
+    waitForRenderableMedia: async () => {},
+    close: async () => {},
+  };
+  const runtime = new loaded.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://hub.veyviz.com',
+    createPeerConnection: () => peer,
+    videoPlayback: {
+      attachRemoteStream: async (value) => attached.push(value),
+      detachRemoteStream: async () => {},
+    },
+    fetchImpl: async (url, init) => {
+      const path = new URL(url).pathname;
+      const body = init.body ? JSON.parse(init.body) : {};
+      calls.push({ path, method: init.method, body });
+      if (path.endsWith('sd-demand-leases'))
+        return Response.json({ data: { leaseId: 'lease-one' } });
+      if (path.includes('sd-demand-leases/')) return Response.json({ data: {} });
+      if (path.endsWith('/ice'))
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      if (path.endsWith('/connector-access'))
+        return Response.json({ data: { ticket: 'scoped-admission-ticket' } });
+      if (path.endsWith('/offer')) {
+        assert.equal(body.resourceId, 'canonical-camera');
+        assert.equal(body.ticket, 'scoped-admission-ticket');
+        assert.match(body.sdp, /candidate:complete/);
+        return Response.json({ answer: { sdp: 'v=0\r\n' } });
+      }
+      if (path.endsWith('/peer-session')) return Response.json({ ok: true });
+      throw new Error(`Unexpected request ${path}`);
+    },
+  });
+  try {
+    const result = await runtime.startLiveSession({
+      session,
+      cameraId: 'camera-1',
+      stream: { ...stream, agentId: 'agent-1', resourceId: 'canonical-camera' },
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.data.transport, 'direct');
+    assert.equal(calls[0].path, '/api/mobile/v1/live/sd-demand-leases');
+    assert.deepEqual(
+      attached.map((value) => value.id),
+      ['connector-stream'],
+    );
+    assert.equal(
+      calls.some((call) => call.body.cloudActive === true),
+      false,
+    );
+  } finally {
+    await runtime.dispose();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.ok(
+    calls.some((call) => call.path.endsWith('/peer-session') && call.body.action === 'close'),
+  );
+  assert.ok(
+    calls.some(
+      (call) => call.path.endsWith('/sd-demand-leases/lease-one') && call.method === 'DELETE',
+    ),
+  );
+});
+
 test('native WHEP negotiates only through the authenticated mobile gateway proxy', async () => {
+  const modes = [];
+  let statsAvailable = true;
   const calls = [];
   const attached = [];
   let remoteListener;
@@ -21,6 +105,21 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
   let localDescription;
   let receivedIceServers;
   const peer = {
+    getStats: async () => {
+      if (!statsAvailable) throw new Error('statistics unavailable');
+      return [
+        { id: 'transport', type: 'transport', selectedCandidatePairId: 'pair' },
+        {
+          id: 'pair',
+          type: 'candidate-pair',
+          state: 'succeeded',
+          localCandidateId: 'local',
+          remoteCandidateId: 'remote',
+        },
+        { id: 'local', type: 'local-candidate', candidateType: 'relay' },
+        { id: 'remote', type: 'remote-candidate', candidateType: 'host' },
+      ];
+    },
     createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
     setLocalDescription: async (description) => {
       localDescription = description;
@@ -41,6 +140,7 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
+    onConnectionMode: (mode) => modes.push(mode),
     baseUrl: 'https://hub.veyviz.com',
     createPeerConnection: (iceServers) => {
       receivedIceServers = iceServers;
@@ -100,6 +200,11 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
   assert.equal(calls[1].init.headers['x-veyviz-stream-token'], 'short-lived-ticket');
   assert.match(calls[1].init.body, /candidate:gathered/);
   assert.doesNotMatch(JSON.stringify(result.data), /token|url|mediamtx|rtsp/i);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(modes.at(-1), 'Cloud relay · TURN');
+  statsAvailable = false;
+  await new Promise((resolve) => setTimeout(resolve, 550));
+  assert.equal(modes.at(-1), 'Connection mode unknown');
 
   const stopped = await runtime.handleNavigationAway();
   assert.equal(stopped.ok, true);
@@ -1036,7 +1141,8 @@ function directCapableRuntime(loadedModule, options = {}) {
     baseUrl: 'https://hub.veyviz.com',
     onViewerLeaseExpired: options.onViewerLeaseExpired,
     createSignalingSocket: options.withoutSocket ? undefined : createSignalingSocket,
-    createPeerConnection: () => peer,
+    createPeerConnection: options.createPeerConnection ?? (() => peer),
+    requestStartedAt: options.requestStartedAt,
     videoPlayback: {
       attachRemoteStream: async (value) => attached.push(value),
       detachRemoteStream: async () => {
@@ -1138,6 +1244,80 @@ test('plays a camera from its own connector when the server names one', async ()
     direct.calls.some((call) => call.init.method === 'DELETE'),
     false,
   );
+});
+
+test('cloud starts within 1.5 seconds while connector is pending, then upgrades without detaching video', async () => {
+  let releaseConnector;
+  const ready = new Promise((resolve) => {
+    releaseConnector = resolve;
+  });
+  let peerNumber = 0;
+  const closed = [];
+  const frameRequirements = [];
+  const createPeerConnection = () => {
+    const id = ++peerNumber;
+    let remote;
+    return {
+      createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+      setLocalDescription: async () => {},
+      getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+      waitForIceGatheringComplete: async () => {},
+      setRemoteDescription: async () => remote?.({ id: `stream-${id}` }),
+      subscribeToRemoteStream: (listener) => {
+        remote = listener;
+        return () => {};
+      },
+      subscribeToConnectionFailure: () => () => {},
+      waitForRenderableMedia: async (_timeout, minimumFrames) => {
+        frameRequirements.push(minimumFrames);
+        if (id === 1) await ready;
+      },
+      getStats: async () => [
+        { id: 't', type: 'transport', selectedCandidatePairId: 'p' },
+        {
+          id: 'p',
+          type: 'candidate-pair',
+          state: 'succeeded',
+          localCandidateId: 'l',
+          remoteCandidateId: 'r',
+        },
+        { id: 'l', type: 'local-candidate', candidateType: 'host' },
+        { id: 'r', type: 'remote-candidate', candidateType: 'host' },
+      ],
+      close: async () => {
+        closed.push(id);
+      },
+    };
+  };
+  const fixture = directCapableRuntime(module, { createPeerConnection, requestStartedAt: Date.now() - 1000 });
+  try {
+    const began = Date.now();
+    const result = await fixture.runtime.startLiveSession({
+      session,
+      cameraId: 'camera-1',
+      stream: fixture.stream,
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.data.transport, 'whep');
+    assert.ok(Date.now() - began < 1000, 'descriptor preparation counts against the original fallback deadline');
+    assert.deepEqual(
+      fixture.attached.map((item) => item.id),
+      ['stream-2'],
+    );
+    releaseConnector();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.deepEqual(
+      fixture.attached.map((item) => item.id),
+      ['stream-2', 'stream-1'],
+    );
+    assert.equal(fixture.detachedCount(), 0);
+    assert.ok(frameRequirements.includes(3));
+    assert.ok(closed.includes(2));
+    assert.equal(closed.includes(1), false);
+  } finally {
+    releaseConnector();
+    await fixture.runtime.dispose();
+  }
 });
 
 test('a direct viewing is never cut off, while a relayed one still is', async () => {

@@ -16,7 +16,29 @@ spec:
               app.kubernetes.io/name: topology-service
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: signaling
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 4012
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: signaling-sd-demand-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: signaling
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: runtime-config-controller
       ports:
         - protocol: TCP
           port: 4012

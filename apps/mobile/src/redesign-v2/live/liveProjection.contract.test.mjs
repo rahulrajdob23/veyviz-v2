@@ -360,3 +360,19 @@ test('an unreadable source status is not reported as a healthy camera', () => {
   const [camera] = m.projectLiveCameras([odd], maps);
   assert.notEqual(camera.health, 'online', 'unknown must never read as online');
 });
+
+test('six-state health preserves online idle playback eligibility and rejects unknown labels', () => {
+  const records = loadServiceModule('../redesign-v2/live/records.ts');
+  const maps = buildNameMaps({ cameras: [], sites: [], zones: [] });
+  const [idle] = m.projectLiveCameras([{ ...LIVE_ROW, healthState: 'idle' }], maps);
+  assert.equal(idle.health, 'online');
+  assert.equal(idle.healthState, 'idle');
+  assert.equal(idle.streamable, true);
+  assert.equal(records.streamingHealthLabel('idle'), 'Online · Idle');
+  assert.equal(records.streamingHealthLabel('starting'), 'Starting');
+  assert.equal(records.streamingHealthLabel('streaming'), 'Streaming');
+  assert.equal(records.streamingHealthLabel('stream_fault'), 'Stream fault');
+  assert.equal(records.streamingHealthLabel('offline'), 'Offline');
+  assert.equal(records.streamingHealthLabel('status_unavailable'), 'Status unavailable');
+  assert.equal(records.readStreamingHealth({healthState:'invented'}), undefined);
+});

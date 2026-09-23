@@ -40,6 +40,7 @@ import {
 } from './telemetry-forwarding.js';
 import { createBridgeServiceTokenProvider } from './bridge-token.js';
 import { handleAiWakePublish } from './ai-wake-publish.js';
+import { AiSessionControl } from './ai-session-control.js';
 import { buildRetainedStreamPolicyPayload } from './stream-policy-payload.js';
 
 // ---------- ENV ----------
@@ -413,6 +414,10 @@ function hasValidInternalToken(req: http.IncomingMessage): boolean {
 function hasValidStreamPolicyToken(req: http.IncomingMessage): boolean {
   return headerValue(req.headers['x-internal-token']) === INTERNAL_SERVICE_TOKEN;
 }
+
+const aiSessionControl = new AiSessionControl((topic, payload) => publishMqtt(topic, payload, {
+  qos: 1, retain: false, properties: { userProperties: { tenantId: topic.split('/')[1] } },
+}));
 
 function publishMqtt(topic: string, payload: string, options: IClientPublishOptions) {
   return new Promise<void>((resolve, reject) => {
@@ -1109,6 +1114,31 @@ const server = http.createServer(async (req, res) => {
           'access-control-allow-origin': res.getHeader('access-control-allow-origin') as string,
         });
         res.end(JSON.stringify({ error: message }));
+      }
+    });
+    return;
+  }
+
+  if (url.pathname === '/bridge/ai-session' && req.method === 'POST') {
+    if (!hasValidStreamPolicyToken(req)) {
+      res.writeHead(403, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'internal token required' }));
+    }
+    let raw = '';
+    let oversized = false;
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 20_000) { oversized = true; raw = ''; }
+    });
+    req.on('end', async () => {
+      try {
+        if (oversized) throw new Error('invalid_control');
+        const ack = await aiSessionControl.apply(JSON.parse(raw));
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify(ack));
+      } catch {
+        res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ error: 'connector_control_not_applied' }));
       }
     });
     return;
@@ -1819,6 +1849,10 @@ client.on('close', markMqttNotReady);
 client.on('offline', markMqttNotReady);
 
 client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
+  if (topic.endsWith('/ai-sessions/ack')) {
+    aiSessionControl.acknowledge(topic, payload, (packet as IPublishPacket).retain === true);
+    return;
+  }
   // topic format: tenants/{tenantId}/agents/{agentId}/cameras/{camId}/sd/frame, .../state, or .../proc/state
   const parts = topic.split('/');
 
@@ -1859,7 +1893,7 @@ client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
         authorization: `Bearer ${jwt}`,
         'x-internal-token': INTERNAL_SERVICE_TOKEN,
       };
-      fetch(url, {
+      await fetch(url, {
         method: 'POST',
         headers,
         body: JSON.stringify(heartbeat),
@@ -1868,6 +1902,11 @@ client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
           if (!response.ok) {
             throw new Error(`heartbeat_forward_http_${response.status}`);
           }
+          log('info', 'heartbeat_forwarded', {
+            tenantId: heartbeat.tenantId,
+            agentId,
+            ts: heartbeat.ts,
+          });
         })
         .catch((err: unknown) => {
           const message = err instanceof Error ? err.message : String(err);
@@ -1877,11 +1916,6 @@ client.on('message', async (topic: string, payload: Buffer, packet: Packet) => {
             message,
           });
         });
-      log('info', 'heartbeat_forwarded', {
-        tenantId: heartbeat.tenantId,
-        agentId,
-        ts: heartbeat.ts,
-      });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       log('warn', 'heartbeat_parse_failed', { agentId, message });

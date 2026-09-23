@@ -327,6 +327,9 @@ export class PermissionsGuard implements CanActivate {
         this.isTopologyCameraCalibrationRoute(path) ||
         this.isServiceClientTopologyCallbackRoute(path) ||
         path === '/api/live/hd-leases' ||
+        path === '/api/live/connector-access' ||
+        path === '/api/live/ai-sessions' ||
+        path === '/api/live/sd-demand-leases' ||
         path === '/api/live/sd-h264-leases' ||
         path === '/api/live/ptz')
     ) {
@@ -339,6 +342,8 @@ export class PermissionsGuard implements CanActivate {
         normalizedMethod === 'DELETE') &&
       (path.startsWith('/api/operations-ledger/') ||
         path.startsWith('/api/live/hd-leases/') ||
+        path.startsWith('/api/live/ai-sessions/') ||
+        path.startsWith('/api/live/sd-demand-leases/') ||
         path.startsWith('/api/live/sd-h264-leases/') ||
         this.isTopologyCameraCalibrationRoute(path))
     );

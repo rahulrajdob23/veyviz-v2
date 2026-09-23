@@ -20,6 +20,7 @@
 import React, { useEffect, useRef } from 'react';
 import {
   BackHandler,
+  Alert,
   Pressable,
   StyleSheet,
   View,
@@ -33,6 +34,42 @@ import {
 import { MaterialIcon } from '../components/MaterialIcon';
 import { VeyvizText } from '../components/VeyvizText';
 import { borders, colors, dimensions, radii, spacing } from '../theme';
+import {
+  CONNECTION_MODE_EXPLANATIONS,
+  type ConnectionMode,
+} from '../../../../../libs/shared/src/media/connection-mode';
+
+function ConnectionModeBadge({
+  mode,
+  inset,
+}: {
+  mode: ConnectionMode;
+  inset?: { top: number; left: number };
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${mode}. ${CONNECTION_MODE_EXPLANATIONS[mode]}`}
+      onPress={() => Alert.alert(mode, CONNECTION_MODE_EXPLANATIONS[mode])}
+      style={{
+        position: 'absolute',
+        top: inset?.top ?? 8,
+        left: inset?.left ?? 8,
+        maxWidth: '90%',
+        zIndex: 30,
+        backgroundColor: '#000000e6',
+        padding: 8,
+        borderRadius: 4,
+        minHeight: 44,
+        justifyContent: 'center',
+      }}
+    >
+      <VeyvizText style={{ color: '#ffffff' }} variant="micro">
+        {mode}
+      </VeyvizText>
+    </Pressable>
+  );
+}
 
 declare const require: (specifier: string) => {
   RTCView?: React.ComponentType<{
@@ -53,35 +90,61 @@ export type NativeLiveSessionState = 'connecting' | 'live' | 'recovering' | 'una
  * no back button, no control bar. A caller that draws its own chrome - the v2
  * Live tab does - would otherwise stack two sets of buttons over one feed.
  *
- * Renders nothing at all when there is no stream yet, or when the WebRTC module
- * failed to load. The caller's own status copy is what tells the owner why, so a
- * missing picture is never an unexplained black rectangle - but see the file
- * header: that second case is only caught some of the time, so a silent tile is
- * not proof that the module is present.
+ * Keeps the route badge visible while connecting; the caller owns failure copy.
  */
 export function RawLiveVideoView({
   streamUrl,
   objectFit = 'cover',
   style,
+  connectionMode,
+  connectionBadgeInset,
+  startupSlow,
 }: {
   readonly streamUrl?: string;
   readonly objectFit?: 'contain' | 'cover';
   readonly style?: StyleProp<ViewStyle>;
+  readonly connectionMode?: ConnectionMode;
+  readonly connectionBadgeInset?: { top: number; left: number };
+  readonly startupSlow?: boolean;
 }) {
-  if (!NativeRtcView || !streamUrl) return null;
   return (
-    <NativeRtcView
-      mirror={false}
-      objectFit={objectFit}
-      streamURL={streamUrl}
-      style={style ?? styles.video}
-      zOrder={1}
-    />
+    <View style={style ?? styles.video}>
+      {NativeRtcView && streamUrl ? (
+        <NativeRtcView
+          mirror={false}
+          objectFit={objectFit}
+          streamURL={streamUrl}
+          style={StyleSheet.absoluteFill}
+          zOrder={0}
+        />
+      ) : null}
+      <ConnectionModeBadge
+        mode={connectionMode ?? (streamUrl ? 'Connection mode unknown' : 'Connecting')}
+        inset={connectionBadgeInset}
+      />
+      {startupSlow ? (
+        <VeyvizText
+          accessibilityLiveRegion="polite"
+          style={{
+            position: 'absolute',
+            top: (connectionBadgeInset?.top ?? 8) + 48,
+            left: connectionBadgeInset?.left ?? 8,
+            color: '#ffffff',
+            backgroundColor: '#000000e6',
+            padding: 4,
+          }}
+          variant="micro"
+        >
+          Taking longer than expected
+        </VeyvizText>
+      ) : null}
+    </View>
   );
 }
 
 export interface NativeLiveVideoSurfaceProps {
   readonly streamUrl: string;
+  readonly connectionMode?: ConnectionMode;
   readonly onClose: () => void;
   readonly cameraLabel?: string;
   readonly locationLabel?: string;
@@ -178,7 +241,7 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
             objectFit="contain"
             streamURL={props.streamUrl}
             style={styles.video}
-            zOrder={2}
+            zOrder={0}
           />
         ) : (
           <View accessibilityLiveRegion="polite" style={styles.unavailable}>
@@ -194,6 +257,9 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
             </VeyvizText>
           </View>
         )}
+        <ConnectionModeBadge
+          mode={videoAvailable ? (props.connectionMode ?? 'Connection mode unknown') : 'Connecting'}
+        />
         <View style={styles.liveStatus}>
           <View style={[styles.statusDot, { backgroundColor: stateTone }]} />
           <VeyvizText color="textPrimary" uppercase variant="micro" weight="700">
@@ -382,7 +448,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.stackSm,
     paddingVertical: spacing.xs,
     position: 'absolute',
-    top: spacing.stackMd,
+    bottom: spacing.stackMd,
   },
   statusDot: { borderRadius: radii.circle, height: 8, width: 8 },
   scrubRow: {

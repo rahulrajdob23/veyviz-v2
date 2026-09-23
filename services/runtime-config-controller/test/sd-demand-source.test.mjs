@@ -250,8 +250,8 @@ test('MASTER SWITCH: both positions, including what the second switch is forced 
 
   const on = loadSdDemandConfig({ RUNTIME_CONFIG_SD_DEMAND_ENABLED: 'true' });
   assert.equal(on.enabled, true);
-  assert.equal(on.holdDownMs, 600_000);
-  assert.equal(on.pollIntervalMs, 30_000);
+  assert.equal(on.holdDownMs, 10_000);
+  assert.equal(on.pollIntervalMs, 1_000);
   assert.equal(on.tenantIds, undefined, 'no allowlist means every tenant');
 
   const seedWithoutMaster = loadSdDemandConfig({ RUNTIME_CONFIG_SD_SEED_ON_DEMAND: 'true' });

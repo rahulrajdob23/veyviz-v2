@@ -9,6 +9,8 @@ param(
   [string]$BootstrapAuthorityStatePath = '',
   [string]$PrivateConfigPath = '',
   [string]$TargetProfilePath = '',
+  # Optional reviewed runtime overlay; generated infrastructure and image values retain precedence.
+  [string]$RuntimeValuesPath = '',
   [string]$EnvironmentName = '',
   [string]$GoogleCredentialsPath = '',
   [string]$ProjectBootstrapTfvarsPath = '',
@@ -136,6 +138,16 @@ if ($TargetProfilePath -and $EnvironmentName) {
 
 $preview = -not $Execute
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$runtimeValuesArguments = @()
+if (-not [string]::IsNullOrWhiteSpace($RuntimeValuesPath)) {
+  if (-not (Test-Path -LiteralPath $RuntimeValuesPath -PathType Leaf)) {
+    throw "Runtime values overlay is not a readable file: $RuntimeValuesPath"
+  }
+  $RuntimeValuesPath = (Resolve-Path -LiteralPath $RuntimeValuesPath).Path
+  $null = [System.IO.File]::ReadAllText($RuntimeValuesPath)
+  $runtimeValuesArguments = @('--values', $RuntimeValuesPath)
+}
+
 # Rotation-override grammar and release-selection helpers. Kept in their own dot-sourced
 # file because this file is a script that runs on load: a function defined here cannot be
 # called from a test, and the sticky-kid selection is a silent-failure path.
@@ -811,7 +823,7 @@ function Get-TextSha256Digest {
 function Get-ReleaseConfigSnapshot {
   $paths = [System.Collections.Generic.List[string]]::new()
   foreach ($path in @($PSCommandPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
-      $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $targetInputPath, $ProjectBootstrapTfvarsPath) | Where-Object { $_ }) {
+      $signingCloudBuildConfigPath, $targetRendererPath, $tfvarsPath, $backendPath, $targetInputPath, $ProjectBootstrapTfvarsPath, $RuntimeValuesPath) | Where-Object { $_ }) {
     $paths.Add((Resolve-Path -LiteralPath $path).Path)
   }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, $chartPath, $tailscaleChartPath)) {
@@ -831,6 +843,10 @@ function Get-ReleaseConfigSnapshot {
         sha256 = Get-Sha256Digest -Path $_
       }
     })
+  # Both tracked overlays may already be in the chart tree. Bind WHICH file was selected,
+  # including no selection, independently of the chart-wide content snapshot.
+  $selection = if ($RuntimeValuesPath) { Get-Sha256Digest -Path $RuntimeValuesPath } else { 'none' }
+  $entries += [pscustomobject]@{ path = 'runtime-values-selection'; sha256 = Get-TextSha256Digest -Value $selection }
   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
   return [pscustomobject]@{ digest = Get-TextSha256Digest -Value $canonical; files = $entries }
 }
@@ -2528,7 +2544,8 @@ foreach ($currentPhase in $selectedPhases) {
           '--target-tfvars', $tfvarsPath,
           '--out', (Join-Path $artifactDir 'required-secrets.json'),
           '--chart', $chartPath, '--release', $release, '--namespace', $namespace,
-          '--values', $baseValuesPath, '--values', $productValuesPath,
+          '--values', $baseValuesPath, '--values', $productValuesPath
+        ) + $runtimeValuesArguments + @(
           '--values', $runtimeOverlayPath, '--values', $imageOverlayPath,
           '--set-string', 'mongodb.auth.phase=enforced',
           '--set-string', 'mongodb.networkPolicy.mode=clients'
@@ -2556,7 +2573,8 @@ foreach ($currentPhase in $selectedPhases) {
           '--secret-prefix', $secretPrefix,
           '--out', (Join-Path $artifactDir 'smtp-relay-auth.json'),
           '--chart', $chartPath, '--release', $release, '--namespace', $namespace,
-          '--values', $baseValuesPath, '--values', $productValuesPath,
+          '--values', $baseValuesPath, '--values', $productValuesPath
+        ) + $runtimeValuesArguments + @(
           '--values', $runtimeOverlayPath, '--values', $imageOverlayPath
         ) + $rotationHelmOverrides)
 
@@ -2656,7 +2674,8 @@ foreach ($currentPhase in $selectedPhases) {
         # one call would rotate the kid on the enforced upgrade and not the bootstrap one.
         $helmValueArguments = @(
           '--values', $baseValuesPath,
-          '--values', $productValuesPath,
+          '--values', $productValuesPath
+        ) + $runtimeValuesArguments + @(
           '--values', $runtimeOverlayPath,
           '--values', $imageOverlayPath
         ) + $runtimeRotationOverrides
@@ -2667,7 +2686,8 @@ foreach ($currentPhase in $selectedPhases) {
         # values this script chooses, not operator input, which is why the gap is tolerated.
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments (@(
             (Join-Path $repoRoot 'tools\deploy\validate-helm-runtime-chart.mjs'),
-            '-f', $baseValuesPath, '-f', $productValuesPath,
+            '-f', $baseValuesPath, '-f', $productValuesPath
+          ) + $runtimeValuesArguments + @(
             '-f', $runtimeOverlayPath, '-f', $imageOverlayPath,
             '--target-tfvars', $tfvarsPath,
             '--reject-placeholders', '--require-digests'

@@ -29,7 +29,7 @@ const CONNECTOR_LIVE_STATUS_ALIASES: Record<string, LiveStatus> = {
   streaming: 'online',
   down: 'offline',
   disconnected: 'offline',
-  idle: 'offline',
+  idle: 'online',
   stopped: 'offline',
   unhealthy: 'degraded',
   error: 'degraded',
@@ -111,9 +111,27 @@ export const UpsertLiveStateSchema = z.object({
   originProducerPrincipal: z.string().trim().optional(),
   streamRuntime: z
     .object({
+      healthState: z
+        .enum([
+          'idle',
+          'starting',
+          'streaming',
+          'stream_fault',
+          'offline',
+          'status_unavailable',
+        ])
+        .optional(),
       sdRunning: z.boolean().optional(),
       aiHdRunning: z.boolean().optional(),
       viewerHdRunning: z.boolean().optional(),
+      viewerPeer: z
+        .object({
+          running: z.boolean(),
+          ready: z.boolean(),
+          bootId: z.string().trim().min(1).max(128).optional(),
+          configVersion: z.string().trim().min(1).max(128).optional(),
+        })
+        .optional(),
       lastAppliedVersion: z.coerce.number().int().nonnegative().optional(),
       lastPolicyAckAt: z.coerce.number().int().nonnegative().optional(),
       lastError: z.string().trim().optional(),

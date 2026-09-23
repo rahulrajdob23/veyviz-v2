@@ -19,6 +19,7 @@ export type LiveSdTranscodeLeaseCreateInput = {
 };
 
 export type LiveSdTranscodeLeaseRenewInput = {
+  cloudActive?: boolean;
   ttlSec?: number;
   reason?: string;
 };

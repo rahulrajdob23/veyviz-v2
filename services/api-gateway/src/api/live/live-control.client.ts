@@ -23,12 +23,27 @@ import {
   type LiveReadinessData,
 } from '@veyviz/contracts';
 
-type LeaseKind = 'hd' | 'sd_h264';
+type LeaseKind = 'hd' | 'sd_h264' | 'sd_viewer';
 
 export type LiveControlIdentity = {
   tenantId: string;
   ownerSubject: string;
   principalType: 'user' | 'client' | 'device';
+};
+
+export type AiLiveSession = {
+  tenantId: string;
+  clientId: string;
+  agentId: string;
+  cameraId: string;
+  resourceId: string;
+  sessionId: string;
+  revision: number;
+  issuedAt: number;
+  leaseExpiresAt: number;
+  appliedRevision: number;
+  appliedLeaseExpiresAt: number;
+  state: 'pending' | 'active' | 'closed';
 };
 
 export type LiveCameraInventoryRow = Record<string, unknown> & {
@@ -57,6 +72,12 @@ export type LiveReaderRegistration = {
 
 @Injectable()
 export class LiveControlClient {
+  async aiSession(
+    action: 'prepare' | 'get' | 'prepare-renew' | 'applied' | 'close',
+    input: Record<string, unknown>,
+  ) {
+    return this.request<AiLiveSession>(`/ai-sessions/${action}`, 'POST', input);
+  }
   async createHd(input: Record<string, unknown>) {
     return await this.request<LiveHdLeaseResponse>('/hd/leases', 'POST', input);
   }
@@ -89,25 +110,38 @@ export class LiveControlClient {
     );
   }
 
-  async createSd(input: Record<string, unknown>) {
-    return await this.request<LiveSdTranscodeLeaseResponse>(
-      '/sd-h264/leases',
-      'POST',
-      input,
-    );
+  async createSd(input: Record<string, unknown>, viewerDemand = false) {
+    return await this.request<
+      | LiveSdTranscodeLeaseResponse
+      | Omit<LiveSdTranscodeLeaseResponse, 'playback'>
+    >(viewerDemand ? '/sd-viewer/leases' : '/sd-h264/leases', 'POST', input);
   }
 
-  async renewSd(leaseId: string, input: Record<string, unknown>) {
-    return await this.request<LiveSdTranscodeLeaseResponse>(
-      `/sd-h264/leases/${encodeURIComponent(leaseId)}`,
+  async renewSd(
+    leaseId: string,
+    input: Record<string, unknown>,
+    viewerDemand = false,
+  ) {
+    return await this.request<
+      | LiveSdTranscodeLeaseResponse
+      | Omit<LiveSdTranscodeLeaseResponse, 'playback'>
+    >(
+      `/${viewerDemand ? 'sd-viewer' : 'sd-h264'}/leases/${encodeURIComponent(leaseId)}`,
       'PATCH',
       input,
     );
   }
 
-  async releaseSd(leaseId: string, input: Record<string, unknown>) {
-    return await this.request<LiveSdTranscodeLeaseResponse>(
-      `/sd-h264/leases/${encodeURIComponent(leaseId)}`,
+  async releaseSd(
+    leaseId: string,
+    input: Record<string, unknown>,
+    viewerDemand = false,
+  ) {
+    return await this.request<
+      | LiveSdTranscodeLeaseResponse
+      | Omit<LiveSdTranscodeLeaseResponse, 'playback'>
+    >(
+      `/${viewerDemand ? 'sd-viewer' : 'sd-h264'}/leases/${encodeURIComponent(leaseId)}`,
       'DELETE',
       input,
     );

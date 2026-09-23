@@ -14,6 +14,14 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
         cameraOffline: 'Camera is offline.',
         cameraOfflineShort: 'Camera offline',
         openFullscreen: 'Open fullscreen view',
+        health: {
+          idle: 'Online · Idle',
+          starting: 'Starting',
+          streaming: 'Streaming',
+          stream_fault: 'Stream fault',
+          offline: 'Offline',
+          status_unavailable: 'Status unavailable',
+        },
       },
       grid: {
         accessDeniedTitle: 'Live Access Denied',
@@ -57,6 +65,14 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
         cameraOffline: 'Camera is offline.',
         cameraOfflineShort: 'Camera offline',
         openFullscreen: 'Open fullscreen view',
+        health: {
+          idle: 'Online · Idle',
+          starting: 'Starting',
+          streaming: 'Streaming',
+          stream_fault: 'Stream fault',
+          offline: 'Offline',
+          status_unavailable: 'Status unavailable',
+        },
       },
       grid: {
         accessDeniedTitle: 'Live Access Denied',

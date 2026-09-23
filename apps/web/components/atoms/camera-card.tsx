@@ -85,6 +85,14 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
     const primaryId = camera.cameraId ?? camera.id;
     const camKey = normalizeId(primaryId) || primaryId;
     const newAlerts = useAlertsStream((state) => state.countsByCamera[camKey] ?? 0);
+    const healthState =
+      camera.healthState ??
+      (camera.status === 'offline'
+        ? 'offline'
+        : camera.status === 'error'
+          ? 'stream_fault'
+          : 'status_unavailable');
+    const healthLabel = t(`health.${healthState}`);
     const streamOnline = camera.status === 'online';
     const viewportDemandActive = useStreamViewportDemand(cardRef, {
       enabled: streamOnline,
@@ -218,7 +226,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
               </button>
             )}
             {!streamOnline ? (
-              <StreamUnavailableSurface message={t('cameraOffline')} />
+              <StreamUnavailableSurface message={healthLabel} />
             ) : mode === 'SD' ? (
               <SdPlaybackSurface
                 camera={camera}
@@ -281,9 +289,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
         </CardContent>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-muted-foreground text-xs">
-            {hdError ? hdError : !streamOnline ? t('cameraOfflineShort') : ''}
-          </div>
+          <div className="text-muted-foreground text-xs">{hdError || healthLabel}</div>
           <div className="flex items-center gap-2 self-start sm:self-auto">{footer}</div>
         </div>
       </Card>

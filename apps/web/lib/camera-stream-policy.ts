@@ -15,6 +15,7 @@ export type CameraAiHdDelivery = 'cloud' | 'direct';
 export type CameraStreamPolicyReadback = {
   id: string;
   aiHdEnabled: boolean;
+  sdMode?: 'always' | 'on_demand';
   aiHdDelivery?: CameraAiHdDelivery;
   aiHdAllowedClients?: string[];
   version?: number;
@@ -28,6 +29,8 @@ export type DirectFeedAuthorizationClient = {
   clientId: string;
   displayName: string;
   adminStatus?: string;
+  eligible?: boolean;
+  ineligibilityReason?: string;
 };
 
 export type DirectFeedAuthorization =
@@ -35,7 +38,7 @@ export type DirectFeedAuthorization =
   | { ok: true; delivery: 'direct'; clients: string[] }
   | {
       ok: false;
-      reason: 'no_authorized_client' | 'too_many_authorized_clients';
+      reason: 'no_authorized_client' | 'too_many_authorized_clients' | 'ineligible_client';
     };
 
 /**
@@ -54,6 +57,8 @@ export function resolveDirectFeedAuthorization(input: {
   const selected = input.clients.filter((client) =>
     input.selectedClientIds.includes(client.clientId),
   );
+  if (selected.some((client) => client.eligible === false))
+    return { ok: false, reason: 'ineligible_client' };
   if (selected.length === 0) return { ok: false, reason: 'no_authorized_client' };
   if (selected.length > DIRECT_FEED_MAX_CLIENTS)
     return { ok: false, reason: 'too_many_authorized_clients' };
@@ -163,6 +168,9 @@ export function readCameraStreamPolicy(
     return {
       id: canonicalCameraResourceId,
       aiHdEnabled: streamPolicy.aiHdEnabled === true,
+      ...(streamPolicy.sdMode === 'on_demand' || streamPolicy.sdMode === 'always'
+        ? { sdMode: streamPolicy.sdMode }
+        : {}),
       ...(delivery ? { aiHdDelivery: delivery } : {}),
       ...(allowedClients?.length ? { aiHdAllowedClients: allowedClients } : {}),
       ...(version !== undefined ? { version } : {}),
@@ -175,11 +183,12 @@ export function readCameraStreamPolicy(
 export async function updateCameraAiHdPolicy(options: {
   cameraResourceId: string;
   enabled: boolean;
+  sdMode?: 'always' | 'on_demand';
   fetcher: typeof fetch;
   /** Omitted by the plain AI HD toggle so the owner keeps the stored delivery mode. */
   directFeed?: Extract<DirectFeedAuthorization, { ok: true }>;
 }): Promise<CameraStreamPolicyReadback> {
-  const { cameraResourceId, enabled, fetcher, directFeed } = options;
+  const { cameraResourceId, enabled, fetcher, directFeed, sdMode } = options;
   const response = await fetcher(
     `/web-api/cameras/${encodeURIComponent(cameraResourceId)}/stream-policy`,
     {
@@ -187,6 +196,7 @@ export async function updateCameraAiHdPolicy(options: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         aiHdEnabled: enabled,
+        ...(sdMode ? { sdMode } : {}),
         ...(directFeed ? { aiHdDelivery: directFeed.delivery } : {}),
         ...(directFeed?.delivery === 'direct' ? { aiHdAllowedClients: directFeed.clients } : {}),
       }),
@@ -209,6 +219,9 @@ export async function updateCameraAiHdPolicy(options: {
     (writeRecord.version !== undefined && readback.version !== writeRecord.version)
   ) {
     throw new Error('Stream policy readback did not confirm the requested value');
+  }
+  if (sdMode && readback.sdMode !== sdMode) {
+    throw new Error('Stream policy readback did not confirm the requested SD mode');
   }
   if (directFeed && (readback.aiHdDelivery ?? 'cloud') !== directFeed.delivery) {
     throw new Error('Stream policy readback did not confirm the requested delivery mode');
@@ -277,4 +290,38 @@ function cameraPolicyWriteRecord(payload: unknown): {
     aiHdEnabled: streamPolicy.aiHdEnabled,
     ...(version !== undefined ? { version } : {}),
   };
+}
+
+/** Camera-scoped authority response; missing eligibility never grants access. */
+export function readCameraAiHdClients(payload: unknown): DirectFeedAuthorizationClient[] {
+  const clients = rowsFromRegistry(payload);
+  return clients.flatMap((value) => {
+    if (!value || typeof value !== 'object') return [];
+    const row = value as Record<string, unknown>;
+    if (typeof row.clientId !== 'string' || !row.clientId.trim()) return [];
+    return [
+      {
+        clientId: row.clientId,
+        displayName: typeof row.displayName === 'string' ? row.displayName : row.clientId,
+        eligible: row.eligible === true,
+        ineligibilityReason:
+          typeof row.ineligibilityReason === 'string'
+            ? row.ineligibilityReason
+            : 'identity_unavailable',
+      },
+    ];
+  });
+}
+
+export function resolveCameraPolicyApplication(input: {
+  policyVersion?: number;
+  publication?: CameraStreamPolicyPublicationReadback;
+  runtime?: { lastAppliedVersion?: number; lastError?: string };
+}): 'saved' | 'awaiting_connector' | 'applied' | 'failed' | 'unknown' {
+  if (!input.policyVersion) return 'unknown';
+  if (input.runtime?.lastAppliedVersion === input.policyVersion) {
+    return input.runtime.lastError?.trim() ? 'failed' : 'applied';
+  }
+  if (input.publication?.failureCode) return 'failed';
+  return input.publication?.status === 'published' ? 'awaiting_connector' : 'saved';
 }

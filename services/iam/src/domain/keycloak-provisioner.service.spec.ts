@@ -446,6 +446,7 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
       KEYCLOAK_ADMIN_PASSWORD: 'keycloak-admin-secret',
       KEYCLOAK_CLIENT_SECRET_WEB: 'web-secret',
       KEYCLOAK_CLIENT_SECRET_API: 'api-secret',
+      KEYCLOAK_CLIENT_SECRET_BRIDGE: 'bridge-secret',
       SMTP_HOST: 'smtp-relay.brevo.test',
       SMTP_FROM: 'no-reply@veyviz.test',
       SMTP_USER: 'relay-user',
@@ -751,6 +752,7 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
         { resource: 'client:hub-api', outcome: 'created' },
         { resource: 'client:hub-web', outcome: 'created' },
         { resource: 'client:hub-mobile', outcome: 'created' },
+        { resource: 'client:hub-bridge', outcome: 'created' },
       ]),
     );
 
@@ -774,6 +776,25 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
         'client:hub-mobile/optional-client-scopes',
       ]),
     );
+  });
+
+  it('provisions the tenant telemetry bridge as a confidential service account only', async () => {
+    const world = fakeKeycloak();
+    await world.service.ensureClients({ tenantId: 'acme' });
+    const write = world.calls.find((call) => call.method === 'POST' && call.body?.clientId === 'hub-bridge');
+    expect(write?.body).toMatchObject({
+      clientId: 'hub-bridge', publicClient: false, serviceAccountsEnabled: true,
+      standardFlowEnabled: false, directAccessGrantsEnabled: false,
+      secret: 'bridge-secret',
+    });
+  });
+
+  it('refuses partial provisioning when the bridge credential is missing', async () => {
+    delete process.env.KEYCLOAK_CLIENT_SECRET_BRIDGE;
+    delete process.env.KEYCLOAK_CLIENT_SECRET_BRIDGE_FILE;
+    const world = fakeKeycloak();
+    await expect(world.service.ensureClients({ tenantId: 'acme' })).rejects.toThrow('KEYCLOAK_CLIENT_SECRET_BRIDGE');
+    expect(world.calls).toHaveLength(0);
   });
 
   it('re-attaches a default client scope an operator detached', async () => {

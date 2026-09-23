@@ -23,6 +23,7 @@ import {
   useZonesRegistry,
   type SiteNodeWithReportingTime,
 } from '@/hooks/use-mock-data';
+import { CameraPolicyHistory } from '@/components/inventory/camera-policy-history';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
@@ -82,11 +83,13 @@ import {
   resolveCameraInventoryPresentationState,
   resolveDirectFeedAuthorization,
   resolveDirectFeedStatus,
+  readCameraAiHdClients,
+  resolveCameraPolicyApplication,
+  type DirectFeedAuthorizationClient,
   updateCameraAiHdPolicy,
   type CameraAiHdDelivery,
   type DirectFeedAuthorization,
 } from '@/lib/camera-stream-policy';
-import { normalizeServiceClientCollection, type ServiceClientSummary } from '@/lib/service-clients';
 import { buildSiteReportingTimeInput } from '@/lib/site-reporting-time';
 import {
   formatInventoryAnalyticsValue,
@@ -207,6 +210,9 @@ function AuthorizedInventoryPage({
   const { data: session } = useSession();
   const canDrawOnSite = canAccessAdminDrawingTools(access, session?.roles);
   const canWriteSites = hasAccess(access, { any: ['topology.sites.write'] });
+  const canWriteCameraPolicy =
+    session?.roles?.includes('admin') === true &&
+    hasAccess(access, { any: ['camera.registry.write'] });
   const authHeaders = useMemo<Record<string, string>>(() => ({}), []);
   const jsonHeaders = useMemo<Record<string, string>>(
     () => ({ 'Content-Type': 'application/json' }),
@@ -519,6 +525,7 @@ function AuthorizedInventoryPage({
     camera: InventoryCamera,
     enabled: boolean,
     directFeed?: Extract<DirectFeedAuthorization, { ok: true }>,
+    sdMode?: 'always' | 'on_demand',
   ) => {
     // Optimistic update. Delivery mode is never claimed optimistically: it is applied only
     // from the authoritative readback, because a direct feed has no fallback.
@@ -535,6 +542,7 @@ function AuthorizedInventoryPage({
         enabled,
         fetcher: fetch,
         directFeed,
+        sdMode,
       });
       setCameras((prev) =>
         prev.map((item) =>
@@ -544,6 +552,7 @@ function AuthorizedInventoryPage({
                 streamPolicy: {
                   ...item.streamPolicy,
                   aiHdEnabled: readback.aiHdEnabled,
+                  sdMode: readback.sdMode,
                   aiHdDelivery: readback.aiHdDelivery,
                   aiHdAllowedClients: readback.aiHdAllowedClients,
                   version: readback.version,
@@ -901,9 +910,27 @@ function AuthorizedInventoryPage({
                                     siteNameMap={siteNameMap}
                                     onEdit={() => setEditingCamera(camera)}
                                     onDelete={() => handleDeleteCamera(camera.id)}
-                                    onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
-                                    onSaveAiHdDelivery={(authorization) =>
-                                      handleToggleAiHd(camera, true, authorization)
+                                    onToggleAiHd={
+                                      canWriteCameraPolicy
+                                        ? (enabled) => handleToggleAiHd(camera, enabled)
+                                        : undefined
+                                    }
+                                    onSaveSdMode={
+                                      canWriteCameraPolicy
+                                        ? (mode) =>
+                                            handleToggleAiHd(
+                                              camera,
+                                              camera.streamPolicy?.aiHdEnabled === true,
+                                              undefined,
+                                              mode,
+                                            )
+                                        : undefined
+                                    }
+                                    onSaveAiHdDelivery={
+                                      canWriteCameraPolicy
+                                        ? (authorization) =>
+                                            handleToggleAiHd(camera, true, authorization)
+                                        : undefined
                                     }
                                   />
                                 ))}
@@ -928,9 +955,27 @@ function AuthorizedInventoryPage({
                                     siteNameMap={siteNameMap}
                                     onEdit={() => setEditingCamera(camera)}
                                     onDelete={() => handleDeleteCamera(camera.id)}
-                                    onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
-                                    onSaveAiHdDelivery={(authorization) =>
-                                      handleToggleAiHd(camera, true, authorization)
+                                    onToggleAiHd={
+                                      canWriteCameraPolicy
+                                        ? (enabled) => handleToggleAiHd(camera, enabled)
+                                        : undefined
+                                    }
+                                    onSaveSdMode={
+                                      canWriteCameraPolicy
+                                        ? (mode) =>
+                                            handleToggleAiHd(
+                                              camera,
+                                              camera.streamPolicy?.aiHdEnabled === true,
+                                              undefined,
+                                              mode,
+                                            )
+                                        : undefined
+                                    }
+                                    onSaveAiHdDelivery={
+                                      canWriteCameraPolicy
+                                        ? (authorization) =>
+                                            handleToggleAiHd(camera, true, authorization)
+                                        : undefined
                                     }
                                   />
                                 ))}
@@ -2376,6 +2421,7 @@ function CameraRow({
   onDelete,
   onToggleAiHd,
   onSaveAiHdDelivery,
+  onSaveSdMode,
 }: {
   camera: InventoryCamera;
   agentNameMap: Map<string, string>;
@@ -2383,6 +2429,7 @@ function CameraRow({
   siteNameMap: Map<string, string>;
   onEdit: () => void;
   onDelete: () => void;
+  onSaveSdMode?: (mode: 'always' | 'on_demand') => Promise<unknown>;
   onToggleAiHd?: (enabled: boolean) => void;
   onSaveAiHdDelivery?: (
     authorization: Extract<DirectFeedAuthorization, { ok: true }>,
@@ -2395,8 +2442,14 @@ function CameraRow({
   const [previewExpanded, setPreviewExpanded] = useState(false);
   const [aiHdPending, setAiHdPending] = useState(false);
   const [aiHdError, setAiHdError] = useState(false);
+  const [sdModePending, setSdModePending] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
 
+  const policyApplication = resolveCameraPolicyApplication({
+    policyVersion: camera.streamPolicy?.version,
+    publication: camera.streamPolicy?.publication,
+    runtime: camera.streamRuntime,
+  });
   const aiHdEnabled = camera.streamPolicy?.aiHdEnabled === true;
   const aiHdPublication = camera.streamPolicy?.publication;
   const aiHdPublicationLabel =
@@ -2591,6 +2644,43 @@ function CameraRow({
               </Badge>
             </div>
 
+            <label className="flex items-center gap-2 text-xs">
+              {copy.cameras.sdMode}
+              <select
+                aria-label={copy.cameras.sdMode}
+                className="border-border bg-background rounded border p-1"
+                value={camera.streamPolicy?.sdMode ?? 'always'}
+                disabled={!onSaveSdMode || sdModePending}
+                onChange={async (event) => {
+                  if (!onSaveSdMode) return;
+                  const mode = event.target.value === 'always' ? 'always' : 'on_demand';
+                  setSdModePending(true);
+                  try {
+                    await onSaveSdMode(mode);
+                  } catch {
+                    /* Handler displays the failure. */
+                  } finally {
+                    setSdModePending(false);
+                  }
+                }}
+              >
+                <option value="on_demand">{copy.cameras.sdOnDemand}</option>
+                <option value="always">{copy.cameras.sdAlways}</option>
+              </select>
+              <Badge variant="outline" role="status">
+                {policyApplication === 'applied'
+                  ? copy.cameras.policyApplied
+                  : policyApplication === 'awaiting_connector'
+                    ? copy.cameras.policyAwaiting
+                    : policyApplication === 'saved'
+                      ? copy.cameras.policySaved
+                      : policyApplication === 'failed'
+                        ? copy.cameras.policyFailed
+                        : copy.cameras.policyUnknown}
+              </Badge>
+            </label>
+
+            <CameraPolicyHistory cameraId={camera.id} version={camera.streamPolicy?.version} />
             {aiHdEnabled && (
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
@@ -2699,6 +2789,7 @@ function CameraRow({
         <AiHdDeliveryDialog
           open={deliveryOpen}
           onOpenChange={setDeliveryOpen}
+          cameraResourceId={camera.id}
           cameraName={camera.name}
           delivery={aiHdDelivery}
           allowedClients={aiHdAllowedClients}
@@ -2801,6 +2892,7 @@ function AiHdDeliveryDialog({
   open,
   onOpenChange,
   cameraName,
+  cameraResourceId,
   delivery,
   allowedClients,
   onSave,
@@ -2808,6 +2900,7 @@ function AiHdDeliveryDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cameraName: string;
+  cameraResourceId: string;
   delivery: CameraAiHdDelivery;
   allowedClients: string[];
   onSave: (authorization: Extract<DirectFeedAuthorization, { ok: true }>) => Promise<unknown>;
@@ -2815,7 +2908,7 @@ function AiHdDeliveryDialog({
   const copy = useInventoryCopy();
   const [mode, setMode] = useState<CameraAiHdDelivery>(delivery);
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
-  const [clients, setClients] = useState<ServiceClientSummary[]>([]);
+  const [clients, setClients] = useState<DirectFeedAuthorizationClient[]>([]);
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientsFailed, setClientsFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -2831,7 +2924,7 @@ function AiHdDeliveryDialog({
     let cancelled = false;
     setClientsLoading(true);
     setClientsFailed(false);
-    fetch('/web-api/service-clients', {
+    fetch(`/web-api/cameras/${encodeURIComponent(cameraResourceId)}/ai-hd-clients`, {
       cache: 'no-store',
       headers: { Accept: 'application/json' },
     })
@@ -2841,16 +2934,21 @@ function AiHdDeliveryDialog({
       })
       .then((payload) => {
         if (cancelled) return;
-        const normalized = normalizeServiceClientCollection(payload).filter(
-          (client) => client.adminStatus !== 'revoked',
+        const normalized = readCameraAiHdClients(payload);
+        // Keep revoked/deleted selections visible; never silently narrow a saved list.
+        const missing = allowedClients.filter(
+          (id) => !normalized.some((client) => client.clientId === id),
         );
-        setClients(normalized);
-        // Reselect the registrations this camera already authorizes.
-        setSelectedClientIds(
-          normalized
-            .filter((client) => allowedClients.includes(client.clientId))
-            .map((client) => client.clientId),
-        );
+        setClients([
+          ...normalized,
+          ...missing.map((clientId) => ({
+            clientId,
+            displayName: clientId,
+            eligible: false,
+            ineligibilityReason: 'identity_unavailable',
+          })),
+        ]);
+        setSelectedClientIds(allowedClients);
       })
       .catch(() => {
         if (cancelled) return;
@@ -2863,7 +2961,7 @@ function AiHdDeliveryDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, allowedClients]);
+  }, [open, allowedClients, cameraResourceId]);
 
   const authorization = resolveDirectFeedAuthorization({
     delivery: mode,
@@ -2873,11 +2971,13 @@ function AiHdDeliveryDialog({
 
   const blockedReason = authorization.ok
     ? null
-    : authorization.reason === 'no_authorized_client'
-      ? copy.cameras.directFeedErrorNoAuthorizedClient
-      : formatInventoryText(copy.cameras.directFeedErrorTooManyClients, {
-          max: DIRECT_FEED_MAX_CLIENTS,
-        });
+    : authorization.reason === 'ineligible_client'
+      ? copy.cameras.directFeedIneligibleSelection
+      : authorization.reason === 'no_authorized_client'
+        ? copy.cameras.directFeedErrorNoAuthorizedClient
+        : formatInventoryText(copy.cameras.directFeedErrorTooManyClients, {
+            max: DIRECT_FEED_MAX_CLIENTS,
+          });
 
   const submit = async () => {
     if (!authorization.ok) return;
@@ -2936,9 +3036,25 @@ function AiHdDeliveryDialog({
                       key={client.clientId}
                       className="flex items-center justify-between gap-3 px-3 py-2"
                     >
-                      <p className="min-w-0 truncate text-sm font-medium">{client.displayName}</p>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{client.displayName}</p>
+                        {client.eligible !== true && (
+                          <p className="text-muted-foreground text-xs">
+                            {client.ineligibilityReason === 'inactive'
+                              ? copy.cameras.directFeedInactive
+                              : client.ineligibilityReason === 'missing_stream_permission'
+                                ? copy.cameras.directFeedMissingPermission
+                                : client.ineligibilityReason === 'camera_scope_denied'
+                                  ? copy.cameras.directFeedCameraDenied
+                                  : copy.cameras.directFeedIdentityUnavailable}
+                          </p>
+                        )}
+                      </div>
                       <Switch
                         checked={selectedClientIds.includes(client.clientId)}
+                        disabled={
+                          client.eligible !== true && !selectedClientIds.includes(client.clientId)
+                        }
                         onCheckedChange={(checked) =>
                           setSelectedClientIds((prev) =>
                             checked

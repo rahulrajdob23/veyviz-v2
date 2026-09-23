@@ -27,6 +27,7 @@ const TILE_MAX_FONT_SCALE = 1.5;
 export interface CameraPreviewCardProps {
   /** The camera's own name. Never a resource id or agent id - see house rules. */
   name: string;
+  healthLabel?: string;
   /** Pre-joined human location, e.g. "Apex Warehouse · Loading bay" (live/records.ts:resolveLocation). Omitted, never replaced by an id, when nothing resolves. */
   location: string;
   decision: PreviewDecision;
@@ -46,6 +47,7 @@ export interface CameraPreviewCardProps {
 // skipping the policy call.
 export function CameraPreviewCard({
   name,
+  healthLabel,
   location,
   decision,
   feedStatus,
@@ -66,7 +68,7 @@ export function CameraPreviewCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}. ${location ? location + '. ' : ''}${label}.`}
+      accessibilityLabel={`${name}. ${location ? location + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -79,6 +81,18 @@ export function CameraPreviewCard({
         },
       ]}
     >
+      {healthLabel ? (
+        <Text
+          style={{
+            color: theme.color.text,
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+            fontSize: 11,
+          }}
+        >
+          {healthLabel}
+        </Text>
+      ) : null}
       <View style={[styles.mediaFrame, { borderRadius: theme.radius.lg }]}>
         {showsMedia ? (
           <>
@@ -230,7 +244,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 8,
   },
-  statusRow: { position: 'absolute', right: 8, top: 8 },
+  statusRow: { position: 'absolute', right: 8, top: 60 },
   caption: { gap: 2, paddingBottom: 8, paddingHorizontal: 12, paddingTop: 4 },
   // Carries no padding of its own, so the second tint pass above can cover the whole
   // strip edge to edge. The padding lives on scrimContent instead.

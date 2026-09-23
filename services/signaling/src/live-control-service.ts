@@ -354,12 +354,16 @@ export class LiveControlService {
   async createSd(
     input: Record<string, unknown>,
     identityInput: LiveControlIdentity,
+    kind: 'sd_h264' | 'sd_viewer' = 'sd_h264',
   ): Promise<LiveSdLeaseResponse> {
-    this.assertSdEnabled();
+    if (kind === 'sd_h264') this.assertSdEnabled();
     const identity = this.identity(identityInput);
+    if (kind === 'sd_viewer' && identity.principalType !== 'user')
+      throw new LiveControlError(403, 'human viewer required', 'viewer_required');
     const agentId = this.keyPart(input.agentId, 'agentId');
     const cameraId = this.keyPart(input.cameraId, 'cameraId');
-    const ttlSec = this.ttl(input.ttlSec, SD_DEFAULT_TTL_SEC, this.sdMaxTtlSec);
+    const ttlSec =
+      kind === 'sd_viewer' ? 30 : this.ttl(input.ttlSec, SD_DEFAULT_TTL_SEC, this.sdMaxTtlSec);
     const idempotencyKey =
       this.optional(input.idempotencyKey) ||
       `${identity.ownerSubject}:${this.optional(input.tabId) || 'tab'}:${
@@ -368,8 +372,8 @@ export class LiveControlService {
     const now = this.now();
 
     return await this.storeCall(async () => {
-      await this.store.pruneCameraLeases('sd_h264', identity.tenantId, agentId, cameraId, now);
-      const existing = await this.idempotentLease('sd_h264', identity, idempotencyKey);
+      await this.store.pruneCameraLeases(kind, identity.tenantId, agentId, cameraId, now);
+      const existing = await this.idempotentLease(kind, identity, idempotencyKey);
       if (existing && existing.expiresAt > now) {
         this.assertSameTarget(existing, agentId, cameraId);
         const renewed = {
@@ -381,11 +385,11 @@ export class LiveControlService {
         return this.sdResponse(
           renewed,
           'active',
-          await this.sdAggregate(identity.tenantId, agentId, cameraId, now),
+          await this.sdAggregate(identity.tenantId, agentId, cameraId, now, kind),
         );
       }
       const lease = this.newLease({
-        kind: 'sd_h264',
+        kind,
         identity,
         agentId,
         cameraId,
@@ -396,7 +400,7 @@ export class LiveControlService {
       });
       await this.store.setLease(lease);
       let winner = await this.store.claimIdempotentLeaseId(
-        'sd_h264',
+        kind,
         identity.tenantId,
         identity.ownerSubject,
         idempotencyKey,
@@ -404,19 +408,19 @@ export class LiveControlService {
         lease.expiresAt,
       );
       if (winner !== lease.leaseId) {
-        const wonLease = await this.waitForLease('sd_h264', identity.tenantId, winner);
+        const wonLease = await this.waitForLease(kind, identity.tenantId, winner);
         if (wonLease) {
-          await this.store.deleteLease('sd_h264', identity.tenantId, lease.leaseId);
+          await this.store.deleteLease(kind, identity.tenantId, lease.leaseId);
           this.assertOwner(wonLease, identity.ownerSubject);
           this.assertSameTarget(wonLease, agentId, cameraId);
           return this.sdResponse(
             wonLease,
             'active',
-            await this.sdAggregate(identity.tenantId, agentId, cameraId, now),
+            await this.sdAggregate(identity.tenantId, agentId, cameraId, now, kind),
           );
         }
         winner = await this.store.claimIdempotentLeaseId(
-          'sd_h264',
+          kind,
           identity.tenantId,
           identity.ownerSubject,
           idempotencyKey,
@@ -424,7 +428,7 @@ export class LiveControlService {
           lease.expiresAt,
         );
         if (winner !== lease.leaseId) {
-          await this.store.deleteLease('sd_h264', identity.tenantId, lease.leaseId);
+          await this.store.deleteLease(kind, identity.tenantId, lease.leaseId);
           throw new LiveControlError(
             503,
             'live SD H264 lease idempotency state unavailable',
@@ -436,7 +440,7 @@ export class LiveControlService {
       return this.sdResponse(
         lease,
         'active',
-        await this.sdAggregate(identity.tenantId, agentId, cameraId, now),
+        await this.sdAggregate(identity.tenantId, agentId, cameraId, now, kind),
       );
     });
   }
@@ -445,19 +449,36 @@ export class LiveControlService {
     leaseId: string,
     input: Record<string, unknown>,
     identityInput: LiveControlIdentity,
+    kind: 'sd_h264' | 'sd_viewer' = 'sd_h264',
   ) {
-    this.assertSdEnabled();
+    if (kind === 'sd_h264') this.assertSdEnabled();
     const identity = this.identity(identityInput);
-    const lease = await this.ownedLease('sd_h264', identity, leaseId);
+    if (kind === 'sd_viewer' && identity.principalType !== 'user')
+      throw new LiveControlError(403, 'human viewer required', 'viewer_required');
+    const lease = await this.ownedLease(kind, identity, leaseId);
     if (!lease) return this.missingSd(this.keyPart(leaseId, 'leaseId'));
     const now = this.now();
-    const ttlSec = this.ttl(input.ttlSec, SD_DEFAULT_TTL_SEC, this.sdMaxTtlSec);
-    const renewed = { ...lease, expiresAt: now + ttlSec * 1000, updatedAt: now };
+    const ttlSec =
+      kind === 'sd_viewer' ? 30 : this.ttl(input.ttlSec, SD_DEFAULT_TTL_SEC, this.sdMaxTtlSec);
+    if (
+      kind === 'sd_viewer' &&
+      input.cloudActive !== undefined &&
+      typeof input.cloudActive !== 'boolean'
+    )
+      throw new LiveControlError(400, 'invalid cloudActive', 'invalid_cloud_active');
+    const renewed = {
+      ...lease,
+      ...(kind === 'sd_viewer' && typeof input.cloudActive === 'boolean'
+        ? { cloudActive: input.cloudActive }
+        : {}),
+      expiresAt: now + ttlSec * 1000,
+      updatedAt: now,
+    };
     await this.storeCall(() => this.persistRenewed(renewed));
     return this.sdResponse(
       renewed,
       'active',
-      await this.sdAggregate(identity.tenantId, renewed.agentId, renewed.cameraId, now),
+      await this.sdAggregate(identity.tenantId, renewed.agentId, renewed.cameraId, now, kind),
     );
   }
 
@@ -465,19 +486,22 @@ export class LiveControlService {
     leaseId: string,
     input: Record<string, unknown>,
     identityInput: LiveControlIdentity,
+    kind: 'sd_h264' | 'sd_viewer' = 'sd_h264',
   ) {
     const identity = this.identity(identityInput);
-    const lease = await this.ownedLease('sd_h264', identity, leaseId);
+    if (kind === 'sd_viewer' && identity.principalType !== 'user')
+      throw new LiveControlError(403, 'human viewer required', 'viewer_required');
+    const lease = await this.ownedLease(kind, identity, leaseId);
     if (!lease) return this.missingSd(this.keyPart(leaseId, 'leaseId'));
     this.releaseReason(input.reason, SD_RELEASE_REASONS, 'camera_changed');
     await this.storeCall(async () => {
       await this.store.removeCameraLease(lease);
-      await this.store.deleteLease('sd_h264', identity.tenantId, lease.leaseId);
+      await this.store.deleteLease(kind, identity.tenantId, lease.leaseId);
     });
     return this.sdResponse(
       lease,
       'released',
-      await this.sdAggregate(identity.tenantId, lease.agentId, lease.cameraId, this.now()),
+      await this.sdAggregate(identity.tenantId, lease.agentId, lease.cameraId, this.now(), kind),
     );
   }
 
@@ -515,9 +539,7 @@ export class LiveControlService {
     );
     const targetPaths = this.transcoderTargetPaths(input.targetPaths);
     const previousClaims = this.transcoderPreviousClaims(input.previousClaims);
-    const previousByPath = new Map(
-      previousClaims.map((claim) => [claim.targetPath, claim]),
-    );
+    const previousByPath = new Map(previousClaims.map((claim) => [claim.targetPath, claim]));
     const orderedPaths = [
       ...previousClaims
         .map((claim) => claim.targetPath)
@@ -555,11 +577,7 @@ export class LiveControlService {
       const retained = new Set(claims.map((claim) => claim.targetPath));
       for (const previous of previousClaims) {
         if (retained.has(previous.targetPath)) continue;
-        await this.store.releaseTranscoderTarget(
-          previous.targetPath,
-          ownerId,
-          previous.claimId,
-        );
+        await this.store.releaseTranscoderTarget(previous.targetPath, ownerId, previous.claimId);
       }
     });
 
@@ -580,9 +598,7 @@ export class LiveControlService {
     if (!Number.isSafeInteger(requestedFence) || requestedFence < 1) {
       throw new LiveControlError(400, 'fence is invalid', 'fence_invalid');
     }
-    const claim = await this.storeCall(() =>
-      this.store.getTranscoderTargetClaim(targetPath),
-    );
+    const claim = await this.storeCall(() => this.store.getTranscoderTargetClaim(targetPath));
     if (
       !claim ||
       claim.ownerId !== ownerId ||
@@ -605,13 +621,7 @@ export class LiveControlService {
     let released = 0;
     await this.storeCall(async () => {
       for (const claim of previousClaims) {
-        if (
-          await this.store.releaseTranscoderTarget(
-            claim.targetPath,
-            ownerId,
-            claim.claimId,
-          )
-        ) {
+        if (await this.store.releaseTranscoderTarget(claim.targetPath, ownerId, claim.claimId)) {
           released += 1;
         }
       }
@@ -621,9 +631,7 @@ export class LiveControlService {
 
   private transcoderTtl(value: unknown) {
     const parsed = Number(value);
-    return Number.isFinite(parsed)
-      ? Math.max(5_000, Math.min(60_000, Math.floor(parsed)))
-      : 15_000;
+    return Number.isFinite(parsed) ? Math.max(5_000, Math.min(60_000, Math.floor(parsed))) : 15_000;
   }
 
   private transcoderLimit(value: unknown, field: string) {
@@ -635,24 +643,18 @@ export class LiveControlService {
   }
 
   private transcoderTargetPath(value: unknown) {
-    const path = String(value || '').trim().replace(/^\/+/, '');
+    const path = String(value || '')
+      .trim()
+      .replace(/^\/+/, '');
     if (!TRANSCODER_TARGET_PATH.test(path)) {
-      throw new LiveControlError(
-        400,
-        'targetPath is invalid',
-        'target_path_invalid',
-      );
+      throw new LiveControlError(400, 'targetPath is invalid', 'target_path_invalid');
     }
     return path;
   }
 
   private transcoderTargetPaths(value: unknown) {
     if (!Array.isArray(value) || value.length > 1_000) {
-      throw new LiveControlError(
-        400,
-        'targetPaths is invalid',
-        'target_paths_invalid',
-      );
+      throw new LiveControlError(400, 'targetPaths is invalid', 'target_paths_invalid');
     }
     return [...new Set(value.map((path) => this.transcoderTargetPath(path)))];
   }
@@ -660,19 +662,11 @@ export class LiveControlService {
   private transcoderPreviousClaims(value: unknown) {
     if (value === undefined) return [];
     if (!Array.isArray(value) || value.length > 100) {
-      throw new LiveControlError(
-        400,
-        'previousClaims is invalid',
-        'previous_claims_invalid',
-      );
+      throw new LiveControlError(400, 'previousClaims is invalid', 'previous_claims_invalid');
     }
     const claims = value.map((raw) => {
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-        throw new LiveControlError(
-          400,
-          'previousClaims is invalid',
-          'previous_claims_invalid',
-        );
+        throw new LiveControlError(400, 'previousClaims is invalid', 'previous_claims_invalid');
       }
       const record = raw as Record<string, unknown>;
       return {
@@ -796,8 +790,9 @@ export class LiveControlService {
     agentId: string,
     cameraId: string,
     now: number,
+    kind: 'sd_h264' | 'sd_viewer' = 'sd_h264',
   ): Promise<SdAggregate> {
-    const leases = await this.activeLeases('sd_h264', tenantId, agentId, cameraId, now);
+    const leases = await this.activeLeases(kind, tenantId, agentId, cameraId, now);
     return {
       activeLeaseCount: leases.length,
       nextLeaseExpiresAt: leases.length
@@ -928,7 +923,7 @@ export class LiveControlService {
       agentId: lease.agentId,
       cameraId: lease.cameraId,
       expiresAt: new Date(lease.expiresAt).toISOString(),
-      renewAfterMs: this.renewAfter(lease, SD_RENEW_AFTER_MS),
+      renewAfterMs: this.renewAfter(lease, lease.kind === 'sd_viewer' ? 10_000 : SD_RENEW_AFTER_MS),
       activeLeaseCount: aggregate.activeLeaseCount,
       playback: {
         sourceVariant: 'sd',

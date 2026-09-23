@@ -1,3 +1,5 @@
+import { AiSessionRevocationFanout } from './ai-session-revocation.js';
+import { AiSessionOwner, createAiSessionRouter } from './ai-session-owner.js';
 import cors from 'cors';
 import express, { type Response as ExpressResponse } from 'express';
 import { createServer, type IncomingMessage } from 'http';
@@ -314,6 +316,7 @@ type OfferResponsePayload = {
 };
 
 type SignalPayload = {
+  error?: unknown;
   tenantId?: unknown;
   cameraId?: unknown;
   sessionId?: unknown;
@@ -342,6 +345,7 @@ type TenantAwareWebSocket = WebSocket & {
   // activePrincipalPermissions, never directly -- a missing expiry must read as
   // already stale. See principal-permissions.ts for the exact window.
   principalPermissionsExpireAtMs?: number;
+  cameraResourceId?: string;
 };
 
 const rooms = new Map<string, Map<string, Participant>>();
@@ -1017,6 +1021,7 @@ async function issueSignalingWsTicket(
   bearer: string,
   scope: AlertsTicketScope,
   ttlMs = SIGNALING_WS_TICKET_TTL_MS,
+  target?: unknown,
 ): Promise<{ ticket: string; expiresInMs: number }> {
   const effectiveTtl = clampWsTicketTtlMs(ttlMs);
   const now = Date.now();
@@ -1061,14 +1066,18 @@ async function issueSignalingWsTicket(
   if (!resolved.ok && resolved.reason === 'tenant_suspended') {
     throw new TenantSuspendedError();
   }
-  const permissions = resolved.ok
+  let permissions = resolved.ok
     ? resolved.permissions.filter((permission) => SIGNALING_TICKET_PERMISSIONS.includes(permission))
     : [];
+  const camera = target === undefined ? null : await principalPermissionResolver.resolveCamera(bearer, target);
+  if (target !== undefined && !camera) throw new Error('camera_access_denied');
+  if (camera) permissions = [...new Set([...permissions, CONNECTOR_PEER_READ_PERMISSION])];
   const ticket = await new SignJWT({
     tenantId,
     roles: user.roles,
     permissions,
     scope,
+    ...(camera ? { cameraResourceId: camera.resourceId } : {}),
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setSubject(user.sub)
@@ -1084,7 +1093,7 @@ async function issueSignalingWsTicket(
 async function verifySignalingWsTicketScope(
   ticket: string,
   expectedScope: AlertsTicketScope,
-): Promise<{ tenantId: string; permissions: string[]; permissionsExpireAtMs: number }> {
+): Promise<{ tenantId: string; permissions: string[]; permissionsExpireAtMs: number; cameraResourceId?: string }> {
   const { payload } = await jwtVerify(ticket, SIGNALING_WS_TICKET_KEY, {
     issuer: SIGNALING_WS_TICKET_ISSUER,
     audience: SIGNALING_WS_TICKET_AUDIENCE,
@@ -1122,7 +1131,8 @@ async function verifySignalingWsTicketScope(
     typeof payload.exp === 'number' && Number.isFinite(payload.exp)
       ? Math.floor(payload.exp * 1000)
       : 0;
-  return { tenantId, permissions, permissionsExpireAtMs };
+  return { tenantId, permissions, permissionsExpireAtMs,
+    cameraResourceId: typeof payload.cameraResourceId === 'string' ? payload.cameraResourceId : undefined };
 }
 
 function parseCsv(v?: string): string[] {
@@ -1272,7 +1282,7 @@ app.post('/signaling/ws-ticket', async (req, res) => {
   const ttlMs =
     req.body && typeof req.body.ttlMs === 'number' ? req.body.ttlMs : SIGNALING_WS_TICKET_TTL_MS;
   try {
-    const issued = await issueSignalingWsTicket(user, bearer, scope, ttlMs);
+    const issued = await issueSignalingWsTicket(user, bearer, scope, ttlMs, req.body?.target);
     return res.json({ ticket: issued.ticket, expiresInMs: issued.expiresInMs });
   } catch (error) {
     if (error instanceof TenantSuspendedError) {
@@ -1280,6 +1290,9 @@ app.post('/signaling/ws-ticket', async (req, res) => {
     }
     if (error instanceof Error && error.message === 'tenant_required') {
       return res.status(403).json({ error: 'tenant required' });
+    }
+    if (error instanceof Error && error.message === 'camera_access_denied') {
+      return res.status(403).json({ error: 'camera_access_denied' });
     }
     return res.status(500).json({ error: 'ticket_issue_failed' });
   }
@@ -1310,6 +1323,8 @@ app.post('/signaling/offer', async (req, res) => {
     meta,
     sessionId,
     agentId: reqAgentId,
+    resourceId,
+    ticket,
     tenantId: reqTenantId,
   } = req.body || {};
   if (!cameraId || !sdp) {
@@ -1319,6 +1334,10 @@ app.post('/signaling/offer', async (req, res) => {
     typeof reqTenantId === 'string' && reqTenantId.trim() ? normalizeTenantId(reqTenantId) : '';
   if (requestedTenantId && requestedTenantId !== tenantId) {
     return res.status(403).json({ error: 'tenant mismatch' });
+  }
+  const target = await principalPermissionResolver.resolveCamera(bearer, { agentId: reqAgentId, cameraId, resourceId });
+  if (!target || typeof ticket !== 'string' || ticket.length > 16384) {
+    return res.status(403).json({ error: 'camera_access_denied' });
   }
 
   if (MOCK_ANSWER) {
@@ -1389,7 +1408,7 @@ app.post('/signaling/offer', async (req, res) => {
         },
       });
 
-      publishOffer(tenantId, agentId, cameraId, session, sdp, getIceFromMeta(meta));
+      publishOffer(tenantId, agentId, cameraId, session, sdp, getIceFromMeta(meta), ticket, target.resourceId);
     });
 
     res.json({ answer: { type: 'answer' as const, sdp: answer.sdp, mock: false } });
@@ -1401,6 +1420,22 @@ app.post('/signaling/offer', async (req, res) => {
 });
 
 const server = createServer(app);
+app.post('/signaling/peer-session', async (req, res) => {
+  const bearer = extractBearer(req.headers.authorization);
+  if (!bearer || hasTokenInQuery(req.url)) return res.status(401).json({ error: 'authorization_required' });
+  let user: VerifiedUser;
+  try { user = await verifySignalingBearerJwt(bearer); } catch (error) { return refuseSignalingBearer(res, error); }
+  const { agentId, cameraId, resourceId, sessionId, ticket, action } = req.body ?? {};
+  if (!['renew', 'close'].includes(action) || typeof sessionId !== 'string' || !/^[a-fA-F0-9-]{36}$/.test(sessionId)
+      || typeof ticket !== 'string' || ticket.length > 16384) return res.status(400).json({ error: 'invalid_request' });
+  const target = await principalPermissionResolver.resolveCamera(bearer, { agentId, cameraId, resourceId });
+  if (!target) return res.status(403).json({ error: 'camera_access_denied' });
+  if (!mq.connected) return res.status(503).json({ error: 'connector_control_unavailable' });
+  const tenantId = normalizeTenantId(user.tenantId);
+  mq.publish(agentWebrtcTopic(tenantId, target.agentId, 'offer'), JSON.stringify({ tenantId, ...target, sessionId, ticket, action }), { qos: 1, retain: false });
+  return res.status(202).json({ accepted: true });
+});
+
 const wss = new WebSocketServer({ noServer: true });
 const alertsWss = new WebSocketServer({ noServer: true });
 
@@ -1433,7 +1468,7 @@ async function validateTicketUpgrade(
   req: IncomingMessage,
   scope: 'signaling-events' | 'alerts',
 ): Promise<
-  | { ok: true; tenantId: string; permissions: string[]; permissionsExpireAtMs: number }
+  | { ok: true; tenantId: string; permissions: string[]; permissionsExpireAtMs: number; cameraResourceId?: string }
   | { ok: false; code: number; reason: string }
 > {
   const originValidation = validateWsOriginHeader(req.headers.origin, corsAllowedOrigins);
@@ -1457,6 +1492,7 @@ async function validateTicketUpgrade(
       tenantId: verified.tenantId,
       permissions: verified.permissions,
       permissionsExpireAtMs: verified.permissionsExpireAtMs,
+      cameraResourceId: verified.cameraResourceId,
     };
   } catch {
     return { ok: false, code: 401, reason: 'invalid_ticket' };
@@ -1480,6 +1516,7 @@ server.on('upgrade', (req, socket, head) => {
       wss.handleUpgrade(req, socket, head, (ws) => {
         (ws as TenantAwareWebSocket).tenantId = validation.tenantId;
         (ws as TenantAwareWebSocket).principalPermissions = validation.permissions;
+        (ws as TenantAwareWebSocket).cameraResourceId = validation.cameraResourceId;
         (ws as TenantAwareWebSocket).principalPermissionsExpireAtMs =
           validation.permissionsExpireAtMs;
         // The socket does not outlive the ticket that opened it. It used to: the permission claim
@@ -1638,8 +1675,15 @@ wss.on('connection', (ws) => {
           peerType: typeof payload?.peerType === 'string' ? payload.peerType : undefined,
           cameraId: typeof payload?.cameraId === 'string' ? payload.cameraId : undefined,
           principalPermissions: livePermissions,
+          authorizedResourceId: (ws as TenantAwareWebSocket).cameraResourceId,
         });
         if (connectorJoin.connector) {
+          // Human bearer tickets cannot impersonate the enrolled connector.
+          // Connector media responses arrive over the certificate-bound MQTT channel.
+          if (role !== 'viewer') {
+            send(ws, { type: 'error', payload: { reason: 'permission_denied' } });
+            return;
+          }
           if (!connectorJoin.decision.allowed) {
             log('warn', 'connector_join_refused', {
               tenantId,
@@ -1905,6 +1949,9 @@ const mqttOpts: IClientOptions = {
 const mq = mqtt.connect(MQTT_URL, mqttOpts);
 
 const liveControlStore = new RedisLiveControlStore(() => requireRedis('live-control'));
+const aiSessionOwner = new AiSessionOwner(() => requireRedis('ai-session-authority'));
+app.use('/internal/live-control', createAiSessionRouter(aiSessionOwner, SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN,
+  input => aiSessionRevocation.reconcileCertificates(input)));
 const liveControlService = new LiveControlService(
   liveControlStore,
   async ({ tenantId, topic, payload }) => {
@@ -1995,7 +2042,7 @@ const viewerReaderAuthority = new ViewerReaderAuthority(
     machinePerTenantLimit: Number(process.env.LIVE_READER_MACHINE_MAX_PER_TENANT ?? 500),
     machinePerSubjectLimit: Number(process.env.LIVE_READER_MACHINE_MAX_PER_SUBJECT ?? 64),
     maxTicketTtlMs: Number(process.env.LIVE_READER_MAX_TICKET_TTL_MS ?? 120_000),
-    humanLeaseTtlMs: Number(process.env.LIVE_READER_HUMAN_LEASE_TTL_MS ?? 900_000),
+    humanLeaseTtlMs: Number(process.env.LIVE_READER_HUMAN_LEASE_TTL_MS ?? 30_000),
     machineLeaseTtlMs: Number(process.env.LIVE_READER_MACHINE_LEASE_TTL_MS ?? 3_600_000),
     batchSize: Number(process.env.LIVE_READER_EXPIRY_BATCH_SIZE ?? 100),
     concurrency: Number(process.env.LIVE_READER_KICK_CONCURRENCY ?? 8),
@@ -2015,15 +2062,17 @@ const viewerSecurityStream = new RedisViewerSecurityEventStream(
     consumer: INSTANCE_ID,
   },
 );
+const aiSessionRevocation = new AiSessionRevocationFanout(aiSessionOwner, () => requireRedis('ai-revocation-outbox'), SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN);
 const viewerSecurityConsumer = new ViewerSecurityEventConsumer(
   viewerSecurityStream,
   viewerReaderAuthority,
   IAM_LIVE_READER_SECURITY_SIGNING_SECRET,
+  { onAppliedEvent: event => aiSessionRevocation.apply(event) },
 );
 const viewerReaderScheduler = new ViewerReaderScheduler(
   viewerReaderAuthority,
   Number(process.env.LIVE_READER_EXPIRY_INTERVAL_MS ?? 250),
-  Number(process.env.LIVE_READER_RECOVERY_INTERVAL_MS ?? 30_000),
+  Number(process.env.LIVE_READER_RECOVERY_INTERVAL_MS ?? 5_000),
 );
 const viewerSecurityScheduler = new ViewerSecurityEventScheduler(
   viewerSecurityConsumer,
@@ -2158,6 +2207,10 @@ mq.on('message', (topic: string, payload: Buffer, _packet: Packet) => {
     if (!cameraId || !sessionId) return;
 
     if (leaf === 'webrtc/answer') {
+      if (typeof json.error === 'string' && json.error) {
+        rejectPendingOffer(tenantId, cameraId, sessionId, 'connector_offer_refused');
+        return;
+      }
       const sdpRaw = typeof json.sdp === 'string' ? json.sdp : '';
       let sdp = String(sdpRaw);
       // Allow agents that send base64-encoded SDP: auto-detect and decode
@@ -2330,9 +2383,11 @@ function publishOffer(
   sessionId: string,
   sdp: string,
   ice?: unknown[],
+  ticket?: string,
+  resourceId?: string,
 ) {
   const topic = agentWebrtcTopic(tenantId, agentId, 'offer');
-  const payload = JSON.stringify({ tenantId, cameraId, sessionId, sdp, ice: ice || [] });
+  const payload = JSON.stringify({ tenantId, cameraId, sessionId, resourceId, ticket, sdp, ice: ice || [] });
   mq.publish(topic, payload, { qos: 1, retain: false });
 }
 

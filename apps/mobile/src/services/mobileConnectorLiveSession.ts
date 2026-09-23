@@ -32,6 +32,7 @@ export type ConnectorIntroduction = {
   available: true;
   room: string;
   signalingUrl: string;
+  target?: { resourceId: string; agentId: string; cameraId: string };
 };
 
 export type MobileLivePeerInfo = {
@@ -173,8 +174,14 @@ function readPeer(payload: unknown): MobileLivePeerInfo {
   const connector = asRecord(data?.connector);
   const room = readShortString(connector?.room, 320);
   const signalingUrl = readSignalingUrl(connector?.signalingUrl);
-  if (connector?.available === true && room && signalingUrl) {
-    return { connector: { available: true, room, signalingUrl }, iceServers };
+  const resourceId = readShortString(data?.resourceId, 128);
+  const agentId = readShortString(data?.agentId, 128);
+  const cameraId = readShortString(data?.cameraId, 128);
+  if (connector?.available === true && room && signalingUrl && resourceId && agentId && cameraId) {
+    return {
+      connector: { available: true, room, signalingUrl, target: { resourceId, agentId, cameraId } },
+      iceServers,
+    };
   }
   return {
     connector: {
@@ -345,7 +352,7 @@ export async function openConnectorSession(input: {
           // introduction on the room name AND on `peerType`, and refuses a join
           // whose room and cameraId disagree, so sending the camera the server
           // named is what makes the room the server named usable.
-          cameraId: input.cameraId,
+          cameraId: input.connector.target?.resourceId,
         },
       });
       if (!sent) fail('join_undeliverable');
@@ -398,6 +405,7 @@ export async function openConnectorSession(input: {
 }
 
 async function requestSignalingTicket(input: {
+  connector: ConnectorIntroduction;
   baseUrl: string;
   accessToken: string;
   fetchImpl: typeof fetch;
@@ -418,7 +426,7 @@ async function requestSignalingTicket(input: {
         'content-type': 'application/json',
         'cache-control': 'no-store',
       },
-      body: JSON.stringify({ scope: 'signaling-events' }),
+      body: JSON.stringify({ scope: 'signaling-events', target: input.connector.target }),
       signal: input.signal,
     });
     if (!response.ok) return { ok: false, reason: `ws_ticket_status_${response.status}` };

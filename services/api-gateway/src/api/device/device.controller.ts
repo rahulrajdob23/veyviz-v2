@@ -39,6 +39,8 @@ import {
 } from '../../dto/device.dto';
 import { DeviceService } from './device.service';
 import { Throttle } from '@nestjs/throttler';
+import { RtspAuthService } from '../../services/rtsp-auth.service';
+import { mintTurnCredentials, buildIceServers } from '../../common/turn-credentials';
 
 const DEVICE_MUTATION_THROTTLE = {
   default: { limit: 20, ttl: 60_000 },
@@ -47,7 +49,16 @@ const DEVICE_MUTATION_THROTTLE = {
 @ApiTags('device')
 @Controller('api/device')
 export class DeviceController {
-  constructor(private readonly deviceService: DeviceService) {}
+  constructor(private readonly deviceService: DeviceService, private readonly rtspAuth: RtspAuthService) {}
+
+  @Get('viewer-config')
+  @Throttle({ default: { limit: 12, ttl: 60_000 } })
+  @UseGuards(DeviceMtlsGuard)
+  async viewerConfig(@Req() req: Request & { user?: RequestUser }) {
+    const turn = mintTurnCredentials(`device-${req.user?.sub ?? ''}`, 3600, true);
+    return { data: { viewerPeerEnabled: true, iceServers: buildIceServers(turn),
+      expiresAt: turn.expiresAt, streamTicketJwks: await this.rtspAuth.getJwks() } };
+  }
 
   @Get()
   @Roles('admin')

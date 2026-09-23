@@ -127,6 +127,7 @@ export default function SdPlaybackSurface({
   const resolvedSdH264WhepUrl = camera?.streams?.sdH264;
   const fallbackImageUrl = camera?.snapshotUrl?.trim() || undefined;
   const [mqttFallbackActive, setMqttFallbackActive] = React.useState(false);
+  const [startupTargetMissed, setStartupTargetMissed] = React.useState(false);
   const [playbackVariant, setPlaybackVariant] = React.useState<'sd' | 'sd_h264'>('sd');
   const [browserOffersH265, setBrowserOffersH265] = React.useState<boolean | null>(null);
   const [sdH264RetryNonce, setSdH264RetryNonce] = React.useState(0);
@@ -136,11 +137,18 @@ export default function SdPlaybackSurface({
   const sdH264Lease = useSdH264Lease();
   const explicitMqttFallback = prefersMqttJpeg(camera, preferMqttJpeg);
   const effectiveDemandActive = demandActive !== false;
-  const useMqtt =
-    effectiveDemandActive &&
-    (explicitMqttFallback || (mqttFallbackActive && playbackVariant !== 'sd_h264'));
-  const useSdH264VisualFallback =
-    effectiveDemandActive && mqttFallbackActive && playbackVariant === 'sd_h264';
+  const useMqtt = effectiveDemandActive && explicitMqttFallback;
+  // Keep the same video component mounted while a preview appears underneath it.
+  const useSdH264VisualFallback = effectiveDemandActive;
+  const playbackStateRef = React.useRef(webrtcPlaybackState);
+  playbackStateRef.current = webrtcPlaybackState;
+  React.useEffect(() => {
+    if (!effectiveDemandActive || explicitMqttFallback) return;
+    const timer = setTimeout(() => {
+      if (playbackStateRef.current !== 'connected') setMqttFallbackActive(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [effectiveDemandActive, explicitMqttFallback, resolvedAgentId, resolvedCameraId]);
   const surfaceId = `${fallbackSurface}:${resolvedAgentId ?? ''}:${resolvedCameraId}`;
 
   const clearSdH264RetryTimer = React.useCallback(() => {
@@ -168,6 +176,7 @@ export default function SdPlaybackSurface({
 
   React.useEffect(() => {
     setMqttFallbackActive(false);
+    setStartupTargetMissed(false);
     setPlaybackVariant('sd');
     setSdH264RetryNonce(0);
     setWebrtcPlaybackState('idle');
@@ -209,63 +218,18 @@ export default function SdPlaybackSurface({
     };
   }, [camera]);
 
-  React.useEffect(() => {
-    if (!effectiveDemandActive || !resolvedAgentId || !resolvedCameraId) {
-      void sdH264Lease.stop(
-        resolveSdH264DemandStopReason(
-          typeof document === 'undefined' ? undefined : document.visibilityState,
-        ),
-      );
-      return;
+  const handleCloudDemand = React.useCallback(async (active: boolean): Promise<'sd' | 'sd_h264'> => {
+    if (!active) {
+      await sdH264Lease.stop('route_changed');
+      return 'sd';
     }
-    const needsCompatibility = shouldKeepSdH264LeaseForPlayback(
-      camera,
-      browserOffersH265,
-      playbackVariant,
-    );
-    if (!needsCompatibility) {
-      void sdH264Lease.stop('route_changed');
-      if (playbackVariant !== 'sd') {
-        setPlaybackVariant('sd');
-      }
-      return;
-    }
-
-    let cancelled = false;
-    void sdH264Lease
-      .start(
-        {
-          agentId: resolvedAgentId,
-          cameraId: resolvedCameraId,
-          surfaceId,
-        },
-        playbackVariant === 'sd_h264'
-          ? 'sd_whep_decode_or_codec_failure'
-          : 'browser_lacks_h265_webrtc_offer',
-      )
-      .then((ok) => {
-        if (!cancelled && ok) {
-          setPlaybackVariant('sd_h264');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setMqttFallbackActive(true);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    browserOffersH265,
-    camera,
-    playbackVariant,
-    resolvedAgentId,
-    resolvedCameraId,
-    sdH264Lease,
-    surfaceId,
-    effectiveDemandActive,
-  ]);
+    const offersH265 = browserOffersH265 ?? (sdCodecRequiresBrowserProbe(camera) ? await browserCanOfferH265WebRtc() : null);
+    if (!shouldKeepSdH264LeaseForPlayback(camera, offersH265, playbackVariant)) return 'sd';
+    if (!resolvedAgentId || !resolvedCameraId) throw new Error('Camera identity unavailable');
+    const ok = await sdH264Lease.start({ agentId: resolvedAgentId, cameraId: resolvedCameraId, surfaceId }, 'browser_lacks_h265_webrtc_offer');
+    if (!ok) throw new Error('Compatible cloud stream unavailable');
+    return 'sd_h264';
+  }, [browserOffersH265, camera, playbackVariant, resolvedAgentId, resolvedCameraId, sdH264Lease, surfaceId]);
 
   React.useEffect(() => {
     if (
@@ -333,9 +297,10 @@ export default function SdPlaybackSurface({
   }
 
   if (useSdH264VisualFallback) {
-    const fallbackDemandActive = effectiveDemandActive && webrtcPlaybackState !== 'connected';
+    const fallbackDemandActive = effectiveDemandActive && mqttFallbackActive && webrtcPlaybackState !== 'connected';
     return (
       <div className={`${className || 'relative'} relative overflow-hidden bg-black`}>
+        {startupTargetMissed && webrtcPlaybackState !== 'connected' ? <span role="status" className="absolute bottom-2 left-2 z-30 rounded bg-black/90 px-2 py-1 text-xs text-white">Taking longer than expected</span> : null}
         <SDPreviewCanvas
           cameraId={resolvedCameraId}
           agentId={resolvedAgentId}
@@ -351,11 +316,13 @@ export default function SdPlaybackSurface({
           demandActive={fallbackDemandActive}
         />
         <WebRTCPlayer
+          onStartupTargetMiss={() => setStartupTargetMissed(true)}
+          onCloudDemand={handleCloudDemand}
           key={`sd-h264-retry:${sdH264RetryNonce}`}
           cameraId={resolvedCameraId}
           agentId={resolvedAgentId}
-          whepUrl={resolvedSdH264WhepUrl}
-          streamPathSuffix="sd_h264"
+          whepUrl={playbackVariant === 'sd_h264' ? resolvedSdH264WhepUrl : resolvedWhepUrl}
+          streamPathSuffix={playbackVariant}
           skipHdControl
           labelOverride={labelOverride}
           className={`absolute inset-0 h-full w-full transition-opacity ${
@@ -388,6 +355,7 @@ export default function SdPlaybackSurface({
 
   return (
     <WebRTCPlayer
+          onCloudDemand={handleCloudDemand}
       key={`${playbackVariant}:${sdH264RetryNonce}`}
       cameraId={resolvedCameraId}
       agentId={resolvedAgentId}

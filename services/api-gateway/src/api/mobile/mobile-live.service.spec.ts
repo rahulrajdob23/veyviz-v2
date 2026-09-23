@@ -163,6 +163,15 @@ describe('MobileLiveService', () => {
     );
   });
 
+  it('negotiates detailed health without breaking strict legacy mobile contracts', async () => {
+    const {service,live}=createService();
+    live.listCameras.mockResolvedValue([{id:'r',agentId:'a',cameraId:'c',name:'Camera',status:'online',healthState:'idle'}] as never);
+    const legacy=await service.listCameras('kgf',user,undefined);
+    expect(legacy[0]).not.toHaveProperty('healthState');
+    const current=await service.listCameras('kgf',user,undefined,undefined,true);
+    expect(current[0]).toEqual(expect.objectContaining({healthState:'idle',capabilities:expect.objectContaining({live:true})}));
+  });
+
   it('preserves unknown source status and cameras whose resource and transport IDs share a value', async () => {
     const { service, live } = createService();
     live.listCameras.mockResolvedValue([
@@ -1056,13 +1065,39 @@ describe('MobileLiveService', () => {
   });
 
   describe('connector peer discovery', () => {
+    it('does not advertise viewer P2P from AI listener readiness', async () => {
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([
+        {
+          id: 'registry-camera-1',
+          agentId: 'agent-1',
+          cameraId: 'camera-1',
+          streamRuntime: { directFeed: { running: true } },
+        },
+      ]);
+      await expect(
+        service.resolveLivePeer('kgf', user, undefined, 'camera-1'),
+      ).resolves.toMatchObject({
+        connector: { available: false, reason: 'connector_not_reporting' },
+      });
+    });
     function cameraRow(directFeed?: Record<string, unknown>) {
       return {
         id: 'registry-camera-1',
         agentId: 'agent-1',
         cameraId: 'camera-1',
         name: 'Entrance',
-        ...(directFeed ? { streamRuntime: { directFeed } } : {}),
+        ...(directFeed
+          ? {
+              streamRuntime: {
+                viewerPeer: {
+                  ready: true,
+                  reportedAt: Date.now(),
+                  ...directFeed,
+                },
+              },
+            }
+          : {}),
       };
     }
 
@@ -1086,12 +1121,27 @@ describe('MobileLiveService', () => {
       // room this gateway invents is a room no connector ever joins.
       expect(result.connector).toEqual({
         available: true,
-        room: 'connector:kgf:camera-1',
+        room: 'connector:kgf:registry-camera-1',
         signalingUrl: 'wss://hub.veyviz.com/ws/live',
       });
       // The connector's address is never on the wire: the phone is introduced,
       // it does not dial. Leaking it would disclose the customer's LAN.
       expect(JSON.stringify(result)).not.toMatch(/100\.83\.4\.11|8554/);
+    });
+
+    it('refuses stale viewer readiness even when the listener last reported running', async () => {
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([
+        cameraRow({ running: true, reportedAt: Date.now() - 46_000 }),
+      ]);
+      await expect(
+        service.resolveLivePeer('kgf', user, undefined, 'camera-1'),
+      ).resolves.toMatchObject({
+        connector: {
+          available: false,
+          reason: 'connector_listener_not_running',
+        },
+      });
     });
 
     it('says why there is no connector rather than returning a bare no', async () => {
@@ -1133,7 +1183,9 @@ describe('MobileLiveService', () => {
           id: 'registry-camera-1',
           agentId: 'agent-1',
           cameraId: 'camera:1',
-          streamRuntime: { directFeed: { running: true } },
+          streamRuntime: {
+            viewerPeer: { running: true, ready: true, reportedAt: Date.now() },
+          },
         },
       ]);
 
@@ -1203,5 +1255,28 @@ describe('MobileLiveService', () => {
         '203.0.113.10',
       );
     });
+  });
+});
+
+describe('mobile pre-media viewer demand', () => {
+  it('resolves canonical target and does not request a compatibility transcode', async () => {
+    const { service, sdH264Leases } = createService();
+    await service.createViewerDemand('kgf', user, undefined, {cameraId:'camera-1',agentId:'agent-1',resourceId:'registry-camera-1',surfaceId:'mobile-live'}, 'viewer-request');
+    expect(sdH264Leases.createLease).toHaveBeenCalledWith({cameraId:'camera-1',agentId:'agent-1',surfaceId:'mobile-live',idempotencyKey:'viewer-request'},'kgf',user,undefined,true);
+    expect(sdH264Leases.waitForPlaybackReady).not.toHaveBeenCalled();
+  });
+  it('denies a forged canonical camera before lease creation', async () => {
+    const { service, sdH264Leases } = createService();
+    await expect(service.createViewerDemand('kgf',user,undefined,{cameraId:'camera-1',agentId:'agent-2',resourceId:'registry-camera-1'})).rejects.toThrow();
+    expect(sdH264Leases.createLease).not.toHaveBeenCalled();
+  });
+});
+
+describe('mobile P2P preparation', () => {
+  it('does not allocate a compatibility publisher before a cloud route is chosen', async () => {
+    const { service, sdH264Leases } = createService();
+    await service.issueWhepSession('kgf',user,undefined,{cameraId:'camera-1', prepareOnly:true});
+    expect(sdH264Leases.createLease).not.toHaveBeenCalled();
+    expect(sdH264Leases.waitForPlaybackReady).not.toHaveBeenCalled();
   });
 });

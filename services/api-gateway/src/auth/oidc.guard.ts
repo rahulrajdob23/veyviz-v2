@@ -93,6 +93,7 @@ const PUBLIC_PATHS = new Set([
   '/api/reports/provider-delivery-callbacks/v1',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([
+  '/api/internal/live/ai-sessions/revoke',
   '/api/internal/audit',
   '/api/internal/iam/demo-access-bootstrap',
   '/api/internal/iam/tenant-discovery',
@@ -108,6 +109,7 @@ const INTERNAL_BYPASS_PATHS = new Set([
   '/api/internal/rtsp-auth/mediamtx',
 ]);
 const MTLS_DEVICE_PATHS = [
+  '/api/device/viewer-config',
   '/api/device/csr',
   '/api/device/rotate-cert',
   '/api/device/publish-ticket',
@@ -125,6 +127,7 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/topology/calibration-readiness',
   '/api/topology/ai-rule-measurements',
   '/api/live/rtsp-access',
+  '/api/live/ai-sessions',
   '/api/forensics/webhook',
   '/api/forensics/callbacks/search-results',
 ];
@@ -291,6 +294,7 @@ export class OidcGuard implements CanActivate {
           tenantId,
           clientId,
           identity.fingerprint,
+          path === '/api/live/ai-sessions' || path.startsWith('/api/live/ai-sessions/'),
         )) ?? [];
       req.user = {
         sub: clientId,

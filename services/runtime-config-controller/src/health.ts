@@ -12,7 +12,9 @@ export interface HealthServerState {
   lastFailureReason?: string | null;
   controller?: RuntimeConfigController;
   reconcileNow?: () => Promise<void>;
+  sdDemandTickNow?: () => Promise<void>;
   internalToken?: string;
+  sdDemandInternalToken?: string;
 }
 
 export function createHealthServer(state: HealthServerState): http.Server {
@@ -36,6 +38,21 @@ export function createHealthServer(state: HealthServerState): http.Server {
             lastFailureReason: state.lastFailureReason ?? null,
           }),
         )
+        .catch((error) => writeError(res, error));
+      return;
+    }
+
+    if (req.method === 'POST' && req.url === '/runtime-config/sd-demand/reconcile') {
+      if (!authorized(req, state.sdDemandInternalToken)) return writeUnauthorized(res);
+      if (!state.sdDemandTickNow) {
+        writeJson(res, 503, { ok: false, error: 'sd_demand_disabled' });
+        return;
+      }
+      // Signaling notifies after persisting authorized demand. Counts are read
+      // from the existing authority; callers cannot supply a desired SD state.
+      void state
+        .sdDemandTickNow()
+        .then(() => writeJson(res, 200, { ok: true }))
         .catch((error) => writeError(res, error));
       return;
     }
@@ -125,6 +142,9 @@ export function createHealthServer(state: HealthServerState): http.Server {
               agentId: record.agentId,
               streamPolicy: {
                 sdEnabled: record.sdEnabled,
+                ...(record.sdCloudEnabled !== undefined
+                  ? { sdCloudEnabled: record.sdCloudEnabled }
+                  : {}),
                 aiHdEnabled: record.aiHdEnabled,
                 sdMode: record.sdMode,
                 aiHdDelivery: record.aiHdDelivery,
@@ -188,6 +208,7 @@ export function createHealthServer(state: HealthServerState): http.Server {
             tenantId: typeof body.tenantId === 'string' ? body.tenantId : '',
             cameraId: typeof body.cameraId === 'string' ? body.cameraId : '',
             aiHdEnabled: body.aiHdEnabled as boolean,
+            ...(body.expectedVersion !== undefined ? {expectedVersion: body.expectedVersion as number} : {}),
             ...(typeof body.sdMode === 'string' ? { sdMode: body.sdMode as CameraSdMode } : {}),
             // Forwarded on PRESENCE, not on type: the authority store's
             // assertAiHdDirectFeedInput is the one validator, and it can only reject a
@@ -221,6 +242,9 @@ export function createHealthServer(state: HealthServerState): http.Server {
               agentId: result.agentId,
               streamPolicy: {
                 sdEnabled: result.sdEnabled,
+                ...(result.sdCloudEnabled !== undefined
+                  ? { sdCloudEnabled: result.sdCloudEnabled }
+                  : {}),
                 aiHdEnabled: result.aiHdEnabled,
                 sdMode: result.sdMode,
                 aiHdDelivery: result.aiHdDelivery,
@@ -275,7 +299,7 @@ function writeUnauthorized(res: http.ServerResponse) {
 
 function writeError(res: http.ServerResponse, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  const status = /camera_not_found/.test(message)
+  const status = /version_conflict/.test(message) ? 409 : /camera_not_found/.test(message)
     ? 404
     : /tenant_mismatch|version_(invalid|stale)|required|_invalid$/.test(message)
       ? 400

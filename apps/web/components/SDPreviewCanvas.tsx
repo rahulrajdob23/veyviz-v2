@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import type { CapturedVideoFrame } from '@/components/webrtc/WebRTCPlayer';
+import ConnectionModeBadge from '@/components/webrtc/ConnectionModeBadge';
 import { cn } from '@/lib/utils';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
@@ -393,10 +394,11 @@ export default function SDPreviewCanvas({
           <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white" />
         </div>
       ) : null}
+      <ConnectionModeBadge mode={hasFrame ? 'Preview fallback' : 'Connecting'} />
       {showStatusOverlay && STREAM_DEBUG_OVERLAYS ? (
         <div
           className={cn(
-            'absolute left-2 top-2 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
+            'absolute bottom-2 left-2 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs',
             isOk
               ? 'bg-black/50 text-emerald-300'
               : isBad

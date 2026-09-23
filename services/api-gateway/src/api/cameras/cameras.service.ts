@@ -130,6 +130,7 @@ export class CamerasService {
     cameraId: string,
     body: {
       aiHdEnabled: boolean;
+      expectedVersion?: number;
       sdMode?: 'always' | 'on_demand';
       aiHdDelivery?: 'cloud' | 'direct';
       aiHdAllowedClients?: string[];
@@ -151,6 +152,7 @@ export class CamerasService {
             tenantId,
             cameraId,
             aiHdEnabled: body.aiHdEnabled,
+            ...(body.expectedVersion !== undefined ? {expectedVersion:body.expectedVersion} : {}),
             actorId,
             ...(body.sdMode ? { sdMode: body.sdMode } : {}),
             ...(body.aiHdDelivery ? { aiHdDelivery: body.aiHdDelivery } : {}),

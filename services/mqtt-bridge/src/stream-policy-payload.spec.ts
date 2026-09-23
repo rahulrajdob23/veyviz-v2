@@ -12,6 +12,9 @@ void (async () => {
     reason: 'inventory_toggle',
     updatedAt: 1_800_000_000_000,
   };
+  assert.equal(buildRetainedStreamPolicyPayload({ ...legacyBody, sdCloudEnabled: false }).sdCloudEnabled, false);
+  assert.equal(buildRetainedStreamPolicyPayload({ ...legacyBody, sdCloudEnabled: true }).sdCloudEnabled, true);
+  assert.throws(() => buildRetainedStreamPolicyPayload({ ...legacyBody, sdCloudEnabled: 'false' }), /invalid sdCloudEnabled/);
 
   assert.deepEqual(
     buildRetainedStreamPolicyPayload(legacyBody),

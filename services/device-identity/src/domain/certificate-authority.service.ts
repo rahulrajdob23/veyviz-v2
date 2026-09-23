@@ -88,7 +88,14 @@ export class CertificateAuthorityService {
         ],
       },
       { name: 'subjectKeyIdentifier' },
-      { name: 'authorityKeyIdentifier', keyIdentifier: true },
+      {
+        name: 'authorityKeyIdentifier',
+        keyIdentifier: this.forge.util.hexToBytes(
+          (authority.cert.getExtension('subjectKeyIdentifier') as
+            | { subjectKeyIdentifier?: string }
+            | null)?.subjectKeyIdentifier ?? authority.cert.generateSubjectKeyIdentifier().toHex(),
+        ),
+      },
     ]);
     cert.sign(authority.privateKey, this.forge.md.sha256.create());
     const certificatePem = this.forge.pki.certificateToPem(cert);

@@ -84,6 +84,7 @@ type ReadGrant = {
   variant: MediaMtxStreamVariant;
   path: string;
   directFeed?: DirectFeedState;
+  aiSession?: { sessionId: string; revision: number; leaseExpiresAt: number };
 };
 
 type MediaMtxPermission = {
@@ -320,6 +321,52 @@ export class RtspAuthService {
     };
   }
 
+  async issueAiSessionLease(grant: {
+    tenantId: string; subject: string; agentId: string; cameraId: string; path: string;
+    sessionId: string; revision: number; leaseExpiresAt: number; issuedAt: number;
+    sessionAction: 'prepare' | 'renew' | 'close';
+  }) {
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isSafeInteger(grant.revision) || grant.revision < 1 ||
+        !Number.isSafeInteger(grant.leaseExpiresAt) || grant.leaseExpiresAt <= now ||
+        !Number.isSafeInteger(grant.issuedAt) || grant.issuedAt > now + 5 ||
+        grant.issuedAt + 30 <= now || grant.leaseExpiresAt > grant.issuedAt + 300) {
+      throw new ForbiddenException('invalid AI session lease');
+    }
+    const path = requireTenantStreamPath({ ...grant, variant: 'hd_ai' });
+    const jwks = await this.jwksPromise;
+    return new SignJWT({
+      tenant: grant.tenantId, agentId: grant.agentId, cameraId: grant.cameraId,
+      variant: 'hd_ai', principalType: 'client', ticketKind: 'lease',
+      sessionId: grant.sessionId, revision: grant.revision,
+      leaseExpiresAt: grant.leaseExpiresAt, sessionAction: grant.sessionAction,
+      mediamtx_permissions: [{ action: 'read', path }],
+    }).setProtectedHeader({ alg: 'RS256', kid: jwks.keys[0]?.kid, typ: 'JWT' })
+      .setIssuer(this.issuer).setSubject(grant.subject)
+      .setAudience(directReadAudience(grant.tenantId, grant.agentId))
+      .setJti(`${grant.sessionId}:${grant.revision}:${grant.sessionAction}`)
+      .setIssuedAt(grant.issuedAt).setExpirationTime(grant.issuedAt + 30)
+      .sign(await this.privateKeyPromise);
+  }
+
+  async issueViewerPeerTicket(grant: {
+    tenantId: string; subject: string; agentId: string; cameraId: string;
+    resourceId: string; sessionId: string;
+  }) {
+    const now = Math.floor(Date.now() / 1000);
+    const jwks = await this.jwksPromise;
+    const ticket = await new SignJWT({
+      ticketKind: 'viewer_peer', principalType: 'user', variant: 'sd',
+      tenant: grant.tenantId, agentId: grant.agentId, cameraId: grant.cameraId,
+      resourceId: grant.resourceId, sessionId: grant.sessionId,
+    }).setProtectedHeader({ alg: 'RS256', kid: jwks.keys[0]?.kid, typ: 'JWT' })
+      .setIssuer(this.issuer).setSubject(grant.subject)
+      .setAudience(`veyviz-viewer-peer:${grant.tenantId}:${grant.agentId}`)
+      .setJti(randomUUID()).setIssuedAt(now).setExpirationTime(now + 30)
+      .sign(await this.privateKeyPromise);
+    return { ticket, expiresAt: new Date((now + 30) * 1000).toISOString() };
+  }
+
   async issueReadTicket(grant: ReadGrant) {
     if (grant.variant === 'hd_ai' && grant.principalType !== 'client') {
       throw new ForbiddenException(
@@ -346,6 +393,9 @@ export class RtspAuthService {
     }
     const path = requireTenantStreamPath(grant);
     const direct = this.resolveDirectReadTarget(grant);
+    if (grant.aiSession && (!direct || grant.variant !== 'hd_ai' || grant.principalType !== 'client')) {
+      throw new ForbiddenException('AI session admission requires direct HD AI');
+    }
     const key = await this.privateKeyPromise;
     const jwks = await this.jwksPromise;
     const kid = jwks.keys[0]?.kid;
@@ -388,6 +438,7 @@ export class RtspAuthService {
       cameraId: grant.cameraId,
       variant: grant.variant,
       mediamtx_permissions: [{ action: 'read', path }],
+      ...(grant.aiSession ?? {}),
     };
 
     const token = await new SignJWT(claims)

@@ -10,6 +10,15 @@ import { existsSync, readFileSync } from 'node:fs';
 
 @Injectable()
 export class SignalingPublisherControlClient {
+  async listAiSessions(tenantId: string) {
+    const result = await this.request('/ai-sessions/list', { tenantId });
+    if (!Array.isArray(result) || result.length > 500) throw new BadGatewayException('invalid AI session inventory');
+    return result as Array<{ clientId: string }>;
+  }
+
+  reconcileAiCertificates(tenantId: string, eventId: string, invalidations: Array<{ clientId: string; revokedAt: number }>) {
+    return this.request('/ai-sessions/reconcile-certificates', { tenantId, eventId, invalidations });
+  }
   issueTickets(input: Record<string, unknown>) {
     return this.request('/publisher/tickets', input);
   }

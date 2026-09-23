@@ -1,7 +1,13 @@
 // apps/mobile/src/redesign-v2/live/liveProjection.ts
 import { readString, resolveCameraName, resolveLocation } from '../state/records';
 import type { CameraHealth, NameMaps } from '../state/records';
-import { readCameraHealth, resolveFloorName, resolveSiteName } from './records';
+import {
+  readCameraHealth,
+  readStreamingHealth,
+  type CameraStreamingHealth,
+  resolveFloorName,
+  resolveSiteName,
+} from './records';
 
 export type LiveCamera = {
   id: string;
@@ -17,6 +23,7 @@ export type LiveCamera = {
   // Three states plus absent. A boolean cannot hold 'degraded', and collapsing it is
   // how a genuinely degraded camera gets painted as "Status unknown".
   health: CameraHealth | null;
+  healthState?: CameraStreamingHealth;
 };
 
 // The Live tab is a place tree, not a camera wall. The prototype computes a flat
@@ -192,6 +199,7 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
       // The row carries no timestamp of any kind, so this projection emits none. A
       // freshness field here would be null for every camera in every tenant.
       health: readCameraHealth(row),
+      ...(readStreamingHealth(row) ? { healthState: readStreamingHealth(row) } : {}),
     });
   }
   return cameras;

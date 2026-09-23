@@ -346,3 +346,15 @@ test('tenant-purge forwards a missing tenantId as an empty string, and the store
   await post({});
   assert.deepEqual(seen, [''], 'no guessing at the door — one validator, in the purge function');
 });
+
+test('SD wake endpoint only accepts the signaling token and reads demand through the controller', async (t) => {
+  let ticks = 0;
+  const server = createHealthServer({ startedAt: '', lastStatus: null, internalToken: 'owner-token', sdDemandInternalToken: 'signaling-token', sdDemandTickNow: async () => { ticks++; } });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => { server.closeAllConnections?.(); server.close(resolve); }));
+  const url = `http://127.0.0.1:${server.address().port}/runtime-config/sd-demand/reconcile`;
+  assert.equal((await fetch(url, { method: 'POST', headers: { 'x-veyviz-internal-token': 'owner-token' } })).status, 401);
+  assert.equal(ticks, 0);
+  assert.equal((await fetch(url, { method: 'POST', headers: { 'x-veyviz-internal-token': 'signaling-token' } })).status, 200);
+  assert.equal(ticks, 1);
+});

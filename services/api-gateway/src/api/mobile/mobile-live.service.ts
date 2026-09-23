@@ -1,5 +1,4 @@
-import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mintTurnCredentials, buildIceServers } from '../../common/turn-credentials';
 import {
   BadGatewayException,
   BadRequestException,
@@ -15,7 +14,6 @@ import {
   MobileLiveTargetSchema,
   type MobileLiveTarget,
 } from '@veyviz/contracts';
-import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import type { RequestUser } from '../../auth/types';
 import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
@@ -36,6 +34,7 @@ type MobilePlaybackCapabilities = {
 };
 
 type MobileLiveTargetRequest = {
+  prepareOnly?: boolean;
   cameraId: string;
   agentId?: string;
   resourceId?: string;
@@ -189,6 +188,7 @@ export class MobileLiveService implements OnModuleDestroy {
     user: RequestUser | undefined,
     sourceIp: string | undefined,
     siteId?: string,
+    includeHealthState = false,
   ) {
     const cameras = (await this.liveService.listCameras(
       tenantId,
@@ -234,6 +234,7 @@ export class MobileLiveService implements OnModuleDestroy {
               camera.zoneName?.trim() || camera.zoneLabel?.trim() || undefined,
           },
           sourceStatus,
+          ...(includeHealthState && camera.healthState ? { healthState: camera.healthState } : {}),
           availability:
             sourceStatus === 'online'
               ? 'available'
@@ -293,7 +294,7 @@ export class MobileLiveService implements OnModuleDestroy {
       sourceIp,
       requestedTarget,
     );
-    const turn = this.mintTurnCredentials(user);
+    const turn = mintTurnCredentials(user?.sub ?? '');
     return {
       resourceId: target.resourceId,
       agentId: target.agentId,
@@ -324,8 +325,11 @@ export class MobileLiveService implements OnModuleDestroy {
         : requestedTarget.playbackCapabilities,
     );
     const { variant } = selection;
+    const prepareOnly =
+      typeof requestedTarget !== 'string' &&
+      requestedTarget.prepareOnly === true;
     const compatibilityLease =
-      variant === 'sd_h264'
+      variant === 'sd_h264' && !prepareOnly
         ? await this.sdH264Leases.createLease(
             {
               agentId: target.agentId,
@@ -445,6 +449,67 @@ export class MobileLiveService implements OnModuleDestroy {
         ? RELAY_SESSION_HD_CAP_MS
         : RELAY_SESSION_SD_CAP_MS;
     return { expiresAtMs: input.nowMs + maxDurationMs, maxDurationMs };
+  }
+
+  async createViewerDemand(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    requestedTarget: MobileLiveTargetRequest,
+    idempotencyKey?: string,
+  ) {
+    const target = await this.resolveTarget(
+      tenantId,
+      user,
+      sourceIp,
+      requestedTarget,
+    );
+    return this.sdH264Leases.createLease(
+      {
+        agentId: target.agentId,
+        cameraId: target.cameraId,
+        surfaceId: requestedTarget.surfaceId,
+        idempotencyKey,
+      },
+      tenantId,
+      user,
+      sourceIp,
+      true,
+    );
+  }
+
+  async renewViewerDemand(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    leaseId: string,
+    cloudActive?: boolean,
+  ) {
+    return this.sdH264Leases.renewLease(
+      leaseId,
+      { cloudActive },
+      tenantId,
+      user,
+      sourceIp,
+      true,
+    );
+  }
+
+  async releaseViewerDemand(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    leaseId: string,
+    reason: string,
+  ) {
+    return this.sdH264Leases.releaseLease(
+      leaseId,
+      { reason },
+      tenantId,
+      user,
+      sourceIp,
+      true,
+    );
   }
 
   async renewCompatibilityLease(
@@ -717,40 +782,43 @@ export class MobileLiveService implements OnModuleDestroy {
     );
   }
 
-  /**
-   * Whether this camera's own connector can be introduced to the phone.
-   *
-   * `streamRuntime.directFeed` is the connector's own report of its direct
-   * relay, carried on the tenant-scoped camera row. It is routing telemetry and
-   * never an authorization input: the introduction itself is authorized by
-   * signalling against `camera.streams.read`, and the media by the connector's
-   * own ticket check. Same fail-closed reading as `resolveDirectReadTarget` in
-   * `rtsp-auth.service.ts` - a connector that is not reporting a running
-   * listener is not offered - except that a refusal here is a normal answer the
-   * phone acts on by using the cloud, not an outage, so it is reported rather
-   * than thrown.
-   *
-   * The connector's address is deliberately NOT returned. The phone reaches the
-   * connector by being introduced in a signalling room, so a bind host on the
-   * wire would leak the customer's internal addressing for nothing.
-   */
+  /** Fresh viewer readiness is routing telemetry, never an authorization grant. */
   private resolveConnectorPeer(
     tenantId: string,
     target: {
       cameraId: string;
+      resourceId: string;
       streamRuntime?: LiveCameraRow['streamRuntime'];
     },
   ): MobileConnectorPeer {
-    const reported = target.streamRuntime?.directFeed;
+    // AI direct-feed readiness must never advertise human viewer capability.
+    const reported = (
+      target.streamRuntime as
+        | {
+            viewerPeer?: {
+              running?: boolean;
+              ready?: boolean;
+              reportedAt?: number;
+            };
+          }
+        | undefined
+    )?.viewerPeer;
     if (!reported) {
       return { available: false, reason: 'connector_not_reporting' };
     }
-    if (reported.running !== true) {
+    if (
+      reported.running !== true ||
+      reported.ready !== true ||
+      !Number.isFinite(reported.reportedAt) ||
+      Date.now() - Number(reported.reportedAt) > 45_000 ||
+      Number(reported.reportedAt) > Date.now()
+    ) {
       return { available: false, reason: 'connector_listener_not_running' };
     }
     const trimmedTenantId = tenantId.trim();
     if (
       !SIGNALING_SAFE_IDENTIFIER.test(trimmedTenantId) ||
+      !SIGNALING_SAFE_IDENTIFIER.test(target.resourceId) ||
       !SIGNALING_SAFE_IDENTIFIER.test(target.cameraId)
     ) {
       return { available: false, reason: 'connector_room_id_unsupported' };
@@ -764,7 +832,7 @@ export class MobileLiveService implements OnModuleDestroy {
     // a room this gateway invents is a room no connector ever joins.
     return {
       available: true,
-      room: `connector:${trimmedTenantId}:${target.cameraId}`,
+      room: `connector:${trimmedTenantId}:${target.resourceId}`,
       signalingUrl,
     };
   }
@@ -798,55 +866,6 @@ export class MobileLiveService implements OnModuleDestroy {
    * `sha1(secret, "<unixExpiry>:<subject>")`, so a drift is a total relay
    * outage on one client and not the other.
    */
-  private mintTurnCredentials(user: RequestUser | undefined): TurnCredentials {
-    const host = (
-      process.env.TURN_EXTERNAL_IP ||
-      process.env.APP_HOST ||
-      ''
-    ).trim();
-    const staticAuthSecret = resolveSecretEnvValue({
-      fileKeys: ['TURN_STATIC_AUTH_SECRET_FILE'],
-      valueKeys: ['TURN_STATIC_AUTH_SECRET'],
-      readFile: safeReadFile,
-      rejectSentinel: true,
-    });
-    const fallbackUser = process.env.TURN_USER?.trim();
-    const fallbackPass = resolveSecretEnvValue({
-      fileKeys: ['TURN_PASS_FILE'],
-      valueKeys: ['TURN_PASS'],
-      readFile: safeReadFile,
-      rejectSentinel: true,
-    });
-    if (!host || (!staticAuthSecret && (!fallbackUser || !fallbackPass))) {
-      throw new ServiceUnavailableException(
-        'live relay credentials are not configured',
-      );
-    }
-    if (staticAuthSecret) {
-      const subject =
-        (user?.sub?.trim() || '')
-          .replace(/[^A-Za-z0-9_.@-]/g, '_')
-          .slice(0, 80) || 'viewer';
-      const expiresAt =
-        Math.floor(Date.now() / 1_000) + TURN_CREDENTIAL_TTL_SEC;
-      const username = `${expiresAt}:${subject}`;
-      return {
-        host,
-        username,
-        credential: createHmac('sha1', staticAuthSecret)
-          .update(username)
-          .digest('base64'),
-        expiresAt,
-      };
-    }
-    return {
-      host,
-      username: fallbackUser as string,
-      credential: fallbackPass,
-      expiresAt: null,
-    };
-  }
-
   private async resolveTarget(
     tenantId: string,
     user: RequestUser | undefined,
@@ -979,54 +998,6 @@ export class MobileLiveService implements OnModuleDestroy {
       throw new BadRequestException(`${field} is invalid`);
     }
     return normalized;
-  }
-}
-
-type TurnCredentials = {
-  host: string;
-  username: string;
-  credential: string;
-  expiresAt: number | null;
-};
-
-/**
- * Matches the browser's TTL in `apps/web/lib/live/turn-credentials.ts`. coturn
- * rejects a refresh once the timestamp in the username has passed, so this is
- * also the outer bound on how long a stolen credential is worth anything.
- */
-const TURN_CREDENTIAL_TTL_SEC = 5 * 60;
-
-/**
- * The ICE list handed to the phone: our own coturn for STUN and for TURN, never
- * a public third party. A public STUN server has no SLA and would be told the
- * IP address of every viewer for no benefit.
- *
- * There is deliberately no empty-list path and deliberately no second guard
- * here: `mintTurnCredentials` is the only caller and refuses to return an
- * incomplete credential, so a check in this function would be an untestable
- * branch that reads like protection. A viewer handed no ICE servers fails to
- * connect several seconds later with a generic error that reads as a bad
- * customer network, which is why the refusal happens at the source.
- */
-function buildIceServers(turn: TurnCredentials): MobileIceServer[] {
-  return [
-    { urls: [`stun:${turn.host}:3478`] },
-    {
-      urls: [
-        `turn:${turn.host}:3478?transport=udp`,
-        `turn:${turn.host}:3478?transport=tcp`,
-      ],
-      username: turn.username,
-      credential: turn.credential,
-    },
-  ];
-}
-
-function safeReadFile(filePath: string): string | undefined {
-  try {
-    return readFileSync(filePath, 'utf8');
-  } catch {
-    return undefined;
   }
 }
 

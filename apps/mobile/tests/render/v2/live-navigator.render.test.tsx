@@ -188,7 +188,7 @@ describe('LiveNavigator', () => {
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
-    await waitFor(() => expect(view.getByText('Connecting')).toBeTruthy());
+    await waitFor(() => expect(view.getAllByText('Connecting').length).toBeGreaterThan(0));
     expect(view.queryByText('LIVE')).toBeNull();
   });
 
@@ -294,7 +294,7 @@ describe('LiveNavigator', () => {
 
     await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
     expect(view.queryByText('Live view not available')).toBeNull();
-    expect(view.getByText('Connecting')).toBeTruthy();
+    expect(view.getAllByText('Connecting').length).toBeGreaterThan(0);
   });
 
   it('camera detail opens on the camera, with a play control, not on a line of text', async () => {

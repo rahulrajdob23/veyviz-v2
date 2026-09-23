@@ -1,11 +1,37 @@
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 import { RuntimeProjectionOutboxWorker } from './runtime-projection-outbox.worker';
+import { SignalingPublisherControlClient } from './signaling-publisher-control.client';
 
 const originalEnv = { ...process.env };
+beforeEach(() => {
+  mock.method(SignalingPublisherControlClient.prototype, 'listAiSessions', async () => []);
+  mock.method(SignalingPublisherControlClient.prototype, 'reconcileAiCertificates', async () => ({ applied: true }));
+});
 
 afterEach(() => {
   process.env = { ...originalEnv };
+  mock.restoreAll();
+});
+
+test('certificate invalidations must be acknowledged before the existing outbox is delivered', async () => {
+  let claimed = false;
+  let delivered = false;
+  let failed = false;
+  mock.method(SignalingPublisherControlClient.prototype, 'listAiSessions', async () => [{ clientId: 'ai' }]);
+  mock.method(SignalingPublisherControlClient.prototype, 'reconcileAiCertificates', async (tenant: string, id: string, rows: unknown) => {
+    assert.equal(tenant, 'tenant-a'); assert.equal(id, 'event-a');
+    assert.deepEqual(rows, [{ clientId: 'ai', revokedAt: 1000 }]);
+    throw new Error('connector not acknowledged');
+  });
+  const worker = new RuntimeProjectionOutboxWorker({
+    claimRuntimeProjectionEvents: async () => claimed ? [] : (claimed = true, [event()]),
+    aiCertificateInvalidations: async () => [{ clientId: 'ai', revokedAt: 1000 }],
+    markRuntimeProjectionDelivered: async () => { delivered = true; },
+    markRuntimeProjectionFailed: async () => { failed = true; },
+  } as never, {} as never, {} as never);
+  await worker.drainOnce();
+  assert.equal(delivered, false); assert.equal(failed, true);
 });
 
 function event(tenantId = 'tenant-a', eventId = 'event-a', attempts = 1) {

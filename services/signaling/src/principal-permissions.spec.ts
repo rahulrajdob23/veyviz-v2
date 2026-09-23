@@ -15,6 +15,35 @@ import {
 
 const BASE_URL = 'http://api-gateway-core:3001';
 
+test('targeted camera authorization binds the canonical resource and refuses cross-agent aliases', async () => {
+  const target = { agentId: 'box', cameraId: 'cam-05', resourceId: 'box-cam-05' };
+  let calls = 0;
+  const resolver = resolverReturning(async (url) => {
+    calls++;
+    assert.equal(url, BASE_URL + '/api/live/stream-access?agentId=box&cameraId=cam-05');
+    return jsonResponse(200, {
+      data: { camera: { id: 'box-cam-05', agentId: 'box', cameraId: 'cam-05' } },
+    });
+  });
+  assert.deepEqual(await resolver.resolveCamera('token', target), target);
+  assert.equal(
+    await resolver.resolveCamera('token', { ...target, resourceId: 'other-cam-05' }),
+    null,
+  );
+  assert.equal(await resolver.resolveCamera('token', { ...target, agentId: '../box' }), null);
+  assert.equal(calls, 2);
+  assert.equal(
+    await resolverReturning(async () => jsonResponse(403, {})).resolveCamera('token', target),
+    null,
+  );
+  assert.equal(
+    await resolverReturning(async () => {
+      throw new Error('offline');
+    }).resolveCamera('token', target),
+    null,
+  );
+});
+
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -40,6 +69,7 @@ function resolverReturning(
  */
 function admitted(result: PrincipalPermissionsResult): boolean {
   const decision = resolveConnectorPeer({
+    authorizedResourceId: 'cam-01',
     tenantId: 'kgf-studio',
     cameraId: 'cam-01',
     principalPermissions: result.ok ? result.permissions : [],

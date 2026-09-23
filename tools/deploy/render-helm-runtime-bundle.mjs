@@ -136,6 +136,7 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
   ['runtime-config-sd-demand-enabled', '.Values.runtime.sdDemandEnabled'],
   ['runtime-config-sd-seed-on-demand', '.Values.runtime.sdDemandSeedOnDemand'],
   ['runtime-config-sd-demand-tenants', '.Values.runtime.sdDemandTenants'],
+  ['runtime-config-sd-demand-cameras', '.Values.runtime.sdDemandCameras'],
 ]);
 
 const HELM_QUOTED_VALUE_PLACEHOLDERS = new Set([

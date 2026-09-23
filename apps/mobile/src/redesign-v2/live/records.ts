@@ -43,3 +43,30 @@ export function resolveSiteName(names: NameMaps, row: unknown): string | null {
 export function resolveFloorName(row: unknown): string | null {
   return readString(row, 'floorLabel');
 }
+
+export type CameraStreamingHealth =
+  | 'idle'
+  | 'starting'
+  | 'streaming'
+  | 'stream_fault'
+  | 'offline'
+  | 'status_unavailable';
+export function readStreamingHealth(row: unknown): CameraStreamingHealth | undefined {
+  const value = readString(row, 'healthState');
+  return value &&
+    ['idle', 'starting', 'streaming', 'stream_fault', 'offline', 'status_unavailable'].includes(
+      value,
+    )
+    ? (value as CameraStreamingHealth)
+    : undefined;
+}
+export function streamingHealthLabel(health: CameraStreamingHealth): string {
+  return {
+    idle: 'Online · Idle',
+    starting: 'Starting',
+    streaming: 'Streaming',
+    stream_fault: 'Stream fault',
+    offline: 'Offline',
+    status_unavailable: 'Status unavailable',
+  }[health];
+}

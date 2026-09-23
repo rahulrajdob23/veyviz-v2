@@ -113,6 +113,7 @@ test('controller bootstraps and reapplies the authoritative baseline ACL idempot
     .map((configMap) => configMap.data['vmq.acl'])
     .filter((document) => document !== undefined);
   const baselineRules = [
+    'topic read tenants/+/agents/+/cameras/+/ai-sessions/ack',
     'topic read tenants/+/agents/+/heartbeats',
     'topic read tenants/+/agents/+/cameras/+/state',
     'topic read tenants/+/agents/+/cameras/+/proc/state',

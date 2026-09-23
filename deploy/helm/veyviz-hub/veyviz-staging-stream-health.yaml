@@ -1,0 +1,8 @@
+# Health/API rollout only. Keep legacy connectors outside demand actuation.
+runtime:
+  sdDemandEnabled: 'false'
+  sdDemandSeedOnDemand: 'false'
+tenantClientReconcile:
+  enabled: true
+  tenants: ['test-an']
+  actorId: 'staging-stream-health-repair'

@@ -1,0 +1,13 @@
+{
+  "tagOwners": {
+    "tag:veyviz-ai-test-an": ["autogroup:admin"],
+    "tag:veyviz-connector-test-an": ["autogroup:admin"]
+  },
+  "grants": [
+    {
+      "src": ["tag:veyviz-ai-test-an"],
+      "dst": ["tag:veyviz-connector-test-an"],
+      "ip": ["tcp:8554"]
+    }
+  ]
+}

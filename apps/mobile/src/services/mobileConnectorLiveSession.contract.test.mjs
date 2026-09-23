@@ -19,7 +19,8 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const load = () => loadServiceModule('mobileConnectorLiveSession.ts');
 
 const BASE_URL = 'https://hub.veyviz.com';
-const ROOM = 'connector:kgf-studio:camera-1';
+const ROOM = 'connector:kgf-studio:resource-1';
+const TARGET = { resourceId: 'resource-1', agentId: 'agent-1', cameraId: 'camera-1' };
 const SIGNALING_URL = 'wss://hub.veyviz.com/ws/live';
 
 function peerAnswer(overrides = {}) {
@@ -59,6 +60,7 @@ test('asks the mobile live boundary which peer a camera plays from', async () =>
 
   assert.equal(result.ok, true);
   sameValue(result.peer.connector, {
+    target: TARGET,
     available: true,
     room: ROOM,
     signalingUrl: SIGNALING_URL,
@@ -291,7 +293,7 @@ function connectorHarness(options = {}) {
       module.openConnectorSession({
         baseUrl: BASE_URL,
         accessToken: 'access-secret',
-        connector: { available: true, room: ROOM, signalingUrl: SIGNALING_URL },
+        connector: { available: true, room: ROOM, signalingUrl: SIGNALING_URL, target: TARGET },
         cameraId: 'camera-1',
         peer,
         fetchImpl,
@@ -315,6 +317,7 @@ test('joins the room the server named, as a connector introduction for that came
   assert.doesNotMatch(harness.sockets[0].url, /ticket|token/i);
   assert.equal(harness.ticketCalls[0].url, 'https://hub.veyviz.com/signaling/ws-ticket');
   assert.equal(harness.ticketCalls[0].init.headers.authorization, 'Bearer access-secret');
+  sameValue(JSON.parse(harness.ticketCalls[0].init.body).target, TARGET);
 
   const join = harness.sent.find((message) => message.type === 'join');
   sameValue(join.payload, {
@@ -324,7 +327,7 @@ test('joins the room the server named, as a connector introduction for that came
     // whose room and cameraId disagree. Dropping either turns every
     // introduction into a refusal.
     peerType: 'connector',
-    cameraId: 'camera-1',
+    cameraId: 'resource-1',
   });
 
   const offer = harness.sent.find((message) => message.type === 'signal');

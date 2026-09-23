@@ -254,11 +254,11 @@ describe('ViewerReaderAuthority', () => {
       registered: true,
       readerId: id(1),
       idempotent: false,
-      expiresAt: NOW + 900_000,
+      expiresAt: NOW + 30_000,
       admissionExpiresAt: NOW + 60_000,
-      leaseExpiresAt: NOW + 900_000,
+      leaseExpiresAt: NOW + 30_000,
       leaseClass: 'human',
-      renewAfterMs: 300_000,
+      renewAfterMs: 10_000,
       state: 'active',
     });
     assert.equal(store.records.get(id(1))?.subjectHash, hash('user-a'));

@@ -19,6 +19,23 @@ function baseUser(input?: Partial<RequestUser>): RequestUser {
 }
 
 describe('LiveService authorizeStreamAccess', () => {
+  it('binds viewer admission to canonical camera and denies machine identities', async () => {
+    const issuer = { issueViewerPeerTicket: jest.fn().mockResolvedValue({ ticket: 'signed' }) };
+    const service = new LiveService(issuer as never);
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      { id: 'canonical', agentId: 'agent', cameraId: 'cam' },
+    ] as never);
+    const target = { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical', sessionId: 'session' };
+    await expect(service.issueViewerPeerAccess('demo', baseUser(), undefined, target))
+      .resolves.toEqual({ ticket: 'signed', target: { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical' } });
+    expect(issuer.issueViewerPeerTicket).toHaveBeenCalledWith({ ...target, tenantId: 'demo', subject: 'user-sub' });
+    await expect(service.issueViewerPeerAccess('demo', baseUser(), undefined, { ...target, resourceId: 'other' }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.issueViewerPeerAccess('demo', baseUser({ principalType: 'client' }), undefined, target))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(issuer.issueViewerPeerTicket).toHaveBeenCalledTimes(1);
+  });
+
   function createService() {
     return new LiveService({
       issueReadTicket: jest.fn(),

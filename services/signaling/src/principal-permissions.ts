@@ -103,6 +103,48 @@ export class PrincipalPermissionResolver {
     }
     return readPermissions(body);
   }
+
+  /** Resolve exactly one camera through the existing scope-authorized endpoint. */
+  async resolveCamera(
+    bearer: string,
+    target: unknown,
+  ): Promise<{ resourceId: string; agentId: string; cameraId: string } | null> {
+    if (!this.baseUrl || !bearer.trim() || !target || typeof target !== 'object') return null;
+    const requested = target as Record<string, unknown>;
+    const safe = (value: unknown): value is string =>
+      typeof value === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(value);
+    if (!safe(requested.agentId) || !safe(requested.cameraId) || !safe(requested.resourceId))
+      return null;
+    try {
+      const query = new URLSearchParams({
+        agentId: requested.agentId,
+        cameraId: requested.cameraId,
+      });
+      const response = await this.fetchImpl(`${this.baseUrl}/api/live/stream-access?${query}`, {
+        headers: { authorization: `Bearer ${bearer}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+      if (!response.ok) return null;
+      const body = (await response.json()) as {
+        data?: { camera?: { id?: unknown; agentId?: unknown; cameraId?: unknown } };
+      };
+      const camera = body.data?.camera;
+      if (
+        !camera ||
+        camera.id !== requested.resourceId ||
+        camera.agentId !== requested.agentId ||
+        camera.cameraId !== requested.cameraId
+      )
+        return null;
+      return {
+        resourceId: requested.resourceId,
+        agentId: requested.agentId,
+        cameraId: requested.cameraId,
+      };
+    } catch {
+      return null;
+    }
+  }
 }
 
 /**

@@ -250,6 +250,7 @@ export type MobileLiveCameraTarget = {
 };
 
 export type MobileStreamTokenInput = {
+  prepareOnly?: boolean;
   quality?: 'auto' | 'sd' | 'hd';
   ttlSeconds?: number;
 };
@@ -594,6 +595,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     const liveResult = await mapRows<CanonicalCamera>(
       clientFor(session).request(
         withQuery('/api/mobile/v1/live/cameras', { siteId: clean(siteId) }),
+        { cameraHealthVersion: 1 },
       ),
     );
     // A failed live lookup used to return `registryResult` completely unmarked - a
@@ -816,6 +818,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           withQuery('/api/mobile/v1/live/cameras', {
             siteId: clean(query?.siteId),
           }),
+          { cameraHealthVersion: 1 },
         ),
       ),
     getCameraDetail: async (session, cameraId) => {
@@ -871,6 +874,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           body: {
             ...identity,
             ...(input.quality ? { quality: input.quality } : {}),
+            ...(input.prepareOnly ? { prepareOnly: true } : {}),
           },
           retry: false,
         },

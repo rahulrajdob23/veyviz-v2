@@ -1,4 +1,6 @@
 import type { MobileApiResult } from '../../services/mobileApiClient';
+import type { ConnectionMode } from '../../../../../libs/shared/src/media/connection-mode';
+import { RecentMediaRoutes } from '../../../../../libs/shared/src/media/recent-routes';
 import { createReactNativeWebRtcVideoAdapter } from '../../services/mobileReactNativeWebRtcAdapter';
 import {
   createNativeWhepSessionRuntimeFromEnv,
@@ -8,6 +10,13 @@ import {
 import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
 
 type GridCameraIdentity = { resourceId: string; cameraId: string; agentId?: string };
+declare const require: (name: string) => {
+  fetch(): Promise<{
+    type?: string;
+    isConnected?: boolean;
+    details?: { ipAddress?: string; cellularGeneration?: string };
+  }>;
+};
 type GridSession = {
   generation: number;
   runtime?: NativeMobileWhepSessionRuntime;
@@ -27,6 +36,8 @@ export const DEFAULT_MAX_SESSIONS = 6;
 export class NativeLiveGridPlaybackPool {
   private readonly active = new Map<string, GridSession>();
   private generation = 0;
+  private readonly routeHistory = new RecentMediaRoutes();
+  private networkFingerprint?: string;
 
   constructor(
     private readonly options: {
@@ -50,7 +61,9 @@ export class NativeLiveGridPlaybackPool {
     // one that does not pass it sees the picture end with no explanation, which
     // is exactly the complaint this exists to answer.
     onRelayTimeUp?: () => void,
+    onConnectionMode?: (mode: ConnectionMode) => void,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
+    const requestStartedAt = Date.now();
     const cameraId = camera.cameraId?.trim();
     const key = gridKey(camera);
     if (!cameraId || !key) return gridError('Select an authorized camera first.');
@@ -68,19 +81,42 @@ export class NativeLiveGridPlaybackPool {
       this.deleteIfCurrent(key, slot);
       return gridError('Sign in is required before starting a live preview.');
     }
+    // Never persist network identifiers or route hints. Unknown networking clears hints.
+    let networkTimeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const network = await Promise.race([
+        require('@react-native-community/netinfo').fetch(),
+        new Promise<never>((_resolve, reject) => {
+          networkTimeout = setTimeout(() => reject(new Error('Network state unavailable')), 200);
+        }),
+      ]);
+      const fingerprint = JSON.stringify([
+        network.type,
+        network.isConnected,
+        network.details?.ipAddress,
+        network.details?.cellularGeneration,
+      ]);
+      if (!network.type || fingerprint !== this.networkFingerprint) this.routeHistory.clear();
+      this.networkFingerprint = fingerprint;
+    } catch {
+      this.routeHistory.clear();
+    } finally {
+      if (networkTimeout) clearTimeout(networkTimeout);
+    }
 
     let descriptor = await this.options.api.requestStreamToken(
       session,
       { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
       {
         quality: 'sd',
+        prepareOnly: true,
       },
     );
     if (!descriptor.ok && descriptor.error.retryable) {
       descriptor = await this.options.api.requestStreamToken(
         session,
         { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
-        { quality: 'sd' },
+        { quality: 'sd', prepareOnly: true },
       );
     }
     if (!descriptor.ok) {
@@ -89,6 +125,18 @@ export class NativeLiveGridPlaybackPool {
     }
 
     const runtime = createNativeWhepSessionRuntimeFromEnv({
+      requestStartedAt,
+      acquireCloudDescriptor: () =>
+        this.options.api.requestStreamToken(
+          this.options.session() ?? session,
+          { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
+          { quality: 'sd' },
+        ),
+      routeHistory: this.routeHistory,
+      routeHistoryKey: `${session.tenantId}:${key}`,
+      onConnectionMode: (mode) => {
+        if (this.active.get(key) === slot) onConnectionMode?.(mode);
+      },
       // A stream outlives the token it was started on. Without this the lease renewal kept
       // presenting the token captured at start, so the picture died the moment that token
       // expired - anywhere between a minute and an hour after it came up.
@@ -156,6 +204,7 @@ export class NativeLiveGridPlaybackPool {
   }
 
   async stopAll() {
+    this.routeHistory.clear();
     const sessions = Array.from(this.active.values());
     this.active.clear();
     await Promise.allSettled(sessions.map((session) => session.runtime?.dispose()));

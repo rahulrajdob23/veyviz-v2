@@ -2,12 +2,26 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
 type StreamRuntime = {
+  healthState?:
+    | 'idle'
+    | 'starting'
+    | 'streaming'
+    | 'stream_fault'
+    | 'offline'
+    | 'status_unavailable';
   sdRunning?: boolean;
   aiHdRunning?: boolean;
   viewerHdRunning?: boolean;
   lastAppliedVersion?: number;
   lastPolicyAckAt?: number;
   lastError?: string;
+  viewerPeer?: {
+    running: boolean;
+    ready: boolean;
+    bootId?: string;
+    configVersion?: string;
+    reportedAt: number;
+  };
   directFeed?: {
     active?: boolean;
     running?: boolean;

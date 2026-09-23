@@ -1,3 +1,4 @@
+import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/CameraDetailScreen.tsx
 //
 // C3 Camera detail: the human location chain, camera health, recent alerts,
@@ -193,6 +194,7 @@ function CameraDetailBody({
     Boolean(part),
   );
   const health = cameraHealthPresentation(model.health);
+  if (liveCamera?.healthState) health.label = streamingHealthLabel(liveCamera.healthState);
 
   return (
     <View style={{ gap: theme.spacing.md }}>

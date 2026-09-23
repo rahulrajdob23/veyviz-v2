@@ -517,3 +517,15 @@ test('a demand tick that throws is logged and never kills the reconcile loop', a
   );
   await handle.stop();
 });
+
+test('camera rollout scope disables platform off-seeding and restores unlisted local-only cameras', async () => {
+  const {handle,authority,seenConfigs}=await startWithSdDemand({
+    env:{RUNTIME_CONFIG_SD_DEMAND_ENABLED:'true',RUNTIME_CONFIG_SD_DEMAND_CAMERAS:'managed',RUNTIME_CONFIG_SD_SEED_ON_DEMAND:'true'},
+    policies:[{...ON_DEMAND_POLICY,cameraRecordId:'managed',sdEnabled:false},{...ON_DEMAND_POLICY,cameraRecordId:'unlisted',sdEnabled:true,sdCloudEnabled:false}],
+    sdDemandSource:{readActiveDemand:async()=>new Map()},
+  });
+  assert.equal(seenConfigs[0].sdDemand.seedNewCamerasOnDemand,false);
+  assert.deepEqual(authority.sdWrites.map(write=>write.cameraId),['unlisted']);
+  assert.equal(authority.sdWrites[0].sdCloudEnabled,true);
+  await handle.stop();
+});

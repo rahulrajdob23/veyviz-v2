@@ -24,6 +24,7 @@ describe('MtlsCertificateStatusService', () => {
           cmd === 'service-client.registry.get'
             ? {
                 data: {
+                  adminStatus: 'active',
                   effectiveRuntimePermissions: [
                     'topology.calibration_readiness.write',
                   ],
@@ -73,6 +74,14 @@ describe('MtlsCertificateStatusService', () => {
         internalToken: 'internal-test-token',
       }),
     );
+  });
+
+  it('requires a fresh authority result for AI renewal even when a positive cache exists', async () => {
+    const { service, identityClient } = makeService({ data: [{ fingerprint: 'aabbcc', validTo: '2036-01-01T00:00:00.000Z' }] });
+    await service.assertServiceClientCertificateActive('tenant-a', 'client-a', 'aabbcc');
+    identityClient.send.mockImplementation(() => throwError(() => new ServiceUnavailableException('authority unavailable')));
+    await expect(service.assertServiceClientCertificateActive('tenant-a', 'client-a', 'aabbcc', true))
+      .rejects.toThrow('authority');
   });
 
   it('accepts Google load balancer base64 SHA-256 service-client fingerprints', async () => {

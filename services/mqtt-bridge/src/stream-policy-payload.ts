@@ -1,6 +1,7 @@
 export type RetainedStreamPolicyPayload = {
   version: number;
   sdEnabled: boolean;
+  sdCloudEnabled?: boolean;
   aiHdEnabled: boolean;
   aiHdDelivery?: 'cloud' | 'direct';
   aiHdAllowedClients?: string[];
@@ -45,6 +46,9 @@ export function buildRetainedStreamPolicyPayload(
   }
 
   const aiHdDelivery = parseAiHdDelivery(body.aiHdDelivery);
+  if (body.sdCloudEnabled !== undefined && typeof body.sdCloudEnabled !== 'boolean') {
+    throw new Error('invalid sdCloudEnabled');
+  }
   const aiHdAllowedClients = parseAiHdAllowedClients(body.aiHdAllowedClients);
   const reason =
     typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim() : 'inventory_toggle';
@@ -52,6 +56,7 @@ export function buildRetainedStreamPolicyPayload(
   return {
     version: Math.max(0, Math.floor(version)),
     sdEnabled: body.sdEnabled !== false,
+    ...(typeof body.sdCloudEnabled === 'boolean' ? { sdCloudEnabled: body.sdCloudEnabled } : {}),
     aiHdEnabled: body.aiHdEnabled === true,
     ...(aiHdDelivery ? { aiHdDelivery } : {}),
     ...(aiHdDelivery && aiHdAllowedClients ? { aiHdAllowedClients } : {}),

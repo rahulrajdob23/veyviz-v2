@@ -12,6 +12,7 @@ import type {
 const DEFAULT_INTERNAL_USERS = ['veyviz-bridge', 'veyviz-signaling', 'veyviz-processor'];
 
 export const MQTT_BRIDGE_BASELINE_READ_TOPICS = [
+  'tenants/+/agents/+/cameras/+/ai-sessions/ack',
   'tenants/+/agents/+/heartbeats',
   'tenants/+/agents/+/cameras/+/state',
   'tenants/+/agents/+/cameras/+/proc/state',
@@ -136,6 +137,7 @@ function policyRulesForInternalUser(
       rules.push({ access: 'write', topic: `${topic}/control` });
       rules.push({ access: 'write', topic: `${topic}/ptz/cmd` });
       rules.push({ access: 'write', topic: `${topic}/policy` });
+      rules.push({ access: 'write', topic: `${topic}/ai-sessions/control` });
       rules.push({ access: 'write', topic: `${topic}/sd/fallback-demand` });
     }
     return rules;
@@ -323,6 +325,8 @@ export function renderMqttAclDocument(
         { access: 'write', topic: `${topicBase}/control/ack` },
         { access: 'read', topic: `${topicBase}/control` },
         { access: 'read', topic: `${topicBase}/policy` },
+        { access: 'read', topic: `${topicBase}/ai-sessions/control` },
+        { access: 'write', topic: `${topicBase}/ai-sessions/ack` },
       );
     }
 
@@ -330,11 +334,15 @@ export function renderMqttAclDocument(
       const agentTopic = `tenants/${tenantId}/agents/${agentId}`;
       return [
         { access: 'write' as const, topic: `${agentTopic}/heartbeats` },
+        { access: 'read' as const, topic: `${agentTopic}/webrtc/offer` },
+        { access: 'write' as const, topic: `${agentTopic}/webrtc/answer` },
         { access: 'write' as const, topic: `${agentTopic}/cameras/+/state` },
         { access: 'write' as const, topic: `${agentTopic}/cameras/+/sd/frame` },
         { access: 'write' as const, topic: `${agentTopic}/cameras/+/control/ack` },
         { access: 'read' as const, topic: `${agentTopic}/cameras/+/control` },
         { access: 'read' as const, topic: `${agentTopic}/cameras/+/policy` },
+        { access: 'read' as const, topic: `${agentTopic}/cameras/+/ai-sessions/control` },
+        { access: 'write' as const, topic: `${agentTopic}/cameras/+/ai-sessions/ack` },
       ];
     });
 

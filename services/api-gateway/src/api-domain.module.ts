@@ -5,6 +5,7 @@ import { AgentsController } from './api/agents/agents.controller';
 import { AgentsService } from './api/agents/agents.service';
 import { CamerasController } from './api/cameras/cameras.controller';
 import { CamerasService } from './api/cameras/cameras.service';
+import { AiHdClientAccessService } from './api/cameras/ai-hd-client-access.service';
 import { RecordingsController } from './api/recordings/recordings.controller';
 import { RecordingsService } from './api/recordings/recordings.service';
 import { AlertsController } from './api/alerts/alerts.controller';
@@ -88,6 +89,7 @@ import { AiRuleMeasurementsService } from './api/topology/ai-rule-measurements.s
 import { InternalAuditController } from './api/internal/audit.controller';
 import { InternalIamBootstrapController } from './api/internal/iam-bootstrap.controller';
 import { LiveTranscoderInternalController } from './api/internal/live-transcoder.controller';
+import { AiSessionInternalController } from './api/internal/ai-session.controller';
 import { InternalMediaProofController } from './api/internal/media-proof.controller';
 import { RtspAuthInternalController } from './api/internal/rtsp-auth.controller';
 import { RtspAuthService } from './services/rtsp-auth.service';
@@ -145,6 +147,7 @@ const CORE_BUNDLE: RouteBundle = {
     WsTicketController,
     InternalAuditController,
     LiveTranscoderInternalController,
+    AiSessionInternalController,
     InternalMediaProofController,
     RtspAuthInternalController,
     MobileReadController,
@@ -233,6 +236,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     AgentsService,
     HeartbeatsService,
     CamerasService,
+    AiHdClientAccessService,
     LiveService,
     LiveControlClient,
     LiveHdLeaseService,

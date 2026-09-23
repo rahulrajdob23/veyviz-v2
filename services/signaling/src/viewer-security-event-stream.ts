@@ -111,14 +111,24 @@ export class ViewerSecurityEventConsumer {
   private readonly stream: ViewerSecurityEventStream;
   private readonly authority: ViewerReaderAuthority;
   private readonly hmacSecret: string | Buffer;
-  private readonly options: { count?: number; blockMs?: number; reclaimIdleMs?: number };
+  private readonly options: {
+    count?: number;
+    blockMs?: number;
+    reclaimIdleMs?: number;
+    onAppliedEvent?: (event: ViewerSecurityEvent) => Promise<void>;
+  };
   private activeDrain?: Promise<{ received: number; applied: number; rejected: number }>;
 
   constructor(
     stream: ViewerSecurityEventStream,
     authority: ViewerReaderAuthority,
     hmacSecret: string | Buffer,
-    options: { count?: number; blockMs?: number; reclaimIdleMs?: number } = {},
+    options: {
+      count?: number;
+      blockMs?: number;
+      reclaimIdleMs?: number;
+      onAppliedEvent?: (event: ViewerSecurityEvent) => Promise<void>;
+    } = {},
   ) {
     this.stream = stream;
     this.authority = authority;
@@ -169,7 +179,8 @@ export class ViewerSecurityEventConsumer {
         continue;
       }
       try {
-        await this.authority.applySecurityEvent(item.event);
+        const outcome = await this.authority.applySecurityEvent(item.event);
+        if (outcome.outcome !== 'stale') await this.options.onAppliedEvent?.(item.event);
         await this.stream.acknowledge(item.streamId);
         applied += 1;
       } catch (error) {

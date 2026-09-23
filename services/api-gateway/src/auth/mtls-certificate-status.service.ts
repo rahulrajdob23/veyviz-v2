@@ -32,6 +32,7 @@ type ServiceClientCertificateMessage = {
 };
 
 type ServiceClientRegistryRow = {
+  adminStatus?: string;
   effectiveRuntimePermissions?: unknown;
   grantedRuntimePermissions?: unknown;
 };
@@ -317,6 +318,7 @@ export class MtlsCertificateStatusService {
     tenantId: string,
     clientId: string,
     fingerprint: string,
+    requireFresh = false,
   ) {
     return this.resolveStatus(
       {
@@ -356,19 +358,25 @@ export class MtlsCertificateStatusService {
             internalToken: this.requireInternalToken(),
           } satisfies ServiceClientCertificateMessage,
         )) as { data?: ServiceClientRegistryRow };
+        if (requireFresh && registry?.data?.adminStatus !== 'active') {
+          throw new UnauthorizedException('active service client registration required');
+        }
         return this.permissionList(
           registry?.data?.effectiveRuntimePermissions ??
             registry?.data?.grantedRuntimePermissions,
         );
       },
+      requireFresh,
     );
   }
 
   private async resolveStatus(
     context: StatusContext,
     load: () => Promise<string[]>,
+    requireFresh = false,
   ): Promise<string[]> {
-    if (this.ttlMs <= 0) {
+    // A new five-minute authorization lease must never be minted from cached trust.
+    if (requireFresh || this.ttlMs <= 0) {
       return load();
     }
     const key = this.cacheKey(context);

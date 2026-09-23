@@ -22,6 +22,7 @@ export type MobileApiClientOptions = {
 };
 
 export type MobileRequestOptions = {
+  cameraHealthVersion?: 1;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   retry?: boolean;
@@ -131,6 +132,8 @@ export class MobileApiClient {
           method,
           headers: {
             accept: 'application/json',
+            ...(options.cameraHealthVersion === 1 && method === 'GET' && canonicalPath.split('?')[0] === '/api/mobile/v1/live/cameras'
+              ? { 'x-veyviz-camera-health-version': '1' } : {}),
             ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
             ...(this.options.accessToken
               ? { authorization: `Bearer ${this.options.accessToken}` }

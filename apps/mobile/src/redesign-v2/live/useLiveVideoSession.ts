@@ -3,6 +3,7 @@
 // picture asks through here and nowhere else - two callers would each believe they held
 // a stream the pool had already given away.
 import { useEffect, useState } from 'react';
+import type { ConnectionMode } from '../../../../../libs/shared/src/media/connection-mode';
 
 import { useServices } from '../state/ServicesContext';
 import type { LiveCamera } from './liveProjection';
@@ -14,7 +15,12 @@ import type { PreviewFeedStatus } from './previewPolicy';
 // spinning at the owner indefinitely.
 const FIRST_PICTURE_DEADLINE_MS = 15_000;
 
-export type LiveVideoSession = { status: PreviewFeedStatus; streamUrl?: string };
+export type LiveVideoSession = {
+  status: PreviewFeedStatus;
+  streamUrl?: string;
+  connectionMode?: ConnectionMode;
+  startupSlow?: boolean;
+};
 
 export function useLiveVideoSession({
   camera,
@@ -50,7 +56,13 @@ export function useLiveVideoSession({
     // says "time is up" and then corrects itself to "Reconnecting" a frame later,
     // over a session nothing is going to reconnect.
     let timeUp = false;
+    const startedAt = Date.now();
     setSession({ status: 'connecting' });
+    const targetTimer = setTimeout(() => {
+      if (disposed || pictured || timeUp) return;
+      setSession((current) => ({ ...current, startupSlow: true }));
+      console.warn('Veyviz video startup target missed', { targetMs: 4000 });
+    }, 4000);
 
     const deadline = setTimeout(() => {
       if (disposed || pictured || timeUp) return;
@@ -64,7 +76,15 @@ export function useLiveVideoSession({
           (streamUrl) => {
             if (disposed || timeUp) return;
             if (streamUrl) {
+              if (!pictured) {
+                const elapsedMs = Date.now() - startedAt;
+                console.info('Veyviz first video frame', {
+                  elapsedMs,
+                  targetMet: elapsedMs <= 4000,
+                });
+              }
               pictured = true;
+              clearTimeout(targetTimer);
               setSession({ status: 'live', streamUrl });
               return;
             }
@@ -79,6 +99,9 @@ export function useLiveVideoSession({
             // down, and a surface still pointed at it is the frozen last frame an
             // owner reads as a camera that is still watching.
             setSession({ status: 'relay-time-up' });
+          },
+          (connectionMode) => {
+            if (!disposed && !timeUp) setSession((current) => ({ ...current, connectionMode }));
           },
         );
         // The tile may have scrolled away while the peer was still negotiating.
@@ -98,6 +121,7 @@ export function useLiveVideoSession({
     return () => {
       disposed = true;
       clearTimeout(deadline);
+      clearTimeout(targetTimer);
       void livePool.stop(identity);
     };
   }, [active, agentId, attempt, cameraId, livePool, resourceId]);

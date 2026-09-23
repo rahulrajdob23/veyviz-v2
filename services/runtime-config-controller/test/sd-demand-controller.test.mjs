@@ -3,7 +3,7 @@ import test from 'node:test';
 import { MongoRuntimeConfigAuthorityStore, SdDemandController } from '../dist/index.js';
 import { MemoryDb } from './memory-mongo.mjs';
 
-const HOLD_DOWN_MS = 600_000;
+const HOLD_DOWN_MS = 10_000;
 
 function policy(overrides = {}) {
   return {
@@ -26,6 +26,7 @@ function harness({
   demand = new Map(),
   holdDownMs = HOLD_DOWN_MS,
   tenantIds = undefined,
+  cameraIds = undefined,
 } = {}) {
   const state = {
     clock: 0,
@@ -67,6 +68,7 @@ function harness({
       if (!target) throw new Error('runtime_config_camera_not_found');
       const changed = target.sdMode === 'on_demand' && target.sdEnabled !== input.sdEnabled;
       if (changed) target.sdEnabled = input.sdEnabled;
+      if (input.sdCloudEnabled !== undefined) target.sdCloudEnabled = input.sdCloudEnabled;
       return { record: { ...target }, changed };
     },
   };
@@ -84,6 +86,7 @@ function harness({
   state.controller = new SdDemandController(authority, controller, source, {
     holdDownMs,
     tenantIds,
+    cameraIds,
     now: () => state.clock,
   });
   return state;
@@ -480,4 +483,38 @@ test('the store lists only on_demand policies, platform-wide', async () => {
     'sparemate:b',
   ]);
   assert.ok(!('_id' in listed[0]));
+});
+
+test('direct demand keeps local source on without cloud publication and switches cloud independently', async () => {
+  const state = harness({ records: [policy({ sdEnabled: false, sdCloudEnabled: false })] });
+  const key = 'kgf-studio:agent-1-cam-01';
+  state.demand.set(key, { demand: 1, cloudDemand: 0 });
+  await state.controller.tick();
+  assert.equal(state.writes.at(-1).sdEnabled, true);
+  assert.equal(state.writes.at(-1).sdCloudEnabled, false);
+  state.demand.set(key, { demand: 1, cloudDemand: 1 });
+  await state.controller.tick();
+  assert.equal(state.writes.at(-1).sdCloudEnabled, true);
+  state.demand.set(key, { demand: 1, cloudDemand: 0 });
+  await state.controller.tick();
+  assert.equal(state.writes.at(-1).sdEnabled, true);
+  assert.equal(state.writes.at(-1).sdCloudEnabled, false);
+});
+
+test('camera rollout allowlist uses canonical resource ID and also enforces tenant boundary', async () => {
+  const state = harness({
+    records: [
+      policy(),
+      policy({ cameraRecordId: 'agent-2-cam-01', agentId: 'agent-2' }),
+      policy({ tenantId: 'other' }),
+    ],
+    tenantIds: ['kgf-studio'],
+    cameraIds: ['agent-1-cam-01'],
+  });
+  await state.controller.tick();
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+  assert.deepEqual(state.asked, ['kgf-studio:agent-1-cam-01']);
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].cameraId, 'agent-1-cam-01');
 });

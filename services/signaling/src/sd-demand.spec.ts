@@ -20,6 +20,7 @@ function harness({
   failFallback = false,
   // A store that has stood since well before the settle window. Absent means an
   // instance that was just wiped or has never been used.
+  cloudViewer = false,
   storeEpoch = '1000' as string | null,
 } = {}) {
   const keys = new Map<string, string>(storeEpoch === null ? [] : [[STORE_EPOCH_KEY, storeEpoch]]);
@@ -56,8 +57,11 @@ function harness({
     },
   };
   const leaseStore = {
+    async getLease() {
+      return cloudViewer ? ({ cloudActive: true, expiresAt: NOW + 30_000 } as never) : null;
+    },
     async listCameraLeaseIds(
-      kind: 'hd' | 'sd_h264',
+      kind: 'hd' | 'sd_h264' | 'sd_viewer',
       tenantId: string,
       agentId: string,
       cameraId: string,
@@ -95,7 +99,16 @@ test('a camera nobody is watching reports zero from every signal', async () => {
   const { aggregator } = harness();
   const result = await aggregator.read([CAM]);
   assert.deepEqual(result.entries, [
-    { ...CAM, viewers: 0, machineViewers: 0, sdH264Leases: 0, fallbackClients: 0, demand: 0 },
+    {
+      ...CAM,
+      viewers: 0,
+      machineViewers: 0,
+      sdH264Leases: 0,
+      sdViewerLeases: 0,
+      fallbackClients: 0,
+      demand: 0,
+      cloudDemand: 0,
+    },
   ]);
 });
 
@@ -284,4 +297,23 @@ test('a malformed entry is refused rather than counted as zero', async () => {
   await assert.rejects(aggregator.read('nope'), /entries must be an array/);
   await assert.rejects(aggregator.read([{ tenantId: 'kgf-studio', agentId: '' }]), /agentId/);
   await assert.rejects(aggregator.read([{ ...CAM, cameraId: '   ' }]), /cameraId/);
+});
+
+test('pre-media viewer lease wakes SD without a transcoder lease', async () => {
+  const { aggregator } = harness({
+    leases: { 'sd_viewer|kgf-studio|agent-1|cam-01': ['viewer-1'] },
+  });
+  const { entries } = await aggregator.read([CAM]);
+  assert.equal(entries[0].demand, 1);
+  assert.equal(entries[0].sdViewerLeases, 1);
+  assert.equal(entries[0].sdH264Leases, 0);
+});
+
+test('only a lease explicitly preparing cloud media requests cloud publication', async () => {
+  const leases = { 'sd_viewer|kgf-studio|agent-1|cam-01': ['viewer-1'] };
+  const local = await harness({ leases }).aggregator.read([CAM]);
+  assert.equal(local.entries[0].demand, 1);
+  assert.equal(local.entries[0].cloudDemand, 0);
+  const cloud = await harness({ leases, cloudViewer: true }).aggregator.read([CAM]);
+  assert.equal(cloud.entries[0].cloudDemand, 1);
 });

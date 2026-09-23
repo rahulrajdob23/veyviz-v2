@@ -8,6 +8,7 @@ import {
 } from './connector-peer-authority.ts';
 
 const base = {
+  authorizedResourceId: 'cam-01',
   tenantId: 'kgf-studio',
   cameraId: 'cam-01',
   principalPermissions: ['camera.streams.read'],
@@ -25,6 +26,14 @@ test('introduces a principal who may read live streams', () => {
     allowed: true,
     room: 'connector:kgf-studio:cam-01',
   });
+});
+
+test('tenant permission alone never grants a camera introduction', () => {
+  assert.equal(resolveConnectorPeer({ ...base, authorizedResourceId: undefined }).allowed, false);
+  assert.equal(
+    resolveConnectorPeer({ ...base, authorizedResourceId: 'other-camera' }).allowed,
+    false,
+  );
 });
 
 test('refuses a principal without the permission', () => {
@@ -81,6 +90,7 @@ test('refuses when the permission list is not a list', () => {
 });
 
 const joinBase = {
+  authorizedResourceId: 'cam-01',
   tenantId: 'kgf-studio',
   principalPermissions: ['camera.streams.read'],
 };

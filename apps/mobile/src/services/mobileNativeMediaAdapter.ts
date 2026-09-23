@@ -28,7 +28,7 @@ export type NativeWhepPeerAdapter = {
   addIceCandidate?(candidate: unknown): Promise<void>;
   subscribeToRemoteStream?(listener: (stream: NativeRemoteMediaStream) => void): () => void;
   /** Resolve only after native decoded-frame or sustained inbound-video evidence. */
-  waitForRenderableMedia?(timeoutMs: number): Promise<void>;
+  waitForRenderableMedia?(timeoutMs: number, minimumDecodedFrames?: number): Promise<void>;
   subscribeToConnectionFailure?(
     listener: (state: 'failed' | 'disconnected' | 'closed') => void,
   ): () => void;

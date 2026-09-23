@@ -796,6 +796,7 @@ function LiveFullscreenDialog({
   ) => void | boolean | Promise<void | boolean>;
 }) {
   const t = useTranslations('live.grid');
+  const healthT = useTranslations('live.cameraCard.health');
   const { access } = useEffectiveAccess();
   const quality = useLiveGridStore((state) =>
     camera ? (state.qualityByCamera[camera.id] ?? 'sd') : 'sd',
@@ -868,6 +869,16 @@ function LiveFullscreenDialog({
               </DialogTitle>
               <DialogDescription className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm sm:gap-4">
                 <span>{camera.alertCount} alerts</span>
+                <span>
+                  {healthT(
+                    camera.healthState ??
+                      (camera.status === 'offline'
+                        ? 'offline'
+                        : camera.status === 'error'
+                          ? 'stream_fault'
+                          : 'status_unavailable'),
+                  )}
+                </span>
                 <span className="bg-muted text-muted-foreground rounded-md px-2 py-1 text-xs sm:ml-auto">
                   {t('quality', { quality: quality.toUpperCase() })}
                 </span>

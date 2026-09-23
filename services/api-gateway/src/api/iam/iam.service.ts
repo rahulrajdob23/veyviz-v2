@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -173,6 +174,35 @@ export class IamService {
     actorId?: string,
   ) {
     return this.sendIam('iam.revocations.create', { tenantId, actorId, body });
+  }
+
+  listCameraStreamPolicyAudit(tenantId: string, cameraId: string) {
+    return this.sendPolicyAudit('policy-audit.list-by-actions', {
+      tenantId,
+      query: { limit: 50 },
+      actionPrefixes: [
+        `camera.stream-policy.${createHash('sha256').update(cameraId).digest('hex')}.`,
+      ],
+    });
+  }
+
+  recordCameraStreamPolicyAudit(
+    tenantId: string,
+    cameraId: string,
+    actorId: string,
+    outcome: 'requested' | 'saved',
+    policy: Record<string, unknown>,
+  ) {
+    return this.sendPolicyAudit('policy-audit.record', {
+      tenantId,
+      body: {
+        actorId,
+        action: `camera.stream-policy.${createHash('sha256').update(cameraId).digest('hex')}.${outcome}`,
+        decision: 'allow',
+        reason: outcome,
+        context: { cameraId, ...policy },
+      },
+    });
   }
 
   listAudit(tenantId: string, limit?: number) {

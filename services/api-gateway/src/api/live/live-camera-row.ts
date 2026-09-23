@@ -34,6 +34,7 @@ export type LiveCameraRow = {
   zoneName?: string;
   displayOrder?: number;
   status?: string;
+  healthState?: import('@veyviz/shared').CameraHealthState;
   fps?: number;
   alertCount?: number;
   lnprEnabled?: boolean;
@@ -47,6 +48,20 @@ export type LiveCameraRow = {
     [key: string]: unknown;
   };
   streamRuntime?: {
+    healthState?: import('@veyviz/shared').CameraHealthState;
+    sdRunning?: boolean;
+    aiHdRunning?: boolean;
+    viewerHdRunning?: boolean;
+    lastAppliedVersion?: number;
+    lastPolicyAckAt?: number;
+    lastError?: string;
+    viewerPeer?: {
+      running: boolean;
+      ready: boolean;
+      bootId?: string;
+      configVersion?: string;
+      reportedAt: number;
+    };
     directFeed?: {
       active?: boolean;
       running?: boolean;

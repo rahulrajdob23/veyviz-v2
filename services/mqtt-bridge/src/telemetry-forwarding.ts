@@ -5,6 +5,7 @@ export type HubLiveStatus = 'online' | 'degraded' | 'offline';
 export type LiveStateThrottleKind = 'frame' | 'state';
 
 export type RawHeartbeatPayload = {
+  connectorCapabilities?: Record<string, unknown>;
   id?: string;
   ts?: number;
   deviceId?: string;
@@ -42,6 +43,9 @@ export type LiveHdControlPublish = {
 };
 
 const CONNECTOR_LIVE_STATUS_ALIASES: Record<string, HubLiveStatus> = {
+  online: 'online',
+  offline: 'offline',
+  degraded: 'degraded',
   active: 'online',
   connected: 'online',
   healthy: 'online',
@@ -50,7 +54,7 @@ const CONNECTOR_LIVE_STATUS_ALIASES: Record<string, HubLiveStatus> = {
   streaming: 'online',
   down: 'offline',
   disconnected: 'offline',
-  idle: 'offline',
+  idle: 'online',
   stopped: 'offline',
   unhealthy: 'degraded',
   error: 'degraded',
@@ -147,10 +151,10 @@ export function buildLiveStateThrottleKey(input: {
 
 export function normalizeHubLiveStatus(value: unknown): HubLiveStatus {
   if (typeof value !== 'string') {
-    return 'online';
+    return 'degraded';
   }
   const normalized = value.trim().toLowerCase();
-  return CONNECTOR_LIVE_STATUS_ALIASES[normalized] ?? 'online';
+  return CONNECTOR_LIVE_STATUS_ALIASES[normalized] ?? 'degraded';
 }
 
 export function extractTelemetryTenantId(record?: MqttUserProperties): string {
@@ -198,6 +202,7 @@ export function buildHeartbeatForwardPayload(input: {
     userPropertyDeviceId: deviceIdFromUserProperty,
     originProducerPrincipal: producerPrincipal,
     live,
+    ...(input.payload.connectorCapabilities ? { connectorCapabilities: input.payload.connectorCapabilities } : {}),
   };
 }
 

@@ -18,7 +18,14 @@ export type Pagination = {
   offset: number;
 };
 
-export type CameraStatus = 'online' | 'offline' | 'error';
+export type CameraStatus = 'online' | 'offline' | 'error' | 'unknown';
+export type CameraHealthState =
+  | 'idle'
+  | 'starting'
+  | 'streaming'
+  | 'stream_fault'
+  | 'offline'
+  | 'status_unavailable';
 export type LprFlowRole = 'entry' | 'exit' | 'bidirectional';
 export type CameraAiRuleIntent = Exclude<CameraCalibrationRuleIntent, 'ignore_region'>;
 export type StreamVariant = 'sd' | 'hd' | 'hd_ai' | 'hd_source' | 'hd_hevc';
@@ -39,6 +46,8 @@ export type Camera = {
   name: string;
   site: string;
   status: CameraStatus;
+  healthState?: CameraHealthState;
+  streamRuntime?: StreamRuntime;
   fps: number;
   alertCount: number;
   streams: {
@@ -142,6 +151,8 @@ export type StreamPolicyPublication = {
 
 export type StreamPolicy = {
   sdEnabled?: boolean;
+  sdCloudEnabled?: boolean;
+  sdMode?: 'always' | 'on_demand';
   aiHdEnabled?: boolean;
   /** Absent means cloud delivery. No default is materialized into storage. */
   aiHdDelivery?: 'cloud' | 'direct';
@@ -157,6 +168,7 @@ export type StreamPolicy = {
 };
 
 export type StreamRuntime = {
+  healthState?: CameraHealthState;
   sdRunning?: boolean;
   aiHdRunning?: boolean;
   viewerHdRunning?: boolean;

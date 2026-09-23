@@ -9786,6 +9786,8 @@ spec:
               value: {{ .Values.runtime.sdDemandSeedOnDemand | default "" | quote }}
             - name: RUNTIME_CONFIG_SD_DEMAND_TENANTS
               value: {{ .Values.runtime.sdDemandTenants | default "" | quote }}
+            - name: RUNTIME_CONFIG_SD_DEMAND_CAMERAS
+              value: {{ .Values.runtime.sdDemandCameras | default "" | quote }}
             - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
             - name: AI_REDIS_URL_FILE
@@ -11996,6 +11998,8 @@ spec:
             matchLabels:
               app.kubernetes.io/name: web
       ports:
+        - port: 5000
+          protocol: TCP
         - port: 8889
           protocol: TCP
     - from:
@@ -12550,6 +12554,9 @@ spec:
               app.kubernetes.io/name: topology-service
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: signaling
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: api-gateway-core
       ports:
         - port: 4012
@@ -12560,6 +12567,67 @@ spec:
       app.kubernetes.io/name: runtime-config-controller
   policyTypes:
     - Ingress
+---
+{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-prod
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+  labels:
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: live-video
+    veyviz.io/service-pack: live-video
+  name: signaling-ai-revocation-gateway-ingress
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: signaling
+      ports:
+        - port: 3001
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway-core
+  policyTypes:
+    - Ingress
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-prod
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+  labels:
+    app.kubernetes.io/component: runtime-config
+    app.kubernetes.io/name: runtime-config-controller
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    runtime.veyviz.com/phase: phase-1
+  name: signaling-sd-demand-egress
+spec:
+  egress:
+    - ports:
+        - port: 4012
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: runtime-config-controller
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: signaling
+  policyTypes:
+    - Egress
 ---
 {{- if .Values.tenancy.enabled }}
 apiVersion: networking.k8s.io/v1

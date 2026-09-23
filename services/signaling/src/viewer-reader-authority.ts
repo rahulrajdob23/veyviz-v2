@@ -144,9 +144,9 @@ export class ViewerReaderAuthority {
     this.eventRetentionMs = bounded(options.eventRetentionMs ?? 86_400_000, 60_000, 604_800_000);
     this.recoveryGraceMs = bounded(options.recoveryGraceMs ?? 60_000, 60_000, 600_000);
     this.recoveryLimit = bounded(options.recoveryLimit ?? 10_000, 100, 10_000);
-    this.humanLeaseTtlMs = bounded(options.humanLeaseTtlMs ?? 900_000, 60_000, 3_600_000);
+    this.humanLeaseTtlMs = bounded(options.humanLeaseTtlMs ?? 30_000, 30_000, 3_600_000);
     this.machineLeaseTtlMs = bounded(options.machineLeaseTtlMs ?? 3_600_000, 60_000, 7_200_000);
-    this.humanRenewalIntervalMs = 300_000;
+    this.humanRenewalIntervalMs = 10_000;
     this.machineRenewalIntervalMs = 900_000;
     this.rolloutObservationMs = bounded(options.rolloutObservationMs ?? 90_000, 0, 600_000);
     this.unknownRequiredPasses = bounded(options.unknownRequiredPasses ?? 2, 2, 10);
@@ -585,7 +585,7 @@ export class ViewerReaderScheduler {
   constructor(
     authority: ViewerReaderAuthority,
     expiryIntervalMs = 250,
-    recoveryIntervalMs = 30_000,
+    recoveryIntervalMs = 5_000,
   ) {
     this.authority = authority;
     this.expiryIntervalMs = expiryIntervalMs;

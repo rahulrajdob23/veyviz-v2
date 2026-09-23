@@ -4,6 +4,7 @@ import { LiveControlClient } from './live-control.client';
 import { LiveService } from './live.service';
 import type {
   LiveSdTranscodeLeaseCreateInput,
+  LiveSdTranscodeLeaseResponse,
   LiveSdTranscodeLeaseReleaseInput,
   LiveSdTranscodeLeaseRenewInput,
 } from './live-sd-transcode-lease.types';
@@ -20,6 +21,20 @@ export class LiveSdTranscodeLeaseService {
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
+  ): Promise<LiveSdTranscodeLeaseResponse>;
+  async createLease(
+    input: LiveSdTranscodeLeaseCreateInput,
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    viewerDemand: boolean,
+  ): Promise<Omit<LiveSdTranscodeLeaseResponse, 'playback'>>;
+  async createLease(
+    input: LiveSdTranscodeLeaseCreateInput,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    viewerDemand = false,
   ) {
     const identity = this.owner.identity(tenantId, user);
     await this.liveService.authorizeStreamAccess(
@@ -28,7 +43,9 @@ export class LiveSdTranscodeLeaseService {
       sourceIp,
       { agentId: input.agentId, cameraId: input.cameraId },
     );
-    return await this.owner.createSd({ ...input, ...identity });
+    return viewerDemand
+      ? await this.owner.createSd({ ...input, ...identity }, true)
+      : await this.owner.createSd({ ...input, ...identity });
   }
 
   async renewLease(
@@ -37,10 +54,11 @@ export class LiveSdTranscodeLeaseService {
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
+    viewerDemand = false,
   ) {
     const identity = this.owner.identity(tenantId, user);
     const context = await this.owner.leaseContext(
-      'sd_h264',
+      viewerDemand ? 'sd_viewer' : 'sd_h264',
       identity.tenantId,
       leaseId,
       identity.ownerSubject,
@@ -53,7 +71,9 @@ export class LiveSdTranscodeLeaseService {
         { agentId: context.agentId, cameraId: context.cameraId },
       );
     }
-    return await this.owner.renewSd(leaseId, { ...input, ...identity });
+    return viewerDemand
+      ? await this.owner.renewSd(leaseId, { ...input, ...identity }, true)
+      : await this.owner.renewSd(leaseId, { ...input, ...identity });
   }
 
   async releaseLease(
@@ -62,10 +82,11 @@ export class LiveSdTranscodeLeaseService {
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
+    viewerDemand = false,
   ) {
     const identity = this.owner.identity(tenantId, user);
     const context = await this.owner.leaseContext(
-      'sd_h264',
+      viewerDemand ? 'sd_viewer' : 'sd_h264',
       identity.tenantId,
       leaseId,
       identity.ownerSubject,
@@ -78,7 +99,9 @@ export class LiveSdTranscodeLeaseService {
         { agentId: context.agentId, cameraId: context.cameraId },
       );
     }
-    return await this.owner.releaseSd(leaseId, { ...input, ...identity });
+    return viewerDemand
+      ? await this.owner.releaseSd(leaseId, { ...input, ...identity }, true)
+      : await this.owner.releaseSd(leaseId, { ...input, ...identity });
   }
 
   async transcoderDemandSourcePaths(

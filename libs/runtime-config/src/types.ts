@@ -38,6 +38,7 @@ export interface RuntimeConfigCamera {
   sdPath?: string | null;
   streamPolicy?: {
     sdEnabled?: boolean | null;
+    sdMode?: 'always' | 'on_demand' | null;
     aiHdEnabled?: boolean | null;
     version?: number | null;
     updatedAt?: number | null;

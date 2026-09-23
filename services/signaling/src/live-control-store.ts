@@ -10,6 +10,7 @@ import type {
 const PREFIX: Record<LiveLeaseKind, string> = {
   hd: 'live:viewer-hd',
   sd_h264: 'live:sd-h264',
+  sd_viewer: 'live:sd-viewer',
 };
 
 const CLAIM_IDEMPOTENT_LEASE_SCRIPT = `

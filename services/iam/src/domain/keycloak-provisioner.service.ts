@@ -936,8 +936,9 @@ export class KeycloakProvisionerService {
 
   /**
    * The client set a customer realm needs, ported from the Job's `main()` (`:844-857`).
-   * `hub-bridge` and `hub-e2e` are deliberately absent: they are cell-level system clients
-   * the Job owns, not per-tenant surfaces.
+   * The bridge obtains a tenant-realm token before forwarding machine telemetry,
+   * so every customer realm needs its service account as well. The cell Job
+   * continues to own the primary realm; hub-e2e remains cell-only.
    */
   private clientPlans(nativeCredentialLoginEnabled: boolean): ClientPlan[] {
     return [
@@ -956,6 +957,13 @@ export class KeycloakProvisionerService {
         options: {},
       },
       { clientId: 'hub-mobile', secret: '', secretEnvKey: '', confidential: false, options: {} },
+      {
+        clientId: 'hub-bridge',
+        secret: readKeycloakSecret('KEYCLOAK_CLIENT_SECRET_BRIDGE', 'KEYCLOAK_CLIENT_SECRET_BRIDGE_FILE'),
+        secretEnvKey: 'KEYCLOAK_CLIENT_SECRET_BRIDGE',
+        confidential: true,
+        options: { serviceAccountsEnabled: true },
+      },
       ...(nativeCredentialLoginEnabled
         ? [
             {

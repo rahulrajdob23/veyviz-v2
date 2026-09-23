@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import Module, { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -510,6 +510,13 @@ test('issues a device certificate that the CA actually verifies', async () => {
 
   // The signature check is the whole point of the service.
   assert.equal(caCert.verify(cert), true);
+  assert.equal(
+    new X509Certificate(issued.certificatePem).checkIssued(
+      new X509Certificate(ca.bundle.caCertificatePem),
+    ),
+    true,
+    'OpenSSL must recognize the CA as the leaf issuer, including its key identifier',
+  );
   assert.equal(cert.subject.getField('CN').value, 'device-77');
   assert.equal(cert.issuer.getField('CN').value, 'Veyviz Device CA (tenant-a)');
   assert.equal(

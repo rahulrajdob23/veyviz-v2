@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { SdDemandCamera, SdDemandSource } from './sd-demand-controller';
+import type { SdDemandCamera, SdDemandSource, SdDemandCount } from './sd-demand-controller';
 
 /**
  * The real implementation of `SdDemandSource`: one POST to signaling's
@@ -61,8 +61,8 @@ export class SignalingSdDemandSource implements SdDemandSource {
     });
   }
 
-  async readActiveDemand(cameras: readonly SdDemandCamera[]): Promise<Map<string, number>> {
-    const demand = new Map<string, number>();
+  async readActiveDemand(cameras: readonly SdDemandCamera[]): Promise<Map<string, SdDemandCount>> {
+    const demand = new Map<string, SdDemandCount>();
     if (!cameras.length) return demand;
 
     const response = await this.fetchFn(`${this.baseUrl}/internal/live-control/sd/demand`, {
@@ -93,7 +93,7 @@ export class SignalingSdDemandSource implements SdDemandSource {
     const requested = new Set(
       cameras.map((camera) => answerKey(camera.tenantId, camera.agentId, camera.cameraId)),
     );
-    const answered = new Map<string, number>();
+    const answered = new Map<string, SdDemandCount>();
     for (const entry of entries) {
       // `Number()` was the hole here: it turns null, false, '' and [] into 0, so
       // a schema change or a corrupted row arrived as a confident "nobody is
@@ -116,7 +116,20 @@ export class SignalingSdDemandSource implements SdDemandSource {
       // disagree about what was asked, so nothing in this body can be trusted.
       if (!requested.has(key)) throw new Error('sd_demand_read_unexpected_camera');
       if (answered.has(key)) throw new Error('sd_demand_read_duplicate_camera');
-      answered.set(key, entry.demand);
+      if (
+        entry.cloudDemand !== undefined &&
+        (typeof entry.cloudDemand !== 'number' ||
+          !Number.isSafeInteger(entry.cloudDemand) ||
+          entry.cloudDemand < 0 ||
+          entry.cloudDemand > entry.demand)
+      )
+        throw new Error('sd_demand_read_malformed');
+      answered.set(
+        key,
+        typeof entry.cloudDemand === 'number'
+          ? { demand: entry.demand, cloudDemand: entry.cloudDemand }
+          : entry.demand,
+      );
     }
 
     for (const camera of cameras) {
@@ -162,7 +175,7 @@ function normalizeSignalingBase(value: string | undefined, allowed: readonly str
   return normalized;
 }
 
-function resolveSecretFromEnv(env: NodeJS.ProcessEnv, valueKey: string, fileKey: string) {
+export function resolveSecretFromEnv(env: NodeJS.ProcessEnv, valueKey: string, fileKey: string) {
   const direct = env[valueKey]?.trim();
   if (direct) return direct;
   const path = env[fileKey]?.trim();

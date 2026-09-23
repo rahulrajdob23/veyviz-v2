@@ -63,10 +63,7 @@ describe('ViewerSecurityEventConsumer', () => {
     assert.equal(verifyViewerSecurityEvent({ ...event, tenantId: 'tenant-b' }, SECRET), false);
     const scoped = signed({ authorizationChange: 'reduction', cameraIds: ['camera-a'] });
     assert.equal(verifyViewerSecurityEvent(scoped, SECRET), true);
-    assert.equal(
-      verifyViewerSecurityEvent({ ...scoped, cameraIds: ['camera-b'] }, SECRET),
-      false,
-    );
+    assert.equal(verifyViewerSecurityEvent({ ...scoped, cameraIds: ['camera-b'] }, SECRET), false);
   });
 
   it('reclaims pending events, deduplicates stream ids, applies, then acknowledges', async () => {
@@ -129,4 +126,31 @@ describe('ViewerSecurityEventConsumer', () => {
     assert.deepEqual(health, [false]);
     assert.deepEqual(stream.acknowledged, []);
   });
+});
+
+it('keeps security event pending until AI revocation fanout succeeds, including duplicate retries', async () => {
+  const stream = new MemoryStream();
+  stream.fresh = [{ streamId: '13-0', event: signed() }];
+  let fails = true;
+  let called = 0;
+  const consumer = new ViewerSecurityEventConsumer(
+    stream,
+    {
+      applySecurityEvent: async () => ({ outcome: 'duplicate' }),
+      setSecurityEventStreamHealthy: () => {},
+    } as never,
+    SECRET,
+    {
+      onAppliedEvent: async () => {
+        called++;
+        if (fails) throw new Error('ai unavailable');
+      },
+    },
+  );
+  await assert.rejects(consumer.drain(), /ai unavailable/);
+  assert.deepEqual(stream.acknowledged, []);
+  fails = false;
+  await consumer.drain();
+  assert.deepEqual(stream.acknowledged, ['13-0']);
+  assert.equal(called, 2);
 });

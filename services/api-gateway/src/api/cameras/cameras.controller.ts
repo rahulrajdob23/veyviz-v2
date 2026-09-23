@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -20,6 +21,7 @@ import {
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { getRequestAuditMetadata } from '../../common/request-audit';
 import { CamerasService } from './cameras.service';
+import { AiHdClientAccessService } from './ai-hd-client-access.service';
 import { IamService } from '../iam/iam.service';
 import { Tenant } from '../../auth/tenant.decorator';
 import { Roles } from '../../auth/roles.decorator';
@@ -32,6 +34,7 @@ export class CamerasController {
   constructor(
     private readonly camerasService: CamerasService,
     private readonly iamService: IamService,
+    private readonly aiHdClients: AiHdClientAccessService,
   ) {}
 
   @Get()
@@ -56,6 +59,23 @@ export class CamerasController {
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.camerasService.registry(tenantId, req.user, sourceIp);
+  }
+
+  @Get(':id/ai-hd-clients')
+  @Roles('admin')
+  @RequirePermission('camera.registry.write')
+  async aiHdClientOptions(
+    @Param('id') id: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const { items } = await this.aiHdClients.list(
+      tenantId,
+      id,
+      req.user,
+      req.ip,
+    );
+    return { items };
   }
 
   @Post('/register')
@@ -100,6 +120,40 @@ export class CamerasController {
     return this.camerasService.remove(id, tenantId);
   }
 
+  @Get(':id/stream-policy/history')
+  @Roles('admin')
+  @RequirePermission('iam.audit.read')
+  async streamPolicyHistory(
+    @Param('id') id: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const registry = (await this.camerasService.registry(
+      tenantId,
+      req.user,
+      req.ip,
+    )) as { items?: Array<{ id?: string }>; data?: Array<{ id?: string }> };
+    if (
+      !(registry.items ?? registry.data ?? []).some(
+        (camera) => camera.id === id,
+      )
+    )
+      throw new NotFoundException('Camera unavailable');
+    const result = (await this.iamService.listCameraStreamPolicyAudit(
+      tenantId,
+      id,
+    )) as { data?: Array<Record<string, unknown>> };
+    return {
+      items: (result.data ?? []).map((row) => ({
+        id: row.id,
+        actorId: row.actorId,
+        createdAt: row.createdAt,
+        outcome: row.reason,
+        policy: row.context,
+      })),
+    };
+  }
+
   @Patch(':id/stream-policy')
   @Roles('admin')
   @RequirePermission('camera.registry.write')
@@ -108,6 +162,7 @@ export class CamerasController {
     @Body()
     body: {
       aiHdEnabled: boolean;
+      expectedVersion?: number;
       sdMode?: 'always' | 'on_demand';
       aiHdDelivery?: 'cloud' | 'direct';
       aiHdAllowedClients?: string[];
@@ -116,7 +171,35 @@ export class CamerasController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const actorId = req.user?.sub ?? 'system';
-    return this.camerasService.setStreamPolicy(id, body, tenantId, actorId);
+    await this.aiHdClients.validateSave(tenantId, id, body, req.user, req.ip);
+    const auditedPolicy = {
+      sdMode: body.sdMode,
+      aiHdEnabled: body.aiHdEnabled,
+      aiHdDelivery: body.aiHdDelivery,
+      aiHdAllowedClients: body.aiHdAllowedClients,
+    };
+    // Audit permission intent before mutation; a failed owner call never becomes a saved entry.
+    await this.iamService.recordCameraStreamPolicyAudit(
+      tenantId,
+      id,
+      actorId,
+      'requested',
+      auditedPolicy,
+    );
+    const result = await this.camerasService.setStreamPolicy(
+      id,
+      body,
+      tenantId,
+      actorId,
+    );
+    await this.iamService.recordCameraStreamPolicyAudit(
+      tenantId,
+      id,
+      actorId,
+      'saved',
+      auditedPolicy,
+    );
+    return result;
   }
 
   private readStringClaim(

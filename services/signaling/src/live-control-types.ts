@@ -1,5 +1,5 @@
 export type LivePrincipalType = 'user' | 'client' | 'device';
-export type LiveLeaseKind = 'hd' | 'sd_h264';
+export type LiveLeaseKind = 'hd' | 'sd_h264' | 'sd_viewer';
 export type LiveHdPurpose =
   | 'active_playback'
   | 'warm_visible'
@@ -19,6 +19,7 @@ export type LiveControlLease = {
   surfaceId: string;
   tabId: string;
   idempotencyKey: string;
+  cloudActive?: boolean;
   purpose?: LiveHdPurpose;
   targetWarmLevel?: LiveHdWarmLevel;
   expiresAt: number;
@@ -129,12 +130,6 @@ export interface LiveControlStore {
     ttlMs: number,
     nowMs: number,
   ): Promise<TranscoderTargetClaim | null>;
-  getTranscoderTargetClaim(
-    targetPath: string,
-  ): Promise<TranscoderTargetClaim | null>;
-  releaseTranscoderTarget(
-    targetPath: string,
-    ownerId: string,
-    claimId: string,
-  ): Promise<boolean>;
+  getTranscoderTargetClaim(targetPath: string): Promise<TranscoderTargetClaim | null>;
+  releaseTranscoderTarget(targetPath: string, ownerId: string, claimId: string): Promise<boolean>;
 }

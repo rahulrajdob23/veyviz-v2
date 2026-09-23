@@ -409,3 +409,74 @@ describe('signaling live-control authority', () => {
     );
   });
 });
+
+describe('general SD viewer leases', () => {
+  it('uses a separate namespace, 30 second expiry, 10 second renew and no transcoder demand', async () => {
+    const store = new MemoryStore();
+    let now = 1000;
+    const service = new LiveControlService(
+      store,
+      async () => {
+        throw new Error('no HD publish');
+      },
+      () => now,
+      { sdEnabled: false },
+    );
+    const lease = await service.createSd(
+      { agentId: 'agent-a', cameraId: 'cam-a', ttlSec: 600 },
+      identity,
+      'sd_viewer',
+    );
+    assert.equal(Date.parse(lease.expiresAt), 31_000);
+    assert.equal(lease.renewAfterMs, 10_000);
+    assert.equal(await store.getLease('sd_h264', identity.tenantId, lease.leaseId), null);
+    assert.ok(await store.getLease('sd_viewer', identity.tenantId, lease.leaseId));
+    assert.deepEqual(
+      await service.demandSourcePaths('sd_h264', [
+        {
+          ...identity,
+          agentId: 'agent-a',
+          cameraId: 'cam-a',
+          sourcePath: 'tenants/tenant-a/agents/agent-a/cam-a/sd',
+        },
+      ]),
+      [],
+    );
+    now = 11_000;
+    assert.equal(
+      Date.parse((await service.renewSd(lease.leaseId, {}, identity, 'sd_viewer')).expiresAt),
+      41_000,
+    );
+    await assert.rejects(
+      service.renewSd(lease.leaseId, {}, { ...identity, ownerSubject: 'other' }, 'sd_viewer'),
+    );
+    await service.releaseSd(lease.leaseId, {}, identity, 'sd_viewer');
+    assert.equal(await store.getLease('sd_viewer', identity.tenantId, lease.leaseId), null);
+  });
+  it('refuses machine demand and expires a crashed viewer', async () => {
+    const store = new MemoryStore();
+    let now = 1000;
+    const service = new LiveControlService(
+      store,
+      async () => {},
+      () => now,
+    );
+    await assert.rejects(
+      service.createSd(
+        { agentId: 'agent-a', cameraId: 'cam-a' },
+        { ...identity, principalType: 'client' },
+        'sd_viewer',
+      ),
+    );
+    const lease = await service.createSd(
+      { agentId: 'agent-a', cameraId: 'cam-a' },
+      identity,
+      'sd_viewer',
+    );
+    now = 31_001;
+    assert.equal(
+      (await service.renewSd(lease.leaseId, {}, identity, 'sd_viewer')).state,
+      'missing',
+    );
+  });
+});

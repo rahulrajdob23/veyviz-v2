@@ -1,5 +1,7 @@
 import {
   readCameraStreamPolicy,
+  readCameraAiHdClients,
+  resolveCameraPolicyApplication,
   resolveCameraInventoryPresentationState,
   resolveDirectFeedAuthorization,
   resolveDirectFeedStatus,
@@ -396,5 +398,90 @@ describe('ai_hd direct-feed policy write', () => {
         body: JSON.stringify({ aiHdEnabled: true, aiHdDelivery: 'cloud' }),
       }),
     );
+  });
+});
+
+describe('SD mode authoritative readback', () => {
+  it('reads on-demand mode without guessing from runtime enablement', () => {
+    expect(
+      readCameraStreamPolicy(
+        [{ id: 'camera-1', streamPolicy: { sdMode: 'on_demand', sdEnabled: true } }],
+        'camera-1',
+      )?.sdMode,
+    ).toBe('on_demand');
+  });
+});
+
+describe('camera-scoped AI client eligibility', () => {
+  it('fails closed when eligibility is absent and preserves disabled registrations', () => {
+    expect(
+      readCameraAiHdClients({
+        items: [{ clientId: 'missing' }, { clientId: 'allowed', eligible: true }],
+      }),
+    ).toEqual([
+      {
+        clientId: 'missing',
+        displayName: 'missing',
+        eligible: false,
+        ineligibilityReason: 'identity_unavailable',
+      },
+      {
+        clientId: 'allowed',
+        displayName: 'allowed',
+        eligible: true,
+        ineligibilityReason: 'identity_unavailable',
+      },
+    ]);
+  });
+  it('does not silently drop selected ineligible services', () => {
+    expect(
+      resolveDirectFeedAuthorization({
+        delivery: 'direct',
+        selectedClientIds: ['revoked'],
+        clients: [{ clientId: 'revoked', displayName: 'Revoked', eligible: false }],
+      }),
+    ).toEqual({ ok: false, reason: 'ineligible_client' });
+  });
+});
+
+describe('SD mode saves', () => {
+  it.each(['on_demand', 'always'] as const)('verifies %s through owner readback', async (mode) => {
+    const policy = { aiHdEnabled: false, sdMode: mode, version: 9 };
+    const fetcher = jest
+      .fn()
+      .mockResolvedValueOnce(policyWriteResponse(policy))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [{ id: 'tenant-site-agent-cam-01', streamPolicy: policy }],
+      });
+    const result = await updateCameraAiHdPolicy({
+      cameraResourceId: 'tenant-site-agent-cam-01',
+      enabled: false,
+      sdMode: mode,
+      fetcher,
+    });
+    expect(result.sdMode).toBe(mode);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ aiHdEnabled: false, sdMode: mode });
+  });
+});
+
+describe('connector policy application', () => {
+  it('never treats MQTT publication or a stale acknowledgement as applied', () => {
+    expect(
+      resolveCameraPolicyApplication({
+        policyVersion: 2,
+        publication: { status: 'published', attempts: 1 },
+        runtime: { lastAppliedVersion: 1 },
+      }),
+    ).toBe('awaiting_connector');
+    expect(
+      resolveCameraPolicyApplication({ policyVersion: 2, runtime: { lastAppliedVersion: 2 } }),
+    ).toBe('applied');
+    expect(
+      resolveCameraPolicyApplication({
+        policyVersion: 2,
+        runtime: { lastAppliedVersion: 2, lastError: 'publisher_absent' },
+      }),
+    ).toBe('failed');
   });
 });

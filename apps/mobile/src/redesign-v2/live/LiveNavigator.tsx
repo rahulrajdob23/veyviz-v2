@@ -22,6 +22,7 @@ import type {
 } from '@react-navigation/native-stack';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
+import { useScreenInsets } from '../design-system/safeArea';
 import { ErrorState, SecondaryButton } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
@@ -138,6 +139,7 @@ function FullscreenLiveOverlay({
   onOpenAlerts: () => void;
   onOpenDetails: () => void;
 }) {
+  const insets = useScreenInsets();
   const [appActive, setAppActive] = useState(() => isForeground(AppState.currentState));
   // Bumped by Try again. The video hook watches it, so a retry tears the failed
   // session down and negotiates a new one rather than re-rendering a dead one.
@@ -188,13 +190,14 @@ function FullscreenLiveOverlay({
       // Only a stream that actually arrived is drawn. With none, the screen falls
       // through to its own status pill rather than a blank black card.
       videoSurface={
-        session.streamUrl ? (
-          <RawLiveVideoView
-            objectFit="contain"
-            streamUrl={session.streamUrl}
-            style={StyleSheet.absoluteFill}
-          />
-        ) : undefined
+        <RawLiveVideoView
+          objectFit="contain"
+          streamUrl={session.streamUrl}
+          connectionMode={session.connectionMode}
+          startupSlow={session.startupSlow}
+          connectionBadgeInset={{ top: 76 + (insets?.top ?? 0), left: 14 + (insets?.left ?? 0) }}
+          style={StyleSheet.absoluteFill}
+        />
       }
     />
   );

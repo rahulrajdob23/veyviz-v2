@@ -2572,3 +2572,47 @@ test('a baseline read that throws costs a full build rather than the deploy', ()
   assert.match(body, /try \{\s*\$baselineJson = Resolve-DeployedImageBaseline/u);
   assert.match(body, /\} catch \{[^}]*return \$null/u);
 });
+
+test('reviewed runtime overlay reaches validators and every Helm phase with identical precedence', () => {
+  const start=source.indexOf('        $helmValueArguments = @(');
+  const end=source.indexOf('        $turnTcpOwnership = $null',start);
+  assert.ok(start>0 && end>start);
+  const chunk=source.slice(start,end);
+  const script=`
+$ErrorActionPreference='Stop'
+$repoRoot='repo';$chartPath='chart';$release='release';$namespace='namespace';$currentPhase='Runtime';$RunId='run';$tfvarsPath='tfvars';$temporaryRenderedManifestPath='rendered'
+$baseValuesPath='base';$productValuesPath='staging';$runtimeOverlayPath='terraform';$imageOverlayPath='images';$runtimeRotationOverrides=@('--set-string','rotation=value')
+$runtimeValuesArguments=@('--values','reviewed overlay.yaml')
+$calls=[System.Collections.Generic.List[object]]::new()
+function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) $calls.Add(@{tool=$FilePath;args=@($Arguments)}) }
+function Invoke-NativeCapture { param($Stage,$FilePath,$Arguments,$OutputPath) $calls.Add(@{tool=$FilePath;args=@($Arguments)}) }
+${chunk}
+@{calls=@($calls.ToArray());bootstrap=$bootstrapHelmValueArguments;enforced=$enforcedHelmValueArguments} | ConvertTo-Json -Depth 8 -Compress
+`;
+  const result=spawnSync('powershell',['-NoProfile','-Command',script],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const parsed=JSON.parse(result.stdout);
+  for(const args of [...parsed.calls.map(call=>call.args),parsed.bootstrap,parsed.enforced]) {
+    assert.equal(args.filter(value=>value==='reviewed overlay.yaml').length,1);
+    assert.ok(args.indexOf('staging')<args.indexOf('reviewed overlay.yaml'));
+    assert.ok(args.indexOf('reviewed overlay.yaml')<args.indexOf('terraform'));
+    assert.ok(args.indexOf('terraform')<args.indexOf('images'));
+  }
+  assert.match(source,/\$turnTcpTransitionArguments = \$enforcedHelmValueArguments/);
+  for(const gate of ['assert-required-secrets-exist.mjs','assert-smtp-relay-auth.mjs']) {
+    const block=source.slice(source.indexOf(`'tools\\deploy\\${gate}'`));
+    assert.match(block.slice(0,1600),/\$runtimeValuesArguments/);
+  }
+});
+
+test('runtime overlay rejects a missing file before invoking deployment tools', () => {
+  const result=runScript(['-RuntimeValuesPath','Z:/nonexistent-veyviz-runtime-overlay.yaml','-Phase','Runtime','-DryRun']);
+  assert.notEqual(result.status,0);
+  assert.match(result.stdout+result.stderr,/Runtime values overlay is not a readable file/);
+});
+
+test('runtime overlay selection and contents bind release provenance', () => {
+ assert.match(source, /\$ProjectBootstrapTfvarsPath, \$RuntimeValuesPath/);
+ assert.match(source, /\$selection = if \(\$RuntimeValuesPath\) \{ Get-Sha256Digest -Path \$RuntimeValuesPath \} else \{ 'none' \}/);
+ assert.match(source, /path = 'runtime-values-selection'; sha256 = Get-TextSha256Digest -Value \$selection/);
+});

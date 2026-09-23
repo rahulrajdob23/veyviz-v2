@@ -484,6 +484,7 @@ runtime:
   sdDemandEnabled: 'false'
   sdDemandSeedOnDemand: 'false'
   sdDemandTenants: ''
+  sdDemandCameras: ''
   runtimeConfigRefreshBackend: k8s
   authRedisRole: current-auth-session-ttl-state
   watchlistDurableAuthority: mongodb

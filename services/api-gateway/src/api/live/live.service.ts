@@ -5,6 +5,7 @@ import {
   Injectable,
   Optional,
   UnauthorizedException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
@@ -24,6 +25,7 @@ import {
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
 import { LiveControlClient } from './live-control.client';
+import type { AiLiveSession } from './live-control.client';
 import { withInternalToken } from '../../common/internal-payload';
 import { getPrincipalIds, requireTenant } from '../../common/request-principal';
 import type { InternalMessage } from '../../common/internal-payload';
@@ -196,6 +198,117 @@ export class LiveService {
       cameraId,
       camera,
     };
+  }
+
+  async issueViewerPeerAccess(
+    tenantId: string, user: RequestUser | undefined, sourceIp: string | undefined,
+    target: StreamAccessTarget & { resourceId?: string; sessionId: string },
+  ) {
+    const access = await this.authorizeStreamAccess(tenantId, user, sourceIp, target);
+    const resourceId = access.camera?.id;
+    if (access.principalType !== 'user' || !resourceId ||
+        (target.resourceId !== undefined && resourceId !== target.resourceId)) {
+      throw new ForbiddenException('viewer camera binding denied');
+    }
+    const issued = await this.rtspAuth.issueViewerPeerTicket({
+      tenantId: access.tenantId, subject: access.subject,
+      agentId: target.agentId, cameraId: target.cameraId,
+      resourceId, sessionId: target.sessionId,
+    });
+    return { ...issued, target: { agentId: target.agentId, cameraId: target.cameraId, resourceId } };
+  }
+
+  async manageAiSession(
+    action: 'create' | 'renew' | 'close', tenantId: string, user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    input: { agentId?: string; cameraId?: string; idempotencyKey?: string; sessionId?: string },
+  ) {
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls') {
+      throw new UnauthorizedException('active service client certificate required');
+    }
+    if (!this.liveControl) throw new ServiceUnavailableException('live owner unavailable');
+    const identity = { tenantId: requireTenant(tenantId), clientId: user.sub, sessionId: input.sessionId };
+    let record: AiLiveSession | undefined;
+    let sessionAction: 'prepare' | 'renew' | 'close' = action === 'create' ? 'prepare' : action;
+    if (action !== 'create') record = await this.liveControl.aiSession('get', identity);
+    const agentId = record?.agentId ?? this.requireNonEmpty(input.agentId ?? '', 'agentId');
+    const cameraId = record?.cameraId ?? this.requireNonEmpty(input.cameraId ?? '', 'cameraId');
+    let directFeed: Awaited<ReturnType<LiveService['resolveDirectFeed']>>;
+    if (action !== 'close') {
+      const access = await this.authorizeStreamAccess(tenantId, user, sourceIp, { agentId, cameraId });
+      const policies = await this.listAuthoritativeStreamPolicies(tenantId);
+      const policy = policies.find(row => row.id === access.camera?.id)?.streamPolicy;
+      if (!policy?.aiHdEnabled || policy.aiHdDelivery !== 'direct' ||
+          !policy.aiHdAllowedClients?.includes(user.sub) ||
+          (record && record.resourceId !== access.camera?.id)) {
+        throw new ForbiddenException('direct AI camera permission denied');
+      }
+      const listener = access.camera?.streamRuntime?.directFeed;
+      if (!listener?.running) throw new ServiceUnavailableException('direct AI listener unavailable');
+      directFeed = { delivery: 'direct', running: true, bindHost: listener.bindHost, rtspPort: listener.rtspPort };
+      record = await this.liveControl.aiSession(action === 'create' ? 'prepare' : 'prepare-renew', {
+        ...identity, idempotencyKey: input.idempotencyKey, agentId, cameraId, resourceId: access.camera?.id,
+      });
+      // An idempotent create can return an already-applied lease whose control
+      // assertion is now too old for connector admission. Advance through the
+      // owner, then obtain a new connector acknowledgement before issuing a ticket.
+      if (action === 'create' && record.state === 'active' && record.issuedAt + 30 <= Math.floor(Date.now() / 1000)) {
+        record = await this.liveControl.aiSession('prepare-renew', {
+          ...identity, sessionId: record.sessionId, agentId, cameraId, resourceId: access.camera?.id,
+        });
+        sessionAction = 'renew';
+      }
+    } else {
+      record = await this.liveControl.aiSession('close', identity);
+    }
+    const path = this.mediaPath(tenantId, agentId, cameraId, 'hd_ai');
+    const token = await this.rtspAuth.issueAiSessionLease({
+      ...record, subject: user.sub, path,
+      sessionAction,
+    });
+    const ack = await this.applyAiSessionControl(record, token);
+    if (action === 'close') return { sessionId: record.sessionId, state: 'closed' as const };
+    const applied = await this.liveControl.aiSession('applied', {
+      ...identity, sessionId: record.sessionId, revision: record.revision, appliedExpiry: ack.appliedExpiry,
+    });
+    const result = { sessionId: applied.sessionId, revision: applied.appliedRevision,
+      expiresAt: new Date(applied.appliedLeaseExpiresAt * 1000).toISOString(), renewAfterSec: 60 };
+    if (action === 'renew') return result;
+    const admission = await this.rtspAuth.issueReadTicket({
+      tenantId, subject: user.sub, principalType: 'client', agentId, cameraId,
+      variant: 'hd_ai', path, directFeed, protocol: 'rtsp', clientSurface: 'machine',
+      aiSession: { sessionId: record.sessionId, revision: record.revision, leaseExpiresAt: record.leaseExpiresAt },
+    });
+    return { ...result, admission };
+  }
+
+  async revokeAiSession(identity: { tenantId: string; clientId: string; sessionId: string }) {
+    if (!this.liveControl) throw new ServiceUnavailableException('live owner unavailable');
+    const record = await this.liveControl.aiSession('close', identity);
+    const token = await this.rtspAuth.issueAiSessionLease({ ...record, subject: record.clientId,
+      path: this.mediaPath(record.tenantId, record.agentId, record.cameraId, 'hd_ai'), sessionAction: 'close' });
+    await this.applyAiSessionControl(record, token);
+    return { sessionId: record.sessionId, state: 'closed' as const };
+  }
+
+  private async applyAiSessionControl(record: AiLiveSession, token: string) {
+    const base = resolveAllowlistedBaseUrl('AI session control',
+      [process.env.MQTT_BRIDGE_INTERNAL_BASE, process.env.MQTT_BRIDGE_API_BASE],
+      'http://mqtt-bridge:4000', MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS);
+    const internal = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!internal) throw new ServiceUnavailableException('AI control authentication unavailable');
+    const response = await fetchWithTimeoutAndRetry(`${base}/bridge/ai-session`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-internal-token': internal },
+      body: JSON.stringify({ tenantId: record.tenantId, agentId: record.agentId, cameraId: record.cameraId, token }),
+      timeoutMs: 5_000, retries: 1, cache: 'no-store',
+      policy: { label: 'AI session control', allowedBaseUrls: MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS },
+    });
+    if (!response.ok) throw new ServiceUnavailableException('connector authorization not confirmed');
+    const ack = await response.json() as { sessionId?: string; revision?: number; appliedExpiry?: number };
+    if (ack.sessionId !== record.sessionId || ack.revision !== record.revision || !Number.isSafeInteger(ack.appliedExpiry)) {
+      throw new ServiceUnavailableException('connector authorization acknowledgement invalid');
+    }
+    return ack;
   }
 
   async issueRtspReadAccess(

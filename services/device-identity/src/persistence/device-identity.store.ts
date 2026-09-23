@@ -265,6 +265,27 @@ export class DeviceIdentityStore {
     );
   }
 
+  async aiCertificateInvalidations(tenantId: string, clientIds: string[]) {
+    if (clientIds.length > 500) throw new Error('AI client reconciliation exceeds bound');
+    if (!clientIds.length) return [];
+    const result = await this.db.query<{ client_id: string; revoked_at: Date | null }>(
+      `select requested.client_id,
+         case when registry.document is null or registry.document->>'adminStatus' is distinct from 'active'
+              or not exists (select 1 from device_identity_service_client_certificates cert
+                 where cert.tenant_id = $1 and cert.client_id = requested.client_id and cert.revoked_at is null
+                 and coalesce(nullif(cert.document->>'validTo',''), nullif(cert.document->>'expiresAt',''))::timestamptz > now())
+           then now()
+           else (select max(revoked_at) from device_identity_revocations rev
+                 where rev.tenant_id = $1 and rev.subject_kind = 'service_client'
+                   and rev.subject_id = requested.client_id and rev.reason <> 'rotated')
+         end as revoked_at
+       from unnest($2::text[]) as requested(client_id)
+       left join device_identity_service_clients registry on registry.tenant_id = $1 and registry.client_id = requested.client_id`,
+      [tenantId, clientIds],
+    );
+    return result.rows.filter(row => row.revoked_at).map(row => ({ clientId: row.client_id, revokedAt: new Date(row.revoked_at!).getTime() }));
+  }
+
   async listServiceClients(tenantId: string) {
     const rows = await this.db.query<DocumentRow>(
       `select document from device_identity_service_clients

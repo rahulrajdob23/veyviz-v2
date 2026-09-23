@@ -1,34 +1,5 @@
-/**
- * Decides whether a signed-in principal may be introduced to a camera's
- * connector.
- *
- * This is the check the vendors got wrong. Hikvision's rendezvous authenticated
- * a device serial; ours authenticates a logged-in human. Nothing here touches
- * media -- it only decides whether two peers may learn about each other.
- *
- * STATE THE GUARANTEE EXACTLY, because it is narrower than it reads: this admits
- * a signed-in principal OF THIS TENANT who holds camera.streams.read, to a
- * syntactically valid camera id. That permission is TENANT-WIDE. This function
- * does NOT ask whether the principal may see THAT PARTICULAR camera -- the
- * platform does model per-camera scope (resolveAllowedCameraIds, used across the
- * gateway's alerts and analytics routes) and it is not consulted here. So a
- * principal restricted to one site, who nonetheless holds this permission
- * tenant-wide, is introduced to any camera in their tenant. Passing the resolved
- * allowed-camera set in and refusing outside it is the work that closes this.
- *
- * The gap is no longer theoretical. Signalling now issues a permissions claim:
- * principal-permissions.ts resolves it from the api-gateway's /api/iam/me, which
- * is IAM's own answer, and it deliberately reads only the TENANT-WIDE grant set
- * -- a camera.streams.read held inside a single site scope arrives in a separate
- * field and is not read, so such a principal is refused here rather than widened
- * to the whole tenant. A principal who holds the permission tenant-wide is now
- * admitted to any camera in their tenant, exactly as described above.
- *
- * Every refusal is total: the caller must not create the room, must not join it
- * and must not report whether it already existed. Creating the room and then
- * rejecting the offer discloses whether that camera exists to a principal who is
- * not allowed to know.
- */
+/** Connector introductions require a gateway-authorized canonical camera resource binding.
+ * Refuse before creating rooms or disclosing peer presence. */
 export type ConnectorPeerDecision =
   | { allowed: true; room: string }
   | { allowed: false; reason: ConnectorPeerRefusal };
@@ -58,6 +29,7 @@ export function resolveConnectorPeer(input: {
   tenantId: string;
   cameraId: string;
   principalPermissions: string[];
+  authorizedResourceId?: string;
 }): ConnectorPeerDecision {
   const tenantId = (input.tenantId ?? '').trim();
   const cameraId = (input.cameraId ?? '').trim();
@@ -71,6 +43,9 @@ export function resolveConnectorPeer(input: {
   // "check skipped".
   const permissions = Array.isArray(input.principalPermissions) ? input.principalPermissions : [];
   if (!permissions.includes(CONNECTOR_PEER_READ_PERMISSION)) {
+    return { allowed: false, reason: 'permission_denied' };
+  }
+  if (input.authorizedResourceId !== cameraId) {
     return { allowed: false, reason: 'permission_denied' };
   }
 
@@ -115,6 +90,7 @@ export function resolveConnectorJoin(input: {
   peerType: string | undefined;
   cameraId: string | undefined;
   principalPermissions: string[];
+  authorizedResourceId?: string;
 }): ConnectorJoinOutcome {
   const tenantId = (input.tenantId ?? '').trim();
   const room = (input.room ?? '').trim();

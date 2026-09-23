@@ -12,6 +12,11 @@ function query<T>(value: T) {
 }
 
 describe('OperationalTelemetryService ownership', () => {
+  it('keeps only bounded known capability versions', () => {
+    const {service} = fixture();
+    expect((service as any).connectorCapabilities({sdCloudPolicy: 1, viewerPeer: '1', directAiSessionLease: -1, unknown: 1})).toEqual({sdCloudPolicy: 1});
+    expect((service as any).connectorCapabilities(undefined)).toBeUndefined();
+  });
   const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
 
   beforeEach(() => {
@@ -59,6 +64,21 @@ describe('OperationalTelemetryService ownership', () => {
       perimeterEventModel,
     };
   }
+
+  it('timestamps viewer readiness at receipt and rejects malformed readiness', () => {
+    const { service } = fixture();
+    const before = Date.now();
+    const runtime = (service as any).normalizeStreamRuntime({
+      viewerPeer: { running: true, ready: true, bootId: 'boot-1', reportedAt: 9999999999999 },
+    });
+    expect(runtime.viewerPeer).toMatchObject({ running: true, ready: true, bootId: 'boot-1' });
+    expect(runtime.viewerPeer.reportedAt).toBeGreaterThanOrEqual(before);
+    expect(runtime.viewerPeer.reportedAt).toBeLessThanOrEqual(Date.now());
+    expect(
+      (service as any).normalizeStreamRuntime({ viewerPeer: { running: 'yes', ready: true } })
+        .viewerPeer,
+    ).toBeUndefined();
+  });
 
   it('persists heartbeat telemetry in Analytics after Topology validates the reference', async () => {
     const { service, heartbeatModel, agentModel } = fixture();
@@ -192,10 +212,52 @@ describe('OperationalTelemetryService ownership', () => {
     };
 
     await expect(service.listLiveCameras({ tenantId: 'tenant-a' })).resolves.toEqual([
-      expect.objectContaining({ id: 'agent-1-cam-1', status: 'offline' }),
+      expect.objectContaining({
+        id: 'agent-1-cam-1',
+        status: 'unknown',
+        healthState: 'status_unavailable',
+      }),
     ]);
     expect(cameraModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
   });
+
+  it.each(['idle', 'starting', 'streaming', 'stream_fault', 'status_unavailable'])(
+    'preserves explicit %s health and policy ACK without treating idle as offline',
+    async (healthState) => {
+      const { service, cameraModel, liveStateModel } = fixture();
+      cameraModel.find.mockReturnValueOnce(
+        query([
+          {
+            tenantId: 'tenant-a',
+            id: 'agent-1-cam-1',
+            agentId: 'agent-1',
+            cameraId: 'cam-1',
+            name: 'Entrance',
+          },
+        ]),
+      );
+      liveStateModel.find.mockReturnValueOnce(
+        query([
+          {
+            tenantId: 'tenant-a',
+            cameraId: 'agent-1-cam-1',
+            agentId: 'agent-1',
+            status: 'online',
+            updatedAt: Date.now(),
+            streamRuntime: { healthState, sdRunning: false, lastAppliedVersion: 7 },
+          },
+        ]),
+      );
+      const result = await service.listLiveCameras({ tenantId: 'tenant-a' });
+      expect(result[0]).toEqual(
+        expect.objectContaining({
+          healthState,
+          status: healthState === 'stream_fault' ? 'error' : 'online',
+          streamRuntime: expect.objectContaining({ sdRunning: false, lastAppliedVersion: 7 }),
+        }),
+      );
+    },
+  );
 
   it('persists and re-serves the connector-reported direct-feed listener', async () => {
     const { service, liveStateModel } = fixture();
@@ -290,6 +352,7 @@ describe('OperationalTelemetryService ownership', () => {
       expect.objectContaining({
         id: 'agent-1-cam-1',
         streamRuntime: {
+          aiHdRunning: true,
           directFeed: {
             active: true,
             running: true,

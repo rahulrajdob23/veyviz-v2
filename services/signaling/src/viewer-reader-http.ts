@@ -1,3 +1,4 @@
+import { createSdDemandNotifier } from './sd-demand-notifier.js';
 import { timingSafeEqual } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import type { ViewerReaderAuthority } from './viewer-reader-authority.js';
@@ -6,6 +7,7 @@ import type { ViewerSecurityEventConsumer } from './viewer-security-event-stream
 export function createViewerReaderRouter(
   authority: ViewerReaderAuthority,
   internalToken: string,
+  notifyDemand: () => Promise<void> = createSdDemandNotifier(internalToken),
 ): Router {
   const router = Router();
   router.use((req, res, next) => {
@@ -18,7 +20,11 @@ export function createViewerReaderRouter(
   });
 
   router.post('/readers/register', async (req, res) => {
-    await handle(res, () => authority.register(body(req)));
+    await handle(res, async () => {
+      const result = await authority.register(body(req));
+      await notifyDemand();
+      return result;
+    });
   });
   router.post('/viewer-sessions/expiry/drain', async (_req, res) => {
     await handle(res, () => authority.drainExpired());
@@ -27,7 +33,11 @@ export function createViewerReaderRouter(
     await handle(res, () => authority.renew({ ...body(req), readerId: req.params.readerId }));
   });
   router.delete('/readers/:readerId', async (req, res) => {
-    await handle(res, () => authority.close({ ...body(req), readerId: req.params.readerId }));
+    await handle(res, async () => {
+      const result = await authority.close({ ...body(req), readerId: req.params.readerId });
+      await notifyDemand();
+      return result;
+    });
   });
   router.post('/viewer-sessions/reconcile', async (_req, res) => {
     await handle(res, () => authority.reconcile());

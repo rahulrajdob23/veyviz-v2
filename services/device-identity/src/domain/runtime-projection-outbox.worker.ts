@@ -6,9 +6,11 @@ import {
   type RuntimeProjectionEvent,
 } from '../persistence/device-identity.store';
 import { IamDeviceRuntimeClient } from './iam-device-runtime.client';
+import { SignalingPublisherControlClient } from './signaling-publisher-control.client';
 
 @Injectable()
 export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly liveControl = new SignalingPublisherControlClient();
   private readonly logger = new Logger(RuntimeProjectionOutboxWorker.name);
   private readonly pollMs = readPositiveInt(
     process.env.DEVICE_IDENTITY_RUNTIME_PROJECTION_POLL_MS,
@@ -118,6 +120,11 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
 
   private async processEvent(event: RuntimeProjectionEvent) {
     try {
+      const sessions = await this.liveControl.listAiSessions(event.tenantId);
+      const clients = [...new Set(sessions.map(row => row.clientId))];
+      const invalidations = clients.length ? await this.store.aiCertificateInvalidations(event.tenantId, clients) : [];
+      // The existing outbox retries failed delivery, including after owner close removed the active index.
+      await this.liveControl.reconcileAiCertificates(event.tenantId, event.eventId, invalidations);
       await this.reconcileDeviceRuntimeAccess(event.tenantId, event.eventId);
       const result = await this.topology.requestRuntimeConfigAclProjection(
         event.tenantId,

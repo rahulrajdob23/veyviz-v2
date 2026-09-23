@@ -30,7 +30,7 @@ import {
   type CameraStreamPolicyPublisher,
 } from './stream-policy-owner';
 import { SdDemandController, type SdDemandSource } from './sd-demand-controller';
-import { SignalingSdDemandSource } from './sd-demand-source';
+import { resolveSecretFromEnv, SignalingSdDemandSource } from './sd-demand-source';
 
 /** Distinct from the demand controller's own actor id so an audit can tell a
  * demand decision from a master-switch-off restore. */
@@ -283,6 +283,11 @@ export async function startRuntimeConfigController(
     lastFailureReason: null,
     controller,
     internalToken,
+    sdDemandInternalToken: resolveSecretFromEnv(
+      runtimeEnv,
+      'SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN',
+      'SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE',
+    ),
   };
   const serverFactory = input.createHealthServer ?? createHealthServer;
   const server = serverFactory(state);
@@ -349,6 +354,7 @@ export async function startRuntimeConfigController(
     return new SdDemandController(authority, controller, sdDemandSource, {
       holdDownMs: config.sdDemand.holdDownMs,
       tenantIds: config.sdDemand.tenantIds,
+      cameraIds: config.sdDemand.cameraIds,
     });
   })();
   let sdDemandInterval: RuntimeConfigControllerTimer | null = null;
@@ -374,18 +380,20 @@ export async function startRuntimeConfigController(
     const managedTenants = config.sdDemand.tenantIds?.length
       ? new Set(config.sdDemand.tenantIds)
       : null;
+    const managedCameras = config.sdDemand.cameraIds?.length ? new Set(config.sdDemand.cameraIds) : null;
     try {
       const records = await authority.listSdOnDemandStreamPolicies();
       let restored = 0;
       let failed = 0;
       for (const record of records) {
-        const managed = sdDemand && (!managedTenants || managedTenants.has(record.tenantId));
-        if (managed || record.sdEnabled !== false) continue;
+        const managed = sdDemand && (!managedTenants || managedTenants.has(record.tenantId)) && (!managedCameras || managedCameras.has(record.cameraRecordId));
+        if (managed || (record.sdEnabled !== false && record.sdCloudEnabled !== false)) continue;
         try {
           await controller.setCameraSdEnabled({
             tenantId: record.tenantId,
             cameraId: record.cameraRecordId,
             sdEnabled: true,
+            sdCloudEnabled: true,
             actorId: SD_DEMAND_RESTORE_ACTOR_ID,
           });
           restored += 1;
@@ -414,6 +422,8 @@ export async function startRuntimeConfigController(
     }
   }
 
+  state.sdDemandTickNow = sdDemand ? () => sdDemand.tick() : undefined;
+
   server.listen(config.httpPort, config.httpHost, () => {
     logJson(logger, 'runtime_config_controller_started', {
       namespace: config.namespace,
@@ -433,9 +443,8 @@ export async function startRuntimeConfigController(
       holdDownMs: config.sdDemand.holdDownMs,
       tenantIds: config.sdDemand.tenantIds ?? null,
     });
-    // No tick before the first interval: the very first pass only arms
-    // hold-downs, so starting it here would buy nothing and would run against a
-    // signaling service that may still be coming up in the same rollout.
+    // The first recovery tick follows after one interval. Authorized demand
+    // notifications can trigger a tick immediately, independently of this timer.
     sdDemandInterval = setIntervalFn(() => {
       void runSdDemandTick();
     }, config.sdDemand.pollIntervalMs);

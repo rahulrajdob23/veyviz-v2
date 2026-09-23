@@ -1,3 +1,4 @@
+import { createSdDemandNotifier } from './sd-demand-notifier.js';
 import { timingSafeEqual } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import type { LiveControlIdentity, LiveLeaseKind } from './live-control-types.js';
@@ -16,6 +17,7 @@ export function createLiveControlRouter(
   liveProjection?: LiveProjectionService,
 ): Router {
   const router = Router();
+  const notifyDemand = createSdDemandNotifier(internalToken);
   router.use((req, res, next) => {
     const provided = String(req.header('x-internal-token') || '');
     if (!safeEqual(provided, internalToken)) {
@@ -54,15 +56,44 @@ export function createLiveControlRouter(
     };
   });
 
-  route(router, 'post', '/sd-h264/leases', async (req) =>
-    service.createSd(body(req), identity(req)),
-  );
+  const viewerResponse = (result: Awaited<ReturnType<LiveControlService['createSd']>>) => {
+    const { playback: _playback, ...lease } = result;
+    return { ...lease, renewAfterMs: 10_000 };
+  };
+  route(router, 'post', '/sd-viewer/leases', async (req) => {
+    const result = await service.createSd(body(req), identity(req), 'sd_viewer');
+    await notifyDemand();
+    return viewerResponse(result);
+  });
+  route(router, 'patch', '/sd-viewer/leases/:leaseId', async (req) => {
+    const result = await service.renewSd(req.params.leaseId, body(req), identity(req), 'sd_viewer');
+    await notifyDemand();
+    return viewerResponse(result);
+  });
+  route(router, 'delete', '/sd-viewer/leases/:leaseId', async (req) => {
+    const result = await service.releaseSd(
+      req.params.leaseId,
+      body(req),
+      identity(req),
+      'sd_viewer',
+    );
+    await notifyDemand();
+    return viewerResponse(result);
+  });
+
+  route(router, 'post', '/sd-h264/leases', async (req) => {
+    const lease = await service.createSd(body(req), identity(req));
+    await notifyDemand();
+    return lease;
+  });
   route(router, 'patch', '/sd-h264/leases/:leaseId', async (req) =>
     service.renewSd(req.params.leaseId, body(req), identity(req)),
   );
-  route(router, 'delete', '/sd-h264/leases/:leaseId', async (req) =>
-    service.releaseSd(req.params.leaseId, body(req), identity(req)),
-  );
+  route(router, 'delete', '/sd-h264/leases/:leaseId', async (req) => {
+    const result = await service.releaseSd(req.params.leaseId, body(req), identity(req));
+    await notifyDemand();
+    return result;
+  });
   route(router, 'post', '/sd-h264/demand', async (req) => {
     const input = body(req);
     return {
@@ -75,7 +106,8 @@ export function createLiveControlRouter(
 
   route(router, 'post', '/lease-context', async (req) => {
     const input = body(req);
-    const kind: LiveLeaseKind = input.kind === 'sd_h264' ? 'sd_h264' : 'hd';
+    const kind: LiveLeaseKind =
+      input.kind === 'sd_viewer' ? 'sd_viewer' : input.kind === 'sd_h264' ? 'sd_h264' : 'hd';
     return service.leaseContext(
       kind,
       String(input.tenantId || ''),

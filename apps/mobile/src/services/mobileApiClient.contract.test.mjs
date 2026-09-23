@@ -7,6 +7,20 @@ function loadMobileApiClient() {
   return loadServiceModule('mobileApiClient.ts').MobileApiClient;
 }
 
+test('negotiates camera health only on the live inventory GET without overriding authentication', async () => {
+  const Client = loadMobileApiClient();
+  const calls = [];
+  const client = new Client({ baseUrl: 'https://hub.veyviz.com', accessToken: 'access-1', fetchImpl: async (_url, init) => {
+    calls.push(init.headers);
+    return new Response(JSON.stringify({ data: [] }), { status: 200 });
+  } });
+  await client.request('/api/mobile/v1/live/cameras?siteId=site', { cameraHealthVersion: 1 });
+  await client.request('/api/mobile/v1/sites', { cameraHealthVersion: 1 });
+  assert.equal(calls[0]['x-veyviz-camera-health-version'], '1');
+  assert.equal(calls[0].authorization, 'Bearer access-1');
+  assert.equal(calls[1]['x-veyviz-camera-health-version'], undefined);
+});
+
 test('calls only approved canonical /api roots and preserves bearer auth', async () => {
   const MobileApiClient = loadMobileApiClient();
   const calls = [];

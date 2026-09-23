@@ -10,6 +10,7 @@ import {
 } from '../dist/index.js';
 
 const BRIDGE_BASELINE_RULES = [
+  'topic read tenants/+/agents/+/cameras/+/ai-sessions/ack',
   'topic read tenants/+/agents/+/heartbeats',
   'topic read tenants/+/agents/+/cameras/+/state',
   'topic read tenants/+/agents/+/cameras/+/proc/state',
@@ -140,6 +141,9 @@ test('renderMqttAclDocument emits deterministic device and internal ACL rules', 
 
   assert.equal(first.text, second.text);
   assert.match(first.text, /user device-a/);
+  assert.ok(rulesForUser(first.text, 'device-a').includes('topic read tenants/demo/agents/agent-1/webrtc/offer'));
+  assert.ok(rulesForUser(first.text, 'device-a').includes('topic write tenants/demo/agents/agent-1/webrtc/answer'));
+  assert.ok(!rulesForUser(first.text, 'device-a').some((rule) => rule.includes('tenants/+/agents/+/webrtc')));
   assert.match(first.text, /topic write tenants\/demo\/agents\/agent-1\/heartbeats/);
   assert.match(first.text, /topic read tenants\/demo\/agents\/agent-1\/cameras\/cam-1\/policy/);
   assert.match(first.text, /user veyviz-processor/);

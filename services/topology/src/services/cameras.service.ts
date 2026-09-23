@@ -398,6 +398,7 @@ export class CamerasService {
       streamPolicy: camera.streamPolicy
         ? {
             sdEnabled: camera.streamPolicy.sdEnabled,
+            sdMode: camera.streamPolicy.sdMode,
             aiHdEnabled: camera.streamPolicy.aiHdEnabled,
             version: camera.streamPolicy.version,
             updatedAt: camera.streamPolicy.updatedAt,

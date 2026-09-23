@@ -1,3 +1,4 @@
+import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -289,15 +290,19 @@ const LiveTile = React.memo(function LiveTile({
       // Only the camera's own reported outage blames the camera. A session of ours
       // that failed says so about itself instead.
       cameraKnownOffline={offline}
+      healthLabel={camera.healthState ? streamingHealthLabel(camera.healthState) : undefined}
       decision={decision}
       feedStatus={offline ? 'unavailable' : session.status}
       location={camera.location}
       name={camera.name}
       onPress={() => onOpenCamera(camera)}
     >
-      {session.streamUrl ? (
-        <RawLiveVideoView streamUrl={session.streamUrl} style={{ height: '100%', width: '100%' }} />
-      ) : undefined}
+      <RawLiveVideoView
+        streamUrl={session.streamUrl}
+        connectionMode={session.connectionMode}
+        startupSlow={session.startupSlow}
+        style={{ height: '100%', width: '100%' }}
+      />
     </CameraPreviewCard>
   );
 });

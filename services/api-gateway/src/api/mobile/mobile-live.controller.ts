@@ -38,6 +38,7 @@ import { MobileLiveService } from './mobile-live.service';
 
 const MobileWhepSessionSchema = z
   .object({
+    prepareOnly: z.boolean().optional(),
     cameraId: z.string().trim().min(1).max(255),
     agentId: z.string().trim().min(1).max(160).optional(),
     resourceId: z.string().trim().min(1).max(255).optional(),
@@ -68,6 +69,15 @@ const MobileWhepSessionSchema = z
   .strict();
 
 type MobileWhepSessionInput = z.infer<typeof MobileWhepSessionSchema>;
+const MobileViewerDemandSchema = MobileWhepSessionSchema.pick({
+  cameraId: true,
+  agentId: true,
+  resourceId: true,
+  surfaceId: true,
+})
+  .extend({ idempotencyKey: z.string().trim().min(1).max(320).optional() })
+  .strict();
+
 const MobileSdPreviewTicketSchema = z
   .object({
     agentId: z.string().trim().min(1).max(128),
@@ -133,6 +143,7 @@ export class MobileLiveController {
         req.user,
         requestIp(req),
         query.siteId,
+        req.headers?.['x-veyviz-camera-health-version'] === '1',
       ),
       req,
     );
@@ -213,6 +224,83 @@ export class MobileLiveController {
         undefined,
         requestIp(req),
         input,
+      ),
+      req,
+    );
+  }
+
+  @Post('sd-demand-leases')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async createViewerDemand(
+    @Body(new ZodValidationPipe(MobileViewerDemandSchema))
+    input: z.infer<typeof MobileViewerDemandSchema>,
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.createViewerDemand(
+        tenantId,
+        req.user,
+        requestIp(req),
+        input,
+        input.idempotencyKey,
+      ),
+      req,
+    );
+  }
+
+  @Patch('sd-demand-leases/:leaseId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async renewViewerDemand(
+    @Param(
+      'leaseId',
+      new ZodValidationPipe(MobileCompatibilityLeaseParamSchema),
+    )
+    leaseId: string,
+    @Body(
+      new ZodValidationPipe(
+        z.object({ cloudActive: z.boolean().optional() }).strict(),
+      ),
+    )
+    input: { cloudActive?: boolean },
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.renewViewerDemand(
+        tenantId,
+        req.user,
+        requestIp(req),
+        leaseId,
+        input.cloudActive,
+      ),
+      req,
+    );
+  }
+
+  @Delete('sd-demand-leases/:leaseId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async releaseViewerDemand(
+    @Param(
+      'leaseId',
+      new ZodValidationPipe(MobileCompatibilityLeaseParamSchema),
+    )
+    leaseId: string,
+    @Body(new ZodValidationPipe(MobileCompatibilityLeaseReleaseSchema))
+    input: MobileCompatibilityLeaseReleaseInput,
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.releaseViewerDemand(
+        tenantId,
+        req.user,
+        requestIp(req),
+        leaseId,
+        input.reason,
       ),
       req,
     );

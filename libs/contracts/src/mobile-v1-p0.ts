@@ -136,6 +136,9 @@ export const MobileLiveTargetSchema = z
     identity: MobileLiveIdentitySchema,
     location: MobileDisplayLocationSchema,
     sourceStatus: z.enum(['online', 'offline', 'unknown']),
+    healthState: z
+      .enum(['idle', 'starting', 'streaming', 'stream_fault', 'offline', 'status_unavailable'])
+      .optional(),
     availability: MobileAvailabilitySchema,
     capabilities: MobileCapabilitiesSchema,
     freshness: MobileFreshnessSchema,

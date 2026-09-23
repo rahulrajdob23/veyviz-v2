@@ -203,19 +203,27 @@ function adaptPeer(
       onState();
       return unsubscribe;
     },
-    async waitForRenderableMedia(timeoutMs) {
+    async waitForRenderableMedia(timeoutMs, minimumDecodedFrames = 1) {
       if (closed) throw new Error('Native WebRTC peer is closed.');
       if (typeof peer.getStats !== 'function') {
         throw new Error('Native WebRTC renderability evidence is unavailable.');
       }
       const deadline = Date.now() + Math.max(1, Math.min(timeoutMs, 15_000));
       let previousInboundBytes = 0;
+      let initialFrames: number | undefined;
       while (!closed && Date.now() <= deadline) {
         const failure = connectionFailureState(peer);
         if (failure) throw new Error(`Native WebRTC peer ${failure}.`);
         const evidence = renderableMediaEvidence(await peer.getStats());
-        if (evidence.framesDecoded > 0) return;
+        initialFrames ??= evidence.framesDecoded;
         if (
+          evidence.framesDecoded > 0 &&
+          (minimumDecodedFrames <= 1 ||
+            evidence.framesDecoded - initialFrames >= minimumDecodedFrames - 1)
+        )
+          return;
+        if (
+          minimumDecodedFrames <= 1 &&
           !evidence.decoderCounterAvailable &&
           evidence.framesReceived > 0 &&
           evidence.bytesReceived > 0
@@ -223,6 +231,7 @@ function adaptPeer(
           return;
         }
         if (
+          minimumDecodedFrames <= 1 &&
           !evidence.decoderCounterAvailable &&
           previousInboundBytes > 0 &&
           evidence.bytesReceived > previousInboundBytes

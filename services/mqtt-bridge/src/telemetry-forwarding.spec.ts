@@ -6,13 +6,24 @@ import {
   buildLiveStateForwardPayload,
   buildTenantMqttUserProperties,
   requireTelemetryTenantId,
+  normalizeHubLiveStatus,
 } from './telemetry-forwarding';
+
+assert.equal(normalizeHubLiveStatus('idle'), 'online', 'intentional idle is reachable');
+assert.equal(normalizeHubLiveStatus('offline'), 'offline', 'canonical offline must survive forwarding');
+assert.equal(normalizeHubLiveStatus('degraded'), 'degraded');
+assert.equal(normalizeHubLiveStatus('unknown'), 'degraded', 'unknown is not evidence of health');
+assert.equal(normalizeHubLiveStatus(undefined), 'degraded');
 
 const userProperties = {
   tenantId: 'pukalakkatt-builders',
   deviceId: 'test',
   producerPrincipal: 'test',
 };
+
+assert.deepEqual(buildHeartbeatForwardPayload({agentId: 'agent', userProperties,
+  payload: {connectorCapabilities: {sdCloudPolicy: 1, viewerPeer: 1}}}).connectorCapabilities,
+  {sdCloudPolicy: 1, viewerPeer: 1});
 
 assert.equal(
   requireTelemetryTenantId(userProperties, 'heartbeat'),

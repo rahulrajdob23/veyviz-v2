@@ -13,6 +13,7 @@ import {
 } from './topic-routing';
 
 const EXPECTED_BRIDGE_SUBSCRIPTIONS = [
+  'tenants/+/agents/+/cameras/+/ai-sessions/ack',
   'tenants/+/agents/+/heartbeats',
   'tenants/+/agents/+/cameras/+/state',
   'tenants/+/agents/+/cameras/+/proc/state',
@@ -31,7 +32,7 @@ function rulesForUser(text: string, username: string) {
 assert.deepEqual(
   sorted(BRIDGE_SUBSCRIPTIONS),
   sorted(EXPECTED_BRIDGE_SUBSCRIPTIONS),
-  'bridge owns exactly four tenant-prefixed platform subscriptions',
+  'bridge owns the declared tenant-prefixed platform subscriptions',
 );
 
 {

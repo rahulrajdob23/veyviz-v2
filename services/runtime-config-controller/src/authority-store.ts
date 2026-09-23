@@ -76,6 +76,7 @@ export type CameraSdMode = 'always' | 'on_demand';
 export type CameraAiHdDelivery = 'cloud' | 'direct';
 
 export interface CameraStreamPolicyWrite {
+  expectedVersion?: number;
   tenantId: string;
   cameraId: string;
   aiHdEnabled: boolean;
@@ -93,6 +94,7 @@ export interface CameraSdEnabledWrite {
   tenantId: string;
   cameraId: string;
   sdEnabled: boolean;
+  sdCloudEnabled?: boolean;
   actorId: string;
 }
 
@@ -109,6 +111,7 @@ export interface CameraStreamPolicyRecord {
   cameraId: string;
   agentId: string;
   sdEnabled: boolean;
+  sdCloudEnabled?: boolean;
   aiHdEnabled: boolean;
   sdMode: CameraSdMode;
   /**
@@ -138,7 +141,13 @@ export interface CameraStreamPolicyRecord {
 /** The mutable half of a policy record: everything the version loop does not own. */
 type CameraStreamPolicyFields = Pick<
   CameraStreamPolicyRecord,
-  'sdEnabled' | 'aiHdEnabled' | 'sdMode' | 'aiHdDelivery' | 'aiHdAllowedClients' | 'reason'
+  | 'sdEnabled'
+  | 'sdCloudEnabled'
+  | 'aiHdEnabled'
+  | 'sdMode'
+  | 'aiHdDelivery'
+  | 'aiHdAllowedClients'
+  | 'reason'
 >;
 
 export type StreamPolicyPublicationFailureCode =
@@ -337,7 +346,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       // defaults true here exactly as it does in `setCameraStreamPolicy`
       // and in that bootstrap.
       aiHdEnabled: storedAiHdEnabled === true,
-      sdMode: this.seedSdOnDemand ? 'on_demand' : 'always',
+      sdMode: normalizeSdMode(camera.streamPolicy?.sdMode) ?? 'on_demand',
       version: Math.max(1, Number(camera.streamPolicy?.version) || 1),
       updatedAt: Number(camera.streamPolicy?.updatedAt) || Date.now(),
       updatedBy: camera.streamPolicy?.updatedBy?.trim() || 'topology-snapshot-migration',
@@ -557,6 +566,9 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
                   ...camera,
                   streamPolicy: {
                     sdEnabled: policy.sdEnabled,
+                    ...(policy.sdCloudEnabled !== undefined
+                      ? { sdCloudEnabled: policy.sdCloudEnabled }
+                      : {}),
                     aiHdEnabled: policy.aiHdEnabled,
                     sdMode: policy.sdMode ?? 'always',
                     version: policy.version,
@@ -601,6 +613,9 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       actorId,
       baseVersion: Number(camera.streamPolicy?.version) || 0,
       mutate: (existing) => {
+        if (input.expectedVersion !== undefined && (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1 || existing?.version !== input.expectedVersion)) {
+          throw new Error('runtime_config_stream_policy_version_conflict');
+        }
         // The write is a full-document replaceOne, so anything not carried
         // forward here is erased. An aiHdEnabled-only toggle must not revert a
         // direct feed back to the paid cloud sink.
@@ -612,9 +627,21 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         // the retired peer-address fields is dropped here rather than stored, so a legacy
         // client cannot resurrect a surface nothing enforces.
         return {
-          sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
+          sdEnabled:
+            input.sdMode === 'always'
+              ? true
+              : (existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false),
+          ...(input.sdMode === 'always'
+            ? { sdCloudEnabled: true }
+            : existing?.sdCloudEnabled !== undefined
+              ? { sdCloudEnabled: existing.sdCloudEnabled }
+              : {}),
           aiHdEnabled: input.aiHdEnabled,
-          sdMode: normalizeSdMode(input.sdMode) ?? existing?.sdMode ?? 'always',
+          sdMode:
+            normalizeSdMode(input.sdMode) ??
+            existing?.sdMode ??
+            normalizeSdMode(camera.streamPolicy?.sdMode) ??
+            'on_demand',
           ...(aiHdDelivery ? { aiHdDelivery } : {}),
           ...(aiHdAllowedClients ? { aiHdAllowedClients } : {}),
         };
@@ -649,9 +676,15 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         // well as by the demand controller's own list filter.
         if (!existing) return null;
         if ((existing.sdMode ?? 'always') !== 'on_demand') return null;
-        if (existing.sdEnabled === input.sdEnabled) return null;
+        const cloudEnabled = input.sdEnabled && (input.sdCloudEnabled ?? true);
+        if (
+          existing.sdEnabled === input.sdEnabled &&
+          (existing.sdCloudEnabled ?? existing.sdEnabled) === cloudEnabled
+        )
+          return null;
         return {
           sdEnabled: input.sdEnabled,
+          sdCloudEnabled: cloudEnabled,
           aiHdEnabled: existing.aiHdEnabled,
           sdMode: existing.sdMode,
           ...(existing.aiHdDelivery ? { aiHdDelivery: existing.aiHdDelivery } : {}),

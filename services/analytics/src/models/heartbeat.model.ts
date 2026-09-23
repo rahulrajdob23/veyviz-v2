@@ -25,6 +25,9 @@ export class HeartbeatEntity {
   @Prop()
   originProducerPrincipal?: string;
 
+  @Prop({ type: { sdPolicy: Number, sdCloudPolicy: Number, directAiSessionLease: Number, viewerPeer: Number }, default: undefined })
+  connectorCapabilities?: { sdPolicy?: number; sdCloudPolicy?: number; directAiSessionLease?: number; viewerPeer?: number };
+
   @Prop({
     type: {
       camerasOnline: { type: Number, default: 0 },

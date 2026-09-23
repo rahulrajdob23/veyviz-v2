@@ -143,6 +143,7 @@ export class OperationalTelemetryService {
       tsDate: new Date(ts),
       deviceId: reference.deviceId,
       originProducerPrincipal: this.optionalString(body.originProducerPrincipal),
+      connectorCapabilities: this.connectorCapabilities(body.connectorCapabilities),
       live: { camerasOnline, status },
     });
     if (reference.agent) await this.backfillAgents([reference.agent]);
@@ -213,13 +214,23 @@ export class OperationalTelemetryService {
       .map((camera) => {
         const state = stateByCamera.get(camera.id);
         const fresh = Boolean(state && now - Number(state.updatedAt) <= this.onlineThresholdMs);
-        const status =
-          !fresh || state?.status === 'offline'
+        const runtime = state?.streamRuntime;
+        const healthState = !state
+          ? 'status_unavailable'
+          : !fresh || state.status === 'offline'
             ? 'offline'
-            : state?.status === 'degraded'
+            : (runtime?.healthState ??
+              (state.status === 'degraded' ? 'stream_fault' : undefined) ??
+              (runtime?.sdRunning === true && this.nonNegativeNumber(state.fps) > 0
+                ? 'streaming'
+                : 'status_unavailable'));
+        const status = !state
+          ? 'unknown'
+          : healthState === 'offline'
+            ? 'offline'
+            : healthState === 'stream_fault'
               ? 'error'
               : 'online';
-        const runtime = state?.streamRuntime;
         return {
           id: camera.id,
           name: camera.name,
@@ -228,6 +239,7 @@ export class OperationalTelemetryService {
           zoneId: camera.zoneId,
           site: camera.site ?? camera.siteId ?? '',
           status,
+          healthState,
           fps: this.nonNegativeNumber(state?.fps),
           alertCount: this.nonNegativeInteger(state?.alertsInLastMin),
           streams: {
@@ -240,9 +252,8 @@ export class OperationalTelemetryService {
                 ? `tenants/${tenantId}/agents/${camera.agentId}/${camera.cameraId}/hd_hevc`
                 : '',
           },
-          // The read-ticket minter needs the connector's own report of where its
-          // direct ai_hd listener is and whether it is up.
-          ...(runtime?.directFeed ? { streamRuntime: { directFeed: runtime.directFeed } } : {}),
+          // Preserve owner-normalized runtime and policy acknowledgements for health readback.
+          ...(runtime ? { streamRuntime: runtime } : {}),
           rtspUrl: camera.rtspUrl ?? '',
           lnprEnabled: camera.lnprEnabled === true,
           gateControlEnabled: camera.gateControlEnabled === true,
@@ -266,13 +277,13 @@ export class OperationalTelemetryService {
         .aggregate([
           { $match: { tenantId } },
           { $sort: { agentId: 1, ts: -1 } },
-          { $group: { _id: '$agentId', ts: { $first: '$ts' }, live: { $first: '$live' } } },
+          { $group: { _id: '$agentId', ts: { $first: '$ts' }, live: { $first: '$live' }, connectorCapabilities: { $first: '$connectorCapabilities' } } },
         ])
         .exec(),
     ]);
     const now = Date.now();
     const heartbeatByAgent = new Map(
-      (latestHeartbeats as Array<{ _id: string; ts?: number; live?: Record<string, unknown> }>).map(
+      (latestHeartbeats as Array<{ _id: string; ts?: number; live?: Record<string, unknown>; connectorCapabilities?: HeartbeatEntity['connectorCapabilities'] }>).map(
         (heartbeat) => [String(heartbeat._id), heartbeat],
       ),
     );
@@ -307,6 +318,7 @@ export class OperationalTelemetryService {
         online,
         camerasOnline,
         status: online ? (heartbeat?.live?.status ?? 'online') : 'offline',
+        connectorCapabilities: heartbeat?.connectorCapabilities,
       };
     });
     return { data, meta: { count: data.length, thresholdMs } };
@@ -614,6 +626,17 @@ export class OperationalTelemetryService {
     return normalized;
   }
 
+  private connectorCapabilities(value: unknown) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    const raw = value as Record<string, unknown>;
+    const result: Record<string, number> = {};
+    for (const key of ['sdPolicy', 'sdCloudPolicy', 'directAiSessionLease', 'viewerPeer']) {
+      const version = raw[key];
+      if (typeof version === 'number' && Number.isInteger(version) && version >= 0 && version <= 100) result[key] = version;
+    }
+    return Object.keys(result).length ? result : undefined;
+  }
+
   private optionalString(value: unknown) {
     return typeof value === 'string' ? value.trim() || undefined : undefined;
   }
@@ -656,7 +679,40 @@ export class OperationalTelemetryService {
     if (!value || typeof value !== 'object') return undefined;
     const source = value as Record<string, unknown>;
     const directFeed = this.normalizeDirectFeed(source.directFeed);
+    const peer =
+      source.viewerPeer && typeof source.viewerPeer === 'object'
+        ? (source.viewerPeer as Record<string, unknown>)
+        : undefined;
+    const viewerPeer =
+      peer && typeof peer.running === 'boolean' && typeof peer.ready === 'boolean'
+        ? {
+            running: peer.running,
+            ready: peer.ready,
+            bootId: this.boundedOptionalString(peer.bootId, 128),
+            configVersion: this.boundedOptionalString(peer.configVersion, 128),
+            // Receipt time is server-owned; a connector cannot extend freshness.
+            reportedAt: Date.now(),
+          }
+        : undefined;
     return {
+      ...([
+        'idle',
+        'starting',
+        'streaming',
+        'stream_fault',
+        'offline',
+        'status_unavailable',
+      ].includes(String(source.healthState))
+        ? {
+            healthState: source.healthState as
+              | 'idle'
+              | 'starting'
+              | 'streaming'
+              | 'stream_fault'
+              | 'offline'
+              | 'status_unavailable',
+          }
+        : {}),
       ...(typeof source.sdRunning === 'boolean' ? { sdRunning: source.sdRunning } : {}),
       ...(typeof source.aiHdRunning === 'boolean' ? { aiHdRunning: source.aiHdRunning } : {}),
       ...(typeof source.viewerHdRunning === 'boolean'
@@ -672,6 +728,7 @@ export class OperationalTelemetryService {
         ? { lastError: this.optionalString(source.lastError) }
         : {}),
       ...(directFeed ? { directFeed } : {}),
+      ...(viewerPeer ? { viewerPeer } : {}),
     };
   }
 

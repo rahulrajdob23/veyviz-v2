@@ -42,8 +42,10 @@ export interface SdDemandEntry {
 export interface SdDemandCount extends SdDemandEntry {
   /** viewers + sdH264Leases + fallbackClients. Zero means every signal agreed. */
   demand: number;
+  cloudDemand: number;
   viewers: number;
   sdH264Leases: number;
+  sdViewerLeases: number;
   fallbackClients: number;
   /**
    * Machine readers seen on this camera and deliberately NOT counted into
@@ -99,7 +101,7 @@ class SdDemandError extends Error {
 
 export class SdDemandAggregator {
   private readonly sessions: Required<Pick<ViewerSessionStore, 'listPage'>>;
-  private readonly leases: Pick<LiveControlStore, 'listCameraLeaseIds'>;
+  private readonly leases: Pick<LiveControlStore, 'listCameraLeaseIds' | 'getLease'>;
   private readonly redis: SdDemandRedisClient;
   private readonly fallbackDemandKeyPrefix: string;
   private readonly viewerSessionPageSize: number;
@@ -109,7 +111,7 @@ export class SdDemandAggregator {
 
   constructor(
     sessions: Required<Pick<ViewerSessionStore, 'listPage'>>,
-    leases: Pick<LiveControlStore, 'listCameraLeaseIds'>,
+    leases: Pick<LiveControlStore, 'listCameraLeaseIds' | 'getLease'>,
     redis: SdDemandRedisClient,
     options: SdDemandAggregatorOptions = {},
   ) {
@@ -148,14 +150,29 @@ export class SdDemandAggregator {
           this.now(),
         )
       ).length;
+      const viewerLeaseIds = await this.leases.listCameraLeaseIds(
+        'sd_viewer',
+        entry.tenantId,
+        entry.agentId,
+        entry.cameraId,
+        this.now(),
+      );
+      const sdViewerLeases = viewerLeaseIds.length;
+      let cloudViewerLeases = 0;
+      for (const leaseId of viewerLeaseIds) {
+        const lease = await this.leases.getLease('sd_viewer', entry.tenantId, leaseId);
+        if (lease?.cloudActive === true && lease.expiresAt > this.now()) cloudViewerLeases++;
+      }
       const fallbackClients = await this.redis.scard(this.fallbackDemandGroupKey(entry));
       counts.push({
         ...entry,
         viewers: tally.human,
         machineViewers: tally.machine,
         sdH264Leases,
+        sdViewerLeases,
         fallbackClients,
-        demand: tally.human + sdH264Leases + fallbackClients,
+        demand: tally.human + sdH264Leases + sdViewerLeases + fallbackClients,
+        cloudDemand: tally.human + sdH264Leases + cloudViewerLeases,
       });
     }
     return { entries: counts };

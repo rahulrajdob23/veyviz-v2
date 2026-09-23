@@ -78,6 +78,8 @@ spec:
               value: <runtime-config-sd-seed-on-demand>
             - name: RUNTIME_CONFIG_SD_DEMAND_TENANTS
               value: <runtime-config-sd-demand-tenants>
+            - name: RUNTIME_CONFIG_SD_DEMAND_CAMERAS
+              value: <runtime-config-sd-demand-cameras>
             - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
             - name: AI_REDIS_URL_FILE

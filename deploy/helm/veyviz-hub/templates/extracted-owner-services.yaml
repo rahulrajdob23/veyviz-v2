@@ -132,6 +132,8 @@ spec:
         path: "KEYCLOAK_ADMIN_PASSWORD"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-api-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "KEYCLOAK_CLIENT_SECRET_API"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-bridge-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "KEYCLOAK_CLIENT_SECRET_BRIDGE"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-web-oidc-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "KEYCLOAK_CLIENT_SECRET_WEB"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-keycloak-mobile-native-direct-client-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
@@ -222,6 +224,8 @@ spec:
             # mounts are the AUTH-001 preference, so no client secret is ever an env var.
             - name: KEYCLOAK_CLIENT_SECRET_API_FILE
               value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_API
+            - name: KEYCLOAK_CLIENT_SECRET_BRIDGE_FILE
+              value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_BRIDGE
             - name: KEYCLOAK_CLIENT_SECRET_WEB_FILE
               value: /run/secrets/veyviz/KEYCLOAK_CLIENT_SECRET_WEB
             - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE

@@ -18,7 +18,7 @@ describe('day-one topology bootstrap seed', () => {
     ]);
     expect(seed.cameras.every((camera) => camera.permitted === true)).toBe(true);
     expect(seed.cameras.every((camera) => camera.lnprEnabled === true)).toBe(true);
-    expect(seed.cameras.every((camera) => camera.streamPolicy.sdMode === 'always')).toBe(true);
+    expect(seed.cameras.every((camera) => camera.streamPolicy.sdMode === 'on_demand')).toBe(true);
   });
 
   it('preserves an on_demand sdMode declared in a raw camera seed', () => {
@@ -33,7 +33,7 @@ describe('day-one topology bootstrap seed', () => {
     );
 
     expect(seed.cameras[0].streamPolicy.sdMode).toBe('on_demand');
-    expect(seed.cameras[1].streamPolicy.sdMode).toBe('always');
+    expect(seed.cameras[1].streamPolicy.sdMode).toBe('on_demand');
   });
 
   it('parses chart JSON while filling omitted defaults', () => {

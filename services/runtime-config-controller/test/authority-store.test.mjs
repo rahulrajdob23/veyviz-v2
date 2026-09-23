@@ -932,6 +932,7 @@ test('an sd demand write is a no-op on an always camera', async () => {
     tenantId: 'tenant-a',
     cameraId: 'cam-1',
     aiHdEnabled: true,
+    sdMode: 'always',
     actorId: 'admin-1',
   });
 
@@ -1138,7 +1139,7 @@ test('a camera with no id or no agent is refused at error and does not abort the
   assert.equal(logs[0].impact, 'no_stream_policy_published_camera_will_not_stream');
 });
 
-test('SEED SWITCH OFF (the default): a brand new camera is seeded streaming and always-on', async () => {
+test('SEED SWITCH OFF (the default): a brand new camera is on-demand policy with safe streaming until rollout', async () => {
   const db = new MemoryDb();
   const store = new MongoRuntimeConfigAuthorityStore(db);
   await store.initialize();
@@ -1158,8 +1159,8 @@ test('SEED SWITCH OFF (the default): a brand new camera is seeded streaming and 
 
   assert.equal(pending.length, 1);
   assert.equal(pending[0].sdEnabled, true, 'a new camera must never be dark by default');
-  assert.equal(pending[0].sdMode, 'always');
-  assert.deepEqual(await store.listSdOnDemandStreamPolicies(), []);
+  assert.equal(pending[0].sdMode, 'on_demand');
+  assert.equal((await store.listSdOnDemandStreamPolicies()).length, 1);
 });
 
 test('SEED SWITCH ON: a brand new camera is seeded on_demand and waits for a viewer', async () => {
@@ -1247,7 +1248,7 @@ test('the seed switch never rewrites a camera that already has a policy row', as
     sourceEventId: 'seed-existing-1',
     snapshot: {
       cameras: [
-        { tenantId: 'tenant-a', id: 'camera-record-new', cameraId: 'cam-new', agentId: 'agent-1' },
+        { tenantId: 'tenant-a', id: 'camera-record-new', cameraId: 'cam-new', agentId: 'agent-1', streamPolicy: { sdMode: 'always' } },
       ],
     },
   });
@@ -1414,4 +1415,28 @@ test("control: purging one tenant leaves the other tenant's device in the ACL", 
   const acl = await renderAcl(store, 'after-purge-two-tenants');
   assert.doesNotMatch(acl, /user device-a/);
   assert.match(acl, /user device-b/, "tenant-b's device must keep its authorisation");
+});
+
+test('cloud SD publication changes are versioned and survive unrelated AI policy updates', async () => {
+  const { store } = await seedCameraStore('cloud-demand-policy');
+  const local = await store.setCameraSdEnabled({ tenantId:'tenant-a',cameraId:'cam-1',sdEnabled:true,sdCloudEnabled:false,actorId:'demand' });
+  assert.equal(local.record.sdEnabled, true);
+  assert.equal(local.record.sdCloudEnabled, false);
+  const unchanged = await store.setCameraSdEnabled({ tenantId:'tenant-a',cameraId:'cam-1',sdEnabled:true,sdCloudEnabled:false,actorId:'demand' });
+  assert.equal(unchanged.changed, false);
+  const ai = await store.setCameraStreamPolicy({ tenantId:'tenant-a',cameraId:'cam-1',aiHdEnabled:true,actorId:'admin' });
+  assert.equal(ai.sdCloudEnabled, false);
+  const cloud = await store.setCameraSdEnabled({ tenantId:'tenant-a',cameraId:'cam-1',sdEnabled:true,sdCloudEnabled:true,actorId:'demand' });
+  assert.equal(cloud.changed, true);
+  assert.equal(cloud.record.sdCloudEnabled, true);
+  assert.ok(cloud.record.version > ai.version);
+});
+
+ test('migration expectedVersion cannot overwrite a newer administrator choice', async () => {
+  const {store}=await seedCameraStore('migration-cas');
+  const original=await store.setCameraStreamPolicy({tenantId:'tenant-a',cameraId:'cam-1',aiHdEnabled:true,sdMode:'always',actorId:'admin'});
+  const newer=await store.setCameraStreamPolicy({tenantId:'tenant-a',cameraId:'cam-1',aiHdEnabled:false,sdMode:'always',actorId:'admin'});
+  await assert.rejects(store.setCameraStreamPolicy({tenantId:'tenant-a',cameraId:'cam-1',expectedVersion:original.version,aiHdEnabled:true,sdMode:'on_demand',actorId:'migration'}),/version_conflict/);
+  const changed=await store.setCameraStreamPolicy({tenantId:'tenant-a',cameraId:'cam-1',expectedVersion:newer.version,aiHdEnabled:false,sdMode:'on_demand',actorId:'migration'});
+  assert.equal(changed.aiHdEnabled,false);assert.equal(changed.sdMode,'on_demand');assert.equal(changed.version,newer.version+1);
 });

@@ -10,6 +10,7 @@ describe('viewer reader internal HTTP authority', () => {
   const closes: Array<Record<string, unknown>> = [];
   const registrations: Array<Record<string, unknown>> = [];
   let drains = 0;
+  let demandNotifications = 0;
   const app = express();
   app.use(express.json());
   app.use(
@@ -38,6 +39,7 @@ describe('viewer reader internal HTTP authority', () => {
         reconcile: async () => ({ discovered: 0, selected: 0, terminated: 0 }),
       } as never,
       'signaling-internal-token',
+      async () => { demandNotifications += 1; },
     ),
   );
   app.use(
@@ -103,6 +105,7 @@ describe('viewer reader internal HTTP authority', () => {
       body: JSON.stringify(body),
     });
     assert.equal(response.status, 200);
+    assert.ok(demandNotifications > 0);
     assert.equal(response.headers.get('cache-control'), 'no-store');
     const responseText = await response.text();
     assert.deepEqual(JSON.parse(responseText), {

@@ -10,6 +10,15 @@ describe('UpsertLiveStateSchema', () => {
     cameraId: 'Gate-cam-01',
   };
 
+  it('keeps viewer readiness separate and strips connector-supplied receipt time', () => {
+    const parsed = UpsertLiveStateSchema.parse({
+      ...basePayload, status: 'online',
+      streamRuntime: { viewerPeer: { running: true, ready: true, bootId: 'boot-1', reportedAt: 9999999999999 } },
+    });
+    expect(parsed.streamRuntime?.viewerPeer).toEqual({ running: true, ready: true, bootId: 'boot-1' });
+    expect(parsed.streamRuntime?.directFeed).toBeUndefined();
+  });
+
   it('normalizes connector streaming status to online', () => {
     const parsed = UpsertLiveStateSchema.parse({
       ...basePayload,

@@ -156,6 +156,19 @@ const StreamAccessQuerySchema = z
 
 type StreamAccessQuery = z.infer<typeof StreamAccessQuerySchema>;
 
+const ViewerPeerAccessSchema = z.object({
+  agentId: z.string().trim().min(1).max(128),
+  cameraId: z.string().trim().min(1).max(128),
+  resourceId: z.string().trim().min(1).max(256).optional(),
+  sessionId: z.string().uuid(),
+}).strict();
+
+const AiSessionCreateSchema = z.object({
+  agentId: z.string().trim().min(1).max(128), cameraId: z.string().trim().min(1).max(128),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+const AiSessionIdSchema = z.object({ sessionId: z.string().uuid() });
+
 const LiveCamerasQuerySchema = z.object({
   siteId: z.string().trim().min(1).max(160).optional(),
 });
@@ -220,6 +233,45 @@ export class LiveController {
         : undefined,
     );
     return { data };
+  }
+
+  @Post('/ai-sessions')
+  @RequirePermission('camera.streams.read')
+  async createAiSession(
+    @Body(new ZodValidationPipe(AiSessionCreateSchema)) body: z.infer<typeof AiSessionCreateSchema>,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+  ) {
+    return { data: await this.liveService.manageAiSession('create', tenantId, req.user, this.resolveSourceIp(req), body) };
+  }
+
+  @Patch('/ai-sessions/:sessionId')
+  @RequirePermission('camera.streams.read')
+  async renewAiSession(
+    @Param(new ZodValidationPipe(AiSessionIdSchema)) params: z.infer<typeof AiSessionIdSchema>,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+  ) {
+    return { data: await this.liveService.manageAiSession('renew', tenantId, req.user, this.resolveSourceIp(req), params) };
+  }
+
+  @Delete('/ai-sessions/:sessionId')
+  async closeAiSession(
+    @Param(new ZodValidationPipe(AiSessionIdSchema)) params: z.infer<typeof AiSessionIdSchema>,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+  ) {
+    return { data: await this.liveService.manageAiSession('close', tenantId, req.user, this.resolveSourceIp(req), params) };
+  }
+
+  @Post('/connector-access')
+  @RequirePermission('camera.streams.read')
+  async connectorAccess(
+    @Body(new ZodValidationPipe(ViewerPeerAccessSchema))
+    body: z.infer<typeof ViewerPeerAccessSchema>,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return { data: await this.liveService.issueViewerPeerAccess(
+      tenantId, req.user, this.resolveSourceIp(req), body,
+    ) };
   }
 
   @Get('/rtsp-access')
@@ -382,6 +434,61 @@ export class LiveController {
       tenantId,
       req.user,
       sourceIp,
+    );
+  }
+
+  @Post('/sd-demand-leases')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async createSdDemandLease(
+    @Body(new ZodValidationPipe(SdH264LeaseCreateRequestSchema))
+    body: SdH264LeaseCreateRequest,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = this.resolveSourceIp(req);
+    return this.sdH264Leases.createLease(body, tenantId, req.user, sourceIp, true);
+  }
+
+  @Patch('/sd-demand-leases/:leaseId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async renewSdDemandLease(
+    @Param('leaseId') leaseId: string,
+    @Body(new ZodValidationPipe(SdH264LeaseRenewRequestSchema.extend({ cloudActive: z.boolean().optional() })))
+    body: SdH264LeaseRenewRequest & { cloudActive?: boolean },
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = this.resolveSourceIp(req);
+    return this.sdH264Leases.renewLease(
+      leaseId,
+      body,
+      tenantId,
+      req.user,
+      sourceIp,
+      true,
+    );
+  }
+
+  @Delete('/sd-demand-leases/:leaseId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  async releaseSdDemandLease(
+    @Param('leaseId') leaseId: string,
+    @Body(new ZodValidationPipe(SdH264LeaseReleaseRequestSchema))
+    body: SdH264LeaseReleaseRequest,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    const sourceIp = this.resolveSourceIp(req);
+    return this.sdH264Leases.releaseLease(
+      leaseId,
+      body,
+      tenantId,
+      req.user,
+      sourceIp,
+      true,
     );
   }
 

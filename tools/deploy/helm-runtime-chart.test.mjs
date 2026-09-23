@@ -22,6 +22,7 @@ import {
 import { detectTurnTcpOwnership } from './detect-turn-tcp-ownership.mjs';
 
 const MQTT_BRIDGE_BASELINE_RULES = [
+  'topic read tenants/+/agents/+/cameras/+/ai-sessions/ack',
   'topic read tenants/+/agents/+/heartbeats',
   'topic read tenants/+/agents/+/cameras/+/state',
   'topic read tenants/+/agents/+/cameras/+/proc/state',

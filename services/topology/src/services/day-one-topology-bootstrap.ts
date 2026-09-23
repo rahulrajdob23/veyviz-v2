@@ -252,7 +252,7 @@ function normalizeCamera(
     streamPolicy: {
       sdEnabled: readBoolean(streamPolicy.sdEnabled, true),
       aiHdEnabled,
-      sdMode: streamPolicy.sdMode === 'on_demand' ? 'on_demand' : 'always',
+      sdMode: streamPolicy.sdMode === 'always' ? 'always' : 'on_demand',
       version: readPositiveNumber(streamPolicy.version, 1),
       updatedAt: readPositiveNumber(streamPolicy.updatedAt, context.now),
       updatedBy: readString(streamPolicy.updatedBy, BOOTSTRAP_ACTOR),

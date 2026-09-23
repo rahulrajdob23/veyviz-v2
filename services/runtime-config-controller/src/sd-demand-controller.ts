@@ -1,7 +1,7 @@
 import type { CameraStreamPolicyRecord, RuntimeConfigAuthorityStore } from './authority-store';
 import type { RuntimeConfigController } from './controller';
 
-const DEFAULT_HOLD_DOWN_MS = 600_000;
+const DEFAULT_HOLD_DOWN_MS = 10_000;
 const SD_DEMAND_ACTOR_ID = 'runtime-config-controller.sd-demand';
 
 /** The four fields a demand read needs. `cameraRecordId` is this service's own
@@ -24,6 +24,8 @@ export type SdDemandCamera = Pick<
  * It is a POLL by necessity: viewer leases and `/ws/sd` sessions expire
  * passively in Redis and fire no event when they do.
  */
+export type SdDemandCount = number | { demand: number; cloudDemand: number };
+
 export interface SdDemandSource {
   /**
    * CONTRACT AN IMPLEMENTER MUST NOT BREAK: throw on any failure, and answer
@@ -39,7 +41,7 @@ export interface SdDemandSource {
    * A camera absent from the returned map is treated as zero demand, which is
    * why a source must never omit one it was asked about.
    */
-  readActiveDemand(cameras: readonly SdDemandCamera[]): Promise<Map<string, number>>;
+  readActiveDemand(cameras: readonly SdDemandCamera[]): Promise<Map<string, SdDemandCount>>;
 }
 
 export interface SdDemandControllerOptions {
@@ -51,6 +53,8 @@ export interface SdDemandControllerOptions {
    * because it is never listed, never read and never written.
    */
   tenantIds?: readonly string[];
+  /** Canonical camera resource IDs; absent means all eligible cameras. */
+  cameraIds?: readonly string[];
 }
 
 /**
@@ -69,6 +73,7 @@ export class SdDemandController {
   private readonly holdDownMs: number;
   private readonly now: () => number;
   private readonly tenantIds: ReadonlySet<string> | null;
+  private readonly cameraIds: ReadonlySet<string> | null;
   private inFlight: Promise<void> | null = null;
   // The last fleet this controller could see. Only used to wake cameras back up
   // when the authority itself cannot be read, which is the one failure where
@@ -84,6 +89,7 @@ export class SdDemandController {
     this.holdDownMs = options.holdDownMs ?? DEFAULT_HOLD_DOWN_MS;
     this.now = options.now ?? Date.now;
     this.tenantIds = options.tenantIds?.length ? new Set(options.tenantIds) : null;
+    this.cameraIds = options.cameraIds?.length ? new Set(options.cameraIds) : null;
   }
 
   /**
@@ -110,7 +116,9 @@ export class SdDemandController {
     let records: CameraStreamPolicyRecord[];
     try {
       records = (await this.authority.listSdOnDemandStreamPolicies()).filter(
-        (record) => !this.tenantIds || this.tenantIds.has(record.tenantId),
+        (record) =>
+          (!this.tenantIds || this.tenantIds.has(record.tenantId)) &&
+          (!this.cameraIds || this.cameraIds.has(record.cameraRecordId)),
       );
     } catch (error) {
       // The authority is the only place the fleet is written down, so a failed
@@ -125,7 +133,7 @@ export class SdDemandController {
     }
     this.lastKnownRecords = records;
 
-    let demand: Map<string, number>;
+    let demand: Map<string, SdDemandCount>;
     try {
       // Ask only about the cameras this controller may act on. That keeps the
       // read bounded by the on_demand fleet and stops signaling ever being
@@ -154,7 +162,13 @@ export class SdDemandController {
     for (const record of records) {
       const key = `${record.tenantId}:${record.cameraRecordId}`;
       observed.add(key);
-      await this.evaluate(record, key, demand.get(key) ?? 0);
+      const count = demand.get(key) ?? 0;
+      await this.evaluate(
+        record,
+        key,
+        typeof count === 'number' ? count : count.demand,
+        typeof count === 'number' ? undefined : count.cloudDemand,
+      );
     }
 
     // A camera that left `on_demand` (or the fleet) must not keep a stale idle
@@ -168,10 +182,20 @@ export class SdDemandController {
     record: CameraStreamPolicyRecord,
     key: string,
     demand: number,
+    cloudDemand?: number,
   ): Promise<void> {
     if (demand > 0) {
       this.idleSince.delete(key);
-      if (record.sdEnabled === false) await this.publish(record, true);
+      const cloudEnabled = (cloudDemand ?? demand) > 0;
+      if (
+        record.sdEnabled === false ||
+        (record.sdCloudEnabled ?? record.sdEnabled) !== cloudEnabled
+      )
+        await this.publish(
+          record,
+          true,
+          cloudDemand === undefined ? {} : { sdCloudEnabled: cloudEnabled },
+        );
       return;
     }
     if (record.sdEnabled !== true) {
@@ -217,7 +241,7 @@ export class SdDemandController {
   private async publish(
     record: CameraStreamPolicyRecord,
     sdEnabled: boolean,
-    options: { quiet?: boolean } = {},
+    options: { quiet?: boolean; sdCloudEnabled?: boolean } = {},
   ): Promise<boolean> {
     try {
       // The store no-ops (no version bump, no outbox row) when the camera is not
@@ -226,6 +250,7 @@ export class SdDemandController {
         tenantId: record.tenantId,
         cameraId: record.cameraRecordId,
         sdEnabled,
+        ...(options.sdCloudEnabled !== undefined ? { sdCloudEnabled: options.sdCloudEnabled } : {}),
         actorId: SD_DEMAND_ACTOR_ID,
       });
       return true;

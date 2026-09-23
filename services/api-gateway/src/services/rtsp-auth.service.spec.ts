@@ -22,6 +22,37 @@ function toPem(value: string | Buffer) {
 describe('RtspAuthService', () => {
   jest.setTimeout(60_000);
 
+  it('signs deterministic five-minute AI leases with short control admission and rejects longer leases', async () => {
+    const service = await createService();
+    const issuedAt = Math.floor(Date.now() / 1000);
+    const grant = { tenantId: 'demo', subject: 'ai', agentId: 'agent', cameraId: 'cam',
+      path: 'tenants/demo/agents/agent/cam/hd_ai', sessionId: 'session', revision: 1,
+      issuedAt, leaseExpiresAt: issuedAt + 300, sessionAction: 'prepare' as const };
+    const token = await service.issueAiSessionLease(grant);
+    expect(await service.issueAiSessionLease(grant)).toBe(token);
+    expect(decodeJwt(token)).toMatchObject({ ticketKind: 'lease', sessionAction: 'prepare',
+      leaseExpiresAt: issuedAt + 300, exp: issuedAt + 30, iat: issuedAt,
+      principalType: 'client', variant: 'hd_ai', sessionId: 'session', revision: 1 });
+    await expect(service.issueAiSessionLease({ ...grant, leaseExpiresAt: issuedAt + 301 })).rejects.toThrow('invalid AI session lease');
+    await expect(service.issueAiSessionLease({ ...grant, path: 'tenants/other/agents/agent/cam/hd_ai' })).rejects.toThrow();
+  });
+
+  it('issues a short camera/session-bound viewer assertion with a separate audience', async () => {
+    const service = await createService();
+    const issued = await service.issueViewerPeerTicket({
+      tenantId: 'demo', subject: 'viewer', agentId: 'agent', cameraId: 'cam',
+      resourceId: 'canonical', sessionId: 'session',
+    });
+    const claims = decodeJwt(issued.ticket);
+    expect(claims).toMatchObject({
+      aud: 'veyviz-viewer-peer:demo:agent', sub: 'viewer', tenant: 'demo',
+      agentId: 'agent', cameraId: 'cam', resourceId: 'canonical', sessionId: 'session',
+      principalType: 'user', variant: 'sd', ticketKind: 'viewer_peer',
+    });
+    expect(claims.exp! - claims.iat!).toBe(30);
+    expect(claims.jti).toBeTruthy();
+  });
+
   const originalViewerUsername = process.env.MEDIA_MTX_VIEWER_USERNAME;
   const originalViewerPassword = process.env.MEDIA_MTX_VIEWER_PASSWORD;
   const originalPrivateKey = process.env.RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM;
