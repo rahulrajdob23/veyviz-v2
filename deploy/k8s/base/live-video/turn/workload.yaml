@@ -17,7 +17,7 @@ data:
     min-port=49152
     max-port=50175
     total-quota=1024
-    user-quota=12
+    user-quota=32
     stale-nonce=600
     external-ip=<turn-external-ip-overlay-only>
     cert=/run/secrets/veyviz/live-video/TURN_TLS_CERT

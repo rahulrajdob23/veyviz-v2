@@ -33,6 +33,16 @@ test('origin and selected pair together determine all four video labels', () => 
   assert.equal(connectionMode('cloud', stats('relay')), 'Cloud relay · TURN');
 });
 
+test('selected peer-reflexive candidate derived from TURN remains a relay', () => {
+  const routed = stats('prflx', 'host');
+  routed.find((entry) => entry.id === 'local').relayProtocol = 'tcp';
+  routed.find((entry) => entry.id === 'local').url = 'turn:relay.example:3478?transport=tcp';
+  assert.equal(connectionMode('cloud', routed), 'Cloud relay · TURN');
+  assert.equal(connectionMode('connector', routed), 'P2P · TURN relay');
+  routed.find((entry) => entry.id === 'local').url = 'stun:relay.example:3478';
+  assert.equal(selectedIceRoute(routed), 'direct');
+});
+
 test('missing selection, missing candidates, and stale selected references remain unknown', () => {
   assert.equal(selectedIceRoute(stats().slice(1)), 'unknown');
   assert.equal(selectedIceRoute(stats().filter((entry) => entry.id !== 'remote')), 'unknown');

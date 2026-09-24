@@ -30,11 +30,20 @@ export function selectedIceRoute(stats: unknown): IceRoute {
       : pairs.filter((pair) => pair.nominated === true && pair.state === 'succeeded');
   if (candidates.length !== 1 || candidates[0].state !== 'succeeded') return 'unknown';
   const pair = candidates[0];
-  const local = entries.find((entry) => entry.id === pair.localCandidateId)?.candidateType;
-  const remote = entries.find((entry) => entry.id === pair.remoteCandidateId)?.candidateType;
+  const localCandidate = entries.find((entry) => entry.id === pair.localCandidateId);
+  const remoteCandidate = entries.find((entry) => entry.id === pair.remoteCandidateId);
+  const local = localCandidate?.candidateType;
+  const remote = remoteCandidate?.candidateType;
   const known = ['host', 'srflx', 'prflx', 'relay'];
   if (!known.includes(String(local)) || !known.includes(String(remote))) return 'unknown';
-  return local === 'relay' || remote === 'relay' ? 'relay' : 'direct';
+  const turnDerived = (candidate: Record<string, unknown> | undefined) =>
+    typeof candidate?.relayProtocol === 'string' && /^turns?:/i.test(String(candidate.url ?? ''));
+  return local === 'relay' ||
+    remote === 'relay' ||
+    turnDerived(localCandidate) ||
+    turnDerived(remoteCandidate)
+    ? 'relay'
+    : 'direct';
 }
 
 export function connectionMode(origin: MediaOrigin, stats: unknown): ConnectionMode {

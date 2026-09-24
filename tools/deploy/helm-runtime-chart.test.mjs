@@ -7898,7 +7898,7 @@ test('Pack B media edge has bounded connections, timeouts, and health probes', (
 
   const turn = fs.readFileSync('deploy/k8s/base/live-video/turn/workload.yaml', 'utf8');
   assert.match(turn, /total-quota=1024/);
-  assert.match(turn, /user-quota=12/);
+  assert.match(turn, /user-quota=32/);
   assert.match(turn, /stale-nonce=600/);
   assert.match(turn, /readinessProbe:/);
   assert.match(turn, /livenessProbe:/);

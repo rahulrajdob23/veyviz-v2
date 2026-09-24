@@ -1960,7 +1960,7 @@ data:
     min-port=49152
     max-port=50175
     total-quota=1024
-    user-quota=12
+    user-quota=32
     stale-nonce=600
     external-ip={{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "turn-external-ip-overlay-only") }}
     cert=/run/secrets/veyviz/live-video/TURN_TLS_CERT
@@ -10369,7 +10369,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-turn-config: sha256:3127bc2edd0987f53dda6df6136be5ab208370a7451e1fd082c9f5cc69df7659
+        checksum.veyviz.com/configmap-turn-config: sha256:a3fd527f62d38398ea7621fe107b1684a7ccba59c9aba9c395cf38e54f7c8f19
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
