@@ -60,6 +60,8 @@ import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { resolveAuthenticatedDashboardWorkspaceTitle } from '@/lib/dashboard-workspace-title';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
+import { CustomerDashboard } from '@/components/dashboard/customer-dashboard';
+import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import {
   ALERT_CATEGORIES,
   countAlertCategories,
@@ -427,6 +429,7 @@ export function HubDashboardExperience() {
     error: operatorFactsError,
     refetch: refetchOperatorFacts,
   } = useOperatorFacts(operatorFactsSiteId);
+  const streamedStats = useDashboardStatsStream(operatorFactsSiteId);
 
   const [playerCamId, setPlayerCamId] = useState<string | null>(null);
   const [sendingReport, setSendingReport] = useState(false);
@@ -718,12 +721,30 @@ export function HubDashboardExperience() {
         <section className="mt-4">
           <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[1fr_360px]">
             <div className="flex h-full w-full min-w-0 flex-col">
-              <OperatorFactsPanel
-                siteId={operatorFactsSiteId}
-                facts={operatorFacts}
-                loading={operatorFactsLoading}
-                error={operatorFactsError}
-              />
+              {streamedStats.data &&
+              ['syncing', 'live', 'reconnecting'].includes(streamedStats.status) ? (
+                <CustomerDashboard
+                  key={operatorFactsSiteId}
+                  data={streamedStats.data}
+                  status={streamedStats.status as 'syncing' | 'live' | 'reconnecting'}
+                  historyIncomplete={streamedStats.historyIncomplete}
+                />
+              ) : streamedStats.hideFallback ? (
+                <Card>
+                  <CardContent className="text-muted-foreground pt-6 text-sm">
+                    {streamedStats.status === 'denied'
+                      ? t('accessDenied.message')
+                      : t('stream.syncing')}
+                  </CardContent>
+                </Card>
+              ) : (
+                <OperatorFactsPanel
+                  siteId={operatorFactsSiteId}
+                  facts={operatorFacts}
+                  loading={operatorFactsLoading}
+                  error={operatorFactsError}
+                />
+              )}
             </div>
             <div className="flex flex-col gap-4">
               <CameraStatusCard

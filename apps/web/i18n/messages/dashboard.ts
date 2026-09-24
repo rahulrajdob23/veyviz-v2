@@ -68,6 +68,18 @@ export const DASHBOARD_MESSAGES = {
         allSystemsOperational: 'All systems operational',
         camerasOffline: '{count} cameras offline',
       },
+      stream: {
+        live: 'Connected',
+        syncing: 'Updating area readings',
+        reconnecting: 'Reconnecting — showing last readings',
+        unavailable: 'No area readings are available yet.',
+        stale: 'Last reading is old',
+        history: 'Recent area readings',
+        noHistory: 'No recent observations are available.',
+        incompleteHistory:
+          'Showing the latest available observations; earlier history is not included.',
+        conflict: 'Conflicting observation',
+      },
       systemAlerts: {
         title: 'System Alerts',
         actionRequired: 'ACTION REQUIRED',
@@ -339,6 +351,17 @@ export const DASHBOARD_MESSAGES = {
           '\u062c\u0645\u064a\u0639 \u0627\u0644\u0623\u0646\u0638\u0645\u0629 \u062a\u0639\u0645\u0644',
         camerasOffline:
           '{count} \u0643\u0627\u0645\u064a\u0631\u0627\u062a \u063a\u064a\u0631 \u0645\u062a\u0635\u0644\u0629',
+      },
+      stream: {
+        live: 'متصل',
+        syncing: 'جارٍ تحديث قراءات المناطق',
+        reconnecting: 'جارٍ إعادة الاتصال — تُعرض آخر القراءات',
+        unavailable: 'لا تتوفر قراءات للمناطق بعد.',
+        stale: 'القراءة الأخيرة قديمة',
+        history: 'قراءات المنطقة الأخيرة',
+        noHistory: 'لا تتوفر ملاحظات حديثة.',
+        incompleteHistory: 'تظهر أحدث الملاحظات المتاحة؛ السجل السابق غير مشمول.',
+        conflict: 'ملاحظة متعارضة',
       },
       systemAlerts: {
         title: '\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0646\u0638\u0627\u0645',
