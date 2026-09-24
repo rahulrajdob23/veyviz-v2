@@ -2,6 +2,8 @@ export const DASHBOARD_MESSAGES = {
   en: {
     dashboard: {
       header: {
+        dashboardTitle: 'Dashboard',
+        siteStatsSubtitle: 'Site stats',
         visitors: 'visitors',
         capacityShort: 'cap',
         peopleEstimate: '{count} people estimated in the mall',
@@ -55,6 +57,12 @@ export const DASHBOARD_MESSAGES = {
       },
       cameraStatus: {
         title: 'Cameras Online',
+        viewAll: 'View all cameras',
+        unavailable: 'UNAVAILABLE',
+        unavailableDescription: 'Camera status is unavailable right now.',
+        unknownStatus: 'Some camera statuses are unavailable.',
+        empty: 'No cameras are available for this site.',
+        selectSite: 'Choose a site to see its cameras.',
         healthy: 'HEALTHY',
         degraded: 'DEGRADED',
         allSystemsOperational: 'All systems operational',
@@ -241,6 +249,8 @@ export const DASHBOARD_MESSAGES = {
   ar: {
     dashboard: {
       header: {
+        dashboardTitle: 'لوحة المعلومات',
+        siteStatsSubtitle: 'إحصاءات الموقع',
         visitors: '\u0632\u0627\u0626\u0631',
         capacityShort: '\u0627\u0644\u0633\u0639\u0629',
         peopleEstimate:
@@ -315,6 +325,12 @@ export const DASHBOARD_MESSAGES = {
           '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632',
       },
       cameraStatus: {
+        viewAll: 'عرض جميع الكاميرات',
+        unavailable: 'غير متاح',
+        unavailableDescription: 'حالة الكاميرات غير متاحة حاليًا.',
+        unknownStatus: 'حالة بعض الكاميرات غير متاحة.',
+        empty: 'لا تتوفر كاميرات لهذا الموقع.',
+        selectSite: 'اختر موقعًا لعرض كاميراته.',
         title:
           '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0644\u0629',
         healthy: '\u0633\u0644\u064a\u0645',

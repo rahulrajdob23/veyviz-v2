@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   OperatorFactsResponseError,
   operatorFactsRequestPath,
@@ -12,11 +12,15 @@ export function useOperatorFacts(siteId: string | null) {
   const [facts, setFacts] = useState<OperatorSiteFacts | null>(null);
   const [loading, setLoading] = useState(Boolean(siteId));
   const [error, setError] = useState<string | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
 
   const refetch = useCallback(async () => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setFacts(null);
+    setError(null);
     if (!siteId) {
-      setFacts(null);
-      setError(null);
       setLoading(false);
       return;
     }
@@ -24,6 +28,7 @@ export function useOperatorFacts(siteId: string | null) {
       setLoading(true);
       const response = await fetch(operatorFactsRequestPath(siteId), {
         cache: 'no-store',
+        signal: controller.signal,
       });
       if (!response.ok) {
         const status = response.status;
@@ -33,9 +38,12 @@ export function useOperatorFacts(siteId: string | null) {
             : 'Verified people counts are unavailable right now.',
         );
       }
-      setFacts(parseOperatorSiteFacts(await response.json()));
+      const nextFacts = parseOperatorSiteFacts(await response.json());
+      if (controller.signal.aborted) return;
+      setFacts(nextFacts);
       setError(null);
     } catch (caught) {
+      if (controller.signal.aborted) return;
       setFacts(null);
       setError(
         caught instanceof OperatorFactsResponseError
@@ -43,13 +51,14 @@ export function useOperatorFacts(siteId: string | null) {
           : 'Verified people counts are unavailable right now.',
       );
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [siteId]);
 
   useEffect(() => {
     void refetch();
+    return () => requestRef.current?.abort();
   }, [refetch]);
 
-  return { facts, loading, error, refetch };
+  return { facts: facts?.siteId === siteId ? facts : null, loading, error, refetch };
 }

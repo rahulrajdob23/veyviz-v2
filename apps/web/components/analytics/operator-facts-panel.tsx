@@ -1,12 +1,9 @@
 'use client';
 
 import { Clock3, DoorOpen, MapPin, Users } from 'lucide-react';
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffectiveAccess } from '@/hooks/use-effective-access';
-import { ADMIN_DRAWING_TOOL_ACCESS, hasAccess } from '@/lib/access-control';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
-import { factDisplayValue, reasonKey } from '@/lib/operator-facts';
+import { factDisplayValue } from '@/lib/operator-facts';
 
 type Props = {
   siteId: string | null;
@@ -15,17 +12,6 @@ type Props = {
   error: string | null;
   className?: string;
 };
-
-const PEOPLE_COUNTING_SETUP_HREF = '/admin/tools/drawing';
-const PEOPLE_COUNTING_SETUP_ACCESS = ADMIN_DRAWING_TOOL_ACCESS;
-
-const ESTIMATE_SETUP_ERROR_KEYS = {
-  exterior_configuration_missing: 'boundary_set_missing',
-  exterior_coverage_unconfirmed: 'coverage_unconfirmed',
-  exterior_overlap_unconfirmed: 'coverage_unconfirmed',
-  opening_baseline_missing: 'opening_baseline_invalid',
-  site_time_policy_missing: 'time_policy_missing',
-} as const;
 
 function unavailableSiteEstimate(facts: OperatorSiteFacts): OperatorFact {
   return {
@@ -48,43 +34,6 @@ function unavailableSiteEstimate(facts: OperatorSiteFacts): OperatorFact {
   };
 }
 
-function EstimateSetupNotice({
-  fact,
-  canConfigure,
-  testId,
-}: {
-  fact: OperatorFact;
-  canConfigure: boolean;
-  testId: string;
-}) {
-  const setup = useTranslations('inventory.site.peopleCounting');
-  const locale = useLocale();
-  const setupErrorKey =
-    ESTIMATE_SETUP_ERROR_KEYS[fact.reason as keyof typeof ESTIMATE_SETUP_ERROR_KEYS];
-
-  if (fact.status !== 'unavailable' || !setupErrorKey) return null;
-
-  return (
-    <div
-      data-testid={`${testId}-setup-required`}
-      className="mt-4 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
-    >
-      <p>
-        {setup('notReady')}. {setup(`errors.${setupErrorKey}` as never)}
-      </p>
-      {canConfigure ? (
-        <Link
-          href={{ pathname: `/${locale}${PEOPLE_COUNTING_SETUP_HREF}` }}
-          data-testid={`${testId}-setup-link`}
-          className="mt-2 inline-flex font-semibold underline underline-offset-2"
-        >
-          {locale.startsWith('ar') ? 'مراجعة إعداد القياسات' : 'Review measurement configuration'}
-        </Link>
-      ) : null}
-    </div>
-  );
-}
-
 function Value({ fact, testId }: { fact: OperatorFact; testId: string }) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
@@ -103,7 +52,7 @@ function Value({ fact, testId }: { fact: OperatorFact; testId: string }) {
           className="mt-1 text-xs text-amber-600 dark:text-amber-400"
           data-testid={`${testId}-reason`}
         >
-          {t(`reasons.${reasonKey(fact.reason)}` as never)}
+          {t('safeFallback')}
         </p>
       ) : fact.quality.state !== 'good' ? (
         <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
@@ -128,8 +77,6 @@ function InlineValue({ fact, testId }: { fact: OperatorFact; testId: string }) {
 export function OperatorFactsPanel({ siteId, facts, loading, error, className = '' }: Props) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
-  const { access } = useEffectiveAccess();
-  const canConfigurePeopleCounting = hasAccess(access, PEOPLE_COUNTING_SETUP_ACCESS);
   const isRtl = locale.toLowerCase().startsWith('ar');
   const missingSiteEstimate =
     facts &&
@@ -301,11 +248,6 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
                   </dd>
                 </div>
               </dl>
-              <EstimateSetupNotice
-                fact={boundary.mallOccupancyEstimate}
-                canConfigure={canConfigurePeopleCounting}
-                testId={`boundary-fact-${boundary.boundarySetId}`}
-              />
             </article>
           ))}
 
@@ -330,11 +272,6 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
                   {t('estimateMethod')}
                 </span>
               </div>
-              <EstimateSetupNotice
-                fact={missingSiteEstimate}
-                canConfigure={canConfigurePeopleCounting}
-                testId="whole-site-estimate"
-              />
             </article>
           ) : null}
 

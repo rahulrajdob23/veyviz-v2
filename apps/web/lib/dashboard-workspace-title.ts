@@ -3,6 +3,29 @@ type DashboardWorkspaceTitleSnapshot = {
   mallName?: string | null;
 };
 
+type Discovery = {
+  status?: string;
+  tenant?: { realm?: string; displayName?: string };
+  tenants?: { realm?: string; displayName?: string }[];
+};
+
+export function resolveAuthenticatedDashboardWorkspaceTitle(
+  discovery: Discovery | null,
+  sessionTenant: string | null | undefined,
+): string {
+  if (!sessionTenant?.trim()) return '';
+  const match =
+    discovery?.status === 'single'
+      ? discovery.tenant
+      : discovery?.status === 'multiple'
+        ? discovery.tenants?.find((candidate) => candidate.realm === sessionTenant)
+        : null;
+  const name = match?.displayName?.trim();
+  return match?.realm === sessionTenant && name && name.toLowerCase() !== match.realm?.toLowerCase()
+    ? name
+    : '';
+}
+
 /**
  * THE HEADING OVER A CUSTOMER'S DASHBOARD IS THEIR NAME, NEVER OURS.
  *
