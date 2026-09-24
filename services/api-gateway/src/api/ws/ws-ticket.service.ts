@@ -31,7 +31,13 @@ export class WsTicketService {
 
   async issue(
     user: RequestUser | undefined,
-    scope: 'alerts' | 'dashboard' | 'forensics' | 'lnpr' | 'sd',
+    scope:
+      | 'alerts'
+      | 'dashboard'
+      | 'dashboard-stats'
+      | 'forensics'
+      | 'lnpr'
+      | 'sd',
     ttlMs?: number,
     sourceIp?: string,
     target?: SdTicketTarget,
@@ -56,8 +62,28 @@ export class WsTicketService {
     if (scope === 'lnpr') {
       await this.assertLnprScopeAllowed(user, sourceIp);
     }
+    if (scope === 'dashboard-stats') {
+      const principals = Array.from(
+        new Set([user.sub, ...(user.principalIds ?? [])].filter(Boolean)),
+      );
+      const allowed = (
+        await Promise.all(
+          principals.map((id) =>
+            this.permissionsResolver.hasAnyScopedPermission(
+              user.tenantId,
+              user.principalType ?? 'user',
+              id,
+              ['analytics.global_kpis.read'],
+              sourceIp,
+            ),
+          ),
+        )
+      ).some(Boolean);
+      if (!allowed)
+        throw new ForbiddenException('dashboard stats access denied');
+    }
 
-    const issue = await issueWsTicket(user, scope, ttlMs);
+    const issue = await issueWsTicket(user, scope, ttlMs, sourceIp);
 
     return { ticket: issue.ticket, expiresInMs: issue.expiresInMs };
   }

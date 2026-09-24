@@ -12,7 +12,14 @@ import { Throttle } from '@nestjs/throttler';
 const WsTicketRequestSchema = z
   .object({
     scope: z
-      .enum(['alerts', 'dashboard', 'forensics', 'lnpr', 'sd'])
+      .enum([
+        'alerts',
+        'dashboard',
+        'dashboard-stats',
+        'forensics',
+        'lnpr',
+        'sd',
+      ])
       .optional()
       .default('alerts'),
     ttlMs: z.coerce.number().positive().optional(),
