@@ -28,6 +28,8 @@ runtimeBundle:
   profile: cost-cell
   sourceOverlay: deploy/k8s/overlays/env/cost-cell
 
+dashboardStatsStreamEnabled: true
+
 cleanInstall:
   enabled: true
 

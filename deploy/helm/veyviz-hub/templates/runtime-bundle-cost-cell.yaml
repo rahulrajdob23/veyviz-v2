@@ -743,6 +743,7 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ANALYTICS_HOST: 0.0.0.0
   ANALYTICS_METADATA_AUTHORITY: managed-mongodb
+  DASHBOARD_STATS_STREAM_ENABLED: {{ ternary "1" "0" (.Values.dashboardStatsStreamEnabled | default false) | quote }}
   ANALYTICS_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-database") | quote }}
   ANALYTICS_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
