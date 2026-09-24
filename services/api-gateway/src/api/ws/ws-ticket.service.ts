@@ -46,6 +46,16 @@ export class WsTicketService {
       throw new UnauthorizedException('unauthorized');
     }
 
+    if (scope === 'dashboard-stats') {
+      const trialScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      if (
+        !trialScope ||
+        trialScope.split(':').length !== 2 ||
+        trialScope.split(':')[0] !== user.tenantId
+      )
+        throw new ForbiddenException('dashboard stats access denied');
+    }
+
     const revoked = await this.revocations.isRevoked(
       user.tenantId,
       user.sid,

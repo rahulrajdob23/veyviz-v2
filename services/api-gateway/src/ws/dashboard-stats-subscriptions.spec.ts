@@ -16,6 +16,7 @@ describe('dashboard stats scope', () => {
   it('denies another site and a missing section grant, and binds cursors to the approved scope', async () => {
     process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
     process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-a';
     const permissions = {
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a']),
@@ -417,6 +418,7 @@ describe('dashboard stats scope', () => {
   it('closes an open stats socket when its session is revoked at renewal', async () => {
     process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
     process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-a';
     const revocations = { isRevoked: jest.fn().mockResolvedValue(false) };
     const permissions = {
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
@@ -480,6 +482,7 @@ describe('dashboard stats scope', () => {
   });
 
   it('fails closed when the revocation authority does not answer', async () => {
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-a';
     jest.useFakeTimers();
     try {
       const authorizer = new DashboardStatsAuthorizer(
@@ -494,6 +497,77 @@ describe('dashboard stats scope', () => {
       await refusal;
     } finally {
       jest.useRealTimers();
+    }
+  });
+
+  it('rejects missing or mismatched trial scope before IAM or Topology reads', async () => {
+    const previous = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    const permissions = {
+      hasAnyScopedPermission: jest.fn(),
+      resolveAllowedCameraIds: jest.fn(),
+    };
+    const revocations = { isRevoked: jest.fn() };
+    const authorizer = new DashboardStatsAuthorizer(
+      permissions as never,
+      revocations as never,
+    );
+    const topology = { send: jest.fn() };
+    (authorizer as unknown as { topology: typeof topology }).topology =
+      topology;
+    try {
+      delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      expect(
+        await authorizer.authorize(identity, 'site-a', ['areas']),
+      ).toBeNull();
+      process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-b:site-a';
+      expect(
+        await authorizer.authorize(identity, 'site-a', ['areas']),
+      ).toBeNull();
+      process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-b';
+      expect(
+        await authorizer.authorize(identity, 'site-a', ['areas']),
+      ).toBeNull();
+      expect(revocations.isRevoked).not.toHaveBeenCalled();
+      expect(permissions.hasAnyScopedPermission).not.toHaveBeenCalled();
+      expect(topology.send).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined)
+        delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      else process.env.DASHBOARD_STATS_TRIAL_SCOPE = previous;
+    }
+  });
+
+  it('refuses a stats ticket for a tenant outside the trial before IAM reads', async () => {
+    process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+    const { WsTicketService } = await import('../api/ws/ws-ticket.service');
+    const revocations = { isRevoked: jest.fn() };
+    const permissions = { hasAnyScopedPermission: jest.fn() };
+    const service = new WsTicketService(
+      revocations as never,
+      permissions as never,
+    );
+    const previous = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    try {
+      delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      await expect(
+        service.issue(
+          { tenantId: 'tenant-a', sub: 'viewer-a' } as never,
+          'dashboard-stats',
+        ),
+      ).rejects.toThrow('dashboard stats access denied');
+      process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-b:site-a';
+      await expect(
+        service.issue(
+          { tenantId: 'tenant-a', sub: 'viewer-a' } as never,
+          'dashboard-stats',
+        ),
+      ).rejects.toThrow('dashboard stats access denied');
+      expect(revocations.isRevoked).not.toHaveBeenCalled();
+      expect(permissions.hasAnyScopedPermission).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined)
+        delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      else process.env.DASHBOARD_STATS_TRIAL_SCOPE = previous;
     }
   });
 });

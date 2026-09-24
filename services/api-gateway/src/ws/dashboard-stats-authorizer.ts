@@ -47,6 +47,13 @@ export class DashboardStatsAuthorizer {
     siteId: string,
     sections: StatsSection[],
   ): Promise<StatsScope | null> {
+    const trialScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    if (
+      !trialScope ||
+      trialScope.split(':').length !== 2 ||
+      trialScope !== `${identity.tenantId}:${siteId}`
+    )
+      return null;
     if (
       !identity.tenantId ||
       !identity.sub ||
