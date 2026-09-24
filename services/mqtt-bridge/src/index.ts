@@ -1,4 +1,4 @@
-import { BRIDGE_SUBSCRIPTION_OPTIONS, bridgeSubscriptionResult } from './mqtt-subscription';
+import { BRIDGE_SUBSCRIPTION_OPTIONS, bridgeSubscriptionResult } from './mqtt-subscription.js';
 import 'dotenv/config';
 import http from 'http';
 import { Duplex } from 'stream';

@@ -9,6 +9,7 @@ import yaml from 'js-yaml';
 
 import {
   MANIFEST_PATH,
+  verifyDigestWithGcloud,
   classifyChangedPaths,
   computeImageBuildSet,
   deriveDockerfileInputs,
@@ -667,5 +668,82 @@ test('deploy:config:test names this suite, so the gate is actually run', async (
   assert.equal(
     packageJson.scripts['deploy:image-manifest:generate'],
     'node tools/deploy/compute-image-build-set.mjs --write-manifest',
+  );
+});
+
+test('digest verification uses the guarded platform shim with unchanged image arguments', () => {
+  const repository = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web';
+  let calls = 0;
+  assert.equal(
+    verifyDigestWithGcloud({ repository, digest: DIGEST }, (command, args, options) => {
+      calls++;
+      const expected = [
+        'artifacts',
+        'docker',
+        'images',
+        'describe',
+        `${repository}@${DIGEST}`,
+        '--format=value(name)',
+      ];
+      if (process.platform === 'win32') {
+        assert.equal(command, 'cmd.exe');
+        assert.deepEqual(args, ['/d', '/s', '/c', `gcloud.cmd ${expected.join(' ')}`]);
+      } else {
+        assert.equal(command, 'gcloud');
+        assert.deepEqual(args, expected);
+      }
+      assert.equal(options.shell, undefined);
+      assert.equal(options.windowsHide, true);
+      assert.equal(options.env.CLOUDSDK_CORE_DISABLE_PROMPTS, '1');
+      assert.equal(options.timeout, 60000);
+      return { status: 0 };
+    }),
+    true,
+  );
+  assert.equal(calls, 1);
+});
+test('digest CLI errors, launch failures and unsafe image names cannot authorize reuse', () => {
+  const image = {
+    repository: 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web',
+    digest: DIGEST,
+  };
+  for (const result of [
+    { status: 1 },
+    { status: null, error: new Error('EINVAL') },
+    { status: 0, error: new Error('launch failure') },
+    { status: null, signal: 'SIGTERM' },
+  ])
+    assert.equal(
+      verifyDigestWithGcloud(image, () => result),
+      false,
+    );
+  assert.equal(
+    verifyDigestWithGcloud(image, () => {
+      throw new Error('ENOENT');
+    }),
+    false,
+  );
+  let unsafeLaunches = 0;
+  for (const repository of [
+    'bad&command',
+    'bad\ncommand',
+    'bad\n',
+    '%SECRET%',
+    'bad|command',
+    '--flag',
+    'bad name',
+    'bad"name',
+  ])
+    assert.equal(
+      verifyDigestWithGcloud({ ...image, repository }, () => {
+        unsafeLaunches++;
+        return { status: 0 };
+      }),
+      false,
+    );
+  assert.equal(unsafeLaunches, 0);
+  assert.equal(
+    verifyDigestWithGcloud({ ...image, digest: 'sha256:invalid' }, () => ({ status: 0 })),
+    false,
   );
 });

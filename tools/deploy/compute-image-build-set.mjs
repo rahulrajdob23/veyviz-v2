@@ -26,6 +26,8 @@ import { fileURLToPath } from 'node:url';
 
 import yaml from 'js-yaml';
 
+import { shellInvocation } from '../quality/run-staging-route-matrix.mjs';
+
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -532,20 +534,37 @@ export function formatPlanTable(plan) {
     .join('\n');
 }
 
-function verifyDigestWithGcloud({ repository, digest }) {
-  const result = spawnSync(
-    process.platform === 'win32' ? 'gcloud.cmd' : 'gcloud',
-    [
+export function verifyDigestWithGcloud({ repository, digest }, launch = spawnSync) {
+  // Refuse shell syntax (including line breaks) before the shared Windows shim.
+  // These values identify an image, not arbitrary gcloud flags or commands.
+  if (
+    typeof repository !== 'string' ||
+    repository.trim() !== repository ||
+    !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/u.test(repository) ||
+    typeof digest !== 'string' ||
+    digest.length !== 71 ||
+    !SHA256_DIGEST.test(digest)
+  )
+    return false;
+  try {
+    const invocation = shellInvocation(process.platform === 'win32' ? 'gcloud.cmd' : 'gcloud', [
       'artifacts',
       'docker',
       'images',
       'describe',
       `${repository}@${digest}`,
       '--format=value(name)',
-    ],
-    { encoding: 'utf8' },
-  );
-  return result.status === 0;
+    ]);
+    const result = launch(invocation.command, invocation.args, {
+      encoding: 'utf8',
+      timeout: 60_000,
+      windowsHide: true,
+      env: { ...process.env, CLOUDSDK_CORE_DISABLE_PROMPTS: '1' },
+    });
+    return !result.error && result.status === 0;
+  } catch {
+    return false; // Unverifiable digest always rebuilds, including CLI launch failure.
+  }
 }
 
 export function parseArgs(argv) {

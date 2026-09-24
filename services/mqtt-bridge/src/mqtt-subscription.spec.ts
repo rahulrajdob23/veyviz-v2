@@ -3,11 +3,38 @@ import { createServer, type Socket } from 'node:net';
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import test from 'node:test';
+import { readFileSync, mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import mqtt from 'mqtt';
 import { BRIDGE_SUBSCRIPTION_OPTIONS, bridgeSubscriptionResult } from './mqtt-subscription';
 const require = createRequire(import.meta.url);
 const packet = createRequire(require.resolve('mqtt'))('mqtt-packet');
 const topics = ['tenants/+/agents/+/heartbeats', 'tenants/+/agents/+/cameras/+/state'];
+test('compiled entrypoint resolves subscription module under native Node ESM', () => {
+  const entry = readFileSync(new URL('../dist/index.js', import.meta.url), 'utf8');
+  const specifier = entry.match(/from ['"]([^'"]*mqtt-subscription[^'"]*)['"]/u)?.[1];
+  assert.ok(specifier, 'Build the bridge before running its compiled-code check');
+  const directory = mkdtempSync(join(tmpdir(), 'veyviz-mqtt-esm-'));
+  try {
+    writeFileSync(join(directory, 'package.json'), '{"type":"module"}');
+    writeFileSync(
+      join(directory, 'mqtt-subscription.js'),
+      readFileSync(new URL('../dist/mqtt-subscription.js', import.meta.url)),
+    );
+    const target = new URL(specifier, pathToFileURL(join(directory, 'index.js')));
+    execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', `await import(${JSON.stringify(target.href)})`],
+      { stdio: 'pipe' },
+    );
+  } finally {
+    for (const name of ['package.json', 'mqtt-subscription.js']) unlinkSync(join(directory, name));
+    rmdirSync(directory);
+  }
+});
 async function broker() {
   const sockets = new Set<Socket>();
   let connections = 0;
