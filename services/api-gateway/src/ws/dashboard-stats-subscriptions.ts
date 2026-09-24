@@ -242,13 +242,16 @@ export class DashboardStatsSubscriptions
       return;
     }
     try {
-      if ((await this.redis.get(READY)) !== this.epoch) {
+      const readyEpoch = await this.redis.get(READY);
+      if (this.selectionVersion.get(socket) !== selectionVersion) return;
+      if (readyEpoch !== this.epoch) {
         this.ready = false;
         this.reject(socket, request, 'source_unavailable');
         socket.close(1013);
         return;
       }
     } catch {
+      if (this.selectionVersion.get(socket) !== selectionVersion) return;
       this.ready = false;
       this.reject(socket, request, 'source_unavailable');
       socket.close(1013);

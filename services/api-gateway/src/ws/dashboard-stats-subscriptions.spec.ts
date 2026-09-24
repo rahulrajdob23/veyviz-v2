@@ -317,4 +317,71 @@ describe('dashboard stats scope', () => {
     expect(socket.close).toHaveBeenCalledWith(1013);
     socket.emit('close');
   });
+
+  it('ignores an old relay-readiness result after selecting a new site', async () => {
+    process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+    const { DashboardStatsSubscriptions } = await import(
+      './dashboard-stats-subscriptions'
+    );
+    const scopeFor = (siteId: string) => ({
+      tenantId: 'tenant-a',
+      siteId,
+      principalIds: ['viewer-a'],
+      camerasBySection: { areas: ['camera-a'], 'area-history': [] },
+      sections: ['areas'],
+      expiresAt: identity.expiresAt,
+    });
+    const service = new DashboardStatsSubscriptions({
+      authorize: jest.fn(async (_identity, siteId) => scopeFor(siteId)),
+    } as never);
+    let releaseOld!: (epoch: string | null) => void;
+    const get = jest
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseOld = resolve;
+          }),
+      )
+      .mockResolvedValue('epoch-a');
+    Object.assign(service, {
+      ready: true,
+      redis: { get },
+      epoch: 'epoch-a',
+      lastId: '123-0',
+      readSection: jest.fn().mockResolvedValue({ areas: [] }),
+    });
+    const state = service as unknown as {
+      bySocket: WeakMap<WebSocket, { scope: { siteId: string } }>;
+    };
+    const socket = Object.assign(new EventEmitter(), {
+      readyState: WebSocket.OPEN,
+      bufferedAmount: 0,
+      send: jest.fn(),
+      close: jest.fn(),
+    }) as unknown as WebSocket;
+    service.attach(socket, identity);
+    const subscribe = (siteId: string, generation: number) =>
+      socket.emit(
+        'message',
+        Buffer.from(
+          JSON.stringify({
+            kind: 'dashboard.subscribe.v1',
+            subscriptionId: '11111111-1111-4111-8111-111111111111',
+            generation,
+            siteId,
+            sections: ['areas'],
+          }),
+        ),
+      );
+    subscribe('site-a', 1);
+    await new Promise((resolve) => setImmediate(resolve));
+    subscribe('site-b', 2);
+    await new Promise((resolve) => setImmediate(resolve));
+    releaseOld(null);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(state.bySocket.get(socket)?.scope.siteId).toBe('site-b');
+    expect(socket.close).not.toHaveBeenCalled();
+    socket.emit('close');
+  });
 });
