@@ -12119,6 +12119,8 @@ spec:
       ports:
         - port: 4000
           protocol: TCP
+        - port: 5000
+          protocol: TCP
     - from:
         - podSelector:
             matchLabels:
