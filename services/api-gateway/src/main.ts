@@ -325,6 +325,8 @@ async function bootstrap() {
           tenantId: websocketTenantId,
           sub: ws.principalSub,
           principalIds: upgradeReq.__principalIds ?? [],
+          sid: upgradeReq.__sessionSid,
+          jti: upgradeReq.__sessionJti,
           expiresAt: ticketExpiresAt,
           sourceIp: upgradeReq.__sourceIp,
         });
