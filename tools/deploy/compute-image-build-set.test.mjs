@@ -637,7 +637,8 @@ test('narrowing keeps the setup steps and the built images, byte for byte', () =
       `${step.id} was rewritten rather than kept`,
     );
   }
-  for (const key of ['substitutions', 'serviceAccount', 'options']) {
+  assert.equal(result.config.substitutions._KEYCLOAK_BASE_IMAGE, undefined);
+  for (const key of ['serviceAccount', 'options']) {
     assert.deepEqual(result.config[key], CLOUD_BUILD[key]);
   }
 });

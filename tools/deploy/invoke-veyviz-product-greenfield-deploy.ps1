@@ -2419,8 +2419,8 @@ foreach ($currentPhase in $selectedPhases) {
       $submittedConfigPath = $firstPartyCloudBuildConfigPath
       $submittedBuildPath = $firstPartyBuildPath
       if ($imageBuildSet) {
-        # Deletion only: `--narrow-config` drops the reused images' steps and `images:`
-        # entries and rewrites nothing, so `_RELEASE_CONFIG_DIGEST` - which pins the COMMITTED
+        # Deletion only: `--narrow-config` drops reused steps, images, and their unused
+        # substitutions; it rewrites no retained step, so `_RELEASE_CONFIG_DIGEST` pins the COMMITTED
         # config - still describes every step this submission runs. The gate asserts that byte
         # identity rather than trusting it.
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(

@@ -497,7 +497,7 @@ export function computeImageBuildSet({
 
 /**
  * The committed Cloud Build config with the reused images' steps and `images:` entries
- * removed, and NOTHING else touched.
+ * removed, along with substitutions used only by removed steps.
  *
  * Deletion only. Every retained step keeps its committed bytes - same pinned builder digest,
  * same buildx cache refs, same arguments - so `_RELEASE_CONFIG_DIGEST`, which pins the
@@ -524,7 +524,16 @@ export function narrowCloudBuildConfig(config, plan) {
   if (images.length !== build.size) {
     issues.push(`narrowed images list has ${images.length} entries for ${build.size} built images`);
   }
-  return { valid: issues.length === 0, issues, config: { ...config, steps, images } };
+  const narrowed = { ...config, steps, images };
+  if (config.substitutions) {
+    const references = JSON.stringify({ ...narrowed, substitutions: undefined });
+    narrowed.substitutions = Object.fromEntries(
+      Object.entries(config.substitutions).filter(
+        ([key]) => references.includes(`$${key}`) || references.includes(`\${${key}}`),
+      ),
+    );
+  }
+  return { valid: issues.length === 0, issues, config: narrowed };
 }
 
 export function formatPlanTable(plan) {
