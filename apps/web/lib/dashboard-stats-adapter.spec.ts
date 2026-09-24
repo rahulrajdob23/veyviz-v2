@@ -1,0 +1,222 @@
+let mockState: unknown;
+let mockRef: { current: unknown } | undefined;
+let mockEffect: (() => void | (() => void)) | undefined;
+let mockCleanup: (() => void) | undefined;
+
+jest.mock('react', () => ({
+  useState: (initial: unknown) => {
+    if (mockState === undefined) mockState = initial;
+    return [mockState, (next: unknown) => {
+      mockState = typeof next === 'function'
+        ? (next as (current: unknown) => unknown)(mockState)
+        : next;
+    }];
+  },
+  useRef: (initial: unknown) => (mockRef ??= { current: initial }),
+  useEffect: (effect: () => void | (() => void)) => { mockEffect = effect; },
+}));
+
+const { parseDashboardStatsFrame, parseDashboardStatsPayload } = require('./dashboard-stats-adapter');
+const { useDashboardStatsStream } = require('../hooks/use-dashboard-stats-stream');
+
+type Frame = Record<string, unknown> & {
+  kind: string;
+  subscriptionId: string;
+  generation: number;
+  streamEpoch: string;
+  deliverySeq: number;
+};
+
+class SocketMock {
+  static instances: SocketMock[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  sent: string[] = [];
+  closed = false;
+
+  constructor() { SocketMock.instances.push(this); }
+  send(value: string) { this.sent.push(value); }
+  close() { this.closed = true; }
+  open() { this.onopen?.(); }
+  emit(frame: Frame) { this.onmessage?.({ data: JSON.stringify(frame) }); }
+}
+
+const area = {
+  responseVersion: 'operator.fact.v1',
+  contractVersion: 2,
+  tenantId: 'demo',
+  metric: 'area_people_count',
+  unit: 'people',
+  calculation: 'direct_reading',
+  scope: { kind: 'named_area', id: 'mock-count-area', label: 'Mock Count Area' },
+  status: 'available',
+  value: 0,
+  observedAt: '2026-09-25T00:00:00.000Z',
+  businessDate: '2026-09-25',
+  timezone: 'Asia/Kolkata',
+  timePolicyVersion: 1,
+  quality: { state: 'good' },
+  source: {
+    perimeterOrBoundaryIds: ['mock-count-area'],
+    methodVersion: 'mock-v1',
+    exactness: 'direct_observation',
+  },
+};
+
+const point = {
+  changeId: 'change-1',
+  perimeterId: 'mock-count-area',
+  cameraId: 'camera-demo-lobby',
+  siteId: 'demo-lobby',
+  observedAt: '2026-09-25T00:00:00.000Z',
+  count: 0,
+  observationConflict: false,
+};
+
+function streamFrame(socket: SocketMock, kind: string, deliverySeq: number, extra: Record<string, unknown> = {}): Frame {
+  const subscription = JSON.parse(socket.sent[0]) as { subscriptionId: string; generation: number };
+  return {
+    protocolVersion: 1,
+    emittedAt: '2026-09-25T00:00:01.000Z',
+    subscriptionId: subscription.subscriptionId,
+    generation: subscription.generation,
+    streamEpoch: 'epoch-a',
+    deliverySeq,
+    kind,
+    ...extra,
+  };
+}
+
+async function flush() {
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
+async function mount(siteId: string) {
+  mockState = undefined;
+  mockRef = undefined;
+  mockEffect = undefined;
+  const state = useDashboardStatsStream(siteId);
+  const cleanup = mockEffect?.();
+  mockCleanup = typeof cleanup === 'function' ? cleanup : undefined;
+  await flush();
+  const socket = SocketMock.instances.at(-1)!;
+  socket.open();
+  return { state, socket, cleanup };
+}
+
+describe('dashboard stats adapter and stream', () => {
+  const originalFetch = global.fetch;
+  const originalWebSocket = global.WebSocket;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    SocketMock.instances = [];
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ticket: 'test-ticket' }),
+    }) as unknown as typeof fetch;
+    global.WebSocket = SocketMock as unknown as typeof WebSocket;
+  });
+
+  afterEach(() => {
+    mockCleanup?.();
+    mockCleanup = undefined;
+    jest.clearAllTimers();
+    jest.useRealTimers();
+    global.fetch = originalFetch;
+    global.WebSocket = originalWebSocket;
+  });
+
+  it('rejects malformed envelopes and payloads while preserving valid direct-area and history data', () => {
+    const valid = streamFrame({ sent: [JSON.stringify({ subscriptionId: 's', generation: 1 })] } as SocketMock, 'status', 0);
+    expect(parseDashboardStatsFrame(valid)).toEqual(valid);
+    expect(parseDashboardStatsFrame({ ...valid, generation: 0 })).toBeNull();
+    expect(parseDashboardStatsFrame({ ...valid, deliverySeq: Number.MAX_SAFE_INTEGER + 1 })).toBeNull();
+    expect(parseDashboardStatsFrame({ ...valid, emittedAt: 'yesterday' })).toBeNull();
+    expect(parseDashboardStatsFrame([])).toBeNull();
+    expect(parseDashboardStatsPayload('areas', { areas: [area] }, 'demo-lobby')).toEqual({ areas: [area] });
+    expect(parseDashboardStatsPayload('areas', { areas: [{ ...area, value: -1 }] }, 'demo-lobby')).toBeNull();
+    expect(parseDashboardStatsPayload('areas', { areas: [area], extra: true }, 'demo-lobby')).toEqual({ areas: [area] });
+    expect(parseDashboardStatsPayload('area-history', { points: [point] }, 'demo-lobby')).toEqual({ points: [point] });
+    expect(parseDashboardStatsPayload('area-history', { points: [{ ...point, siteId: 'site-b' }] }, 'demo-lobby')).toBeNull();
+    expect(parseDashboardStatsPayload('area-history', { points: [{ ...point, count: -1 }] }, 'demo-lobby')).toBeNull();
+  });
+
+  it('applies multipart snapshots, ignores an exact duplicate, and marks incomplete history', async () => {
+    const { socket, cleanup } = await mount('demo-lobby');
+    const begin = streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'snap-1', parts: 2 });
+    const areaPart = streamFrame(socket, 'snapshot.part', 1, {
+      snapshotId: 'snap-1', parts: 2, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] },
+    });
+    socket.emit(begin);
+    socket.emit(areaPart);
+    socket.emit(areaPart);
+    socket.emit(streamFrame(socket, 'snapshot.part', 2, {
+      snapshotId: 'snap-1', parts: 2, index: 1, siteId: 'demo-lobby', section: 'area-history', sectionVersion: 1, payload: { points: [point] },
+    }));
+    socket.emit(streamFrame(socket, 'snapshot.end', 3, { snapshotId: 'snap-1', parts: 2 }));
+    expect(mockState).toMatchObject({ status: 'syncing', data: { areas: [{ value: 0 }], points: [{ siteId: 'demo-lobby' }] } });
+    socket.emit(streamFrame(socket, 'caught_up', 4));
+    socket.emit(streamFrame(socket, 'status', 5, { siteId: 'demo-lobby', section: 'area-history', freshness: 'incomplete' }));
+    expect(mockState).toMatchObject({ status: 'live', historyIncomplete: true });
+    if (typeof cleanup === 'function') cleanup();
+  });
+
+  it.each([
+    ['delivery sequence gap', (socket: SocketMock) => socket.emit(streamFrame(socket, 'snapshot.part', 2, {
+      snapshotId: 'snap-1', parts: 1, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] },
+    }))],
+    ['stream epoch change', (socket: SocketMock) => socket.emit(streamFrame(socket, 'snapshot.part', 1, {
+      streamEpoch: 'epoch-b', snapshotId: 'snap-1', parts: 1, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] },
+    }))],
+  ])('resyncs on %s', async (_label, sendBadFrame) => {
+    const { socket, cleanup } = await mount('demo-lobby');
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'snap-1', parts: 1 }));
+    sendBadFrame(socket);
+    expect(mockState).toMatchObject({ status: 'reconnecting', data: null });
+    expect(socket.closed).toBe(true);
+    if (typeof cleanup === 'function') cleanup();
+  });
+
+  it('resyncs when a multipart index is repeated with different data', async () => {
+    const { socket, cleanup } = await mount('demo-lobby');
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'snap-1', parts: 1 }));
+    const part = (value: number, seq: number) => streamFrame(socket, 'snapshot.part', seq, {
+      snapshotId: 'snap-1', parts: 1, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [{ ...area, value }] },
+    });
+    socket.emit(part(0, 1));
+    socket.emit(part(2, 2));
+    expect(mockState).toMatchObject({ status: 'reconnecting', data: null });
+    if (typeof cleanup === 'function') cleanup();
+  });
+
+  it('does not apply a delayed site A frame after switching to site B', async () => {
+    const a = await mount('site-a');
+    const stateB = useDashboardStatsStream('site-b');
+    const effectB = mockEffect;
+    if (typeof a.cleanup === 'function') a.cleanup();
+    const cleanupB = effectB?.();
+    await flush();
+    a.socket.emit(streamFrame(a.socket, 'error', 0, { code: 'denied' }));
+    expect(stateB).toMatchObject({ siteId: 'site-b', data: null });
+    expect(mockState).toMatchObject({ siteId: 'site-b', data: null });
+    if (typeof cleanupB === 'function') cleanupB();
+  });
+
+  it('stops on a denied subscription and marks websocket loss as reconnecting', async () => {
+    const denied = await mount('demo-lobby');
+    denied.socket.emit(streamFrame(denied.socket, 'error', 0, { code: 'denied' }));
+    expect(mockState).toMatchObject({ status: 'denied', hideFallback: true, data: null });
+    if (typeof denied.cleanup === 'function') denied.cleanup();
+
+    const reconnecting = await mount('demo-lobby');
+    reconnecting.socket.onclose?.();
+    expect(mockState).toMatchObject({ status: 'reconnecting' });
+    if (typeof reconnecting.cleanup === 'function') reconnecting.cleanup();
+  });
+});
