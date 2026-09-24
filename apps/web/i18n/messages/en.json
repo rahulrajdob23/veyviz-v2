@@ -1,4 +1,8 @@
 {
+  "alertsExport": {
+    "csv": "Export CSV",
+    "json": "Export JSON"
+  },
   "alerts": {
     "page": {
       "subtitle": "What your cameras have flagged, updated as new events come in.",
