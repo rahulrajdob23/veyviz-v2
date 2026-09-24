@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useTheme } from 'next-themes';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMenuConfig } from '@/components/providers/menu-config-provider';
+import { resolveAuthenticatedDashboardWorkspaceTitle } from '@/lib/dashboard-workspace-title';
 import {
   AlertTriangle,
   Building2,
@@ -71,11 +71,32 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
   const searchParams = useSearchParams();
   const tBrand = useTranslations('shell.brand');
   const tTopBar = useTranslations('shell.topBar');
-  const menuConfig = useMenuConfig();
-  // Fall back to the product name ONLY if the workspace is somehow unknown, which should not happen
-  // for a signed-in session; an empty slot reads as a broken header rather than as no workspace.
-  const workspaceLabel = menuConfig.tenant?.trim() || tBrand('label');
+  const tDashboard = useTranslations('dashboard.header');
   const { data: session } = useSession();
+  const sessionTenant = session?.tenant;
+  const email = session?.user?.email;
+  const [businessName, setBusinessName] = React.useState('');
+  const workspaceLabel = businessName || tDashboard('dashboardTitle');
+  React.useEffect(() => {
+    const controller = new AbortController();
+    setBusinessName('');
+    if (email && sessionTenant) {
+      void fetch('/api/auth/discovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+        .then(async (response) => (response.ok ? response.json() : null))
+        .then((result) => {
+          if (!controller.signal.aborted)
+            setBusinessName(resolveAuthenticatedDashboardWorkspaceTitle(result, sessionTenant));
+        })
+        .catch(() => {});
+    }
+    return () => controller.abort();
+  }, [email, sessionTenant]);
   const { label, iso } = useClock(locale === 'ar' ? 'ar-EG' : 'en-GB');
   const { sidebarOpen, setSidebarOpen, contextPanelOpen, setContextPanelOpen } = useShellStore();
   const siteId = useFiltersStore((state) => state.siteId);
@@ -262,16 +283,6 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
           </Sheet>
         </div>
 
-        {/* THE CUSTOMER'S WORKSPACE, NOT THE PRODUCT'S NAME.
-            This rendered `tBrand('label')` — the literal string "Veyviz Hub" — beside a building
-            icon, on every screen, for every customer. So a customer signed in to `kgf-studio` saw
-            our brand where their own workspace should be, and two customers' screens were
-            indistinguishable. The brand is already on the sidebar logo; repeating it here spent the
-            one place that identifies WHOSE data is on screen.
-
-            The slug is what the browser holds today. A friendlier display name lives on the tenancy
-            record and reaches the browser through no route yet; when one exists it belongs here,
-            with the slug staying as the fallback. What must never come back is the product name. */}
         <div className="hidden items-center gap-2 xl:flex">
           <Building2 className="text-primary h-4 w-4 opacity-60" />
           <span className="text-muted-foreground text-sm font-medium tracking-tight">

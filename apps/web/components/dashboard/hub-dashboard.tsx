@@ -716,7 +716,7 @@ export function HubDashboardExperience() {
         )}
       >
         <section className="mt-4">
-          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[1fr_360px]">
+          <div className="grid grid-cols-1 items-stretch gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex h-full w-full min-w-0 flex-col">
               <OperatorFactsPanel
                 siteId={operatorFactsSiteId}
