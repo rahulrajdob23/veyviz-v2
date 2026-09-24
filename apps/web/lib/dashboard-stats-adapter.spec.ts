@@ -100,7 +100,7 @@ async function mount(siteId: string) {
   mockRef = undefined;
   mockEffect = undefined;
   const state = useDashboardStatsStream(siteId);
-  const cleanup = mockEffect?.();
+  const cleanup = (mockEffect as unknown as () => void | (() => void))();
   mockCleanup = typeof cleanup === 'function' ? cleanup : undefined;
   await flush();
   const socket = SocketMock.instances.at(-1)!;
@@ -198,9 +198,9 @@ describe('dashboard stats adapter and stream', () => {
   it('does not apply a delayed site A frame after switching to site B', async () => {
     const a = await mount('site-a');
     const stateB = useDashboardStatsStream('site-b');
-    const effectB = mockEffect;
+    const effectB = mockEffect as unknown as () => void | (() => void);
     if (typeof a.cleanup === 'function') a.cleanup();
-    const cleanupB = effectB?.();
+    const cleanupB = effectB();
     await flush();
     a.socket.emit(streamFrame(a.socket, 'error', 0, { code: 'denied' }));
     expect(stateB).toMatchObject({ siteId: 'site-b', data: null });
