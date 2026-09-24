@@ -1213,6 +1213,16 @@ export default function WebRTCPlayer({
             videoRef.current.play().catch(() => {
               /* ignore autoplay errors */
             });
+            // The displayed frame is authoritative when WebRTC stats lag behind playback.
+            videoRef.current.requestVideoFrameCallback?.(() => {
+              if (
+                videoRef.current?.srcObject === stream &&
+                cloudPeer === pc &&
+                !connectorSelected
+              ) {
+                markFirstUsableFrame('cloud_decoded_frame');
+              }
+            });
           }
         };
 
