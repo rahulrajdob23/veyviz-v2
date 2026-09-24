@@ -56,6 +56,7 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
     service = Object.assign(Object.create(AnalyticsService.prototype), {
       perimeterModel: perimeter,
       eventModel: history,
+      analyticsConnection: connection,
       cameraModel: { findOne: () => ({ lean: async () => camera }) },
       realtimeWs: { broadcast: jest.fn() },
     });
@@ -65,6 +66,17 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
       await connection.dropDatabase();
       await connection.close();
     }
+  });
+  it('rolls back the history insert when the current projection fails', async () => {
+    const write = jest
+      .spyOn(perimeter, 'findOneAndUpdate')
+      .mockRejectedValueOnce(new Error('projection failed'));
+    await expect(
+      service.ingestAiRuleMeasurement('tenant-a', { ...event, eventId: 'failed' }, criteria),
+    ).rejects.toThrow('projection failed');
+    write.mockRestore();
+    expect(await connection.db!.collection('perimeter_events').countDocuments()).toBe(0);
+    expect(await perimeter.countDocuments()).toBe(0);
   });
   it('keeps the newest applied-class reading, preserves history, and quarantines conflicts', async () => {
     await service.ingestAiRuleMeasurement('tenant-a', event, criteria);

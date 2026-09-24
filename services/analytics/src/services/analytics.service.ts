@@ -7,7 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import type { Connection, Model } from 'mongoose';
+import type { ClientSession, Connection, Model } from 'mongoose';
 import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -1372,94 +1372,113 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       criteria.contributesToAnalytics !== false ||
       criteria.contributesToOccupancy === true
     ) {
-      try {
-        const historyResult = await this.eventModel.updateOne(
-          { tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId },
+      const persistObservation = async (session?: ClientSession) => {
+        try {
+          const historyResult = await this.eventModel.updateOne(
+            { tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId },
+            {
+              $setOnInsert: {
+                perimeterId,
+                slug: event.ruleId,
+                type: 'perimeter',
+                count,
+                ts,
+                tsDate: new Date(ts),
+                cameraId: event.registryId,
+                agentId: camera.agentId,
+                siteId: event.siteId,
+                tenantId: event.tenantId,
+                ...correlation,
+                ...aiRuleProvenance,
+                objectClass: event.objectClass,
+                observationDigest,
+              },
+            },
+            { upsert: true, ...(session ? { session } : {}) },
+          );
+          matchedExistingEvent = this.didMatchExistingEvent(historyResult);
+        } catch (error) {
+          if (session || !this.isDuplicateKeyError(error)) {
+            throw error;
+          }
+          matchedExistingEvent = true;
+        }
+        if (matchedExistingEvent) {
+          const originalQuery = this.eventModel.findOne({
+            tenantId: event.tenantId,
+            perimeterId,
+            sourceEventId: event.eventId,
+          });
+          const original = await (session ? originalQuery.session(session) : originalQuery).lean();
+          if (!original || original.observationDigest !== observationDigest)
+            throw new BadRequestException(
+              'AI measurement replay conflicts with the original observation',
+            );
+        }
+        // Replays repair interrupted projection writes; older events cannot rewind the latest observation.
+        const projection = [
           {
-            $setOnInsert: {
-              perimeterId,
-              slug: event.ruleId,
-              type: 'perimeter',
-              count,
-              ts,
-              tsDate: new Date(ts),
-              cameraId: event.registryId,
-              agentId: camera.agentId,
-              siteId: event.siteId,
-              tenantId: event.tenantId,
-              ...correlation,
-              ...aiRuleProvenance,
-              objectClass: event.objectClass,
-              observationDigest,
+            $replaceWith: {
+              $cond: [
+                {
+                  $or: [
+                    { $eq: [{ $type: '$lastUpdated' }, 'missing'] },
+                    { $gt: [ts, '$lastUpdated'] },
+                  ],
+                },
+                {
+                  $mergeObjects: [
+                    '$$ROOT',
+                    {
+                      $literal: {
+                        ...item,
+                        latestCount: count,
+                        lastUpdated: ts,
+                        observationConflict: false,
+                      },
+                    },
+                  ],
+                },
+                {
+                  $cond: [
+                    { $and: [{ $eq: [ts, '$lastUpdated'] }, { $ne: [count, '$latestCount'] }] },
+                    { $mergeObjects: ['$$ROOT', { observationConflict: true }] },
+                    '$$ROOT',
+                  ],
+                },
+              ],
             },
           },
-          { upsert: true },
-        );
-        matchedExistingEvent = this.didMatchExistingEvent(historyResult);
-      } catch (error) {
-        if (!this.isDuplicateKeyError(error)) {
-          throw error;
-        }
-        matchedExistingEvent = true;
-      }
-      if (matchedExistingEvent) {
-        const original = await this.eventModel
-          .findOne({ tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId })
-          .lean();
-        if (!original || original.observationDigest !== observationDigest)
-          throw new BadRequestException(
-            'AI measurement replay conflicts with the original observation',
+        ];
+        let projected;
+        try {
+          projected = await this.perimeterModel.findOneAndUpdate(
+            { tenantId: event.tenantId, id: perimeterId },
+            projection,
+            { upsert: true, new: true, ...(session ? { session } : {}) },
           );
-      }
-      // Replays repair interrupted projection writes; older events cannot rewind the latest observation.
-      const projection = [
-        {
-          $replaceWith: {
-            $cond: [
-              {
-                $or: [
-                  { $eq: [{ $type: '$lastUpdated' }, 'missing'] },
-                  { $gt: [ts, '$lastUpdated'] },
-                ],
-              },
-              {
-                $mergeObjects: [
-                  '$$ROOT',
-                  {
-                    $literal: {
-                      ...item,
-                      latestCount: count,
-                      lastUpdated: ts,
-                      observationConflict: false,
-                    },
-                  },
-                ],
-              },
-              {
-                $cond: [
-                  { $and: [{ $eq: [ts, '$lastUpdated'] }, { $ne: [count, '$latestCount'] }] },
-                  { $mergeObjects: ['$$ROOT', { observationConflict: true }] },
-                  '$$ROOT',
-                ],
-              },
-            ],
-          },
-        },
-      ];
+        } catch (error) {
+          if (session || !this.isDuplicateKeyError(error)) throw error;
+          projected = await this.perimeterModel.findOneAndUpdate(
+            { tenantId: event.tenantId, id: perimeterId },
+            projection,
+            { new: true, ...(session ? { session } : {}) },
+          );
+        }
+        return projected;
+      };
       let projected;
-      try {
-        projected = await this.perimeterModel.findOneAndUpdate(
-          { tenantId: event.tenantId, id: perimeterId },
-          projection,
-          { upsert: true, new: true },
-        );
-      } catch (error) {
-        if (!this.isDuplicateKeyError(error)) throw error;
-        projected = await this.perimeterModel.findOneAndUpdate(
-          { tenantId: event.tenantId, id: perimeterId },
-          projection,
-          { new: true },
-        );
+      if (event.intent === 'count_zone' && this.analyticsConnection) {
+        const session = await this.analyticsConnection.startSession();
+        try {
+          await session.withTransaction(async () => {
+            projected = await persistObservation(session);
+          });
+        } finally {
+          await session.endSession();
+        }
+      } else {
+        projected = await persistObservation();
       }
       if (
         !matchedExistingEvent &&
