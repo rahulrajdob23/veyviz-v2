@@ -1125,7 +1125,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/bridge/ai-session' && req.method === 'POST') {
-    if (!hasValidStreamPolicyToken(req)) {
+    if (!hasValidInternalToken(req)) {
       res.writeHead(403, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ error: 'internal token required' }));
     }
