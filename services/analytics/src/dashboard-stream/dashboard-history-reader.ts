@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
-import type { Connection, mongo } from 'mongoose';
+import { mongo, type Connection } from 'mongoose';
 
 export type AreaHistoryRequest = {
   tenantId: string;
@@ -9,6 +9,7 @@ export type AreaHistoryRequest = {
   from: string;
   to: string;
   limit: number;
+  after?: string;
 };
 
 type AreaHistoryRow = {
@@ -28,6 +29,7 @@ const HISTORY_INDEX = {
   tenantId: 1,
   siteId: 1,
   aiRuleIntent: 1,
+  objectClass: 1,
   ts: 1,
   _id: 1,
 } as const;
@@ -38,7 +40,7 @@ export class DashboardHistoryReader implements OnModuleInit {
 
   async onModuleInit() {
     await this.connection.db!.collection('perimeter_events').createIndex(HISTORY_INDEX, {
-      name: 'dashboard_area_history_v1',
+      name: 'dashboard_area_history_v2',
     });
   }
 
@@ -50,6 +52,25 @@ export class DashboardHistoryReader implements OnModuleInit {
       Buffer.byteLength(value, 'utf8') <= 256;
     const from = Date.parse(input?.from);
     const to = Date.parse(input?.to);
+    let after: { ts: number; id: mongo.ObjectId } | undefined;
+    if (input?.after !== undefined) {
+      try {
+        const parsed = JSON.parse(Buffer.from(input.after, 'base64url').toString('utf8'));
+        if (
+          !Array.isArray(parsed) ||
+          parsed.length !== 2 ||
+          !Number.isSafeInteger(parsed[0]) ||
+          parsed[0] < from ||
+          parsed[0] >= to ||
+          typeof parsed[1] !== 'string' ||
+          !/^[0-9a-f]{24}$/i.test(parsed[1])
+        )
+          throw new Error('bad cursor');
+        after = { ts: parsed[0], id: new mongo.ObjectId(parsed[1]) };
+      } catch {
+        throw new BadRequestException('Invalid area history cursor');
+      }
+    }
     if (
       !validId(input?.tenantId) ||
       !validId(input?.siteId) ||
@@ -77,10 +98,14 @@ export class DashboardHistoryReader implements OnModuleInit {
           tenantId: input.tenantId,
           siteId: input.siteId,
           aiRuleIntent: 'count_zone',
+          objectClass: 'person',
           ...(input.allowedCameraIds ? { cameraId: { $in: input.allowedCameraIds } } : {}),
           ts: { $gte: from, $lt: to },
+          ...(after
+            ? { $or: [{ ts: { $gt: after.ts } }, { ts: after.ts, _id: { $gt: after.id } }] }
+            : {}),
         },
-        { readConcern: { level: 'majority' }, maxTimeMS: 3000, hint: 'dashboard_area_history_v1' },
+        { readConcern: { level: 'majority' }, maxTimeMS: 3000, hint: 'dashboard_area_history_v2' },
       )
       .sort({ ts: 1, _id: 1 })
       .limit(input.limit + 1)
@@ -92,10 +117,16 @@ export class DashboardHistoryReader implements OnModuleInit {
       if (sameInstant.has(key) && sameInstant.get(key) !== row.count) conflicts.add(key);
       else sameInstant.set(key, row.count);
     }
+    const page = rows.slice(0, input.limit);
+    const tail = page.at(-1);
     return {
       readAt: new Date().toISOString(),
       truncated: rows.length > input.limit,
-      points: rows.slice(0, input.limit).map((row) => ({
+      nextCursor:
+        rows.length > input.limit && tail
+          ? Buffer.from(JSON.stringify([tail.ts, tail._id.toString()])).toString('base64url')
+          : null,
+      points: page.map((row) => ({
         changeId: row._id.toString(),
         perimeterId: row.perimeterId,
         cameraId: row.cameraId,

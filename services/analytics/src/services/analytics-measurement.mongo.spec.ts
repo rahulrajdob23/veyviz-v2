@@ -163,4 +163,31 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
       }),
     ).toBeNull();
   });
+  it('keeps Demo Lobby zero and nonzero observations in history while current stays absolute', async () => {
+    const counts = [0, 3, 2, 0, 1, 4, 0, 2, 5, 1, 3, 0];
+    for (const [index, occupancy] of counts.entries()) {
+      await service.ingestAiRuleMeasurement(
+        'tenant-a',
+        {
+          ...event,
+          geometryId: 'demo-lobby-area',
+          ruleId: 'Demo Lobby',
+          eventId: `demo-lobby-${index}`,
+          occurredAt: new Date(Date.parse('2026-09-22T11:00:00.000Z') + index * 1000).toISOString(),
+          occupancy,
+          subjectCount: occupancy,
+        },
+        criteria,
+      );
+    }
+    expect(
+      await perimeter.findOne({ id: 'ai:camera-a:demo-lobby-area:4:person:count_zone' }).lean(),
+    ).toMatchObject({ latestCount: 0, label: 'count zone Demo Lobby' });
+    const rows = await connection
+      .db!.collection('perimeter_events')
+      .find({ tenantId: 'tenant-a', polygonId: 'demo-lobby-area', aiRuleIntent: 'count_zone' })
+      .sort({ ts: 1 })
+      .toArray();
+    expect(rows.map((row) => row.count)).toEqual(counts);
+  });
 });

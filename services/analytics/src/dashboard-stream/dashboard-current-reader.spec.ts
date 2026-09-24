@@ -42,18 +42,19 @@ describe('dashboard area history', () => {
       limit: 1,
     });
     expect(collection.createIndex).toHaveBeenCalledWith(
-      { tenantId: 1, siteId: 1, aiRuleIntent: 1, ts: 1, _id: 1 },
-      { name: 'dashboard_area_history_v1' },
+      { tenantId: 1, siteId: 1, aiRuleIntent: 1, objectClass: 1, ts: 1, _id: 1 },
+      { name: 'dashboard_area_history_v2' },
     );
     expect(collection.find).toHaveBeenCalledWith(
       {
         tenantId: 't',
         siteId: 's',
         aiRuleIntent: 'count_zone',
+        objectClass: 'person',
         cameraId: { $in: ['c'] },
         ts: { $gte: 0, $lt: 3600000 },
       },
-      expect.objectContaining({ hint: 'dashboard_area_history_v1' }),
+      expect.objectContaining({ hint: 'dashboard_area_history_v2' }),
     );
     expect(cursor.limit).toHaveBeenCalledWith(2);
     expect(result).toMatchObject({ truncated: true, points: [{ changeId: 'a', count: 0 }] });
@@ -80,40 +81,56 @@ const mongoUri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const reader = new DashboardHistoryReader(connection);
     await reader.onModuleInit();
     const collection = connection.db!.collection('perimeter_events');
-    await collection.insertOne({
+    const demoLobby = {
       tenantId: 't',
       siteId: 's',
       aiRuleIntent: 'count_zone',
+      objectClass: 'person',
+      aiRuleName: 'Demo Lobby',
       cameraId: 'c',
       perimeterId: 'p',
-      sourceEventId: 'e',
-      ts: 1000,
-      count: 0,
-    });
+    };
+    await collection.insertMany(
+      [0, 3, 0, 1, 0]
+        .map((count, index) => ({
+          ...demoLobby,
+          sourceEventId: `demo-lobby-${index}`,
+          ts: 1000 + index * 1000,
+          count,
+        }))
+        .concat([
+          { ...demoLobby, objectClass: 'vehicle', sourceEventId: 'vehicle', ts: 2500, count: 99 },
+        ]),
+    );
     const filter = {
       tenantId: 't',
       siteId: 's',
       aiRuleIntent: 'count_zone',
+      objectClass: 'person',
       cameraId: { $in: ['c'] },
       ts: { $gte: 0, $lt: 3600000 },
     };
     const plan = await collection
-      .find(filter, { hint: 'dashboard_area_history_v1' })
+      .find(filter, { hint: 'dashboard_area_history_v2' })
       .sort({ ts: 1, _id: 1 })
       .limit(2)
       .explain('executionStats');
     expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain('IXSCAN');
-    expect(
-      (
-        await reader.read({
-          tenantId: 't',
-          siteId: 's',
-          allowedCameraIds: ['c'],
-          from: '1970-01-01T00:00:00.000Z',
-          to: '1970-01-01T01:00:00.000Z',
-          limit: 1,
-        })
-      ).points,
-    ).toMatchObject([{ count: 0, changeId: expect.any(String) }]);
+    const request = {
+      tenantId: 't',
+      siteId: 's',
+      allowedCameraIds: ['c'],
+      from: '1970-01-01T00:00:00.000Z',
+      to: '1970-01-01T01:00:00.000Z',
+      limit: 2,
+    };
+    const counts: number[] = [];
+    let after: string | undefined;
+    do {
+      const page = await reader.read({ ...request, ...(after ? { after } : {}) });
+      counts.push(...page.points.map((point) => point.count));
+      after = page.nextCursor ?? undefined;
+    } while (after);
+    expect(counts).toEqual([0, 3, 0, 1, 0]);
   });
 });

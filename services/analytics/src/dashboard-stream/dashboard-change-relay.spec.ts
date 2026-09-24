@@ -1,10 +1,13 @@
-import { DashboardChangeRelay, DASHBOARD_ANALYTICS_STREAM } from './dashboard-change-relay';
+import {
+  DashboardChangeRelay,
+  DASHBOARD_ANALYTICS_READY,
+  DASHBOARD_ANALYTICS_STREAM,
+} from './dashboard-change-relay';
 
 describe('dashboard committed change relay', () => {
   it('opens the source cursor before publishing a new epoch', async () => {
     const watch = {
       tryNext: jest.fn().mockResolvedValue(null),
-      next: jest.fn().mockResolvedValue(null),
     };
     const collection = { watch: jest.fn().mockReturnValue(watch) };
     const redis = { get: jest.fn().mockResolvedValue(null), eval: jest.fn().mockResolvedValue(1) };
@@ -13,16 +16,27 @@ describe('dashboard committed change relay', () => {
       redis,
       stopped: false,
     }) as DashboardChangeRelay;
+    redis.eval.mockImplementation(async (script: string) => {
+      if (script.includes("'PX', 10000")) (relay as unknown as { stopped: boolean }).stopped = true;
+      return 1;
+    });
     await (relay as unknown as { relay(owner: string): Promise<void> }).relay('lease-a');
     expect(watch.tryNext).toHaveBeenCalledTimes(1);
     expect(watch.tryNext.mock.invocationCallOrder[0]).toBeLessThan(
       redis.eval.mock.invocationCallOrder[0],
     );
-    expect(watch.next).toHaveBeenCalledTimes(1);
+    expect(redis.eval.mock.calls[1]).toEqual([
+      expect.any(String),
+      2,
+      expect.any(String),
+      DASHBOARD_ANALYTICS_READY,
+      'lease-a',
+      expect.any(String),
+    ]);
   });
   it('checkpoints a committed insert with stable identity and scoped metadata', async () => {
     const watch = {
-      next: jest.fn().mockResolvedValue({
+      tryNext: jest.fn().mockResolvedValue({
         operationType: 'insert',
         _id: { _data: 'resume-next' },
         fullDocument: {
@@ -51,16 +65,25 @@ describe('dashboard committed change relay', () => {
       stopped: false,
       watch,
     }) as DashboardChangeRelay;
-    redis.eval.mockImplementation(async () => {
-      (relay as unknown as { stopped: boolean }).stopped = true;
+    redis.eval.mockImplementation(async (script: string) => {
+      if (script.includes("redis.call('XADD'"))
+        (relay as unknown as { stopped: boolean }).stopped = true;
       return 1;
     });
     await (relay as unknown as { relay(owner: string): Promise<void> }).relay('lease-a');
     expect(collection.watch).toHaveBeenCalledWith(
-      [{ $match: { operationType: 'insert', 'fullDocument.aiRuleIntent': 'count_zone' } }],
+      [
+        {
+          $match: {
+            operationType: 'insert',
+            'fullDocument.aiRuleIntent': 'count_zone',
+            'fullDocument.objectClass': 'person',
+          },
+        },
+      ],
       expect.objectContaining({ resumeAfter: { _data: 'resume-before' } }),
     );
-    const args = redis.eval.mock.calls[0];
+    const args = redis.eval.mock.calls[1];
     expect(args[3]).toBe(DASHBOARD_ANALYTICS_STREAM);
     expect(args.slice(5)).toEqual([
       'lease-a',

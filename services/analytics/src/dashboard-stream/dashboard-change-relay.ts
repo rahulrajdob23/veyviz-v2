@@ -8,6 +8,7 @@ import { mongo, type Connection } from 'mongoose';
 
 export const DASHBOARD_ANALYTICS_STREAM = 'dashboard:analytics:changes:v1';
 export const DASHBOARD_ANALYTICS_EPOCH = 'dashboard:analytics:epoch:v1';
+export const DASHBOARD_ANALYTICS_READY = 'dashboard:analytics:relay-ready:v1';
 const TOKEN = 'dashboard:analytics:resume-token:v1';
 const LEASE = 'dashboard:analytics:relay-lease:v1';
 
@@ -25,6 +26,9 @@ return 1`;
 const RENEW = `if redis.call('GET', KEYS[1]) == ARGV[1] then
   return redis.call('PEXPIRE', KEYS[1], 10000)
 end return 0`;
+const MARK_READY = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[2], ARGV[2], 'PX', 10000)
+return 1`;
 const RESET = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
 redis.call('DEL', KEYS[2], KEYS[3])
 redis.call('SET', KEYS[4], ARGV[2])
@@ -91,6 +95,16 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           continue;
         }
         this.leaseOwner = owner;
+        if (
+          (await this.redis!.eval(
+            `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[2]) end return -1`,
+            2,
+            LEASE,
+            DASHBOARD_ANALYTICS_READY,
+            owner,
+          )) === -1
+        )
+          continue;
         await this.relay(owner);
       } catch (error) {
         if (
@@ -111,9 +125,10 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           );
       } finally {
         await this.redis!.eval(
-          `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0`,
-          1,
+          `if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('DEL', KEYS[2]); return redis.call('DEL', KEYS[1]) end return 0`,
+          2,
           LEASE,
+          DASHBOARD_ANALYTICS_READY,
           owner,
         ).catch(() => undefined);
         if (this.leaseOwner === owner) this.leaseOwner = undefined;
@@ -132,7 +147,15 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
     const activeEpoch = !epoch || !token ? randomUUID() : epoch;
     const collection = this.connection.db!.collection<CountHistoryRow>('perimeter_events');
     this.watch = collection.watch(
-      [{ $match: { operationType: 'insert', 'fullDocument.aiRuleIntent': 'count_zone' } }],
+      [
+        {
+          $match: {
+            operationType: 'insert',
+            'fullDocument.aiRuleIntent': 'count_zone',
+            'fullDocument.objectClass': 'person',
+          },
+        },
+      ],
       {
         ...(!newEpoch && token ? { resumeAfter: mongo.BSON.EJSON.parse(token) } : {}),
         fullDocument: 'default',
@@ -166,10 +189,29 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
         )
           return;
       }
+      if (
+        (await redis.eval(MARK_READY, 2, LEASE, DASHBOARD_ANALYTICS_READY, owner, activeEpoch)) !==
+        1
+      )
+        return;
       while (!this.stopped) {
-        const change = pending ?? (await this.watch.next());
+        const change = pending ?? (await this.watch.tryNext());
         pending = null;
-        if (!change) break;
+        if (!change) {
+          if (
+            (await redis.eval(
+              MARK_READY,
+              2,
+              LEASE,
+              DASHBOARD_ANALYTICS_READY,
+              owner,
+              activeEpoch,
+            )) !== 1
+          )
+            break;
+          await this.pause(50);
+          continue;
+        }
         if (change.operationType !== 'insert') continue;
         const row = change.fullDocument;
         if (
@@ -193,6 +235,17 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
             )) !== 1
           )
             break;
+          if (
+            (await redis.eval(
+              MARK_READY,
+              2,
+              LEASE,
+              DASHBOARD_ANALYTICS_READY,
+              owner,
+              activeEpoch,
+            )) !== 1
+          )
+            break;
           continue;
         }
         const committed = await redis.eval(
@@ -213,13 +266,24 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           mongo.BSON.EJSON.stringify(change._id),
         );
         if (committed !== 1) break;
+        if (
+          (await redis.eval(
+            MARK_READY,
+            2,
+            LEASE,
+            DASHBOARD_ANALYTICS_READY,
+            owner,
+            activeEpoch,
+          )) !== 1
+        )
+          break;
       }
     } finally {
       clearInterval(renew);
     }
   }
 
-  private pause() {
-    return new Promise<void>((resolve) => setTimeout(resolve, 1000));
+  private pause(ms = 1000) {
+    return new Promise<void>((resolve) => setTimeout(resolve, ms));
   }
 }
