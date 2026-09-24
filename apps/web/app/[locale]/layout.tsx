@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { NextRequest } from 'next/server';
 import { notFound } from 'next/navigation';
 import localFont from 'next/font/local';
 import '../globals.css';
@@ -8,6 +9,7 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { AppProviders } from '@/components/providers/app-providers';
 import { AppShell } from '@/components/layout/app-shell';
 import { resolveTenantFromRequestState } from '@/lib/auth/tenant';
+import { readNextAuthToken } from '@/lib/auth/nextauth-token';
 import { BRAND_ASSETS, getMetadataIcons } from '@/lib/brand-assets';
 import { LOCALES, isLocale, isRtlLocale } from '@/lib/i18n';
 import { resolveTenantMenuConfig } from '@/lib/menu-config.server';
@@ -66,8 +68,13 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
   const cookieStore = await cookies();
+  const token = await readNextAuthToken(
+    new NextRequest('https://veyviz.internal/', { headers: await headers() }),
+  );
   const tenant = resolveTenantFromRequestState({
-    cookieTenant: cookieStore.get('vv_tenant')?.value,
+    cookieTenant:
+      (typeof token?.tenant === 'string' && token.tenant.trim()) ||
+      cookieStore.get('vv_tenant')?.value,
   });
   const menuConfig = resolveTenantMenuConfig(
     process.env as Record<string, string | undefined>,
