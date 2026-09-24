@@ -101,6 +101,8 @@ const DEFAULT_ALERT_TYPE_KEYS = new Set([
   'watchlist_match',
 ]);
 
+const STAGING_DASHBOARD_STREAM_TRIAL = { tenant: 'test-an', siteId: 'home' } as const;
+
 function normalizeAlertTypeKey(type: string) {
   return type
     .trim()
@@ -429,7 +431,13 @@ export function HubDashboardExperience() {
     error: operatorFactsError,
     refetch: refetchOperatorFacts,
   } = useOperatorFacts(operatorFactsSiteId);
-  const streamedStats = useDashboardStatsStream(operatorFactsSiteId);
+  const streamedStats = useDashboardStatsStream(
+    tenant === STAGING_DASHBOARD_STREAM_TRIAL.tenant &&
+      siteFilterId === STAGING_DASHBOARD_STREAM_TRIAL.siteId &&
+      operatorFactsSiteId === STAGING_DASHBOARD_STREAM_TRIAL.siteId
+      ? operatorFactsSiteId
+      : null,
+  );
 
   const [playerCamId, setPlayerCamId] = useState<string | null>(null);
   const [sendingReport, setSendingReport] = useState(false);
