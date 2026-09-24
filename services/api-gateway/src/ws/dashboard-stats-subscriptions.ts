@@ -24,10 +24,12 @@ import { openStatsCursor, sealStatsCursor } from './dashboard-stats-frames';
 
 const STREAM = 'dashboard:analytics:changes:v1';
 const EPOCH = 'dashboard:analytics:epoch:v1';
+const READY = 'dashboard:analytics:relay-ready:v1';
 const historyResponse = z
   .object({
     readAt: z.string().datetime(),
     truncated: z.boolean(),
+    nextCursor: z.string().nullable().optional(),
     points: z
       .array(
         z
@@ -62,6 +64,7 @@ const inbound = z.discriminatedUnion('kind', [
           to: z.string().datetime(),
           mode: z.enum(['rolling', 'fixed']),
           maxBuckets: z.number().int().min(1).max(500),
+          after: z.string().min(1).max(2048).optional(),
         })
         .strict()
         .optional(),
@@ -97,8 +100,12 @@ type Subscription = {
   bootstrapping: boolean;
   pending: Set<StatsSection>;
   chain: Promise<void>;
+  draining: boolean;
   cursorId: string;
   freshnessTimer?: NodeJS.Timeout;
+  leaseTimer?: NodeJS.Timeout;
+  leaseUntil: number;
+  historyTruncated: boolean;
 };
 
 @Injectable()
@@ -140,7 +147,8 @@ export class DashboardStatsSubscriptions
       this.epoch = (await redis.get(EPOCH)) ?? '';
       const latest = await redis.xrevrange(STREAM, '+', '-', 'COUNT', 1);
       this.lastId = latest[0]?.[0] ?? '0-0';
-      this.ready = Boolean(this.epoch);
+      this.ready =
+        Boolean(this.epoch) && (await redis.get(READY)) === this.epoch;
     } catch {
       this.logger.warn('Dashboard stats transport unavailable');
     }
@@ -233,6 +241,19 @@ export class DashboardStatsSubscriptions
       this.reject(socket, request, 'denied');
       return;
     }
+    try {
+      if ((await this.redis.get(READY)) !== this.epoch) {
+        this.ready = false;
+        this.reject(socket, request, 'source_unavailable');
+        socket.close(1013);
+        return;
+      }
+    } catch {
+      this.ready = false;
+      this.reject(socket, request, 'source_unavailable');
+      socket.close(1013);
+      return;
+    }
     const sub: Subscription = {
       socket,
       identity,
@@ -243,10 +264,14 @@ export class DashboardStatsSubscriptions
       bootstrapping: true,
       pending: new Set(),
       chain: Promise.resolve(),
+      draining: false,
       cursorId: this.lastId,
+      leaseUntil: Date.now() + 30_000,
+      historyTruncated: false,
     };
     this.bySocket.set(socket, sub);
     this.subscriptions.add(sub); // Buffer stream changes before owner snapshot reads.
+    this.scheduleLease(sub);
     if (request.resumeCursor) {
       const cursor = openStatsCursor(scope, request.resumeCursor);
       if (!cursor || cursor.epoch !== this.epoch)
@@ -274,13 +299,23 @@ export class DashboardStatsSubscriptions
         if (!sub.active) return;
         const sectionVersion = randomUUID();
         const key = section === 'areas' ? 'areas' : 'points';
-        const rows = (payload as Record<string, unknown>)[key];
+        const sectionPayload = payload as Record<string, unknown>;
+        const rows = sectionPayload[key];
         if (!Array.isArray(rows)) throw new Error('invalid owner section');
         for (let i = 0; i < Math.max(rows.length, 1); i += 32) {
           parts.push({
             section,
             sectionVersion,
-            payload: { [key]: rows.slice(i, i + 32) },
+            payload: {
+              [key]: rows.slice(i, i + 32),
+              ...(section === 'area-history'
+                ? {
+                    truncated: sectionPayload.truncated,
+                    readAt: sectionPayload.readAt,
+                    nextCursor: sectionPayload.nextCursor,
+                  }
+                : {}),
+            },
           });
         }
       }
@@ -314,30 +349,30 @@ export class DashboardStatsSubscriptions
         });
       }
       this.send(sub, 'snapshot.end', { snapshotId, parts: parts.length });
+      if (sub.historyTruncated)
+        this.send(sub, 'status', {
+          siteId: sub.scope.siteId,
+          section: 'area-history',
+          freshness: 'incomplete',
+        });
       while (sub.pending.size && sub.active) {
         const changed = [...sub.pending];
         sub.pending.clear();
         for (const section of changed) await this.refresh(sub, section);
       }
+      const barrierId = sub.cursorId;
       sub.bootstrapping = false;
-      let barrier: Promise<void>;
-      do {
-        barrier = sub.chain;
-        await barrier;
-      } while (barrier !== sub.chain && sub.active);
+      await sub.chain;
+      if (sub.active && (await this.redis?.get(READY)) !== this.epoch) {
+        this.failSource(sub);
+        return;
+      }
       if (sub.active)
         this.send(sub, 'caught_up', {
-          cursor: sealStatsCursor(sub.scope, this.epoch, sub.cursorId),
+          cursor: sealStatsCursor(sub.scope, this.epoch, barrierId),
         });
     } catch {
-      if (sub.active) {
-        this.send(sub, 'error', {
-          code: 'source_unavailable',
-          retryAllowed: true,
-        });
-        this.remove(sub.socket);
-        sub.socket.close(1013);
-      }
+      this.failSource(sub);
     }
   }
 
@@ -345,15 +380,27 @@ export class DashboardStatsSubscriptions
     sub: Subscription,
     section: StatsSection,
   ): Promise<unknown> {
+    const history = sub.request.history;
+    const rollingTo = history?.mode === 'rolling' ? Date.now() : 0;
     const payload = withInternalToken({
       tenantId: sub.scope.tenantId,
       siteId: sub.scope.siteId,
       allowedCameraIds: sub.scope.camerasBySection[section],
       ...(section === 'area-history'
         ? {
-            from: sub.request.history!.from,
-            to: sub.request.history!.to,
-            limit: sub.request.history!.maxBuckets,
+            from:
+              history!.mode === 'rolling'
+                ? new Date(
+                    rollingTo -
+                      (Date.parse(history!.to) - Date.parse(history!.from)),
+                  ).toISOString()
+                : history!.from,
+            to:
+              history!.mode === 'rolling'
+                ? new Date(rollingTo).toISOString()
+                : history!.to,
+            limit: history!.maxBuckets,
+            after: history!.after,
           }
         : {}),
     });
@@ -371,6 +418,7 @@ export class DashboardStatsSubscriptions
         parsed.siteId !== sub.scope.siteId
       )
         throw new Error('owner scope mismatch');
+      if (!this.isCurrent(sub)) return { areas: parsed.areas };
       clearTimeout(sub.freshnessTimer);
       const nextExpiry = Math.min(
         ...parsed.areas
@@ -385,17 +433,17 @@ export class DashboardStatsSubscriptions
           () => {
             if (!sub.active) return;
             if (sub.bootstrapping) sub.pending.add('areas');
-            else
-              sub.chain = sub.chain
-                .then(() => this.refresh(sub, 'areas'))
-                .catch(() => this.failSource(sub));
+            else {
+              sub.pending.add('areas');
+              this.scheduleDrain(sub);
+            }
           },
           Math.max(1, nextExpiry - Date.now()),
         );
       return { areas: parsed.areas };
     }
     const parsed = historyResponse.parse(data);
-    if (parsed.truncated) throw new Error('truncated history');
+    sub.historyTruncated = parsed.truncated;
     const allowed = new Set(sub.scope.camerasBySection[section]);
     const points = parsed.points;
     if (
@@ -404,13 +452,18 @@ export class DashboardStatsSubscriptions
       )
     )
       throw new Error('owner history scope mismatch');
-    return { points };
+    return {
+      points,
+      readAt: parsed.readAt,
+      truncated: parsed.truncated,
+      nextCursor: parsed.nextCursor ?? null,
+    };
   }
 
   private async refresh(sub: Subscription, section: StatsSection) {
-    if (!sub.active || Date.now() >= sub.scope.expiresAt) {
-      this.remove(sub.socket);
-      sub.socket.close(4003);
+    if (!this.isCurrent(sub)) return;
+    if (Date.now() >= sub.scope.expiresAt) {
+      this.closeSub(sub, 4003);
       return;
     }
     const next = await this.authorizer.authorize(
@@ -418,18 +471,20 @@ export class DashboardStatsSubscriptions
       sub.scope.siteId,
       sub.scope.sections,
     );
+    if (!this.isCurrent(sub)) return;
     if (
       !next ||
       JSON.stringify(next.camerasBySection) !==
         JSON.stringify(sub.scope.camerasBySection)
     ) {
       this.send(sub, 'resync_required', { reason: 'authorization_changed' });
-      this.remove(sub.socket);
-      sub.socket.close(4003);
+      this.closeSub(sub, 4003);
       return;
     }
+    sub.leaseUntil = Date.now() + 30_000;
+    this.scheduleLease(sub);
     const payload = await this.readSection(sub, section);
-    if (!sub.active) return;
+    if (!this.isCurrent(sub)) return;
     this.send(sub, 'section.replace', {
       siteId: sub.scope.siteId,
       section,
@@ -437,6 +492,12 @@ export class DashboardStatsSubscriptions
       cursor: sealStatsCursor(sub.scope, this.epoch, sub.cursorId),
       payload,
     });
+    if (section === 'area-history')
+      this.send(sub, 'status', {
+        siteId: sub.scope.siteId,
+        section,
+        freshness: sub.historyTruncated ? 'incomplete' : 'available',
+      });
   }
 
   private async readLoop() {
@@ -452,10 +513,24 @@ export class DashboardStatsSubscriptions
             (
               await this.redis.xrevrange(STREAM, '+', '-', 'COUNT', 1)
             )[0]?.[0] ?? '0-0';
-          this.ready = Boolean(currentEpoch);
+          this.ready = false;
           if (!currentEpoch)
             await new Promise((resolve) => setTimeout(resolve, 1000));
           continue;
+        }
+        const readyEpoch = await this.redis.get(READY);
+        if (readyEpoch !== currentEpoch) {
+          this.ready = false;
+          for (const sub of [...this.subscriptions]) this.failSource(sub);
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          continue;
+        }
+        if (!this.ready) {
+          this.lastId =
+            (
+              await this.redis.xrevrange(STREAM, '+', '-', 'COUNT', 1)
+            )[0]?.[0] ?? '0-0';
+          this.ready = true;
         }
         const oldest = await this.redis.xrange(STREAM, '-', '+', 'COUNT', 1);
         if (
@@ -508,12 +583,9 @@ export class DashboardStatsSubscriptions
                   continue;
                 if (sub.bootstrapping) {
                   sub.pending.add(section);
-                  if (sub.pending.size > 128)
-                    this.reset(sub, 'buffer_overflow');
                 } else {
-                  sub.chain = sub.chain
-                    .then(() => this.refresh(sub, section))
-                    .catch(() => this.failSource(sub));
+                  sub.pending.add(section);
+                  this.scheduleDrain(sub);
                 }
               }
             }
@@ -530,7 +602,8 @@ export class DashboardStatsSubscriptions
             (
               await this.redis.xrevrange(STREAM, '+', '-', 'COUNT', 1)
             )[0]?.[0] ?? '0-0';
-          this.ready = Boolean(this.epoch);
+          this.ready =
+            Boolean(this.epoch) && (await this.redis.get(READY)) === this.epoch;
         } catch {
           /* next loop retries */
         }
@@ -544,24 +617,82 @@ export class DashboardStatsSubscriptions
   ) {
     for (const sub of [...this.subscriptions]) this.reset(sub, reason);
   }
+  private scheduleDrain(sub: Subscription) {
+    if (!this.isCurrent(sub) || sub.bootstrapping || sub.draining) return;
+    sub.draining = true;
+    sub.chain = sub.chain
+      .then(async () => {
+        while (this.isCurrent(sub) && sub.pending.size) {
+          const sections = [...sub.pending];
+          sub.pending.clear();
+          for (const section of sections) await this.refresh(sub, section);
+        }
+      })
+      .catch(() => this.failSource(sub))
+      .finally(() => {
+        sub.draining = false;
+        if (sub.pending.size) this.scheduleDrain(sub);
+      });
+  }
+  private scheduleLease(sub: Subscription) {
+    clearTimeout(sub.leaseTimer);
+    sub.leaseTimer = setTimeout(async () => {
+      if (!this.isCurrent(sub)) return;
+      try {
+        const next = await Promise.race([
+          this.authorizer.authorize(
+            sub.identity,
+            sub.scope.siteId,
+            sub.scope.sections,
+          ),
+          new Promise<null>((resolve) =>
+            setTimeout(() => resolve(null), 10_000),
+          ),
+        ]);
+        if (!this.isCurrent(sub)) return;
+        if (
+          !next ||
+          JSON.stringify(next.camerasBySection) !==
+            JSON.stringify(sub.scope.camerasBySection)
+        ) {
+          this.reset(sub, 'authorization_changed');
+          return;
+        }
+        sub.leaseUntil = Date.now() + 30_000;
+        this.scheduleLease(sub);
+      } catch {
+        this.failSource(sub);
+      }
+    }, 20_000);
+    sub.leaseTimer.unref();
+  }
   private failSource(sub: Subscription) {
+    if (!this.isCurrent(sub)) return;
     this.send(sub, 'error', { code: 'source_unavailable', retryAllowed: true });
-    this.remove(sub.socket);
-    sub.socket.close(1013);
+    this.closeSub(sub, 1013);
   }
   private reset(
     sub: Subscription,
     reason: 'epoch_changed' | 'buffer_overflow' | 'authorization_changed',
   ) {
+    if (!this.isCurrent(sub)) return;
     this.send(sub, 'resync_required', { reason });
+    this.closeSub(sub, 1013);
+  }
+  private isCurrent(sub: Subscription) {
+    return sub.active && this.bySocket.get(sub.socket) === sub;
+  }
+  private closeSub(sub: Subscription, code: number) {
+    if (!this.isCurrent(sub)) return;
     this.remove(sub.socket);
-    sub.socket.close(1013);
+    sub.socket.close(code);
   }
   private remove(socket: WebSocket) {
     const sub = this.bySocket.get(socket);
     if (!sub) return;
     sub.active = false;
     clearTimeout(sub.freshnessTimer);
+    clearTimeout(sub.leaseTimer);
     this.bySocket.delete(socket);
     this.subscriptions.delete(sub);
   }
@@ -577,7 +708,7 @@ export class DashboardStatsSubscriptions
           deliverySeq: 0,
           emittedAt: new Date().toISOString(),
           code,
-          retryAllowed: false,
+          retryAllowed: code === 'source_unavailable',
         }),
       );
   }
@@ -586,10 +717,17 @@ export class DashboardStatsSubscriptions
     kind: string,
     payload: Record<string, unknown>,
   ) {
-    if (!sub.active || sub.socket.readyState !== WebSocket.OPEN) return;
+    if (!this.isCurrent(sub) || sub.socket.readyState !== WebSocket.OPEN)
+      return;
+    if (
+      (kind === 'snapshot.part' || kind === 'section.replace') &&
+      Date.now() >= sub.leaseUntil
+    ) {
+      this.reset(sub, 'authorization_changed');
+      return;
+    }
     if (sub.socket.bufferedAmount > 512 * 1024) {
-      this.remove(sub.socket);
-      sub.socket.close(1013);
+      this.closeSub(sub, 1013);
       return;
     }
     const frame = JSON.stringify({
@@ -603,8 +741,7 @@ export class DashboardStatsSubscriptions
       ...payload,
     });
     if (Buffer.byteLength(frame) > 64 * 1024) {
-      this.remove(sub.socket);
-      sub.socket.close(1013);
+      this.closeSub(sub, 1013);
       return;
     }
     sub.socket.send(frame);

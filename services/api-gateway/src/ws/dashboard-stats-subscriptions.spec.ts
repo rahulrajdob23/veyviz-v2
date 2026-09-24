@@ -71,7 +71,7 @@ describe('dashboard stats scope', () => {
       bySocket: WeakMap<WebSocket, { pending: Set<string>; cursorId: string }>;
     };
     internals.ready = true;
-    internals.redis = {};
+    internals.redis = { get: jest.fn().mockResolvedValue('epoch-a') };
     internals.epoch = 'epoch-a';
     internals.lastId = '123-0';
     let release!: (value: unknown) => void;
@@ -126,5 +126,195 @@ describe('dashboard stats scope', () => {
     expect(frames.map((frame) => frame.deliverySeq)).toEqual([
       0, 1, 2, 3, 4, 5, 6,
     ]);
+  });
+
+  it('keeps the new site subscription when the old refresh rejects', async () => {
+    process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+    const { DashboardStatsSubscriptions } = await import(
+      './dashboard-stats-subscriptions'
+    );
+    const scopeFor = (siteId: string) => ({
+      tenantId: 'tenant-a',
+      siteId,
+      principalIds: ['viewer-a'],
+      camerasBySection: { areas: ['camera-a'], 'area-history': [] },
+      sections: ['areas'] as ['areas'],
+      expiresAt: identity.expiresAt,
+    });
+    const authorize = jest.fn(async (_identity, siteId: string) =>
+      scopeFor(siteId),
+    );
+    const service = new DashboardStatsSubscriptions({ authorize } as never);
+    const state = service as unknown as {
+      ready: boolean;
+      redis: object;
+      epoch: string;
+      lastId: string;
+      readSection: jest.Mock;
+      scheduleDrain: (sub: unknown) => void;
+      bySocket: WeakMap<
+        WebSocket,
+        { active: boolean; pending: Set<string>; chain: Promise<void> }
+      >;
+    };
+    Object.assign(state, {
+      ready: true,
+      redis: { get: jest.fn().mockResolvedValue('epoch-a') },
+      epoch: 'epoch-a',
+      lastId: '123-0',
+      readSection: jest.fn().mockResolvedValue({ areas: [] }),
+    });
+    const socket = Object.assign(new EventEmitter(), {
+      readyState: WebSocket.OPEN,
+      bufferedAmount: 0,
+      send: jest.fn(),
+      close: jest.fn(),
+    }) as unknown as WebSocket;
+    service.attach(socket, identity);
+    const subscribe = (siteId: string) =>
+      socket.emit(
+        'message',
+        Buffer.from(
+          JSON.stringify({
+            kind: 'dashboard.subscribe.v1',
+            subscriptionId: '11111111-1111-4111-8111-111111111111',
+            generation: siteId === 'site-a' ? 1 : 2,
+            siteId,
+            sections: ['areas'],
+          }),
+        ),
+      );
+    subscribe('site-a');
+    await new Promise((resolve) => setImmediate(resolve));
+    const old = state.bySocket.get(socket)!;
+    let rejectOld!: (error: Error) => void;
+    authorize.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectOld = reject;
+        }),
+    );
+    old.pending.add('areas');
+    state.scheduleDrain(old);
+    const oneDrain = old.chain;
+    for (let i = 0; i < 20; i++) {
+      old.pending.add('areas');
+      state.scheduleDrain(old);
+    }
+    expect(old.chain).toBe(oneDrain);
+    await new Promise((resolve) => setImmediate(resolve));
+    subscribe('site-b');
+    await new Promise((resolve) => setImmediate(resolve));
+    const current = state.bySocket.get(socket)!;
+    expect(current).not.toBe(old);
+    rejectOld(new Error('old owner failed'));
+    await old.chain;
+    expect(state.bySocket.get(socket)).toBe(current);
+    expect(current.active).toBe(true);
+    expect(socket.close).not.toHaveBeenCalled();
+    socket.emit('close');
+  });
+
+  it('advances a rolling history window and preserves owner truncation', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    const { DashboardStatsSubscriptions } = await import(
+      './dashboard-stats-subscriptions'
+    );
+    const service = new DashboardStatsSubscriptions({} as never);
+    const state = service as unknown as {
+      owner: { send: jest.Mock };
+      readSection: (sub: unknown, section: string) => Promise<unknown>;
+    };
+    state.owner = {
+      send: jest.fn(() =>
+        of({ readAt: '2026-09-25T00:00:00.000Z', truncated: true, points: [] }),
+      ),
+    };
+    const sub = {
+      scope: {
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        camerasBySection: { 'area-history': ['camera-a'] },
+      },
+      request: {
+        history: {
+          from: '2026-09-24T23:00:00.000Z',
+          to: '2026-09-25T00:00:00.000Z',
+          mode: 'rolling',
+          maxBuckets: 500,
+        },
+      },
+      historyTruncated: false,
+    };
+    const now = jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.parse('2026-09-25T01:00:00.000Z'));
+    try {
+      expect(await state.readSection(sub, 'area-history')).toEqual({
+        points: [],
+        readAt: '2026-09-25T00:00:00.000Z',
+        truncated: true,
+        nextCursor: null,
+      });
+      expect(state.owner.send.mock.calls[0][1]).toEqual(
+        expect.objectContaining({
+          from: '2026-09-25T00:00:00.000Z',
+          to: '2026-09-25T01:00:00.000Z',
+          limit: 500,
+        }),
+      );
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('refuses a subscription when the owner relay lease is absent', async () => {
+    const { DashboardStatsSubscriptions } = await import(
+      './dashboard-stats-subscriptions'
+    );
+    const scope = {
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      principalIds: ['viewer-a'],
+      camerasBySection: { areas: ['camera-a'], 'area-history': [] },
+      sections: ['areas'],
+      expiresAt: identity.expiresAt,
+    };
+    const service = new DashboardStatsSubscriptions({
+      authorize: jest.fn().mockResolvedValue(scope),
+    } as never);
+    Object.assign(service, {
+      ready: true,
+      redis: { get: jest.fn().mockResolvedValue(null) },
+      epoch: 'epoch-a',
+    });
+    const socket = Object.assign(new EventEmitter(), {
+      readyState: WebSocket.OPEN,
+      bufferedAmount: 0,
+      send: jest.fn(),
+      close: jest.fn(),
+    }) as unknown as WebSocket;
+    service.attach(socket, identity);
+    socket.emit(
+      'message',
+      Buffer.from(
+        JSON.stringify({
+          kind: 'dashboard.subscribe.v1',
+          subscriptionId: '11111111-1111-4111-8111-111111111111',
+          generation: 1,
+          siteId: 'site-a',
+          sections: ['areas'],
+        }),
+      ),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    const frames = (socket.send as jest.Mock).mock.calls.map(([raw]) =>
+      JSON.parse(raw),
+    );
+    expect(frames.map((frame) => frame.kind)).toEqual(['error']);
+    expect(frames[0].code).toBe('source_unavailable');
+    expect(frames[0].retryAllowed).toBe(true);
+    expect(socket.close).toHaveBeenCalledWith(1013);
+    socket.emit('close');
   });
 });
