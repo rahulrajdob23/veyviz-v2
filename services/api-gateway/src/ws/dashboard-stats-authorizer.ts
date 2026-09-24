@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PermissionsResolverService } from '../auth/permissions-resolver.service';
+import { RevocationsResolverService } from '../auth/revocations-resolver.service';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { withInternalToken } from '../common/internal-payload';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -10,6 +11,8 @@ export type StatsIdentity = {
   principalIds: string[];
   expiresAt: number;
   sourceIp?: string;
+  sid?: string;
+  jti?: string;
 };
 
 export type StatsSection = 'areas' | 'area-history';
@@ -34,7 +37,10 @@ export class DashboardStatsAuthorizer {
     hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
     portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
   });
-  constructor(private readonly permissions: PermissionsResolverService) {}
+  constructor(
+    private readonly permissions: PermissionsResolverService,
+    private readonly revocations: RevocationsResolverService,
+  ) {}
 
   async authorize(
     identity: StatsIdentity,
@@ -44,6 +50,7 @@ export class DashboardStatsAuthorizer {
     if (
       !identity.tenantId ||
       !identity.sub ||
+      (!identity.sid?.trim() && !identity.jti?.trim()) ||
       Date.now() >= identity.expiresAt ||
       !siteId ||
       siteId.length > 128 ||
@@ -57,6 +64,18 @@ export class DashboardStatsAuthorizer {
       )
     )
       return null;
+
+    let timer: NodeJS.Timeout | undefined;
+    const revoked = await Promise.race([
+      this.revocations.isRevoked(identity.tenantId, identity.sid, identity.jti),
+      new Promise<boolean>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('revocation check timed out')),
+          3_000,
+        );
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (revoked) return null;
 
     const principalIds = [...new Set([identity.sub, ...identity.principalIds])];
     if (principalIds.length > 32) return null;

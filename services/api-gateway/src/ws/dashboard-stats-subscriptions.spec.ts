@@ -8,6 +8,8 @@ describe('dashboard stats scope', () => {
     tenantId: 'tenant-a',
     sub: 'viewer-a',
     principalIds: [],
+    sid: 'session-a',
+    jti: 'session-jti-a',
     expiresAt: Date.now() + 60_000,
   };
 
@@ -18,7 +20,11 @@ describe('dashboard stats scope', () => {
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a']),
     };
-    const authorizer = new DashboardStatsAuthorizer(permissions as never);
+    const revocations = { isRevoked: jest.fn().mockResolvedValue(false) };
+    const authorizer = new DashboardStatsAuthorizer(
+      permissions as never,
+      revocations as never,
+    );
     const registry = { items: [{ id: 'camera-a', site: 'site-a' }] };
     (authorizer as unknown as { topology: { send: jest.Mock } }).topology = {
       send: jest.fn(() => of(registry)),
@@ -29,6 +35,11 @@ describe('dashboard stats scope', () => {
     ).toBeNull();
     const scope = await authorizer.authorize(identity, 'site-a', ['areas']);
     expect(scope?.camerasBySection.areas).toEqual(['camera-a']);
+    expect(revocations.isRevoked).toHaveBeenCalledWith(
+      'tenant-a',
+      'session-a',
+      'session-jti-a',
+    );
 
     const { sealStatsCursor, openStatsCursor } = await import(
       './dashboard-stats-frames'
@@ -43,6 +54,11 @@ describe('dashboard stats scope', () => {
     permissions.hasAnyScopedPermission.mockResolvedValueOnce(false);
     expect(
       await authorizer.authorize(identity, 'site-a', ['area-history']),
+    ).toBeNull();
+
+    revocations.isRevoked.mockResolvedValueOnce(true);
+    expect(
+      await authorizer.authorize(identity, 'site-a', ['areas']),
     ).toBeNull();
   });
 
@@ -71,7 +87,10 @@ describe('dashboard stats scope', () => {
       bySocket: WeakMap<WebSocket, { pending: Set<string>; cursorId: string }>;
     };
     internals.ready = true;
-    internals.redis = { get: jest.fn().mockResolvedValue('epoch-a') };
+    internals.redis = {
+      get: jest.fn().mockResolvedValue('epoch-a'),
+      xrevrange: jest.fn().mockResolvedValue([['123-1', []]]),
+    };
     internals.epoch = 'epoch-a';
     internals.lastId = '123-0';
     let release!: (value: unknown) => void;
@@ -111,6 +130,13 @@ describe('dashboard stats scope', () => {
     sub.cursorId = '123-1';
     release({ areas: [{ metric: 'area_people_count', value: 7 }] });
     await new Promise((resolve) => setImmediate(resolve));
+    expect(
+      (socket.send as jest.Mock).mock.calls.map(
+        ([json]) => JSON.parse(json).kind,
+      ),
+    ).not.toContain('caught_up');
+    internals.lastId = '123-1';
+    await new Promise((resolve) => setTimeout(resolve, 30));
     const frames = (socket.send as jest.Mock).mock.calls.map(([json]) =>
       JSON.parse(json),
     );
@@ -159,7 +185,10 @@ describe('dashboard stats scope', () => {
     };
     Object.assign(state, {
       ready: true,
-      redis: { get: jest.fn().mockResolvedValue('epoch-a') },
+      redis: {
+        get: jest.fn().mockResolvedValue('epoch-a'),
+        xrevrange: jest.fn().mockResolvedValue([['123-0', []]]),
+      },
       epoch: 'epoch-a',
       lastId: '123-0',
       readSection: jest.fn().mockResolvedValue({ areas: [] }),
@@ -346,7 +375,7 @@ describe('dashboard stats scope', () => {
       .mockResolvedValue('epoch-a');
     Object.assign(service, {
       ready: true,
-      redis: { get },
+      redis: { get, xrevrange: jest.fn().mockResolvedValue([['123-0', []]]) },
       epoch: 'epoch-a',
       lastId: '123-0',
       readSection: jest.fn().mockResolvedValue({ areas: [] }),
@@ -383,5 +412,88 @@ describe('dashboard stats scope', () => {
     expect(state.bySocket.get(socket)?.scope.siteId).toBe('site-b');
     expect(socket.close).not.toHaveBeenCalled();
     socket.emit('close');
+  });
+
+  it('closes an open stats socket when its session is revoked at renewal', async () => {
+    process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    const revocations = { isRevoked: jest.fn().mockResolvedValue(false) };
+    const permissions = {
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a']),
+    };
+    const authorizer = new DashboardStatsAuthorizer(
+      permissions as never,
+      revocations as never,
+    );
+    (authorizer as unknown as { topology: { send: jest.Mock } }).topology = {
+      send: jest.fn(() => of({ items: [{ id: 'camera-a', site: 'site-a' }] })),
+    };
+    const { DashboardStatsSubscriptions } = await import(
+      './dashboard-stats-subscriptions'
+    );
+    const service = new DashboardStatsSubscriptions(authorizer);
+    Object.assign(service, {
+      ready: true,
+      redis: {
+        get: jest.fn().mockResolvedValue('epoch-a'),
+        xrevrange: jest.fn().mockResolvedValue([['123-0', []]]),
+      },
+      epoch: 'epoch-a',
+      lastId: '123-0',
+      readSection: jest.fn().mockResolvedValue({ areas: [] }),
+    });
+    const state = service as unknown as {
+      bySocket: WeakMap<WebSocket, unknown>;
+      refresh: (sub: unknown, section: 'areas') => Promise<void>;
+    };
+    const socket = Object.assign(new EventEmitter(), {
+      readyState: WebSocket.OPEN,
+      bufferedAmount: 0,
+      send: jest.fn(),
+      close: jest.fn(),
+    }) as unknown as WebSocket;
+    service.attach(socket, identity);
+    socket.emit(
+      'message',
+      Buffer.from(
+        JSON.stringify({
+          kind: 'dashboard.subscribe.v1',
+          subscriptionId: '11111111-1111-4111-8111-111111111111',
+          generation: 1,
+          siteId: 'site-a',
+          sections: ['areas'],
+        }),
+      ),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    const sub = state.bySocket.get(socket);
+    expect(sub).toBeDefined();
+    revocations.isRevoked.mockResolvedValue(true);
+    await state.refresh(sub, 'areas');
+    expect(socket.close).toHaveBeenCalledWith(4003);
+    expect(state.bySocket.get(socket)).toBeUndefined();
+    const kinds = (socket.send as jest.Mock).mock.calls.map(
+      ([raw]) => JSON.parse(raw).kind,
+    );
+    expect(kinds.at(-1)).toBe('resync_required');
+  });
+
+  it('fails closed when the revocation authority does not answer', async () => {
+    jest.useFakeTimers();
+    try {
+      const authorizer = new DashboardStatsAuthorizer(
+        {} as never,
+        { isRevoked: () => new Promise<boolean>(() => undefined) } as never,
+      );
+      const decision = authorizer.authorize(identity, 'site-a', ['areas']);
+      const refusal = expect(decision).rejects.toThrow(
+        'revocation check timed out',
+      );
+      await jest.advanceTimersByTimeAsync(3_001);
+      await refusal;
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

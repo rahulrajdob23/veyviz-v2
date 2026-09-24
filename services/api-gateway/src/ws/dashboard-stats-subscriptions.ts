@@ -358,21 +358,27 @@ export class DashboardStatsSubscriptions
           section: 'area-history',
           freshness: 'incomplete',
         });
-      while (sub.pending.size && sub.active) {
-        const changed = [...sub.pending];
-        sub.pending.clear();
-        for (const section of changed) await this.refresh(sub, section);
+      const tail =
+        (await this.redis?.xrevrange(STREAM, '+', '-', 'COUNT', 1))?.[0]?.[0] ??
+        '0-0';
+      const deadline = Date.now() + 5_000;
+      while (compareIds(this.lastId, tail) < 0) {
+        if (!this.isCurrent(sub) || !this.ready || Date.now() >= deadline)
+          throw new Error('dashboard stream barrier unavailable');
+        await new Promise((resolve) => setTimeout(resolve, 20));
       }
-      const barrierId = sub.cursorId;
+      const changed = [...sub.pending];
+      sub.pending.clear();
+      for (const section of changed) await this.refresh(sub, section);
       sub.bootstrapping = false;
-      await sub.chain;
+      if (sub.pending.size) this.scheduleDrain(sub);
       if (sub.active && (await this.redis?.get(READY)) !== this.epoch) {
         this.failSource(sub);
         return;
       }
       if (sub.active)
         this.send(sub, 'caught_up', {
-          cursor: sealStatsCursor(sub.scope, this.epoch, barrierId),
+          cursor: sealStatsCursor(sub.scope, this.epoch, tail),
         });
     } catch {
       this.failSource(sub);
@@ -486,13 +492,14 @@ export class DashboardStatsSubscriptions
     }
     sub.leaseUntil = Date.now() + 30_000;
     this.scheduleLease(sub);
+    const refreshCursor = sub.cursorId;
     const payload = await this.readSection(sub, section);
     if (!this.isCurrent(sub)) return;
     this.send(sub, 'section.replace', {
       siteId: sub.scope.siteId,
       section,
       sectionVersion: randomUUID(),
-      cursor: sealStatsCursor(sub.scope, this.epoch, sub.cursorId),
+      cursor: sealStatsCursor(sub.scope, this.epoch, refreshCursor),
       payload,
     });
     if (section === 'area-history')
