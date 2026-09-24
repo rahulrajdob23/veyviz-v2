@@ -4,12 +4,15 @@ import { resolve } from 'node:path';
 const source = readFileSync(resolve(__dirname, 'WebRTCPlayer.tsx'), 'utf8');
 
 describe('WebRTCPlayer stream failure status guard', () => {
-  it('enforces one 15-second startup deadline and three-second network attempts', () => {
+  it('keeps cloud recovery alive after the startup target expires', () => {
     expect(source).toContain('export const STREAM_START_DEADLINE_MS = 15_000');
     expect(source).toContain('export const STREAM_CONNECT_ATTEMPT_MS = 3_000');
     expect(source).toContain('const startupDeadline = Date.now() + STREAM_START_DEADLINE_MS');
-    expect(source).toContain('const postDeadline = startupDeadline');
-    expect(source).toContain('attemptSignal(startupSignal, startupDeadline)');
+    expect(source).toContain(
+      'const cloudRecoveryDeadline = Date.now() + CLOUD_RECOVERY_DEADLINE_MS',
+    );
+    expect(source).toContain('const postDeadline = cloudRecoveryDeadline');
+    expect(source).toContain('attemptSignal(startupSignal, cloudRecoveryDeadline)');
     expect(source).toContain('scheduleStartupReconnect()');
     expect(source).toContain('WHEP_RETRY_INTERVAL_MS * 2 ** attempt');
   });

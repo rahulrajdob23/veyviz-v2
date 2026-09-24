@@ -49,6 +49,7 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
       media: {
         latestSdFrame: 'Latest SD frame',
         latestVideoFrame: 'Latest video frame',
+        takingLongerThanExpected: 'Taking longer than expected',
       },
     },
   },
@@ -100,6 +101,7 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
       media: {
         latestSdFrame: 'Latest SD frame',
         latestVideoFrame: 'Latest video frame',
+        takingLongerThanExpected: 'يستغرق الأمر وقتًا أطول من المتوقع',
       },
     },
   },

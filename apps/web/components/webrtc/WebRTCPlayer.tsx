@@ -88,6 +88,7 @@ const STREAM_DEBUG_OVERLAYS = process.env.NEXT_PUBLIC_STREAM_DEBUG_OVERLAYS === 
 export const STREAM_START_DEADLINE_MS = 15_000;
 export const STREAM_FIRST_FRAME_TARGET_MS = 4_000;
 export const STREAM_CONNECT_ATTEMPT_MS = 3_000;
+const CLOUD_RECOVERY_DEADLINE_MS = 60_000;
 const WHEP_RETRY_INTERVAL_MS = Number(process.env.NEXT_PUBLIC_WHEP_RETRY_INTERVAL_MS || 800);
 const WHEP_START_DELAY_MS = Number(process.env.NEXT_PUBLIC_WHEP_START_DELAY_MS || 0);
 // There is deliberately no fallback ICE list. The previous one was Google's
@@ -749,6 +750,7 @@ export default function WebRTCPlayer({
     let prevLost = 0;
     let startupReconnectTimer: NodeJS.Timeout | null = null;
     const startupDeadline = Date.now() + STREAM_START_DEADLINE_MS;
+    const cloudRecoveryDeadline = Date.now() + CLOUD_RECOVERY_DEADLINE_MS;
     let mediaOrigin: 'connector' | 'cloud' = 'cloud';
     const routeKey = routeScope ? `${routeScope}:${agentId}:${cameraId}` : '';
     let connectorSelected = false;
@@ -850,12 +852,6 @@ export default function WebRTCPlayer({
       }
     }
 
-    function throwIfStopped() {
-      if (cancelled || startupSignal.aborted) {
-        throw new DOMException('Playback startup aborted', 'AbortError');
-      }
-    }
-
     function handleStartupError(error: unknown) {
       if (handoverInProgress) return;
       RECENT_VIEWER_ROUTES.forget(routeKey);
@@ -905,15 +901,13 @@ export default function WebRTCPlayer({
           setReason('timeout');
           onConnected?.(false, { reason: 'timeout' });
           onFallback?.({ reason: 'timeout' });
-          cleanupPeer();
-          startupAbortController.abort();
-          scheduleStartupReconnect();
+          // Keep the cloud attempt and its viewer lease alive after the target miss.
         }
       }, timeoutMs);
     }
 
     function markFirstUsableFrame(state = 'frame') {
-      if (cancelled || connectedRef.current || Date.now() > startupDeadline) return;
+      if (cancelled || connectedRef.current) return;
       connectedRef.current = true;
       setStatus('connected');
       clearTimeout(targetTimer);
@@ -1096,7 +1090,7 @@ export default function WebRTCPlayer({
         return;
       }
       startFallbackTimer();
-      const credentialAttempt = attemptSignal(startupSignal, startupDeadline);
+      const credentialAttempt = attemptSignal(startupSignal, cloudRecoveryDeadline);
       const credentials = await fetchMediaCredentials(credentialAttempt.signal, routeScope).finally(
         credentialAttempt.dispose,
       );
@@ -1115,7 +1109,7 @@ export default function WebRTCPlayer({
       await sleep(Math.min(whepStartupDelayMs, Math.max(0, startupDeadline - Date.now())));
       throwIfStopped();
 
-      const lookupDeadline = startupDeadline;
+      const lookupDeadline = cloudRecoveryDeadline;
       let whepUrls: string[] = [];
 
       if (!whepUrls.length && cloudSuffix === 'sd') {
@@ -1183,7 +1177,7 @@ export default function WebRTCPlayer({
         return;
       }
 
-      const tokenAttempt = attemptSignal(startupSignal, startupDeadline);
+      const tokenAttempt = attemptSignal(startupSignal, cloudRecoveryDeadline);
       const streamToken = await fetchStreamToken(agentId, cameraId, tokenAttempt.signal).finally(
         tokenAttempt.dispose,
       );
@@ -1243,7 +1237,7 @@ export default function WebRTCPlayer({
         await pc.setLocalDescription(offer);
         await waitForIceGatheringComplete(
           pc,
-          Math.min(STREAM_CONNECT_ATTEMPT_MS, Math.max(0, startupDeadline - Date.now())),
+          Math.min(STREAM_CONNECT_ATTEMPT_MS, Math.max(0, cloudRecoveryDeadline - Date.now())),
         );
         throwIfStopped();
 
@@ -1251,13 +1245,13 @@ export default function WebRTCPlayer({
         let answerSdp = '';
         let answerLocation = '';
         let urlIndex = 0;
-        const postDeadline = startupDeadline;
+        const postDeadline = cloudRecoveryDeadline;
         while (true) {
           throwIfStopped();
           const whepUrl = whepUrls[urlIndex];
           let res: Response;
           try {
-            const postAttempt = attemptSignal(startupSignal, startupDeadline);
+            const postAttempt = attemptSignal(startupSignal, cloudRecoveryDeadline);
             try {
               res = await fetch(whepUrl, {
                 method: 'POST',
@@ -1312,6 +1306,23 @@ export default function WebRTCPlayer({
         throwIfStopped();
         await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
         throwIfStopped();
+
+        window.setTimeout(() => {
+          if (cancelled || connectorSelected || connectedRef.current || cloudPeer !== pc) return;
+          pc.close();
+          cloudPeer = undefined;
+          cloudStarted = false;
+          if (sessionUrlRef.current) {
+            void fetch(sessionUrlRef.current, {
+              method: 'DELETE',
+              headers: streamTokenRef.current
+                ? { 'x-veyviz-stream-token': streamTokenRef.current }
+                : undefined,
+            }).catch(() => undefined);
+            sessionUrlRef.current = null;
+          }
+          startCloud();
+        }, 6000);
 
         if (answerLocation) {
           const resolvedBase = new URL(whepUrls[urlIndex], window.location.origin);
@@ -1577,6 +1588,8 @@ export default function WebRTCPlayer({
         }
       />
       {handoverPoster ? (
+        // Canvas frame is a transient data URL used only during route handover.
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={handoverPoster}
           alt=""
@@ -1616,7 +1629,7 @@ export default function WebRTCPlayer({
             <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white" />
             {startupSlow ? (
               <p role="status" className="mt-2 text-xs">
-                Taking longer than expected
+                {t('takingLongerThanExpected')}
               </p>
             ) : null}
             {isBad ? (
