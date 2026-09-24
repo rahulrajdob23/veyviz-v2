@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { AppModule } from './app.module';
 import { ProblemDetailsFilter } from './common/problem.filter';
 import { RealtimeWsService, TenantWebSocket } from './ws/realtime-ws.service';
+import { DashboardStatsSubscriptions } from './ws/dashboard-stats-subscriptions';
 import { RequestTracingInterceptor } from './common/request-tracing.interceptor';
 import { metricsRegistry } from './common/metrics';
 import { createProtectedMetricsHandler } from './common/metrics-endpoint';
@@ -40,6 +41,8 @@ type AuthenticatedUpgradeRequest = IncomingMessage & {
   __sessionJti?: string;
   __ticketScope?: WsTicketScope;
   __principalSub?: string;
+  __principalIds?: string[];
+  __sourceIp?: string;
   __ticketExpiresAt?: number;
 };
 
@@ -269,6 +272,8 @@ async function bootstrap() {
               upgradeReq.__ticketExpiresAt = consumed.expiresAt;
               upgradeReq.__ticketScope = consumed.scope;
               upgradeReq.__principalSub = consumed.sub;
+              upgradeReq.__principalIds = consumed.principalIds;
+              upgradeReq.__sourceIp = consumed.sourceIp;
               Logger.log(
                 `[WS] Authenticated connection via ${consumed.scope} ticket for tenant: ${consumedTenantId}`,
                 'RealtimeWs',
@@ -311,9 +316,31 @@ async function bootstrap() {
       ws.principalSub = upgradeReq.__principalSub;
       ws.isAuthenticated = true;
       const ticketExpiresAt = upgradeReq.__ticketExpiresAt;
+      if (ws.ticketScope === 'dashboard-stats') {
+        if (!ws.principalSub || !ticketExpiresAt) {
+          ws.close(1008, 'principal required');
+          return;
+        }
+        app.get(DashboardStatsSubscriptions).attach(ws, {
+          tenantId: websocketTenantId,
+          sub: ws.principalSub,
+          principalIds: upgradeReq.__principalIds ?? [],
+          expiresAt: ticketExpiresAt,
+          sourceIp: upgradeReq.__sourceIp,
+        });
+      }
 
+      let awaitingPong = false;
+      ws.on('pong', () => {
+        awaitingPong = false;
+      });
       const keepalive = setInterval(() => {
         if (ws.readyState === ws.OPEN) {
+          if (ws.ticketScope === 'dashboard-stats' && awaitingPong) {
+            ws.terminate();
+            return;
+          }
+          awaitingPong = true;
           ws.ping();
         } else {
           clearInterval(keepalive);

@@ -51,6 +51,8 @@ import { DashboardController } from './api/dashboard/dashboard.controller';
 import { DashboardService } from './api/dashboard/dashboard.service';
 import { LiveStateService } from './api/live/live-state.service';
 import { RealtimeWsService } from './ws/realtime-ws.service';
+import { DashboardStatsAuthorizer } from './ws/dashboard-stats-authorizer';
+import { DashboardStatsSubscriptions } from './ws/dashboard-stats-subscriptions';
 import { AnalyticsService } from './api/analytics/analytics.service';
 import { WsTicketController } from './api/ws/ws-ticket.controller';
 import { WsTicketService } from './api/ws/ws-ticket.service';
@@ -164,6 +166,8 @@ const CORE_BUNDLE: RouteBundle = {
   providers: [
     DashboardService,
     RealtimeWsService,
+    DashboardStatsAuthorizer,
+    DashboardStatsSubscriptions,
     WsTicketService,
     LiveService,
     LiveControlClient,

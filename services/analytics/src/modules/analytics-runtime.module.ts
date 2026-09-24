@@ -27,6 +27,8 @@ import type { Connection } from 'mongoose';
 import { OPERATOR_FACT_SITE_READER } from '../operator-facts/operator-fact.controller';
 import { TopologyOperatorFactConfigurationOwner } from '../operator-facts/topology-operator-fact-configuration.owner';
 import { buildTopologyBackedOperatorFactReader } from '../operator-facts/topology-operator-fact-runtime';
+import { DashboardChangeRelay } from '../dashboard-stream/dashboard-change-relay';
+import { DashboardHistoryReader } from '../dashboard-stream/dashboard-history-reader';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
   RealtimeWsService,
@@ -40,6 +42,8 @@ const ANALYTICS_RUNTIME_PROVIDERS = [
   OperationsLedgerService,
   PublishTicketWatchService,
   TenantIndexMaintenanceService,
+  DashboardChangeRelay,
+  DashboardHistoryReader,
 ];
 
 const OPERATOR_FACT_READER_PROVIDER = {
