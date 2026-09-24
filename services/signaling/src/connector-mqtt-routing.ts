@@ -6,6 +6,8 @@ export type ConnectorMqttBinding = {
 };
 const safe = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(value);
+// Pi camera state is published every 15s; allow two missed intervals plus transit time.
+const VIEWER_PEER_STALE_MS = 35_000;
 export function connectorOfferTopic(tenantId: string, binding: ConnectorMqttBinding) {
   if (!safe(tenantId) || !safe(binding.agentId) || !safe(binding.cameraId))
     throw new Error('invalid_connector_binding');
@@ -82,7 +84,7 @@ export function selectConnectorScope(
     typeof peer.reportedAt !== 'number' ||
     !Number.isFinite(peer.reportedAt) ||
     peer.reportedAt > now ||
-    now - peer.reportedAt > 15000
+    now - peer.reportedAt > VIEWER_PEER_STALE_MS
   )
     return null;
   if (peer.signalingScope === 'camera') return 'camera';

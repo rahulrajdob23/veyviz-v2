@@ -549,7 +549,7 @@ function attemptSignal(parent: AbortSignal, deadline: number) {
 }
 
 function isRetryableWhepStatus(status: number) {
-  return ![400, 401, 403].includes(status);
+  return status !== 401 && status !== 403;
 }
 
 async function waitForAdvertisedWhepUrl(

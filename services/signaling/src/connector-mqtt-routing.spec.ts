@@ -19,6 +19,8 @@ const row = {
 };
 test('fresh canonical camera readiness selects exact scoped topics; absence preserves legacy', () => {
   assert.equal(selectConnectorScope(row, target, 1500), 'camera');
+  assert.equal(selectConnectorScope(row, target, 36000), 'camera');
+  assert.equal(selectConnectorScope(row, target, 36001), null);
   assert.equal(
     connectorOfferTopic('test-an', { ...target, scope: 'camera' }),
     'tenants/test-an/agents/box/cameras/cam-05/webrtc/offer',
@@ -42,7 +44,7 @@ test('stale, future, missing, unready, duplicate binding and unknown scope canno
     assert.equal(selectConnectorScope(bad, target, 1500), null);
   for (const peer of [
     { ...row.streamRuntime.viewerPeer, reportedAt: 1600 },
-    { ...row.streamRuntime.viewerPeer, reportedAt: -20000 },
+    { ...row.streamRuntime.viewerPeer, reportedAt: -40000 },
     { ...row.streamRuntime.viewerPeer, ready: false },
     { ...row.streamRuntime.viewerPeer, signalingScope: 'invented' },
   ])

@@ -62,7 +62,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ operat
         }),
         cache: 'no-store',
         redirect: 'error',
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(operation === 'offer' ? 7500 : 3000),
       },
     );
     return proxyJsonResponse(response);

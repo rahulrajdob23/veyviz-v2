@@ -62,7 +62,7 @@ export async function openConnectorPeer(input: {
     signal.addEventListener('abort', abort, { once: true });
     // The route attempt has a separate ten-second deadline; a slow answer must not
     // end it while the relay is already playing and a direct handover is possible.
-    const timer = setTimeout(abort, path.endsWith('/offer') ? 6000 : 3000);
+    const timer = setTimeout(abort, path.endsWith('/offer') ? 8000 : 3000);
     try {
       if (signal.aborted) throw new Error('Cancelled');
       const response = await fetch(path, {
