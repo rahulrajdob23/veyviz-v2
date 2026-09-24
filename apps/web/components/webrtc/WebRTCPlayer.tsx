@@ -484,18 +484,6 @@ export function humanizePlaybackReason(
   return `${streamLabel} stream is temporarily unavailable`;
 }
 
-function buildProxyWhepUrls(
-  agentId: string,
-  cameraId: string,
-  streamPathSuffix: PlaybackStreamPathSuffix,
-) {
-  const cleanAgent = agentId.trim();
-  const cleanCamera = cameraId.trim();
-  const path = `agents/${encodeURIComponent(cleanAgent)}/${encodeURIComponent(cleanCamera)}/${encodeURIComponent(streamPathSuffix)}`;
-  const base = WHEP_PROXY_BASE.replace(/\/$/, '');
-  return [`${base}/${path}/whep`, `${base}/${path}`];
-}
-
 function buildProxyWhepUrlsFromProvided(whepUrl: string) {
   const cleaned = whepUrl.trim().replace(/\/$/, '');
   if (!cleaned) return [];
@@ -505,21 +493,6 @@ function buildProxyWhepUrlsFromProvided(whepUrl: string) {
     ? [proxyUrl, proxyUrl.replace(/\/whep$/, '')]
     : [`${proxyUrl}/whep`, proxyUrl];
   return Array.from(new Set(candidates));
-}
-
-function resolveProxyWhepUrls(
-  agentId: string,
-  cameraId: string,
-  streamPathSuffix: PlaybackStreamPathSuffix,
-  whepUrl?: string,
-) {
-  if (whepUrl?.trim()) {
-    const fromProvided = buildProxyWhepUrlsFromProvided(whepUrl);
-    if (fromProvided.length) {
-      return fromProvided;
-    }
-  }
-  return buildProxyWhepUrls(agentId, cameraId, streamPathSuffix);
 }
 
 function hasDecodedFrameProof(stats: Stats) {
@@ -1114,39 +1087,33 @@ export default function WebRTCPlayer({
       let whepUrls: string[] = [];
 
       if (!whepUrls.length && cloudSuffix === 'sd') {
-        const fallbackWhep = await fetchCameraWhepUrl(
-          agentId,
-          cameraId,
-          cloudSuffix,
-          startupSignal,
-        );
-        throwIfStopped();
-        if (fallbackWhep) {
-          whepUrls = buildProxyWhepUrlsFromProvided(fallbackWhep);
-        }
+        if (whepUrl?.trim()) whepUrls = buildProxyWhepUrlsFromProvided(whepUrl);
         if (!whepUrls.length) {
-          whepUrls = buildProxyWhepUrls(agentId, cameraId, cloudSuffix);
+          const advertisedWhep = await waitForAdvertisedWhepUrl(
+            agentId,
+            cameraId,
+            cloudSuffix,
+            lookupDeadline,
+            startupSignal,
+          );
+          throwIfStopped();
+          if (advertisedWhep) whepUrls = buildProxyWhepUrlsFromProvided(advertisedWhep);
         }
       }
 
       if (!whepUrls.length && cloudSuffix === 'sd_h264') {
         setReason('waiting_for_sd_h264_stream');
-        const advertisedWhep = await waitForAdvertisedWhepUrl(
-          agentId,
-          cameraId,
-          cloudSuffix,
-          lookupDeadline,
-          startupSignal,
-        );
-        throwIfStopped();
-        if (advertisedWhep) {
-          whepUrls = buildProxyWhepUrlsFromProvided(advertisedWhep);
-        }
-        if (!whepUrls.length && whepUrl?.trim()) {
-          whepUrls = resolveProxyWhepUrls(agentId, cameraId, cloudSuffix, whepUrl);
-        }
+        if (whepUrl?.trim()) whepUrls = buildProxyWhepUrlsFromProvided(whepUrl);
         if (!whepUrls.length) {
-          whepUrls = buildProxyWhepUrls(agentId, cameraId, cloudSuffix);
+          const advertisedWhep = await waitForAdvertisedWhepUrl(
+            agentId,
+            cameraId,
+            cloudSuffix,
+            lookupDeadline,
+            startupSignal,
+          );
+          throwIfStopped();
+          if (advertisedWhep) whepUrls = buildProxyWhepUrlsFromProvided(advertisedWhep);
         }
       }
 
@@ -1164,10 +1131,10 @@ export default function WebRTCPlayer({
           whepUrls = buildProxyWhepUrlsFromProvided(advertisedWhep);
         }
         if (!whepUrls.length && whepUrl?.trim()) {
-          whepUrls = resolveProxyWhepUrls(agentId, cameraId, cloudSuffix, whepUrl);
+          whepUrls = buildProxyWhepUrlsFromProvided(whepUrl);
         }
-      } else if (whepUrl?.trim()) {
-        whepUrls = resolveProxyWhepUrls(agentId, cameraId, cloudSuffix, whepUrl);
+      } else if (!whepUrls.length && whepUrl?.trim()) {
+        whepUrls = buildProxyWhepUrlsFromProvided(whepUrl);
       }
 
       if (!whepUrls.length) {
