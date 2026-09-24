@@ -1807,6 +1807,19 @@ function validateMediaMtxContracts(documents) {
     (document) =>
       document?.kind === 'Service' && document?.metadata?.name === 'mediamtx-webrtc-udp',
   );
+  const mediaMtxService = documents.find(
+    (document) => document?.kind === 'Service' && document?.metadata?.name === 'mediamtx',
+  );
+  const mediaMtxIngressPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-mediamtx-ingress',
+  );
+  const turnRelayEgressPolicy = documents.find(
+    (document) =>
+      document?.kind === 'NetworkPolicy' &&
+      document?.metadata?.name === 'live-video-turn-edge-public-relay-egress',
+  );
   const turnTcpService = documents.find(
     (document) => document?.kind === 'Service' && document?.metadata?.name === 'turn-tcp',
   );
@@ -1851,9 +1864,10 @@ function validateMediaMtxContracts(documents) {
     );
   }
   if (/\bwebrtc:\s*yes\b/.test(configText)) {
-    if (!/\bwebrtcLocalUDPAddress:\s*['"]{2}\s*/.test(configText)) {
+    const privateUdpIce = /\bwebrtcLocalUDPAddress:\s*['"]?:8189['"]?\s*/.test(configText);
+    if (!privateUdpIce && !/\bwebrtcLocalUDPAddress:\s*['"]{2}\s*/.test(configText)) {
       issues.push(
-        "mediamtx-config must set webrtcLocalUDPAddress: '' so browser WebRTC media uses the existing TURN edge instead of a public MediaMTX UDP IP",
+        "mediamtx-config must set webrtcLocalUDPAddress: '' or :8189 for private TURN-to-MediaMTX ICE",
       );
     }
     if (!/\bwebrtcLocalTCPAddress:\s*['"]{2}\s*/.test(configText)) {
@@ -1888,6 +1902,50 @@ function validateMediaMtxContracts(documents) {
     const containers = mediaMtxDeployment?.spec?.template?.spec?.containers ?? [];
     const mediaMtxContainer = containers.find((container) => container?.name === 'mediamtx');
     const env = Array.isArray(mediaMtxContainer?.env) ? mediaMtxContainer.env : [];
+    if (privateUdpIce) {
+      if (!/\bwebrtcIPsFromInterfaces:\s*no\b/.test(configText)) {
+        issues.push('private MediaMTX ICE must avoid advertising pod interface IPs');
+      }
+      const icePort = mediaMtxService?.spec?.ports?.find((port) => port?.name === 'webrtc-ice');
+      if (
+        mediaMtxService?.spec?.type !== 'ClusterIP' ||
+        icePort?.protocol !== 'UDP' ||
+        Number(icePort?.port) !== 8189
+      ) {
+        issues.push('private MediaMTX ICE requires ClusterIP mediamtx Service UDP 8189');
+      }
+      if (
+        env.find((entry) => entry?.name === 'MTX_WEBRTCADDITIONALHOSTS')?.value !==
+          '$(MEDIAMTX_SERVICE_HOST)' ||
+        env.find((entry) => entry?.name === 'MTX_WEBRTCICESERVERS2_0_CLIENTONLY')?.value !== 'true'
+      ) {
+        issues.push('private MediaMTX ICE requires Service-host candidate and browser-only TURN');
+      }
+      if (
+        !turnDeploymentText.includes('--allowed-peer-ip=') ||
+        !turnDeploymentText.includes('MEDIAMTX_SERVICE_HOST')
+      ) {
+        issues.push('TURN must allow only the mediamtx Service IP as a private peer');
+      }
+      if (
+        !allowsIngressFromPodLabelOnProtocolPort(
+          mediaMtxIngressPolicy,
+          { 'app.kubernetes.io/name': 'turn', 'app.kubernetes.io/component': 'live-video' },
+          8189,
+          'UDP',
+        ) ||
+        !allowsEgressToPodLabelOnProtocolPort(
+          turnRelayEgressPolicy,
+          { 'app.kubernetes.io/name': 'mediamtx', 'app.kubernetes.io/component': 'live-video' },
+          8189,
+          'UDP',
+        )
+      ) {
+        issues.push(
+          'private MediaMTX ICE requires scoped TURN-to-MediaMTX UDP 8189 NetworkPolicies',
+        );
+      }
+    }
     const turnUrl = env.find((entry) => entry?.name === 'MTX_WEBRTCICESERVERS2_0_URL')?.value;
     const internalTurnUrl =
       /^turn:turn(?:\.[a-z0-9-]+\.svc\.cluster\.local)?:3478\?transport=tcp$/u;

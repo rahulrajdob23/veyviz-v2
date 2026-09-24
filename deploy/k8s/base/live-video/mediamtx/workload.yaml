@@ -25,8 +25,9 @@ data:
     protocols: [tcp]
     webrtc: yes
     webrtcAddress: :8889
-    webrtcLocalUDPAddress: ''
+    webrtcLocalUDPAddress: ':8189'
     webrtcLocalTCPAddress: ''
+    webrtcIPsFromInterfaces: no
     webrtcICEServers2: []
     webrtcServerCert: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_CERT
     webrtcServerKey: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_KEY
@@ -95,6 +96,10 @@ spec:
           args:
             - /etc/mediamtx/mediamtx.yml
           env:
+            - name: MTX_WEBRTCADDITIONALHOSTS
+              value: $(MEDIAMTX_SERVICE_HOST)
+            - name: MTX_WEBRTCICESERVERS2_0_CLIENTONLY
+              value: 'true'
             - name: MTX_WEBRTCICESERVERS2_0_URL
               value: <mediamtx-webrtc-turn-url-overlay>
             - name: MTX_WEBRTCICESERVERS2_0_USERNAME
@@ -109,6 +114,9 @@ spec:
               containerPort: 8554
             - name: whep
               containerPort: 8889
+            - name: webrtc-ice
+              containerPort: 8189
+              protocol: UDP
             - name: control-api
               containerPort: 9997
           readinessProbe:
@@ -176,6 +184,10 @@ spec:
     - name: whep
       port: 8889
       targetPort: whep
+    - name: webrtc-ice
+      protocol: UDP
+      port: 8189
+      targetPort: webrtc-ice
     - name: control-api
       port: 9997
       targetPort: control-api

@@ -1438,8 +1438,9 @@ data:
     protocols: [tcp]
     webrtc: yes
     webrtcAddress: :8889
-    webrtcLocalUDPAddress: ''
+    webrtcLocalUDPAddress: ':8189'
     webrtcLocalTCPAddress: ''
+    webrtcIPsFromInterfaces: no
     webrtcICEServers2: []
     webrtcServerCert: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_CERT
     webrtcServerKey: /run/secrets/veyviz/live-video/MEDIAMTX_WEBRTC_KEY
@@ -2496,6 +2497,10 @@ spec:
     - name: whep
       port: 8889
       targetPort: whep
+    - name: webrtc-ice
+      port: 8189
+      protocol: UDP
+      targetPort: webrtc-ice
     - name: control-api
       port: 9997
       targetPort: control-api
@@ -8923,7 +8928,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-mediamtx-config: sha256:aa4192c9ab7c1e849526168a67a287d7798f045265e2a7c4a45a9b1d36e19732
+        checksum.veyviz.com/configmap-mediamtx-config: sha256:02eb3ecd3eb00064ab8c052ab19989e7eb16ad7d222c83a9e545e38cc9972f35
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
       labels:
         app.kubernetes.io/component: live-video
@@ -8940,6 +8945,10 @@ spec:
         - args:
             - /etc/mediamtx/mediamtx.yml
           env:
+            - name: MTX_WEBRTCADDITIONALHOSTS
+              value: $(MEDIAMTX_SERVICE_HOST)
+            - name: MTX_WEBRTCICESERVERS2_0_CLIENTONLY
+              value: 'true'
             - name: MTX_WEBRTCICESERVERS2_0_URL
               value: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "mediamtx-webrtc-turn-url-overlay") | quote }}
             - name: MTX_WEBRTCICESERVERS2_0_USERNAME
@@ -8962,6 +8971,9 @@ spec:
               name: rtsp
             - containerPort: 8889
               name: whep
+            - containerPort: 8189
+              name: webrtc-ice
+              protocol: UDP
             - containerPort: 9997
               name: control-api
           readinessProbe:
@@ -10374,9 +10386,11 @@ spec:
         - args:
             - |
               TURN_SECRET="$(cat /run/secrets/veyviz/live-video/TURN_STATIC_AUTH_SECRET)"
+              : "${MEDIAMTX_SERVICE_HOST:?mediamtx Service must exist before TURN starts}"
               exec turnserver -c /etc/coturn/turnserver.conf \
                 --use-auth-secret \
                 --static-auth-secret="${TURN_SECRET}" \
+                --allowed-peer-ip="${MEDIAMTX_SERVICE_HOST}" \
                 --realm={{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "turn-realm-overlay") }}
           command:
             - /bin/sh
@@ -11919,6 +11933,14 @@ spec:
       ports:
         - port: 8554
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: live-video
+              app.kubernetes.io/name: turn
+      ports:
+        - port: 8189
+          protocol: UDP
   podSelector:
     matchLabels:
       app.kubernetes.io/component: live-video
@@ -12052,6 +12074,14 @@ metadata:
   name: live-video-turn-edge-public-relay-egress
 spec:
   egress:
+    - ports:
+        - port: 8189
+          protocol: UDP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: live-video
+              app.kubernetes.io/name: mediamtx
     - ports:
         - protocol: UDP
       to:

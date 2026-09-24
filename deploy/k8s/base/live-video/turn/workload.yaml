@@ -98,9 +98,11 @@ spec:
           args:
             - |
               TURN_SECRET="$(cat /run/secrets/veyviz/live-video/TURN_STATIC_AUTH_SECRET)"
+              : "${MEDIAMTX_SERVICE_HOST:?mediamtx Service must exist before TURN starts}"
               exec turnserver -c /etc/coturn/turnserver.conf \
                 --use-auth-secret \
                 --static-auth-secret="${TURN_SECRET}" \
+                --allowed-peer-ip="${MEDIAMTX_SERVICE_HOST}" \
                 --realm=<turn-realm-overlay>
           ports:
             - name: turn-udp
