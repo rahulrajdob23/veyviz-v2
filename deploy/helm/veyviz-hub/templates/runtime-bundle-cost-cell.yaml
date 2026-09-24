@@ -856,6 +856,7 @@ data:
   FORENSICS_SERVICE_PORT: '7001'
   FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
   GATEWAY_INSTANCE_ID: alerts
+  DASHBOARD_STATS_TRIAL_SCOPE: {{ .Values.dashboardStatsTrialScope | default "" | quote }}
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_PROJECT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id") | quote }}
   GCS_PUBLIC_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-public-base-url") | quote }}
@@ -955,6 +956,7 @@ data:
   FORENSICS_SERVICE_PORT: '7001'
   FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
   GATEWAY_INSTANCE_ID: core
+  DASHBOARD_STATS_TRIAL_SCOPE: {{ .Values.dashboardStatsTrialScope | default "" | quote }}
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_PROJECT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id") | quote }}
   GCS_PUBLIC_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-public-base-url") | quote }}
