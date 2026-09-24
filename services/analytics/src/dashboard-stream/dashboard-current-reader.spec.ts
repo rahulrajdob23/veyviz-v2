@@ -57,6 +57,7 @@ describe('dashboard area history', () => {
       expect.objectContaining({ hint: 'dashboard_area_history_v2' }),
     );
     expect(cursor.limit).toHaveBeenCalledWith(2);
+    expect(cursor.sort).toHaveBeenCalledWith({ ts: -1, _id: -1 });
     expect(result).toMatchObject({ truncated: true, points: [{ changeId: 'a', count: 0 }] });
   });
 });
@@ -112,7 +113,7 @@ const mongoUri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     };
     const plan = await collection
       .find(filter, { hint: 'dashboard_area_history_v2' })
-      .sort({ ts: 1, _id: 1 })
+      .sort({ ts: -1, _id: -1 })
       .limit(2)
       .explain('executionStats');
     expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain('IXSCAN');
@@ -128,9 +129,42 @@ const mongoUri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     let after: string | undefined;
     do {
       const page = await reader.read({ ...request, ...(after ? { after } : {}) });
-      counts.push(...page.points.map((point) => point.count));
+      counts.unshift(...page.points.map((point) => point.count));
       after = page.nextCursor ?? undefined;
     } while (after);
     expect(counts).toEqual([0, 3, 0, 1, 0]);
+  });
+  it('returns the newest 500 of 501 continuous Demo Lobby observations', async () => {
+    const reader = new DashboardHistoryReader(connection);
+    const collection = connection.db!.collection('perimeter_events');
+    await collection.insertMany(
+      Array.from({ length: 501 }, (_, index) => ({
+        tenantId: 't',
+        siteId: 'continuous-site',
+        aiRuleIntent: 'count_zone',
+        objectClass: 'person',
+        aiRuleName: 'Demo Lobby',
+        cameraId: 'c',
+        perimeterId: 'p',
+        sourceEventId: `continuous-${index}`,
+        ts: 10_000 + index * 1_000,
+        count: index,
+      })),
+    );
+    const request = {
+      tenantId: 't',
+      siteId: 'continuous-site',
+      allowedCameraIds: ['c'],
+      from: '1970-01-01T00:00:00.000Z',
+      to: '1970-01-01T01:00:00.000Z',
+      limit: 500,
+    };
+    const newest = await reader.read(request);
+    expect(newest.truncated).toBe(true);
+    expect(newest.points).toHaveLength(500);
+    expect(newest.points[0].count).toBe(1);
+    expect(newest.points.at(-1)?.count).toBe(500);
+    const older = await reader.read({ ...request, after: newest.nextCursor! });
+    expect(older).toMatchObject({ truncated: false, nextCursor: null, points: [{ count: 0 }] });
   });
 });

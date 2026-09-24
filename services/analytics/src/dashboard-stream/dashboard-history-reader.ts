@@ -102,12 +102,12 @@ export class DashboardHistoryReader implements OnModuleInit {
           ...(input.allowedCameraIds ? { cameraId: { $in: input.allowedCameraIds } } : {}),
           ts: { $gte: from, $lt: to },
           ...(after
-            ? { $or: [{ ts: { $gt: after.ts } }, { ts: after.ts, _id: { $gt: after.id } }] }
+            ? { $or: [{ ts: { $lt: after.ts } }, { ts: after.ts, _id: { $lt: after.id } }] }
             : {}),
         },
         { readConcern: { level: 'majority' }, maxTimeMS: 3000, hint: 'dashboard_area_history_v2' },
       )
-      .sort({ ts: 1, _id: 1 })
+      .sort({ ts: -1, _id: -1 })
       .limit(input.limit + 1)
       .toArray();
     const sameInstant = new Map<string, number>();
@@ -126,7 +126,7 @@ export class DashboardHistoryReader implements OnModuleInit {
         rows.length > input.limit && tail
           ? Buffer.from(JSON.stringify([tail.ts, tail._id.toString()])).toString('base64url')
           : null,
-      points: page.map((row) => ({
+      points: page.reverse().map((row) => ({
         changeId: row._id.toString(),
         perimeterId: row.perimeterId,
         cameraId: row.cameraId,

@@ -5,6 +5,24 @@ import {
 } from './dashboard-change-relay';
 
 describe('dashboard committed change relay', () => {
+  it('does not mark a resumed epoch ready when Mongo rejects its resume token', async () => {
+    const failure = Object.assign(new Error('resume token unavailable'), { code: 286 });
+    const watch = { tryNext: jest.fn().mockRejectedValue(failure) };
+    const redis = {
+      get: jest.fn().mockResolvedValueOnce('epoch-a').mockResolvedValueOnce('{"_data":"lost"}'),
+      eval: jest.fn(),
+    };
+    const relay = Object.assign(Object.create(DashboardChangeRelay.prototype), {
+      connection: { db: { collection: () => ({ watch: () => watch }) } },
+      redis,
+      stopped: false,
+    }) as DashboardChangeRelay;
+    await expect(
+      (relay as unknown as { relay(owner: string): Promise<void> }).relay('lease-a'),
+    ).rejects.toBe(failure);
+    expect(watch.tryNext).toHaveBeenCalledTimes(1);
+    expect(redis.eval).not.toHaveBeenCalled();
+  });
   it('opens the source cursor before publishing a new epoch', async () => {
     const watch = {
       tryNext: jest.fn().mockResolvedValue(null),

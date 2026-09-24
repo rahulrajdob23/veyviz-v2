@@ -173,7 +173,7 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
     renew.unref?.();
     try {
       // Establish the Mongo cursor before advertising a reset; a snapshot can then race safely.
-      let pending = newEpoch ? await this.watch.tryNext() : null;
+      let pending = await this.watch.tryNext();
       if (newEpoch) {
         if (
           (await redis.eval(
