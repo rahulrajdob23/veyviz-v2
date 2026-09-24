@@ -991,7 +991,8 @@ export default function WebRTCPlayer({
       } catch {
         if (!cancelled) setObservedMode('Connection mode unknown');
       }
-      if (!cancelled && status !== 'failed' && status !== 'fallback') {
+      // React status here is the value captured when this attempt began.
+      if (!cancelled) {
         window.setTimeout(pollStats, 500);
       }
     };
