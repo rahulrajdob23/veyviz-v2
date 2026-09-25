@@ -30,11 +30,9 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     scope: { kind: 'site', id: 'site', label: 'Site' },
   };
   const currentReader = {
-    current: jest
-      .fn()
-      .mockResolvedValue({
-        boundaries: [{ boundarySetId: 'exterior', mallOccupancyEstimate: current }],
-      }),
+    current: jest.fn().mockResolvedValue({
+      boundaries: [{ boundarySetId: 'exterior', mallOccupancyEstimate: current }],
+    }),
   } as unknown as OperatorFactSiteReader;
   const configurationOwner = {
     read: jest.fn().mockResolvedValue({
@@ -80,9 +78,12 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
       ],
       nextCursor: null,
     }),
+    totals: jest.fn().mockResolvedValue({ acceptedEvents: 0, entryCrossings: 0, exitCrossings: 0 }),
   } as unknown as ExactCrossingLedger;
   const coverage = {
     times: jest.fn().mockResolvedValue(['2026-09-25T10:00:02.000Z', cutoff]),
+    latest: jest.fn().mockResolvedValue(cutoff),
+    read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
   const config = {
     contractVersion: 2,
@@ -112,6 +113,25 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     { observedAt: cutoff, value: 12 },
   ]);
   expect(result.truncated).toBe(false);
+  const sampled = await reader.read({
+    tenantId: 'tenant',
+    siteId: 'site',
+    from: start,
+    to: '2026-09-25T10:00:20.000Z',
+    limit: 3,
+  });
+  expect(sampled).toMatchObject({
+    truncated: true,
+    points: [
+      { observedAt: start, value: 10 },
+      { observedAt: eventAt, value: 12 },
+      { observedAt: cutoff, value: 12 },
+    ],
+  });
+  expect(
+    (await reader.read({ tenantId: 'tenant', siteId: 'site', from: start, to: cutoff, limit: 1 }))
+      .points,
+  ).toEqual([{ observedAt: cutoff, value: 12 }]);
   expect(
     (
       await reader.read({
@@ -152,6 +172,43 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
       })
     ).points,
   ).toEqual(result.points);
+  (currentReader.current as jest.Mock).mockResolvedValue({
+    boundaries: [
+      {
+        boundarySetId: 'exterior',
+        mallOccupancyEstimate: {
+          ...current,
+          status: 'unavailable',
+          value: null,
+          observedAt: null,
+          reason: 'crossing_coverage_stale',
+          quality: { state: 'stale', reason: 'crossing_coverage_stale' },
+        },
+      },
+    ],
+  });
+  const stopped = await reader.read({
+    tenantId: 'tenant',
+    siteId: 'site',
+    from: start,
+    to: '2026-09-25T10:00:20.000Z',
+    limit: 10,
+  });
+  expect(stopped.current.status).toBe('unavailable');
+  expect(stopped.points).toEqual(result.points);
+  expect(coverage.read as jest.Mock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      tenantId: 'tenant',
+      siteId: 'site',
+      fromInclusive: start,
+      toExclusive: cutoff,
+    }),
+  );
+  (coverage.read as jest.Mock).mockResolvedValue(null);
+  expect(
+    (await reader.read({ tenantId: 'tenant', siteId: 'site', from: start, to: cutoff, limit: 10 }))
+      .points,
+  ).toEqual([]);
 });
 
 it('nets simultaneous entry and exit before checking a zero baseline', async () => {
@@ -245,12 +302,24 @@ it('reconstructs a bounded recent window after an older approved baseline and da
     ],
     nextCursor: null,
   });
+  const currentReader = {
+    current: jest.fn().mockResolvedValue({
+      boundaries: [{ boundarySetId: 'exterior', mallOccupancyEstimate: current }],
+    }),
+  } as unknown as OperatorFactSiteReader;
+  const coverage = {
+    times: jest.fn().mockResolvedValue([cutoff]),
+    latest: jest.fn().mockResolvedValue(cutoff),
+    read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
+  } as unknown as CrossingCoverageOwner;
+  const totals = jest.fn().mockResolvedValue({
+    acceptedEvents: 0,
+    entryCrossings: 0,
+    exitCrossings: 0,
+  });
+  let readAt = '2026-09-25T12:00:01.000Z';
   const reader = new SiteEstimateHistoryReader(
-    {
-      current: async () => ({
-        boundaries: [{ boundarySetId: 'exterior', mallOccupancyEstimate: current }],
-      }),
-    } as unknown as OperatorFactSiteReader,
+    currentReader,
     {
       read: async () => ({
         authority: {
@@ -275,13 +344,13 @@ it('reconstructs a bounded recent window after an older approved baseline and da
       }),
     } as unknown as OperatorFactConfigurationOwner,
     { latest: async () => null } as unknown as MongoOccupancyCorrectionStore,
-    { list } as unknown as ExactCrossingLedger,
-    { times: async () => [cutoff] } as unknown as CrossingCoverageOwner,
+    { list, totals } as unknown as ExactCrossingLedger,
+    coverage,
     {
       contractVersion: 2,
       limits: { maxPageSize: 10, maxAggregateEvents: 10, maxRangeMs: 86_400_000 },
     } as ExactCrossingAdapterConfig,
-    () => new Date('2026-09-25T12:00:01.000Z'),
+    () => new Date(readAt),
   );
   const result = await reader.read({
     tenantId: 'tenant',
@@ -299,4 +368,68 @@ it('reconstructs a bounded recent window after an older approved baseline and da
       { observedAt: cutoff, value: 12 },
     ],
   });
+  (currentReader.current as jest.Mock).mockResolvedValue({
+    boundaries: [
+      {
+        boundarySetId: 'exterior',
+        mallOccupancyEstimate: {
+          ...current,
+          status: 'unavailable',
+          value: null,
+          observedAt: null,
+          reason: 'crossing_coverage_stale',
+          quality: { state: 'stale', reason: 'crossing_coverage_stale' },
+        },
+      },
+    ],
+  });
+  const stopped = await reader.read({
+    tenantId: 'tenant',
+    siteId: 'site',
+    from,
+    to: cutoff,
+    limit: 10,
+  });
+  expect(stopped.points).toEqual(result.points);
+  expect((coverage.read as jest.Mock).mock.calls.length).toBeGreaterThan(1);
+  expect(totals).toHaveBeenCalled();
+  readAt = '2026-09-26T00:00:01.000Z';
+  (currentReader.current as jest.Mock).mockResolvedValue({
+    boundaries: [
+      {
+        boundarySetId: 'exterior',
+        mallOccupancyEstimate: {
+          ...current,
+          status: 'unavailable',
+          value: null,
+          observedAt: null,
+          reason: 'crossing_coverage_missing',
+          quality: { state: 'unknown', reason: 'crossing_coverage_missing' },
+        },
+      },
+    ],
+  });
+  expect(
+    (
+      await reader.read({
+        tenantId: 'tenant',
+        siteId: 'site',
+        from: '2026-09-25T00:00:01.000Z',
+        to: readAt,
+        limit: 10,
+      })
+    ).points,
+  ).toEqual(result.points);
+  (coverage.latest as jest.Mock).mockResolvedValue(null);
+  expect(
+    (
+      await reader.read({
+        tenantId: 'tenant',
+        siteId: 'site',
+        from: '2026-09-25T00:00:01.000Z',
+        to: readAt,
+        limit: 10,
+      })
+    ).points,
+  ).toEqual([]);
 });

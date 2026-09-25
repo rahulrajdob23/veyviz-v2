@@ -60,6 +60,14 @@ describe('HubDashboardExperience', () => {
     expect(source).toContain('history={siteEstimateHistory?.points ?? []}');
     expect(source).toContain('value: point.value');
     expect(chartSource).toContain('connectNulls={false}');
+    expect(chartSource).toContain('domain={[from, to]}');
+    expect(source).toContain('point.ts >= from && point.ts <= to');
+    expect(
+      source.slice(
+        source.indexOf('function Header('),
+        source.indexOf('function CameraStatusCard('),
+      ),
+    ).not.toContain('peopleEstimateUnavailable');
     expect(chartSource).toContain('d.value === null');
     expect(source).not.toContain('<CustomerDashboard');
     expect(source).not.toContain('<OperatorFactsPanel');

@@ -63,8 +63,12 @@ export type MallEstimateHistoryPoint = { observedAt: string; value: number | nul
 
 export function OccupancyTrendChart({
   data,
+  from,
+  to,
 }: {
   data: { ts: number; value: number | null }[];
+  from: number;
+  to: number;
 }) {
   const facts = useTranslations('analytics.operatorFacts');
   const locale = useLocale();
@@ -85,7 +89,8 @@ export function OccupancyTrendChart({
           dataKey="ts"
           type="number"
           scale="time"
-          domain={['dataMin', 'dataMax']}
+          domain={[from, to]}
+          allowDataOverflow
           tick={AXIS_TICK}
           tickLine={false}
           axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.4 }}

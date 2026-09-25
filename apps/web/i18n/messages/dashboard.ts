@@ -6,8 +6,8 @@ export const DASHBOARD_MESSAGES = {
         siteStatsSubtitle: 'Site stats',
         visitors: 'visitors',
         capacityShort: 'cap',
-        peopleEstimate: '{count} people estimated in the mall',
-        peopleEstimateUnavailable: 'Mall people estimate unavailable',
+        peopleEstimate: '{count} people estimated in this place',
+        peopleEstimateUnavailable: 'Live people estimate unavailable',
         status: 'Status',
         offline: 'Offline',
         sendingReport: 'Sending...',
@@ -16,8 +16,8 @@ export const DASHBOARD_MESSAGES = {
         refreshData: 'Refresh data',
         manageInventory: 'Manage inventory',
         systemHealthy: 'System healthy',
-        highOccupancy: 'Mall people estimate is above 90% of configured capacity',
-        elevatedOccupancy: 'Mall people estimate is above 70% of configured capacity',
+        highOccupancy: 'People estimate is above 90% of configured capacity',
+        elevatedOccupancy: 'People estimate is above 70% of configured capacity',
         criticalAlerts: '{count} critical {count, plural, one {alert} other {alerts}}',
         attentionAlerts: '{count} attention {count, plural, one {alert} other {alerts}}',
         reportAccessDeniedTitle: 'Access denied',
@@ -44,6 +44,7 @@ export const DASHBOARD_MESSAGES = {
         reportDeliveryFailedDescription: 'The mail provider did not accept the report.',
       },
       occupancy: {
+        past24Hours: 'Past 24 hours',
         title: 'Estimated people in this place',
         ofCapacity: '{percentage}% of {capacity}',
         awaitingDataTitle: 'Awaiting data',
@@ -53,7 +54,7 @@ export const DASHBOARD_MESSAGES = {
         minimum: 'Lowest estimate:',
         maximum: 'Highest estimate:',
         samples: 'Samples: {count}',
-        seriesName: 'Mall people estimate',
+        seriesName: 'Estimated people',
       },
       cameraStatus: {
         title: 'Cameras Online',
@@ -76,8 +77,7 @@ export const DASHBOARD_MESSAGES = {
         stale: 'Last reading is old',
         history: 'Recent area readings',
         noHistory: 'No recent observations are available.',
-        incompleteHistory:
-          'Showing the latest available observations; earlier history is not included.',
+        incompleteHistory: 'Showing available recorded observations.',
         conflict: 'Conflicting observation',
       },
       systemAlerts: {
@@ -266,9 +266,9 @@ export const DASHBOARD_MESSAGES = {
         visitors: '\u0632\u0627\u0626\u0631',
         capacityShort: '\u0627\u0644\u0633\u0639\u0629',
         peopleEstimate:
-          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632: {count}',
+          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646: {count}',
         peopleEstimateUnavailable:
-          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
+          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
         status: '\u0627\u0644\u062d\u0627\u0644\u0629',
         offline: '\u063a\u064a\u0631 \u0645\u062a\u0635\u0644',
         sendingReport: '\u062c\u0627\u0631\u064d \u0627\u0644\u0625\u0631\u0633\u0627\u0644...',
@@ -280,9 +280,9 @@ export const DASHBOARD_MESSAGES = {
         systemHealthy:
           '\u0627\u0644\u0646\u0638\u0627\u0645 \u0628\u062d\u0627\u0644\u0629 \u062c\u064a\u062f\u0629',
         highOccupancy:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u064a\u062a\u062c\u0627\u0648\u0632 90% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646 \u064a\u062a\u062c\u0627\u0648\u0632 90% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
         elevatedOccupancy:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u064a\u062a\u062c\u0627\u0648\u0632 70% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646 \u064a\u062a\u062c\u0627\u0648\u0632 70% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
         criticalAlerts:
           '{count} {count, plural, one {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c} two {\u062a\u0646\u0628\u064a\u0647\u0627\u0646 \u062d\u0631\u062c\u0627\u0646} few {\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062d\u0631\u062c\u0629} many {\u062a\u0646\u0628\u064a\u0647\u064b\u0627 \u062d\u0631\u062c\u064b\u0627} other {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c}}',
         attentionAlerts:
@@ -322,8 +322,9 @@ export const DASHBOARD_MESSAGES = {
           '\u0644\u0645 \u064a\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u062a\u0642\u0631\u064a\u0631.',
       },
       occupancy: {
+        past24Hours: 'آخر 24 ساعة',
         title:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646',
         ofCapacity: '{percentage}% \u0645\u0646 {capacity}',
         awaitingDataTitle:
           '\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
@@ -334,7 +335,7 @@ export const DASHBOARD_MESSAGES = {
         maximum: '\u0623\u0639\u0644\u0649 \u062a\u0642\u062f\u064a\u0631:',
         samples: '\u0627\u0644\u0639\u064a\u0646\u0627\u062a: {count}',
         seriesName:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646',
       },
       cameraStatus: {
         viewAll: 'عرض جميع الكاميرات',
@@ -360,7 +361,7 @@ export const DASHBOARD_MESSAGES = {
         stale: 'القراءة الأخيرة قديمة',
         history: 'قراءات المنطقة الأخيرة',
         noHistory: 'لا تتوفر ملاحظات حديثة.',
-        incompleteHistory: 'تظهر أحدث الملاحظات المتاحة؛ السجل السابق غير مشمول.',
+        incompleteHistory: 'تظهر القراءات المسجلة المتاحة.',
         conflict: 'ملاحظة متعارضة',
       },
       systemAlerts: {

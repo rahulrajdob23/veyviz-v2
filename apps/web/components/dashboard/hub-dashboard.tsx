@@ -306,7 +306,6 @@ function toneClass(tone: SeverityTone) {
 
 function Header({
   workspaceName,
-  mallEstimate,
   globalStatus,
   statusReason,
   onRefresh,
@@ -320,7 +319,6 @@ function Header({
   offlineCount = 0,
 }: {
   workspaceName: string;
-  mallEstimate: number | null;
   globalStatus: SeverityTone | null;
   statusReason: string;
   onRefresh(): void;
@@ -333,7 +331,6 @@ function Header({
   showSendReport: boolean;
   offlineCount?: number;
 }) {
-  const locale = useLocale();
   const t = useTranslations('dashboard');
   const statusKey = globalStatus
     ? (`common.status${globalStatus[0].toUpperCase()}${globalStatus.slice(1)}` as never)
@@ -356,13 +353,6 @@ function Header({
               {workspaceName || t('header.dashboardTitle')}
             </h1>
           </div>
-          <span className="text-muted-foreground text-xs font-medium">
-            {mallEstimate === null
-              ? t('header.peopleEstimateUnavailable')
-              : t('header.peopleEstimate', {
-                  count: formatDashboardNumber(mallEstimate, locale),
-                })}
-          </span>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end md:gap-3">
           {error ? (
@@ -548,9 +538,17 @@ function MallOccupancyCard({
   const facts = useTranslations('analytics.operatorFacts');
   const locale = useLocale();
   const analytics = useTranslations('analytics.page');
+  const [rangeEnd, setRangeEnd] = useState(Date.now);
+  useEffect(() => {
+    // Advance the visible window locally, including while the source is stopped. No data polling.
+    const timer = setInterval(() => setRangeEnd(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const to = Math.max(rangeEnd, Date.now());
+  const from = to - 24 * 60 * 60 * 1000;
   const chartData = history
     .map((point) => ({ ts: Date.parse(point.observedAt), value: point.value }))
-    .filter((point) => Number.isFinite(point.ts))
+    .filter((point) => Number.isFinite(point.ts) && point.ts >= from && point.ts <= to)
     .sort((a, b) => a.ts - b.ts);
   return (
     <Card className="border-border/70 bg-card dark:bg-card/60 flex min-h-[360px] flex-col">
@@ -578,9 +576,10 @@ function MallOccupancyCard({
           <Users className="h-5 w-5" />
         </div>
       </CardHeader>
+      <p className="text-muted-foreground px-6 pb-2 text-xs">{t('occupancy.past24Hours')}</p>
       <CardContent className="relative h-[260px] overflow-hidden p-0 pb-4">
         {chartData.some((point) => point.value !== null) ? (
-          <OccupancyTrendChart data={chartData} />
+          <OccupancyTrendChart data={chartData} from={from} to={to} />
         ) : (
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
             {t('occupancy.awaitingDataTitle')}
@@ -1761,7 +1760,6 @@ export function HubDashboardExperience() {
     <div className="text-foreground relative">
       <Header
         workspaceName={workspaceName}
-        mallEstimate={mallEstimate}
         globalStatus={globalStatus}
         statusReason={statusReason}
         onRefresh={handleRefreshDashboard}

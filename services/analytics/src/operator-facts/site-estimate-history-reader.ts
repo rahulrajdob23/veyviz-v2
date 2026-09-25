@@ -51,7 +51,7 @@ export class SiteEstimateHistoryReader {
     private readonly currentReader: Pick<OperatorFactSiteReader, 'current'>,
     private readonly configurationOwner: OperatorFactConfigurationOwner,
     private readonly corrections: MongoOccupancyCorrectionStore,
-    private readonly ledger: Pick<ExactCrossingLedger, 'list'>,
+    private readonly ledger: Pick<ExactCrossingLedger, 'list' | 'totals'>,
     private readonly coverage: CrossingCoverageOwner,
     private readonly config: ExactCrossingAdapterConfig,
     private readonly clock: () => Date = () => new Date(),
@@ -85,10 +85,13 @@ export class SiteEstimateHistoryReader {
       points: [],
       truncated,
     });
+    const historical =
+      current.status === 'unavailable' &&
+      (current.reason === 'crossing_coverage_stale' ||
+        current.reason === 'crossing_coverage_missing');
     if (
-      current.status !== 'available' ||
-      !current.observedAt ||
-      instant(current.observedAt) > instant(readAt) ||
+      (!historical && (current.status !== 'available' || !current.observedAt)) ||
+      (current.observedAt && instant(current.observedAt) > instant(readAt)) ||
       this.config.contractVersion !== 2
     )
       return empty();
@@ -96,6 +99,8 @@ export class SiteEstimateHistoryReader {
     const set = owner.authority.boundarySets.find((row) => row.id === selected.boundarySetId);
     const approved = owner.approvals.find((row) => row.boundarySetId === selected.boundarySetId);
     if (
+      owner.authority.tenantId !== input.tenantId ||
+      owner.authority.siteId !== input.siteId ||
       !set ||
       !approved ||
       !owner.authority.policy ||
@@ -133,12 +138,28 @@ export class SiteEstimateHistoryReader {
       )
         baseline = { value: correction.value, asOf: correction.effectiveAt };
     }
-    if (!baseline || instant(baseline.asOf) >= instant(current.observedAt)) return empty();
+    if (!baseline) return empty();
     const baselineAt = baseline.asOf;
-    const cutoff = current.observedAt;
+    let cutoff = current.observedAt;
+    if (historical) {
+      try {
+        cutoff = await this.coverage.latest({
+          tenantId: input.tenantId,
+          siteId: input.siteId,
+          timePolicyVersion: current.timePolicyVersion!,
+          assignments: set.assignments.map((row) => ({ ...row })),
+          fromInclusive: baselineAt,
+          toExclusive: readAt,
+        });
+      } catch {
+        return empty(true);
+      }
+    }
+    if (!cutoff || instant(baselineAt) >= instant(cutoff) || instant(cutoff) > instant(readAt))
+      return empty();
     if (from > instant(cutoff)) return empty();
-    // The qualified current fact proves baseline-to-cutoff coverage. Reconstruct only the
-    // requested suffix from its exact balance, without replaying an old baseline.
+    // A live fact proves its own balance. A stopped feed must prove the saved baseline-to-cutoff
+    // coverage below before reconstructing that balance from the ledger.
     const windowStart = new Date(
       Math.max(from, instant(baselineAt), instant(cutoff) - this.config.limits.maxRangeMs),
     ).toISOString();
@@ -185,7 +206,42 @@ export class SiteEstimateHistoryReader {
       netExits += event.exitDelta;
       if (!Number.isSafeInteger(netEntries) || !Number.isSafeInteger(netExits)) return empty();
     }
-    let balance = current.value! - netEntries + netExits;
+    let balance = historical ? baseline.value : current.value! - netEntries + netExits;
+    if (historical) {
+      // Verify the saved source progress from the approved baseline before using old crossings.
+      // ponytail: bounded to 31 range reads; a durable balance checkpoint is needed for older baselines.
+      if (Math.ceil((instant(cutoff) - instant(baselineAt)) / this.config.limits.maxRangeMs) > 31)
+        return empty(true);
+      for (let start = instant(baselineAt); start < instant(cutoff); ) {
+        const end = Math.min(start + this.config.limits.maxRangeMs, instant(cutoff));
+        const part = {
+          ...range,
+          fromInclusive: new Date(start).toISOString(),
+          toExclusive: new Date(end).toISOString(),
+        };
+        try {
+          if (
+            !(await this.coverage.read({
+              ...part,
+              siteId: input.siteId,
+              timePolicyVersion: current.timePolicyVersion!,
+            }))
+          )
+            return empty();
+          if (start < instant(windowStart)) {
+            const totals = await this.ledger.totals(
+              { tenantId: input.tenantId, allowedAssignments: range.assignments },
+              { ...part, toExclusive: new Date(Math.min(end, instant(windowStart))).toISOString() },
+            );
+            balance += totals.entryCrossings - totals.exitCrossings;
+            if (!Number.isSafeInteger(balance) || balance < 0) return empty();
+          }
+        } catch {
+          return empty(true);
+        }
+        start = end;
+      }
+    }
     if (!Number.isSafeInteger(balance) || balance < 0) return empty();
     if (windowStart === baselineAt && balance !== baseline.value) return empty();
     let index = 0;
@@ -211,15 +267,16 @@ export class SiteEstimateHistoryReader {
       if (time >= input.from && time <= input.to)
         qualified.push({ observedAt: time, value: balance });
     }
-    if (index !== events.length || balance !== current.value) return empty();
+    if (index !== events.length || (!historical && balance !== current.value)) return empty();
     if (qualified.length <= input.limit) return { ...empty(shortened), points: qualified };
-    const baselinePoint = qualified[0]?.observedAt === baselineAt ? qualified[0] : null;
     const points =
-      baselinePoint && input.limit > 1
-        ? [baselinePoint, ...qualified.slice(-(input.limit - 1))]
-        : baselinePoint
-          ? [baselinePoint]
-          : qualified.slice(-input.limit);
+      input.limit === 1
+        ? [qualified[qualified.length - 1]]
+        : Array.from(
+            { length: input.limit },
+            (_, index) =>
+              qualified[Math.floor((index * (qualified.length - 1)) / (input.limit - 1))],
+          );
     return { ...empty(true), points };
   }
 }
