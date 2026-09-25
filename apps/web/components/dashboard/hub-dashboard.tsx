@@ -90,11 +90,8 @@ import {
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
-import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
 import { factDisplayValue } from '@/lib/operator-facts';
-import { CustomerDashboard } from '@/components/dashboard/customer-dashboard';
-import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
-import type { OccupancyTrendPoint } from '@/components/dashboard/hub-dashboard-charts';
+import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
   ALERT_CATEGORIES,
   countAlertCategories,
@@ -157,6 +154,8 @@ type MallStats = {
   camerasTotal: number;
 };
 
+type MallEstimateHistory = { siteId: string; points: MallEstimateHistoryPoint[] };
+
 type DashboardAlert = {
   id: string;
   cameraId: string;
@@ -214,7 +213,6 @@ const DEFAULT_FLOOR_LAYOUT: FloorLayout = {
 
 const DEFAULT_ZONE_BOUNDS: Bounds = { x: 0.05, y: 0.05, width: 0.9, height: 0.9 };
 const REGISTER_ZONE_URL = '/inventory#zones';
-const STAGING_DASHBOARD_STREAM_TRIAL = { tenant: 'test-an', siteId: 'home' } as const;
 const OccupancyTrendChart = dynamic(
   () =>
     import('@/components/dashboard/hub-dashboard-charts').then(
@@ -543,11 +541,15 @@ function MallOccupancyCard({
   history,
 }: {
   current: number | null;
-  history: OccupancyTrendPoint[];
+  history: MallEstimateHistoryPoint[];
 }) {
   const t = useTranslations('dashboard');
   const facts = useTranslations('analytics.operatorFacts');
   const locale = useLocale();
+  const chartData = history
+    .map((point) => ({ ts: Date.parse(point.observedAt), value: point.value }))
+    .filter((point) => Number.isFinite(point.ts))
+    .sort((a, b) => a.ts - b.ts);
   return (
     <Card className="border-border/70 bg-card dark:bg-card/60 flex min-h-[360px] flex-col">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-6">
@@ -569,8 +571,8 @@ function MallOccupancyCard({
         </div>
       </CardHeader>
       <CardContent className="relative h-[260px] overflow-hidden p-0 pb-4">
-        {history.length ? (
-          <OccupancyTrendChart data={history} showBars={false} />
+        {chartData.some((point) => point.value !== null) ? (
+          <OccupancyTrendChart data={chartData} />
         ) : (
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
             {t('occupancy.awaitingDataTitle')}
@@ -1225,7 +1227,11 @@ function buildFloors(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function HubDashboardExperience() {
+export function HubDashboardExperience({
+  mallEstimateHistory,
+}: {
+  mallEstimateHistory?: MallEstimateHistory | null;
+} = {}) {
   const locale = useLocale();
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
@@ -1307,18 +1313,8 @@ export function HubDashboardExperience() {
     if (siteFilterId !== 'all') return siteFilterId;
     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
   }, [siteFilterId, sites]);
-  const {
-    facts: operatorFacts,
-    loading: operatorFactsLoading,
-    error: operatorFactsError,
-    refetch: refetchOperatorFacts,
-  } = useOperatorFacts(operatorFactsSiteId);
-  const streamedStats = useDashboardStatsStream(
-    menuConfig.tenant === STAGING_DASHBOARD_STREAM_TRIAL.tenant &&
-      operatorFactsSiteId === STAGING_DASHBOARD_STREAM_TRIAL.siteId
-      ? operatorFactsSiteId
-      : null,
-  );
+  const { facts: operatorFacts, refetch: refetchOperatorFacts } =
+    useOperatorFacts(operatorFactsSiteId);
 
   const [mall, setMall] = useState<MallStats>({ capacity: 0, camerasLive: 0, camerasTotal: 0 });
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
@@ -1777,31 +1773,14 @@ export function HubDashboardExperience() {
         <section className="mt-4">
           <div className="grid grid-cols-1 items-stretch gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex h-full w-full min-w-0 flex-col gap-4">
-              <MallOccupancyCard current={mallEstimate} history={[]} />
-              {streamedStats.data &&
-              ['syncing', 'live', 'reconnecting'].includes(streamedStats.status) ? (
-                <CustomerDashboard
-                  key={operatorFactsSiteId}
-                  data={streamedStats.data}
-                  status={streamedStats.status as 'syncing' | 'live' | 'reconnecting'}
-                  historyIncomplete={streamedStats.historyIncomplete}
-                />
-              ) : streamedStats.hideFallback ? (
-                <Card>
-                  <CardContent className="text-muted-foreground pt-6 text-sm">
-                    {streamedStats.status === 'denied'
-                      ? t('accessDenied.message')
-                      : t('stream.syncing')}
-                  </CardContent>
-                </Card>
-              ) : (
-                <OperatorFactsPanel
-                  siteId={operatorFactsSiteId}
-                  facts={operatorFacts}
-                  loading={operatorFactsLoading}
-                  error={operatorFactsError}
-                />
-              )}
+              <MallOccupancyCard
+                current={mallEstimate}
+                history={
+                  mallEstimateHistory?.siteId === operatorFactsSiteId
+                    ? mallEstimateHistory.points
+                    : []
+                }
+              />
             </div>
             <div className="flex flex-col gap-4">
               <CameraStatusCard

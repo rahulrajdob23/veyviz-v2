@@ -3,7 +3,7 @@ import path from 'node:path';
 
 describe('HubDashboardExperience', () => {
   const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8');
-  const areaSource = readFileSync(path.join(__dirname, 'customer-dashboard.tsx'), 'utf8');
+  const chartSource = readFileSync(path.join(__dirname, 'hub-dashboard-charts.tsx'), 'utf8');
   const factsHook = readFileSync(
     path.join(__dirname, '..', '..', 'hooks', 'use-operator-facts.ts'),
     'utf8',
@@ -57,14 +57,16 @@ describe('HubDashboardExperience', () => {
     expect(handler).not.toContain('/reports/recipients');
   });
 
-  it('keeps the original occupancy and floor layout while charting only direct area observations', () => {
-    expect(source).toContain('<MallOccupancyCard current={mallEstimate}');
+  it('keeps the original occupancy and floor layout with site-scoped verified estimate history', () => {
+    expect(source).toContain('current={mallEstimate}');
     expect(source).toContain('<FloorCarousel');
     expect(source).toContain('<FloorMap');
     expect(source).toContain('<SideAlertsPanel');
-    expect(areaSource).toContain('point.perimeterId === sourceIds[0]');
-    expect(areaSource).toContain('!point.observationConflict');
-    expect(areaSource).toContain('ts: Date.parse(point.observedAt)');
-    expect(areaSource).not.toContain('Math.max(4,');
+    expect(source).toContain('mallEstimateHistory?.siteId === operatorFactsSiteId');
+    expect(source).toContain('value: point.value');
+    expect(chartSource).toContain('connectNulls={false}');
+    expect(chartSource).toContain('d.value === null');
+    expect(source).not.toContain('<CustomerDashboard');
+    expect(source).not.toContain('<OperatorFactsPanel');
   });
 });
