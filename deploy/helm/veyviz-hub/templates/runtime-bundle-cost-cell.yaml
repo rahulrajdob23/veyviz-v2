@@ -7381,7 +7381,6 @@ spec:
     metadata:
       annotations:
         bindings.veyviz.com/profile: analytics-config-secret-bindings
-        checksum.veyviz.com/analytics-exact-crossing: {{ .Values.analyticsExactCrossing.config | toJson | sha256sum | default "" | quote }}
         config.veyviz.com/configmap-ref: analytics-service-config
         config.veyviz.com/internal-token-contract-version: v2
         config.veyviz.com/ref-kind: analytics-config-ref
