@@ -29,6 +29,8 @@ import { TopologyOperatorFactConfigurationOwner } from '../operator-facts/topolo
 import { buildTopologyBackedOperatorFactReader } from '../operator-facts/topology-operator-fact-runtime';
 import { DashboardChangeRelay } from '../dashboard-stream/dashboard-change-relay';
 import { DashboardHistoryReader } from '../dashboard-stream/dashboard-history-reader';
+import { SITE_ESTIMATE_HISTORY_READER } from '../dashboard-stream/dashboard-stream.controller';
+import { buildSiteEstimateHistoryReader } from '../operator-facts/topology-operator-fact-runtime';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
   RealtimeWsService,
@@ -51,6 +53,13 @@ const OPERATOR_FACT_READER_PROVIDER = {
   inject: [TopologyOperatorFactConfigurationOwner, getConnectionToken()],
   useFactory: (owner: TopologyOperatorFactConfigurationOwner, connection: Connection) =>
     buildTopologyBackedOperatorFactReader(owner, connection),
+};
+
+const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
+  provide: SITE_ESTIMATE_HISTORY_READER,
+  inject: [TopologyOperatorFactConfigurationOwner, getConnectionToken()],
+  useFactory: (owner: TopologyOperatorFactConfigurationOwner, connection: Connection) =>
+    buildSiteEstimateHistoryReader(owner, connection),
 };
 
 @Module({
@@ -77,7 +86,12 @@ const OPERATOR_FACT_READER_PROVIDER = {
     ...ANALYTICS_RUNTIME_PROVIDERS,
     TopologyOperatorFactConfigurationOwner,
     OPERATOR_FACT_READER_PROVIDER,
+    SITE_ESTIMATE_HISTORY_READER_PROVIDER,
   ],
-  exports: [...ANALYTICS_RUNTIME_PROVIDERS, OPERATOR_FACT_SITE_READER],
+  exports: [
+    ...ANALYTICS_RUNTIME_PROVIDERS,
+    OPERATOR_FACT_SITE_READER,
+    SITE_ESTIMATE_HISTORY_READER,
+  ],
 })
 export class AnalyticsRuntimeModule {}
