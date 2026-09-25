@@ -62,3 +62,39 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
   expect((await reader.read({ tenantId: 'tenant', siteId: 'site', from: start,
     to: '2026-09-25T10:00:20.000Z', limit: 10 })).points).toEqual(result.points);
 });
+
+it('nets simultaneous entry and exit before checking a zero baseline', async () => {
+  const start = '2026-09-25T10:00:00.000Z';
+  const at = '2026-09-25T10:00:01.000Z';
+  const cutoff = '2026-09-25T10:00:02.000Z';
+  const assignments = [{ cameraId: 'camera', boundaryId: 'door' }];
+  const current = { metric: 'mall_occupancy_estimate', status: 'available', value: 0,
+    observedAt: cutoff, timePolicyVersion: 1, scope: { kind: 'site', id: 'site', label: 'Site' } };
+  const owner = { read: async () => ({
+    authority: { tenantId: 'tenant', siteId: 'site', policy: { version: 1 }, boundarySets: [
+      { id: 'exterior', assignments, configurationVersion: 'v1' },
+    ] },
+    approvals: [{ tenantId: 'tenant', siteId: 'site', boundarySetId: 'exterior',
+      timePolicyVersion: 1, completeExteriorCoverage: true, nonOverlapping: true,
+      assignments, confirmedAt: start, openingBaseline: { value: 0, asOf: start } }],
+  }) } as unknown as OperatorFactConfigurationOwner;
+  const reader = new SiteEstimateHistoryReader(
+    { current: async () => ({ boundaries: [
+      { boundarySetId: 'exterior', mallOccupancyEstimate: current },
+    ] }) } as unknown as OperatorFactSiteReader,
+    owner, { latest: async () => null } as unknown as MongoOccupancyCorrectionStore,
+    { list: async () => ({ items: [
+      { observedAt: at, entryDelta: 0, exitDelta: 1 },
+      { observedAt: at, entryDelta: 1, exitDelta: 0 },
+    ], nextCursor: null }) } as unknown as ExactCrossingLedger,
+    { times: async () => [cutoff] } as unknown as CrossingCoverageOwner,
+    { contractVersion: 2, limits: { maxPageSize: 10, maxAggregateEvents: 10,
+      maxRangeMs: 60_000 } } as ExactCrossingAdapterConfig,
+    () => new Date('2026-09-25T10:00:03.000Z'),
+  );
+  expect((await reader.read({ tenantId: 'tenant', siteId: 'site', from: start,
+    to: cutoff, limit: 10 })).points).toEqual([
+    { observedAt: start, value: 0 }, { observedAt: at, value: 0 },
+    { observedAt: cutoff, value: 0 },
+  ]);
+});

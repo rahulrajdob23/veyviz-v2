@@ -129,12 +129,16 @@ export class SiteEstimateHistoryReader {
         if (events.some((event) => event.observedAt === baselineAt)) return empty();
         continue;
       }
+      let entries = 0, exits = 0;
       while (index < events.length && events[index].observedAt <= time) {
-        const next = balance + events[index].entryDelta - events[index].exitDelta;
-        if (!Number.isSafeInteger(next) || next < 0) return empty();
-        balance = next;
+        entries += events[index].entryDelta;
+        exits += events[index].exitDelta;
+        if (!Number.isSafeInteger(entries) || !Number.isSafeInteger(exits)) return empty();
         index++;
       }
+      const next = balance + entries - exits;
+      if (!Number.isSafeInteger(next) || next < 0) return empty();
+      balance = next;
       if (time >= input.from && time <= input.to)
         qualified.push({ observedAt: time, value: balance });
     }
