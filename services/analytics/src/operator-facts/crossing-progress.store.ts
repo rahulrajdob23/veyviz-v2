@@ -94,7 +94,10 @@ export class MongoCrossingProgressStore {
     const { observationSequence } = input;
     const _id = `${this.prefix(access)}:${String(observationSequence).padStart(16, '0')}`;
     const content = { format: CROSSING_PROGRESS_VERSION, ...event, ...input };
-    const row: ProgressRow = { _id, ...content, digest: hash(content), acceptedAt: new Date() };
+    const row: ProgressRow = {
+      _id, ...content, format: CROSSING_PROGRESS_VERSION,
+      digest: hash(content), acceptedAt: new Date(),
+    };
     const prior = await this.collection.findOne(
       { _id }, { session, maxTimeMS: this.limits.queryTimeoutMs },
     );
