@@ -1,3 +1,13 @@
+## 2026-09-25 — Last recorded estimate correction completed
+
+Source `6cc314a7813b81fd2be9c24993b2303e9a2e6681` committed/pushed on `codex/release-v2` in `E:/vw/veyviz-mobile-app-v2`. Staging Helm124 deployed through canonical Runtime;330-second stability PASS with zero violations. Browser cold-load/reload and screenshot prove last count16, timestamp13:54:19, No recent updates, seven24-hour axis labels, retained graph/Floor Overview/alerts. Mock sender stays stopped. No further implementation/deployment pending for this request.
+
+Focused tests/typecheck/full Web build PASS. Runtime5/5; auth9/10 then focused teardown-timeout retry1/1. Protected matrix still1/3: Dashboard passed, separate Analytics403s and absent viewer credentials remain. Evidence `artifacts/last-count-20260925/RELEASE.md`, `dashboard.png`, `browser-proof.json`, QA logs. Rollback target123. Web-only image build;16 deployment restarts recorded by Helm workflow. Deployment worktree `E:/vw/history-retention-release` on `codex/history-retention-release`; isolated local dependencies restored with `.pnpm-local`.
+
+User authorized additional3% allowance. Continuation started58% account usage and last checked58% (integer/account-wide estimate), within61% ceiling. Original deadline remains missed. Preserve user untracked `handover/`.
+
+---
+
 ## 2026-09-25 — Stopped-feed 24-hour graph fixed and verified
 
 Main `E:/vw/veyviz-mobile-app-v2`, branch `codex/release-v2`, pushed source `3353317ba9975b991e4e56d76c5654db5a7618d6`. Staging Helm123 deployed; canonical Runtime and330-second observation PASS, zero violations. History persists after feed stops and cold load/reload; removed Mall wording and Dashboard unavailable subtitle. Floor Overview/alerts/identity retained. Browser proof: sender stopped136minutes,87 saved observations over WebSocket, no facts polling, no translation errors. Mock remains STOPPED; on-demand Python and private README in `C:/secure/realtime-demo-20260925`.
