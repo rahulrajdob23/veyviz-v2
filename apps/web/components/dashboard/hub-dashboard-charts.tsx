@@ -90,6 +90,7 @@ export function OccupancyTrendChart({
           type="number"
           scale="time"
           domain={[from, to]}
+          ticks={Array.from({ length: 7 }, (_, index) => from + ((to - from) * index) / 6)}
           allowDataOverflow
           tick={AXIS_TICK}
           tickLine={false}

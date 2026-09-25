@@ -550,6 +550,8 @@ function MallOccupancyCard({
     .map((point) => ({ ts: Date.parse(point.observedAt), value: point.value }))
     .filter((point) => Number.isFinite(point.ts) && point.ts >= from && point.ts <= to)
     .sort((a, b) => a.ts - b.ts);
+  const lastRecorded = chartData.filter((point) => point.value !== null).at(-1);
+  const displayedCount = current ?? lastRecorded?.value ?? null;
   return (
     <Card className="border-border/70 bg-card dark:bg-card/60 flex min-h-[360px] flex-col">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-6">
@@ -564,11 +566,17 @@ function MallOccupancyCard({
             <p className="text-muted-foreground text-xs">{t('stream.incompleteHistory')}</p>
           )}
           <h2 className="text-foreground text-4xl font-bold tabular-nums leading-none">
-            {current === null ? facts('unavailable') : formatDashboardNumber(current, locale)}
+            {displayedCount === null
+              ? facts('unavailable')
+              : formatDashboardNumber(displayedCount, locale)}
           </h2>
           {current === null && (
             <p className="text-muted-foreground mt-2 text-xs">
-              {t('header.peopleEstimateUnavailable')}
+              {lastRecorded
+                ? t('occupancy.lastRecorded', {
+                    time: formatDashboardDateTime(lastRecorded.ts, locale),
+                  })
+                : t('occupancy.awaitingDataTitle')}
             </p>
           )}
         </div>

@@ -45,6 +45,7 @@ export const DASHBOARD_MESSAGES = {
       },
       occupancy: {
         past24Hours: 'Past 24 hours',
+        lastRecorded: 'Last recorded {time} · No recent updates',
         title: 'Estimated people in this place',
         ofCapacity: '{percentage}% of {capacity}',
         awaitingDataTitle: 'Awaiting data',
@@ -323,6 +324,7 @@ export const DASHBOARD_MESSAGES = {
       },
       occupancy: {
         past24Hours: 'آخر 24 ساعة',
+        lastRecorded: 'آخر قراءة {time} · لا توجد تحديثات حديثة',
         title:
           '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646',
         ofCapacity: '{percentage}% \u0645\u0646 {capacity}',
