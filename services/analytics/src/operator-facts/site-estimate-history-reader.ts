@@ -132,6 +132,7 @@ export class SiteEstimateHistoryReader {
     }
     let balance = current.value! - netEntries + netExits;
     if (!Number.isSafeInteger(balance) || balance < 0) return empty();
+    if (windowStart === baselineAt && balance !== baseline.value) return empty();
     let index = 0;
     const qualified: SiteEstimateHistoryResponse['points'] = [];
     if (windowStart === baselineAt && baselineAt >= input.from && baselineAt <= input.to)
