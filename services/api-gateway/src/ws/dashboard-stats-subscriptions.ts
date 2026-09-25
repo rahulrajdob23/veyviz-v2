@@ -159,7 +159,10 @@ export class DashboardStatsSubscriptions
 
   async onModuleInit() {
     if (!this.redisUrl) return;
-    const redis = new Redis(this.redisUrl, {
+    // Shared with Analytics' change relay; URL database overrides ioredis options.
+    const transportUrl = new URL(this.redisUrl);
+    transportUrl.pathname = '/0';
+    const redis = new Redis(transportUrl.toString(), {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
     });

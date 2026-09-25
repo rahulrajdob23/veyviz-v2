@@ -1,3 +1,4 @@
+import Redis from 'ioredis';
 import {
   DashboardChangeRelay,
   DASHBOARD_ANALYTICS_READY,
@@ -5,6 +6,41 @@ import {
 } from './dashboard-change-relay';
 
 describe('dashboard committed change relay', () => {
+  it('uses shared Redis DB 0 even when the service URL selects DB 2', async () => {
+    const url = process.env.REDIS_URL;
+    const file = process.env.REDIS_URL_FILE;
+    const enabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
+    process.env.REDIS_URL = 'rediss://user:pass@unused.invalid:6379/2?db=2&family=4';
+    delete process.env.REDIS_URL_FILE;
+    process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
+    const connect = jest.spyOn(Redis.prototype, 'connect').mockResolvedValue(undefined);
+    const run = jest
+      .spyOn(DashboardChangeRelay.prototype as never, 'run' as never)
+      .mockResolvedValue(undefined as never);
+    try {
+      const relay = new DashboardChangeRelay({ db: {} } as never);
+      await relay.onModuleInit();
+      const options = (relay as unknown as { redis: Redis }).redis.options;
+      expect(options).toMatchObject({
+        db: 0,
+        username: 'user',
+        password: 'pass',
+        family: 4,
+        tls: true,
+      });
+      expect(connect).toHaveBeenCalledTimes(1);
+      await relay.onModuleDestroy();
+    } finally {
+      run.mockRestore();
+      connect.mockRestore();
+      if (url === undefined) delete process.env.REDIS_URL;
+      else process.env.REDIS_URL = url;
+      if (file === undefined) delete process.env.REDIS_URL_FILE;
+      else process.env.REDIS_URL_FILE = file;
+      if (enabled === undefined) delete process.env.DASHBOARD_STATS_STREAM_ENABLED;
+      else process.env.DASHBOARD_STATS_STREAM_ENABLED = enabled;
+    }
+  });
   it('does not mark a resumed epoch ready when Mongo rejects its resume token', async () => {
     const failure = Object.assign(new Error('resume token unavailable'), { code: 286 });
     const watch = { tryNext: jest.fn().mockRejectedValue(failure) };

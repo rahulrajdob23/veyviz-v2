@@ -71,7 +71,9 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
     if (process.env.DASHBOARD_STATS_STREAM_ENABLED !== '1') return;
     if (!this.redisUrl || !this.connection.db)
       throw new Error('Dashboard relay prerequisites missing');
-    this.redis = new Redis(this.redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1 });
+    const transportUrl = new URL(this.redisUrl);
+    transportUrl.pathname = '/0';
+    this.redis = new Redis(transportUrl.toString(), { lazyConnect: true, maxRetriesPerRequest: 1 });
     await this.redis.connect();
     this.worker = this.run();
   }
