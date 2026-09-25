@@ -570,4 +570,116 @@ describe('dashboard stats scope', () => {
       else process.env.DASHBOARD_STATS_TRIAL_SCOPE = previous;
     }
   });
+
+  it('authorizes site estimate history with the history permission and scopes cameras to the site', async () => {
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-a';
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    const permissions = {
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a', 'camera-b']),
+    };
+    const authorizer = new DashboardStatsAuthorizer(permissions as never, {
+      isRevoked: jest.fn().mockResolvedValue(false),
+    } as never);
+    (authorizer as unknown as { topology: { send: jest.Mock } }).topology = {
+      send: jest.fn(() => of({ items: [
+        { id: 'camera-a', site: 'site-a' },
+        { id: 'camera-b', site: 'site-b' },
+      ] })),
+    };
+    const scope = await authorizer.authorize(identity, 'site-a', ['site-estimate-history']);
+    expect(scope?.camerasBySection['site-estimate-history']).toEqual(['camera-a']);
+    expect(permissions.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a', 'user', ['viewer-a'], 'analytics.history.read', undefined,
+    );
+  });
+
+  it('reads only the site estimate owner command and rejects an out-of-scope owner response', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    const { DashboardStatsSubscriptions } = await import('./dashboard-stats-subscriptions');
+    const service = new DashboardStatsSubscriptions({} as never);
+    const state = service as unknown as {
+      owner: { send: jest.Mock };
+      readSection: (sub: unknown, section: 'site-estimate-history') => Promise<unknown>;
+    };
+    const current = {
+      responseVersion: 'operator.fact.v1', contractVersion: 2,
+      tenantId: 'tenant-a', metric: 'mall_occupancy_estimate', unit: 'people',
+      calculation: 'entry_exit_balance', scope: { kind: 'site', id: 'site-a', label: 'Site A' },
+      observedAt: '2026-09-25T00:30:00.000Z', businessDate: '2026-09-25',
+      timezone: 'UTC', timePolicyVersion: 1, quality: { state: 'good' },
+      source: { perimeterOrBoundaryIds: ['boundary-a'], methodVersion: 'v1', exactness: 'exact_post_cutover' },
+      status: 'available', value: 7,
+    };
+    const response = {
+      tenantId: 'tenant-a', siteId: 'site-a', readAt: '2026-09-25T01:00:00.000Z',
+      current, points: [
+        { observedAt: '2026-09-25T00:15:00.000Z', value: null },
+        { observedAt: '2026-09-25T00:30:00.000Z', value: 7 },
+      ], truncated: false,
+    };
+    state.owner = { send: jest.fn(() => of(response)) };
+    const sub = {
+      scope: { tenantId: 'tenant-a', siteId: 'site-a', camerasBySection: { 'site-estimate-history': ['camera-a'] } },
+      request: { history: { from: '2026-09-25T00:00:00.000Z', to: '2026-09-25T01:00:00.000Z', mode: 'fixed', maxBuckets: 10 } },
+    };
+    expect(await state.readSection(sub, 'site-estimate-history')).toEqual(response);
+    expect(state.owner.send).toHaveBeenCalledWith(
+      { cmd: 'analytics.dashboard.site.history' },
+      expect.objectContaining({ tenantId: 'tenant-a', siteId: 'site-a', allowedCameraIds: ['camera-a'], limit: 10 }),
+    );
+    expect(state.owner.send.mock.calls[0][1]).not.toHaveProperty('after');
+    state.owner.send.mockImplementation(() => of({ ...response, siteId: 'site-b' }));
+    await expect(state.readSection(sub, 'site-estimate-history')).rejects.toThrow('owner site history scope mismatch');
+    state.owner.send.mockImplementation(() => of({ ...response, points: [{ observedAt: '2026-09-25T02:00:00.000Z', value: 9 }] }));
+    await expect(state.readSection(sub, 'site-estimate-history')).rejects.toThrow('owner site history scope mismatch');
+  });
+
+  it('routes a site estimate invalidation only to an authorized site history section', async () => {
+    const { DashboardStatsSubscriptions } = await import('./dashboard-stats-subscriptions');
+    const service = new DashboardStatsSubscriptions({} as never);
+    const state = service as unknown as {
+      running: boolean;
+      ready: boolean;
+      epoch: string;
+      lastId: string;
+      redis: object;
+      subscriptions: Set<unknown>;
+      readLoop: () => Promise<void>;
+      scheduleDrain: jest.Mock;
+    };
+    const allowed = {
+      scope: { tenantId: 'tenant-a', siteId: 'site-a', camerasBySection: {
+        areas: ['camera-a'], 'site-estimate-history': ['camera-a'],
+      }, sections: ['areas', 'site-estimate-history'] },
+      pending: new Set<string>(), bootstrapping: true, cursorId: '123-0',
+    };
+    const denied = {
+      scope: { tenantId: 'tenant-a', siteId: 'site-a', camerasBySection: {
+        'site-estimate-history': ['camera-b'],
+      }, sections: ['site-estimate-history'] },
+      pending: new Set<string>(), bootstrapping: true, cursorId: '123-0',
+    };
+    Object.assign(state, {
+      running: true, ready: true, epoch: 'epoch-a', lastId: '123-0',
+      subscriptions: new Set([allowed, denied]),
+      scheduleDrain: jest.fn(),
+      redis: {
+        status: 'ready', get: jest.fn().mockResolvedValue('epoch-a'),
+        xrange: jest.fn().mockResolvedValue([]),
+        xread: jest.fn(async () => {
+          state.running = false;
+          return [['stream', [['123-1', [
+            'epoch', 'epoch-a', 'tenantId', 'tenant-a', 'siteId', 'site-a',
+            'cameraId', 'camera-a', 'section', 'site-estimate-history', 'changeId', 'change-a',
+          ]]]]];
+        }),
+      },
+    });
+    await state.readLoop();
+    expect([...allowed.pending]).toEqual(['site-estimate-history']);
+    expect([...denied.pending]).toEqual([]);
+    expect(allowed.cursorId).toBe('123-1');
+    expect(denied.cursorId).toBe('123-1');
+  });
 });

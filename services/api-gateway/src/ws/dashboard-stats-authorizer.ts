@@ -15,7 +15,7 @@ export type StatsIdentity = {
   jti?: string;
 };
 
-export type StatsSection = 'areas' | 'area-history';
+export type StatsSection = 'areas' | 'area-history' | 'site-estimate-history';
 
 export type StatsScope = {
   tenantId: string;
@@ -29,6 +29,7 @@ export type StatsScope = {
 const PERMISSION: Record<StatsSection, string> = {
   areas: 'analytics.global_kpis.read',
   'area-history': 'analytics.history.read',
+  'site-estimate-history': 'analytics.history.read',
 };
 
 @Injectable()
@@ -64,7 +65,7 @@ export class DashboardStatsAuthorizer {
       siteId.trim() !== siteId ||
       /[\u0000-\u001f\u007f]/.test(siteId) ||
       !sections.length ||
-      sections.length > 2 ||
+      sections.length > 3 ||
       new Set(sections).size !== sections.length ||
       sections.some(
         (section) => !Object.prototype.hasOwnProperty.call(PERMISSION, section),
