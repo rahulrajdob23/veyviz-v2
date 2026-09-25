@@ -1,6 +1,10 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import type { Connection } from 'mongoose';
 import {
+  MongoCrossingProgressStore,
+  type CrossingProgressInput,
+} from '../operator-facts/crossing-progress.store';
+import {
   validExactConsumerConfig,
   type ExactCrossingConsumerConfig,
 } from './exact-crossing-consumer';
@@ -202,7 +206,7 @@ export function loadExactCrossingAdapterConfig(
     )
       fail('invalid_config');
     if (
-      !positive(config.contractVersion) ||
+      (config.contractVersion !== 1 && config.contractVersion !== 2) ||
       !positive(config.maxItemsPerMessage) ||
       !positive(config.registryMaxEntries)
     )
@@ -419,6 +423,7 @@ export class ExactCrossingBridgeAdapter {
   private constructor(
     private readonly ledger: ExactCrossingLedger,
     private readonly config: ExactCrossingAdapterConfig,
+    private readonly progress: MongoCrossingProgressStore,
   ) {}
 
   static async initialize(
@@ -463,7 +468,10 @@ export class ExactCrossingBridgeAdapter {
         config.limits,
       );
       await ledger.verifyTransactions();
-      return new ExactCrossingBridgeAdapter(ledger, config);
+      const progress = MongoCrossingProgressStore.fromConnection(
+        connection, config.ownerDatabaseName, ledger, config.limits,
+      );
+      return new ExactCrossingBridgeAdapter(ledger, config, progress);
     } catch {
       return fail('activation_unavailable');
     }
@@ -508,6 +516,7 @@ export class ExactCrossingBridgeAdapter {
     )
       fail('invalid_item');
     const prepared: Array<{ access: CrossingWriterAccess; event: CrossingInput }> = [];
+    const progressRows: Array<{ access: CrossingWriterAccess; event: CrossingInput; input: CrossingProgressInput }> = [];
     const keys = new Set<string>();
     const sourceEventIds = new Set<string>();
     for (const item of items) {
@@ -572,8 +581,22 @@ export class ExactCrossingBridgeAdapter {
           exitDelta,
         },
       });
+      if (this.config.contractVersion === 2) {
+        const input = { observationSequence: item.observationSequence, progress: item.progress } as CrossingProgressInput;
+        try {
+          this.progress.validate(prepared[prepared.length - 1].event, input);
+        } catch {
+          fail('invalid_item');
+        }
+        progressRows.push({ ...prepared[prepared.length - 1], input });
+      }
     }
-    await this.ledger.acceptBatch(prepared);
+    await this.ledger.acceptBatch(prepared, progressRows.length
+      ? async (session) => {
+          for (const row of progressRows)
+            await this.progress.accept(row.access, row.event, row.input, session);
+        }
+      : undefined);
   }
 
   private stamps(fields: string[]): Stamps {

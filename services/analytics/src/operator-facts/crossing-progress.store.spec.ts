@@ -1,0 +1,71 @@
+import { mongo } from 'mongoose';
+import {
+  MongoCrossingProgressStore,
+  type CrossingProgressInput,
+} from './crossing-progress.store';
+import type {
+  CrossingInput, CrossingLedgerLimits, CrossingWriterAccess, ExactCrossingLedger,
+} from '../operator-first/exact-crossing-ledger';
+
+const access: CrossingWriterAccess = {
+  tenantId: 'tenant', publisherId: 'publisher', activeProducerGeneration: 'boot-1',
+  cameraId: 'camera', boundaryId: 'exterior', allowedContractVersions: [2],
+};
+const limits: CrossingLedgerLimits = {
+  maxIdentityBytes: 256, maxAssignments: 10, maxRangeMs: 3600000,
+  maxPageSize: 10, maxAggregateEvents: 10, queryTimeoutMs: 1000,
+};
+const event = (sequence: number): CrossingInput => ({
+  tenantId: access.tenantId, publisherId: access.publisherId,
+  producerGeneration: access.activeProducerGeneration, contractVersion: 2,
+  eventFamily: 'crossing', sourceEventId: `event-${sequence}`,
+  cameraId: access.cameraId, boundaryId: access.boundaryId,
+  observedAt: `2026-09-25T10:00:0${sequence}.000Z`, entryDelta: 1, exitDelta: 0,
+});
+const input = (sequence: number): CrossingProgressInput => ({
+  observationSequence: sequence,
+  progress: {
+    processedFrom: '2026-09-25T10:00:00.000Z',
+    completeThrough: `2026-09-25T10:00:0${sequence + 1}.000Z`,
+    unknownIntervals: [],
+  },
+});
+
+it('keeps progress unknown across sequence gaps, unknown intervals and extra ledger events', async () => {
+  const rows = new Map<string, Record<string, unknown>>();
+  const collection = {
+    findOne: async ({ _id }: { _id: string }) => rows.get(_id) ?? null,
+    insertOne: async (row: Record<string, unknown>) => { rows.set(row._id as string, row); },
+    find: () => ({ sort: () => ({ limit: () => ({ toArray: async () =>
+      [...rows.values()].sort((a, b) => String(a._id).localeCompare(String(b._id))) }) }) }),
+  } as unknown as mongo.Collection;
+  let extra = 0;
+  const assertNoCrossing = jest.fn(async () => undefined);
+  const ledger = {
+    readReceipt: async () => ({ ledgerId: 'ok' }),
+    assertNoCrossing,
+    totals: async () => ({ acceptedEvents: 1 + extra, entryCrossings: 1 + extra, exitCrossings: 0 }),
+  } as unknown as ExactCrossingLedger;
+  const store = new MongoCrossingProgressStore(collection as never, ledger, limits);
+  const session = {} as mongo.ClientSession;
+  const range = { fromInclusive: '2026-09-25T10:00:00.000Z', toExclusive: '2026-09-25T10:00:03.000Z' };
+  await store.accept(access, { ...event(2), entryDelta: 0 }, input(2), session);
+  expect(await store.read(access, range)).toBeNull();
+  await store.accept(access, event(1), input(1), session);
+  await store.accept(access, event(1), input(1), session);
+  expect(rows.size).toBe(2);
+  expect(await store.read(access, range)).toMatchObject({ observationSequence: 2 });
+  expect(assertNoCrossing).toHaveBeenCalled();
+  await expect(store.accept(access, { ...event(1), entryDelta: 2 }, input(1), session))
+    .rejects.toThrow('Conflicting crossing progress');
+  extra = 1;
+  expect(await store.read(access, range)).toBeNull();
+  extra = 0;
+  const unknown = input(3);
+  unknown.progress.unknownIntervals = [{
+    fromInclusive: '2026-09-25T10:00:03.000Z', toExclusive: '2026-09-25T10:00:04.000Z',
+  }];
+  await store.accept(access, { ...event(3), entryDelta: 0 }, unknown, session);
+  expect(await store.read(access, { ...range, toExclusive: '2026-09-25T10:00:04.000Z' }))
+    .toBeNull();
+});
