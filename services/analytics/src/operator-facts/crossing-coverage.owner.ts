@@ -9,7 +9,7 @@ type Request = CrossingRange & { siteId: string; timePolicyVersion: number };
 export class CrossingCoverageOwner {
   constructor(
     private readonly config: ExactCrossingAdapterConfig,
-    private readonly progress: Pick<MongoCrossingProgressStore, 'latest' | 'read'>,
+    private readonly progress: Pick<MongoCrossingProgressStore, 'latest' | 'read' | 'times'>,
   ) {}
 
   private accesses(request: Request): CrossingWriterAccess[] | null {
@@ -61,5 +61,13 @@ export class CrossingCoverageOwner {
       quality: 'good',
       methodVersion: CROSSING_PROGRESS_VERSION,
     };
+  }
+
+  async times(request: Request): Promise<string[] | null> {
+    const accesses = this.accesses(request);
+    if (!accesses) return null;
+    const points = await Promise.all(accesses.map((access) =>
+      this.progress.times(access, request.siteId, request)));
+    return [...new Set(points.flat())].sort();
   }
 }

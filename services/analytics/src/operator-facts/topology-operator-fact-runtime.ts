@@ -14,6 +14,7 @@ import { ANALYTICS_DEFAULT_DATABASE } from '../config/analytics-database';
 import { MongoOccupancyCorrectionStore } from './occupancy-correction.store';
 import { MongoCrossingProgressStore } from './crossing-progress.store';
 import { CrossingCoverageOwner } from './crossing-coverage.owner';
+import { SiteEstimateHistoryReader } from './site-estimate-history-reader';
 import { MongoDirectAreaFactOwner, MongoOperatorFactDataOwner } from './operator-fact-mongo-owner';
 import {
   OperatorFactSiteReader,
@@ -243,8 +244,9 @@ export function buildTopologyBackedOperatorFactReader(
   configurationOwner: OperatorFactConfigurationOwner,
   connection: Connection,
   env: NodeJS.ProcessEnv = process.env,
+  configOverride?: ExactCrossingAdapterConfig,
 ) {
-  const config = loadExactCrossingAdapterConfig(env);
+  const config = configOverride ?? loadExactCrossingAdapterConfig(env);
   const directOwner = MongoDirectAreaFactOwner.fromConnection(
     connection,
     ANALYTICS_DEFAULT_DATABASE,
@@ -290,5 +292,29 @@ export function buildTopologyBackedOperatorFactReader(
     limits(config),
     undefined,
     corrections,
+  );
+}
+
+/** Returns null until a v2 source is configured; controller registration stays with the coordinator. */
+export function buildSiteEstimateHistoryReader(
+  configurationOwner: OperatorFactConfigurationOwner,
+  connection: Connection,
+  env: NodeJS.ProcessEnv = process.env,
+): SiteEstimateHistoryReader | null {
+  const config = loadExactCrossingAdapterConfig(env);
+  if (!config || config.contractVersion !== 2) return null;
+  if (config.ownerDatabaseName !== ANALYTICS_DEFAULT_DATABASE)
+    throw new ExactCrossingError('persistence_unavailable');
+  const ledger = ExactCrossingLedger.fromConnection(connection, ANALYTICS_DEFAULT_DATABASE, config.limits);
+  const progress = MongoCrossingProgressStore.fromConnection(
+    connection, ANALYTICS_DEFAULT_DATABASE, ledger, config.limits,
+  );
+  return new SiteEstimateHistoryReader(
+    buildTopologyBackedOperatorFactReader(configurationOwner, connection, env, config),
+    configurationOwner,
+    new MongoOccupancyCorrectionStore(connection.db!.collection('occupancy_corrections')),
+    ledger,
+    new CrossingCoverageOwner(config, progress),
+    config,
   );
 }

@@ -96,6 +96,20 @@ export class MongoCrossingProgressStore {
     return verified?.completeThrough ?? null;
   }
 
+  async times(
+    access: CrossingWriterAccess,
+    siteId: string,
+    range: { fromInclusive: string; toExclusive: string },
+  ): Promise<string[]> {
+    const rows = await this.collection.find(this.scope(access), {
+      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
+    }).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
+    if (rows.length > this.limits.maxAggregateEvents) throw new Error('Crossing history limit');
+    if (rows.some((row) => row.siteId !== siteId)) throw new Error('Crossing history scope');
+    return rows.map((row) => row.progress.completeThrough)
+      .filter((time) => time >= range.fromInclusive && time <= range.toExclusive);
+  }
+
   validate(event: CrossingInput, input: CrossingProgressInput) {
     const { observationSequence, progress } = input;
     const start = instant(progress?.processedFrom);
