@@ -103,6 +103,10 @@ const HELM_HELPER_PLACEHOLDERS = new Map([
 ]);
 
 const HELM_VALUE_PLACEHOLDERS = new Map([
+  [
+    'analytics-exact-crossing-config-hash',
+    '.Values.analyticsExactCrossing.config | toJson | sha256sum',
+  ],
   ['tenant-ingest-api-base', 'printf "https://%s/ingest-api" .Values.tenant.domains.ingest'],
   ['tenant-connector-api-base', 'printf "https://%s/connector-api" .Values.tenant.domains.ingest'],
   [

@@ -2,7 +2,7 @@
 {{- $authPhase := $auth.phase | default "disabled" -}}
 {{- $plan := .Values.mongodbIndexMigrations | default dict -}}
 {{- $authorities := $plan.authorities | default list -}}
-{{- if .Values.analyticsExactCrossing.enabled -}}
+{{- if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled")) "true" -}}
 {{- $index := dict "name" "crossing_progress_site_v1" "key" (list (list "siteId" 1)) -}}
 {{- $collection := dict "name" "operator_first_crossing_progress" "indexes" (list $index) -}}
 {{- $migration := dict "id" "20260925-crossing-progress-collection" "collections" (list $collection) -}}

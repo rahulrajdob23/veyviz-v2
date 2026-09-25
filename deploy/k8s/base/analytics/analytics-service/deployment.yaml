@@ -24,6 +24,7 @@ spec:
         bindings.veyviz.com/profile: analytics-config-secret-bindings
         config.veyviz.com/configmap-ref: analytics-service-config
         config.veyviz.com/internal-token-contract-version: v2
+        checksum.veyviz.com/analytics-exact-crossing: <analytics-exact-crossing-config-hash>
         config.veyviz.com/ref-kind: analytics-config-ref
         connectivity.veyviz.com/public-https-routes: none
         connectivity.veyviz.com/internal-routes: analytics.perimeters,analytics.history,analytics.kpis,analytics.lnpr
@@ -70,6 +71,12 @@ spec:
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: ANALYTICS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
+            - name: ANALYTICS_EXACT_CROSSING_ENABLED
+              value: <analytics-exact-crossing-enabled>
+            - name: ANALYTICS_EXACT_CROSSING_CONFIG_FILE
+              value: /run/config/exact-crossing/config.json
+            - name: ANALYTICS_EXACT_CROSSING_CONFIG_MAX_BYTES
+              value: '65536'
             - name: REDIS_URL_FILE
               value: /run/secrets/veyviz/REDIS_URL
             - name: NODE_EXTRA_CA_CERTS
@@ -109,6 +116,9 @@ spec:
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz
               readOnly: true
+            - name: exact-crossing-config
+              mountPath: /run/config/exact-crossing
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
@@ -121,3 +131,6 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: analytics-service-secret-manager-placeholder
+        - name: exact-crossing-config
+          configMap:
+            name: analytics-exact-crossing-config

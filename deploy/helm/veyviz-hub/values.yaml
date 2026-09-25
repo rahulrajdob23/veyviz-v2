@@ -1142,10 +1142,10 @@ mediaProofPublisher:
   height: 360
 
 analyticsExactCrossing:
-  enabled: false
   config: {}
 
 runtimePlaceholders:
+  analytics-exact-crossing-enabled: 'false'
   dashboard-stats-stream-enabled: '0'
   dashboard-stats-trial-scope: ''
   env: prod
