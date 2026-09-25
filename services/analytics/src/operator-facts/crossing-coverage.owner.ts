@@ -40,8 +40,9 @@ export class CrossingCoverageOwner {
     const accesses = this.accesses(request);
     if (!accesses) return null;
     const cutoffs = await Promise.all(accesses.map((access) => this.progress.latest(access, request.siteId)));
-    if (cutoffs.some((cutoff) => cutoff === null)) return null;
-    return cutoffs.reduce((minimum, cutoff) => cutoff! < minimum ? cutoff! : minimum, cutoffs[0]!);
+    const complete = cutoffs.filter((cutoff): cutoff is string => cutoff !== null);
+    if (complete.length !== accesses.length) return null;
+    return complete.reduce((minimum, cutoff) => cutoff < minimum ? cutoff : minimum);
   }
 
   async read(request: Request): Promise<CrossingEvidence | null> {
