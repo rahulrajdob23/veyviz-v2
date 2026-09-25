@@ -1,0 +1,3 @@
+# Temporary area-stream trial. Pass explicitly with -RuntimeValuesPath.
+dashboardStatsStreamEnabled: true
+dashboardStatsTrialScope: test-an:home
