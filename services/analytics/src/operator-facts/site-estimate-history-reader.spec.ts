@@ -98,3 +98,43 @@ it('nets simultaneous entry and exit before checking a zero baseline', async () 
     { observedAt: cutoff, value: 0 },
   ]);
 });
+
+it('reconstructs a bounded recent window after an older approved baseline and day rollover', async () => {
+  const baselineAt = '2026-09-20T00:00:00.000Z';
+  const from = '2026-09-24T12:00:00.000Z';
+  const at = '2026-09-25T01:00:00.000Z';
+  const cutoff = '2026-09-25T12:00:00.000Z';
+  const assignments = [{ cameraId: 'camera', boundaryId: 'door' }];
+  const current = { metric: 'mall_occupancy_estimate', status: 'available', value: 12,
+    observedAt: cutoff, timePolicyVersion: 1, scope: { kind: 'site', id: 'site', label: 'Site' } };
+  const list = jest.fn().mockResolvedValue({ items: [
+    { observedAt: at, entryDelta: 3, exitDelta: 0 },
+    { observedAt: at, entryDelta: 0, exitDelta: 1 },
+  ], nextCursor: null });
+  const reader = new SiteEstimateHistoryReader(
+    { current: async () => ({ boundaries: [
+      { boundarySetId: 'exterior', mallOccupancyEstimate: current },
+    ] }) } as unknown as OperatorFactSiteReader,
+    { read: async () => ({
+      authority: { tenantId: 'tenant', siteId: 'site', policy: { version: 1 }, boundarySets: [
+        { id: 'exterior', assignments, configurationVersion: 'v1' },
+      ] },
+      approvals: [{ tenantId: 'tenant', siteId: 'site', boundarySetId: 'exterior',
+        timePolicyVersion: 1, completeExteriorCoverage: true, nonOverlapping: true,
+        assignments, confirmedAt: baselineAt,
+        openingBaseline: { value: 10, asOf: baselineAt } }],
+    }) } as unknown as OperatorFactConfigurationOwner,
+    { latest: async () => null } as unknown as MongoOccupancyCorrectionStore,
+    { list } as unknown as ExactCrossingLedger,
+    { times: async () => [cutoff] } as unknown as CrossingCoverageOwner,
+    { contractVersion: 2, limits: { maxPageSize: 10, maxAggregateEvents: 10,
+      maxRangeMs: 86_400_000 } } as ExactCrossingAdapterConfig,
+    () => new Date('2026-09-25T12:00:01.000Z'),
+  );
+  const result = await reader.read({ tenantId: 'tenant', siteId: 'site', from, to: cutoff,
+    limit: 10 });
+  expect(list.mock.calls[0][1]).toMatchObject({ fromInclusive: from, toExclusive: cutoff });
+  expect(result).toMatchObject({ current, truncated: false, points: [
+    { observedAt: at, value: 12 }, { observedAt: cutoff, value: 12 },
+  ] });
+});

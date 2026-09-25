@@ -93,14 +93,18 @@ export class SiteEstimateHistoryReader {
     if (!baseline || instant(baseline.asOf) >= instant(current.observedAt)) return empty();
     const baselineAt = baseline.asOf;
     const cutoff = current.observedAt;
-    if (instant(cutoff) - instant(baselineAt) > this.config.limits.maxRangeMs)
-      return empty(true);
+    if (from > instant(cutoff)) return empty();
+    // The qualified current fact proves baseline-to-cutoff coverage. Reconstruct only the
+    // requested suffix from its exact balance, without replaying an old baseline.
+    const windowStart = new Date(Math.max(from, instant(baselineAt),
+      instant(cutoff) - this.config.limits.maxRangeMs)).toISOString();
+    const shortened = windowStart > input.from;
     const range = { tenantId: input.tenantId,
       assignments: set.assignments.map((row) => ({ ...row })),
-      fromInclusive: baselineAt, toExclusive: cutoff };
+      fromInclusive: windowStart, toExclusive: cutoff };
     const events: Awaited<ReturnType<ExactCrossingLedger['list']>>['items'] = [];
     let cursor: string | undefined;
-    do {
+    while (windowStart < cutoff) {
       const page = await this.ledger.list(
         { tenantId: input.tenantId, allowedAssignments: range.assignments },
         { ...range, pageSize: this.config.limits.maxPageSize, ...(cursor ? { cursor } : {}) },
@@ -108,24 +112,32 @@ export class SiteEstimateHistoryReader {
       events.push(...page.items);
       if (events.length > this.config.limits.maxAggregateEvents) return empty(true);
       cursor = page.nextCursor ?? undefined;
-    } while (cursor);
+      if (!cursor) break;
+    }
     let times: string[] | null;
     try {
-      times = await this.coverage.times({ ...range,
-        siteId: input.siteId, timePolicyVersion: current.timePolicyVersion! });
+      times = windowStart < cutoff ? await this.coverage.times({ ...range,
+        siteId: input.siteId, timePolicyVersion: current.timePolicyVersion! }) : [];
     } catch {
       return empty(true);
     }
     if (!times) return empty();
     const timeline = [...new Set([...times, ...events.map((event) => event.observedAt), cutoff])]
-      .filter((time) => time >= baselineAt && time <= cutoff).sort();
-    let balance = baseline.value;
+      .filter((time) => time >= windowStart && time <= cutoff).sort();
+    let netEntries = 0, netExits = 0;
+    for (const event of events) {
+      netEntries += event.entryDelta;
+      netExits += event.exitDelta;
+      if (!Number.isSafeInteger(netEntries) || !Number.isSafeInteger(netExits)) return empty();
+    }
+    let balance = current.value! - netEntries + netExits;
+    if (!Number.isSafeInteger(balance) || balance < 0) return empty();
     let index = 0;
     const qualified: SiteEstimateHistoryResponse['points'] = [];
-    if (baselineAt >= input.from && baselineAt <= input.to)
+    if (windowStart === baselineAt && baselineAt >= input.from && baselineAt <= input.to)
       qualified.push({ observedAt: baselineAt, value: balance });
     for (const time of timeline) {
-      if (time === baselineAt) {
+      if (time === baselineAt && windowStart === baselineAt) {
         if (events.some((event) => event.observedAt === baselineAt)) return empty();
         continue;
       }
@@ -143,7 +155,7 @@ export class SiteEstimateHistoryReader {
         qualified.push({ observedAt: time, value: balance });
     }
     if (index !== events.length || balance !== current.value) return empty();
-    if (qualified.length <= input.limit) return { ...empty(), points: qualified };
+    if (qualified.length <= input.limit) return { ...empty(shortened), points: qualified };
     const baselinePoint = qualified[0]?.observedAt === baselineAt ? qualified[0] : null;
     const points = baselinePoint && input.limit > 1
       ? [baselinePoint, ...qualified.slice(-(input.limit - 1))]
