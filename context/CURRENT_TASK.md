@@ -1,3 +1,15 @@
+## 2026-09-25 — Stopped-feed 24-hour graph fixed and verified
+
+Main `E:/vw/veyviz-mobile-app-v2`, branch `codex/release-v2`, pushed source `3353317ba9975b991e4e56d76c5654db5a7618d6`. Staging Helm123 deployed; canonical Runtime and330-second observation PASS, zero violations. History persists after feed stops and cold load/reload; removed Mall wording and Dashboard unavailable subtitle. Floor Overview/alerts/identity retained. Browser proof: sender stopped136minutes,87 saved observations over WebSocket, no facts polling, no translation errors. Mock remains STOPPED; on-demand Python and private README in `C:/secure/realtime-demo-20260925`.
+
+Runtime5/5, auth10/10, focused history/dashboard tests and builds PASS. Matrix1/3: Dashboard passed; known Analytics LPR403s and absent viewer credentials remain. Not full-product green. Earlier121 rejected for chart-label translation and restored120 as122 before corrected123. Rollback target122. Two images rebuilt (Web/Analytics),25 reused;16 deployments restarted by canonical Helm workflow, recorded in release evidence.
+
+Evidence `artifacts/history-retention-20260925/RELEASE.md`, `browser-proof-final.json`, `stopped-history-final.png`, `qa-final/README.md`. Deployment worktree `E:/vw/history-retention-release`, branch `codex/history-retention-release`, same code source. Its root dependencies now point to private deployment-tooling after the old dependency target lost package contents; restore normal workspace dependencies before another full build. User `handover/` remains untracked and untouched.
+
+Task allowance approximately19 of20 account percentage points consumed (weekly37% to56%, account-wide approximation). Original deadline missed. No further feature expansion or mock publication pending for this request.
+
+---
+
 ## 2026-09-25 — Estimated people graph deployed and mock path proven
 
 Worktree `E:/vw/realtime-demo-p2`, branch `codex/realtime-demo-p2`. Deployed source `c4857f612f6abce36e2ce2833bc9783e15c7d998`, staging Helm120; canonical rollout and 330-second stability observation passed. Previous failed118 was restored as119 before this correction. Retain120 as the graph-proven increment; rollback119 if that acceptance regresses.
