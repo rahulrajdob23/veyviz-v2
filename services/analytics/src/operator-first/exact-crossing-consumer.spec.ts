@@ -187,6 +187,24 @@ function broker() {
 }
 
 describe('ExactCrossingConsumer durable recovery', () => {
+  it('consumes a missing middle observation after a provisional later receipt', async () => {
+    const redis = broker();
+    for (const sequence of [1, 3, 2])
+      redis.entries.set(`1000-${sequence === 1 ? 1 : sequence === 3 ? 2 : 3}`,
+        ['sequence', String(sequence)]);
+    const durable = new Set<number>();
+    const accept = jest.fn(async (fields: string[]) => { durable.add(Number(fields[1])); });
+    const worker = new ExactCrossingConsumer(redis, stream, 'worker',
+      { ...config, readCount: 1 }, accept, jest.fn());
+    expect(await worker.pollOnce()).toBe(true);
+    expect(await worker.pollOnce()).toBe(true);
+    expect([...durable].sort()).toEqual([1, 3]);
+    expect(await worker.pollOnce()).toBe(true);
+    expect([...durable].sort()).toEqual([1, 2, 3]);
+    expect(redis.pending.size).toBe(0);
+    expect(redis.call.mock.calls.filter(([command]) => command === 'XREADGROUP'))
+      .toHaveLength(3);
+  });
   it('measures actual callback duration and delivery/observation age without exposing accepted tenant or payload', async () => {
     let wall = 10000,
       monotonic = 0;

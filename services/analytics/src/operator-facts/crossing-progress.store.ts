@@ -151,16 +151,38 @@ export class MongoCrossingProgressStore {
       if (prior.digest !== row.digest) throw new Error('Conflicting crossing progress');
       return;
     }
-    if (observationSequence > 1) {
-      const predecessor = await this.collection.findOne({
-        _id: `${this.prefix(access)}:${String(observationSequence - 1).padStart(16, '0')}`,
-      }, { session, maxTimeMS: this.limits.queryTimeoutMs });
-      if (!predecessor || predecessor.siteId !== siteId ||
-          predecessor.progress.processedFrom !== input.progress.processedFrom ||
-          predecessor.progress.completeThrough > event.observedAt ||
-          predecessor.progress.completeThrough > input.progress.completeThrough)
-        throw new Error('Crossing progress sequence or time gap');
-    }
+    // Every sequence in this publisher scope writes one common transactional fence. Without
+    // it, concurrent adjacent inserts could each miss the other and admit an invalid order.
+    await this.collection.updateOne(
+      { _id: `${this.prefix(access)}!fence` }, { $inc: { version: 1 } },
+      { upsert: true, session, maxTimeMS: this.limits.queryTimeoutMs },
+    );
+    const prefix = this.prefix(access);
+    const neighbors = async (direction: 1 | -1) => {
+      const bound = direction === -1 ? { $gte: `${prefix}:`, $lt: _id } :
+        { $gt: _id, $lt: `${prefix};` };
+      const [found] = await this.collection.find({ _id: bound },
+        { session, maxTimeMS: this.limits.queryTimeoutMs },
+      ).sort({ _id: direction }).limit(1).toArray();
+      return found;
+    };
+    const predecessor = await neighbors(-1);
+    const successor = await neighbors(1);
+    if (
+      (observationSequence === 1 && predecessor) ||
+      (predecessor && (
+        predecessor.siteId !== siteId ||
+        predecessor.progress.processedFrom !== input.progress.processedFrom ||
+        predecessor.progress.completeThrough > event.observedAt ||
+        predecessor.progress.completeThrough > input.progress.completeThrough
+      )) ||
+      (successor && (
+        successor.siteId !== siteId ||
+        successor.progress.processedFrom !== input.progress.processedFrom ||
+        input.progress.completeThrough > successor.observedAt ||
+        input.progress.completeThrough > successor.progress.completeThrough
+      ))
+    ) throw new Error('Crossing progress sequence or time gap');
     await this.collection.insertOne(row, { session, maxTimeMS: this.limits.queryTimeoutMs });
   }
 

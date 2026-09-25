@@ -36,8 +36,16 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   const collection = {
     findOne: async ({ _id }: { _id: string }) => rows.get(_id) ?? null,
     insertOne: async (row: Record<string, unknown>) => { rows.set(row._id as string, row); },
-    find: () => ({ sort: () => ({ limit: () => ({ toArray: async () =>
-      [...rows.values()].sort((a, b) => String(a._id).localeCompare(String(b._id))) }) }) }),
+    updateOne: async () => undefined,
+    find: ({ _id }: { _id: { $gte?: string; $gt?: string; $lt: string } }) => ({
+      sort: ({ _id: direction }: { _id: number }) => ({
+        limit: (count: number) => ({ toArray: async () => [...rows.values()]
+          .filter((row) => (!_id.$gte || String(row._id) >= _id.$gte) &&
+            (!_id.$gt || String(row._id) > _id.$gt) && String(row._id) < _id.$lt)
+          .sort((a, b) => direction * String(a._id).localeCompare(String(b._id)))
+          .slice(0, count) }),
+      }),
+    }),
   } as unknown as mongo.Collection;
   let extra = 0;
   const assertNoCrossing = jest.fn(async () => undefined);
@@ -49,8 +57,7 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   const store = new MongoCrossingProgressStore(collection as never, ledger, limits);
   const session = {} as mongo.ClientSession;
   const range = { fromInclusive: '2026-09-25T10:00:00.000Z', toExclusive: '2026-09-25T10:00:03.000Z' };
-  await expect(store.accept(access, { ...event(2), entryDelta: 0 }, input(2), session, 'site'))
-    .rejects.toThrow('Crossing progress sequence or time gap');
+  await store.accept(access, { ...event(2), entryDelta: 0 }, input(2), session, 'site');
   expect(await store.read(access, range, 'site')).toBeNull();
   await store.accept(access, event(1), input(1), session, 'site');
   await store.accept(access, { ...event(2), entryDelta: 0 }, input(2), session, 'site');
@@ -74,4 +81,36 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   await store.accept(access, { ...event(3), entryDelta: 0 }, unknown, session, 'site');
   expect(await store.read(access, { ...range, toExclusive: '2026-09-25T10:00:04.000Z' }, 'site'))
     .toBeNull();
+});
+
+it('admits a later receipt provisionally and qualifies only after the missing sequence arrives', async () => {
+  const rows = new Map<string, Record<string, any>>();
+  const collection = {
+    findOne: async ({ _id }: { _id: string }) => rows.get(_id) ?? null,
+    updateOne: async () => undefined,
+    insertOne: async (row: Record<string, any>) => { rows.set(row._id, row); },
+    find: ({ _id }: { _id: { $gte?: string; $gt?: string; $lt: string } }) => ({
+      sort: ({ _id: direction }: { _id: number }) => ({ limit: (count: number) => ({
+        toArray: async () => [...rows.values()].filter((row) =>
+          (!_id.$gte || row._id >= _id.$gte) && (!_id.$gt || row._id > _id.$gt) &&
+          row._id < _id.$lt).sort((a, b) => direction * a._id.localeCompare(b._id))
+          .slice(0, count),
+      }) }),
+    }),
+  } as unknown as mongo.Collection;
+  const ledger = {
+    readReceipt: async () => ({ ledgerId: 'ok' }),
+    assertNoCrossing: async () => undefined,
+    totals: async () => ({ acceptedEvents: 3, entryCrossings: 3, exitCrossings: 0 }),
+  } as unknown as ExactCrossingLedger;
+  const store = new MongoCrossingProgressStore(collection as never, ledger, limits);
+  const session = {} as mongo.ClientSession;
+  await store.accept(access, event(1), input(1), session, 'site');
+  await store.accept(access, event(3), input(3), session, 'site');
+  expect(await store.read(access, { fromInclusive: input(1).progress.processedFrom,
+    toExclusive: input(3).progress.completeThrough }, 'site')).toBeNull();
+  await store.accept(access, event(2), input(2), session, 'site');
+  expect(await store.read(access, { fromInclusive: input(1).progress.processedFrom,
+    toExclusive: input(3).progress.completeThrough }, 'site'))
+    .toMatchObject({ observationSequence: 3 });
 });
