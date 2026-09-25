@@ -17,7 +17,7 @@ if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
 redis.call('XADD', KEYS[2], 'MAXLEN', '~', 100000, '*',
   'epoch', ARGV[2], 'changeId', ARGV[3], 'tenantId', ARGV[4],
   'siteId', ARGV[5], 'cameraId', ARGV[6], 'perimeterId', ARGV[7],
-  'sourceEventId', ARGV[8], 'observedAt', ARGV[9], 'section', 'areas')
+  'sourceEventId', ARGV[8], 'observedAt', ARGV[9], 'section', ARGV[11])
 redis.call('SET', KEYS[3], ARGV[10])
 return 1`;
 const SKIP_UNSCOPED = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
@@ -44,6 +44,9 @@ type CountHistoryRow = {
   sourceEventId?: string;
   ts?: number;
   aiRuleIntent?: string;
+  boundaryId?: string;
+  observedAt?: string;
+  format?: string;
 };
 
 @Injectable()
@@ -145,14 +148,22 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
     const token = await redis.get(TOKEN);
     const newEpoch = !epoch || !token;
     const activeEpoch = !epoch || !token ? randomUUID() : epoch;
-    const collection = this.connection.db!.collection<CountHistoryRow>('perimeter_events');
-    this.watch = collection.watch(
+    this.watch = this.connection.db!.watch(
       [
         {
           $match: {
             operationType: 'insert',
-            'fullDocument.aiRuleIntent': 'count_zone',
-            'fullDocument.objectClass': 'person',
+            $or: [
+              {
+                'ns.coll': 'perimeter_events',
+                'fullDocument.aiRuleIntent': 'count_zone',
+                'fullDocument.objectClass': 'person',
+              },
+              {
+                'ns.coll': 'operator_first_crossing_progress',
+                'fullDocument.format': 'veyviz.crossing-progress.v1',
+              },
+            ],
           },
         },
       ],
@@ -213,16 +224,15 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           continue;
         }
         if (change.operationType !== 'insert') continue;
-        const row = change.fullDocument;
-        if (
-          !row ||
-          !row.tenantId ||
-          !row.siteId ||
-          !row.cameraId ||
-          !row.perimeterId ||
-          typeof row.ts !== 'number' ||
-          !Number.isFinite(row.ts)
-        ) {
+        const row = change.fullDocument as CountHistoryRow | undefined;
+        const siteEstimate = change.ns?.coll === 'operator_first_crossing_progress';
+        const scopedId = siteEstimate ? row?.boundaryId : row?.perimeterId;
+        const observedAt = siteEstimate
+          ? row?.observedAt
+          : typeof row?.ts === 'number' && Number.isFinite(row.ts)
+            ? new Date(row.ts).toISOString()
+            : null;
+        if (!row || !row.tenantId || !row.siteId || !row.cameraId || !scopedId || !observedAt) {
           this.logger.warn('Committed count observation lacks scoped identity; relay skipped it');
           if (
             (await redis.eval(
@@ -260,10 +270,11 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           row.tenantId,
           row.siteId,
           row.cameraId,
-          row.perimeterId,
+          scopedId,
           row.sourceEventId ?? '',
-          new Date(row.ts).toISOString(),
+          observedAt,
           mongo.BSON.EJSON.stringify(change._id),
+          siteEstimate ? 'site-estimate-history' : 'areas',
         );
         if (committed !== 1) break;
         if (
