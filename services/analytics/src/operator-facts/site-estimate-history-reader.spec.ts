@@ -5,7 +5,7 @@ import type { OperatorFactConfigurationOwner, OperatorFactSiteReader } from './o
 import { CrossingCoverageOwner } from './crossing-coverage.owner';
 import { SiteEstimateHistoryReader } from './site-estimate-history-reader';
 
-it('folds simultaneous exact crossings and holds the value through a zero heartbeat', async () => {
+it('folds simultaneous crossings through a zero heartbeat with correction or Topology baseline', async () => {
   const start = '2026-09-25T10:00:00.000Z';
   const eventAt = '2026-09-25T10:00:01.000Z';
   const cutoff = '2026-09-25T10:00:10.000Z';
@@ -51,4 +51,14 @@ it('folds simultaneous exact crossings and holds the value through a zero heartb
     { observedAt: cutoff, value: 12 },
   ]);
   expect(result.truncated).toBe(false);
+  (configurationOwner.read as jest.Mock).mockResolvedValue({
+    authority: { tenantId: 'tenant', siteId: 'site', policy: { version: 1 }, boundarySets: [set] },
+    approvals: [{ tenantId: 'tenant', siteId: 'site', boundarySetId: 'exterior',
+      timePolicyVersion: 1, completeExteriorCoverage: true, nonOverlapping: true,
+      assignments: set.assignments, confirmedAt: start,
+      openingBaseline: { value: 10, asOf: start } }],
+  });
+  (corrections.latest as jest.Mock).mockResolvedValue(null);
+  expect((await reader.read({ tenantId: 'tenant', siteId: 'site', from: start,
+    to: '2026-09-25T10:00:20.000Z', limit: 10 })).points).toEqual(result.points);
 });

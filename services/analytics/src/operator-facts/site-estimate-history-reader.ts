@@ -81,9 +81,17 @@ export class SiteEstimateHistoryReader {
       set.scope?.kind ?? 'site', set.scope?.id ?? input.siteId,
       [...set.assignments].map((row) => [row.cameraId, row.boundaryId]).sort(),
     ]);
-    if (!correction || correction.configurationVersion !== configurationVersion ||
-        instant(correction.effectiveAt) >= instant(current.observedAt)) return empty();
-    const baselineAt = correction.effectiveAt;
+    let baseline = approved.openingBaseline;
+    if (correction?.configurationVersion === configurationVersion) {
+      const times = baseline ? [
+        baseline.asOf, approved.confirmedAt, correction.effectiveAt, correction.recordedAt,
+      ].map(Date.parse) : [];
+      if (!baseline || (times.every(Number.isFinite) &&
+          times[2] >= times[0] && times[3] >= times[1]))
+        baseline = { value: correction.value, asOf: correction.effectiveAt };
+    }
+    if (!baseline || instant(baseline.asOf) >= instant(current.observedAt)) return empty();
+    const baselineAt = baseline.asOf;
     const cutoff = current.observedAt;
     if (instant(cutoff) - instant(baselineAt) > this.config.limits.maxRangeMs)
       return empty(true);
@@ -111,7 +119,7 @@ export class SiteEstimateHistoryReader {
     if (!times) return empty();
     const timeline = [...new Set([...times, ...events.map((event) => event.observedAt), cutoff])]
       .filter((time) => time >= baselineAt && time <= cutoff).sort();
-    let balance = correction.value;
+    let balance = baseline.value;
     let index = 0;
     const qualified: SiteEstimateHistoryResponse['points'] = [];
     if (baselineAt >= input.from && baselineAt <= input.to)
