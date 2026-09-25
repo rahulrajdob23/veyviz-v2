@@ -3,7 +3,11 @@ import path from 'node:path';
 
 describe('HubDashboardExperience', () => {
   const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8');
-  const factsHook = readFileSync(path.join(__dirname, '..', '..', 'hooks', 'use-operator-facts.ts'), 'utf8');
+  const areaSource = readFileSync(path.join(__dirname, 'customer-dashboard.tsx'), 'utf8');
+  const factsHook = readFileSync(
+    path.join(__dirname, '..', '..', 'hooks', 'use-operator-facts.ts'),
+    'utf8',
+  );
 
   it('keeps alert image and recording clip media inside app dialogs', () => {
     expect(source).not.toContain('alertMediaDownloadUrl');
@@ -18,7 +22,7 @@ describe('HubDashboardExperience', () => {
     expect(source).toContain('filteredCameras = useMemo(');
     expect(source).toContain('normalizeId(camera.site) === normalizeId(operatorFactsSiteId)');
     expect(source).toContain('if (!camera) {');
-    expect(source).toContain('normalizeId(camera.site) !== normalizeId(siteFilterId ?? \'\')');
+    expect(source).toContain("normalizeId(camera.site) !== normalizeId(siteFilterId ?? '')");
     expect(source).toContain('getDashboardSideAlertsCount(alertsAvailable ? alerts : null)');
     expect(source).not.toContain('useAlertStats');
   });
@@ -32,11 +36,11 @@ describe('HubDashboardExperience', () => {
 
   it('shows empty, offline, and unavailable camera states without claiming zero is healthy', () => {
     expect(source).toContain('total === 0');
-    expect(source).toContain('t(\'cameraStatus.empty\')');
-    expect(source).toContain('t(\'cameraStatus.unavailableDescription\')');
-    expect(source).toContain('t(\'cameraStatus.camerasOffline\', { count: offline })');
-    expect(source).toContain('t(\'cameraStatus.unknownStatus\')');
-    expect(source).toContain('camera.streamStatus === \'down\'');
+    expect(source).toContain("t('cameraStatus.empty')");
+    expect(source).toContain("t('cameraStatus.unavailableDescription')");
+    expect(source).toContain("t('cameraStatus.camerasOffline', { count: offline })");
+    expect(source).toContain("t('cameraStatus.unknownStatus')");
+    expect(source).toContain("camera.streamStatus === 'down'");
   });
 
   it('starts a site-scoped dashboard report without a recipient lookup preflight', () => {
@@ -51,5 +55,16 @@ describe('HubDashboardExperience', () => {
     expect(handler).toContain('pollReportDeliveryStatus(reportId, controller)');
     expect(handler).toContain("title: t('header.reportSentTitle')");
     expect(handler).not.toContain('/reports/recipients');
+  });
+
+  it('keeps the original occupancy and floor layout while charting only direct area observations', () => {
+    expect(source).toContain('<MallOccupancyCard current={mallEstimate}');
+    expect(source).toContain('<FloorCarousel');
+    expect(source).toContain('<FloorMap');
+    expect(source).toContain('<SideAlertsPanel');
+    expect(areaSource).toContain('point.perimeterId === sourceIds[0]');
+    expect(areaSource).toContain('!point.observationConflict');
+    expect(areaSource).toContain('ts: Date.parse(point.observedAt)');
+    expect(areaSource).not.toContain('Math.max(4,');
   });
 });
