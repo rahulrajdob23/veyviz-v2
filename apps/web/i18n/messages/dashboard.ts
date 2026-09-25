@@ -44,7 +44,7 @@ export const DASHBOARD_MESSAGES = {
         reportDeliveryFailedDescription: 'The mail provider did not accept the report.',
       },
       occupancy: {
-        title: 'Mall people estimate',
+        title: 'Estimated people in this place',
         ofCapacity: '{percentage}% of {capacity}',
         awaitingDataTitle: 'Awaiting data',
         awaitingDataDescription:

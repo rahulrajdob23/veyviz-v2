@@ -105,6 +105,7 @@ describe('dashboard committed change relay', () => {
                 'ns.coll': 'operator_first_crossing_progress',
                 'fullDocument.format': 'veyviz.crossing-progress.v1',
               },
+              { 'ns.coll': 'occupancy_corrections' },
             ],
           },
         },
@@ -172,6 +173,51 @@ describe('dashboard committed change relay', () => {
       'source-a',
       '2026-09-25T00:00:01.000Z',
       '{"_data":"resume-progress"}',
+      'site-estimate-history',
+    ]);
+  });
+
+  it('invalidates the site after a committed opening balance correction', async () => {
+    const watch = {
+      tryNext: jest.fn().mockResolvedValue({
+        operationType: 'insert',
+        ns: { coll: 'occupancy_corrections' },
+        _id: { _data: 'resume-correction' },
+        fullDocument: {
+          _id: 'correction-1',
+          tenantId: 'tenant-a',
+          siteId: 'site-a',
+          boundarySetId: 'exterior',
+          recordedAt: '2026-09-25T00:00:01.000Z',
+        },
+      }),
+    };
+    const redis = {
+      get: jest.fn().mockResolvedValueOnce('epoch-a').mockResolvedValueOnce('{"_data":"before"}'),
+      eval: jest.fn(),
+    };
+    const relay = Object.assign(Object.create(DashboardChangeRelay.prototype), {
+      connection: { db: { watch: () => watch } },
+      redis,
+      stopped: false,
+    }) as DashboardChangeRelay;
+    redis.eval.mockImplementation(async (script: string) => {
+      if (script.includes("redis.call('XADD'"))
+        (relay as unknown as { stopped: boolean }).stopped = true;
+      return 1;
+    });
+    await (relay as unknown as { relay(owner: string): Promise<void> }).relay('lease-a');
+    expect(redis.eval.mock.calls[1].slice(5)).toEqual([
+      'lease-a',
+      'epoch-a',
+      'correction-1',
+      'tenant-a',
+      'site-a',
+      '*',
+      'exterior',
+      '',
+      '2026-09-25T00:00:01.000Z',
+      '{"_data":"resume-correction"}',
       'site-estimate-history',
     ]);
   });

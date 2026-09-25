@@ -47,6 +47,8 @@ type CountHistoryRow = {
   boundaryId?: string;
   observedAt?: string;
   format?: string;
+  boundarySetId?: string;
+  recordedAt?: string;
 };
 
 @Injectable()
@@ -163,6 +165,7 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
                 'ns.coll': 'operator_first_crossing_progress',
                 'fullDocument.format': 'veyviz.crossing-progress.v1',
               },
+              { 'ns.coll': 'occupancy_corrections' },
             ],
           },
         },
@@ -225,14 +228,28 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
         }
         if (change.operationType !== 'insert') continue;
         const row = change.fullDocument as CountHistoryRow | undefined;
-        const siteEstimate = change.ns?.coll === 'operator_first_crossing_progress';
-        const scopedId = siteEstimate ? row?.boundaryId : row?.perimeterId;
-        const observedAt = siteEstimate
-          ? row?.observedAt
-          : typeof row?.ts === 'number' && Number.isFinite(row.ts)
-            ? new Date(row.ts).toISOString()
-            : null;
-        if (!row || !row.tenantId || !row.siteId || !row.cameraId || !scopedId || !observedAt) {
+        const correction = change.ns?.coll === 'occupancy_corrections';
+        const siteEstimate = correction || change.ns?.coll === 'operator_first_crossing_progress';
+        const scopedId = correction
+          ? row?.boundarySetId
+          : siteEstimate
+            ? row?.boundaryId
+            : row?.perimeterId;
+        const observedAt = correction
+          ? row?.recordedAt
+          : siteEstimate
+            ? row?.observedAt
+            : typeof row?.ts === 'number' && Number.isFinite(row.ts)
+              ? new Date(row.ts).toISOString()
+              : null;
+        if (
+          !row ||
+          !row.tenantId ||
+          !row.siteId ||
+          (!correction && !row.cameraId) ||
+          !scopedId ||
+          !observedAt
+        ) {
           this.logger.warn('Committed count observation lacks scoped identity; relay skipped it');
           if (
             (await redis.eval(
@@ -269,7 +286,7 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           row._id.toString(),
           row.tenantId,
           row.siteId,
-          row.cameraId,
+          correction ? '*' : row.cameraId!,
           scopedId,
           row.sourceEventId ?? '',
           observedAt,

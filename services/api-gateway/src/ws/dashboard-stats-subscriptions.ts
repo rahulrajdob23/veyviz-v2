@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { withInternalToken } from '../common/internal-payload';
-import { OperatorFactSchema, OperatorSiteFactSnapshotSchema } from '@veyviz/contracts/dist/operator-facts';
+import {
+  OperatorFactSchema,
+  OperatorSiteFactSnapshotSchema,
+} from '@veyviz/contracts/dist/operator-facts';
 import { firstValueFrom, timeout } from 'rxjs';
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
@@ -50,17 +53,25 @@ const historyResponse = z
       .max(500),
   })
   .strict();
-const siteHistoryResponse = z.object({
-  tenantId: z.string().min(1),
-  siteId: z.string().min(1),
-  readAt: z.string().datetime(),
-  current: OperatorFactSchema,
-  points: z.array(z.object({
-    observedAt: z.string().datetime(),
-    value: z.number().int().nonnegative().safe().nullable(),
-  }).strict()).max(500),
-  truncated: z.boolean(),
-}).strict();
+const siteHistoryResponse = z
+  .object({
+    tenantId: z.string().min(1),
+    siteId: z.string().min(1),
+    readAt: z.string().datetime(),
+    current: OperatorFactSchema,
+    points: z
+      .array(
+        z
+          .object({
+            observedAt: z.string().datetime(),
+            value: z.number().int().nonnegative().safe().nullable(),
+          })
+          .strict(),
+      )
+      .max(500),
+    truncated: z.boolean(),
+  })
+  .strict();
 const inbound = z.discriminatedUnion('kind', [
   z
     .object({
@@ -223,14 +234,20 @@ export class DashboardStatsSubscriptions
     }
     if (
       request.sections.some(
-        (s: string) => s !== 'areas' && s !== 'area-history' && s !== 'site-estimate-history',
+        (s: string) =>
+          s !== 'areas' &&
+          s !== 'area-history' &&
+          s !== 'site-estimate-history',
       )
     ) {
       this.reject(socket, request, 'unsupported_version');
       return;
     }
     if (
-      request.sections.some((section) => section === 'area-history' || section === 'site-estimate-history') &&
+      request.sections.some(
+        (section) =>
+          section === 'area-history' || section === 'site-estimate-history',
+      ) &&
       (!request.history ||
         Date.parse(request.history.to) <= Date.parse(request.history.from) ||
         Date.parse(request.history.to) - Date.parse(request.history.from) >
@@ -332,12 +349,12 @@ export class DashboardStatsSubscriptions
                     nextCursor: sectionPayload.nextCursor,
                   }
                 : section === 'site-estimate-history'
-                ? {
-                    truncated: sectionPayload.truncated,
-                    readAt: sectionPayload.readAt,
-                    current: sectionPayload.current,
-                  }
-                : {}),
+                  ? {
+                      truncated: sectionPayload.truncated,
+                      readAt: sectionPayload.readAt,
+                      current: sectionPayload.current,
+                    }
+                  : {}),
             },
           });
         }
@@ -417,12 +434,16 @@ export class DashboardStatsSubscriptions
   ): Promise<unknown> {
     const history = sub.request.history;
     const rollingTo = history?.mode === 'rolling' ? Date.now() : 0;
-    const from = history?.mode === 'rolling'
-      ? new Date(rollingTo - (Date.parse(history.to) - Date.parse(history.from))).toISOString()
-      : history?.from;
-    const to = history?.mode === 'rolling'
-      ? new Date(rollingTo).toISOString()
-      : history?.to;
+    const from =
+      history?.mode === 'rolling'
+        ? new Date(
+            rollingTo - (Date.parse(history.to) - Date.parse(history.from)),
+          ).toISOString()
+        : history?.from;
+    const to =
+      history?.mode === 'rolling'
+        ? new Date(rollingTo).toISOString()
+        : history?.to;
     const payload = withInternalToken({
       tenantId: sub.scope.tenantId,
       siteId: sub.scope.siteId,
@@ -484,20 +505,28 @@ export class DashboardStatsSubscriptions
         parsed.current.tenantId !== sub.scope.tenantId ||
         parsed.current.metric !== 'mall_occupancy_estimate' ||
         !['site', 'mall'].includes(parsed.current.scope.kind) ||
-        (parsed.current.scope.kind === 'site' && parsed.current.scope.id !== sub.scope.siteId) ||
-        (parsed.current.observedAt && Date.parse(parsed.current.observedAt) > Date.parse(parsed.readAt)) ||
+        (parsed.current.scope.kind === 'site' &&
+          parsed.current.scope.id !== sub.scope.siteId) ||
+        (parsed.current.observedAt &&
+          Date.parse(parsed.current.observedAt) > Date.parse(parsed.readAt)) ||
         parsed.points.length > history!.maxBuckets ||
-        parsed.points.some((point) =>
-          Date.parse(point.observedAt) < Date.parse(from!) ||
-          Date.parse(point.observedAt) > Date.parse(to!) ||
-          Date.parse(point.observedAt) > Date.parse(parsed.readAt),
+        parsed.points.some(
+          (point) =>
+            Date.parse(point.observedAt) < Date.parse(from!) ||
+            Date.parse(point.observedAt) > Date.parse(to!) ||
+            Date.parse(point.observedAt) > Date.parse(parsed.readAt),
         )
-      ) throw new Error('owner site history scope mismatch');
+      )
+        throw new Error('owner site history scope mismatch');
       sub.siteHistoryTruncated = parsed.truncated;
       if (this.isCurrent(sub)) {
         clearTimeout(sub.siteFreshnessTimer);
-        if (parsed.current.status === 'available' && parsed.current.observedAt) {
-          const expiresAt = Date.parse(parsed.current.observedAt) + 5 * 60_000 + 1;
+        if (
+          parsed.current.status === 'available' &&
+          parsed.current.observedAt
+        ) {
+          const expiresAt =
+            Date.parse(parsed.current.observedAt) + 5 * 60_000 + 1;
           if (expiresAt > Date.now())
             sub.siteFreshnessTimer = setTimeout(() => {
               if (!this.isCurrent(sub)) return;
@@ -642,7 +671,8 @@ export class DashboardStatsSubscriptions
             }
             if (
               event.epoch !== this.epoch ||
-              (event.section !== 'areas' && event.section !== 'site-estimate-history')
+              (event.section !== 'areas' &&
+                event.section !== 'site-estimate-history')
             )
               continue;
             for (const sub of this.subscriptions) {
@@ -657,8 +687,13 @@ export class DashboardStatsSubscriptions
                   event.section === 'site-estimate-history'
                     ? section !== 'site-estimate-history'
                     : section === 'site-estimate-history'
-                ) continue;
+                )
+                  continue;
                 if (
+                  !(
+                    event.section === 'site-estimate-history' &&
+                    event.cameraId === '*'
+                  ) &&
                   !sub.scope.camerasBySection[section].includes(event.cameraId)
                 )
                   continue;
