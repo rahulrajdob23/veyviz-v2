@@ -213,8 +213,7 @@ export function useDashboardStatsStream(
         setState((current) => ({
           ...current,
           data: {
-            areas: current.data?.areas ?? [],
-            points: current.data?.points ?? [],
+            ...(current.data ?? { areas: [], points: [] }),
             ...(payload.siteEstimateHistory && current.data?.siteEstimateHistory &&
               Date.parse(payload.siteEstimateHistory.readAt) < Date.parse(current.data.siteEstimateHistory.readAt)
               ? {} : payload),

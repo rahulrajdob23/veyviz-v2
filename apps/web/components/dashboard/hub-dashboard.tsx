@@ -91,7 +91,6 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
-import { factDisplayValue } from '@/lib/operator-facts';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
   ALERT_CATEGORIES,
@@ -1562,7 +1561,7 @@ export function HubDashboardExperience() {
     siteEstimateHistory?.current ?? operatorFacts?.boundaries
       .map((boundary) => boundary.mallOccupancyEstimate)
       .find((fact) => fact.scope.kind === 'site' || fact.scope.kind === 'mall') ?? null;
-  const mallEstimate = mallEstimateFact ? factDisplayValue(mallEstimateFact) : null;
+  const mallEstimate = mallEstimateFact?.status === 'available' ? mallEstimateFact.value : null;
   const estimateCapacityPct = mallEstimate === null ? null : pct(mallEstimate, mall.capacity);
   const offlineCameras = filteredCameras.filter((camera) => camera.streamStatus === 'down').length;
   const criticalAlertsToday = alertStats.total ?? 0;
