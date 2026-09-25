@@ -13,6 +13,12 @@ export type AreaHistoryPoint = {
 export type DashboardStatsData = {
   areas: OperatorFact[];
   points: AreaHistoryPoint[];
+  siteEstimateHistory?: {
+    readAt: string;
+    current: OperatorFact;
+    points: { observedAt: string; value: number | null }[];
+    truncated: boolean;
+  };
 };
 
 export type DashboardStatsFrame = Record<string, unknown> & {
@@ -84,6 +90,32 @@ export function parseDashboardStatsPayload(
       points.push(value as AreaHistoryPoint);
     }
     return { points };
+  }
+  if (section === 'site-estimate-history' && Array.isArray(payload.points) && payload.points.length <= 500) {
+    const current = OperatorFactSchema.safeParse(payload.current);
+    if (
+      !current.success ||
+      current.data.metric !== 'mall_occupancy_estimate' ||
+      !['site', 'mall'].includes(current.data.scope.kind) ||
+      (current.data.scope.kind === 'site' && current.data.scope.id !== siteId) ||
+      typeof payload.readAt !== 'string' ||
+      !Number.isFinite(Date.parse(payload.readAt)) ||
+      typeof payload.truncated !== 'boolean' ||
+      (current.data.observedAt !== null && Date.parse(current.data.observedAt) > Date.parse(payload.readAt))
+    ) return null;
+    const points: { observedAt: string; value: number | null }[] = [];
+    for (const value of payload.points) {
+      if (
+        !record(value) ||
+        typeof value.observedAt !== 'string' ||
+        !Number.isFinite(Date.parse(value.observedAt)) ||
+        Date.parse(value.observedAt) > Date.parse(payload.readAt) ||
+        !(value.value === null || (Number.isSafeInteger(value.value) && (value.value as number) >= 0)) ||
+        (points.length > 0 && Date.parse(value.observedAt) <= Date.parse(points.at(-1)!.observedAt))
+      ) return null;
+      points.push({ observedAt: value.observedAt, value: value.value as number | null });
+    }
+    return { siteEstimateHistory: { readAt: payload.readAt, current: current.data, points, truncated: payload.truncated } };
   }
   return null;
 }

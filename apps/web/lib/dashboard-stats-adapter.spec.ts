@@ -74,6 +74,22 @@ const point = {
   count: 0,
   observationConflict: false,
 };
+const currentEstimate = {
+  ...area,
+  metric: 'mall_occupancy_estimate',
+  calculation: 'entry_exit_balance',
+  scope: { kind: 'site', id: 'demo-lobby', label: 'Demo Lobby' },
+  businessDate: '2026-09-25',
+  timezone: 'Asia/Kolkata',
+  timePolicyVersion: 1,
+  source: { perimeterOrBoundaryIds: ['front-door'], methodVersion: 'exact-v2', exactness: 'exact_post_cutover' },
+};
+const estimatePayload = {
+  readAt: '2026-09-25T00:01:00.000Z',
+  current: { ...currentEstimate, value: 2 },
+  points: [{ observedAt: '2026-09-25T00:00:30.000Z', value: 2 }],
+  truncated: false,
+};
 
 function streamFrame(socket: SocketMock, kind: string, deliverySeq: number, extra: Record<string, unknown> = {}): Frame {
   const subscription = JSON.parse(socket.sent[0]) as { subscriptionId: string; generation: number };
@@ -95,11 +111,11 @@ async function flush() {
   await Promise.resolve();
 }
 
-async function mount(siteId: string) {
+async function mount(siteId: string, section: 'areas' | 'site-estimate-history' = 'areas') {
   mockState = undefined;
   mockRef = undefined;
   mockEffect = undefined;
-  const state = useDashboardStatsStream(siteId);
+  const state = useDashboardStatsStream(siteId, { mode: 'rolling', durationMs: 60 * 60 * 1000 }, section);
   const cleanup = (mockEffect as unknown as () => void | (() => void))();
   mockCleanup = typeof cleanup === 'function' ? cleanup : undefined;
   await flush();
@@ -145,6 +161,37 @@ describe('dashboard stats adapter and stream', () => {
     expect(parseDashboardStatsPayload('area-history', { points: [point] }, 'demo-lobby')).toEqual({ points: [point] });
     expect(parseDashboardStatsPayload('area-history', { points: [{ ...point, siteId: 'site-b' }] }, 'demo-lobby')).toBeNull();
     expect(parseDashboardStatsPayload('area-history', { points: [{ ...point, count: -1 }] }, 'demo-lobby')).toBeNull();
+    expect(parseDashboardStatsPayload('site-estimate-history', estimatePayload, 'demo-lobby')).toMatchObject({
+      siteEstimateHistory: { current: { value: 2 }, points: [{ value: 2 }] },
+    });
+    expect(parseDashboardStatsPayload('site-estimate-history', { ...estimatePayload, current: { ...currentEstimate, scope: { kind: 'site', id: 'other', label: 'Other' } } }, 'demo-lobby')).toBeNull();
+    expect(parseDashboardStatsPayload('site-estimate-history', { ...estimatePayload, points: [{ ...estimatePayload.points[0], value: -1 }] }, 'demo-lobby')).toBeNull();
+  });
+
+  it('receives the qualified site estimate snapshot and a newer live replacement without polling', async () => {
+    const { socket } = await mount('demo-lobby', 'site-estimate-history');
+    expect(JSON.parse(socket.sent[0]).sections).toEqual(['site-estimate-history']);
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'site-snap', parts: 1 }));
+    socket.emit(streamFrame(socket, 'snapshot.part', 1, {
+      snapshotId: 'site-snap', parts: 1, index: 0, siteId: 'demo-lobby', section: 'site-estimate-history', sectionVersion: 1, payload: estimatePayload,
+    }));
+    socket.emit(streamFrame(socket, 'snapshot.end', 2, { snapshotId: 'site-snap', parts: 1 }));
+    socket.emit(streamFrame(socket, 'caught_up', 3));
+    expect(mockState).toMatchObject({ status: 'live', data: { siteEstimateHistory: { current: { value: 2 } } } });
+    socket.emit(streamFrame(socket, 'section.replace', 4, {
+      siteId: 'demo-lobby', section: 'site-estimate-history', payload: {
+        ...estimatePayload,
+        readAt: '2026-09-25T00:02:00.000Z',
+        current: { ...currentEstimate, value: 3 },
+        points: [...estimatePayload.points, { observedAt: '2026-09-25T00:01:30.000Z', value: 3 }],
+      },
+    }));
+    expect(mockState).toMatchObject({ data: { siteEstimateHistory: { current: { value: 3 }, points: [{ value: 2 }, { value: 3 }] } } });
+    socket.emit(streamFrame(socket, 'section.replace', 5, {
+      siteId: 'demo-lobby', section: 'site-estimate-history', payload: estimatePayload,
+    }));
+    expect(mockState).toMatchObject({ data: { siteEstimateHistory: { current: { value: 3 } } } });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('applies multipart snapshots, ignores an exact duplicate, and marks incomplete history', async () => {

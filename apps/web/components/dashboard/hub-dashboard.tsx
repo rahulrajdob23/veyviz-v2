@@ -90,6 +90,7 @@ import {
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
+import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import { factDisplayValue } from '@/lib/operator-facts';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
@@ -153,8 +154,6 @@ type MallStats = {
   camerasLive: number;
   camerasTotal: number;
 };
-
-type MallEstimateHistory = { siteId: string; points: MallEstimateHistoryPoint[] };
 
 type DashboardAlert = {
   id: string;
@@ -539,13 +538,18 @@ function CameraStatusCard({
 function MallOccupancyCard({
   current,
   history,
+  reconnecting,
+  incomplete,
 }: {
   current: number | null;
   history: MallEstimateHistoryPoint[];
+  reconnecting: boolean;
+  incomplete: boolean;
 }) {
   const t = useTranslations('dashboard');
   const facts = useTranslations('analytics.operatorFacts');
   const locale = useLocale();
+  const analytics = useTranslations('analytics.page');
   const chartData = history
     .map((point) => ({ ts: Date.parse(point.observedAt), value: point.value }))
     .filter((point) => Number.isFinite(point.ts))
@@ -557,6 +561,8 @@ function MallOccupancyCard({
           <p className="text-muted-foreground mb-2 text-[10px] font-bold uppercase tracking-wider">
             {t('occupancy.title')}
           </p>
+          {reconnecting && <p className="text-muted-foreground text-xs">{analytics('reconnecting')}</p>}
+          {incomplete && <p className="text-muted-foreground text-xs">{t('stream.incompleteHistory')}</p>}
           <h2 className="text-foreground text-4xl font-bold tabular-nums leading-none">
             {current === null ? facts('unavailable') : formatDashboardNumber(current, locale)}
           </h2>
@@ -1227,11 +1233,7 @@ function buildFloors(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function HubDashboardExperience({
-  mallEstimateHistory,
-}: {
-  mallEstimateHistory?: MallEstimateHistory | null;
-} = {}) {
+export function HubDashboardExperience() {
   const locale = useLocale();
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
@@ -1315,6 +1317,14 @@ export function HubDashboardExperience({
   }, [siteFilterId, sites]);
   const { facts: operatorFacts, refetch: refetchOperatorFacts } =
     useOperatorFacts(operatorFactsSiteId);
+  const estimateStream = useDashboardStatsStream(
+    operatorFactsSiteId,
+    { mode: 'rolling', durationMs: 24 * 60 * 60 * 1000 },
+    'site-estimate-history',
+  );
+  const siteEstimateHistory = estimateStream.siteId === operatorFactsSiteId
+    ? estimateStream.data?.siteEstimateHistory
+    : undefined;
 
   const [mall, setMall] = useState<MallStats>({ capacity: 0, camerasLive: 0, camerasTotal: 0 });
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
@@ -1549,7 +1559,7 @@ export function HubDashboardExperience({
   }, [floors, selectedFloor, selectedFloorId, activeZoneId]);
 
   const mallEstimateFact =
-    operatorFacts?.boundaries
+    siteEstimateHistory?.current ?? operatorFacts?.boundaries
       .map((boundary) => boundary.mallOccupancyEstimate)
       .find((fact) => fact.scope.kind === 'site' || fact.scope.kind === 'mall') ?? null;
   const mallEstimate = mallEstimateFact ? factDisplayValue(mallEstimateFact) : null;
@@ -1775,11 +1785,9 @@ export function HubDashboardExperience({
             <div className="flex h-full w-full min-w-0 flex-col gap-4">
               <MallOccupancyCard
                 current={mallEstimate}
-                history={
-                  mallEstimateHistory?.siteId === operatorFactsSiteId
-                    ? mallEstimateHistory.points
-                    : []
-                }
+                history={siteEstimateHistory?.points ?? []}
+                reconnecting={estimateStream.status === 'reconnecting'}
+                incomplete={siteEstimateHistory?.truncated ?? false}
               />
             </div>
             <div className="flex flex-col gap-4">

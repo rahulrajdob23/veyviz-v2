@@ -46,6 +46,7 @@ const WS_URL = resolveWebSocketUrl(process.env.NEXT_PUBLIC_ALERTS_WS, '/ws/alert
 export function useDashboardStatsStream(
   siteId: string | null,
   historyRange: HistoryRange = { mode: 'rolling', durationMs: 60 * 60 * 1000 },
+  sections: 'areas' | 'site-estimate-history' = 'areas',
 ): State {
   const [state, setState] = useState<State>(EMPTY);
   const generationRef = useRef(0);
@@ -180,8 +181,22 @@ export function useDashboardStatsStream(
           if (!payload) return resync();
           if (payload.areas) next.areas.push(...payload.areas);
           if (payload.points) next.points.push(...payload.points);
+          if (payload.siteEstimateHistory) {
+            const part = payload.siteEstimateHistory;
+            const previous = next.siteEstimateHistory;
+            if (previous && (
+              previous.readAt !== part.readAt ||
+              previous.truncated !== part.truncated ||
+              JSON.stringify(previous.current) !== JSON.stringify(part.current) ||
+              (previous.points.length > 0 && part.points.length > 0 &&
+                Date.parse(previous.points.at(-1)!.observedAt) >= Date.parse(part.points[0].observedAt))
+            )) return resync();
+            next.siteEstimateHistory = { ...part, points: [...(previous?.points ?? []), ...part.points] };
+          }
         }
-        if (next.areas.length > 200 || next.points.length > 500) return resync();
+        if (next.areas.length > 200 || next.points.length > 500 ||
+          (sections === 'site-estimate-history' && !next.siteEstimateHistory) ||
+          (next.siteEstimateHistory?.points.length ?? 0) > 500) return resync();
         resetSnapshot();
         snapshotReady = true;
         setState({
@@ -200,7 +215,9 @@ export function useDashboardStatsStream(
           data: {
             areas: current.data?.areas ?? [],
             points: current.data?.points ?? [],
-            ...payload,
+            ...(payload.siteEstimateHistory && current.data?.siteEstimateHistory &&
+              Date.parse(payload.siteEstimateHistory.readAt) < Date.parse(current.data.siteEstimateHistory.readAt)
+              ? {} : payload),
           },
         }));
       } else if (frame.kind === 'caught_up') {
@@ -297,7 +314,7 @@ export function useDashboardStatsStream(
             subscriptionId,
             generation,
             siteId,
-            sections: ['areas', 'area-history'],
+            sections: sections === 'areas' ? ['areas', 'area-history'] : ['site-estimate-history'],
             history: {
               from: fixedFrom ?? from.toISOString(),
               to: fixedTo ?? to.toISOString(),
@@ -334,7 +351,7 @@ export function useDashboardStatsStream(
       resetSnapshot();
       socket?.close();
     };
-  }, [siteId, historyMode, fixedFrom, fixedTo, durationMs]);
+  }, [siteId, historyMode, fixedFrom, fixedTo, durationMs, sections]);
 
   return state.siteId === siteId
     ? state

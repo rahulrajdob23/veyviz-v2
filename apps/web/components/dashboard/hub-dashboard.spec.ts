@@ -59,10 +59,13 @@ describe('HubDashboardExperience', () => {
 
   it('keeps the original occupancy and floor layout with site-scoped verified estimate history', () => {
     expect(source).toContain('current={mallEstimate}');
+    expect(source).toContain("'site-estimate-history'");
+    expect(source).toContain('siteEstimateHistory?.current');
     expect(source).toContain('<FloorCarousel');
     expect(source).toContain('<FloorMap');
     expect(source).toContain('<SideAlertsPanel');
-    expect(source).toContain('mallEstimateHistory?.siteId === operatorFactsSiteId');
+    expect(source).toContain('estimateStream.siteId === operatorFactsSiteId');
+    expect(source).toContain('history={siteEstimateHistory?.points ?? []}');
     expect(source).toContain('value: point.value');
     expect(chartSource).toContain('connectNulls={false}');
     expect(chartSource).toContain('d.value === null');
