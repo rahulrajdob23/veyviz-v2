@@ -4,10 +4,6 @@ import path from 'node:path';
 describe('HubDashboardExperience', () => {
   const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8');
   const chartSource = readFileSync(path.join(__dirname, 'hub-dashboard-charts.tsx'), 'utf8');
-  const factsHook = readFileSync(
-    path.join(__dirname, '..', '..', 'hooks', 'use-operator-facts.ts'),
-    'utf8',
-  );
 
   it('keeps alert image and recording clip media inside app dialogs', () => {
     expect(source).not.toContain('alertMediaDownloadUrl');
@@ -25,13 +21,6 @@ describe('HubDashboardExperience', () => {
     expect(source).toContain("normalizeId(camera.site) !== normalizeId(siteFilterId ?? '')");
     expect(source).toContain('getDashboardSideAlertsCount(alertsAvailable ? alerts : null)');
     expect(source).not.toContain('useAlertStats');
-  });
-
-  it('does not leak delayed facts from site A after switching to site B', () => {
-    expect(factsHook).toContain('return () => requestRef.current?.abort();');
-    expect(factsHook).toContain('signal: controller.signal');
-    expect(factsHook).toContain('if (controller.signal.aborted) return;');
-    expect(factsHook).toContain('facts: facts?.siteId === siteId ? facts : null');
   });
 
   it('shows empty, offline, and unavailable camera states without claiming zero is healthy', () => {
@@ -61,6 +50,8 @@ describe('HubDashboardExperience', () => {
     expect(source).toContain('current={mallEstimate}');
     expect(source).toContain("'site-estimate-history'");
     expect(source).toContain('siteEstimateHistory?.current');
+    expect(source).toContain("estimateStream.status === 'live'");
+    expect(source).not.toContain('useOperatorFacts(');
     expect(source).toContain('<FloorCarousel');
     expect(source).toContain('<FloorMap');
     expect(source).toContain('<SideAlertsPanel');

@@ -89,7 +89,6 @@ import {
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
-import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
@@ -560,8 +559,12 @@ function MallOccupancyCard({
           <p className="text-muted-foreground mb-2 text-[10px] font-bold uppercase tracking-wider">
             {t('occupancy.title')}
           </p>
-          {reconnecting && <p className="text-muted-foreground text-xs">{analytics('reconnecting')}</p>}
-          {incomplete && <p className="text-muted-foreground text-xs">{t('stream.incompleteHistory')}</p>}
+          {reconnecting && (
+            <p className="text-muted-foreground text-xs">{analytics('reconnecting')}</p>
+          )}
+          {incomplete && (
+            <p className="text-muted-foreground text-xs">{t('stream.incompleteHistory')}</p>
+          )}
           <h2 className="text-foreground text-4xl font-bold tabular-nums leading-none">
             {current === null ? facts('unavailable') : formatDashboardNumber(current, locale)}
           </h2>
@@ -1314,16 +1317,15 @@ export function HubDashboardExperience() {
     if (siteFilterId !== 'all') return siteFilterId;
     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
   }, [siteFilterId, sites]);
-  const { facts: operatorFacts, refetch: refetchOperatorFacts } =
-    useOperatorFacts(operatorFactsSiteId);
   const estimateStream = useDashboardStatsStream(
     operatorFactsSiteId,
     { mode: 'rolling', durationMs: 24 * 60 * 60 * 1000 },
     'site-estimate-history',
   );
-  const siteEstimateHistory = estimateStream.siteId === operatorFactsSiteId
-    ? estimateStream.data?.siteEstimateHistory
-    : undefined;
+  const siteEstimateHistory =
+    estimateStream.siteId === operatorFactsSiteId
+      ? estimateStream.data?.siteEstimateHistory
+      : undefined;
 
   const [mall, setMall] = useState<MallStats>({ capacity: 0, camerasLive: 0, camerasTotal: 0 });
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
@@ -1353,7 +1355,6 @@ export function HubDashboardExperience() {
       Promise.resolve(refetchAlerts()),
       Promise.resolve(refetchAlertStats()),
       Promise.resolve(refetchSnapshot()),
-      Promise.resolve(refetchOperatorFacts()),
     ]).finally(() => {
       setRefreshingDashboard(false);
     });
@@ -1362,7 +1363,6 @@ export function HubDashboardExperience() {
     refetchAlertStats,
     refetchAlerts,
     refetchInventory,
-    refetchOperatorFacts,
     refetchSnapshot,
     refreshingDashboard,
   ]);
@@ -1557,11 +1557,11 @@ export function HubDashboardExperience() {
     }
   }, [floors, selectedFloor, selectedFloorId, activeZoneId]);
 
-  const mallEstimateFact =
-    siteEstimateHistory?.current ?? operatorFacts?.boundaries
-      .map((boundary) => boundary.mallOccupancyEstimate)
-      .find((fact) => fact.scope.kind === 'site' || fact.scope.kind === 'mall') ?? null;
-  const mallEstimate = mallEstimateFact?.status === 'available' ? mallEstimateFact.value : null;
+  const mallEstimateFact = siteEstimateHistory?.current ?? null;
+  const mallEstimate =
+    estimateStream.status === 'live' && mallEstimateFact?.status === 'available'
+      ? mallEstimateFact.value
+      : null;
   const estimateCapacityPct = mallEstimate === null ? null : pct(mallEstimate, mall.capacity);
   const offlineCameras = filteredCameras.filter((camera) => camera.streamStatus === 'down').length;
   const criticalAlertsToday = alertStats.total ?? 0;
