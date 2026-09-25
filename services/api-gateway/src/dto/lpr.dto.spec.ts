@@ -1,4 +1,5 @@
 import {
+  LprRecognitionIngestSchema,
   LprVehiclePolicyBodySchema,
   LprVisitDecisionCreateSchema,
 } from './lpr.dto';
@@ -47,6 +48,30 @@ describe('LPR DTO contracts', () => {
       LprVehiclePolicyBodySchema.safeParse({
         plateText: 'MH12AB7777',
         mode: 'authorized_once',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('accepts registered-service LPR snapshots as private bucket and object pointers', () => {
+    expect(
+      LprRecognitionIngestSchema.parse({
+        timestamp: 1_781_222_400_000,
+        camera: { id: 'camera-1' },
+        agent: { id: 'service-client-1' },
+        plate: { text: 'MH 12 AB 1234' },
+        snapshot: {
+          bucket: 'private-evidence',
+          objectKey: 'tenant-a/entry.jpg',
+        },
+      }).snapshot,
+    ).toEqual({ bucket: 'private-evidence', objectKey: 'tenant-a/entry.jpg' });
+    expect(
+      LprRecognitionIngestSchema.safeParse({
+        timestamp: 1_781_222_400_000,
+        camera: { id: 'camera-1' },
+        agent: { id: 'service-client-1' },
+        plate: { text: 'MH 12 AB 1234' },
+        snapshot: { bucket: 'private-evidence' },
       }).success,
     ).toBe(false);
   });

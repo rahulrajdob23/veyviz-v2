@@ -22,6 +22,28 @@ import {
 } from '@/lib/lnpr';
 
 describe('lnpr helpers', () => {
+  it('routes stored LPR evidence through the authenticated Product media proxy', () => {
+    const ledger = normalizeLnprVisitLedgerResponse({
+      data: [
+        {
+          id: 'visit 1',
+          cameraId: 'cam-01',
+          agentId: 'agent-01',
+          plateText: 'MH12AB1234',
+          entrySnapshot: {
+            tag: 'entry',
+            ts: '2026-04-13T10:30:00.000Z',
+            media: { state: 'available', reason: 'stored_object' },
+          },
+        },
+      ],
+    });
+
+    expect(ledger.data[0].entrySnapshot).toMatchObject({
+      imageUrl: '/web-api/media/lpr/visits/visit%201/snapshot?kind=entry',
+      mediaState: 'available',
+    });
+  });
   it('builds analytics query strings with camera and range filters', () => {
     const query = buildLnprQueryString({
       cameraId: 'cam-01',

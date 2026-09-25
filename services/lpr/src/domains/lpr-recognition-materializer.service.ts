@@ -344,10 +344,13 @@ export class LprRecognitionMaterializer {
   }
 
   private resolveMediaUrl(value: unknown) {
-    return (
+    const publicUrl =
       this.nonEmpty(this.recordValue(value, 'publicUrl')) ??
-      this.nonEmpty(this.recordValue(value, 'url'))
-    );
+      this.nonEmpty(this.recordValue(value, 'url'));
+    if (publicUrl) return publicUrl;
+    const bucket = this.nonEmpty(this.recordValue(value, 'bucket'));
+    const objectKey = this.nonEmpty(this.recordValue(value, 'objectKey'));
+    return bucket && objectKey ? `gs://${bucket}/${objectKey}` : undefined;
   }
 
   private deriveSourceEventId(input: {

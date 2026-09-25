@@ -216,11 +216,16 @@ export const LprRecognitionIngestSchema = z.object({
     text: z.string().trim().min(1),
     confidence: z.number().min(0).max(1).optional(),
   }),
-  snapshot: z.object({
-    publicUrl: z.string().url(),
-    bucket: z.string().trim().min(1).optional(),
-    objectKey: z.string().trim().min(1).optional(),
-  }),
+  snapshot: z
+    .object({
+      publicUrl: z.string().url().optional(),
+      bucket: z.string().trim().min(1).optional(),
+      objectKey: z.string().trim().min(1).optional(),
+    })
+    .refine(
+      (media) => Boolean(media.publicUrl || (media.bucket && media.objectKey)),
+      'A publicUrl or bucket and objectKey are required',
+    ),
   bbox: LprRecognitionBboxSchema,
   recording: LprMediaPointerSchema.optional(),
 });

@@ -408,7 +408,7 @@ function normalizeListPayload(raw: unknown): {
   return { items, metaRaw };
 }
 
-function normalizeSnapshot(value: unknown): LprVisitSnapshot | undefined {
+function normalizeSnapshot(value: unknown, visitId: string): LprVisitSnapshot | undefined {
   if (!value || typeof value !== 'object') {
     return undefined;
   }
@@ -437,7 +437,9 @@ function normalizeSnapshot(value: unknown): LprVisitSnapshot | undefined {
   const imageUrl = resolvedAlertRef
     ? (sanitizeAlertMediaUrl(rawImageUrl || undefined, resolvedAlertRef, 'preview', true) ??
       alertMediaPreviewUrl(resolvedAlertRef))
-    : (sanitizeAlertMediaUrl(rawImageUrl || undefined, undefined, 'preview', false) ?? '');
+    : media?.state === 'available' && media.reason === 'stored_object' && tag !== 'pass'
+      ? `/web-api/media/lpr/visits/${encodeURIComponent(visitId)}/snapshot?kind=${tag}`
+      : (sanitizeAlertMediaUrl(rawImageUrl || undefined, undefined, 'preview', false) ?? '');
   const ownerState = media?.state;
   const mediaState: LprMediaState = imageUrl
     ? 'available'
@@ -761,12 +763,12 @@ function normalizeLedgerEntry(raw: unknown): LnprVisitLedgerEntry | null {
     return null;
   }
 
-  const entrySnapshot = normalizeSnapshot(record.entrySnapshot);
-  const exitSnapshot = normalizeSnapshot(record.exitSnapshot);
+  const entrySnapshot = normalizeSnapshot(record.entrySnapshot, id);
+  const exitSnapshot = normalizeSnapshot(record.exitSnapshot, id);
   const snapshots = [
     ...(Array.isArray(record.snapshots)
       ? record.snapshots
-          .map((item) => normalizeSnapshot(item))
+          .map((item) => normalizeSnapshot(item, id))
           .filter((item): item is LprVisitSnapshot => Boolean(item))
       : []),
     ...(entrySnapshot ? [entrySnapshot] : []),

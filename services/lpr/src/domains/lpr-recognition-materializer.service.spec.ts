@@ -102,6 +102,32 @@ describe('LprRecognitionMaterializer', () => {
     );
   });
 
+  it('materializes a registered service private object pointer without a read URL', async () => {
+    const { service, visitSessionModel } = createService();
+    await service.materialize({
+      tenantId: 'tenant-a',
+      eventId: 'external-lpr-1',
+      timestamp: 1_781_222_400_000,
+      camera: { id: 'camera-1' },
+      agent: { id: 'agent-1' },
+      plate: { text: 'MH 12 AB 1234', confidence: 0.96 },
+      snapshot: { bucket: 'private-evidence', objectKey: 'tenant-a/entry.jpg' },
+    });
+
+    expect(visitSessionModel.updateOne).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a', sourceEventId: 'external-lpr-1' },
+      expect.objectContaining({
+        $setOnInsert: expect.objectContaining({
+          snapshotUrl: 'gs://private-evidence/tenant-a/entry.jpg',
+          entrySnapshot: expect.objectContaining({
+            imageUrl: 'gs://private-evidence/tenant-a/entry.jpg',
+          }),
+        }),
+      }),
+      { upsert: true },
+    );
+  });
+
   it('does not write incomplete recognitions', async () => {
     const { service, lnprEventModel, visitSessionModel } = createService();
 

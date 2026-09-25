@@ -1,9 +1,12 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -139,6 +142,34 @@ export class MediaController {
   ) {
     const result = await this.mediaService.streamRecordingThumbnail({
       recordingId,
+      tenantId,
+      user: req.user,
+      sourceIp: req.ip ?? req.socket?.remoteAddress,
+    });
+    this.pipeMediaResult(res, result);
+  }
+
+  @Get('lpr/visits/:visitId/snapshot')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Stream an LPR visit snapshot through the app media proxy',
+  })
+  async streamLprVisitSnapshot(
+    @Param('visitId') visitId: string,
+    @Query('kind') kind: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Res() res: Response,
+  ) {
+    if (kind !== 'entry' && kind !== 'exit') {
+      throw new BadRequestException('kind must be entry or exit');
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    const result = await this.mediaService.streamLprVisitSnapshot({
+      visitId,
+      kind,
       tenantId,
       user: req.user,
       sourceIp: req.ip ?? req.socket?.remoteAddress,
