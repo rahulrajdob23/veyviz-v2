@@ -90,7 +90,7 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
     }
   });
 
-  it('commits counts with progress, ignores replay, and rejects missing or old observations atomically', async () => {
+  it('commits counts, ignores replay, and recovers a provisional out-of-order observation', async () => {
     const deliver = (sequence: number, entries: number, exits: number) => {
       const crossing = event(sequence, entries, exits);
       return ledger.acceptBatch([{ access, event: crossing }], (session) =>
@@ -123,7 +123,9 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
     await deliver(2, 0, 1);
     await deliver(3, 0, 0);
     expect(await estimateAt(3)).toBe(12);
-    await expect(deliver(5, 1, 0)).rejects.toThrow();
+    await deliver(5, 1, 0);
+    expect(await store.latest(access, siteId)).toBeNull();
+    expect(await estimateAt(5)).toBeNull();
     const old = event(4, 1, 0);
     old.observedAt = '2026-09-25T10:00:02.500Z';
     await expect(
@@ -132,10 +134,17 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
       ),
     ).rejects.toThrow();
     expect(await ledger.totals(reader, range(time(6)))).toEqual({
-      acceptedEvents: 2,
-      entryCrossings: 3,
+      acceptedEvents: 3,
+      entryCrossings: 4,
       exitCrossings: 1,
     });
-    expect(await store.latest(access, siteId)).toBe(time(4));
+    await deliver(4, 0, 0);
+    expect(await estimateAt(5)).toBe(13);
+    expect(await ledger.totals(reader, range(time(6)))).toEqual({
+      acceptedEvents: 3,
+      entryCrossings: 4,
+      exitCrossings: 1,
+    });
+    expect(await store.latest(access, siteId)).toBe(time(6));
   }, 30000);
 });
