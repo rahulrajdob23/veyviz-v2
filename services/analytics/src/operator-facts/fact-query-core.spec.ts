@@ -222,6 +222,18 @@ describe('pure operator fact query core', () => {
     expect(s.totals).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toExclusive: cutoff }));
   });
 
+  it('withholds current balance when every entrance stopped progressing', async () => {
+    const readAt = new Date('2026-09-06T07:10:00.000Z');
+    const s = setup(authority(), () => readAt, limits, [], '2026-09-06T07:04:00.000Z');
+    const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), {
+      ...approval(s.owner),
+      openingBaseline: { value: 10, asOf: '2026-09-06T07:00:00.000Z' },
+    });
+    expect(result.mallEstimate).toMatchObject({ status: 'unavailable', value: null,
+      reason: 'crossing_coverage_stale' });
+    expect(s.totals).not.toHaveBeenCalled();
+  });
+
   it('can qualify a post-start baseline while day totals remain unavailable', async () => {
     const cutoff = '2026-09-06T07:00:45.000Z';
     const baselineAt = '2026-09-06T07:00:20.000Z';

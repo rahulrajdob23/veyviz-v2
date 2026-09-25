@@ -151,6 +151,16 @@ export class MongoCrossingProgressStore {
       if (prior.digest !== row.digest) throw new Error('Conflicting crossing progress');
       return;
     }
+    if (observationSequence > 1) {
+      const predecessor = await this.collection.findOne({
+        _id: `${this.prefix(access)}:${String(observationSequence - 1).padStart(16, '0')}`,
+      }, { session, maxTimeMS: this.limits.queryTimeoutMs });
+      if (!predecessor || predecessor.siteId !== siteId ||
+          predecessor.progress.processedFrom !== input.progress.processedFrom ||
+          predecessor.progress.completeThrough > event.observedAt ||
+          predecessor.progress.completeThrough > input.progress.completeThrough)
+        throw new Error('Crossing progress sequence or time gap');
+    }
     await this.collection.insertOne(row, { session, maxTimeMS: this.limits.queryTimeoutMs });
   }
 

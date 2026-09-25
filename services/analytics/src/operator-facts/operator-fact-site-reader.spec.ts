@@ -1,5 +1,6 @@
 import { businessWindowForInstant } from '@veyviz/contracts/dist/operator-facts';
 import type { MongoOccupancyCorrectionStore } from './occupancy-correction.store';
+import { correctionConfigurationHash } from './occupancy-correction.store';
 import type {
   CrossingEvidence,
   DirectAreaObservation,
@@ -130,6 +131,28 @@ function setup(owner = authority(), clock = now) {
 }
 
 describe('OperatorFactSiteReader', () => {
+  it('keeps a newer Topology opening baseline ahead of an older saved correction', async () => {
+    const owner = authority();
+    owner.boundarySets[0].configurationVersion = 'approved-v2';
+    const s = setup(owner);
+    const approved = { ...approval(owner),
+      confirmedAt: '2026-09-06T01:28:30.000Z',
+      openingBaseline: { value: 100, asOf: '2026-09-06T01:28:00.000Z' } };
+    s.readAuthority.mockResolvedValue({ authority: owner, approvals: [approved] });
+    const corrections = { latest: jest.fn().mockResolvedValue({
+      value: 10, effectiveAt: '2026-09-06T01:27:00.000Z',
+      recordedAt: '2026-09-06T01:27:30.000Z', actor: 'operator',
+      configurationVersion: correctionConfigurationHash([
+        target.tenantId, target.siteId, 'main-door', 'approved-v2',
+        'site', target.siteId, [['door-camera', 'main-door-line']],
+      ]),
+    }) } as unknown as MongoOccupancyCorrectionStore;
+    const reader = new OperatorFactSiteReader(
+      s.configurationOwner, s.dataOwner, limits, () => now, corrections,
+    );
+    expect((await reader.current(target)).boundaries[0].mallOccupancyEstimate)
+      .toMatchObject({ status: 'available', value: 330 });
+  });
   it('binds corrections to authorized source versions but preserves them across reporting changes', async () => {
     const owner = authority();
     owner.boundarySets[0].configurationVersion = 'source-v4';

@@ -34,6 +34,7 @@ type ExactRangeResult =
   | { status: 'unavailable'; reason: string; state: Quality };
 // One site reporting window can require a second slice on a DST fall-back day.
 const MAX_REPORTING_WINDOW_SLICES = 2;
+const MAX_CURRENT_CROSSING_LAG_MS = 5 * 60 * 1_000;
 // A read can safely bootstrap a short missing checkpoint chain. Routine day rollover advances
 // one checkpoint, while older retained chains resume from their latest durable checkpoint.
 // This is an application-work bound, not a supplier throughput or retention promise.
@@ -550,6 +551,8 @@ export class FactQueryCore {
         });
         if (!cutoff || instant(cutoff) <= instant(window.startInclusive) || instant(cutoff) > this.now())
           return unavailable('crossing_coverage_missing');
+        if (this.now() - instant(cutoff) > MAX_CURRENT_CROSSING_LAG_MS)
+          return unavailable('crossing_coverage_stale', 'stale');
         asOf = cutoff;
       } catch {
         return unavailable('crossing_coverage_store_unavailable');

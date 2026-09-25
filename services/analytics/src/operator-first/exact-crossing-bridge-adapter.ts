@@ -596,7 +596,8 @@ export class ExactCrossingBridgeAdapter {
     }
     await this.ledger.acceptBatch(prepared, progressRows.length
       ? async (session) => {
-          for (const row of progressRows)
+          for (const row of progressRows.sort((left, right) =>
+            left.input.observationSequence - right.input.observationSequence))
             await this.progress.accept(row.access, row.event, row.input, session, scope.siteId!);
         }
       : undefined);

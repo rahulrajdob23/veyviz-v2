@@ -188,6 +188,13 @@ export class OperatorFactSiteReader {
       latest.configurationVersion !== this.configurationVersion(authority, set)
     )
       return null;
+    if (base?.openingBaseline) {
+      const times = [
+        base.openingBaseline.asOf, base.confirmedAt, latest.effectiveAt, latest.recordedAt,
+      ].map(Date.parse);
+      if (times.some((time) => !Number.isFinite(time)) ||
+          times[2] < times[0] || times[3] < times[1]) return null;
+    }
     const structuralApproval = base !== null && base.tenantId === authority.tenantId &&
       base.siteId === authority.siteId && base.boundarySetId === set.id &&
       base.timePolicyVersion === authority.policy.version &&
