@@ -743,13 +743,13 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ANALYTICS_HOST: 0.0.0.0
   ANALYTICS_METADATA_AUTHORITY: managed-mongodb
-  DASHBOARD_STATS_STREAM_ENABLED: {{ ternary "1" "0" (.Values.dashboardStatsStreamEnabled | default false) | quote }}
   ANALYTICS_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-database") | quote }}
   ANALYTICS_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
   ANALYTICS_STREAM_KEY: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "optional-analytics-combined-stream-key") | quote }}
   CAMERA_ONLINE_THRESHOLD_MS: '60000'
   CONFIG_PROFILE: analytics
+  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
   FOOTFALL_STREAM_KEY: analytics:footfall
   INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
@@ -851,12 +851,12 @@ data:
   API_PORT: '3001'
   CONFIG_PROFILE: alerts
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
+  DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
   ENABLE_GATEWAY_ALERTS_WS: 'false'
   FORENSICS_SERVICE_HOST: forensics-service
   FORENSICS_SERVICE_PORT: '7001'
   FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
   GATEWAY_INSTANCE_ID: alerts
-  DASHBOARD_STATS_TRIAL_SCOPE: {{ .Values.dashboardStatsTrialScope | default "" | quote }}
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_PROJECT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id") | quote }}
   GCS_PUBLIC_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-public-base-url") | quote }}
@@ -944,6 +944,7 @@ data:
   CONNECTOR_BOOTSTRAP_BASE: {{ printf "https://%s/connector-bootstrap" .Values.tenant.domains.ingest | default "" | quote }}
   CONNECTOR_MQTT_PUBLIC_URL: {{ include "veyviz-hub.machineIngressMqttPublicUrl" . | quote }}
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
+  DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/device/bootstrap-cert
   DEVICE_MTLS_ENFORCE: 'true'
   DEVICE_MTLS_REQUIRE_PERMISSION: 'true'
@@ -956,7 +957,6 @@ data:
   FORENSICS_SERVICE_PORT: '7001'
   FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
   GATEWAY_INSTANCE_ID: core
-  DASHBOARD_STATS_TRIAL_SCOPE: {{ .Values.dashboardStatsTrialScope | default "" | quote }}
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_PROJECT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id") | quote }}
   GCS_PUBLIC_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-public-base-url") | quote }}
@@ -7402,7 +7402,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-analytics-service-config: sha256:b55ec1a5a0ec0b1872c1b603d25d394a9de84980f2060958f2a870da7c0fb330
+        checksum.veyviz.com/configmap-analytics-service-config: sha256:0b89a4e9e808cdcca1ea7797663ce2cd83c14c7921e3e91a7f19c805d5385077
         checksum.veyviz.com/secretproviderclass-analytics-service-secret-manag-d784d94a1b38: sha256:7b4d4814e3fdb28df1eef65be35a812ed462176ebe5339772d1bb4ac3062edc6
       labels:
         app.kubernetes.io/component: analytics
@@ -7545,7 +7545,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-alerts-config: sha256:69b25ce3db5beffe9bac5577feff882552f60afbc66134955bb44448506b7662
+        checksum.veyviz.com/configmap-api-gateway-alerts-config: sha256:4b4e0384977d040dbceeee8e7146de91f1471946157b58273be0083fe72361bd
         checksum.veyviz.com/secretproviderclass-api-gateway-alerts-secret-manager-owner-v2: sha256:6123df2b8a36263e6f97383f8bc548fbe58b046e5afa6f38ed403da7931e119b
       labels:
         app.kubernetes.io/component: alerts
@@ -7699,7 +7699,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:1cb71c49ec246b3cd902f1cbd6546f35b452e6f51e16cc14c9adc04e9cee5d4b
+        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:6451116f25795734a006cefe43d4f8f27cb57b51716cfb4c9a421ccde5e00e59
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core

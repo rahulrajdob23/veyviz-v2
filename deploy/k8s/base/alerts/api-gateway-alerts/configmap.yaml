@@ -15,6 +15,7 @@ data:
   API_GATEWAY_ROUTE_GROUPS: alerts
   CONFIG_PROFILE: alerts
   GATEWAY_INSTANCE_ID: alerts
+  DASHBOARD_STATS_TRIAL_SCOPE: <dashboard-stats-trial-scope>
   ENABLE_GATEWAY_ALERTS_WS: 'false'
   ALERTS_BROWSER_ROUTE_PREFIXES: /api/alerts,/api/alert-types
   ALERT_TYPES_BROWSER_ROUTE_PREFIXES: /api/alert-types
