@@ -1559,7 +1559,9 @@ export function HubDashboardExperience() {
 
   const mallEstimateFact = siteEstimateHistory?.current ?? null;
   const mallEstimate =
-    estimateStream.status === 'live' && mallEstimateFact?.status === 'available'
+    estimateStream.status === 'live' &&
+    !estimateStream.estimateExpired &&
+    mallEstimateFact?.status === 'available'
       ? mallEstimateFact.value
       : null;
   const estimateCapacityPct = mallEstimate === null ? null : pct(mallEstimate, mall.capacity);

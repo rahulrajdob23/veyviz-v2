@@ -51,6 +51,7 @@ describe('HubDashboardExperience', () => {
     expect(source).toContain("'site-estimate-history'");
     expect(source).toContain('siteEstimateHistory?.current');
     expect(source).toContain("estimateStream.status === 'live'");
+    expect(source).toContain('!estimateStream.estimateExpired');
     expect(source).not.toContain('useOperatorFacts(');
     expect(source).toContain('<FloorCarousel');
     expect(source).toContain('<FloorMap');

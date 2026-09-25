@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 let mockState: unknown;
 let mockRef: { current: unknown } | undefined;
 let mockEffect: (() => void | (() => void)) | undefined;
@@ -6,17 +7,24 @@ let mockCleanup: (() => void) | undefined;
 jest.mock('react', () => ({
   useState: (initial: unknown) => {
     if (mockState === undefined) mockState = initial;
-    return [mockState, (next: unknown) => {
-      mockState = typeof next === 'function'
-        ? (next as (current: unknown) => unknown)(mockState)
-        : next;
-    }];
+    return [
+      mockState,
+      (next: unknown) => {
+        mockState =
+          typeof next === 'function' ? (next as (current: unknown) => unknown)(mockState) : next;
+      },
+    ];
   },
   useRef: (initial: unknown) => (mockRef ??= { current: initial }),
-  useEffect: (effect: () => void | (() => void)) => { mockEffect = effect; },
+  useEffect: (effect: () => void | (() => void)) => {
+    mockEffect = effect;
+  },
 }));
 
-const { parseDashboardStatsFrame, parseDashboardStatsPayload } = require('./dashboard-stats-adapter');
+const {
+  parseDashboardStatsFrame,
+  parseDashboardStatsPayload,
+} = require('./dashboard-stats-adapter');
 const { useDashboardStatsStream } = require('../hooks/use-dashboard-stats-stream');
 
 type Frame = Record<string, unknown> & {
@@ -36,11 +44,21 @@ class SocketMock {
   sent: string[] = [];
   closed = false;
 
-  constructor() { SocketMock.instances.push(this); }
-  send(value: string) { this.sent.push(value); }
-  close() { this.closed = true; }
-  open() { this.onopen?.(); }
-  emit(frame: Frame) { this.onmessage?.({ data: JSON.stringify(frame) }); }
+  constructor() {
+    SocketMock.instances.push(this);
+  }
+  send(value: string) {
+    this.sent.push(value);
+  }
+  close() {
+    this.closed = true;
+  }
+  open() {
+    this.onopen?.();
+  }
+  emit(frame: Frame) {
+    this.onmessage?.({ data: JSON.stringify(frame) });
+  }
 }
 
 const area = {
@@ -82,7 +100,11 @@ const currentEstimate = {
   businessDate: '2026-09-25',
   timezone: 'Asia/Kolkata',
   timePolicyVersion: 1,
-  source: { perimeterOrBoundaryIds: ['front-door'], methodVersion: 'exact-v2', exactness: 'exact_post_cutover' },
+  source: {
+    perimeterOrBoundaryIds: ['front-door'],
+    methodVersion: 'exact-v2',
+    exactness: 'exact_post_cutover',
+  },
 };
 const estimatePayload = {
   readAt: '2026-09-25T00:01:00.000Z',
@@ -91,7 +113,12 @@ const estimatePayload = {
   truncated: false,
 };
 
-function streamFrame(socket: SocketMock, kind: string, deliverySeq: number, extra: Record<string, unknown> = {}): Frame {
+function streamFrame(
+  socket: SocketMock,
+  kind: string,
+  deliverySeq: number,
+  extra: Record<string, unknown> = {},
+): Frame {
   const subscription = JSON.parse(socket.sent[0]) as { subscriptionId: string; generation: number };
   return {
     protocolVersion: 1,
@@ -115,7 +142,12 @@ async function mount(siteId: string, section: 'areas' | 'site-estimate-history' 
   mockState = undefined;
   mockRef = undefined;
   mockEffect = undefined;
-  const state = useDashboardStatsStream(siteId, { mode: 'rolling', durationMs: 60 * 60 * 1000 }, section);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const state = useDashboardStatsStream(
+    siteId,
+    { mode: 'rolling', durationMs: 60 * 60 * 1000 },
+    section,
+  );
   const cleanup = (mockEffect as unknown as () => void | (() => void))();
   mockCleanup = typeof cleanup === 'function' ? cleanup : undefined;
   await flush();
@@ -149,78 +181,228 @@ describe('dashboard stats adapter and stream', () => {
   });
 
   it('rejects malformed envelopes and payloads while preserving valid direct-area and history data', () => {
-    const valid = streamFrame({ sent: [JSON.stringify({ subscriptionId: 's', generation: 1 })] } as SocketMock, 'status', 0);
+    const valid = streamFrame(
+      { sent: [JSON.stringify({ subscriptionId: 's', generation: 1 })] } as SocketMock,
+      'status',
+      0,
+    );
     expect(parseDashboardStatsFrame(valid)).toEqual(valid);
     expect(parseDashboardStatsFrame({ ...valid, generation: 0 })).toBeNull();
-    expect(parseDashboardStatsFrame({ ...valid, deliverySeq: Number.MAX_SAFE_INTEGER + 1 })).toBeNull();
+    expect(
+      parseDashboardStatsFrame({ ...valid, deliverySeq: Number.MAX_SAFE_INTEGER + 1 }),
+    ).toBeNull();
     expect(parseDashboardStatsFrame({ ...valid, emittedAt: 'yesterday' })).toBeNull();
     expect(parseDashboardStatsFrame([])).toBeNull();
-    expect(parseDashboardStatsPayload('areas', { areas: [area] }, 'demo-lobby')).toEqual({ areas: [area] });
-    expect(parseDashboardStatsPayload('areas', { areas: [{ ...area, value: -1 }] }, 'demo-lobby')).toBeNull();
-    expect(parseDashboardStatsPayload('areas', { areas: [area], extra: true }, 'demo-lobby')).toEqual({ areas: [area] });
-    expect(parseDashboardStatsPayload('area-history', { points: [point] }, 'demo-lobby')).toEqual({ points: [point] });
-    expect(parseDashboardStatsPayload('area-history', { points: [{ ...point, siteId: 'site-b' }] }, 'demo-lobby')).toBeNull();
-    expect(parseDashboardStatsPayload('area-history', { points: [{ ...point, count: -1 }] }, 'demo-lobby')).toBeNull();
-    expect(parseDashboardStatsPayload('site-estimate-history', estimatePayload, 'demo-lobby')).toMatchObject({
+    expect(parseDashboardStatsPayload('areas', { areas: [area] }, 'demo-lobby')).toEqual({
+      areas: [area],
+    });
+    expect(
+      parseDashboardStatsPayload('areas', { areas: [{ ...area, value: -1 }] }, 'demo-lobby'),
+    ).toBeNull();
+    expect(
+      parseDashboardStatsPayload('areas', { areas: [area], extra: true }, 'demo-lobby'),
+    ).toEqual({ areas: [area] });
+    expect(parseDashboardStatsPayload('area-history', { points: [point] }, 'demo-lobby')).toEqual({
+      points: [point],
+    });
+    expect(
+      parseDashboardStatsPayload(
+        'area-history',
+        { points: [{ ...point, siteId: 'site-b' }] },
+        'demo-lobby',
+      ),
+    ).toBeNull();
+    expect(
+      parseDashboardStatsPayload(
+        'area-history',
+        { points: [{ ...point, count: -1 }] },
+        'demo-lobby',
+      ),
+    ).toBeNull();
+    expect(
+      parseDashboardStatsPayload('site-estimate-history', estimatePayload, 'demo-lobby'),
+    ).toMatchObject({
       siteEstimateHistory: { current: { value: 2 }, points: [{ value: 2 }] },
     });
-    expect(parseDashboardStatsPayload('site-estimate-history', { ...estimatePayload, current: { ...currentEstimate, scope: { kind: 'site', id: 'other', label: 'Other' } } }, 'demo-lobby')).toBeNull();
-    expect(parseDashboardStatsPayload('site-estimate-history', { ...estimatePayload, points: [{ ...estimatePayload.points[0], value: -1 }] }, 'demo-lobby')).toBeNull();
+    expect(
+      parseDashboardStatsPayload(
+        'site-estimate-history',
+        {
+          ...estimatePayload,
+          current: { ...currentEstimate, scope: { kind: 'site', id: 'other', label: 'Other' } },
+        },
+        'demo-lobby',
+      ),
+    ).toBeNull();
+    expect(
+      parseDashboardStatsPayload(
+        'site-estimate-history',
+        { ...estimatePayload, points: [{ ...estimatePayload.points[0], value: -1 }] },
+        'demo-lobby',
+      ),
+    ).toBeNull();
   });
 
   it('receives the qualified site estimate snapshot and a newer live replacement without polling', async () => {
     const { socket } = await mount('demo-lobby', 'site-estimate-history');
     expect(JSON.parse(socket.sent[0]).sections).toEqual(['site-estimate-history']);
     socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'site-snap', parts: 1 }));
-    socket.emit(streamFrame(socket, 'snapshot.part', 1, {
-      snapshotId: 'site-snap', parts: 1, index: 0, siteId: 'demo-lobby', section: 'site-estimate-history', sectionVersion: 1, payload: estimatePayload,
-    }));
+    socket.emit(
+      streamFrame(socket, 'snapshot.part', 1, {
+        snapshotId: 'site-snap',
+        parts: 1,
+        index: 0,
+        siteId: 'demo-lobby',
+        section: 'site-estimate-history',
+        sectionVersion: 1,
+        payload: estimatePayload,
+      }),
+    );
     socket.emit(streamFrame(socket, 'snapshot.end', 2, { snapshotId: 'site-snap', parts: 1 }));
     socket.emit(streamFrame(socket, 'caught_up', 3));
-    expect(mockState).toMatchObject({ status: 'live', data: { siteEstimateHistory: { current: { value: 2 } } } });
-    socket.emit(streamFrame(socket, 'section.replace', 4, {
-      siteId: 'demo-lobby', section: 'site-estimate-history', payload: {
-        ...estimatePayload,
-        readAt: '2026-09-25T00:02:00.000Z',
-        current: { ...currentEstimate, value: 3 },
-        points: [...estimatePayload.points, { observedAt: '2026-09-25T00:01:30.000Z', value: 3 }],
+    expect(mockState).toMatchObject({
+      status: 'live',
+      data: { siteEstimateHistory: { current: { value: 2 } } },
+    });
+    socket.emit(
+      streamFrame(socket, 'section.replace', 4, {
+        siteId: 'demo-lobby',
+        section: 'site-estimate-history',
+        payload: {
+          ...estimatePayload,
+          readAt: '2026-09-25T00:02:00.000Z',
+          current: { ...currentEstimate, value: 3 },
+          points: [...estimatePayload.points, { observedAt: '2026-09-25T00:01:30.000Z', value: 3 }],
+        },
+      }),
+    );
+    expect(mockState).toMatchObject({
+      data: {
+        siteEstimateHistory: { current: { value: 3 }, points: [{ value: 2 }, { value: 3 }] },
       },
-    }));
-    expect(mockState).toMatchObject({ data: { siteEstimateHistory: { current: { value: 3 }, points: [{ value: 2 }, { value: 3 }] } } });
-    socket.emit(streamFrame(socket, 'section.replace', 5, {
-      siteId: 'demo-lobby', section: 'site-estimate-history', payload: estimatePayload,
-    }));
+    });
+    socket.emit(
+      streamFrame(socket, 'section.replace', 5, {
+        siteId: 'demo-lobby',
+        section: 'site-estimate-history',
+        payload: estimatePayload,
+      }),
+    );
     expect(mockState).toMatchObject({ data: { siteEstimateHistory: { current: { value: 3 } } } });
     expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('expires a silent live estimate and restores it when a fresh WebSocket update arrives', async () => {
+    jest.setSystemTime(new Date('2026-09-25T00:01:00.000Z'));
+    const { socket } = await mount('demo-lobby', 'site-estimate-history');
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'site-snap', parts: 1 }));
+    socket.emit(
+      streamFrame(socket, 'snapshot.part', 1, {
+        snapshotId: 'site-snap',
+        parts: 1,
+        index: 0,
+        siteId: 'demo-lobby',
+        section: 'site-estimate-history',
+        sectionVersion: 1,
+        payload: estimatePayload,
+      }),
+    );
+    socket.emit(streamFrame(socket, 'snapshot.end', 2, { snapshotId: 'site-snap', parts: 1 }));
+    socket.emit(streamFrame(socket, 'caught_up', 3));
+    expect(mockState).toMatchObject({ status: 'live', estimateExpired: false });
+    jest.advanceTimersByTime(4 * 60 * 1000);
+    expect(mockState).toMatchObject({ status: 'live', estimateExpired: true });
+    expect(socket.closed).toBe(false);
+    socket.emit(
+      streamFrame(socket, 'section.replace', 4, {
+        siteId: 'demo-lobby',
+        section: 'site-estimate-history',
+        payload: {
+          ...estimatePayload,
+          readAt: '2026-09-25T00:05:02.000Z',
+          current: { ...currentEstimate, observedAt: '2026-09-25T00:05:01.000Z', value: 3 },
+          points: [{ observedAt: '2026-09-25T00:05:01.000Z', value: 3 }],
+        },
+      }),
+    );
+    expect(mockState).toMatchObject({ status: 'live', estimateExpired: false });
   });
 
   it('applies multipart snapshots, ignores an exact duplicate, and marks incomplete history', async () => {
     const { socket, cleanup } = await mount('demo-lobby');
     const begin = streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'snap-1', parts: 2 });
     const areaPart = streamFrame(socket, 'snapshot.part', 1, {
-      snapshotId: 'snap-1', parts: 2, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] },
+      snapshotId: 'snap-1',
+      parts: 2,
+      index: 0,
+      siteId: 'demo-lobby',
+      section: 'areas',
+      sectionVersion: 1,
+      payload: { areas: [area] },
     });
     socket.emit(begin);
     socket.emit(areaPart);
     socket.emit(areaPart);
-    socket.emit(streamFrame(socket, 'snapshot.part', 2, {
-      snapshotId: 'snap-1', parts: 2, index: 1, siteId: 'demo-lobby', section: 'area-history', sectionVersion: 1, payload: { points: [point] },
-    }));
+    socket.emit(
+      streamFrame(socket, 'snapshot.part', 2, {
+        snapshotId: 'snap-1',
+        parts: 2,
+        index: 1,
+        siteId: 'demo-lobby',
+        section: 'area-history',
+        sectionVersion: 1,
+        payload: { points: [point] },
+      }),
+    );
     socket.emit(streamFrame(socket, 'snapshot.end', 3, { snapshotId: 'snap-1', parts: 2 }));
-    expect(mockState).toMatchObject({ status: 'syncing', data: { areas: [{ value: 0 }], points: [{ siteId: 'demo-lobby' }] } });
+    expect(mockState).toMatchObject({
+      status: 'syncing',
+      data: { areas: [{ value: 0 }], points: [{ siteId: 'demo-lobby' }] },
+    });
     socket.emit(streamFrame(socket, 'caught_up', 4));
-    socket.emit(streamFrame(socket, 'status', 5, { siteId: 'demo-lobby', section: 'area-history', freshness: 'incomplete' }));
+    socket.emit(
+      streamFrame(socket, 'status', 5, {
+        siteId: 'demo-lobby',
+        section: 'area-history',
+        freshness: 'incomplete',
+      }),
+    );
     expect(mockState).toMatchObject({ status: 'live', historyIncomplete: true });
     if (typeof cleanup === 'function') cleanup();
   });
 
   it.each([
-    ['delivery sequence gap', (socket: SocketMock) => socket.emit(streamFrame(socket, 'snapshot.part', 2, {
-      snapshotId: 'snap-1', parts: 1, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] },
-    }))],
-    ['stream epoch change', (socket: SocketMock) => socket.emit(streamFrame(socket, 'snapshot.part', 1, {
-      streamEpoch: 'epoch-b', snapshotId: 'snap-1', parts: 1, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] },
-    }))],
+    [
+      'delivery sequence gap',
+      (socket: SocketMock) =>
+        socket.emit(
+          streamFrame(socket, 'snapshot.part', 2, {
+            snapshotId: 'snap-1',
+            parts: 1,
+            index: 0,
+            siteId: 'demo-lobby',
+            section: 'areas',
+            sectionVersion: 1,
+            payload: { areas: [area] },
+          }),
+        ),
+    ],
+    [
+      'stream epoch change',
+      (socket: SocketMock) =>
+        socket.emit(
+          streamFrame(socket, 'snapshot.part', 1, {
+            streamEpoch: 'epoch-b',
+            snapshotId: 'snap-1',
+            parts: 1,
+            index: 0,
+            siteId: 'demo-lobby',
+            section: 'areas',
+            sectionVersion: 1,
+            payload: { areas: [area] },
+          }),
+        ),
+    ],
   ])('resyncs on %s', async (_label, sendBadFrame) => {
     const { socket, cleanup } = await mount('demo-lobby');
     socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'snap-1', parts: 1 }));
@@ -233,9 +415,16 @@ describe('dashboard stats adapter and stream', () => {
   it('resyncs when a multipart index is repeated with different data', async () => {
     const { socket, cleanup } = await mount('demo-lobby');
     socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'snap-1', parts: 1 }));
-    const part = (value: number, seq: number) => streamFrame(socket, 'snapshot.part', seq, {
-      snapshotId: 'snap-1', parts: 1, index: 0, siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [{ ...area, value }] },
-    });
+    const part = (value: number, seq: number) =>
+      streamFrame(socket, 'snapshot.part', seq, {
+        snapshotId: 'snap-1',
+        parts: 1,
+        index: 0,
+        siteId: 'demo-lobby',
+        section: 'areas',
+        sectionVersion: 1,
+        payload: { areas: [{ ...area, value }] },
+      });
     socket.emit(part(0, 1));
     socket.emit(part(2, 2));
     expect(mockState).toMatchObject({ status: 'reconnecting', data: null });

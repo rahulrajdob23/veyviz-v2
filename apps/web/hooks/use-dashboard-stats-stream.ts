@@ -23,6 +23,7 @@ type State = {
   data: DashboardStatsData | null;
   historyIncomplete: boolean;
   hideFallback: boolean;
+  estimateExpired: boolean;
 };
 type HistoryRange =
   | { mode: 'rolling'; durationMs: number }
@@ -40,6 +41,7 @@ const EMPTY: State = {
   data: null,
   historyIncomplete: false,
   hideFallback: false,
+  estimateExpired: false,
 };
 const WS_URL = resolveWebSocketUrl(process.env.NEXT_PUBLIC_ALERTS_WS, '/ws/alerts');
 
@@ -64,6 +66,8 @@ export function useDashboardStatsStream(
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let retryDelay = 3000;
     let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
+    let estimateExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+    let latestEstimateReadAt: string | null = null;
     let snapshot: Snapshot | null = null;
     let expectedSeq: number | null = null;
     let lastFrame = '';
@@ -76,8 +80,26 @@ export function useDashboardStatsStream(
       data: null,
       historyIncomplete: false,
       hideFallback: false,
+      estimateExpired: false,
     });
     if (!siteId) return;
+
+    const armEstimateExpiry = (observedAt: string | null, available: boolean) => {
+      if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
+      estimateExpiryTimer = null;
+      if (!available || !observedAt) return false;
+      const remaining = Date.parse(observedAt) + 5 * 60 * 1000 - Date.now();
+      if (remaining <= 0) return true;
+      estimateExpiryTimer = setTimeout(() => {
+        setState((current) =>
+          current.siteId === siteId &&
+          current.data?.siteEstimateHistory?.current.observedAt === observedAt
+            ? { ...current, estimateExpired: true }
+            : current,
+        );
+      }, remaining);
+      return false;
+    };
 
     const retry = () => {
       if (disposed || stopped || retryTimer) return;
@@ -95,12 +117,15 @@ export function useDashboardStatsStream(
     };
     const resync = (hideFallback = false) => {
       resetSnapshot();
+      if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
+      estimateExpiryTimer = null;
       setState((current) => ({
         siteId,
         status: 'reconnecting',
         data: null,
         historyIncomplete: false,
         hideFallback: current.hideFallback || hideFallback,
+        estimateExpired: false,
       }));
       socket?.close();
       socket = null;
@@ -184,39 +209,68 @@ export function useDashboardStatsStream(
           if (payload.siteEstimateHistory) {
             const part = payload.siteEstimateHistory;
             const previous = next.siteEstimateHistory;
-            if (previous && (
-              previous.readAt !== part.readAt ||
-              previous.truncated !== part.truncated ||
-              JSON.stringify(previous.current) !== JSON.stringify(part.current) ||
-              (previous.points.length > 0 && part.points.length > 0 &&
-                Date.parse(previous.points.at(-1)!.observedAt) >= Date.parse(part.points[0].observedAt))
-            )) return resync();
-            next.siteEstimateHistory = { ...part, points: [...(previous?.points ?? []), ...part.points] };
+            if (
+              previous &&
+              (previous.readAt !== part.readAt ||
+                previous.truncated !== part.truncated ||
+                JSON.stringify(previous.current) !== JSON.stringify(part.current) ||
+                (previous.points.length > 0 &&
+                  part.points.length > 0 &&
+                  Date.parse(previous.points.at(-1)!.observedAt) >=
+                    Date.parse(part.points[0].observedAt)))
+            )
+              return resync();
+            next.siteEstimateHistory = {
+              ...part,
+              points: [...(previous?.points ?? []), ...part.points],
+            };
           }
         }
-        if (next.areas.length > 200 || next.points.length > 500 ||
+        if (
+          next.areas.length > 200 ||
+          next.points.length > 500 ||
           (sections === 'site-estimate-history' && !next.siteEstimateHistory) ||
-          (next.siteEstimateHistory?.points.length ?? 0) > 500) return resync();
+          (next.siteEstimateHistory?.points.length ?? 0) > 500
+        )
+          return resync();
         resetSnapshot();
         snapshotReady = true;
+        latestEstimateReadAt = next.siteEstimateHistory?.readAt ?? null;
+        const estimateExpired = armEstimateExpiry(
+          next.siteEstimateHistory?.current.observedAt ?? null,
+          next.siteEstimateHistory?.current.status === 'available',
+        );
         setState({
           siteId,
           status: 'syncing',
           data: next,
           historyIncomplete: false,
           hideFallback: false,
+          estimateExpired,
         });
       } else if (frame.kind === 'section.replace') {
         if (snapshot || !snapshotReady || frame.siteId !== siteId) return resync();
         const payload = parseDashboardStatsPayload(frame.section, frame.payload, siteId);
         if (!payload) return resync();
+        if (
+          payload.siteEstimateHistory &&
+          latestEstimateReadAt &&
+          Date.parse(payload.siteEstimateHistory.readAt) < Date.parse(latestEstimateReadAt)
+        )
+          return;
+        if (payload.siteEstimateHistory) latestEstimateReadAt = payload.siteEstimateHistory.readAt;
+        const estimateExpired = payload.siteEstimateHistory
+          ? armEstimateExpiry(
+              payload.siteEstimateHistory.current.observedAt,
+              payload.siteEstimateHistory.current.status === 'available',
+            )
+          : null;
         setState((current) => ({
           ...current,
+          estimateExpired: estimateExpired ?? current.estimateExpired,
           data: {
             ...(current.data ?? { areas: [], points: [] }),
-            ...(payload.siteEstimateHistory && current.data?.siteEstimateHistory &&
-              Date.parse(payload.siteEstimateHistory.readAt) < Date.parse(current.data.siteEstimateHistory.readAt)
-              ? {} : payload),
+            ...payload,
           },
         }));
       } else if (frame.kind === 'caught_up') {
@@ -240,12 +294,14 @@ export function useDashboardStatsStream(
         if (frame.code === 'denied' || frame.retryAllowed === false) {
           stopped = true;
           resetSnapshot();
+          if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
           setState({
             siteId,
             status: frame.code === 'denied' ? 'denied' : 'unavailable',
             data: null,
             historyIncomplete: false,
             hideFallback: true,
+            estimateExpired: false,
           });
           socket?.close();
         } else {
@@ -279,6 +335,7 @@ export function useDashboardStatsStream(
             data: null,
             historyIncomplete: false,
             hideFallback: response.status === 403,
+            estimateExpired: false,
           });
           return;
         }
@@ -348,6 +405,7 @@ export function useDashboardStatsStream(
       ticketAbort?.abort();
       if (retryTimer) clearTimeout(retryTimer);
       resetSnapshot();
+      if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
       socket?.close();
     };
   }, [siteId, historyMode, fixedFrom, fixedTo, durationMs, sections]);
@@ -360,5 +418,6 @@ export function useDashboardStatsStream(
         data: null,
         historyIncomplete: false,
         hideFallback: false,
+        estimateExpired: false,
       };
 }
