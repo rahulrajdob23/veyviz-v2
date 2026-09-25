@@ -140,10 +140,10 @@ export class SiteEstimateHistoryReader {
     }
     if (index !== events.length || balance !== current.value) return empty();
     if (qualified.length <= input.limit) return { ...empty(), points: qualified };
-    const baseline = qualified[0]?.observedAt === baselineAt ? qualified[0] : null;
-    const points = baseline && input.limit > 1
-      ? [baseline, ...qualified.slice(-(input.limit - 1))]
-      : baseline ? [baseline] : qualified.slice(-input.limit);
+    const baselinePoint = qualified[0]?.observedAt === baselineAt ? qualified[0] : null;
+    const points = baselinePoint && input.limit > 1
+      ? [baselinePoint, ...qualified.slice(-(input.limit - 1))]
+      : baselinePoint ? [baselinePoint] : qualified.slice(-input.limit);
     return { ...empty(true), points };
   }
 }
