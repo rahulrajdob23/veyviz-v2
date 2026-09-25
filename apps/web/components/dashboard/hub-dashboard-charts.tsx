@@ -70,7 +70,7 @@ export function OccupancyTrendChart({
   from: number;
   to: number;
 }) {
-  const facts = useTranslations('analytics.operatorFacts');
+  const t = useTranslations('dashboard');
   const locale = useLocale();
 
   return (
@@ -120,7 +120,7 @@ export function OccupancyTrendChart({
                     {formatDashboardDateTime(d.ts, locale)}
                   </p>
                   <p className="text-foreground" style={{ margin: '2px 0' }}>
-                    {facts('mallPeopleEstimate')}{' '}
+                    {t('occupancy.title')}{' '}
                     <span className="text-primary" style={{ fontWeight: 600 }}>
                       {d.value}
                     </span>
@@ -136,7 +136,7 @@ export function OccupancyTrendChart({
         <Area
           type="monotone"
           dataKey="value"
-          name={facts('mallPeopleEstimate')}
+          name={t('occupancy.title')}
           stroke="hsl(var(--primary))"
           strokeWidth={2}
           fill="url(#areaGrad)"
