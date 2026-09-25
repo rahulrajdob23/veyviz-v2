@@ -1,8 +1,21 @@
+## 2026-09-25 — Estimated people graph deployed and mock path proven
+
+Worktree `E:/vw/realtime-demo-p2`, branch `codex/realtime-demo-p2`. Deployed source `c4857f612f6abce36e2ce2833bc9783e15c7d998`, staging Helm120; canonical rollout and 330-second stability observation passed. Previous failed118 was restored as119 before this correction. Retain120 as the graph-proven increment; rollback119 if that acceptance regresses.
+
+Original dashboard/Floor Overview/alerts flyout retained, identity fix retained. Mock tenant messages passed real publisher → Mongo → WebSocket → browser graph, including missed-update recovery and duplicate rejection; no routine facts polling observed. Runtime5/5 and auth10/10 passed. Full protected matrix remains1/3: two Analytics LPR403s and absent separate viewer credentials. Callers/permission checks are unchanged from723a2d25; baseline runtime403 occurrence is unproven. This is not a product-wide green gate.
+
+Local evidence: `artifacts/realtime-demo-site-estimate-20260925/RELEASE.md`, `browser-proof.json`, `live-graph.png`, `AI_INPUT.md`; QA `artifacts/realtime-demo-final-qa-120-20260925/README.md`; rollout `artifacts/deploy/veyviz-staging-greenfield/realtime-demo-estimate-stream-archive-20260925/`. Authorized private test tools remain under `C:/secure/realtime-demo-20260925`. Bounded mock feed stops25Sep15:29IST; stop it before actual AI takeover. Persistent mock data is authorized to remain.
+
+Remaining: actual AI footage/integration proof, unresolved broader QA, and transactional checkpoint before indefinite high-frequency use (current2000-observation verification bound). Original delivery deadline missed. Usage approximately12 account percentage points of20-point task allowance. Do not redo graph work or resume broad dashboard redesign.
+
+---
+
 ## 2026-09-21 — Measurement workflow corrections, incomplete
 
 Work on codex/release-v2 stopped to preserve the user's 2% usage reserve; account reported 3% remaining. Implementation and focused tests are substantial but final combined validation, real UI-to-backend proof, and qualified external crossing/application evidence remain outstanding. No deployment or live migration. Resume from artifacts/measurement-workflow-20260921/HANDOFF.md; preserve unrelated instruction/config changes. Isolated Mongo helper stopped.
 
 ---
+
 ## 2026-09-05 — Operator First SET-01 reconciliation and partial R1A source repairs
 
 Owner order is attached-handoff repairs, then Dashboard, then existing Drawing → form Rules → existing Taxonomy → Alerts → Notifications. P0 stays CLOSED. Checkout/subscriptions stay HELD; platform operators control grants.
@@ -18,6 +31,7 @@ Staging baseline remains Helm30, inspected relevant image source `aa158801419061
 Authoritative current execution state: `docs/Veyviz_Operator_First_Programme/execution/PROGRAM_STATE.json` (the original supplied controls/PROGRAM_STATE remains preserved package baseline). Full evidence/remaining IDs/rollback: `execution/R1A_HANDOFF.md`; human steps: `execution/HUMAN_UI_VERIFICATION.md`, status NOT_RUN. Lane leases are released; only root programme documentation lease remains. No deploy lease acquired. Owner explicitly approved source/evidence/screenshot upload to the verified private repository; the programme branch was pushed successfully. This upload does not authorize bypassing R1A activation gates or mark staging/manual checks complete. Previous state follows unchanged for historical context.
 
 ---
+
 ## 2026-08-26 (session 30 — VIP1 PHASE 0, PACK 00 COMPLETE) THE MEASUREMENT ROUND FOUND THE DEFECT EVERYONE HAS BEEN REASONING FROM IS NOT IN THE LIVE PRODUCT, THAT SAVING AN AI RULE CAN DELETE IT, AND THAT REPORTS HAS BEEN COMPUTING EVERY NUMBER FROM NOTHING
 
 **Planning and measurement only. NOTHING BUILT, NOTHING DEPLOYED, Helm still on revision 26.
