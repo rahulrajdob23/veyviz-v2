@@ -114,6 +114,7 @@ type Subscription = {
   draining: boolean;
   cursorId: string;
   freshnessTimer?: NodeJS.Timeout;
+  siteFreshnessTimer?: NodeJS.Timeout;
   leaseTimer?: NodeJS.Timeout;
   leaseUntil: number;
   historyTruncated: boolean;
@@ -493,6 +494,18 @@ export class DashboardStatsSubscriptions
         )
       ) throw new Error('owner site history scope mismatch');
       sub.siteHistoryTruncated = parsed.truncated;
+      if (this.isCurrent(sub)) {
+        clearTimeout(sub.siteFreshnessTimer);
+        if (parsed.current.status === 'available' && parsed.current.observedAt) {
+          const expiresAt = Date.parse(parsed.current.observedAt) + 5 * 60_000 + 1;
+          if (expiresAt > Date.now())
+            sub.siteFreshnessTimer = setTimeout(() => {
+              if (!this.isCurrent(sub)) return;
+              sub.pending.add('site-estimate-history');
+              if (!sub.bootstrapping) this.scheduleDrain(sub);
+            }, expiresAt - Date.now());
+        }
+      }
       return parsed;
     }
     const parsed = historyResponse.parse(data);
@@ -760,6 +773,7 @@ export class DashboardStatsSubscriptions
     if (!sub) return;
     sub.active = false;
     clearTimeout(sub.freshnessTimer);
+    clearTimeout(sub.siteFreshnessTimer);
     clearTimeout(sub.leaseTimer);
     this.bySocket.delete(socket);
     this.subscriptions.delete(sub);

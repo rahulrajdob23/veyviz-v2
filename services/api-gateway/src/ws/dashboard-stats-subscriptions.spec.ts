@@ -635,6 +635,61 @@ describe('dashboard stats scope', () => {
     await expect(state.readSection(sub, 'site-estimate-history')).rejects.toThrow('owner site history scope mismatch');
   });
 
+  it('refreshes site estimate history once at freshness expiry and cancels old timers', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-09-25T00:00:00.000Z'));
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    try {
+      const { DashboardStatsSubscriptions } = await import('./dashboard-stats-subscriptions');
+      const service = new DashboardStatsSubscriptions({} as never);
+      const state = service as unknown as {
+        owner: { send: jest.Mock };
+        bySocket: WeakMap<WebSocket, unknown>;
+        readSection: (sub: unknown, section: 'site-estimate-history') => Promise<unknown>;
+        remove: (socket: WebSocket) => void;
+        scheduleDrain: jest.Mock;
+      };
+      const current = {
+        responseVersion: 'operator.fact.v1', contractVersion: 2,
+        tenantId: 'tenant-a', metric: 'mall_occupancy_estimate', unit: 'people',
+        calculation: 'entry_exit_balance', scope: { kind: 'site', id: 'site-a', label: 'Site A' },
+        observedAt: '2026-09-25T00:00:00.000Z', businessDate: '2026-09-25',
+        timezone: 'UTC', timePolicyVersion: 1, quality: { state: 'good' },
+        source: { perimeterOrBoundaryIds: ['boundary-a'], methodVersion: 'v1', exactness: 'exact_post_cutover' },
+        status: 'available', value: 7,
+      };
+      let observedAt = current.observedAt;
+      state.owner = { send: jest.fn(() => of({
+        tenantId: 'tenant-a', siteId: 'site-a', readAt: '2026-09-25T00:10:00.000Z',
+        current: { ...current, observedAt }, points: [], truncated: false,
+      })) };
+      state.scheduleDrain = jest.fn();
+      const socket = {} as WebSocket;
+      const sub = {
+        socket, active: true, bootstrapping: false, pending: new Set<string>(),
+        scope: { tenantId: 'tenant-a', siteId: 'site-a', camerasBySection: { 'site-estimate-history': ['camera-a'] } },
+        request: { history: { from: '2026-09-24T23:00:00.000Z', to: '2026-09-25T01:00:00.000Z', mode: 'fixed', maxBuckets: 10 } },
+      };
+      state.bySocket.set(socket, sub);
+      await state.readSection(sub, 'site-estimate-history');
+      observedAt = '2026-09-25T00:01:00.000Z';
+      await state.readSection(sub, 'site-estimate-history');
+      await jest.advanceTimersByTimeAsync(5 * 60_000 + 1);
+      expect(state.scheduleDrain).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect([...sub.pending]).toEqual(['site-estimate-history']);
+      expect(state.scheduleDrain).toHaveBeenCalledTimes(1);
+      sub.pending.clear();
+      observedAt = '2026-09-25T00:06:00.000Z';
+      await state.readSection(sub, 'site-estimate-history');
+      state.remove(socket);
+      await jest.advanceTimersByTimeAsync(5 * 60_000 + 1);
+      expect(state.scheduleDrain).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('routes a site estimate invalidation only to an authorized site history section', async () => {
     const { DashboardStatsSubscriptions } = await import('./dashboard-stats-subscriptions');
     const service = new DashboardStatsSubscriptions({} as never);
