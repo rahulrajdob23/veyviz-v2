@@ -20,6 +20,7 @@ export type CrossingProgressInput = {
 };
 type ProgressRow = CrossingInput & CrossingProgressInput & {
   _id: string;
+  siteId: string;
   format: typeof CROSSING_PROGRESS_VERSION;
   digest: string;
   acceptedAt: Date;
@@ -56,6 +57,14 @@ export class MongoCrossingProgressStore {
     );
   }
 
+  async verifyReadiness(): Promise<void> {
+    const indexes = await this.collection.listIndexes({ maxTimeMS: this.limits.queryTimeoutMs }).toArray();
+    if (!indexes.some((index) => index.name === '_id_' &&
+      JSON.stringify(index.key) === '{"_id":1}') ||
+      indexes.some((index) => index.expireAfterSeconds !== undefined))
+      throw new Error('Crossing progress index unavailable');
+  }
+
   private prefix(access: CrossingWriterAccess) {
     return hash([
       access.tenantId,
@@ -66,6 +75,27 @@ export class MongoCrossingProgressStore {
     ]);
   }
 
+  private scope(access: CrossingWriterAccess) {
+    const prefix = this.prefix(access);
+    return { _id: { $gte: `${prefix}:`, $lt: `${prefix};` } };
+  }
+
+  async latest(access: CrossingWriterAccess, siteId: string): Promise<string | null> {
+    const [first] = await this.collection.find(this.scope(access), {
+      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
+    }).sort({ _id: 1 }).limit(1).toArray();
+    const [last] = await this.collection.find(this.scope(access), {
+      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
+    }).sort({ _id: -1 }).limit(1).toArray();
+    if (!first || !last || first.progress.processedFrom === last.progress.completeThrough)
+      return null;
+    const verified = await this.read(access, {
+      fromInclusive: first.progress.processedFrom,
+      toExclusive: last.progress.completeThrough,
+    }, siteId);
+    return verified?.completeThrough ?? null;
+  }
+
   validate(event: CrossingInput, input: CrossingProgressInput) {
     const { observationSequence, progress } = input;
     const start = instant(progress?.processedFrom);
@@ -74,7 +104,7 @@ export class MongoCrossingProgressStore {
     if (
       !Number.isSafeInteger(observationSequence) || observationSequence < 1 ||
       start === null || through === null || observed === null ||
-      start > observed || observed > through ||
+      start > observed || observed >= through ||
       !Array.isArray(progress.unknownIntervals) ||
       progress.unknownIntervals.length > this.limits.maxAssignments ||
       progress.unknownIntervals.some((gap) => {
@@ -89,11 +119,13 @@ export class MongoCrossingProgressStore {
     event: CrossingInput,
     input: CrossingProgressInput,
     session: mongo.ClientSession,
+    siteId: string,
   ) {
     this.validate(event, input);
+    if (!siteId || siteId !== siteId.trim()) throw new Error('Invalid crossing progress site');
     const { observationSequence } = input;
     const _id = `${this.prefix(access)}:${String(observationSequence).padStart(16, '0')}`;
-    const content = { format: CROSSING_PROGRESS_VERSION, ...event, ...input };
+    const content = { format: CROSSING_PROGRESS_VERSION, ...event, siteId, ...input };
     const row: ProgressRow = {
       _id, ...content, format: CROSSING_PROGRESS_VERSION,
       digest: hash(content), acceptedAt: new Date(),
@@ -112,14 +144,14 @@ export class MongoCrossingProgressStore {
   async read(
     access: CrossingWriterAccess,
     range: { fromInclusive: string; toExclusive: string },
+    siteId: string,
   ): Promise<{ completeThrough: string; observationSequence: number } | null> {
     const from = instant(range.fromInclusive), to = instant(range.toExclusive);
     if (from === null || to === null || from >= to) return null;
-    const prefix = this.prefix(access);
     // ponytail: bounded generation scan; add a transactional contiguous checkpoint when
     // a generation exceeds maxAggregateEvents observations.
     const rows = await this.collection.find(
-      { _id: { $gte: `${prefix}:`, $lt: `${prefix};` } },
+      this.scope(access),
       { readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs },
     ).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
     if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
@@ -128,15 +160,17 @@ export class MongoCrossingProgressStore {
     for (let index = 0; index < rows.length; index++) {
       const row = rows[index];
       if (
-        row.format !== CROSSING_PROGRESS_VERSION || row.observationSequence !== index + 1 ||
+        row.format !== CROSSING_PROGRESS_VERSION || row.siteId !== siteId ||
+        row.observationSequence !== index + 1 ||
         row.progress.unknownIntervals.length ||
         (index === 0 && instant(row.progress.processedFrom)! > from) ||
         (index > 0 && row.progress.processedFrom !== rows[0].progress.processedFrom) ||
-        instant(row.progress.completeThrough)! < through
+        instant(row.progress.completeThrough)! < through ||
+        instant(row.observedAt)! < through
       ) return null;
       through = instant(row.progress.completeThrough)!;
-      const { _id, format, digest, acceptedAt, observationSequence, progress, ...event } = row;
-      if (digest !== hash({ format, ...event, observationSequence, progress })) return null;
+      const { _id, format, digest, acceptedAt, observationSequence, progress, siteId: rowSiteId, ...event } = row;
+      if (digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) return null;
       if (event.entryDelta || event.exitDelta) {
         if (!await this.ledger.readReceipt(access, event)) return null;
         const at = instant(event.observedAt)!;

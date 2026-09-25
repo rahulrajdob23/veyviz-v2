@@ -49,23 +49,24 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   const store = new MongoCrossingProgressStore(collection as never, ledger, limits);
   const session = {} as mongo.ClientSession;
   const range = { fromInclusive: '2026-09-25T10:00:00.000Z', toExclusive: '2026-09-25T10:00:03.000Z' };
-  await store.accept(access, { ...event(2), entryDelta: 0 }, input(2), session);
-  expect(await store.read(access, range)).toBeNull();
-  await store.accept(access, event(1), input(1), session);
-  await store.accept(access, event(1), input(1), session);
+  await store.accept(access, { ...event(2), entryDelta: 0 }, input(2), session, 'site');
+  expect(await store.read(access, range, 'site')).toBeNull();
+  await store.accept(access, event(1), input(1), session, 'site');
+  await store.accept(access, event(1), input(1), session, 'site');
   expect(rows.size).toBe(2);
-  expect(await store.read(access, range)).toMatchObject({ observationSequence: 2 });
+  expect(await store.read(access, range, 'site')).toMatchObject({ observationSequence: 2 });
+  expect(await store.read(access, range, 'other-site')).toBeNull();
   expect(assertNoCrossing).toHaveBeenCalled();
-  await expect(store.accept(access, { ...event(1), entryDelta: 2 }, input(1), session))
+  await expect(store.accept(access, { ...event(1), entryDelta: 2 }, input(1), session, 'site'))
     .rejects.toThrow('Conflicting crossing progress');
   extra = 1;
-  expect(await store.read(access, range)).toBeNull();
+  expect(await store.read(access, range, 'site')).toBeNull();
   extra = 0;
   const unknown = input(3);
   unknown.progress.unknownIntervals = [{
     fromInclusive: '2026-09-25T10:00:03.000Z', toExclusive: '2026-09-25T10:00:04.000Z',
   }];
-  await store.accept(access, { ...event(3), entryDelta: 0 }, unknown, session);
-  expect(await store.read(access, { ...range, toExclusive: '2026-09-25T10:00:04.000Z' }))
+  await store.accept(access, { ...event(3), entryDelta: 0 }, unknown, session, 'site');
+  expect(await store.read(access, { ...range, toExclusive: '2026-09-25T10:00:04.000Z' }, 'site'))
     .toBeNull();
 });

@@ -825,9 +825,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
 
     if (exactFootfall) {
       if (!this.exactCrossingAdapter) throw new ExactCrossingAdapterError('activation_unavailable');
+      if (this.exactCrossingConfig?.contractVersion === 2 && !siteId)
+        throw new ExactCrossingAdapterError('unresolved_scope');
       await this.exactCrossingAdapter.acceptFootfallItems(
         fields,
-        { tenantId, canonicalCameraId: resolvedCameraId },
+        { tenantId, canonicalCameraId: resolvedCameraId, siteId },
         meta.data,
         meta.ts,
       );

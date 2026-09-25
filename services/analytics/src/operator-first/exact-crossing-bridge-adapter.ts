@@ -81,7 +81,7 @@ export type ExactCrossingAdapterConfig = {
   limits: CrossingLedgerLimits;
   assignments: Assignment[];
   consumer: ExactCrossingConsumerConfig;
-  coverage: ExactFixtureCoverageConfig;
+  coverage?: ExactFixtureCoverageConfig;
 };
 type Stamps = {
   publisher_id: string;
@@ -201,7 +201,7 @@ export function loadExactCrossingAdapterConfig(
         'limits',
         'assignments',
         'consumer',
-        'coverage',
+        ...(config.contractVersion === 1 ? ['coverage'] : []),
       ])
     )
       fail('invalid_config');
@@ -300,6 +300,7 @@ export function loadExactCrossingAdapterConfig(
       boundaryOwners.add(boundary);
       generations.set(publisher, row.publisherGeneration as string);
     }
+    if (config.contractVersion === 2) return { ...config, ownerDatabaseName } as ExactCrossingAdapterConfig;
     const coverage = config.coverage;
     if (
       !record(coverage) ||
@@ -471,6 +472,7 @@ export class ExactCrossingBridgeAdapter {
       const progress = MongoCrossingProgressStore.fromConnection(
         connection, config.ownerDatabaseName, ledger, config.limits,
       );
+      if (config.contractVersion === 2) await progress.verifyReadiness();
       return new ExactCrossingBridgeAdapter(ledger, config, progress);
     } catch {
       return fail('activation_unavailable');
@@ -500,7 +502,7 @@ export class ExactCrossingBridgeAdapter {
 
   async acceptFootfallItems(
     fields: string[],
-    scope: { tenantId: string; canonicalCameraId: string },
+    scope: { tenantId: string; canonicalCameraId: string; siteId?: string },
     items: unknown,
     timestamp: unknown,
   ): Promise<void> {
@@ -582,6 +584,7 @@ export class ExactCrossingBridgeAdapter {
         },
       });
       if (this.config.contractVersion === 2) {
+        if (!identifier(scope.siteId, this.config.limits.maxIdentityBytes)) fail('unresolved_scope');
         const input = { observationSequence: item.observationSequence, progress: item.progress } as CrossingProgressInput;
         try {
           this.progress.validate(prepared[prepared.length - 1].event, input);
@@ -594,7 +597,7 @@ export class ExactCrossingBridgeAdapter {
     await this.ledger.acceptBatch(prepared, progressRows.length
       ? async (session) => {
           for (const row of progressRows)
-            await this.progress.accept(row.access, row.event, row.input, session);
+            await this.progress.accept(row.access, row.event, row.input, session, scope.siteId!);
         }
       : undefined);
   }

@@ -12,6 +12,8 @@ import {
 import type { CrossingEvidence, FactQueryLimits } from './fact-query-core';
 import { ANALYTICS_DEFAULT_DATABASE } from '../config/analytics-database';
 import { MongoOccupancyCorrectionStore } from './occupancy-correction.store';
+import { MongoCrossingProgressStore } from './crossing-progress.store';
+import { CrossingCoverageOwner } from './crossing-coverage.owner';
 import { MongoDirectAreaFactOwner, MongoOperatorFactDataOwner } from './operator-fact-mongo-owner';
 import {
   OperatorFactSiteReader,
@@ -108,8 +110,9 @@ export class SealedR1aFixtureCoverageOwner {
     request: CrossingRange & { siteId: string; timePolicyVersion: number },
   ): Promise<CrossingEvidence | null> {
     const coverage = this.config.coverage;
-    const seal = coverage.seal;
+    const seal = coverage?.seal;
     if (
+      !coverage ||
       coverage.status !== 'sealed' ||
       !seal ||
       seal.publisherFence.status !== 'revoked' ||
@@ -267,7 +270,20 @@ export function buildTopologyBackedOperatorFactReader(
     ANALYTICS_DEFAULT_DATABASE,
     config.limits,
   );
-  // A finite test fixture cannot attest an ongoing customer stream.
+  if (config.contractVersion === 2) {
+    const ledger = ExactCrossingLedger.fromConnection(
+      connection, ANALYTICS_DEFAULT_DATABASE, config.limits,
+    );
+    const progress = MongoCrossingProgressStore.fromConnection(
+      connection, ANALYTICS_DEFAULT_DATABASE, ledger, config.limits,
+    );
+    const coverage = new CrossingCoverageOwner(config, progress);
+    return new OperatorFactSiteReader(
+      { read: (request) => configurationOwner.read(request), coverage },
+      dataOwner, limits(config), undefined, corrections,
+    );
+  }
+  // A finite v1 fixture cannot attest an ongoing customer stream.
   return new OperatorFactSiteReader(
     configurationOwner,
     dataOwner,
