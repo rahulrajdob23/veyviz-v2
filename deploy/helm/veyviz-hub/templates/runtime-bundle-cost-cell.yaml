@@ -7403,6 +7403,9 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-analytics-service-config: sha256:0b89a4e9e808cdcca1ea7797663ce2cd83c14c7921e3e91a7f19c805d5385077
+        {{- if .Values.analyticsExactCrossing.enabled }}
+        checksum.veyviz.com/analytics-exact-crossing: '{{ toJson .Values.analyticsExactCrossing.config | sha256sum }}'
+        {{- end }}
         checksum.veyviz.com/secretproviderclass-analytics-service-secret-manag-d784d94a1b38: sha256:7b4d4814e3fdb28df1eef65be35a812ed462176ebe5339772d1bb4ac3062edc6
       labels:
         app.kubernetes.io/component: analytics
@@ -7430,6 +7433,14 @@ spec:
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: ANALYTICS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
+            {{- if .Values.analyticsExactCrossing.enabled }}
+            - name: ANALYTICS_EXACT_CROSSING_ENABLED
+              value: 'true'
+            - name: ANALYTICS_EXACT_CROSSING_CONFIG_FILE
+              value: /run/config/exact-crossing/config.json
+            - name: ANALYTICS_EXACT_CROSSING_CONFIG_MAX_BYTES
+              value: '65536'
+            {{- end }}
             - name: REDIS_URL_FILE
               value: /run/secrets/veyviz/REDIS_URL
             - name: NODE_EXTRA_CA_CERTS
@@ -7470,6 +7481,11 @@ spec:
             - mountPath: /run/secrets/veyviz
               name: secret-manager-csi
               readOnly: true
+            {{- if .Values.analyticsExactCrossing.enabled }}
+            - mountPath: /run/config/exact-crossing
+              name: exact-crossing-config
+              readOnly: true
+            {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -7479,6 +7495,11 @@ spec:
       volumes:
         - emptyDir: {}
           name: tmp
+        {{- if .Values.analyticsExactCrossing.enabled }}
+        - configMap:
+            name: analytics-exact-crossing-config
+          name: exact-crossing-config
+        {{- end }}
         - name: internal-http-pki
           secret:
             secretName: '{{ .Values.internalHttpPki.secretName }}'

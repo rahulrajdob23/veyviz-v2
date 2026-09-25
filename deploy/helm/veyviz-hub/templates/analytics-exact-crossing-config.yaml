@@ -1,0 +1,10 @@
+{{- if .Values.analyticsExactCrossing.enabled }}
+{{- $config := required "analyticsExactCrossing.config is required when enabled" .Values.analyticsExactCrossing.config }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analytics-exact-crossing-config
+data:
+  config.json: |
+{{ toPrettyJson $config | indent 4 }}
+{{- end }}

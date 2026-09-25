@@ -1141,6 +1141,10 @@ mediaProofPublisher:
   width: 640
   height: 360
 
+analyticsExactCrossing:
+  enabled: false
+  config: {}
+
 runtimePlaceholders:
   dashboard-stats-stream-enabled: '0'
   dashboard-stats-trial-scope: ''

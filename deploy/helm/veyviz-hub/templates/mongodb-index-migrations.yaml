@@ -2,6 +2,12 @@
 {{- $authPhase := $auth.phase | default "disabled" -}}
 {{- $plan := .Values.mongodbIndexMigrations | default dict -}}
 {{- $authorities := $plan.authorities | default list -}}
+{{- if .Values.analyticsExactCrossing.enabled -}}
+{{- $index := dict "name" "crossing_progress_site_v1" "key" (list (list "siteId" 1)) -}}
+{{- $collection := dict "name" "operator_first_crossing_progress" "indexes" (list $index) -}}
+{{- $migration := dict "id" "20260925-crossing-progress-collection" "collections" (list $collection) -}}
+{{- $authorities = append $authorities (dict "name" "analytics-exact-crossing" "secretPath" "ANALYTICS_URI" "migrations" (list $migration)) -}}
+{{- end -}}
 {{- if and .Values.mongodb.enabled $plan.enabled (eq $authPhase "enforced") $authorities }}
 {{- $known := dict -}}
 {{- range .Values.mongodb.userReconcile.users }}
