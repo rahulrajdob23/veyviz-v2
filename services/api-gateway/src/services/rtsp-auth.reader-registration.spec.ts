@@ -53,10 +53,50 @@ describe('RtspAuthService active WebRTC reader registration', () => {
     process.env.RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM = privateKeyPem;
     process.env.MEDIA_MTX_STATIC_VIEWER_CREDENTIALS_ENABLED = 'false';
     process.env.MEDIA_MTX_INTERNAL_READ_BYPASS_ENABLED = 'false';
+    jest
+      .spyOn(RtspAuthService.prototype as any, 'fetchFromMediamtx')
+      .mockImplementation(async (path: unknown) => ({
+        response: { json: async () => ({ id: String(path).split('/').pop() }) },
+        failures: [],
+      }));
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('maps MediaMTX 1.19 SETUP to the same connection grant as DESCRIBE', async () => {
+    const service = new RtspAuthService(
+      permissionAuthority() as never,
+      registrationAuthority() as never,
+    );
+    const conn = mediamtx1155WebrtcAuthContract.callback.id;
+    const session = '12345678-1234-4234-8234-123456789012';
+    const read = jest.spyOn(service as any, 'fetchFromMediamtx');
+    read.mockImplementation(async (path: unknown) => {
+      const value = String(path).includes('/rtspconns/get/' + conn)
+        ? { id: conn, session }
+        : String(path).includes('/rtspsessions/get/' + session)
+          ? { id: session, conns: [conn] }
+          : null;
+      return {
+        response: value ? { json: async () => value } : undefined,
+        failures: [],
+      };
+    });
+    await expect((service as any).resolveRtspConnectionId(conn)).resolves.toBe(
+      conn,
+    );
+    await expect(
+      (service as any).resolveRtspConnectionId(session),
+    ).resolves.toBe(conn);
+    read.mockResolvedValue({
+      response: { json: async () => ({ id: session, conns: [conn, session] }) },
+      failures: [],
+    });
+    await expect(
+      (service as any).resolveRtspConnectionId(conn),
+    ).rejects.toThrow('could not be verified');
   });
 
   it('pins MediaMTX 1.15.5 callback ID to the same WebRTC session UUID', async () => {
