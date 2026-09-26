@@ -107,7 +107,7 @@ export default function SdPlaybackSurface({
   cameraId,
   agentId,
   whepUrl,
-  className,
+  className = 'relative aspect-video w-full',
   labelOverride = 'SD',
   preferMqttJpeg,
   fallbackSurface = 'live_grid',
