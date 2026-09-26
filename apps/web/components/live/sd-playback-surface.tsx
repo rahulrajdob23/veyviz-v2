@@ -329,7 +329,9 @@ export default function SdPlaybackSurface({
         <SDPreviewCanvas
           cameraId={resolvedCameraId}
           agentId={resolvedAgentId}
-          className="absolute inset-0 h-full w-full"
+          className={`absolute inset-0 h-full w-full ${
+            webrtcPlaybackState === 'connected' ? 'invisible' : ''
+          }`}
           fallbackImageUrl={fallbackImageUrl}
           fallbackSurface={fallbackSurface}
           fallbackPriority={fallbackPriority}

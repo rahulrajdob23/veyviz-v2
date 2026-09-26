@@ -72,12 +72,13 @@ describe('RtspAuthService active WebRTC reader registration', () => {
     );
     const conn = mediamtx1155WebrtcAuthContract.callback.id;
     const session = '12345678-1234-4234-8234-123456789012';
+    let reverseSession: string | null = session;
     const read = jest.spyOn(service as any, 'fetchFromMediamtx');
     read.mockImplementation(async (path: unknown) => {
       const value = String(path).includes('/rtspconns/get/' + conn)
-        ? { id: conn, session }
+        ? { id: conn, session: reverseSession }
         : String(path).includes('/rtspsessions/get/' + session)
-          ? { id: session, conns: [conn] }
+          ? { id: session, conns: [conn], state: 'idle' }
           : null;
       return {
         response: value ? { json: async () => value } : undefined,
@@ -90,6 +91,14 @@ describe('RtspAuthService active WebRTC reader registration', () => {
     await expect(
       (service as any).resolveRtspConnectionId(session),
     ).resolves.toBe(conn);
+    reverseSession = null;
+    await expect(
+      (service as any).resolveRtspConnectionId(session),
+    ).resolves.toBe(conn);
+    reverseSession = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    await expect(
+      (service as any).resolveRtspConnectionId(session),
+    ).rejects.toThrow('could not be verified');
     read.mockResolvedValue({
       response: { json: async () => ({ id: session, conns: [conn, session] }) },
       failures: [],

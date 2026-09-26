@@ -708,7 +708,14 @@ export class RtspAuthService {
       ids.length === 1 ? normalizeReaderId(ids[0]) : undefined;
     if (session?.id === id && connectionId) {
       const owner = await read('rtspconns', connectionId);
-      if (owner?.id === connectionId && owner.session === id)
+      // gortsplib assigns the reverse connection.session only AFTER SETUP
+      // returns. During authorization, the idle session's sole conns member
+      // is already authoritative; a conflicting reverse link is never valid.
+      if (
+        owner?.id === connectionId &&
+        (owner.session === id ||
+          (owner.session == null && session.state === 'idle'))
+      )
         return connectionId;
     }
     throw new ServiceUnavailableException(
