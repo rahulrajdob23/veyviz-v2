@@ -1019,9 +1019,9 @@ function LiveFullscreenDialog({
                     )}
                     <button
                       type="button"
-                      onClick={() => setExpandedPanel('hd')}
+                      onClick={() => setExpandedPanel(quality)}
                       className="absolute right-2 top-2 z-20 rounded-md bg-black/60 p-1.5 text-white transition-colors hover:bg-black/80"
-                      title={t('expandHd')}
+                      title={quality === 'sd' ? t('expandSd') : t('expandHd')}
                     >
                       <Maximize2 className="h-4 w-4" />
                     </button>
@@ -1060,35 +1060,37 @@ function LiveFullscreenDialog({
                       )}
                     </section>
                   ) : null}
-                  <section className="border-border/60 bg-muted/10 rounded-xl border p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <h3 className="text-muted-foreground text-sm font-semibold">
-                        {t('sdStreamPreview')}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setExpandedPanel('sd')}
-                        className="bg-muted/40 hover:bg-muted/80 rounded-md p-1 transition-colors"
-                        title={t('expandSd')}
-                      >
-                        <Maximize2 className="text-muted-foreground h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    {isCameraOnline ? (
-                      <SdPlaybackSurface
-                        camera={camera}
-                        className="h-36 w-full"
-                        cameraId={sdCameraId}
-                        agentId={sdAgentId}
-                        whepUrl={camera.streams?.sd}
-                        labelOverride="SD"
-                        fallbackSurface="camera_detail"
-                        fallbackPriority="visible"
-                      />
-                    ) : (
-                      <StreamUnavailableSurface label="SD" className="h-36 w-full rounded-xl" />
-                    )}
-                  </section>
+                  {quality === 'hd' ? (
+                    <section className="border-border/60 bg-muted/10 rounded-xl border p-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <h3 className="text-muted-foreground text-sm font-semibold">
+                          {t('sdStreamPreview')}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPanel('sd')}
+                          className="bg-muted/40 hover:bg-muted/80 rounded-md p-1 transition-colors"
+                          title={t('expandSd')}
+                        >
+                          <Maximize2 className="text-muted-foreground h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {isCameraOnline ? (
+                        <SdPlaybackSurface
+                          camera={camera}
+                          className="h-36 w-full"
+                          cameraId={sdCameraId}
+                          agentId={sdAgentId}
+                          whepUrl={camera.streams?.sd}
+                          labelOverride="SD"
+                          fallbackSurface="camera_detail"
+                          fallbackPriority="visible"
+                        />
+                      ) : (
+                        <StreamUnavailableSurface label="SD" className="h-36 w-full rounded-xl" />
+                      )}
+                    </section>
+                  ) : null}
                 </div>
               </div>
             )}

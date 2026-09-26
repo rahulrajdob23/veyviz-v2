@@ -853,13 +853,38 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
     return { items };
   }, []);
 
+  const applyLiveStatus = React.useCallback(async (items: InventoryCamera[]) => {
+    const payload = await fetchJson<{ data?: LiveCamera[] }>(resolveApiUrl('/api/live/cameras'), {
+      cache: 'no-store',
+    });
+    const statusByCamera = new Map<string, InventoryCamera['streamStatus']>();
+    for (const liveCamera of payload.data ?? []) {
+      const agentId = liveCamera.agentId?.trim();
+      const cameraId = liveCamera.cameraId?.trim();
+      if (!agentId || !cameraId) continue;
+      statusByCamera.set(`${agentId}:${cameraId}`, liveCamera.status === 'online' ? 'up' : 'down');
+    }
+    return items.map((camera) => ({
+      ...camera,
+      streamStatus:
+        statusByCamera.get(`${camera.agentId.trim()}:${camera.cameraId.trim()}`) ??
+        camera.streamStatus,
+    }));
+  }, []);
+
   const request = React.useCallback(async () => {
     if (!enabled) {
       return { items: [] as InventoryCamera[] };
     }
     if (CAMERA_REGISTRY_ENABLED) {
       try {
-        return await fetchRegistry();
+        const registry = await fetchRegistry();
+        try {
+          return { items: await applyLiveStatus(registry.items) };
+        } catch {
+          // The registry remains useful if the caller cannot read live status.
+          return registry;
+        }
       } catch (error) {
         if (!shouldFallbackToLegacyCameraInventory(error)) {
           throw error;
@@ -871,7 +896,7 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
     }
 
     return fetchLegacy();
-  }, [enabled, fetchLegacy, fetchRegistry]);
+  }, [applyLiveStatus, enabled, fetchLegacy, fetchRegistry]);
 
   const fallback = { items: [] as InventoryCamera[] };
 

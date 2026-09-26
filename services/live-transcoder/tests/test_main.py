@@ -219,12 +219,15 @@ class LiveTranscoderTests(unittest.TestCase):
             )
         )
 
-    def test_transcode_decision_from_tracks_avoids_probe_for_hevc_only(self):
+    def test_transcode_decision_from_tracks_avoids_probe_for_known_video_tracks(self):
         self.assertEqual(
             MODULE.transcode_decision_from_tracks(["H265"]),
             (True, {"codec_name": "hevc", "pix_fmt": "track_hint"}),
         )
-        self.assertIsNone(MODULE.transcode_decision_from_tracks(["H264"]))
+        self.assertEqual(
+            MODULE.transcode_decision_from_tracks(["H264"]),
+            (True, {"codec_name": "h264", "pix_fmt": "track_hint"}),
+        )
         self.assertIsNone(MODULE.transcode_decision_from_tracks(["MPEG4"]))
 
     def test_source_state_reads_tracks_by_path(self):
@@ -749,7 +752,7 @@ class LiveTranscoderTests(unittest.TestCase):
             command,
         )
 
-    def test_worker_start_probes_h264_track_hint_before_passthrough(self):
+    def test_worker_start_transcodes_h264_track_hint_without_a_probe(self):
         settings = make_settings(max_workers=6, sd_h264_max_active_transcodes=6)
         worker = MODULE.WorkerState(
             MODULE.CameraEntry(
@@ -779,7 +782,6 @@ class LiveTranscoderTests(unittest.TestCase):
         with mock.patch.object(
             MODULE,
             "probe_source_with_retry",
-            return_value={"codec_name": "h264", "pix_fmt": "yuvj420p"},
         ) as probe_mock, mock.patch.object(
             MODULE.subprocess, "Popen", return_value=process
         ) as popen_mock:
@@ -792,7 +794,7 @@ class LiveTranscoderTests(unittest.TestCase):
                 active_passthrough_worker_count=0,
             )
 
-        self.assertTrue(probe_mock.called)
+        self.assertFalse(probe_mock.called)
         self.assertTrue(popen_mock.called)
         self.assertTrue(worker.current_transcode)
 
