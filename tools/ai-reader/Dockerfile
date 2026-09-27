@@ -4,5 +4,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
     && useradd --uid 10001 --create-home reader
 COPY --from=media /mediamtx /usr/local/bin/mediamtx
 COPY reader.py /opt/veyviz/reader.py
+LABEL org.opencontainers.image.version="0.2.0"
 USER reader
 ENTRYPOINT ["python", "/opt/veyviz/reader.py"]
