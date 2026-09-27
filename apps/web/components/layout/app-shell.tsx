@@ -240,14 +240,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        {expanded ? (
-          <div
-            className="fixed inset-0 z-30 2xl:hidden"
-            onClick={() => setExpanded(false)}
-            aria-hidden
-          />
-        ) : null}
-
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar routeContext={routeContext} sidebarNavContent={<SidebarNav />} />
           <main className="flex-1 overflow-y-auto overflow-x-hidden">

@@ -64,6 +64,16 @@ test.describe('responsive shell regression', () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test('desktop navigation leaves page controls clickable after route change', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) !== 1366);
+    await openAuthenticatedPage(page, '/alerts');
+
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    await nav.getByRole('link', { name: 'Dashboard' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.locator('main').click({ position: { x: 300, y: 100 }, timeout: 3_000 });
+  });
+
   test('settings scope dialog closes cleanly and restores focus to the trigger', async ({
     page,
   }) => {
