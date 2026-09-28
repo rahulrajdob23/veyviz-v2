@@ -35,6 +35,18 @@ function asCleanString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+export function resolveReadableAlertSummary(...values: unknown[]): string | undefined {
+  const summary = values.find(
+    (value): value is string =>
+      typeof value === 'string' &&
+      value.trim().length > 0 &&
+      value.trim() !== 'snapshot' &&
+      !value.trim().startsWith('{') &&
+      !value.trim().startsWith('['),
+  );
+  return summary?.trim();
+}
+
 function asFiniteNumber(value: unknown): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim()) {
@@ -133,6 +145,11 @@ export function buildAiRuleAlertProvenance(
   if (fields.aiRuleSubjectCount !== undefined) {
     pushProvenance(items, 'Subjects', formatNumber(fields.aiRuleSubjectCount));
   }
+  pushProvenance(items, 'Source system', asCleanString(payload?.sourceSystem));
+  pushProvenance(items, 'Message contract', asCleanString(payload?.messageContract));
+  pushProvenance(items, 'Message ID', asCleanString(payload?.messageId));
+  pushProvenance(items, 'Lifecycle', asCleanString(payload?.lifecycleStage));
+  pushProvenance(items, 'Payload title', asCleanString(payload?.title));
   return items;
 }
 
