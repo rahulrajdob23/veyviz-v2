@@ -1009,6 +1009,8 @@ function Assert-OrchestratorOnlyResume {
       'deploy/terraform/envs/prod/variables.tf',
       'deploy/terraform/modules/tenant-cell/main.tf',
       'deploy/terraform/modules/tenant-cell/variables.tf',
+      'deploy/terraform/modules/gke-foundation/main.tf',
+      'deploy/terraform/modules/gke-foundation/versions.tf',
       'tools/deploy/validate-veyviz-product-greenfield-config.mjs',
       'tools/deploy/validate-veyviz-product-greenfield-config.test.mjs',
       'tools/deploy/secret-security-boundaries.test.mjs',
