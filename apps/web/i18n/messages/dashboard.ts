@@ -151,6 +151,14 @@ export const DASHBOARD_MESSAGES = {
       },
       alertSheet: {
         floor: 'Floor',
+        detectionCount: '{count} detections · {from}–{to}',
+        technicalDetails: 'Technical details',
+        detectionHistory: 'Detection history · {count}',
+        historyLoading: 'Loading source detections…',
+        historyUnavailable: 'Detection history could not be loaded.',
+        historyEmpty: 'No source detections are available.',
+        sourceEventImageAlt: 'Detection image',
+        sourceEventDetails: 'Source event data',
         openLiveFeed: 'Open Live Feed',
         openSnapshotPreview: 'Open alert snapshot preview',
         snapshotTitle: 'Alert snapshot',
@@ -451,6 +459,21 @@ export const DASHBOARD_MESSAGES = {
       },
       alertSheet: {
         floor: '\u0627\u0644\u0637\u0627\u0628\u0642',
+        detectionCount:
+          '\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a: {count} \u00b7 {from}\u2013{to}',
+        technicalDetails: '\u062a\u0641\u0627\u0635\u064a\u0644 \u062a\u0642\u0646\u064a\u0629',
+        detectionHistory:
+          '\u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u00b7 {count}',
+        historyLoading:
+          '\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0627\u0644\u0623\u0635\u0644\u064a\u0629...',
+        historyUnavailable:
+          '\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a.',
+        historyEmpty:
+          '\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0623\u0635\u0644\u064a\u0629 \u0645\u062a\u0627\u062d\u0629.',
+        sourceEventImageAlt:
+          '\u0635\u0648\u0631\u0629 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641',
+        sourceEventDetails:
+          '\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062d\u062f\u062b \u0627\u0644\u0645\u0635\u062f\u0631',
         openLiveFeed:
           '\u0641\u062a\u062d \u0627\u0644\u0628\u062b \u0627\u0644\u0645\u0628\u0627\u0634\u0631',
         openSnapshotPreview:

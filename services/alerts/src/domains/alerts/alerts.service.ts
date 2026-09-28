@@ -41,6 +41,7 @@ type ListAlertsMessage = InternalMessage & {
     cameraIds?: string[];
     type?: string;
     severity?: string;
+    tag?: string;
     status?: string;
     category?: string;
     floorId?: string;
@@ -49,7 +50,18 @@ type ListAlertsMessage = InternalMessage & {
     order?: 'occurredAt_desc' | 'occurredAt_asc';
     from?: number;
     to?: number;
+    view?: 'events' | 'incidents';
   };
+};
+
+type IncidentDetailMessage = InternalMessage & {
+  id: string;
+  permissionId: string;
+  allowedCameraIds: string[];
+};
+
+type CameraIncidentCountsMessage = InternalMessage & {
+  cameraDays: Array<{ cameraId: string; dayStart: number }>;
 };
 
 type StatsMessage = InternalMessage & {
@@ -171,6 +183,7 @@ export class AlertsDomainService {
         cameraId: query?.cameraId,
         type: query?.type,
         severity: query?.severity,
+        tag: query?.tag,
         status: query?.status,
         category: query?.category,
         floorId: query?.floorId,
@@ -179,12 +192,40 @@ export class AlertsDomainService {
         order: query?.order,
         from: query?.from,
         to: query?.to,
+        view: query?.view,
         cameraIds: Array.isArray(query?.cameraIds)
           ? query.cameraIds
           : undefined,
       },
       tenantId,
     );
+  }
+
+  async incidentDetail(payload: IncidentDetailMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const id = this.requireString(payload.id, 'id', 200);
+    this.requirePermission(payload.permissionId, 'alerts.alerts.read');
+    const allowedCameraIds = this.requireCameraScope(payload.allowedCameraIds);
+    return this.appService.getIncidentDetail(id, tenantId, allowedCameraIds);
+  }
+
+  async incidentCameraCounts(payload: CameraIncidentCountsMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (
+      !Array.isArray(payload.cameraDays) ||
+      payload.cameraDays.length > 1000
+    ) {
+      throw new BadRequestException(
+        'cameraDays must be an array of at most 1000 items',
+      );
+    }
+    const cameraDays = payload.cameraDays.map((item) => ({
+      cameraId: this.requireString(item?.cameraId, 'cameraId', 200),
+      dayStart: this.requireFiniteNumber(item?.dayStart, 'dayStart'),
+    }));
+    return this.appService.incidentCountsByCamera(tenantId, cameraDays);
   }
 
   async detail(payload: AlertObjectScopeMessage) {
@@ -766,6 +807,14 @@ export class AlertsDomainService {
     }
     if (resolved.length > maxLength) {
       throw new BadRequestException(`${field} is too long`);
+    }
+    return resolved;
+  }
+
+  private requireFiniteNumber(value: unknown, field: string) {
+    const resolved = Number(value);
+    if (!Number.isFinite(resolved)) {
+      throw new BadRequestException(`${field} must be a finite number`);
     }
     return resolved;
   }

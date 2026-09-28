@@ -3,6 +3,10 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from '../config/mongo.module';
 import { AlertEntity, AlertSchema } from '../models/alert.model';
 import {
+  AlertIncidentEntity,
+  AlertIncidentSchema,
+} from '../models/alert-incident.model';
+import {
   AlertsOutboxEventEntity,
   AlertsOutboxEventSchema,
 } from '../models/alerts-outbox-event.model';
@@ -29,6 +33,7 @@ import {
 
 const MODEL_DEFINITIONS = [
   { name: AlertEntity.name, schema: AlertSchema },
+  { name: AlertIncidentEntity.name, schema: AlertIncidentSchema },
   { name: AlertsOutboxEventEntity.name, schema: AlertsOutboxEventSchema },
   { name: CameraEntity.name, schema: CameraSchema },
   { name: ZoneEntity.name, schema: ZoneSchema },

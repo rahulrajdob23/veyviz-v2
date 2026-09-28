@@ -37,6 +37,7 @@ export type LiveCameraRow = {
   healthState?: import('@veyviz/shared').CameraHealthState;
   fps?: number;
   alertCount?: number;
+  activeIncidentCountToday?: number | null;
   lnprEnabled?: boolean;
   streams?: {
     sd?: string;
