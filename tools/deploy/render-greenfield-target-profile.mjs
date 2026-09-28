@@ -750,6 +750,9 @@ const OPTIONAL_FIELDS = [
   'publicMachineIngress',
   'turnTcpProxy',
   'cleanInstall',
+  'whatsappProvider',
+  'attachImage',
+  'enableSecretManagerRotation',
   'smtpFromAddress',
   'infrastructureAlertEmail',
   'tenancyPlanCatalogue',
@@ -890,6 +893,21 @@ export function normalizeEnvironmentInput(input) {
       throw new Error(`${key} must be a boolean`);
     }
   }
+  if (input.whatsappProvider != null && !['aisensy', 'meta'].includes(input.whatsappProvider)) {
+    throw new Error('whatsappProvider must be aisensy or meta');
+  }
+  if (input.attachImage != null && typeof input.attachImage !== 'boolean') {
+    throw new Error('attachImage must be a boolean');
+  }
+  if (
+    input.enableSecretManagerRotation != null &&
+    typeof input.enableSecretManagerRotation !== 'boolean'
+  ) {
+    throw new Error('enableSecretManagerRotation must be a boolean');
+  }
+  if (input.whatsappProvider === 'meta' && input.attachImage === false) {
+    throw new Error('Meta WhatsApp requires image attachment for its approved header template');
+  }
   if (input.turnTcpProxy === true && input.publicMachineIngress !== true) {
     throw new Error('turnTcpProxy=true requires publicMachineIngress=true');
   }
@@ -946,6 +964,9 @@ export function normalizeEnvironmentInput(input) {
     // A one-time staging rebuild clears retained controller-owned ConfigMaps
     // before the next install seeds the empty runtime state.
     cleanInstall: input.cleanInstall ?? false,
+    whatsappProvider: input.whatsappProvider ?? null,
+    attachImage: input.attachImage ?? null,
+    enableSecretManagerRotation: input.enableSecretManagerRotation ?? null,
     // Tri-state on purpose: null means "say nothing", which is the only value
     // that leaves an existing NAT untouched. false is a real instruction to
     // turn endpoint-independent mapping off.
@@ -1105,6 +1126,9 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     edge_backend_neg_zones: nodeZones.length ? nodeZones : [config.zone],
     edge_idp_admin_iap_members: config.operatorIamMember ? [config.operatorIamMember] : [],
     ...(config.zonalCluster ? { cluster_location: config.zone } : {}),
+    ...(config.enableSecretManagerRotation == null
+      ? {}
+      : { enable_secret_manager_rotation: config.enableSecretManagerRotation }),
     cloud_sql_zone: config.zone,
     redis_location_id: config.zone,
     // MongoDB is a single-replica StatefulSet on one persistent disk, so losing
@@ -1501,6 +1525,39 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     'runtimePlaceholders outbound-notification comment',
   );
 
+  if (config.whatsappProvider === 'meta') {
+    const legacyWhatsappComment = [
+      '  # WhatsApp is LIVE here, not dry-run: a dry-run send is recorded as a successful',
+      '  # "simulated" submission that no provider ever accepted, so the product would report',
+      '  # delivery and deliver nothing. It needs one Secret Manager version to work --',
+      '  # ' +
+        config.secretPrefix +
+        '-alerts-aisensy-api-campaign-key -- and fails loudly without it.',
+    ].join('\n');
+    const metaWhatsappComment = [
+      '  # WhatsApp uses Meta Cloud API and the approved image-header template.',
+      '  # Secret Manager supplies its token and phone-number ID to alerts-service;',
+      '  # snapshot attachment stays on because this template requires an image.',
+      '  # ' + config.secretPrefix + '-alerts-meta-whatsapp-token and',
+      '  # ' + config.secretPrefix + '-alerts-meta-phone-number-id must have versions.',
+    ].join('\n');
+    if (!helm.includes(legacyWhatsappComment)) {
+      throw new Error('could not replace the inherited WhatsApp provider comment');
+    }
+    helm = helm.replace(legacyWhatsappComment, metaWhatsappComment);
+  }
+
+  if (config.whatsappProvider != null) {
+    const attachImage = config.attachImage ?? config.whatsappProvider === 'meta';
+    helm +=
+      '\n# Scoped to alerts-service; does not alter the shared runtimePlaceholders checksum.' +
+      '\nalertsRuntime:' +
+      '\n  whatsappProvider: ' +
+      config.whatsappProvider +
+      "\n  attachImage: '" +
+      String(attachImage) +
+      "'\n";
+  }
   if (!helm.endsWith('\n')) helm += '\n';
   yaml.load(helm); // parse proof: never write a file Helm cannot read
 
