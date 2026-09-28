@@ -501,7 +501,8 @@ resource "google_project_iam_member" "node" {
 }
 
 resource "google_container_cluster" "this" {
-  count = var.create_cluster ? 1 : 0
+  provider = google-beta
+  count    = var.create_cluster ? 1 : 0
 
   name     = var.cluster_name
   project  = var.gcp_project_id

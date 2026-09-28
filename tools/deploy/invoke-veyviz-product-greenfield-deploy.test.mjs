@@ -15,6 +15,8 @@ const operatorRealmRunbookPath = 'docs/operations/operator-realm-bootstrap.md';
 
 const requiredRuntimeSecrets = [
   'veyviz-product-premium-cell-alerts-aisensy-api-campaign-key',
+  'veyviz-product-premium-cell-alerts-meta-phone-number-id',
+  'veyviz-product-premium-cell-alerts-meta-whatsapp-token',
   'veyviz-product-premium-cell-alerts-smtp-password',
   'veyviz-product-premium-cell-keycloak-smtp-password',
   'veyviz-product-premium-cell-reports-smtp-pass',
@@ -449,7 +451,7 @@ test('runbook documents environment selection and credential pinning', () => {
   assert.match(runbook, /Terraform authenticates with \*\*Application Default Credentials\*\*/);
   // The Private input block shows the default target's prefix; it must not read
   // as a constant, or a copied private file fails on unsupported secret names.
-  assert.match(runbook, /is the default approved\ntarget's prefix, not a constant/);
+  assert.match(runbook, /is the default approved\r?\ntarget's prefix, not a constant/);
   assert.match(runbook, /Private config contains unsupported runtime secret names/);
   assert.match(runbook, /veyviz-staging-premium-cell/);
 });
@@ -775,6 +777,8 @@ test('runtime resume permits only pushed orchestrator-only repairs', () => {
 test('runtime can reuse signed images only for exact infrastructure-only repairs', () => {
   assert.match(source, /AllowInfrastructureOnlyResume/);
   assert.match(source, /deploy\/terraform\/modules\/tenant-cell\/main\.tf/);
+  assert.match(source, /deploy\/terraform\/modules\/gke-foundation\/main\.tf/);
+  assert.match(source, /deploy\/terraform\/modules\/gke-foundation\/versions\.tf/);
   assert.match(source, /tools\/deploy\/secret-security-boundaries\.test\.mjs/);
   assert.match(source, /tools\/deploy\/device-identity-ca-ownership\.test\.mjs/);
   assert.match(source, /\$allowedChangePrefixes \+= 'deploy\/helm\/veyviz-hub\/'/);
@@ -1253,7 +1257,7 @@ test('cluster credentials are fetched by cluster location, not by region', () =>
   // [asia-south1-b]?" - after every image had already been built and signed.
   assert.match(
     script,
-    /get-credentials.*\n\s*"--location=\$clusterLocation"/u,
+    /['"]get-credentials['"]\s*,\s*\$cluster,\s*"--location=\$clusterLocation"/u,
     'get-credentials must address the cluster by its own location',
   );
   assert.doesNotMatch(
