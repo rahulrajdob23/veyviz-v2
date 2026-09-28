@@ -21,6 +21,7 @@ import type {
   ZoneRegistryItem,
 } from '@veyviz/shared';
 import { dashboardConfig } from '@/lib/config/dashboard-config';
+import { resolveReadableAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { normalizeId } from '@/lib/normalize-id';
 import type { LiveCamera } from '@/lib/live-camera';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
@@ -432,6 +433,7 @@ type IncidentFields = {
   firstSeenAt?: number;
   lastSeenAt?: number;
   detectionCount?: number;
+  incidentSummary?: string;
   ruleId?: string;
   ruleVersion?: string;
   ruleName?: string;
@@ -470,6 +472,8 @@ export function useAlerts(filters?: AlertsFilter) {
     status?: string;
     payload?: Record<string, unknown>;
     payloadShort?: string;
+    summary?: string;
+    incidentSummary?: string;
     category?: AlertCategory | string;
     snapshotUrl?: string;
     watchlistPersonId?: string;
@@ -566,6 +570,13 @@ export function useAlerts(filters?: AlertsFilter) {
       : undefined;
 
     const normalizedCategory = normalizeAlertCategoryKey(alert.category);
+    const serverSummary = resolveReadableAlertSummary(
+      alert.incidentSummary,
+      alert.summary,
+      alert.payload?.incidentSummary,
+      alert.payload?.summary,
+      alert.payloadShort,
+    );
     return {
       id: alert.id,
       ts: tsDate.toISOString(),
@@ -584,7 +595,7 @@ export function useAlerts(filters?: AlertsFilter) {
         normalizedCategory === 'operational' || normalizedCategory === 'suspicious'
           ? normalizedCategory
           : undefined,
-      payloadShort: alert.payloadShort ?? '',
+      payloadShort: serverSummary ?? '',
       snapshotUrl: alert.snapshotUrl,
       alertRecordingUrl: alert.alertRecordingUrl,
       watchlistPersonId: normalizedWatchlistId,
@@ -595,6 +606,11 @@ export function useAlerts(filters?: AlertsFilter) {
       firstSeenAt: alert.firstSeenAt,
       lastSeenAt: alert.lastSeenAt,
       detectionCount: alert.detectionCount,
+      incidentSummary: resolveReadableAlertSummary(
+        alert.incidentSummary,
+        alert.summary,
+        alert.payload?.incidentSummary,
+      ),
       ruleId: alert.ruleId,
       ruleVersion: alert.ruleVersion,
       ruleName: alert.ruleName,

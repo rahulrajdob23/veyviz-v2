@@ -77,6 +77,7 @@ import { Link } from '@/i18n/navigation';
 import ExportButtons from '@/components/ExportButtons';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
+import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
 import { useAlertsStream } from '@/store/alertsStream';
 import { normalizeId } from '@/lib/normalize-id';
 import { isForbiddenErrorMessage } from '@/lib/access-control';
@@ -86,9 +87,9 @@ import {
   type AlertsTableSortState,
 } from '@/lib/alerts-table-sort';
 import {
-  buildAiRuleAlertProvenance,
   extractAiRuleAlertExportFields,
   formatAiRuleAlertSummary,
+  resolveReadableAlertSummary,
 } from '@/lib/ai-rule-alert-summary';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import { pickNewestEvidence } from '@/lib/incident-evidence';
@@ -105,6 +106,7 @@ import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 type DisplayAlert = AlertListItem & {
   incidentId?: string;
   incidentStatus?: 'active' | 'closed';
+  incidentSummary?: string;
   firstSeenAt?: number;
   lastSeenAt?: number;
   detectionCount?: number;
@@ -1038,6 +1040,15 @@ export default function AlertsPage() {
       const watchlistPersonId =
         row.watchlistPersonId ?? (payload as Record<string, unknown>).watchlistPersonId;
       const severity = (row.severity?.toLowerCase?.() ?? row.severity) as DisplayAlert['severity'];
+      const readableSummary = resolveReadableAlertSummary(
+        row.incidentSummary,
+        payload.incidentSummary,
+        payload.summary,
+        payload.description,
+        payload.message,
+        payload.text,
+        payload.title,
+      );
       const cameraKey = normalizeId(row.cameraId) || row.cameraId;
       const typeKey = normalizeAlertTypeKey(row.type) || row.type;
       const typeLabel = resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translateAlertType);
@@ -1085,8 +1096,9 @@ export default function AlertsPage() {
           typeof alertRecordingObjectKey === 'string' ? alertRecordingObjectKey : undefined,
         watchlistPersonId: typeof watchlistPersonId === 'string' ? watchlistPersonId : undefined,
         alertTags: row.alertTags,
-        payload: row.incidentSummary ? { ...payload, summary: row.incidentSummary } : payload,
-        payloadShort: row.incidentSummary || shortenPayload(payload, watchlistMatchSummary),
+        incidentSummary: readableSummary,
+        payload: readableSummary ? { ...payload, summary: readableSummary } : payload,
+        payloadShort: readableSummary ?? shortenPayload(payload, watchlistMatchSummary),
         incidentId: row.incidentId,
         incidentStatus: row.incidentStatus,
         snapshotAt: row.snapshotAt,
@@ -1133,8 +1145,9 @@ export default function AlertsPage() {
       return {
         ...alert,
         payloadShort:
-          shortenPayload(alert.payload, watchlistMatchSummary) ||
-          (alert.payloadShort === 'snapshot' ? '' : alert.payloadShort),
+          alert.incidentSummary ||
+          (alert.payloadShort === 'snapshot' ? '' : alert.payloadShort) ||
+          shortenPayload(alert.payload, watchlistMatchSummary),
         cameraId: cameraKey,
         cameraName:
           registryMeta?.label ??
@@ -1929,7 +1942,6 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
   const [deliveriesFailed, setDeliveriesFailed] = useState(false);
   const warnings = alert ? buildAlertWarnings(alert, warningCopy) : [];
-  const aiRuleProvenance = alert ? buildAiRuleAlertProvenance(alert.payload) : [];
   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
   const deliveryEventId = alert?.notificationEventId ?? alert?.id;
 
@@ -2008,43 +2020,13 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                     <AlertTagChips tags={alert.alertTags} />
                   </div>
                 ) : null}
-                {alert.payloadShort && (
-                  <p className="text-foreground border-primary/50 mt-2 border-l-2 pl-3 text-sm font-medium">
-                    {alert.payloadShort}
-                  </p>
-                )}
-                {alert.detectionCount !== undefined && (
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    {tDashboard('alertSheet.detectionCount', {
-                      count: alert.detectionCount,
-                      from: new Date(alert.firstSeenAt ?? alert.tsValue).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }),
-                      to: new Date(alert.lastSeenAt ?? alert.tsValue).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }),
-                    })}
-                  </p>
-                )}
-                {aiRuleProvenance.length > 0 && (
-                  <details className="border-border/60 mt-3 rounded-md border px-3 py-2 text-xs">
-                    <summary className="text-foreground cursor-pointer font-medium">
-                      {tDashboard('alertSheet.technicalDetails')}
-                    </summary>
-                    <dl className="mt-2 grid grid-cols-[minmax(96px,auto)_1fr] gap-x-3 gap-y-1">
-                      {aiRuleProvenance.map((item) => (
-                        <div className="contents" key={item.label}>
-                          <dt className="text-muted-foreground">{item.label}</dt>
-                          <dd className="text-foreground min-w-0 break-words font-medium">
-                            {item.value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </details>
-                )}
+                <IncidentSummaryDetails
+                  summary={alert.incidentSummary ?? alert.payloadShort}
+                  detectionCount={alert.detectionCount}
+                  firstSeenAt={alert.firstSeenAt ?? alert.tsValue}
+                  lastSeenAt={alert.lastSeenAt ?? alert.tsValue}
+                  payload={alert.payload}
+                />
                 {warnings.length > 0 && (
                   <p className="text-xs text-amber-400">{warnings.join(' ')}</p>
                 )}
