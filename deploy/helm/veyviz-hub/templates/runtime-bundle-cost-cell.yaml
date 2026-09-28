@@ -648,7 +648,6 @@ subjects:
 ---
 apiVersion: v1
 data:
-  ATTACH_IMAGE: {{ get (.Values.alertsRuntime | default dict) "attachImage" | default "true" | quote }}
   AISENSY_API_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-api-base-url") | quote }}
   AISENSY_CRITICAL_ALERT_CAMPAIGN: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-critical-alert-campaign") | quote }}
   AISENSY_DEFAULT_ALERT_CAMPAIGN: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-default-alert-campaign") | quote }}
@@ -673,7 +672,8 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
-  ALERTS_WHATSAPP_PROVIDER: {{ get (.Values.alertsRuntime | default dict) "whatsappProvider" | default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider")) | quote }}
+  ALERTS_WHATSAPP_PROVIDER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider") | quote }}
+  ATTACH_IMAGE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-attach-image") | quote }}
   CONFIG_PROFILE: alerts
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_ALERTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-alerts-prefix") | quote }}
@@ -7242,9 +7242,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-alerts-service-config: sha256:6e9a5e8e33c59ef91e79d9200c77352747d34650a3757fe0ee21610cc2bd3578
-        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:be401f1664fe6429486d6bde0a70be83bb942e1a52ebc6b6e91ae8522309aff4
-        checksum.veyviz.com/alerts-runtime: '{{ toJson (.Values.alertsRuntime | default dict) | sha256sum }}'
+        checksum.veyviz.com/configmap-alerts-service-config: sha256:ab45f200a488a49cb5f76f9402007ee48bc9762b07d1d4cd5ad076081ddb4f25
+        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:97eaae0a152ba0dd7d2533592de3b7938de5023b6d7fe771a533dc9593d7223b
       labels:
         app.kubernetes.io/component: alerts
         app.kubernetes.io/name: alerts-service
