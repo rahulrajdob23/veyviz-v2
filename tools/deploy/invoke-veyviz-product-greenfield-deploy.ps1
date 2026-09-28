@@ -728,6 +728,27 @@ function Write-PlannedCommand {
   Write-Output "[DRY-RUN][$Stage] $FilePath $rendered"
 }
 
+function Invoke-NativeProcess {
+  param(
+    [string]$FilePath,
+    [string[]]$Arguments
+  )
+  # Windows PowerShell 5.1 turns text on a native command's stderr into a
+  # terminating NativeCommandError when the script uses ErrorActionPreference=Stop.
+  # Keep stderr visible, but let the caller decide success from the process exit code.
+  $previousErrorActionPreference = $ErrorActionPreference
+  $output = @()
+  $exitCode = -1
+  try {
+    $ErrorActionPreference = 'Continue'
+    $output = @(& $FilePath @Arguments)
+    $exitCode = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+  return [pscustomobject]@{ Output = $output; ExitCode = $exitCode }
+}
+
 function Invoke-NativeCommand {
   param(
     [string]$Stage,
@@ -739,9 +760,9 @@ function Invoke-NativeCommand {
     Write-PlannedCommand -Stage $Stage -FilePath $FilePath -Arguments $DisplayArguments
     return
   }
-  & $FilePath @Arguments
-  if ($LASTEXITCODE -ne 0) {
-    throw "$Stage failed while running $FilePath (exit $LASTEXITCODE)."
+  $result = Invoke-NativeProcess -FilePath $FilePath -Arguments $Arguments
+  if ($result.ExitCode -ne 0) {
+    throw "$Stage failed while running $FilePath (exit $($result.ExitCode))."
   }
 }
 
@@ -758,15 +779,14 @@ function Invoke-NativeCapture {
     Write-Output "[DRY-RUN][$Stage] write safe output to $OutputPath"
     return
   }
-  $output = & $FilePath @Arguments
-  $exitCode = $LASTEXITCODE
-  if ($exitCode -ne 0) {
-    throw "$Stage failed while running $FilePath (exit $exitCode)."
+  $result = Invoke-NativeProcess -FilePath $FilePath -Arguments $Arguments
+  if ($result.ExitCode -ne 0) {
+    throw "$Stage failed while running $FilePath (exit $($result.ExitCode))."
   }
   $encoding = New-Object System.Text.UTF8Encoding($false)
   [System.IO.File]::WriteAllText(
     $OutputPath,
-    ($output -join [Environment]::NewLine),
+    ($result.Output -join [Environment]::NewLine),
     $encoding
   )
 }
@@ -781,11 +801,11 @@ function Get-NativeValue {
     Write-PlannedCommand -Stage $Stage -FilePath $FilePath -Arguments $Arguments
     return $null
   }
-  $output = & $FilePath @Arguments
-  if ($LASTEXITCODE -ne 0) {
-    throw "$Stage failed while running $FilePath (exit $LASTEXITCODE)."
+  $result = Invoke-NativeProcess -FilePath $FilePath -Arguments $Arguments
+  if ($result.ExitCode -ne 0) {
+    throw "$Stage failed while running $FilePath (exit $($result.ExitCode))."
   }
-  return ($output -join [Environment]::NewLine).Trim()
+  return ($result.Output -join [Environment]::NewLine).Trim()
 }
 
 function Write-SafeJson {

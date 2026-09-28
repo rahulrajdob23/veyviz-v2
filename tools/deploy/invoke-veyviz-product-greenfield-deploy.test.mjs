@@ -866,6 +866,25 @@ test('Windows execution bypasses the failing PowerShell gcloud wrapper', () => {
   assert.doesNotMatch(source, /-FilePath 'gcloud'/);
 });
 
+test('native stderr stays non-fatal while native exit codes remain authoritative', () => {
+  const functionStart = source.indexOf('function Invoke-NativeProcess');
+  const functionEnd = source.indexOf('function Invoke-NativeCommand', functionStart);
+  assert.ok(functionStart >= 0 && functionEnd > functionStart);
+  const nativeProcess = source.slice(functionStart, functionEnd);
+
+  assert.match(nativeProcess, /\$ErrorActionPreference = 'Continue'/);
+  assert.match(nativeProcess, /finally\s*\{[\s\S]*\$ErrorActionPreference = \$previousErrorActionPreference/);
+  assert.match(nativeProcess, /\$exitCode = \$LASTEXITCODE/);
+  assert.match(nativeProcess, /Output = \$output; ExitCode = \$exitCode/);
+
+  for (const functionName of ['Invoke-NativeCommand', 'Invoke-NativeCapture', 'Get-NativeValue']) {
+    const wrapperStart = source.indexOf(`function ${functionName}`);
+    const wrapperEnd = source.indexOf('\nfunction ', wrapperStart + 1);
+    assert.ok(wrapperStart >= 0 && wrapperEnd > wrapperStart, `${functionName} is present`);
+    assert.match(source.slice(wrapperStart, wrapperEnd), /\$result\.ExitCode -ne 0/);
+  }
+});
+
 test('runtime retains redacted Helm convergence and incremental certificate evidence', () => {
   // Renamed from Write-HelmConvergenceEvidence when it was parameterised over the release,
   // so the tailscale operator gets the same two guards instead of a second copy of them.
