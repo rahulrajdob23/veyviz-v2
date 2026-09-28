@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import nodemailer from 'nodemailer';
 import twilio from 'twilio';
 import { DeliveryProviderError, DELIVERY_PROVIDERS } from '@veyviz/shared';
+import { ALERT_DELIVERY_PROVIDERS } from './models/delivery-provider';
 import { NotificationService } from './notification.service';
 
 describe('NotificationService provider secrets', () => {
@@ -94,6 +95,136 @@ describe('NotificationService provider secrets', () => {
 
   it('includes AiSensy in shared delivery provider enum', () => {
     expect(DELIVERY_PROVIDERS).toContain('aisensy');
+    expect(ALERT_DELIVERY_PROVIDERS).toContain('meta');
+  });
+
+  it('uploads the JPEG to Meta and sends the image-header template with ordered fields', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'alerts-meta-whatsapp-'));
+    const tokenFile = join(dir, 'meta-token');
+    const phoneNumberIdFile = join(dir, 'meta-phone-number-id');
+    writeFileSync(tokenFile, 'meta-token-one');
+    writeFileSync(phoneNumberIdFile, '1338048446065702');
+    const snapshotUrl = 'https://staging.veyviz.com/mock/alert.jpg';
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0x00]).buffer;
+    const fetchMock = jest.fn(
+      async (input: RequestInfo | URL, init: RequestInit) => {
+        void init;
+        const url = String(input);
+        if (url === snapshotUrl) {
+          return {
+            ok: true,
+            status: 200,
+            headers: {
+              get: (name: string) =>
+                name === 'content-type' ? 'image/jpeg' : null,
+            },
+            arrayBuffer: async () => jpeg,
+          } as Response;
+        }
+        if (url.endsWith('/media')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ id: 'media-123' }),
+          } as Response;
+        }
+        if (url.endsWith('/messages')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ messages: [{ id: 'wamid-123' }] }),
+          } as Response;
+        }
+        throw new Error(`Unexpected mocked URL ${url}`);
+      },
+    );
+    (global as unknown as { fetch: typeof fetch }).fetch =
+      fetchMock as typeof fetch;
+
+    try {
+      const service = new NotificationService(
+        configFrom({
+          ALERTS_WHATSAPP_PROVIDER: 'meta',
+          META_WHATSAPP_TOKEN_FILE: tokenFile,
+          META_PHONE_NUMBER_ID_FILE: phoneNumberIdFile,
+        }),
+      ) as any;
+      service.validateSnapshotUrl = jest.fn();
+      const adapter = service.createMetaWhatsappAdapter();
+      const payload = {
+        destination: '919999999999',
+        eventType: 'Restricted zone presence',
+        cameraName: 'Camera 7',
+        location: 'Parking and Vehicle',
+        siteName: 'Gated Community',
+        timestamp: '2026-09-28 18:00 IST',
+        snapshotUrl,
+      };
+
+      const result = await adapter.send(payload);
+
+      expect(result.providerMessageId).toBe('wamid-123');
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      const [snapshotRequest, mediaRequest, messageRequest] =
+        fetchMock.mock.calls;
+      expect(snapshotRequest?.[1]?.redirect).toBe('error');
+      expect(String(mediaRequest?.[0])).toBe(
+        'https://graph.facebook.com/v26.0/1338048446065702/media',
+      );
+      expect(mediaRequest?.[1]?.headers).toMatchObject({
+        Authorization: 'Bearer meta-token-one',
+      });
+      const uploadedForm = mediaRequest?.[1]?.body as FormData;
+      expect(uploadedForm.get('messaging_product')).toBe('whatsapp');
+      expect(uploadedForm.get('type')).toBe('image/jpeg');
+      expect(uploadedForm.get('file')).toBeInstanceOf(Blob);
+      expect(String(messageRequest?.[0])).toBe(
+        'https://graph.facebook.com/v26.0/1338048446065702/messages',
+      );
+      const messageBody = JSON.parse(String(messageRequest?.[1]?.body));
+      expect(messageBody.to).toBe('919999999999');
+      expect(messageBody.template.components[0].parameters[0].image.id).toBe(
+        'media-123',
+      );
+      expect(
+        messageBody.template.components[1].parameters.map(
+          (item: { text: string }) => item.text,
+        ),
+      ).toEqual([
+        'Restricted zone presence',
+        'Camera 7',
+        'Parking and Vehicle',
+        'Gated Community',
+        '2026-09-28 18:00 IST',
+      ]);
+
+      writeFileSync(tokenFile, 'meta-token-two');
+      fetchMock.mockClear();
+      await adapter.send(payload);
+      expect(fetchMock.mock.calls[1]?.[1]?.headers).toMatchObject({
+        Authorization: 'Bearer meta-token-two',
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fails closed when image uploads are disabled for the image-header template', async () => {
+    const fetchMock = jest.fn();
+    (global as unknown as { fetch: typeof fetch }).fetch =
+      fetchMock as typeof fetch;
+    const service = new NotificationService(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'meta',
+        ATTACH_IMAGE: 'false',
+      }),
+    ) as any;
+    const adapter = service.createMetaWhatsappAdapter();
+
+    await expect(adapter.send({ destination: '919999999999' })).rejects.toThrow(
+      'ATTACH_IMAGE=false',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('sends AiSensy as primary WhatsApp provider without Twilio', async () => {

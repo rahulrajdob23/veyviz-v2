@@ -25,6 +25,7 @@ import {
   summarizeSnapshotUrl,
 } from './observability/alerts-log-safety';
 import { DeliveryOutboxService } from './services/delivery-outbox.service';
+import type { AlertDeliveryProviderAdapter } from './models/delivery-provider';
 import { NotificationRoutingService } from './services/notification-routing.service';
 import {
   createNotificationDeliveryFailureMetric,
@@ -39,7 +40,19 @@ type WhatsappConfig = {
   from?: string;
 };
 
-type WhatsappProviderName = 'aisensy' | 'twilio' | 'disabled';
+type WhatsappProviderName = 'meta' | 'aisensy' | 'twilio' | 'disabled';
+
+type MetaWhatsappPayload = {
+  destination: string;
+  eventType: string;
+  cameraName: string;
+  location: string;
+  siteName: string;
+  timestamp: string;
+  snapshotUrl?: string;
+};
+
+const META_GRAPH_API_VERSION = 'v26.0';
 
 type AisensyConfig = {
   apiBaseUrl: string;
@@ -92,6 +105,7 @@ export class NotificationService {
   private readonly snapshotAllowedHosts: Set<string>;
   private readonly snapshotFetchTimeoutMs: number;
   private readonly snapshotFetchMaxBytes: number;
+  private readonly metaAttachImage: boolean;
 
   constructor(
     private readonly config: ConfigService,
@@ -119,6 +133,9 @@ export class NotificationService {
           `${2 * 1024 * 1024}`,
       ),
     );
+    this.metaAttachImage = !/^false$/i.test(
+      this.config.get<string>('ATTACH_IMAGE') ?? 'true',
+    );
 
     const twilioEnabled = /^true$/i.test(
       this.config.get<string>('ALERTS_TWILIO_ENABLED') ?? '',
@@ -127,7 +144,7 @@ export class NotificationService {
 
     this.waConfig = {
       provider: whatsappProvider,
-      enabled: whatsappProvider === 'twilio',
+      enabled: whatsappProvider !== 'disabled',
       accountSid: this.config.get<string>('TWILIO_ACCOUNT_SID'),
       authToken: this.resolveConfigSecret(
         'TWILIO_AUTH_TOKEN',
@@ -258,12 +275,13 @@ export class NotificationService {
 
     if (this.deliveryOutbox) {
       this.deliveryOutbox.registerAdapter(this.createEmailAdapter());
-      if (this.waConfig.provider === 'aisensy') {
-        this.deliveryOutbox.registerAdapter(
-          this.createAisensyWhatsappAdapter(),
-        );
-      } else if (this.waConfig.provider === 'twilio') {
+      // Keep the old adapter registered so jobs already persisted for AiSensy
+      // can finish after the active provider changes to Meta.
+      this.deliveryOutbox.registerAdapter(this.createAisensyWhatsappAdapter());
+      if (this.waConfig.provider === 'twilio') {
         this.deliveryOutbox.registerAdapter(this.createTwilioWhatsappAdapter());
+      } else if (this.waConfig.provider === 'meta') {
+        this.deliveryOutbox.registerAdapter(this.createMetaWhatsappAdapter());
       }
     }
   }
@@ -332,6 +350,7 @@ export class NotificationService {
     if (
       explicit === 'aisensy' ||
       explicit === 'twilio' ||
+      explicit === 'meta' ||
       explicit === 'disabled'
     ) {
       return explicit;
@@ -431,21 +450,29 @@ export class NotificationService {
     view: AlertViewModel,
     recipientLabels: Map<string, string>,
   ) {
+    if (this.waConfig.provider === 'disabled') return;
+
     const body = this.formatAlertText(view, 'whatsapp');
     const tenantId = this.getAlertTenantId(alert);
-    const activeWhatsappProvider =
-      this.waConfig.provider === 'aisensy' ? 'aisensy' : 'twilio';
-    const adapter: DeliveryProviderAdapter<Record<string, unknown>> =
-      this.waConfig.provider === 'aisensy'
-        ? (this.createAisensyWhatsappAdapter(alert) as DeliveryProviderAdapter<
+    const activeWhatsappProvider = this.waConfig.provider;
+    const adapter: AlertDeliveryProviderAdapter<Record<string, unknown>> =
+      this.waConfig.provider === 'meta'
+        ? (this.createMetaWhatsappAdapter() as AlertDeliveryProviderAdapter<
             Record<string, unknown>
           >)
-        : (this.createTwilioWhatsappAdapter() as DeliveryProviderAdapter<
-            Record<string, unknown>
-          >);
+        : this.waConfig.provider === 'aisensy'
+          ? (this.createAisensyWhatsappAdapter(
+              alert,
+            ) as AlertDeliveryProviderAdapter<Record<string, unknown>>)
+          : (this.createTwilioWhatsappAdapter() as AlertDeliveryProviderAdapter<
+              Record<string, unknown>
+            >);
 
     const tasks = recipients.map(async (raw) => {
-      const stableRecipient = this.normalizeTwilioWhatsappNumber(raw);
+      const stableRecipient =
+        this.waConfig.provider === 'meta'
+          ? this.normalizeAisensyDestination(raw)
+          : this.normalizeTwilioWhatsappNumber(raw);
       if (!stableRecipient) {
         this.logger.warn(
           `Skipping WhatsApp recipient with invalid number ${summarizeRecipient('whatsapp', raw)}`,
@@ -455,15 +482,17 @@ export class NotificationService {
       const payload =
         this.waConfig.provider === 'aisensy'
           ? this.buildAisensyPayload(alert, view, stableRecipient)
-          : {
-              from: this.waConfig.from,
-              to: stableRecipient,
-              body,
-              mediaUrl:
-                alert.snapshotUrl && this.looksLikeUrl(alert.snapshotUrl)
-                  ? [alert.snapshotUrl]
-                  : undefined,
-            };
+          : this.waConfig.provider === 'meta'
+            ? this.buildMetaWhatsappPayload(alert, view, stableRecipient)
+            : {
+                from: this.waConfig.from,
+                to: stableRecipient,
+                body,
+                mediaUrl:
+                  alert.snapshotUrl && this.looksLikeUrl(alert.snapshotUrl)
+                    ? [alert.snapshotUrl]
+                    : undefined,
+              };
       if (!payload) {
         return;
       }
@@ -765,6 +794,200 @@ export class NotificationService {
     };
   }
 
+  private createMetaWhatsappAdapter(): AlertDeliveryProviderAdapter<MetaWhatsappPayload> {
+    return {
+      channel: 'whatsapp',
+      provider: 'meta',
+      send: async (payload) => {
+        if (!this.metaAttachImage) {
+          throw new DeliveryProviderError(
+            'ATTACH_IMAGE=false is incompatible with the approved image-header WhatsApp template',
+            { retryable: false },
+          );
+        }
+        const token = this.resolveConfigSecret(
+          'META_WHATSAPP_TOKEN',
+          'META_WHATSAPP_TOKEN_FILE',
+        );
+        const phoneNumberId = this.resolveConfigSecret(
+          'META_PHONE_NUMBER_ID',
+          'META_PHONE_NUMBER_ID_FILE',
+        );
+        if (!token || !phoneNumberId || !/^\d+$/.test(phoneNumberId)) {
+          throw new DeliveryProviderError(
+            'Meta WhatsApp credentials are unavailable or invalid',
+            { retryable: false },
+          );
+        }
+        if (!payload.destination || !/^\d{7,15}$/.test(payload.destination)) {
+          throw new DeliveryProviderError(
+            'Meta WhatsApp recipient is invalid',
+            {
+              retryable: false,
+            },
+          );
+        }
+        if (!payload.snapshotUrl || !this.looksLikeUrl(payload.snapshotUrl)) {
+          throw new DeliveryProviderError(
+            'Meta WhatsApp delivery requires the alert snapshot image',
+            { retryable: false },
+          );
+        }
+        const snapshot = await this.fetchSnapshotAttachment(
+          payload.snapshotUrl,
+          { jpegOnly: true, maxBytes: 5 * 1024 * 1024, rejectRedirects: true },
+        );
+        if (
+          !snapshot ||
+          snapshot.contentType.split(';', 1)[0]?.trim().toLowerCase() !==
+            'image/jpeg' ||
+          snapshot.content.length < 3 ||
+          snapshot.content[0] !== 0xff ||
+          snapshot.content[1] !== 0xd8 ||
+          snapshot.content[2] !== 0xff ||
+          snapshot.content.length > 5 * 1024 * 1024
+        ) {
+          throw new DeliveryProviderError(
+            'Meta WhatsApp requires an available JPEG snapshot within the 5 MB limit',
+            { retryable: true },
+          );
+        }
+
+        const form = new FormData();
+        form.set('messaging_product', 'whatsapp');
+        form.set('type', 'image/jpeg');
+        form.set(
+          'file',
+          new Blob([snapshot.content], { type: 'image/jpeg' }),
+          'alert-snapshot.jpg',
+        );
+        const uploaded = await this.postMetaWhatsapp(
+          phoneNumberId,
+          token,
+          'media',
+          form,
+        );
+        const mediaId = uploaded.id;
+        if (typeof mediaId !== 'string' || !mediaId.trim()) {
+          throw new DeliveryProviderError(
+            'Meta WhatsApp media upload returned no media ID',
+            { retryable: false },
+          );
+        }
+
+        const sent = await this.postMetaWhatsapp(
+          phoneNumberId,
+          token,
+          'messages',
+          {
+            messaging_product: 'whatsapp',
+            to: payload.destination,
+            type: 'template',
+            template: {
+              name: 'veyviz_critical_alert_v2',
+              language: { code: 'en' },
+              components: [
+                {
+                  type: 'header',
+                  parameters: [
+                    { type: 'image', image: { id: mediaId.trim() } },
+                  ],
+                },
+                {
+                  type: 'body',
+                  parameters: [
+                    { type: 'text', text: payload.eventType },
+                    { type: 'text', text: payload.cameraName },
+                    { type: 'text', text: payload.location },
+                    { type: 'text', text: payload.siteName },
+                    { type: 'text', text: payload.timestamp },
+                  ],
+                },
+              ],
+            },
+          },
+        );
+        const messages = Array.isArray(sent.messages) ? sent.messages : [];
+        const messageId = (messages[0] as { id?: unknown } | undefined)?.id;
+        return {
+          providerMessageId:
+            typeof messageId === 'string' ? messageId : undefined,
+        };
+      },
+    };
+  }
+
+  private async postMetaWhatsapp(
+    phoneNumberId: string,
+    token: string,
+    endpoint: 'media' | 'messages',
+    body: FormData | Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const isMultipart = body instanceof FormData;
+    const controller = new AbortController();
+    const timeout = setTimeout(
+      () => controller.abort(new Error('Meta WhatsApp request timeout')),
+      Math.max(
+        1000,
+        Number(
+          this.config.get<string>('META_WHATSAPP_REQUEST_TIMEOUT_MS') ??
+            '10000',
+        ),
+      ),
+    );
+    let response: Response;
+    let responseBody: Record<string, unknown> = {};
+    try {
+      response = await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${phoneNumberId}/${endpoint}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            ...(isMultipart ? {} : { 'Content-Type': 'application/json' }),
+          },
+          body: isMultipart ? body : JSON.stringify(body),
+          signal: controller.signal,
+        },
+      );
+      try {
+        const parsed: unknown = await response.json();
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          responseBody = parsed as Record<string, unknown>;
+        }
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+      }
+    } catch {
+      throw new DeliveryProviderError(
+        `Meta WhatsApp ${endpoint} request timed out or failed`,
+        { retryable: true },
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      const providerError = responseBody.error as
+        | { code?: unknown }
+        | undefined;
+      const code =
+        typeof providerError?.code === 'number'
+          ? ` code=${providerError.code}`
+          : '';
+      throw new DeliveryProviderError(
+        `Meta WhatsApp ${endpoint} failed status=${response.status}${code}`,
+        {
+          retryable:
+            response.status === 408 ||
+            response.status === 429 ||
+            response.status >= 500,
+        },
+      );
+    }
+    return responseBody;
+  }
+
   private buildAisensyPayload(
     alert: TenantScopedAlertEvent,
     view: AlertViewModel,
@@ -837,6 +1060,51 @@ export class NotificationService {
         category,
       },
       ...(media ? { media } : {}),
+    };
+  }
+
+  private buildMetaWhatsappPayload(
+    alert: TenantScopedAlertEvent,
+    view: AlertViewModel,
+    destination: string,
+  ): MetaWhatsappPayload {
+    const tenantName = (
+      (alert as Record<string, unknown>).tenant as
+        | { name?: unknown }
+        | undefined
+    )?.name;
+    const eventType =
+      typeof alert.type === 'string'
+        ? alert.type.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ')
+        : undefined;
+    return {
+      destination,
+      eventType: this.safeAisensyString(eventType, alert.message, 'Alert'),
+      cameraName: this.safeAisensyString(
+        view.cameraName,
+        alert.payload?.cameraName,
+        alert.deviceId,
+        'Camera',
+      ),
+      location: this.safeAisensyString(
+        view.zoneName,
+        view.floorName,
+        alert.payload?.location,
+        alert.payload?.siteName,
+        'Not specified',
+      ),
+      siteName: this.safeAisensyString(
+        alert.payload?.siteName,
+        alert.payload?.tenantName,
+        tenantName,
+        'Veyviz site',
+      ),
+      timestamp: this.safeAisensyString(
+        view.formattedTs,
+        alert.createdAt,
+        new Date().toISOString(),
+      ),
+      snapshotUrl: view.snapshotUrl,
     };
   }
 
@@ -1174,9 +1442,17 @@ export class NotificationService {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
   }
 
-  private async fetchSnapshotAttachment(snapshotUrl: string) {
+  private async fetchSnapshotAttachment(
+    snapshotUrl: string,
+    options: {
+      jpegOnly?: boolean;
+      maxBytes?: number;
+      rejectRedirects?: boolean;
+    } = {},
+  ) {
     try {
       await this.validateSnapshotUrl(snapshotUrl);
+      const maxBytes = options.maxBytes ?? this.snapshotFetchMaxBytes;
       const controller = new AbortController();
       const timeout = setTimeout(
         () => controller.abort(new Error('snapshot fetch timeout')),
@@ -1184,7 +1460,10 @@ export class NotificationService {
       );
       let response: Response;
       try {
-        response = await fetch(snapshotUrl, { signal: controller.signal });
+        response = await fetch(snapshotUrl, {
+          signal: controller.signal,
+          redirect: options.rejectRedirects ? 'error' : 'follow',
+        });
       } finally {
         clearTimeout(timeout);
       }
@@ -1195,11 +1474,25 @@ export class NotificationService {
         return undefined;
       }
       const contentType = response.headers.get('content-type') ?? 'image/jpeg';
+      const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase();
+      const advertisedLength = Number(response.headers.get('content-length'));
+      if (Number.isFinite(advertisedLength) && advertisedLength > maxBytes) {
+        this.logger.warn(
+          `Snapshot download exceeds maximum size bytes=${advertisedLength} maxBytes=${maxBytes} ${summarizeSnapshotUrl(snapshotUrl)}`,
+        );
+        return undefined;
+      }
+      if (options.jpegOnly && mediaType !== 'image/jpeg') {
+        this.logger.warn(
+          `Snapshot download is not JPEG ${summarizeSnapshotUrl(snapshotUrl)}`,
+        );
+        return undefined;
+      }
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
-      if (buffer.length > this.snapshotFetchMaxBytes) {
+      if (buffer.length > maxBytes) {
         this.logger.warn(
-          `Snapshot download exceeds maximum size bytes=${buffer.length} maxBytes=${this.snapshotFetchMaxBytes} ${summarizeSnapshotUrl(snapshotUrl)}`,
+          `Snapshot download exceeds maximum size bytes=${buffer.length} maxBytes=${maxBytes} ${summarizeSnapshotUrl(snapshotUrl)}`,
         );
         return undefined;
       }

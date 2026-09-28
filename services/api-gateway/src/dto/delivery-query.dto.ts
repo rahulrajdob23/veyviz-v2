@@ -13,7 +13,7 @@ import { z } from 'zod';
 export const DeliveryQuerySchema = z
   .object({
     channel: z.enum(['email', 'whatsapp']).optional(),
-    provider: z.enum(['smtp', 'twilio', 'aisensy']).optional(),
+    provider: z.enum(['smtp', 'twilio', 'aisensy', 'meta']).optional(),
     status: z
       .enum([
         'queued',

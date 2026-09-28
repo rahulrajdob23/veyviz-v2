@@ -648,6 +648,7 @@ subjects:
 ---
 apiVersion: v1
 data:
+  ATTACH_IMAGE: {{ get (.Values.alertsRuntime | default dict) "attachImage" | default "true" | quote }}
   AISENSY_API_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-api-base-url") | quote }}
   AISENSY_CRITICAL_ALERT_CAMPAIGN: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-critical-alert-campaign") | quote }}
   AISENSY_DEFAULT_ALERT_CAMPAIGN: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-default-alert-campaign") | quote }}
@@ -672,7 +673,7 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
-  ALERTS_WHATSAPP_PROVIDER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider") | quote }}
+  ALERTS_WHATSAPP_PROVIDER: {{ get (.Values.alertsRuntime | default dict) "whatsappProvider" | default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider")) | quote }}
   CONFIG_PROFILE: alerts
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_ALERTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-alerts-prefix") | quote }}
@@ -7243,6 +7244,7 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-alerts-service-config: sha256:6e9a5e8e33c59ef91e79d9200c77352747d34650a3757fe0ee21610cc2bd3578
         checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:be401f1664fe6429486d6bde0a70be83bb942e1a52ebc6b6e91ae8522309aff4
+        checksum.veyviz.com/alerts-runtime: '{{ toJson (.Values.alertsRuntime | default dict) | sha256sum }}'
       labels:
         app.kubernetes.io/component: alerts
         app.kubernetes.io/name: alerts-service
@@ -7278,6 +7280,10 @@ spec:
               value: /run/secrets/veyviz/WATCHLIST_REDIS_URL
             - name: AISENSY_API_CAMPAIGN_KEY_FILE
               value: /run/secrets/veyviz/AISENSY_API_CAMPAIGN_KEY
+            - name: META_WHATSAPP_TOKEN_FILE
+              value: /run/secrets/veyviz/META_WHATSAPP_TOKEN
+            - name: META_PHONE_NUMBER_ID_FILE
+              value: /run/secrets/veyviz/META_PHONE_NUMBER_ID
             {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled")) "true" }}
             - name: TWILIO_AUTH_TOKEN_FILE
               value: /run/secrets/veyviz/TWILIO_AUTH_TOKEN
@@ -13081,6 +13087,10 @@ spec:
       {{ end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-aisensy-api-campaign-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "AISENSY_API_CAMPAIGN_KEY"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-meta-whatsapp-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "META_WHATSAPP_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-meta-phone-number-id/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "META_PHONE_NUMBER_ID"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-smtp-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "SMTP_PASSWORD"
       {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled")) "true" }}

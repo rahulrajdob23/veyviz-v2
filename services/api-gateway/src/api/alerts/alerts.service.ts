@@ -286,7 +286,7 @@ export class AlertsService {
     input: {
       sourceId: string;
       channel?: DeliveryChannel;
-      provider?: DeliveryProvider;
+      provider?: DeliveryProvider | 'meta';
       status?: DeliveryJobStatus;
     },
   ) {

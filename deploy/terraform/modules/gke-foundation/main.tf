@@ -622,6 +622,14 @@ resource "google_container_cluster" "this" {
 
   secret_manager_config {
     enabled = true
+
+    dynamic "rotation_config" {
+      for_each = var.enable_secret_manager_rotation ? [true] : []
+      content {
+        enabled           = true
+        rotation_interval = "120s"
+      }
+    }
   }
 
   dynamic "master_authorized_networks_config" {

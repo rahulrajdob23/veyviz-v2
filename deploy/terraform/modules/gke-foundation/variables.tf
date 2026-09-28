@@ -15,6 +15,12 @@ variable "cluster_deletion_protection" {
   default = true
 }
 
+variable "enable_secret_manager_rotation" {
+  type        = bool
+  description = "Enable automatic rotation of mounted Secret Manager values for this cluster."
+  default     = false
+}
+
 variable "cluster_location" {
   type        = string
   description = "Zone to build a zonal cluster in, e.g. asia-south1-a. Null keeps the regional cluster at var.region."

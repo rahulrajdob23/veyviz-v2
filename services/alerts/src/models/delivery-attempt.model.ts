@@ -6,13 +6,15 @@ import type { HydratedDocument } from 'mongoose';
 import {
   DELIVERY_ATTEMPT_STATUSES,
   DELIVERY_CHANNELS,
-  DELIVERY_PROVIDERS,
   DELIVERY_SOURCE_DOMAINS,
   type DeliveryAttemptStatus,
   type DeliveryChannel,
-  type DeliveryProvider,
   type DeliverySourceDomain,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
+import {
+  ALERT_DELIVERY_PROVIDERS,
+  type AlertDeliveryProvider,
+} from './delivery-provider';
 
 @Schema({
   collection: 'notification_delivery_attempts',
@@ -44,8 +46,8 @@ export class DeliveryAttemptEntity {
   @Prop({ required: true, enum: DELIVERY_CHANNELS, index: true })
   channel!: DeliveryChannel;
 
-  @Prop({ required: true, enum: DELIVERY_PROVIDERS, index: true })
-  provider!: DeliveryProvider;
+  @Prop({ required: true, enum: ALERT_DELIVERY_PROVIDERS, index: true })
+  provider!: AlertDeliveryProvider;
 
   @Prop({ required: true, enum: DELIVERY_ATTEMPT_STATUSES, index: true })
   status!: DeliveryAttemptStatus;

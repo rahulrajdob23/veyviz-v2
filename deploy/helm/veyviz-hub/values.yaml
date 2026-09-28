@@ -13,6 +13,11 @@ runtimeBundle:
   sourceOverlay: deploy/k8s/overlays/env/prod
   generatedBy: tools/deploy/render-helm-runtime-bundle.mjs
 
+# Alert-only runtime overrides keep WhatsApp routing changes from restarting every service.
+alertsRuntime:
+  whatsappProvider: ''
+  attachImage: 'true'
+
 # A deliberate fresh-install reset may remove the controller-owned ConfigMaps that
 # normally survive a Helm uninstall. It is off unless an environment explicitly
 # opts in; ordinary installs and upgrades preserve controller-owned state.

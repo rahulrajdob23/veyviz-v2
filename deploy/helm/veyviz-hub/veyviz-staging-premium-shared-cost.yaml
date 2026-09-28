@@ -1317,3 +1317,8 @@ workloadIdentity:
     - vernemq
     - watchlist-service
     - web
+
+# Scoped to alerts-service; does not alter the shared runtimePlaceholders checksum.
+alertsRuntime:
+  whatsappProvider: meta
+  attachImage: 'true'
