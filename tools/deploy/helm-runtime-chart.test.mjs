@@ -136,6 +136,50 @@ test('reports can read analytics owner facts in the committed staging chart', ()
   assert.deepEqual(reportRules[0].ports, [{ protocol: 'TCP', port: 7001 }]);
 });
 
+test('staging Meta WhatsApp settings render and roll only the alerts service', () => {
+  const stagingDocuments = renderHelmChart({ staging: true });
+  const alertsConfig = stagingDocuments.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'alerts-service-config',
+  );
+  assert.equal(alertsConfig?.data?.ALERTS_WHATSAPP_PROVIDER, 'meta');
+  assert.equal(alertsConfig?.data?.ATTACH_IMAGE, 'true');
+
+  const alertsDeployment = stagingDocuments.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
+  );
+  const gatewayDeployment = stagingDocuments.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'api-gateway-core',
+  );
+  const alertsAnnotations = alertsDeployment?.spec?.template?.metadata?.annotations;
+  const gatewayAnnotations = gatewayDeployment?.spec?.template?.metadata?.annotations;
+  assert.ok(alertsAnnotations?.['checksum.veyviz.com/alerts-runtime']);
+  assert.equal(gatewayAnnotations?.['checksum.veyviz.com/alerts-runtime'], undefined);
+  assert.equal(
+    alertsAnnotations?.['checksum.veyviz.com/runtime-placeholders'],
+    gatewayAnnotations?.['checksum.veyviz.com/runtime-placeholders'],
+  );
+
+  const defaults = renderHelmChart();
+  const defaultAlertsConfig = defaults.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'alerts-service-config',
+  );
+  assert.equal(defaultAlertsConfig?.data?.ALERTS_WHATSAPP_PROVIDER, 'disabled');
+  const defaultAlertsDeployment = defaults.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
+  );
+  assert.notEqual(
+    alertsAnnotations?.['checksum.veyviz.com/alerts-runtime'],
+    defaultAlertsDeployment?.spec?.template?.metadata?.annotations?.[
+      'checksum.veyviz.com/alerts-runtime'
+    ],
+  );
+});
+
 test('production keeps strict two-zone spread because its app pool spans two zones', () => {
   const tfvars = JSON.parse(
     fs.readFileSync('deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json', 'utf8'),

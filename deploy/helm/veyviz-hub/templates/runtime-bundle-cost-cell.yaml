@@ -672,8 +672,8 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
-  ALERTS_WHATSAPP_PROVIDER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider") | quote }}
-  ATTACH_IMAGE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-attach-image") | quote }}
+  ALERTS_WHATSAPP_PROVIDER: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider")) .Values.alertsRuntime.whatsappProvider | quote }}
+  ATTACH_IMAGE: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-attach-image")) .Values.alertsRuntime.attachImage | quote }}
   CONFIG_PROFILE: alerts
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_ALERTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-alerts-prefix") | quote }}
@@ -7241,6 +7241,7 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/alerts-runtime: '{{ toJson .Values.alertsRuntime | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-alerts-service-config: sha256:ab45f200a488a49cb5f76f9402007ee48bc9762b07d1d4cd5ad076081ddb4f25
         checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:97eaae0a152ba0dd7d2533592de3b7938de5023b6d7fe771a533dc9593d7223b

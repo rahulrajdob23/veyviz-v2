@@ -512,6 +512,10 @@ function annotateConfigMapDependencyChecksums(documents) {
     podTemplate.metadata.annotations ??= {};
     podTemplate.metadata.annotations['checksum.veyviz.com/runtime-placeholders'] =
       '{{ toJson .Values.runtimePlaceholders | sha256sum }}';
+    if (document.kind === 'Deployment' && document.metadata?.name === 'alerts-service') {
+      podTemplate.metadata.annotations['checksum.veyviz.com/alerts-runtime'] =
+        '{{ toJson .Values.alertsRuntime | sha256sum }}';
+    }
     podTemplate.metadata.annotations['checksum.veyviz.com/tenant-catalog'] =
       '{{ toJson .Values.tenantCatalog | sha256sum }}';
     if (dependencies.some((name) => TENANT_INGEST_DOMAIN_CONFIG_MAPS.has(name))) {
@@ -1863,6 +1867,13 @@ export function materializeRuntimePlaceholders(text) {
 }
 
 function helmExpressionForPlaceholder(name, quoted) {
+  if (name === 'alerts-whatsapp-provider' || name === 'alerts-attach-image') {
+    const property = name === 'alerts-whatsapp-provider' ? 'whatsappProvider' : 'attachImage';
+    const fallback = `include "veyviz-hub.runtimeValue" (dict "root" . "name" "${name}")`;
+    const expression = `default (${fallback}) .Values.alertsRuntime.${property}`;
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
+
   if (name === 'runtime-config-processor-workload-optional') {
     return quoted
       ? '{{ (not .Values.cloudProcessor.enabled) | quote }}'
