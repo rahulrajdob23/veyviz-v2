@@ -146,6 +146,66 @@ describe('AppService incidentCountsByCamera', () => {
     expect(set?.closedAt.$cond[1]).toBe('$$REMOVE');
   });
 
+  it('keeps matching an incident by its latest detection after it lasts over two minutes', async () => {
+    const now = Date.parse('2026-09-28T08:00:00.000Z');
+    const eventTs = now - 10_000;
+    jest.spyOn(Date, 'now').mockReturnValue(now);
+    const existing = {
+      _id: 'mongo-incident-a',
+      id: 'incident-a',
+      status: 'active',
+      severity: 'high',
+      severityRank: 3,
+      summary: 'Restricted zone presence',
+      firstSeenAt: now - 300_000,
+      lastSeenAt: now - 60_000,
+      detectionCount: 2,
+      sourceEventIds: [],
+    };
+    let matchFilter: Record<string, any> | undefined;
+    const findOne = jest.fn((filter: Record<string, any>) => {
+      if (filter.sourceEventIds) {
+        return { lean: () => ({ exec: async () => null }) };
+      }
+      matchFilter = filter;
+      return {
+        sort: () => ({ lean: () => ({ exec: async () => existing }) }),
+      };
+    });
+    const updated = {
+      ...existing,
+      lastSeenAt: eventTs,
+      detectionCount: 3,
+      sourceEventIds: ['event-c'],
+    };
+    const service = Object.create(AppService.prototype) as AppService;
+    (service as any).incidentModel = {
+      findOne,
+      findOneAndUpdate: () => ({ lean: () => ({ exec: async () => updated }) }),
+    };
+    (service as any).closeStaleIncidents = jest.fn();
+    (service as any).storeAlertIncidentLink = jest.fn();
+
+    await (service as any).linkAlertToIncident(
+      {
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        cameraId: 'camera-a',
+        type: 'ai_rule_restricted_presence',
+        severity: 'low',
+        ts: eventTs,
+      },
+      'event-c',
+      {},
+    );
+
+    expect(matchFilter?.lastSeenAt).toEqual({
+      $gte: eventTs - 120_000,
+      $lte: eventTs + 120_000,
+    });
+    expect(matchFilter).not.toHaveProperty('firstSeenAt');
+  });
+
   it('reports total, linked, and pending counts without writing during a dry run', async () => {
     const countDocuments = jest.fn((filter: Record<string, unknown>) => ({
       exec: jest.fn().mockResolvedValue('$or' in filter ? 2 : 5),

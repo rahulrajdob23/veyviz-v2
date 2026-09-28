@@ -1075,9 +1075,9 @@ export class AppService {
     const window = {
       tenantId: alert.tenantId,
       activeMatchKey: identity.activeMatchKey,
-      firstSeenAt: { $lte: eventTs + INCIDENT_QUIET_PERIOD_MS },
       lastSeenAt: {
         $gte: eventTs - INCIDENT_QUIET_PERIOD_MS,
+        $lte: eventTs + INCIDENT_QUIET_PERIOD_MS,
       },
     };
 
