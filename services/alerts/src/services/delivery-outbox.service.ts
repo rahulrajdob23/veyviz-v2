@@ -30,7 +30,6 @@ import {
   type DeliveryJobStatus,
   type DeliveryMessagePayload,
   type DeliveryProvider,
-  type DeliveryProviderAdapter,
   type DeliverySourceDomain,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
 import {
@@ -42,6 +41,10 @@ import {
 import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { DeliveryAttemptEntity } from '../models/delivery-attempt.model';
 import { DeliveryJobEntity } from '../models/delivery-job.model';
+import {
+  type AlertDeliveryProvider,
+  type AlertDeliveryProviderAdapter,
+} from '../models/delivery-provider';
 
 export type EnqueueDeliveryJobInput = {
   tenantId: string;
@@ -50,7 +53,7 @@ export type EnqueueDeliveryJobInput = {
   recipient: string;
   recipientLabel?: string;
   channel: DeliveryChannel;
-  provider: DeliveryProvider;
+  provider: AlertDeliveryProvider;
   idempotencyKey: string;
   payload: Record<string, unknown> | DeliveryMessagePayload;
   maxAttempts?: number;
@@ -71,7 +74,7 @@ export type ListDeliveryJobsInput = {
   deliveryJobId?: string;
   status?: DeliveryJobStatus;
   channel?: DeliveryChannel;
-  provider?: DeliveryProvider;
+  provider?: AlertDeliveryProvider;
 };
 
 export type AuthenticatedProviderDeliveryCallbackInput = {
@@ -89,7 +92,7 @@ export type ResendDeliveryJobInput = {
 
 type DeliveryJobRecord = DeliveryJobEntity & { _id?: unknown };
 
-type DurableAdapter = DeliveryProviderAdapter<Record<string, unknown>> & {
+type DurableAdapter = AlertDeliveryProviderAdapter<Record<string, unknown>> & {
   supportsProviderIdempotency?: boolean;
   sendWithIdempotencyKey?: (
     payload: Record<string, unknown>,
@@ -165,7 +168,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   registerAdapter<TPayload extends Record<string, unknown>>(
-    adapter: DeliveryProviderAdapter<TPayload>,
+    adapter: AlertDeliveryProviderAdapter<TPayload>,
     options: {
       supportsProviderIdempotency?: boolean;
     } = {},
@@ -184,7 +187,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
 
   async enqueueAndSend(
     input: EnqueueDeliveryJobInput,
-    adapter: DeliveryProviderAdapter,
+    adapter: AlertDeliveryProviderAdapter,
     now = new Date(),
   ): Promise<DeliveryJobRecord> {
     this.registerAdapter(adapter);
@@ -245,7 +248,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
 
   async resendForTenant(
     input: ResendDeliveryJobInput,
-    adapter: DeliveryProviderAdapter,
+    adapter: AlertDeliveryProviderAdapter,
     now = new Date(),
   ) {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
@@ -567,7 +570,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       job.providerRequestKey ?? this.providerRequestKey(job.idempotencyKey);
     const attempt = {
       ...buildDeliveryAttemptRecord({
-        job,
+        // Meta is registered only for the alerts service; the shared serializer copies this string unchanged.
+        job: { ...job, provider: job.provider as DeliveryProvider },
         attemptNumber,
         status: 'sending',
         expiresAt: deliveryExpiresAt(now),
@@ -868,7 +872,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private adapterKey(channel: DeliveryChannel, provider: DeliveryProvider) {
+  private adapterKey(
+    channel: DeliveryChannel,
+    provider: AlertDeliveryProvider,
+  ) {
     return `${channel}:${provider}`;
   }
 

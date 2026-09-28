@@ -69,6 +69,17 @@ test('a change confined to one service builds exactly that service', () => {
   assert.equal(reused.from, BASE);
 });
 
+test('deployment planner and validation test changes do not rebuild application images', () => {
+  const result = plan([
+    'tools/deploy/compute-image-build-set.mjs',
+    'tools/deploy/validate-supply-chain-signing-config.test.mjs',
+  ]);
+
+  assert.equal(result.fullRebuild, false);
+  assert.deepEqual(result.build, []);
+  assert.equal(result.reuse.length, EXPECTED_IMAGES.length);
+});
+
 test('a change to libs/shared builds every image that copies it, and only those', () => {
   const result = plan(['libs/shared/src/alert.types.ts']);
   const expected = EXPECTED_IMAGES.filter((key) =>
@@ -105,12 +116,10 @@ test('a change to pnpm-lock.yaml builds all', () => {
   assert.match(result.reason, /global build input changed: pnpm-lock\.yaml/u);
 });
 
-test('a change to the Cloud Build config or to the deploy tooling builds all', () => {
-  for (const changed of ['cloudbuild.images.yaml', 'tools/deploy/compute-image-build-set.mjs']) {
-    const result = plan([changed]);
-    assert.equal(result.fullRebuild, true, changed);
-    assert.equal(result.reuse.length, 0, changed);
-  }
+test('a change to the Cloud Build image config builds all', () => {
+  const result = plan(['cloudbuild.images.yaml']);
+  assert.equal(result.fullRebuild, true);
+  assert.equal(result.reuse.length, 0);
 });
 
 test('an image whose digest cannot be proven to exist is built', () => {
@@ -601,7 +610,8 @@ test('a non-default build context prefixes every derived path', () => {
 });
 
 test('classification prefers a global over an image and an image over a non-input tree', () => {
-  assert.equal(classifyChangedPaths(['tools/deploy/anything.mjs'], COMMITTED_MANIFEST).full, true);
+  assert.equal(classifyChangedPaths(['cloudbuild.images.yaml'], COMMITTED_MANIFEST).full, true);
+  assert.equal(classifyChangedPaths(['tools/deploy/anything.mjs'], COMMITTED_MANIFEST).full, false);
   assert.equal(
     classifyChangedPaths(['tools/security/anything.mjs'], COMMITTED_MANIFEST).full,
     false,

@@ -672,6 +672,8 @@ if (($selectedPhases -contains 'Foundation') -and (Test-Path -LiteralPath $tfvar
 
 $allowedRuntimeSecretNames = @(
   "$secretPrefix-alerts-aisensy-api-campaign-key",
+  "$secretPrefix-alerts-meta-phone-number-id",
+  "$secretPrefix-alerts-meta-whatsapp-token",
   "$secretPrefix-alerts-smtp-password",
   "$secretPrefix-alerts-twilio-auth-token",
   "$secretPrefix-forensics-processor-bearer-token",
@@ -682,6 +684,8 @@ $allowedRuntimeSecretNames = @(
 )
 $requiredRuntimeSecretNames = @(
   "$secretPrefix-alerts-aisensy-api-campaign-key",
+  "$secretPrefix-alerts-meta-phone-number-id",
+  "$secretPrefix-alerts-meta-whatsapp-token",
   "$secretPrefix-alerts-smtp-password",
   "$secretPrefix-keycloak-smtp-password",
   "$secretPrefix-reports-smtp-pass",

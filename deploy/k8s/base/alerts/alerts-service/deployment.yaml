@@ -77,6 +77,10 @@ spec:
               value: /run/secrets/veyviz/WATCHLIST_REDIS_URL
             - name: AISENSY_API_CAMPAIGN_KEY_FILE
               value: /run/secrets/veyviz/AISENSY_API_CAMPAIGN_KEY
+            - name: META_WHATSAPP_TOKEN_FILE
+              value: /run/secrets/veyviz/META_WHATSAPP_TOKEN
+            - name: META_PHONE_NUMBER_ID_FILE
+              value: /run/secrets/veyviz/META_PHONE_NUMBER_ID
             - name: TWILIO_AUTH_TOKEN_FILE
               value: /run/secrets/veyviz/TWILIO_AUTH_TOKEN
             - name: SMTP_PASSWORD_FILE
