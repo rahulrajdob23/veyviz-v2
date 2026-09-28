@@ -44,6 +44,7 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
+import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import {
   buildDashboardActiveAlertFilters,
@@ -170,6 +171,12 @@ type DashboardAlert = {
   alertRecordingBucket?: string;
   alertRecordingObjectKey?: string;
   watchlistPersonId?: string;
+  incidentId?: string;
+  incidentStatus?: 'active' | 'closed';
+  firstSeenAt?: number;
+  lastSeenAt?: number;
+  detectionCount?: number;
+  notificationEventId?: string;
 };
 
 const DEFAULT_FLOOR_LAYOUT: FloorLayout = {
@@ -1294,7 +1301,10 @@ export function HubDashboardExperience() {
     return d.getTime();
   }, [nowMinute]);
   const dashboardAlertFilters = useMemo(
-    () => buildDashboardActiveAlertFilters({ from: startOfDay, to: nowMinute }),
+    () => ({
+      ...buildDashboardActiveAlertFilters({ from: startOfDay, to: nowMinute }),
+      view: 'incidents' as const,
+    }),
     [nowMinute, startOfDay],
   );
   const {
@@ -2186,6 +2196,21 @@ function SideAlertsPanel({
                 <div className="text-muted-foreground mt-1 text-[11px]">
                   {formatDashboardDateTime(alert.ts, locale)}
                 </div>
+                {alert.detectionCount !== undefined && (
+                  <div className="text-muted-foreground mt-1 text-[10px]">
+                    {t('alertSheet.detectionCount', {
+                      count: alert.detectionCount,
+                      from: formatDashboardTime(
+                        new Date(alert.firstSeenAt ?? alert.ts).toISOString(),
+                        locale,
+                      ),
+                      to: formatDashboardTime(
+                        new Date(alert.lastSeenAt ?? alert.ts).toISOString(),
+                        locale,
+                      ),
+                    })}
+                  </div>
+                )}
               </button>
             ))}
             {alertsAvailable && filtered.length === 0 && (
@@ -2337,6 +2362,21 @@ function SideAlertsPanel({
                         >
                           {formatAlertPayloadShort(alert.payloadShort, t)}
                         </div>
+                        {alert.detectionCount !== undefined && (
+                          <div className="text-muted-foreground mt-1 truncate text-[10px]">
+                            {t('alertSheet.detectionCount', {
+                              count: alert.detectionCount,
+                              from: formatDashboardTime(
+                                new Date(alert.firstSeenAt ?? alert.ts).toISOString(),
+                                locale,
+                              ),
+                              to: formatDashboardTime(
+                                new Date(alert.lastSeenAt ?? alert.ts).toISOString(),
+                                locale,
+                              ),
+                            })}
+                          </div>
+                        )}
                         {alert.watchlistPersonId && (
                           <div className="text-[11px] text-red-700 dark:text-red-300">
                             {t('alertsPanel.watchlistMatch')}: {alert.watchlistPersonId}
@@ -2446,6 +2486,21 @@ function DashboardAlertSheet({
                     {formatAlertPayloadShort(alert.payloadShort, t)}
                   </p>
                 )}
+                {alert.detectionCount !== undefined && (
+                  <p className="text-muted-foreground text-xs">
+                    {t('alertSheet.detectionCount', {
+                      count: alert.detectionCount,
+                      from: formatDashboardTime(
+                        new Date(alert.firstSeenAt ?? alert.ts).toISOString(),
+                        locale,
+                      ),
+                      to: formatDashboardTime(
+                        new Date(alert.lastSeenAt ?? alert.ts).toISOString(),
+                        locale,
+                      ),
+                    })}
+                  </p>
+                )}
                 {alert.watchlistPersonId && (
                   <p className="text-xs text-red-400">
                     {t('alertsPanel.watchlistMatch')}:{' '}
@@ -2453,6 +2508,11 @@ function DashboardAlertSheet({
                   </p>
                 )}
               </SheetHeader>
+              <IncidentEventHistory
+                key={alert.incidentId ?? alert.id}
+                incidentId={alert.incidentId}
+                detectionCount={alert.detectionCount}
+              />
               {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
                 <button
                   type="button"

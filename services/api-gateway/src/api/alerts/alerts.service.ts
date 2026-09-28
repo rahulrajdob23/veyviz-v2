@@ -143,6 +143,31 @@ export class AlertsService {
     );
   }
 
+  async incidentDetail(
+    id: string,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ) {
+    const allowedCameraIds = await this.resolveAllowedCameraIds(
+      tenantId,
+      'alerts.alerts.read',
+      user,
+      sourceIp,
+    );
+    return firstValueFrom(
+      this.alertsClient.send<unknown>(
+        { cmd: 'alerts.incidents.detail' },
+        withInternalToken({
+          tenantId: requireTenant(tenantId),
+          id,
+          permissionId: 'alerts.alerts.read',
+          allowedCameraIds: allowedCameraIds ?? [],
+        }),
+      ),
+    );
+  }
+
   async acknowledge(
     id: string,
     tenantId: string,
@@ -328,12 +353,39 @@ export class AlertsService {
     const id =
       typeof row.id === 'string' && row.id.trim() ? row.id.trim() : undefined;
     const sanitized: Record<string, unknown> = { ...row };
+    const latestImage =
+      row.latestImage &&
+      typeof row.latestImage === 'object' &&
+      !Array.isArray(row.latestImage)
+        ? (row.latestImage as Record<string, unknown>)
+        : undefined;
+    const latestImageEventId =
+      typeof latestImage?.sourceEventId === 'string' &&
+      latestImage.sourceEventId.trim()
+        ? latestImage.sourceEventId.trim()
+        : id;
     const hasSnapshot = typeof row.snapshotUrl === 'string';
     const hasRecording = typeof row.alertRecordingUrl === 'string';
-    if (id && hasSnapshot) {
-      sanitized.snapshotUrl = this.alertMediaPath(id, 'preview');
+    if (
+      latestImageEventId &&
+      (hasSnapshot || typeof latestImage?.url === 'string')
+    ) {
+      sanitized.snapshotUrl = this.alertMediaPath(
+        latestImageEventId,
+        'preview',
+      );
     } else if (hasSnapshot) {
       delete sanitized.snapshotUrl;
+    }
+    if (
+      latestImage &&
+      latestImageEventId &&
+      typeof latestImage.url === 'string'
+    ) {
+      sanitized.latestImage = {
+        ...latestImage,
+        url: this.alertMediaPath(latestImageEventId, 'preview'),
+      };
     }
     if (id && hasRecording) {
       sanitized.alertRecordingUrl = this.alertMediaPath(id, 'clip');

@@ -210,7 +210,11 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
             <span aria-hidden className="text-muted-foreground/40">
               ·
             </span>
-            <span>{camera.alertCount} alerts</span>
+            <span>
+              {typeof camera.activeIncidentCountToday === 'number'
+                ? t('activeIncidentsToday', { count: camera.activeIncidentCountToday })
+                : t('incidentCountUnavailable')}
+            </span>
           </CardDescription>
         </CardHeader>
         <CardContent className="flex-1 p-0">

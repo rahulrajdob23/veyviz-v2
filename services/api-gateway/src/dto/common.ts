@@ -85,6 +85,7 @@ export const AlertsListQuerySchema = withTimeRangeRefinement(
     zoneId: IdSchema.optional(),
     tag: z.string().trim().min(1).max(48).optional(),
     query: z.string().optional(),
+    view: z.enum(['events', 'incidents']).optional(),
   }).merge(TimeRangeObjectSchema),
 );
 
