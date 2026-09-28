@@ -933,10 +933,11 @@ runtimePlaceholders:
   report-summary-llm-enabled: 'false'
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
-  # WhatsApp is LIVE here, not dry-run: a dry-run send is recorded as a successful
-  # "simulated" submission that no provider ever accepted, so the product would report
-  # delivery and deliver nothing. It needs one Secret Manager version to work --
-  # veyviz-staging-premium-cell-alerts-aisensy-api-campaign-key -- and fails loudly without it.
+  # WhatsApp uses Meta Cloud API and the approved image-header template.
+  # Secret Manager supplies its token and phone-number ID to alerts-service;
+  # snapshot attachment stays on because this template requires an image.
+  # veyviz-staging-premium-cell-alerts-meta-whatsapp-token and
+  # veyviz-staging-premium-cell-alerts-meta-phone-number-id must have versions.
   #
   # Email is ON and the From address below belongs to this environment. The
   # relay ACCOUNT LOGIN is deliberately absent: alerts-smtp-user renders empty
