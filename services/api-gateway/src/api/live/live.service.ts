@@ -140,7 +140,7 @@ export class LiveService {
     );
     const countByCameraId = new Map(
       counted.map((camera) => [
-        camera.id ?? camera.cameraId,
+        camera.cameraId ?? camera.id,
         camera.activeIncidentCountToday,
       ]),
     );
@@ -148,10 +148,10 @@ export class LiveService {
       ...camera,
       activeIncidentCountToday:
         countByCameraId.get(
-          typeof camera.id === 'string'
-            ? camera.id
-            : typeof camera.cameraId === 'string'
-              ? camera.cameraId
+          typeof camera.cameraId === 'string'
+            ? camera.cameraId
+            : typeof camera.id === 'string'
+              ? camera.id
               : '',
         ) ?? null,
     }));
@@ -206,7 +206,7 @@ export class LiveService {
 
       const now = Date.now();
       const cameraDays = withUnknownCounts.flatMap((camera) => {
-        const cameraId = camera.id ?? camera.cameraId;
+        const cameraId = camera.cameraId ?? camera.id;
         const siteId = camera.siteId ?? camera.site;
         if (!cameraId || !siteId) return [];
         const policy = policiesBySite.get(siteId);
@@ -243,7 +243,7 @@ export class LiveService {
       return withUnknownCounts.map((camera) => ({
         ...camera,
         activeIncidentCountToday:
-          countByCamera.get(camera.id ?? camera.cameraId ?? '') ?? null,
+          countByCamera.get(camera.cameraId ?? camera.id ?? '') ?? null,
       }));
     } catch (error) {
       this.logger.warn(
