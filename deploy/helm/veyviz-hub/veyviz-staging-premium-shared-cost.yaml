@@ -955,7 +955,7 @@ runtimePlaceholders:
   alerts-email-enabled: 'true'
   notification-delivery-retention-days: '180'
   alerts-twilio-enabled: 'false'
-  alerts-whatsapp-provider: aisensy
+  alerts-whatsapp-provider: meta
   alerts-notification-provider-mode: live
   alerts-smtp-user: ''
   alerts-aisensy-api-base-url: https://backend.aisensy.com/campaign/t1/api/v2
