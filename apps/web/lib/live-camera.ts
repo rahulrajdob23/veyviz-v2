@@ -15,4 +15,5 @@ import type { Camera } from '@veyviz/shared';
 export type LiveCamera = Camera & {
   floorLabel?: string;
   zoneLabel?: string;
+  activeIncidentCountToday?: number | null;
 };

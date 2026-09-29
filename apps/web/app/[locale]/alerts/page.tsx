@@ -76,6 +76,8 @@ import { useMessages, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import ExportButtons from '@/components/ExportButtons';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
+import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
+import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
 import { useAlertsStream } from '@/store/alertsStream';
 import { normalizeId } from '@/lib/normalize-id';
 import { isForbiddenErrorMessage } from '@/lib/access-control';
@@ -85,11 +87,12 @@ import {
   type AlertsTableSortState,
 } from '@/lib/alerts-table-sort';
 import {
-  buildAiRuleAlertProvenance,
   extractAiRuleAlertExportFields,
   formatAiRuleAlertSummary,
+  resolveReadableAlertSummary,
 } from '@/lib/ai-rule-alert-summary';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
+import { pickNewestEvidence } from '@/lib/incident-evidence';
 import {
   customerRecipientLabel,
   formatCustomerDeliveryTruth,
@@ -101,6 +104,17 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 
 type DisplayAlert = AlertListItem & {
+  incidentId?: string;
+  incidentStatus?: 'active' | 'closed';
+  incidentSummary?: string;
+  firstSeenAt?: number;
+  lastSeenAt?: number;
+  detectionCount?: number;
+  latestImage?: { sourceEventId?: string; capturedAt?: number; url?: string } | null;
+  snapshotAt?: number;
+  recordingAt?: number;
+  notificationEventId?: string;
+  sourceEventIds?: string[];
   category?: AlertCategory | string;
   snapshotBucket?: string;
   snapshotObjectKey?: string;
@@ -856,6 +870,7 @@ export default function AlertsPage() {
   const queryFilters: AlertsFilter = useMemo(
     () => ({
       ...filtersState.filters,
+      view: 'incidents',
       page,
       limit,
       from: filtersState.filters.range.from
@@ -1025,6 +1040,15 @@ export default function AlertsPage() {
       const watchlistPersonId =
         row.watchlistPersonId ?? (payload as Record<string, unknown>).watchlistPersonId;
       const severity = (row.severity?.toLowerCase?.() ?? row.severity) as DisplayAlert['severity'];
+      const readableSummary = resolveReadableAlertSummary(
+        row.incidentSummary,
+        payload.incidentSummary,
+        payload.summary,
+        payload.description,
+        payload.message,
+        payload.text,
+        payload.title,
+      );
       const cameraKey = normalizeId(row.cameraId) || row.cameraId;
       const typeKey = normalizeAlertTypeKey(row.type) || row.type;
       const typeLabel = resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translateAlertType);
@@ -1072,8 +1096,17 @@ export default function AlertsPage() {
           typeof alertRecordingObjectKey === 'string' ? alertRecordingObjectKey : undefined,
         watchlistPersonId: typeof watchlistPersonId === 'string' ? watchlistPersonId : undefined,
         alertTags: row.alertTags,
-        payload,
-        payloadShort: shortenPayload(payload, watchlistMatchSummary),
+        incidentSummary: readableSummary,
+        payload: readableSummary ? { ...payload, summary: readableSummary } : payload,
+        payloadShort: readableSummary ?? shortenPayload(payload, watchlistMatchSummary),
+        incidentId: row.incidentId,
+        incidentStatus: row.incidentStatus,
+        snapshotAt: row.snapshotAt,
+        recordingAt: row.recordingAt,
+        firstSeenAt: row.incidentFirstSeenAt,
+        lastSeenAt: row.incidentLastSeenAt,
+        detectionCount: row.incidentDetectionCount,
+        notificationEventId: row.incidentNotificationEventId,
         source: 'live' as const,
         tsValue,
         isCameraRegistered,
@@ -1112,8 +1145,9 @@ export default function AlertsPage() {
       return {
         ...alert,
         payloadShort:
-          shortenPayload(alert.payload, watchlistMatchSummary) ||
-          (alert.payloadShort === 'snapshot' ? '' : alert.payloadShort),
+          alert.incidentSummary ||
+          (alert.payloadShort === 'snapshot' ? '' : alert.payloadShort) ||
+          shortenPayload(alert.payload, watchlistMatchSummary),
         cameraId: cameraKey,
         cameraName:
           registryMeta?.label ??
@@ -1139,6 +1173,8 @@ export default function AlertsPage() {
         typeLabel,
         category: resolveAlertCategory(alert.type, taxonomyByKey, alert.category),
         alertTags: alert.alertTags,
+        snapshotAt: alert.latestImage?.capturedAt,
+        recordingAt: alert.alertRecordingUrl ? tsValue : undefined,
         source: 'history' as const,
         tsValue,
         isCameraRegistered,
@@ -1248,7 +1284,13 @@ export default function AlertsPage() {
   const liveOnlyCount = useMemo(() => {
     if (page > 1) return 0;
     const apiIds = new Set(historyAlerts.map((a) => a.id));
-    return filterAlerts(liveAlerts, filtersState.filters).filter((a) => !apiIds.has(a.id)).length;
+    const apiIncidentIds = new Set(
+      historyAlerts.map((a) => a.incidentId).filter((id): id is string => Boolean(id)),
+    );
+    return filterAlerts(liveAlerts, filtersState.filters).filter(
+      (alert) =>
+        !apiIds.has(alert.id) && (!alert.incidentId || !apiIncidentIds.has(alert.incidentId)),
+    ).length;
   }, [liveAlerts, historyAlerts, page, filtersState.filters]);
 
   const combinedAlerts = useMemo<DisplayAlert[]>(() => {
@@ -1256,14 +1298,85 @@ export default function AlertsPage() {
     const apiAlerts = historyAlerts;
     if (page > 1) return apiAlerts;
 
-    // Page 1: prepend live-only alerts capped so total never exceeds `limit`
+    // Refresh known incidents from realtime, then prepend genuinely new incidents.
     const liveFiltered = filterAlerts(liveAlerts, filtersState.filters);
-    const apiIds = new Set(apiAlerts.map((a) => a.id));
+    const liveByIncident = new Map(
+      liveAlerts.filter((alert) => alert.incidentId).map((alert) => [alert.incidentId!, alert]),
+    );
+    const refreshedApiAlerts = apiAlerts.map((history) => {
+      const live = history.incidentId ? liveByIncident.get(history.incidentId) : undefined;
+      if (!live) return history;
+      const historyLastSeenAt = history.lastSeenAt ?? history.tsValue;
+      const liveLastSeenAt = live.lastSeenAt ?? live.tsValue;
+      const liveIsNewer =
+        liveLastSeenAt > historyLastSeenAt ||
+        (liveLastSeenAt === historyLastSeenAt &&
+          (live.detectionCount ?? 0) >= (history.detectionCount ?? 0));
+      const latest = liveIsNewer ? live : history;
+      const newestImage = pickNewestEvidence(
+        history.snapshotUrl
+          ? {
+              url: history.snapshotUrl,
+              capturedAt: history.latestImage?.capturedAt ?? history.snapshotAt ?? history.tsValue,
+            }
+          : undefined,
+        live.snapshotUrl
+          ? { url: live.snapshotUrl, capturedAt: live.snapshotAt ?? live.tsValue }
+          : undefined,
+      );
+      const newestRecording = pickNewestEvidence(
+        history.alertRecordingUrl
+          ? {
+              url: history.alertRecordingUrl,
+              capturedAt: history.recordingAt ?? history.tsValue,
+            }
+          : undefined,
+        live.alertRecordingUrl
+          ? { url: live.alertRecordingUrl, capturedAt: live.recordingAt ?? live.tsValue }
+          : undefined,
+      );
+      const firstSeenTimes = [live.firstSeenAt, history.firstSeenAt].filter(
+        (value): value is number => typeof value === 'number' && Number.isFinite(value),
+      );
+      const severityRank = (severity: string) =>
+        ({ low: 0, medium: 1, attention: 1, high: 2, critical: 3 })[severity.toLowerCase()] ?? 0;
+      return {
+        ...history,
+        ...latest,
+        id: latest.id,
+        severity:
+          severityRank(live.severity) > severityRank(history.severity)
+            ? live.severity
+            : history.severity,
+        source: history.source,
+        incidentId: history.incidentId,
+        firstSeenAt: firstSeenTimes.length ? Math.min(...firstSeenTimes) : undefined,
+        lastSeenAt: Math.max(liveLastSeenAt, historyLastSeenAt),
+        detectionCount: Math.max(live.detectionCount ?? 0, history.detectionCount ?? 0),
+        notificationEventId: latest.notificationEventId ?? history.notificationEventId,
+        snapshotUrl: newestImage?.url,
+        snapshotAt: newestImage?.capturedAt,
+        alertRecordingUrl: newestRecording?.url,
+        recordingAt: newestRecording?.capturedAt,
+        alertTags: [...new Set([...(history.alertTags ?? []), ...(live.alertTags ?? [])])],
+        sourceEventIds: history.sourceEventIds,
+      };
+    });
+    const visibleApiAlerts = refreshedApiAlerts.filter((alert) => {
+      const hasRealtimeUpdate = Boolean(alert.incidentId) && liveByIncident.has(alert.incidentId!);
+      return !hasRealtimeUpdate || filterAlerts([alert], filtersState.filters).length > 0;
+    });
+    const apiIds = new Set(visibleApiAlerts.map((a) => a.id));
+    const apiIncidentIds = new Set(
+      visibleApiAlerts.map((alert) => alert.incidentId).filter((id): id is string => Boolean(id)),
+    );
     const uniqueLive = liveFiltered
-      .filter((a) => !apiIds.has(a.id))
-      .slice(0, Math.max(0, limit - apiAlerts.length)); // ← cap to prevent overflow
+      .filter((alert) =>
+        alert.incidentId ? !apiIncidentIds.has(alert.incidentId) : !apiIds.has(alert.id),
+      )
+      .slice(0, Math.max(0, limit - visibleApiAlerts.length));
 
-    return [...uniqueLive, ...apiAlerts];
+    return [...uniqueLive, ...visibleApiAlerts];
   }, [liveAlerts, historyAlerts, page, limit, filtersState.filters]);
 
   // API handles filters; the table applies the selected visible-column sort locally.
@@ -1732,6 +1845,25 @@ export default function AlertsPage() {
                             <span className="truncate">
                               {alert.payloadShort || alert.typeLabel}
                             </span>
+                            {alert.detectionCount !== undefined && (
+                              <span className="text-muted-foreground/80 truncate text-[11px]">
+                                {tDashboard('alertSheet.detectionCount', {
+                                  count: alert.detectionCount,
+                                  from: new Date(
+                                    alert.firstSeenAt ?? alert.tsValue,
+                                  ).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  }),
+                                  to: new Date(
+                                    alert.lastSeenAt ?? alert.tsValue,
+                                  ).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  }),
+                                })}
+                              </span>
+                            )}
                             {alert.deliveryTruth && (
                               <Badge
                                 variant="secondary"
@@ -1810,19 +1942,19 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
   const [deliveriesFailed, setDeliveriesFailed] = useState(false);
   const warnings = alert ? buildAlertWarnings(alert, warningCopy) : [];
-  const aiRuleProvenance = alert ? buildAiRuleAlertProvenance(alert.payload) : [];
   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
+  const deliveryEventId = alert?.notificationEventId ?? alert?.id;
 
   useEffect(() => {
     setMediaDialog(null);
     setDeliveries(null);
     setDeliveriesFailed(false);
-    if (!alert?.id) {
+    if (!deliveryEventId) {
       return;
     }
     let cancelled = false;
     setDeliveriesLoading(true);
-    fetch(`/web-api/alerts/${encodeURIComponent(alert.id)}/deliveries`, {
+    fetch(`/web-api/alerts/${encodeURIComponent(deliveryEventId)}/deliveries`, {
       headers: { Accept: 'application/json' },
     })
       .then(async (response) => {
@@ -1855,7 +1987,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
     return () => {
       cancelled = true;
     };
-  }, [alert?.id]);
+  }, [deliveryEventId]);
 
   return (
     <>
@@ -1888,23 +2020,13 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                     <AlertTagChips tags={alert.alertTags} />
                   </div>
                 ) : null}
-                {alert.payloadShort && (
-                  <p className="text-foreground border-primary/50 mt-2 border-l-2 pl-3 text-sm font-medium">
-                    {alert.payloadShort}
-                  </p>
-                )}
-                {aiRuleProvenance.length > 0 && (
-                  <dl className="border-border/60 mt-3 grid grid-cols-[minmax(96px,auto)_1fr] gap-x-3 gap-y-1 rounded-md border p-3 text-xs">
-                    {aiRuleProvenance.map((item) => (
-                      <div className="contents" key={item.label}>
-                        <dt className="text-muted-foreground">{item.label}</dt>
-                        <dd className="text-foreground min-w-0 break-words font-medium">
-                          {item.value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
+                <IncidentSummaryDetails
+                  summary={alert.incidentSummary ?? alert.payloadShort}
+                  detectionCount={alert.detectionCount}
+                  firstSeenAt={alert.firstSeenAt ?? alert.tsValue}
+                  lastSeenAt={alert.lastSeenAt ?? alert.tsValue}
+                  payload={alert.payload}
+                />
                 {warnings.length > 0 && (
                   <p className="text-xs text-amber-400">{warnings.join(' ')}</p>
                 )}
@@ -1920,6 +2042,11 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                   </p>
                 )}
               </SheetHeader>
+              <IncidentEventHistory
+                key={alert.incidentId ?? alert.id}
+                incidentId={alert.incidentId}
+                detectionCount={alert.detectionCount}
+              />
               {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
                 <button
                   type="button"

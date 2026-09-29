@@ -20,19 +20,46 @@ function baseUser(input?: Partial<RequestUser>): RequestUser {
 
 describe('LiveService authorizeStreamAccess', () => {
   it('binds viewer admission to canonical camera and denies machine identities', async () => {
-    const issuer = { issueViewerPeerTicket: jest.fn().mockResolvedValue({ ticket: 'signed' }) };
+    const issuer = {
+      issueViewerPeerTicket: jest.fn().mockResolvedValue({ ticket: 'signed' }),
+    };
     const service = new LiveService(issuer as never);
-    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
-      { id: 'canonical', agentId: 'agent', cameraId: 'cam' },
-    ] as never);
-    const target = { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical', sessionId: 'session' };
-    await expect(service.issueViewerPeerAccess('demo', baseUser(), undefined, target))
-      .resolves.toEqual({ ticket: 'signed', target: { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical' } });
-    expect(issuer.issueViewerPeerTicket).toHaveBeenCalledWith({ ...target, tenantId: 'demo', subject: 'user-sub' });
-    await expect(service.issueViewerPeerAccess('demo', baseUser(), undefined, { ...target, resourceId: 'other' }))
-      .rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.issueViewerPeerAccess('demo', baseUser({ principalType: 'client' }), undefined, target))
-      .rejects.toBeInstanceOf(ForbiddenException);
+    jest
+      .spyOn(service, 'listAuthorizedCameras')
+      .mockResolvedValue([
+        { id: 'canonical', agentId: 'agent', cameraId: 'cam' },
+      ] as never);
+    const target = {
+      agentId: 'agent',
+      cameraId: 'cam',
+      resourceId: 'canonical',
+      sessionId: 'session',
+    };
+    await expect(
+      service.issueViewerPeerAccess('demo', baseUser(), undefined, target),
+    ).resolves.toEqual({
+      ticket: 'signed',
+      target: { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical' },
+    });
+    expect(issuer.issueViewerPeerTicket).toHaveBeenCalledWith({
+      ...target,
+      tenantId: 'demo',
+      subject: 'user-sub',
+    });
+    await expect(
+      service.issueViewerPeerAccess('demo', baseUser(), undefined, {
+        ...target,
+        resourceId: 'other',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.issueViewerPeerAccess(
+        'demo',
+        baseUser({ principalType: 'client' }),
+        undefined,
+        target,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(issuer.issueViewerPeerTicket).toHaveBeenCalledTimes(1);
   });
 
@@ -45,6 +72,7 @@ describe('LiveService authorizeStreamAccess', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    delete process.env.INTERNAL_SERVICE_TOKEN;
   });
 
   it('returns a stable client subject and confirms access to a bound camera', async () => {
@@ -444,10 +472,18 @@ describe('LiveService authorizeStreamAccess', () => {
     );
 
     (service as any).alertsClient = { send };
+    (service as any).topologyClient = {
+      send: jest.fn(() => of({ data: [] })),
+    };
+    (service as any).incidentsClient = {
+      send: jest.fn(() => of({ counts: [] })),
+    };
 
     await expect(
       service.listCameras('demo', baseUser(), '203.0.113.10'),
-    ).resolves.toBe(ownerProjection);
+    ).resolves.toEqual([
+      { ...ownerProjection[0], activeIncidentCountToday: null },
+    ]);
     expect(liveControl.identity).toHaveBeenCalledWith(
       'demo',
       expect.objectContaining({ sub: 'user-sub' }),
@@ -497,6 +533,80 @@ describe('LiveService authorizeStreamAccess', () => {
           sourceIp: '203.0.113.10',
         }),
       }),
+    );
+  });
+
+  it('adds site-day active incident counts only to authorized camera rows', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const service = createService();
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      { id: 'camera-record-a', cameraId: 'cam-a', site: 'site-a' },
+      { id: 'camera-record-b', cameraId: 'cam-b', site: 'site-b' },
+    ] as never);
+    const topologySend = jest.fn(() =>
+      of({
+        data: [
+          {
+            id: 'site-a',
+            reportingTimePolicy: {
+              ianaTimezone: 'Asia/Kolkata',
+              businessDayStartsAt: '07:00',
+            },
+          },
+          {
+            id: 'site-b',
+            reportingTimePolicy: {
+              ianaTimezone: 'UTC',
+              businessDayStartsAt: '00:00',
+            },
+          },
+        ],
+      }),
+    );
+    const countSend = jest.fn(() =>
+      of({
+        counts: [
+          { cameraId: 'cam-a', count: 2 },
+          { cameraId: 'cam-b', count: 0 },
+        ],
+      }),
+    );
+    (service as any).topologyClient = { send: topologySend };
+    (service as any).incidentsClient = { send: countSend };
+    (service as any).liveControl = {
+      identity: jest.fn().mockReturnValue({ tenantId: 'demo' }),
+      project: jest.fn((_identity: unknown, cameras: unknown[]) => cameras),
+    };
+
+    const cameras = await service.listCameras('demo', baseUser());
+
+    expect(cameras).toEqual([
+      {
+        id: 'camera-record-a',
+        cameraId: 'cam-a',
+        site: 'site-a',
+        activeIncidentCountToday: 2,
+      },
+      {
+        id: 'camera-record-b',
+        cameraId: 'cam-b',
+        site: 'site-b',
+        activeIncidentCountToday: 0,
+      },
+    ]);
+    expect(countSend).toHaveBeenCalledWith(
+      { cmd: 'alerts.incidents.camera_counts' },
+      expect.objectContaining({
+        tenantId: 'demo',
+        cameraDays: expect.arrayContaining([
+          expect.objectContaining({ cameraId: 'cam-a' }),
+          expect.objectContaining({ cameraId: 'cam-b' }),
+        ]),
+      }),
+    );
+    expect(topologySend).toHaveBeenCalledWith(
+      { cmd: 'sites.list' },
+      expect.objectContaining({ tenantId: 'demo' }),
     );
   });
 });

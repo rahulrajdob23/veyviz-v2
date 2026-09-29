@@ -11,6 +11,8 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
       },
       cameraCard: {
         streamUnavailable: 'Stream unavailable',
+        activeIncidentsToday: '{count} active incidents today',
+        incidentCountUnavailable: "Today's incident count unavailable",
         cameraOffline: 'Camera is offline.',
         cameraOfflineShort: 'Camera offline',
         openFullscreen: 'Open fullscreen view',
@@ -24,6 +26,8 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
         },
       },
       grid: {
+        activeIncidentsToday: '{count} active incidents today',
+        incidentCountUnavailable: "Today's incident count unavailable",
         accessDeniedTitle: 'Live Access Denied',
         accessDeniedMessage:
           'Your account is not allowed to view live camera streams. Contact your administrator.',
@@ -63,6 +67,8 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
       },
       cameraCard: {
         streamUnavailable: 'Stream unavailable',
+        activeIncidentsToday: 'الحوادث النشطة اليوم: {count}',
+        incidentCountUnavailable: 'تعذر تحميل حوادث اليوم',
         cameraOffline: 'Camera is offline.',
         cameraOfflineShort: 'Camera offline',
         openFullscreen: 'Open fullscreen view',
@@ -76,6 +82,8 @@ export const LIVE_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
         },
       },
       grid: {
+        activeIncidentsToday: 'الحوادث النشطة اليوم: {count}',
+        incidentCountUnavailable: 'تعذر تحميل حوادث اليوم',
         accessDeniedTitle: 'Live Access Denied',
         accessDeniedMessage:
           'Your account is not allowed to view live camera streams. Contact your administrator.',

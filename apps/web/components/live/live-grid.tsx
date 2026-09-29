@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { Camera } from '@veyviz/shared';
+import type { LiveCamera } from '@/lib/live-camera';
 import { useAgents, useCameras, useZonesRegistry } from '@/hooks/use-mock-data';
 import { useLiveGridStore, type StreamQuality } from '@/store/live-grid';
 import { CameraCard } from '@/components/atoms/camera-card';
@@ -257,12 +257,12 @@ export function LiveGrid() {
       type: 'header' | 'row';
       id: string;
       label?: string;
-      cameras?: Camera[];
+      cameras?: LiveCamera[];
       startIndex?: number;
     }> = [];
 
     // Group by site
-    const grouped = new Map<string, Camera[]>();
+    const grouped = new Map<string, LiveCamera[]>();
     filteredCameras.forEach((camera) => {
       const site = camera.site?.trim() || 'Unassigned';
       if (!grouped.has(site)) {
@@ -360,7 +360,7 @@ export function LiveGrid() {
 
   const handleCameraQualityChange = useCallback(
     async (
-      camera: Camera,
+      camera: LiveCamera,
       next: StreamQuality,
       reason: ViewerHdStartReason = 'user_selected_hd',
     ) => {
@@ -417,7 +417,7 @@ export function LiveGrid() {
   );
 
   const handleViewportDemandChange = useCallback(
-    (camera: Camera, active: boolean) => {
+    (camera: LiveCamera, active: boolean) => {
       if (active) {
         viewportVisibleCameraIdsRef.current.add(camera.id);
         return;
@@ -439,7 +439,7 @@ export function LiveGrid() {
   );
 
   const handleCameraHdPlaybackFailure = useCallback(
-    async (camera: Camera) => {
+    async (camera: LiveCamera) => {
       activeHdCameraIdsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
       setHdErrorsByCamera((current) => ({
@@ -790,7 +790,7 @@ function normalizeId(value?: string | null) {
   return value.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
-function resolveHdCameraId(camera: Camera) {
+function resolveHdCameraId(camera: LiveCamera) {
   const candidate = camera.cameraId?.trim();
   if (candidate) return candidate;
   if (camera.agentId && camera.id.startsWith(`${camera.agentId}-`)) {
@@ -818,10 +818,10 @@ function LiveFullscreenDialog({
   onClose,
   onQualityChange,
 }: {
-  camera: Camera | null;
+  camera: LiveCamera | null;
   onClose: () => void;
   onQualityChange: (
-    camera: Camera,
+    camera: LiveCamera,
     next: StreamQuality,
     reason?: ViewerHdStartReason,
   ) => void | boolean | Promise<void | boolean>;
@@ -899,7 +899,13 @@ function LiveFullscreenDialog({
                 </Badge>
               </DialogTitle>
               <DialogDescription className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm sm:gap-4">
-                <span>{camera.alertCount} alerts</span>
+                <span>
+                  {typeof camera.activeIncidentCountToday === 'number'
+                    ? t('activeIncidentsToday', {
+                        count: camera.activeIncidentCountToday,
+                      })
+                    : t('incidentCountUnavailable')}
+                </span>
                 <span>
                   {healthT(
                     camera.healthState ??

@@ -1,4 +1,22 @@
-import { buildAiRuleAlertProvenance, formatAiRuleAlertSummary } from './ai-rule-alert-summary';
+import {
+  buildAiRuleAlertProvenance,
+  formatAiRuleAlertSummary,
+  resolveReadableAlertSummary,
+} from './ai-rule-alert-summary';
+
+describe('resolveReadableAlertSummary', () => {
+  it('chooses the first human-readable summary and skips metadata payloads', () => {
+    expect(
+      resolveReadableAlertSummary(
+        '{"sourceSystem":"veyviz"}',
+        '["metadata"]',
+        '  Person seen in the restricted area.  ',
+        'later summary',
+      ),
+    ).toBe('Person seen in the restricted area.');
+    expect(resolveReadableAlertSummary('{"sourceSystem":"veyviz"}', 'snapshot')).toBeUndefined();
+  });
+});
 
 describe('formatAiRuleAlertSummary', () => {
   it('formats queue rule measurements with threshold and criteria context', () => {
@@ -43,6 +61,24 @@ describe('formatAiRuleAlertSummary', () => {
     ).toBe(
       'Restricted zone rule_restricted_1 - occupancy 2, dwell 45s, presence threshold 1, threshold 30s',
     );
+  });
+
+  it('keeps safe event-envelope details available under technical details', () => {
+    expect(
+      buildAiRuleAlertProvenance({
+        sourceSystem: 'veyviz-n100-product-alerts',
+        messageContract: 'veyviz-alert-message.v1',
+        messageId: 'alert-message-6426c9d6',
+        lifecycleStage: 'started',
+        title: 'REPLAY - Person seen',
+      }),
+    ).toEqual([
+      { label: 'Source system', value: 'veyviz-n100-product-alerts' },
+      { label: 'Message contract', value: 'veyviz-alert-message.v1' },
+      { label: 'Message ID', value: 'alert-message-6426c9d6' },
+      { label: 'Lifecycle', value: 'started' },
+      { label: 'Payload title', value: 'REPLAY - Person seen' },
+    ]);
   });
 
   it('builds structured queue-rule provenance without inventing ruleIntent', () => {
