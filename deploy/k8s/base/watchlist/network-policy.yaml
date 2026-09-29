@@ -25,6 +25,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: alerts-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - protocol: TCP
           port: 7001

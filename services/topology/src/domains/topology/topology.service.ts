@@ -121,6 +121,7 @@ type AiRuleCriteriaMessage = InternalMessage & {
   calibrationVersion?: number;
   query?: Record<string, unknown>;
   actorId?: string;
+  alertType?: ResolvedAlertType | null;
 };
 
 /**
@@ -638,9 +639,15 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    return this.aiRuleCriteria.activateRevision(tenantId, registryId, payload.body, {
-      actorId: payload.actorId,
-    });
+    return this.aiRuleCriteria.activateRevision(
+      tenantId,
+      registryId,
+      payload.body,
+      {
+        actorId: payload.actorId,
+      },
+      payload.alertType,
+    );
   }
 
   async aiRuleCriteriaActiveForCalibration(payload: AiRuleCriteriaMessage) {

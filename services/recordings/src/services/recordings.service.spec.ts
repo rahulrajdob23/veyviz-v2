@@ -55,6 +55,20 @@ describe('RecordingsService tenant safety', () => {
     };
   };
 
+  it('scopes exact metadata reads to the tenant and refuses an unauthorized camera', async () => {
+    const { service, recordingModel } = makeService({ id: 'rec-1', cameraId: 'site-camera-1' });
+    await expect(service.get('rec-1', 'tenant-a', ['site-camera-2'])).rejects.toThrow('not found');
+    expect(recordingModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'rec-1' });
+    const missing = makeService();
+    await expect(missing.service.get('rec-1', 'tenant-b', ['site-camera-1'])).rejects.toThrow(
+      'not found',
+    );
+    expect(missing.recordingModel.findOne).toHaveBeenCalledWith({
+      tenantId: 'tenant-b',
+      id: 'rec-1',
+    });
+  });
+
   it('stores recording media only when the object key is tenant-scoped', async () => {
     const { service, recordingModel } = makeService({ id: 'rec-1' });
 

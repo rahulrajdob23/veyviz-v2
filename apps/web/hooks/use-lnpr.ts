@@ -200,7 +200,7 @@ export function useLnprInspector(filters: LnprInspectorFilters) {
   const state = useLnprRequest(enabled && Boolean(filters.visitId), request, fallback);
 
   return {
-    inspector: state.data,
+    inspector: state.data?.id === filters.visitId ? state.data : null,
     loading: state.loading,
     error: state.error,
     refetch: state.refetch,

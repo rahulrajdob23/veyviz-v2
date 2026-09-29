@@ -1,12 +1,23 @@
 import 'reflect-metadata';
 import {
   ReportRecipientsSchema,
+  RunReportSchema,
   ReportsController,
 } from './reports.controller';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 
 describe('ReportRecipientsSchema', () => {
+  it('accepts a bounded report retry key while rejecting unknown fields', () => {
+    expect(
+      RunReportSchema.parse({
+        idempotencyKey: 'report-retry-123',
+        email: false,
+      }).idempotencyKey,
+    ).toBe('report-retry-123');
+    expect(() => RunReportSchema.parse({ idempotencyKey: 'short' })).toThrow();
+    expect(() => RunReportSchema.parse({ unknown: true })).toThrow();
+  });
   it('keeps legacy emails-only payloads backward compatible', () => {
     expect(
       ReportRecipientsSchema.parse({

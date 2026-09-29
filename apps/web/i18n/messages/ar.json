@@ -847,7 +847,9 @@
         "loading": "Loading recordings...",
         "empty": "No recordings found for the selected filters.",
         "loadError": "Unable to load recordings. Try adjusting your filters.",
-        "loadWarning": "تعذّر تحميل التسجيلات، لذا فإن أعداد المقاطع أدناه ليست إجابة كاملة."
+        "loadWarning": "تعذّر تحميل التسجيلات، لذا فإن أعداد المقاطع أدناه ليست إجابة كاملة.",
+        "loadingLinkedRecording": "جارٍ تحميل التسجيل المرتبط…",
+        "retry": "إعادة المحاولة"
       },
       "drawer": {
         "deleteTitle": "Delete recording permanently",

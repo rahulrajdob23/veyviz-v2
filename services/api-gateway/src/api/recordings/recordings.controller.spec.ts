@@ -2,6 +2,24 @@ import { GoneException } from '@nestjs/common';
 import { RecordingsController } from './recordings.controller';
 
 describe('RecordingsController', () => {
+  it('uses the scoped owner metadata lookup for exact recording links', async () => {
+    const service = {
+      getMetadataForForensics: jest
+        .fn()
+        .mockResolvedValue({ data: { id: 'rec-1' } }),
+    };
+    const controller = new RecordingsController(service as never);
+    const req = { ip: '127.0.0.1', user: { sub: 'viewer-1' } };
+    await expect(
+      controller.get({ id: 'rec-1' }, 'tenant-a', req as never),
+    ).resolves.toEqual({ data: { id: 'rec-1' } });
+    expect(service.getMetadataForForensics).toHaveBeenCalledWith(
+      'rec-1',
+      'tenant-a',
+      req.user,
+      req.ip,
+    );
+  });
   it('rejects legacy signed recording URL requests without minting direct GCS links', () => {
     const recordingsService = {
       getSignedUrl: jest.fn().mockResolvedValue({

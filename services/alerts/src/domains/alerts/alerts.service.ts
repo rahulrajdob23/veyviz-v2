@@ -37,6 +37,7 @@ type ListAlertsMessage = InternalMessage & {
   query: {
     page: number;
     limit: number;
+    alertId?: string;
     cameraId?: string;
     cameraIds?: string[];
     type?: string;
@@ -52,6 +53,7 @@ type ListAlertsMessage = InternalMessage & {
     to?: number;
     view?: 'events' | 'incidents';
     timeBasis?: 'last_seen' | 'detection_event_time';
+    siteId?: string;
   };
 };
 
@@ -67,6 +69,7 @@ type CameraIncidentCountsMessage = InternalMessage & {
 
 type StatsMessage = InternalMessage & {
   view?: 'events' | 'incidents';
+  includeBuckets?: boolean;
   siteId?: string;
   cameraId?: string;
   ruleIntent?: string;
@@ -188,6 +191,7 @@ export class AlertsDomainService {
       {
         page: Number(query?.page ?? 1),
         limit: Number(query?.limit ?? 50),
+        alertId: query?.alertId,
         cameraId: query?.cameraId,
         type: query?.type,
         severity: query?.severity,
@@ -202,6 +206,7 @@ export class AlertsDomainService {
         to: query?.to,
         view: query?.view,
         timeBasis: query?.timeBasis,
+        siteId: query?.siteId,
         cameraIds: Array.isArray(query?.cameraIds)
           ? query.cameraIds
           : undefined,
@@ -293,12 +298,14 @@ export class AlertsDomainService {
       ] as const) {
         query[key] = this.optionalString(payload[key], key, 500);
       }
+      query.includeBuckets = payload.includeBuckets === true;
       return this.appService.incidentAnalytics(query);
     }
     return this.appService.stats({
       tenantId,
       from: payload.from,
       to: payload.to,
+      siteId: payload.siteId,
       severity: payload.severity,
       status: payload.status,
       type: payload.type,

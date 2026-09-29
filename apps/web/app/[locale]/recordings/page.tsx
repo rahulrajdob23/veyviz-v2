@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Film, Lock, Loader2, RefreshCw, Trash2, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import {
   useCameras,
   useInventoryCameras,
@@ -51,6 +52,7 @@ import {
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
+import { readRecordingDeepLink } from '@/lib/recordings-query';
 
 type FilterCameraMeta = {
   id: string;
@@ -87,9 +89,25 @@ const RECORDING_FILTER_DEFAULT: RecordingFilterState = {
 };
 
 function useRecordingFilters(cameras: FilterCameraMeta[]) {
-  const [filters, setFilters] = useState<RecordingFilterState>(() => ({
-    ...RECORDING_FILTER_DEFAULT,
-  }));
+  const searchParams = useSearchParams();
+  const query = searchParams?.toString() ?? '';
+  const initialFilters = useCallback(() => {
+    const link = readRecordingDeepLink(new URLSearchParams(query));
+    return {
+      ...RECORDING_FILTER_DEFAULT,
+      site: link.siteId ? normalizeId(link.siteId) : RECORDING_FILTER_DEFAULT.site,
+      cameraId: link.cameraId ?? 'all',
+      cameraKey: link.cameraId ?? 'all',
+      floorId: link.floorId ? normalizeId(link.floorId) : 'all',
+      zoneId: link.zoneId ? normalizeId(link.zoneId) : 'all',
+      range: {
+        from: link.from === undefined ? null : new Date(link.from),
+        to: link.to === undefined ? null : new Date(link.to),
+      },
+    };
+  }, [query]);
+  const [filters, setFilters] = useState<RecordingFilterState>(initialFilters);
+  useEffect(() => setFilters(initialFilters()), [initialFilters]);
 
   const updateFilters = useCallback(
     (patch: Partial<RecordingFilterState>) => {
@@ -153,7 +171,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
   }, [cameras, filters.floorId, filters.site, filters.zoneId]);
 
   useEffect(() => {
-    if (filters.site === 'All Sites') {
+    if (!cameras.length || filters.site === 'All Sites') {
       return;
     }
     if (!cameras.some((camera) => camera.siteId === filters.site)) {
@@ -172,13 +190,15 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
     if (filters.cameraId === 'all') {
       return;
     }
-    if (!filteredCameras.some((camera) => camera.segmentCameraId === filters.cameraId)) {
-      setFilters((prev) => ({ ...prev, cameraId: 'all', cameraKey: 'all' }));
+    // Preserve explicit camera scope while registry data loads or the camera is unavailable.
+    const camera = filteredCameras.find((entry) => entry.segmentCameraId === filters.cameraId);
+    if (camera && camera.id !== filters.cameraKey) {
+      setFilters((prev) => ({ ...prev, cameraKey: camera.id }));
     }
-  }, [filteredCameras, filters.cameraId]);
+  }, [filteredCameras, filters.cameraId, filters.cameraKey]);
 
   useEffect(() => {
-    if (filters.floorId === 'all') {
+    if (!cameras.length || filters.floorId === 'all') {
       return;
     }
     if (!cameras.some((camera) => camera.floorId === filters.floorId)) {
@@ -187,7 +207,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
   }, [cameras, filters.floorId]);
 
   useEffect(() => {
-    if (filters.zoneId === 'all') {
+    if (!cameras.length || filters.zoneId === 'all') {
       return;
     }
     const hasZone = cameras.some(
@@ -238,7 +258,7 @@ function useTimelineData(
         if (filters.site !== 'All Sites' && camera.siteId !== filters.site) {
           return false;
         }
-        if (filters.cameraId !== 'all' && normalizeId(camera.id) !== filters.cameraId) {
+        if (filters.cameraId !== 'all' && camera.segmentCameraId !== filters.cameraId) {
           return false;
         }
         return true;
@@ -383,6 +403,8 @@ function useTimelineData(
 }
 
 export default function RecordingsPage() {
+  const searchParams = useSearchParams();
+  const linkedRecordingId = searchParams?.get('recordingId')?.trim();
   const t = useTranslations('recordings.page');
   const { access } = useEffectiveAccess();
   const menuConfig = useMenuConfig();
@@ -541,7 +563,15 @@ export default function RecordingsPage() {
       ),
     [filterCameras],
   );
-  const { segments, loading, error, refetch } = useRecordings(recordingFilters.filters);
+  const { segments, loading, error, refetch } = useRecordings({
+    cameraId: recordingFilters.filters.cameraId,
+    from: recordingFilters.filters.range.from
+      ? new Date(recordingFilters.filters.range.from).getTime()
+      : undefined,
+    to: recordingFilters.filters.range.to
+      ? new Date(recordingFilters.filters.range.to).getTime()
+      : undefined,
+  });
   const timelineItems = useTimelineData(filterCameras, segments, recordingFilters.filters);
 
   const siteOptions = useMemo(() => {
@@ -592,6 +622,55 @@ export default function RecordingsPage() {
   }, [recordingFilters.filters.floorId, zoneOptions]);
 
   const [activeSegment, setActiveSegment] = useState<RecordingSegment | null>(null);
+  const [linkedRecordingError, setLinkedRecordingError] = useState<string | null>(null);
+  const [linkedRecordingLoading, setLinkedRecordingLoading] = useState(false);
+  const [linkedRecordingAttempt, setLinkedRecordingAttempt] = useState(0);
+  useEffect(() => {
+    setActiveSegment(null);
+    setLinkedRecordingError(null);
+    setLinkedRecordingLoading(false);
+    if (!linkedRecordingId) return;
+    const controller = new AbortController();
+    setLinkedRecordingLoading(true);
+    void fetch(`/web-api/recordings/${encodeURIComponent(linkedRecordingId)}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(
+            response.status === 403 || response.status === 404
+              ? 'The linked recording is unavailable or you do not have access.'
+              : 'The linked recording could not be loaded. Try again.',
+          );
+        }
+        const { data } = await response.json();
+        if (
+          !data?.id ||
+          !data.cameraId ||
+          !Number.isFinite(data.tStart) ||
+          !Number.isFinite(data.tEnd)
+        ) {
+          throw new Error('The linked recording has incomplete metadata.');
+        }
+        if (!controller.signal.aborted) {
+          setActiveSegment({
+            ...data,
+            start: new Date(data.tStart).toISOString(),
+            end: new Date(data.tEnd).toISOString(),
+            hasMedia: data.hasMedia ?? Boolean(data.vaultKey),
+            meta: data.meta ?? {},
+          });
+        }
+      })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) setLinkedRecordingError(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLinkedRecordingLoading(false);
+      });
+    return () => controller.abort();
+  }, [linkedRecordingId, linkedRecordingAttempt]);
   const activeForensicsHref = useMemo(
     () => resolveForensicsHref(activeSegment, filterCameras),
     [activeSegment, filterCameras],
@@ -821,6 +900,24 @@ export default function RecordingsPage() {
             </div>
           </div>
         </header>
+
+        {linkedRecordingLoading ? (
+          <p role="status" className="px-4 py-2 text-sm">
+            {t('states.loadingLinkedRecording')}
+          </p>
+        ) : null}
+        {linkedRecordingError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm">
+            <span>{linkedRecordingError}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLinkedRecordingAttempt((attempt) => attempt + 1)}
+            >
+              {t('states.retry')}
+            </Button>
+          </div>
+        ) : null}
 
         {/* A failed recordings load still leaves every camera row on screen, each one showing
             "Segments: 0". Without this banner that reads as "nothing was recorded", which is a

@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   ReportSettingsService,
   normalizeReportRecipientEmails,
@@ -160,7 +160,7 @@ export class ReportsDomainService {
 
   private resolveReportRunId(tenantId: string, idempotencyKey: string | undefined, now: number) {
     const normalized = idempotencyKey?.trim();
-    if (!normalized) return createReportRunId(tenantId, now);
+    if (!normalized) return `${createReportRunId(tenantId, now)}-${randomUUID()}`;
     const tenantSegment =
       tenantId
         .trim()

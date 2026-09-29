@@ -9,6 +9,7 @@ import { AiHdClientAccessService } from './api/cameras/ai-hd-client-access.servi
 import { RecordingsController } from './api/recordings/recordings.controller';
 import { RecordingsService } from './api/recordings/recordings.service';
 import { AlertsController } from './api/alerts/alerts.controller';
+import { MetaWebhookController } from './api/alerts/meta-webhook.controller';
 import { AlertsService } from './api/alerts/alerts.service';
 import { AlertTypesController } from './api/alert-types/alert-types.controller';
 import { AlertTypesGatewayContract } from './api/alert-types/alert-types.service-contract';
@@ -191,6 +192,7 @@ const CORE_BUNDLE: RouteBundle = {
 
 const ALERTS_BUNDLE: RouteBundle = {
   controllers: [
+    MetaWebhookController,
     AlertsController,
     AlertTypesController,
     MediaController,

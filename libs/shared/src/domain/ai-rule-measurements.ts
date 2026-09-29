@@ -64,6 +64,7 @@ const AiRuleMeasurementCorrelationSchema = z
     criteriaHash: AiRuleCriteriaHashSchema,
     criteriaRevisionId: z.string().min(1),
     eventId: z.string().min(1),
+    observationId: z.string().trim().min(1).max(200).optional(),
     occurredAt: z.string().datetime({ offset: true }),
     sourceStreamName: z.string().min(1),
     sourceMessageId: z.string().min(1),

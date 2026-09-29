@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-20T12:45:46.964Z",
+  "generatedAt": "2026-09-29T14:25:29.969Z",
   "services": [
     {
       "id": "alerts",
@@ -267,6 +267,14 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.camera_counts"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.detail"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.ingest"
     },
     { "file": "services/alerts/src/domains/alerts/alerts.controller.ts", "command": "alerts.list" },
@@ -277,6 +285,14 @@
     {
       "file": "services/alerts/src/domains/media-owner.controller.ts",
       "command": "alerts.media_upload_url"
+    },
+    {
+      "file": "services/alerts/src/domains/meta-delivery-callback.controller.ts",
+      "command": "alerts.meta-webhook.ingest"
+    },
+    {
+      "file": "services/alerts/src/domains/meta-delivery-callback.controller.ts",
+      "command": "alerts.meta-webhook.verify"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -329,6 +345,14 @@
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.conversion"
+    },
+    {
+      "file": "services/analytics/src/dashboard-stream/dashboard-stream.controller.ts",
+      "command": "analytics.dashboard.areas.history"
+    },
+    {
+      "file": "services/analytics/src/dashboard-stream/dashboard-stream.controller.ts",
+      "command": "analytics.dashboard.site.history"
     },
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
@@ -435,6 +459,18 @@
       "command": "analytics.lpr_visit_summary"
     },
     {
+      "file": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "command": "analytics.operator_facts.correct"
+    },
+    {
+      "file": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "command": "analytics.operator_facts.correction_context"
+    },
+    {
+      "file": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "command": "analytics.operator_facts.current"
+    },
+    {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.perimeters"
     },
@@ -535,6 +571,22 @@
       "command": "cameras.upsert"
     },
     {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-associations.runtime_snapshot"
+    },
+    {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-notice.authorize"
+    },
+    {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-request.authorize"
+    },
+    {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-worker.resolve"
+    },
+    {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "device-identity.references.validate"
     },
@@ -597,6 +649,26 @@
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "features.list"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.accept"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.claim"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.reject"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.renew"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.result"
     },
     {
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
@@ -1334,6 +1406,18 @@
       "command": "topology.iam-camera-references.list"
     },
     {
+      "file": "services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts",
+      "command": "topology.operator_facts.configuration"
+    },
+    {
+      "file": "services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts",
+      "command": "topology.operator_facts.configuration.admin.get"
+    },
+    {
+      "file": "services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts",
+      "command": "topology.operator_facts.configuration.admin.save"
+    },
+    {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "topology.sync.changes"
     },
@@ -1452,12 +1536,32 @@
       "command": "alerts.acknowledge"
     },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.detail" },
+    {
+      "file": "services/api-gateway/src/api/live/live.service.ts",
+      "command": "alerts.incidents.camera_counts"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "alerts.incidents.detail"
+    },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.list" },
+    {
+      "file": "services/api-gateway/src/api/alerts/meta-webhook.controller.ts",
+      "command": "alerts.meta-webhook.ingest"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/meta-webhook.controller.ts",
+      "command": "alerts.meta-webhook.verify"
+    },
     {
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "alerts.notification-deliveries.callback.ingest.v1"
     },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.stats" },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "alerts.stats"
+    },
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
       "command": "alerts.stats"
@@ -1485,6 +1589,14 @@
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
       "command": "analytics.infrastructure"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.operator_facts.correct"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.operator_facts.correction_context"
     },
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
@@ -1662,10 +1774,23 @@
       "file": "services/api-gateway/src/services/reports.service.ts",
       "command": "reports.notification-deliveries.callback.ingest.v1"
     },
+    {
+      "file": "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+      "command": "service-client.registry.get"
+    },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.delete" },
+    { "file": "services/api-gateway/src/api/live/live.service.ts", "command": "sites.list" },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.list" },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.upsert" },
     { "file": "services/api-gateway/src/auth/tenant-state.ts", "command": "tenancy.catalog.get" },
+    {
+      "file": "services/api-gateway/src/api/sites/sites.service.ts",
+      "command": "topology.operator_facts.configuration.admin.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/sites/sites.service.ts",
+      "command": "topology.operator_facts.configuration.admin.save"
+    },
     {
       "file": "services/api-gateway/src/api/topology/topology-sync.service.ts",
       "command": "topology.sync.changes"
@@ -1682,7 +1807,13 @@
     { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.list" },
     { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.upsert" }
   ],
-  "unsafeEnvFallbacks": [],
+  "unsafeEnvFallbacks": [
+    {
+      "file": "services/api-gateway/src/api/live/live.service.ts",
+      "hasAlertsHostFallback": true,
+      "hasAlertsPortFallback": true
+    }
+  ],
   "sharedMongoDefaults": [
     {
       "file": "services/integration-dispatcher/src/main.mjs",

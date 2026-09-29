@@ -37,7 +37,15 @@ import {
 } from './report-metrics';
 import { StorageService } from './storage.service';
 import { ReportSettingsService, type ReportSettingsValue } from './report-settings.service';
-import { ReportSummaryLlmService } from './report-summary-llm.service';
+import { ReportSummaryLlmService, type GenerateSummaryInput } from './report-summary-llm.service';
+import { ReportSnapshotsService } from './report-snapshots.service';
+import { ReportIncidentFactsSchema } from './report-incident-facts';
+import {
+  readSiteReportFacts,
+  type ReportOwnerRead,
+  type SiteReportFacts,
+} from './report-site-facts';
+import type { ReportRunEntity } from '../models/report-run.model';
 import { CameraEntity } from '../models/camera.model';
 import { OccupancyEventEntity } from '../models/occupancy-event.model';
 import { AlertEntity } from '../models/alert.model';
@@ -77,7 +85,6 @@ type SiteScope = {
   perimeterCameraIds: string[];
 };
 
-const VALID_ALERT_CATEGORIES = new Set(['operational', 'suspicious']);
 const CAMERA_HEALTH_ONLINE_STATUSES = new Set(['online', 'up', 'healthy']);
 const SYSTEM_UPTIME_ONLINE_STATUSES = new Set(['online', 'degraded']);
 const REPORT_IDENTITY_FIELD_MAX_LENGTH = 160;
@@ -176,7 +183,10 @@ function normalizeTenantReportCatalog(parsed: Record<string, unknown>) {
  * the contract does not make.
  */
 type TemplateData = ReportTemplateData;
-type TemplateDataWithOperatorFacts = TemplateData & { operatorFacts: ReportOperatorFacts };
+type TemplateDataWithOperatorFacts = TemplateData & {
+  operatorFacts: ReportOperatorFacts;
+  siteFacts?: SiteReportFacts;
+};
 
 @Injectable()
 export class ReportsService implements OnModuleDestroy {
@@ -186,6 +196,8 @@ export class ReportsService implements OnModuleDestroy {
   private readonly workerId = randomUUID();
   private scheduledTickIndexesReady?: Promise<unknown>;
   private analyticsFactsClient?: ClientProxy;
+  private alertsFactsClient?: ClientProxy;
+  private readonly siteFactsClients = new Map<string, ClientProxy>();
 
   constructor(
     @InjectModel(OccupancyEventEntity.name)
@@ -209,6 +221,7 @@ export class ReportsService implements OnModuleDestroy {
     private readonly storage: StorageService,
     private readonly reportSettings: ReportSettingsService,
     private readonly reportSummaryLlm: ReportSummaryLlmService,
+    private readonly reportSnapshots: ReportSnapshotsService,
     @Optional()
     private readonly reportsNatsPublisher?: ReportsNatsPublisher,
     @Optional()
@@ -236,6 +249,82 @@ export class ReportsService implements OnModuleDestroy {
 
   onModuleDestroy(): void {
     void this.analyticsFactsClient?.close();
+    void this.alertsFactsClient?.close();
+    for (const client of this.siteFactsClients.values()) void client.close();
+  }
+
+  private readSiteOwner: ReportOwnerRead = async (owner, command, payload) => {
+    let client = owner === 'alerts' ? this.alertsFactsClient : this.siteFactsClients.get(owner);
+    if (!client) {
+      const prefix = owner.toUpperCase();
+      const host = process.env[`${prefix}_SERVICE_HOST`]?.trim() || `${owner}-service`;
+      client = ClientProxyFactory.create({
+        transport: Transport.TCP,
+        options: {
+          host,
+          port: Number(process.env[`${prefix}_SERVICE_PORT`] || 7001),
+          tlsOptions: this.internalTlsOptions(host, [`${prefix}_SERVICE_TLS_ENABLED`]),
+        },
+      });
+      this.siteFactsClients.set(owner, client);
+    }
+    return firstValueFrom(
+      client
+        .send(
+          { cmd: command },
+          {
+            ...payload,
+            internalToken: this.resolveSecretEnv(
+              ['INTERNAL_SERVICE_TOKEN'],
+              ['INTERNAL_SERVICE_TOKEN_FILE'],
+            ),
+          },
+        )
+        .pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
+    );
+  };
+
+  private async readIncidentFacts(
+    tenantId: string,
+    site: string,
+    cameraIds: string[],
+    from: number,
+    to: number,
+  ) {
+    const host = process.env.ALERTS_SERVICE_HOST?.trim() || 'alerts-service';
+    this.alertsFactsClient ??= ClientProxyFactory.create({
+      transport: Transport.TCP,
+      options: {
+        host,
+        port: Number(process.env.ALERTS_SERVICE_PORT?.trim() || 7001),
+        tlsOptions: this.internalTlsOptions(host, ['ALERTS_SERVICE_TLS_ENABLED']),
+      },
+    });
+    const raw = await firstValueFrom(
+      this.alertsFactsClient
+        .send(
+          { cmd: 'alerts.stats' },
+          {
+            internalToken: this.resolveSecretEnv(
+              ['INTERNAL_SERVICE_TOKEN'],
+              ['INTERNAL_SERVICE_TOKEN_FILE'],
+            ),
+            tenantId,
+            view: 'incidents',
+            includeBuckets: true,
+            siteId: site === 'all' ? undefined : site,
+            cameraIds,
+            from,
+            to,
+          },
+        )
+        .pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
+    );
+    const facts = ReportIncidentFactsSchema.parse(raw);
+    if (facts.tenantId !== tenantId || facts.from !== from || facts.to !== to) {
+      throw new Error('Incident facts do not match the requested report scope');
+    }
+    return facts;
   }
 
   private analyticsOwnerClient(): ClientProxy {
@@ -279,7 +368,10 @@ export class ReportsService implements OnModuleDestroy {
       return normalizeReportOperatorFacts(undefined, { tenantId, siteId });
     }
     try {
-      const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+      const internalToken = this.resolveSecretEnv(
+        ['INTERNAL_SERVICE_TOKEN'],
+        ['INTERNAL_SERVICE_TOKEN_FILE'],
+      );
       if (!internalToken) throw new Error('INTERNAL_SERVICE_TOKEN is required');
       const response = await firstValueFrom(
         this.analyticsOwnerClient()
@@ -313,7 +405,7 @@ export class ReportsService implements OnModuleDestroy {
       const alertCount = input.i18n.formatCount(input.alertCount, '0');
       return input.i18n.locale === 'ar'
         ? `يغطي هذا التقرير ${input.siteName}. إجمالي الدخول ليوم التقرير غير متاح. يتضمن التقرير ${alertCount} تنبيهات خلال الفترة المحددة.`
-        : `This report covers ${input.siteName}. Reporting-day entry totals are unavailable. It includes ${alertCount} alerts in the selected window.`;
+        : `This report covers ${input.siteName}. Reporting-day entry totals are unavailable. It includes ${alertCount} incidents in the selected window.`;
     }
     return input.i18n.formatMessage(input.i18n.strings.summary.text, {
       siteName: input.siteName,
@@ -1046,6 +1138,7 @@ export class ReportsService implements OnModuleDestroy {
         localeInput,
         runContext,
       );
+      runContext = templateData.meta.runContext ?? runContext;
       const { pdfBuffer, filename } = await this.renderBrandedPdf(
         templateData,
         localeInput,
@@ -1080,7 +1173,10 @@ export class ReportsService implements OnModuleDestroy {
         reportId: runContext.reportRunId,
         filename,
         link,
-        window: { from, to: now },
+        window: {
+          from: Date.parse(runContext.from ?? new Date(from).toISOString()),
+          to: Date.parse(runContext.to ?? new Date(now).toISOString()),
+        },
         site: runContext.site ?? site,
         delivery: {
           email: {
@@ -1203,13 +1299,30 @@ export class ReportsService implements OnModuleDestroy {
     // RPC per window across every caller, not one per report.
     await this.tenantCatalog?.refresh();
     const context =
-      executionContext ?? this.buildExecutionContext({ windowMs, site, tenantId, localeInput });
+      executionContext ??
+      this.buildExecutionContext({
+        windowMs,
+        site,
+        tenantId,
+        localeInput,
+        reportRunId: `${this.createReportId(tenantId, Date.now())}-${randomUUID()}`,
+      });
+    const snapshotScope = JSON.stringify({
+      site,
+      windowMs,
+      locale: createReportI18n(localeInput ?? context).locale,
+    });
+    const saved = context.reportRunId
+      ? await this.reportSnapshots.read(tenantId, context.reportRunId, snapshotScope)
+      : null;
+    if (saved) return this.renderFrozenSnapshot(saved);
     const now = context.to ? Date.parse(context.to) : 0;
     const from = context.from ? Date.parse(context.from) : now - windowMs;
     const i18n = createReportI18n(localeInput ?? context);
     const tenantFilter = { tenantId };
     const scope = await this.resolveSiteScope(site, tenantId);
     const { agents, agentIds, cameraIds } = scope;
+    const incidentFacts = await this.readIncidentFacts(tenantId, site, cameraIds, from, now);
     const reportIdentity = this.resolveTenantReportIdentity({
       tenantId,
       agents,
@@ -1271,9 +1384,15 @@ export class ReportsService implements OnModuleDestroy {
           };
     const alerts = await this.alertModel
       .find({ ...tenantFilter, ...alertMatch, ts: { $gte: from, $lte: now } })
-      .select('zoneName zoneId floorName category severity message type ts cameraId payload')
+      .select('id zoneName zoneId floorName category severity message type ts cameraId payload')
       .lean()
       .exec();
+
+    const siteFacts = await readSiteReportFacts(
+      { tenantId, siteId: site, cameraIds, from, to: now },
+      alerts.map((alert) => String(alert.id ?? alert._id ?? '')).filter(Boolean),
+      this.readSiteOwner,
+    );
 
     const liveStates = await this.liveStateModel
       .find(site === 'all' ? { tenantId } : { tenantId, cameraId: { $in: cameraIds } })
@@ -1299,36 +1418,18 @@ export class ReportsService implements OnModuleDestroy {
       ),
     });
 
-    const alertsByZone = new Map<string, { count: number; floor?: string }>();
-    const alertsByCategory = new Map<string, number>();
-    const alertsByFloorMap = new Map<string, number>();
-    let unresolvedAlertCategoryCount = 0;
-    alerts.forEach((alert) => {
-      const zoneKey = alert.zoneName || alert.zoneId || 'Unknown';
-      const zoneEntry = alertsByZone.get(zoneKey) ?? { count: 0, floor: alert.floorName };
-      alertsByZone.set(zoneKey, {
-        count: zoneEntry.count + 1,
-        floor: zoneEntry.floor ?? alert.floorName,
-      });
-
-      const floorKey = alert.floorName ?? 'Unknown Floor';
-      alertsByFloorMap.set(floorKey, (alertsByFloorMap.get(floorKey) ?? 0) + 1);
-
-      const category =
-        typeof alert.category === 'string' && VALID_ALERT_CATEGORIES.has(alert.category)
-          ? alert.category
-          : null;
-      if (category) {
-        alertsByCategory.set(category, (alertsByCategory.get(category) ?? 0) + 1);
-      } else {
-        unresolvedAlertCategoryCount += 1;
-      }
-    });
-    if (unresolvedAlertCategoryCount > 0) {
-      this.logger.warn(
-        `Skipped ${unresolvedAlertCategoryCount} alerts with missing or invalid category while building report category totals for tenant ${tenantId}.`,
-      );
-    }
+    const alertsByZone = new Map(
+      incidentFacts.byZone.map((row) => [
+        row.name ?? row.id,
+        { count: row.count, floor: undefined as string | undefined },
+      ]),
+    );
+    const alertsByCategory = new Map(
+      (incidentFacts.byCategory ?? []).map((row) => [row.category, row.count]),
+    );
+    const alertsByFloorMap = new Map(
+      incidentFacts.byFloor.map((row) => [row.name ?? row.id, row.count]),
+    );
     const queueBreaches = this.buildQueueBreachReportEntries(alerts);
 
     const { cameraTotal, cameraOnline, cameraHealth } = liveStateSummary;
@@ -1344,6 +1445,8 @@ export class ReportsService implements OnModuleDestroy {
     );
     const analyticsSection: TemplateData['analytics'] = {
       ...analyticsBase,
+      // A current camera-state snapshot cannot establish uptime over the report window.
+      systemUptimePct: undefined,
       occupancyCurve: occupancyMetrics.occupancyCurve.map((bucket) => ({
         hour: bucket.label,
         count: bucket.count,
@@ -1359,21 +1462,21 @@ export class ReportsService implements OnModuleDestroy {
       return trendPct > 0 ? `+${formatted}%` : `${formatted}%`;
     };
 
-    const reportId = context.reportRunId ?? this.createReportId(tenantId, now);
+    const reportId = context.reportRunId ?? `${this.createReportId(tenantId, now)}-${randomUUID()}`;
     const fallbackSummaryText =
       operatorFacts.status === 'available'
         ? this.buildFallbackSummaryText({
             i18n,
             siteName: reportSiteName,
             totalEntries: ownerDayEntries,
-            alertCount: alerts.length,
+            alertCount: incidentFacts.total,
           })
         : i18n.locale === 'ar'
           ? 'تعداد الأشخاص الموثّق غير متاح لهذا التقرير. تبقى معلومات التنبيهات والكاميرات معروضة من مصادرها المنفصلة.'
           : 'Verified people counts are unavailable for this report. Alert and camera information remains available from its separate sources.';
-    const generatedSummaryText =
+    const summaryInput: GenerateSummaryInput | null =
       operatorFacts.status === 'available'
-        ? ((await this.reportSummaryLlm.generateSummary({
+        ? {
             locale: i18n.locale,
             localeTag: i18n.localeTag,
             context,
@@ -1394,17 +1497,12 @@ export class ReportsService implements OnModuleDestroy {
                   undefined,
               },
               alerts: {
-                total: alerts.length,
+                total: incidentFacts.total,
                 byCategory: Array.from(alertsByCategory.entries()).map(([category, count]) => ({
                   category,
                   count,
                 })),
-                byType: Array.from(
-                  alerts.reduce<Map<string, number>>((map, alert) => {
-                    map.set(alert.type, (map.get(alert.type) ?? 0) + 1);
-                    return map;
-                  }, new Map()),
-                ).map(([type, count]) => ({ type, count })),
+                byType: incidentFacts.byType ?? [],
                 ...(queueBreaches.length ? { queueBreaches } : {}),
               },
               anomalies: (analyticsSection.anomalies ?? []).slice(0, 3).map((anomaly) => ({
@@ -1412,9 +1510,10 @@ export class ReportsService implements OnModuleDestroy {
                 severity: anomaly.severity,
                 time: anomaly.time,
               })),
+              siteFacts,
             },
-          })) ?? fallbackSummaryText)
-        : fallbackSummaryText;
+          }
+        : null;
 
     const template = buildReportTemplateData({
       meta: {
@@ -1433,7 +1532,7 @@ export class ReportsService implements OnModuleDestroy {
       },
       summary: {
         status: i18n.strings.summary.status,
-        text: generatedSummaryText,
+        text: fallbackSummaryText,
       },
       kpis: {
         mallPeopleEstimate: ownerMallEstimate,
@@ -1476,17 +1575,12 @@ export class ReportsService implements OnModuleDestroy {
         alertCount: alertsByFloorMap.get(floor.floor),
       })),
       alerts: {
-        total: alerts.length,
+        total: incidentFacts.total,
         byCategory: Array.from(alertsByCategory.entries()).map(([category, count]) => ({
           category,
           count,
         })),
-        byType: Array.from(
-          alerts.reduce<Map<string, number>>((map, alert) => {
-            map.set(alert.type || 'Alert', (map.get(alert.type || 'Alert') ?? 0) + 1);
-            return map;
-          }, new Map()),
-        ).map(([type, count]) => ({ type, count })),
+        byType: incidentFacts.byType ?? [],
         byZone: Array.from(alertsByZone.entries()).map(([zone, info]) => ({
           zone,
           floor: info.floor,
@@ -1502,6 +1596,16 @@ export class ReportsService implements OnModuleDestroy {
     });
     const templateWithOperatorFacts = Object.assign(template, {
       operatorFacts,
+      incidentFacts,
+      siteFacts,
+      sourceAvailability: {
+        incidents: incidentFacts.completeness,
+        analytics: operatorFacts.status,
+        cameras: 'snapshot',
+        ...Object.fromEntries(
+          Object.entries(siteFacts.sources).map(([name, facts]) => [name, facts.status]),
+        ),
+      },
     }) as TemplateDataWithOperatorFacts;
     templateWithOperatorFacts.evidence = buildReportEvidence(templateWithOperatorFacts, {
       tenantId,
@@ -1511,7 +1615,27 @@ export class ReportsService implements OnModuleDestroy {
       to: templateWithOperatorFacts.meta.dateTo ?? templateWithOperatorFacts.meta.generatedAt,
     });
 
-    return stabilizeReportPdfData(templateWithOperatorFacts) as TemplateDataWithOperatorFacts;
+    const frozen = await this.reportSnapshots.freeze(tenantId, reportId, snapshotScope, {
+      template: stabilizeReportPdfData(templateWithOperatorFacts),
+      summaryInput,
+    });
+    return this.renderFrozenSnapshot(frozen);
+  }
+
+  private async renderFrozenSnapshot(row: ReportRunEntity): Promise<TemplateDataWithOperatorFacts> {
+    const template = structuredClone(row.snapshot.template) as TemplateDataWithOperatorFacts;
+    const input = row.snapshot.summaryInput as GenerateSummaryInput | null;
+    if (row.summary === undefined) {
+      const summary =
+        (input ? await this.reportSummaryLlm.generateSummary(input) : null) ??
+        template.summary.text;
+      const saved = await this.reportSnapshots.saveSummary(row.tenantId, row.reportRunId, summary);
+      if (!saved) throw new Error('Report summary snapshot could not be read');
+      template.summary.text = saved.summary ?? summary;
+    } else {
+      template.summary.text = row.summary;
+    }
+    return template;
   }
 
   async buildTemplateHtml(

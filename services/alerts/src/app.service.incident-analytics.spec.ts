@@ -34,6 +34,8 @@ describe('Alerts-owned grouped incident analytics', () => {
         byZone: [{ id: 'zone-a', count: 1 }],
         byCamera: [{ id: 'camera-a', count: 1 }],
         byRule: [{ id: 'rule-a', count: 1 }],
+        byCategory: [{ category: 'operational', count: 1 }],
+        byType: [{ type: 'ai_rule_queue_threshold', count: 1 }],
         items: [
           {
             id: 'incident-a',
@@ -54,6 +56,8 @@ describe('Alerts-owned grouped incident analytics', () => {
       metric: 'grouped_incidents',
       timeBasis: 'detection_event_time',
       byCamera: [{ id: 'camera-a', count: 1 }],
+      byCategory: [{ category: 'operational', count: 1 }],
+      byType: [{ type: 'ai_rule_queue_threshold', count: 1 }],
       items: [{ id: 'incident-a', detectionCountInRange: 74 }],
     });
     const pipeline = aggregate.mock.calls[0][0];
@@ -95,9 +99,70 @@ describe('Alerts-owned grouped incident analytics', () => {
       },
     });
     expect(pipeline.at(-1).$facet.items).toContainEqual({ $limit: 50 });
+    expect(pipeline.at(-1).$facet.byCategory[0].$group._id).toEqual({
+      $ifNull: ['$category', 'unknown'],
+    });
+    expect(pipeline.at(-1).$facet.byType[0].$group._id).toEqual({
+      $ifNull: ['$type', 'unknown'],
+    });
     expect(
       pipeline.slice(0, -1).some((stage: object) => '$limit' in stage),
     ).toBe(false);
+    expect(aggregate).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds UTC hour and day buckets only when requested and counts each incident once per bucket', async () => {
+    aggregate
+      .mockResolvedValueOnce([
+        {
+          totals: [
+            {
+              total: 1,
+              detectionTotal: 2,
+              newTotal: 1,
+              ongoingTotal: 0,
+              openTotal: 1,
+              missingMetadataTotal: 0,
+            },
+          ],
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          hourly: [
+            { from: 0, to: 3_600_000, incidentCount: 1, detectionCount: 2 },
+          ],
+          daily: [
+            { from: 0, to: 86_400_000, incidentCount: 1, detectionCount: 2 },
+          ],
+        },
+      ]);
+
+    const result = await service.incidentAnalytics({
+      ...query,
+      siteId: 'site-a',
+      includeBuckets: true,
+    });
+
+    expect(result.hourly).toEqual([
+      { from: 0, to: 3_600_000, incidentCount: 1, detectionCount: 2 },
+    ]);
+    expect(result.daily).toEqual([
+      { from: 0, to: 86_400_000, incidentCount: 1, detectionCount: 2 },
+    ]);
+    const bucketPipeline = aggregate.mock.calls[1][0];
+    expect(bucketPipeline[0].$match).toMatchObject({
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      ts: { $gte: 100, $lte: 200 },
+    });
+    expect(bucketPipeline[1].$facet.hourly[0].$group._id).toMatchObject({
+      incidentId: '$incidentId',
+      bucket: { $dateTrunc: { unit: 'hour', timezone: 'UTC' } },
+    });
+    expect(
+      bucketPipeline[1].$facet.daily[0].$group._id.bucket.$dateTrunc.unit,
+    ).toBe('day');
   });
 
   it('applies every event filter before grouping, and scopes the metadata join', async () => {
@@ -225,6 +290,7 @@ describe('Alerts-owned grouped incident analytics', () => {
         page: 1,
         limit: 50,
         cameraIds: ['camera-a'],
+        siteId: 'site-a',
         from: 100,
         to: 200,
         timeBasis: 'detection_event_time',
@@ -235,6 +301,7 @@ describe('Alerts-owned grouped incident analytics', () => {
     expect(distinct).toHaveBeenCalledWith('incidentId', {
       tenantId: 'tenant-a',
       cameraId: { $in: ['camera-a'] },
+      siteId: 'site-a',
       ts: { $gte: 100, $lte: 200 },
       incidentId: { $type: 'string', $ne: '' },
     });
@@ -276,7 +343,13 @@ describe('alerts.stats incident view boundary', () => {
     expect(await service.stats(payload)).toEqual({ total: 74 });
     expect(appService.incidentAnalytics).not.toHaveBeenCalled();
     expect(
-      await service.stats({ ...payload, view: 'incidents', ruleId: 'rule-a' }),
+      await service.stats({
+        ...payload,
+        view: 'incidents',
+        ruleId: 'rule-a',
+        siteId: 'site-a',
+        includeBuckets: true,
+      }),
     ).toEqual({ total: 1 });
     expect(appService.incidentAnalytics).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -285,6 +358,8 @@ describe('alerts.stats incident view boundary', () => {
         from: 100,
         to: 200,
         ruleId: 'rule-a',
+        siteId: 'site-a',
+        includeBuckets: true,
       }),
     );
   });

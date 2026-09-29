@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { InjectModel } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -12,6 +13,7 @@ import type { Model } from 'mongoose';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { CameraEntity } from '../models/camera.model';
+import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { rejectForbiddenContent } from './forbidden-content';
 
@@ -29,21 +31,81 @@ export class CameraCalibrationReadinessService {
     private readonly cameraModel: Model<CameraEntity>,
     @InjectModel(CameraCalibrationEntity.name)
     private readonly calibrationModel: Model<CameraCalibrationEntity>,
+    @InjectModel(TopologySyncEventEntity.name)
+    private readonly syncEventModel: Model<TopologySyncEventEntity>,
   ) {}
 
   async ingest(tenantId: string, input: unknown) {
     const body = this.parseInput(input);
     const camera = await this.resolveCamera(tenantId, body.registryId);
-    if (body.siteId !== camera.siteId || body.agentId !== camera.agentId || body.cameraId !== camera.cameraId ||
-        (body.tenantId !== undefined && body.tenantId !== tenantId)) {
+    if (
+      body.siteId !== camera.siteId ||
+      body.agentId !== camera.agentId ||
+      body.cameraId !== camera.cameraId ||
+      (body.tenantId !== undefined && body.tenantId !== tenantId)
+    ) {
       throw new BadRequestException('Readiness identity does not match the registered camera');
     }
-    if (Date.parse(body.checkedAt) > Date.now() || (body.appliedAt === undefined) !== (body.processorGeneration === undefined) ||
-        (body.appliedAt && (Date.parse(body.appliedAt) > Date.now() || Date.parse(body.appliedAt) > Date.parse(body.checkedAt)))) {
-      throw new BadRequestException('Application receipt requires generation and a non-future effective time');
+    if (
+      Date.parse(body.checkedAt) > Date.now() ||
+      (body.appliedAt === undefined) !== (body.processorGeneration === undefined) ||
+      (body.appliedAt &&
+        (Date.parse(body.appliedAt) > Date.now() ||
+          Date.parse(body.appliedAt) > Date.parse(body.checkedAt)))
+    ) {
+      throw new BadRequestException(
+        'Application receipt requires generation and a non-future effective time',
+      );
     }
     const published = await this.findLatestPublished(tenantId, camera.id);
     this.assertReadinessReport(body, published);
+    if (body.appliedAt) {
+      const cursor = Number(body.topologyCursor);
+      const publication =
+        published &&
+        (await this.syncEventModel
+          .findOne({
+            tenantId,
+            $or: [
+              {
+                entityId: published.id,
+                entityVersion: published.calibrationVersion,
+                type: 'topology.cameraCalibration.upsert',
+              },
+              {
+                entityType: 'aiRuleCriteria',
+                'payload.registryId': camera.id,
+                'payload.calibrationVersion': published.calibrationVersion,
+              },
+              {
+                entityType: 'aiRuleCriteria',
+                'tombstone.registryId': camera.id,
+                'tombstone.calibrationVersion': published.calibrationVersion,
+              },
+            ],
+          })
+          .sort({ seq: -1 })
+          .lean<TopologySyncEventEntity>()
+          .exec());
+      const latest = await this.syncEventModel
+        .findOne({ tenantId })
+        .sort({ seq: -1 })
+        .lean<TopologySyncEventEntity>()
+        .exec();
+      if (
+        !latest ||
+        cursor > latest.seq ||
+        body.status !== 'ready' ||
+        !/^\d+$/.test(body.topologyCursor) ||
+        !Number.isSafeInteger(cursor) ||
+        !publication ||
+        cursor < publication.seq
+      ) {
+        throw new BadRequestException(
+          'Application receipt must acknowledge the published calibration cursor',
+        );
+      }
+    }
 
     const receivedAt = new Date();
     const record = {
@@ -57,7 +119,9 @@ export class CameraCalibrationReadinessService {
       topologyCursor: body.topologyCursor,
       streamVariant: body.streamVariant,
       checkedAt: new Date(body.checkedAt),
-      ...(body.appliedAt ? { appliedAt: new Date(body.appliedAt), processorGeneration: body.processorGeneration } : {}),
+      ...(body.appliedAt
+        ? { appliedAt: new Date(body.appliedAt), processorGeneration: body.processorGeneration }
+        : {}),
       receivedAt,
       errors: body.errors ?? [],
       warnings: body.warnings ?? [],
@@ -67,6 +131,13 @@ export class CameraCalibrationReadinessService {
       modelVersion: body.modelVersion,
     };
 
+    const reportHash = createHash('sha256')
+      .update(
+        JSON.stringify(
+          Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'receivedAt')),
+        ),
+      )
+      .digest('hex');
     const saved = await this.readinessModel
       .findOneAndUpdate(
         {
@@ -74,14 +145,23 @@ export class CameraCalibrationReadinessService {
           registryId: camera.id,
           calibrationVersion: body.calibrationVersion,
           streamVariant: body.streamVariant,
-          $or: [{ checkedAt: { $lte: new Date(body.checkedAt) } }, { checkedAt: { $exists: false } }],
+          $or: [
+            { checkedAt: { $lt: new Date(body.checkedAt) } },
+            { checkedAt: { $exists: false } },
+            { checkedAt: new Date(body.checkedAt), reportHash },
+          ],
         },
-        { $set: record },
+        {
+          $set: { ...record, reportHash },
+          ...(!body.appliedAt ? { $unset: { appliedAt: 1, processorGeneration: 1 } } : {}),
+        },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       )
       .lean<CameraCalibrationReadinessEntity>()
-      .exec().catch(error => {
-        if (error?.code === 11000) throw new ConflictException('A newer processor report is already recorded');
+      .exec()
+      .catch((error) => {
+        if (error?.code === 11000)
+          throw new ConflictException('A newer processor report is already recorded');
         throw error;
       });
 
@@ -183,7 +263,12 @@ export class CameraCalibrationReadinessService {
       topologyCursor: row.topologyCursor,
       streamVariant: row.streamVariant,
       checkedAt: this.toIsoString(row.checkedAt),
-      ...(row.appliedAt ? { appliedAt: this.toIsoString(row.appliedAt), processorGeneration: row.processorGeneration } : {}),
+      ...(row.appliedAt
+        ? {
+            appliedAt: this.toIsoString(row.appliedAt),
+            processorGeneration: row.processorGeneration,
+          }
+        : {}),
       receivedAt: this.toIsoString(row.receivedAt),
       errors: row.errors ?? [],
       warnings: row.warnings ?? [],

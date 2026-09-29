@@ -969,8 +969,11 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/bridge/ai-notices' && req.method === 'POST') {
     void handleAiWakePublish(req, res, {
-      enabled: ['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''),
+      enabled:
+        ['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '') ||
+        ['1', 'true'].includes(process.env.TOPOLOGY_SYNC_MQTT_ENABLED ?? ''),
       authorized: !hasTokenInQuery(req.url) && hasValidInternalToken(req),
+      topologyOnly: !['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''),
       publish: async (topic, payload, options) => {
         if (!client.connected) throw new Error('MQTT disconnected');
         await publishMqtt(topic, payload, options);

@@ -23,10 +23,14 @@ export const INTERNAL_COMMANDS = [
   'alerts.acknowledge',
   'alerts.create',
   'alerts.detail',
+  'alerts.incidents.camera_counts',
+  'alerts.incidents.detail',
   'alerts.ingest',
   'alerts.list',
   'alerts.media_metadata',
   'alerts.media_upload_url',
+  'alerts.meta-webhook.ingest',
+  'alerts.meta-webhook.verify',
   'alerts.notification-deliveries.callback.ingest.v1',
   'alerts.notification-deliveries.callback.record',
   'alerts.notification-facts.ack',
@@ -40,6 +44,8 @@ export const INTERNAL_COMMANDS = [
   'analytics.ai_rule_measurements.ingest',
   'analytics.camera_analytics',
   'analytics.conversion',
+  'analytics.dashboard.areas.history',
+  'analytics.dashboard.site.history',
   'analytics.delete_perimeter',
   'analytics.directory',
   'analytics.floor_traffic',
@@ -66,6 +72,8 @@ export const INTERNAL_COMMANDS = [
   'analytics.lpr_visit_sessions.rebuild',
   'analytics.lpr_visit_sessions.visitor_log',
   'analytics.lpr_visit_summary',
+  'analytics.operator_facts.correct',
+  'analytics.operator_facts.correction_context',
   'analytics.operator_facts.current',
   'analytics.perimeters',
   'analytics.queue_breaches',
@@ -477,6 +485,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.incidents.camera_counts',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/live/live.service.ts'],
+  },
+  {
+    command: 'alerts.incidents.detail',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
     command: 'alerts.ingest',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
@@ -495,6 +513,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'alerts.media_upload_url',
     handlers: ['services/alerts/src/domains/media-owner.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'alerts.meta-webhook.ingest',
+    handlers: ['services/alerts/src/domains/meta-delivery-callback.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/meta-webhook.controller.ts'],
+  },
+  {
+    command: 'alerts.meta-webhook.verify',
+    handlers: ['services/alerts/src/domains/meta-delivery-callback.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/meta-webhook.controller.ts'],
   },
   {
     command: 'alerts.notification-deliveries.callback.ingest.v1',
@@ -563,6 +591,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.conversion',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
+  },
+  {
+    command: 'analytics.dashboard.areas.history',
+    handlers: ['services/analytics/src/dashboard-stream/dashboard-stream.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.dashboard.site.history',
+    handlers: ['services/analytics/src/dashboard-stream/dashboard-stream.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'analytics.delete_perimeter',
@@ -693,6 +731,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.lpr_visit_summary',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'analytics.operator_facts.correct',
+    handlers: ['services/analytics/src/operator-facts/operator-fact.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
+  },
+  {
+    command: 'analytics.operator_facts.correction_context',
+    handlers: ['services/analytics/src/operator-facts/operator-fact.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.operator_facts.current',
@@ -1976,7 +2024,10 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'sites.list',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
-    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
+    gatewaySenders: [
+      'services/api-gateway/src/api/live/live.service.ts',
+      'services/api-gateway/src/api/sites/sites.service.ts',
+    ],
   },
   {
     command: 'sites.upsert',

@@ -79,6 +79,7 @@ type Store = {
   geometry: Row[];
   bindings: Row[];
   rules: Row[];
+  criteria: Row[];
   projections: Row[];
   counters: Row[];
   cameras: Row[];
@@ -90,6 +91,7 @@ function emptyStore(): Store {
     geometry: [],
     bindings: [],
     rules: [],
+    criteria: [],
     projections: [],
     counters: [],
     cameras: [],
@@ -391,6 +393,7 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
     model('geometry') as never,
     model('bindings') as never,
     model('rules') as never,
+    model('criteria') as never,
     model('projections') as never,
     model('cameras') as never,
     model('calibrations') as never,
@@ -1566,6 +1569,47 @@ describe('DrawingRevisionsService', () => {
     expect(
       (await harness.service.listRulesReferencingAlertType(TENANT, 'crowd_threshold')).data,
     ).toEqual([]);
+  });
+
+  it('prevents deleting an alert type referenced by active AI criteria', async () => {
+    const harness = build();
+    harness.store.criteria.push(
+      {
+        tenantId: TENANT,
+        registryId: REGISTRY,
+        ruleId: 'ai-rule-a',
+        criteriaRevisionId: 'criteria-r1',
+        active: true,
+        criteria: { ruleName: 'Queue threshold', alertTypeKey: 'queue_threshold' },
+      },
+      {
+        tenantId: TENANT,
+        registryId: REGISTRY,
+        ruleId: 'ai-rule-off',
+        criteriaRevisionId: 'criteria-r2',
+        active: false,
+        criteria: { alertTypeKey: 'queue_threshold' },
+      },
+      {
+        tenantId: 'tenant-b',
+        registryId: REGISTRY,
+        ruleId: 'other-tenant-rule',
+        criteriaRevisionId: 'criteria-r3',
+        active: true,
+        criteria: { alertTypeKey: 'queue_threshold' },
+      },
+    );
+
+    expect(
+      (await harness.service.listRulesReferencingAlertType(TENANT, 'queue_threshold')).data,
+    ).toEqual([
+      {
+        ruleId: 'ai-rule-a',
+        ruleRevisionId: 'criteria-r1',
+        registryId: REGISTRY,
+        name: 'Queue threshold',
+      },
+    ]);
   });
 
   // --- count_zone, the owner ruling -----------------------------------------

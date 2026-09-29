@@ -1,3 +1,4 @@
+import type { AiRuleCriteria } from './domain/ai-rule-criteria';
 import type { ZoneBounds } from './domain/dashboard';
 import type { AlertCategory } from './domain/enums';
 import type {
@@ -93,6 +94,7 @@ export type AlertListItem = {
   ts: string;
   cameraId: string;
   cameraName: string;
+  siteId?: string;
   floorId?: string;
   floorName?: string;
   zoneId?: string;
@@ -439,11 +441,20 @@ export type TopologySyncEventType =
   | 'topology.camera.upsert'
   | 'topology.camera.delete'
   | 'topology.cameraCalibration.upsert'
-  | 'topology.cameraCalibration.delete';
+  | 'topology.cameraCalibration.delete'
+  | 'topology.aiRuleCriteria.upsert'
+  | 'topology.aiRuleCriteria.delete';
 
-export type TopologySyncEntityType = 'site' | 'zone' | 'camera' | 'cameraCalibration';
+export type TopologySyncEntityType =
+  | 'site'
+  | 'zone'
+  | 'camera'
+  | 'cameraCalibration'
+  | 'aiRuleCriteria';
 
 export type TopologySyncChange = {
+  /** All changes in this publication are returned together; apply them before persisting the cursor. */
+  publicationId?: string;
   cursor: string;
   eventId: string;
   type: TopologySyncEventType;
@@ -456,7 +467,8 @@ export type TopologySyncChange = {
     | TopologySyncSite
     | TopologySyncZone
     | TopologySyncCamera
-    | TopologySyncCameraCalibration;
+    | TopologySyncCameraCalibration
+    | AiRuleCriteria;
   tombstone?: { id: string } | CameraCalibrationTombstone;
 };
 
@@ -465,6 +477,7 @@ export type TopologySyncSnapshot = {
   zones: TopologySyncZone[];
   cameras: TopologySyncCamera[];
   cameraCalibrations: TopologySyncCameraCalibration[];
+  aiRuleCriteria?: AiRuleCriteria[];
   nextCursor?: string;
 };
 

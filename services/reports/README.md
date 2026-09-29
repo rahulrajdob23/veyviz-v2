@@ -91,3 +91,46 @@ The Dockerfile accepts `HUSKY=0` and installs production dependencies only.
 - [pnpm filtering](https://pnpm.io/filtering) for workspace commands
 
 After edits, run `docker compose -f docker-compose.dev.yml up --build alerts api-gateway` to verify end-to-end messaging.
+
+# Frozen report runs
+
+Reports saves the selected figures and the exact summary-model input in its owned
+`reportRuns` collection before requesting an explanation. The unique
+`(tenantId, reportRunId)` index and insert-only snapshot update make concurrent
+retries use the same figures. Reusing a run key with a different site, window
+length, or locale returns a conflict. The explanation is persisted once too.
+The existing tenant-purge handler includes this collection.
+
+Incident metrics come from `alerts.stats` with `view=incidents` and
+`includeBuckets=true`, using the report tenant, site, camera scope and time window.
+Reports needs the existing internal token, TLS trust and network access to the
+Alerts service on `ALERTS_SERVICE_HOST:ALERTS_SERVICE_PORT` (default
+`alerts-service:7001`). Missing or invalid incident owner facts fail generation;
+they are never replaced with detection counts. Optional hourly/daily buckets are
+stored with each run and rendered in UTC. A spanning incident counts once in each
+bucket, so bucket totals are not additive across the report window.
+
+LPR, Watchlist, notification and historical system-health report facts still need
+owner aggregation contracts. These sources appear as unavailable in report
+coverage. Camera and recording data remain existing report snapshots. Camera
+state is not represented as historical uptime. No forecasting is enabled.
+
+### Additional site facts and coverage
+
+Each immutable run captures its tenant, site, registered camera IDs, exact window and capture
+time alongside source status, semantics and aggregate facts. `lpr.visit_summary` provides visit
+counts for entries in the window. `recordings.list` provides the owner total of segments
+overlapping the window for those cameras; this does not prove continuous media coverage.
+
+Watchlist figures are a lower bound: the existing owner API returns at most 500 tenant
+projection IDs, which Reports intersects with alert IDs in the selected scope and window.
+Notification figures are current owner delivery states for at most 100 linked alert IDs,
+read eight at a time. They are labelled partial, exclude report emails, and distinguish
+provider submission, authenticated delivery/read, retries, failures and test-only jobs.
+Recipients, plates and watchlist identities are never stored in these aggregate facts.
+Missing or invalid owner answers remain unavailable, rather than becoming zero.
+
+Site system health and historical uptime remain unavailable: existing global readiness
+probes do not establish either. Complete Watchlist and notification totals require scoped
+owner aggregate APIs. Additional facts and their caveats are frozen before any LLM summary;
+retries reuse the saved facts and saved text. Forecasts remain disabled.

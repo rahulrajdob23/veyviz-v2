@@ -7,7 +7,7 @@ export const reportEn = {
   classification: 'CONFIDENTIAL / INTERNAL',
   summary: {
     status: 'Operational snapshot',
-    text: 'This report covers {siteName} with {entries} total entries and {alerts} alerts in the selected window.',
+    text: 'This report covers {siteName} with {entries} total entries and {alerts} incidents in the selected window.',
   },
   section: {
     executiveSummary: 'Executive Summary',
@@ -80,7 +80,7 @@ export const reportEn = {
     cold: 'COLD',
     highestCaptureRate: 'Highest Capture Rate',
     from: 'from',
-    totalAlerts: 'Total Alerts',
+    totalAlerts: 'Total Incidents',
     noAlertsTriggered: 'No alerts triggered.',
     allCamerasHealthy: 'All cameras are reporting normally. No connectivity issues detected.',
     offline: 'OFFLINE',

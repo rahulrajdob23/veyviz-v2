@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ReportSnapshotsService } from '../services/report-snapshots.service';
 import { getModelToken } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
@@ -25,6 +26,7 @@ import { ReportsDeliveryMetricsController } from '../observability/delivery-metr
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [ReportsDomainController, ReportsHealthController, ReportsDeliveryMetricsController],
   providers: [
+    ReportSnapshotsService,
     StorageService,
     ReportSettingsService,
     ReportSummaryLlmService,

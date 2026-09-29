@@ -73,6 +73,7 @@ type AlertCreateInput = {
   cameraName?: string;
   ts: number;
   type: string;
+  alertTypeKey?: string;
   category?: string;
   severity?: string;
   agentId?: string;
@@ -92,8 +93,10 @@ type AlertCreateInput = {
 type AlertsListQuery = {
   page: number;
   limit: number;
+  alertId?: string;
   cameraId?: string;
   cameraIds?: string[];
+  siteId?: string;
   type?: string;
   severity?: string;
   status?: string;
@@ -114,6 +117,7 @@ type AlertIncidentsQuery = {
   limit: number;
   cameraId?: string;
   cameraIds?: string[];
+  siteId?: string;
   severity?: string;
   type?: string;
   category?: string;
@@ -144,6 +148,7 @@ export type IncidentAnalyticsQuery = {
   geometryId?: string;
   calibrationVersion?: string;
   type?: string;
+  includeBuckets?: boolean;
 };
 
 type IncidentAnalyticsItem = Partial<
@@ -160,6 +165,7 @@ type IncidentAnalyticsItem = Partial<
     | 'ruleId'
     | 'ruleName'
     | 'type'
+    | 'category'
     | 'severity'
     | 'summary'
     | 'status'
@@ -191,6 +197,20 @@ type IncidentAnalyticsFacet = {
   byZone?: Array<{ id: string; name?: string; count: number }>;
   byCamera?: Array<{ id: string; name?: string; count: number }>;
   byRule?: Array<{ id: string; name?: string; count: number }>;
+  byCategory?: Array<{ category: string; count: number }>;
+  byType?: Array<{ type: string; count: number }>;
+  hourly?: Array<{
+    from: number;
+    to: number;
+    incidentCount: number;
+    detectionCount: number;
+  }>;
+  daily?: Array<{
+    from: number;
+    to: number;
+    incidentCount: number;
+    detectionCount: number;
+  }>;
   items?: IncidentAnalyticsItem[];
 };
 
@@ -513,6 +533,25 @@ export class AppService {
       payload.watchlistPersonId = normalizedWatchlistId;
     }
     let normalizedType = normalizeId(dto.type) ?? dto.type;
+    const aiRuleAlertTypeKey = normalizeId(
+      objectField(payload.aiRule)?.alertTypeKey as string | undefined,
+    );
+    const requestedAlertTypeKey = normalizeId(dto.alertTypeKey);
+    if (
+      aiRuleAlertTypeKey &&
+      requestedAlertTypeKey &&
+      aiRuleAlertTypeKey !== requestedAlertTypeKey
+    ) {
+      throw new BadRequestException(
+        'Alert type does not match the saved AI rule mapping',
+      );
+    }
+    const mappedAlertTypeKey = requestedAlertTypeKey ?? aiRuleAlertTypeKey;
+    if (mappedAlertTypeKey && normalizedType !== mappedAlertTypeKey) {
+      throw new BadRequestException(
+        'Alert type does not match the saved AI rule mapping',
+      );
+    }
 
     const normalizedDto = {
       ...dto,
@@ -779,7 +818,7 @@ export class AppService {
         (normalizedWatchlistId
           ? globalWatchlistPolicy?.defaultSeverity
           : undefined) ??
-        dto.severity,
+        (mappedAlertTypeKey ? undefined : dto.severity),
       payload,
       alertType.defaultSeverity,
     );
@@ -853,7 +892,14 @@ export class AppService {
         );
       }
       await this.ensureAlertWorkflowEvents(existing);
-      return { id: existingId };
+      return mappedAlertTypeKey
+        ? {
+            id: existingId,
+            type: existing.type,
+            category: existing.category,
+            severity: existing.severity,
+          }
+        : { id: existingId };
     }
     const doc = new this.alertModel({
       ...dto,
@@ -934,7 +980,14 @@ export class AppService {
           );
           await this.ensureAlertWorkflowEvents(duplicate, duplicateId);
         }
-        return { id: duplicateId };
+        return mappedAlertTypeKey && duplicate
+          ? {
+              id: duplicateId,
+              type: duplicate.type,
+              category: duplicate.category,
+              severity: duplicate.severity,
+            }
+          : { id: duplicateId };
       }
       throw error;
     }
@@ -983,7 +1036,14 @@ export class AppService {
       },
     );
 
-    return { id: alertId };
+    return mappedAlertTypeKey
+      ? {
+          id: alertId,
+          type: normalizedType,
+          category,
+          severity,
+        }
+      : { id: alertId };
   }
 
   /**
@@ -1672,6 +1732,17 @@ export class AppService {
     }
     const filter: FilterQuery<AlertEntity> = { tenantId };
     const andClauses: FilterQuery<AlertEntity>[] = [];
+    if (query.alertId?.trim()) {
+      const alertId = query.alertId.trim();
+      andClauses.push({
+        $or: [
+          { id: alertId },
+          ...(isValidObjectId(alertId)
+            ? [{ _id: new Types.ObjectId(alertId) }]
+            : []),
+        ],
+      });
+    }
 
     if (query.from !== undefined || query.to !== undefined) {
       const tsFilter: Record<string, number> = {};
@@ -1693,6 +1764,8 @@ export class AppService {
         filter.cameraId = { $in: [] };
       }
     }
+    const siteId = normalizeId(query.siteId);
+    if (siteId && siteId !== 'all') filter.siteId = siteId;
     const typeList = normalizedFilterList(query.type);
     if (typeList.length > 0) {
       filter.type = typeList.length === 1 ? typeList[0] : { $in: typeList };
@@ -1822,6 +1895,8 @@ export class AppService {
         .filter((value): value is string => Boolean(value));
       filter.cameraId = { $in: cameraIds };
     }
+    const siteId = normalizeId(query.siteId);
+    if (siteId && siteId !== 'all') filter.siteId = siteId;
     const severity = normalizedFilterList(query.severity);
     if (severity.length)
       filter.severity = severity.length === 1 ? severity[0] : { $in: severity };
@@ -1858,6 +1933,7 @@ export class AppService {
         ts: eventRange,
         incidentId: { $type: 'string', $ne: '' },
       };
+      if (siteId && siteId !== 'all') eventMatch.siteId = siteId;
       if (filter.cameraId) eventMatch.cameraId = filter.cameraId;
       const incidentIds = await this.alertModel
         .distinct('incidentId', eventMatch)
@@ -2434,6 +2510,7 @@ export class AppService {
       'floorName',
       'zoneId',
       'zoneName',
+      'category',
       'ruleId',
       'ruleName',
       'type',
@@ -2500,8 +2577,14 @@ export class AppService {
             directReading: '$latestAlert.payload.aiRule.metrics.occupancy',
             subjectCount: '$latestAlert.payload.aiRule.metrics.subjectCount',
             ...Object.fromEntries(
-              metadataFields.map((key) => [key, `$incident.${key}`]),
+              metadataFields
+                .filter((key) => key !== 'category' && key !== 'type')
+                .map((key) => [key, `$incident.${key}`]),
             ),
+            category: {
+              $ifNull: ['$incident.category', '$latestAlert.category'],
+            },
+            type: { $ifNull: ['$incident.type', '$latestAlert.type'] },
             status: {
               $cond: [
                 {
@@ -2574,6 +2657,26 @@ export class AppService {
             byZone: breakdown('zone'),
             byCamera: breakdown('camera'),
             byRule: breakdown('rule'),
+            byCategory: [
+              {
+                $group: {
+                  _id: { $ifNull: ['$category', 'unknown'] },
+                  count: { $sum: 1 },
+                },
+              },
+              { $sort: { count: -1, _id: 1 } },
+              { $project: { _id: 0, category: '$_id', count: 1 } },
+            ],
+            byType: [
+              {
+                $group: {
+                  _id: { $ifNull: ['$type', 'unknown'] },
+                  count: { $sum: 1 },
+                },
+              },
+              { $sort: { count: -1, _id: 1 } },
+              { $project: { _id: 0, type: '$_id', count: 1 } },
+            ],
             items: [
               { $sort: { latestDetectionAt: -1, id: 1 } },
               { $limit: 50 },
@@ -2582,6 +2685,98 @@ export class AppService {
           },
         },
       ]);
+    const bucketFacet = params.includeBuckets
+      ? (
+          await this.alertModel.aggregate<{
+            hourly?: Array<{
+              from: number;
+              to: number;
+              incidentCount: number;
+              detectionCount: number;
+            }>;
+            daily?: Array<{
+              from: number;
+              to: number;
+              incidentCount: number;
+              detectionCount: number;
+            }>;
+          }>([
+            { $match: match },
+            {
+              $facet: {
+                hourly: [
+                  {
+                    $group: {
+                      _id: {
+                        bucket: {
+                          $dateTrunc: {
+                            date: { $toDate: '$ts' },
+                            unit: 'hour',
+                            timezone: 'UTC',
+                          },
+                        },
+                        incidentId: '$incidentId',
+                      },
+                      detections: { $sum: 1 },
+                    },
+                  },
+                  {
+                    $group: {
+                      _id: '$_id.bucket',
+                      incidentCount: { $sum: 1 },
+                      detectionCount: { $sum: '$detections' },
+                    },
+                  },
+                  { $sort: { _id: 1 } },
+                  {
+                    $project: {
+                      _id: 0,
+                      from: { $toLong: '$_id' },
+                      to: { $add: [{ $toLong: '$_id' }, 3_600_000] },
+                      incidentCount: 1,
+                      detectionCount: 1,
+                    },
+                  },
+                ],
+                daily: [
+                  {
+                    $group: {
+                      _id: {
+                        bucket: {
+                          $dateTrunc: {
+                            date: { $toDate: '$ts' },
+                            unit: 'day',
+                            timezone: 'UTC',
+                          },
+                        },
+                        incidentId: '$incidentId',
+                      },
+                      detections: { $sum: 1 },
+                    },
+                  },
+                  {
+                    $group: {
+                      _id: '$_id.bucket',
+                      incidentCount: { $sum: 1 },
+                      detectionCount: { $sum: '$detections' },
+                    },
+                  },
+                  { $sort: { _id: 1 } },
+                  {
+                    $project: {
+                      _id: 0,
+                      from: { $toLong: '$_id' },
+                      to: { $add: [{ $toLong: '$_id' }, 86_400_000] },
+                      incidentCount: 1,
+                      detectionCount: 1,
+                    },
+                  },
+                ],
+              },
+            },
+          ])
+        )[0]
+      : undefined;
     const totals = facet.totals?.[0];
     return {
       tenantId: params.tenantId,
@@ -2602,6 +2797,11 @@ export class AppService {
       byZone: facet.byZone ?? [],
       byCamera: facet.byCamera ?? [],
       byRule: facet.byRule ?? [],
+      byCategory: facet.byCategory ?? [],
+      byType: facet.byType ?? [],
+      ...(bucketFacet
+        ? { hourly: bucketFacet.hourly ?? [], daily: bucketFacet.daily ?? [] }
+        : {}),
       items: facet.items ?? [],
     };
   }
@@ -2610,6 +2810,7 @@ export class AppService {
     tenantId: string;
     from?: number;
     to?: number;
+    siteId?: string;
     severity?: string;
     status?: string;
     type?: string;
@@ -2636,6 +2837,8 @@ export class AppService {
       tenantId: params.tenantId,
       ts: { $gte: from, $lte: to },
     };
+    const siteId = normalizeId(params.siteId);
+    if (siteId && siteId !== 'all') match.siteId = siteId;
     if (Array.isArray(params.cameraIds)) {
       const normalizedCameraIds = params.cameraIds
         .map((cameraId) => normalizeId(cameraId) ?? cameraId)

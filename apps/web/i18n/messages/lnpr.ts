@@ -95,6 +95,17 @@
         flagging: 'Flagging...',
         addEntry: 'Add visit log',
         savingDecision: 'Saving...',
+        confirmDecision: 'Record {decision} for {plate}? This changes this visit decision.',
+        confirmAuthorities: 'Flag {plate} to authorities? This requests an alert and notification.',
+        refreshing: 'Refreshing visit details...',
+        stale:
+          'Visit details could not be refreshed. Showing the last available data. Refresh before making a decision.',
+        retryDecision:
+          'The last request needs verification or retry. Retrying the same decision will not create a duplicate.',
+        refresh: 'Refresh visit',
+        escalationAccepted:
+          'Escalation accepted by Alerts; notification delivery is not yet verified.',
+        escalationPending: 'Decision saved. Escalation delivery is pending; retry Escalated.',
         decisionHistory: 'Decision history',
         noDecisionHistory: 'No visit decisions recorded yet.',
         viewLive: 'View live',
@@ -414,6 +425,15 @@
         flagging: 'جارٍ الإخطار...',
         addEntry: 'إضافة سجل زيارة',
         savingDecision: 'جارٍ الحفظ...',
+        confirmDecision: 'تسجيل {decision} للمركبة {plate}؟ سيغير هذا قرار الزيارة.',
+        confirmAuthorities: 'إبلاغ السلطات عن المركبة {plate}؟ سيؤدي هذا إلى طلب تنبيه وإشعار.',
+        refreshing: 'جارٍ تحديث تفاصيل الزيارة...',
+        stale: 'تعذر تحديث تفاصيل الزيارة. تظهر آخر بيانات متاحة. حدّث قبل اتخاذ قرار.',
+        retryDecision:
+          'يحتاج الطلب الأخير إلى التحقق أو إعادة المحاولة. لن تؤدي إعادة القرار نفسه إلى تكراره.',
+        refresh: 'تحديث الزيارة',
+        escalationAccepted: 'قبلت التنبيهات التصعيد؛ لم يتم التحقق من تسليم الإشعار بعد.',
+        escalationPending: 'تم حفظ القرار. إرسال التصعيد معلّق؛ أعد محاولة التصعيد.',
         decisionHistory: 'سجل القرارات',
         noDecisionHistory: 'لم يتم تسجيل أي قرارات زيارة بعد.',
         viewLive: 'عرض مباشر',

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AlertTypeSchema } from './enums';
 import {
   CameraCalibrationRuleCountBehaviorSchema,
   CameraCalibrationRuleObjectClassSchema,
@@ -118,6 +119,7 @@ const AiRuleCriteriaIdentitySchema = z
     geometryId: z.string().min(1),
     ruleId: z.string().min(1),
     ruleName: z.string().trim().min(1).max(120).optional(),
+    alertTypeKey: AlertTypeSchema.optional(),
     criteriaRevisionId: z.string().min(1),
     criteriaHash: AiRuleCriteriaHashSchema,
     criteriaSummary: z.string().trim().min(1).max(240).optional(),

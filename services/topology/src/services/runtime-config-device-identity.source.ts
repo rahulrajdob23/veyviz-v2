@@ -87,18 +87,33 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
       )) as { data?: RuntimeConfigDeviceRow[]; page?: { hasMore?: boolean } };
     });
     let aiWakeAssociations: AiWakeRuntimeAssociation[] = [];
-    if (['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')) {
-      const response = (await firstValueFrom(
-        this.client
-          .send(
-            { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
-            { tenantId, internalToken },
-          )
-          .pipe(timeout(10000)),
-      )) as { data?: unknown };
-      aiWakeAssociations = readAiWakeRuntimeAssociations(tenantId, response?.data);
+    if (
+      ['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '') ||
+      ['1', 'true'].includes(process.env.TOPOLOGY_SYNC_MQTT_ENABLED ?? '')
+    ) {
+      aiWakeAssociations = await this.loadAiWakeAssociations(tenantId);
     }
     return { ...buildRuntimeConfigDeviceSnapshot(tenantId, rows), aiWakeAssociations };
+  }
+
+  async loadAiWakeAssociations(tenantId: string): Promise<AiWakeRuntimeAssociation[]> {
+    const tokenFile = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    const internalToken = tokenFile
+      ? existsSync(tokenFile)
+        ? readFileSync(tokenFile, 'utf8').trim()
+        : ''
+      : process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN?.trim();
+    if (!tenantId.trim() || !internalToken)
+      throw new Error('AI association identity credential is unavailable');
+    const response = (await firstValueFrom(
+      this.client
+        .send(
+          { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
+          { tenantId, internalToken },
+        )
+        .pipe(timeout(10000)),
+    )) as { data?: unknown };
+    return readAiWakeRuntimeAssociations(tenantId, response?.data);
   }
 
   async onModuleDestroy() {

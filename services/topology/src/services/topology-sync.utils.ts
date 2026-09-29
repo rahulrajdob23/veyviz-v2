@@ -1,3 +1,5 @@
+import { AiRuleCriteriaSchema } from '@veyviz/shared/dist/domain/ai-rule-criteria';
+import type { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import type {
   CameraCalibrationModel,
   TopologySyncCamera,
@@ -140,4 +142,21 @@ function toIso(value?: Date | string) {
   if (!value) return undefined;
   if (value instanceof Date) return value.toISOString();
   return value;
+}
+
+export function toTopologySyncAiRuleCriteria(row: AiRuleCriteriaEntity) {
+  return AiRuleCriteriaSchema.parse({
+    ...row.criteria,
+    tenantId: row.tenantId,
+    siteId: row.siteId,
+    registryId: row.registryId,
+    cameraId: row.cameraId,
+    calibrationVersion: row.calibrationVersion,
+    geometryId: row.geometryId,
+    ruleId: row.ruleId,
+    criteriaRevisionId: row.criteriaRevisionId,
+    criteriaHash: row.criteriaHash,
+    active: row.active,
+    enabled: row.enabled,
+  });
 }

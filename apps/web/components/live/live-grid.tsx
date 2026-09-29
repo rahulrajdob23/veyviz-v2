@@ -43,6 +43,7 @@ import {
 } from '@/hooks/use-viewer-hd-lease';
 import { useTranslations } from 'next-intl';
 import { useFiltersStore } from '@/store/filters';
+import { useSearchParams } from 'next/navigation';
 
 import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 
@@ -83,6 +84,18 @@ export function LiveGrid() {
     };
   }, [networkScope, networkConfiguration]);
   const t = useTranslations('live.grid');
+  const searchParams = useSearchParams();
+  const linkedCameraId = searchParams?.get('cameraId')?.trim() ?? '';
+  const linkedCamera = useMemo(
+    () =>
+      cameras.find(
+        (camera) =>
+          normalizeId(camera.id) === normalizeId(linkedCameraId) ||
+          normalizeId(camera.cameraId) === normalizeId(linkedCameraId),
+      ),
+    [cameras, linkedCameraId],
+  );
+  const appliedLinkedCameraRef = useRef('');
   const selectedSiteId = useFiltersStore((state) => state.siteId);
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();
@@ -335,6 +348,21 @@ export function LiveGrid() {
     setCameraQuality: state.setCameraQuality,
     resetLiveGrid: state.reset,
   }));
+  useEffect(() => {
+    const linkedCameraKey = normalizeId(linkedCameraId);
+    if (
+      !linkedCameraKey ||
+      loading ||
+      !linkedCamera ||
+      appliedLinkedCameraRef.current === linkedCameraKey
+    ) {
+      return;
+    }
+    appliedLinkedCameraRef.current = linkedCameraKey;
+    if (fullscreenCameraId !== linkedCamera.id) {
+      setFullscreenCamera(linkedCamera.id);
+    }
+  }, [fullscreenCameraId, linkedCamera, linkedCameraId, loading, setFullscreenCamera]);
   const activeHdCameraIdsRef = useRef<Set<string>>(new Set());
   const viewportVisibleCameraIdsRef = useRef<Set<string>>(new Set());
   const [hdErrorsByCamera, setHdErrorsByCamera] = useState<Record<string, string>>({});
@@ -457,7 +485,7 @@ export function LiveGrid() {
   );
 
   const handleFullscreenClose = useCallback(() => {
-    const camera = filteredCameras.find((item) => item.id === fullscreenCameraId);
+    const camera = cameras.find((item) => item.id === fullscreenCameraId);
     const fullscreenOwnsActiveHd =
       Boolean(camera) && activeHdCameraIdsRef.current.has(camera?.id ?? '');
     if (camera && (fullscreenOwnsActiveHd || (qualityByCamera[camera.id] ?? 'sd') === 'hd')) {
@@ -472,7 +500,7 @@ export function LiveGrid() {
     }
     setFullscreenCamera(null);
   }, [
-    filteredCameras,
+    cameras,
     fullscreenCameraId,
     qualityByCamera,
     setCameraQuality,
@@ -481,10 +509,14 @@ export function LiveGrid() {
   ]);
 
   useEffect(() => {
-    if (fullscreenCameraId && !filteredCameras.some((camera) => camera.id === fullscreenCameraId)) {
+    if (
+      fullscreenCameraId &&
+      fullscreenCameraId !== linkedCamera?.id &&
+      !filteredCameras.some((camera) => camera.id === fullscreenCameraId)
+    ) {
       setFullscreenCamera(null);
     }
-  }, [filteredCameras, fullscreenCameraId, setFullscreenCamera]);
+  }, [filteredCameras, fullscreenCameraId, linkedCamera?.id, setFullscreenCamera]);
 
   useEffect(() => {
     const activeHdCameraIds = activeHdCameraIdsRef.current;
@@ -769,7 +801,7 @@ export function LiveGrid() {
       </div>
 
       <LiveFullscreenDialog
-        camera={filteredCameras.find((item) => item.id === fullscreenCameraId) ?? null}
+        camera={cameras.find((item) => item.id === fullscreenCameraId) ?? null}
         onClose={handleFullscreenClose}
         onQualityChange={handleCameraQualityChange}
       />

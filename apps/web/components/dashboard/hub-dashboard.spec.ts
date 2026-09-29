@@ -13,15 +13,19 @@ describe('HubDashboardExperience', () => {
     expect(request).toContain("view: 'incidents'");
     expect(request).toContain('from: startOfDay');
     expect(request).toContain('to: nowMinute');
+    expect(request).toContain('siteId: selectedSiteId');
     expect(request).not.toContain('severity');
     expect(source).toContain('incidentCount={incidentStats.total}');
     expect(source).toContain(
-      'href={buildDashboardIncidentHref({ from: startOfDay, to: nowMinute })}',
+      'href={buildDashboardIncidentHref({\n                  from: startOfDay,\n                  to: nowMinute,\n                  siteId: selectedSiteId,\n                })}',
     );
     const hooks = readFileSync(path.join(__dirname, '../../hooks/use-mock-data.ts'), 'utf8');
     const statsHook = hooks.slice(hooks.indexOf('export function useAlertsStats('));
     expect(statsHook).toContain("params.set('view', filters.view)");
-    expect(statsHook).toContain('filters?.view]');
+    expect(statsHook).toContain("params.set('siteId', filters.siteId)");
+    expect(statsHook).toContain(
+      'filters?.siteId,\n    filters?.view,\n    filters?.includeBuckets,',
+    );
   });
 
   it('keeps alert image and recording clip media inside app dialogs', () => {

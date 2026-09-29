@@ -122,7 +122,8 @@ const ReportRunContextSchema = z
   })
   .strict();
 
-const RunReportSchema = ReportWindowSchema.extend({
+export const RunReportSchema = ReportWindowSchema.extend({
+  idempotencyKey: z.string().trim().min(8).max(200).optional(),
   email: z.boolean().optional(),
   recipients: ReportEmailListSchema.optional(),
   delivery: ReportRunDeliverySchema.optional(),

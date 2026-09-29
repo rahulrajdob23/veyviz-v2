@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import type { RequestUser } from '../../auth/types';
 import { ApiTags } from '@nestjs/swagger';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -27,8 +37,12 @@ export class CameraCalibrationReadinessController {
     @Tenant() tenantId: string,
     @Body(new ZodValidationPipe(CameraCalibrationReadinessIngestSchema))
     body: CameraCalibrationReadinessIngestInput,
+    @Req() request: Request & { user: RequestUser },
   ) {
-    return this.readiness.ingest(tenantId, asRpcBody(body));
+    return this.readiness.ingest(
+      tenantId,
+      asRpcBody({ ...body, workerId: request.user.sub }),
+    );
   }
 
   @Get('cameras/:registryId/calibration-readiness')

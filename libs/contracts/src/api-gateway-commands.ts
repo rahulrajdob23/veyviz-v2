@@ -232,6 +232,26 @@ const alertPayloadSchema = internalRpcEnvelopeSchema
   })
   .passthrough();
 
+const metaWebhookVerifySchema = z
+  .object({
+    internalToken: z.string().trim().min(1).max(8_192),
+    mode: optionalStringSchema,
+    token: optionalStringSchema,
+    challenge: optionalStringSchema,
+  })
+  .strict();
+const metaWebhookIngestSchema = z
+  .object({
+    internalToken: z.string().trim().min(1).max(8_192),
+    rawBodyBase64: z
+      .string()
+      .min(4)
+      .max(90_000)
+      .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+    signature: z.string().regex(/^sha256=[0-9a-f]{64}$/i),
+  })
+  .strict();
+
 const alertObjectScopeSchema = scopedEnvelopeSchema.extend({
   id: z.string().trim().min(1).max(200),
   permissionId: z.enum(['alerts.alerts.read', 'alerts.alerts.write']),
@@ -325,6 +345,8 @@ const mobileExperienceObjectSchema = mobileExperienceBaseSchema.extend({
 export const ALERTS_OBJECT_INTERNAL_COMMANDS = {
   detail: 'alerts.detail',
   acknowledge: 'alerts.acknowledge',
+  metaWebhookVerify: 'alerts.meta-webhook.verify',
+  metaWebhookIngest: 'alerts.meta-webhook.ingest',
 } as const;
 
 export const RECORDING_EXPORT_INTERNAL_COMMANDS = {
@@ -563,6 +585,8 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
 export type CriticalApiGatewayCommandName = (typeof CRITICAL_API_GATEWAY_COMMANDS)[number];
 
 const payloadSchemas = {
+  [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookVerify]: metaWebhookVerifySchema,
+  [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookIngest]: metaWebhookIngestSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.operatorFactsCurrent]: scopedEnvelopeSchema.extend({
     siteId: nonEmptyStringSchema,
   }),

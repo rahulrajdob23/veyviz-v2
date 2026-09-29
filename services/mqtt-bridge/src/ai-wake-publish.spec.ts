@@ -16,6 +16,7 @@ async function main() {
     createdAt: new Date(now - 1000).toISOString(),
     expiresAt: new Date(now + 60000).toISOString(),
   };
+  let expectedNotice = notice;
   const envelope = {
     tenantId: notice.tenantId,
     topic: 'tenants/tenant-a/agents/agent-a/ai-notices/client-a',
@@ -33,17 +34,19 @@ async function main() {
   ])
     assert.throws(() => buildAiWakePublish(invalid, now));
   let enabled = true;
+  let topologyOnly = false;
   let fail = false;
   let publishes = 0;
   let release: (() => void) | undefined;
   const server = createServer((req, res) => {
     void handleAiWakePublish(req, res, {
       enabled,
+      topologyOnly,
       authorized: req.headers['x-internal-token'] === 'v41_publisher_test',
       nowMs: now,
       publish: async (topic, payload, options) => {
         assert.equal(topic, envelope.topic);
-        assert.deepEqual(JSON.parse(payload), notice);
+        assert.deepEqual(JSON.parse(payload), expectedNotice);
         assert.deepEqual(options, { qos: 1, retain: false });
         publishes++;
         if (fail) throw new Error('private broker');
@@ -78,9 +81,19 @@ async function main() {
     enabled = false;
     assert.equal((await post()).status, 503);
     enabled = true;
+    topologyOnly = true;
+    assert.equal((await post()).status, 503);
+    expectedNotice = { ...notice, kind: 'ai.sync.changed', ...{ family: 'topology' } };
+    release = undefined;
+    const topologyPost = post(JSON.stringify({ ...envelope, notice: expectedNotice }));
+    for (let i = 0; i < 100 && !release; i++) await new Promise((r) => setTimeout(r, 5));
+    release!();
+    assert.equal((await topologyPost).status, 200);
+    expectedNotice = notice;
+    topologyOnly = false;
     assert.equal((await post('{')).status, 400);
     assert.equal((await post('x'.repeat(4097))).status, 413);
-    assert.equal(publishes, 1);
+    assert.equal(publishes, 2);
     fail = true;
     const failure = await post();
     assert.equal(failure.status, 503);

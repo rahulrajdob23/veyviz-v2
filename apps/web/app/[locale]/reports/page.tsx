@@ -19,6 +19,7 @@ import {
   resolveReportDeliveryVerdict,
 } from '@/lib/report-delivery-status';
 import { useToast } from '@/hooks/use-toast';
+import { buildReportPageRequest } from '@/lib/report-run';
 import {
   REPORT_EXECUTE_ACCESS,
   REPORT_SUMMARY_ACCESS,
@@ -105,7 +106,7 @@ export default function ReportsPage() {
     return {
       windowMs,
       site: site.trim() || undefined,
-      email: sendEmail || undefined,
+      email: sendEmail,
       idempotencyKey,
     };
   }, [idempotencyKey, sendEmail, site, windowMinutes]);
@@ -145,10 +146,12 @@ export default function ReportsPage() {
       const res = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...payload,
-          idempotencyKey: overrideIdempotencyKey ?? idempotencyKey,
-        }),
+        body: JSON.stringify(
+          buildReportPageRequest(mode, {
+            ...payload,
+            idempotencyKey: overrideIdempotencyKey ?? idempotencyKey,
+          }),
+        ),
       });
       const text = await res.text();
       const parsed = text ? JSON.parse(text) : {};
@@ -315,12 +318,18 @@ export default function ReportsPage() {
         <div className="grid gap-3 md:grid-cols-3">
           <Input
             value={windowMinutes}
-            onChange={(event) => setWindowMinutes(event.target.value)}
+            onChange={(event) => {
+              setWindowMinutes(event.target.value);
+              setIdempotencyKey(crypto.randomUUID());
+            }}
             placeholder={t('windowPlaceholder')}
           />
           <Input
             value={site}
-            onChange={(event) => setSite(event.target.value)}
+            onChange={(event) => {
+              setSite(event.target.value);
+              setIdempotencyKey(crypto.randomUUID());
+            }}
             placeholder={t('sitePlaceholder')}
           />
           <label className="border-border/60 bg-background flex items-center rounded-md border px-3 text-sm">
@@ -328,7 +337,10 @@ export default function ReportsPage() {
               className="me-2"
               type="checkbox"
               checked={sendEmail}
-              onChange={(event) => setSendEmail(event.target.checked)}
+              onChange={(event) => {
+                setSendEmail(event.target.checked);
+                setIdempotencyKey(crypto.randomUUID());
+              }}
             />
             {t('sendEmail')}
           </label>

@@ -105,6 +105,7 @@ async function bootstrap() {
   app.use(
     [
       '/api/alerts/provider-delivery-callbacks/v1',
+      '/api/alerts/meta-webhook',
       '/api/reports/provider-delivery-callbacks/v1',
     ],
     bodyParser.raw({

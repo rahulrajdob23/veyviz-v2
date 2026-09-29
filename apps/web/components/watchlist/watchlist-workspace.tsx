@@ -151,17 +151,16 @@ function linkedAlertId(match: WatchlistMatch) {
 
 function alertEvidenceUrl(match: WatchlistMatch) {
   const alertId = linkedAlertId(match);
-  return alertId
-    ? `/web-api/media/alerts/${encodeURIComponent(alertId)}/preview`
-    : match.snapshotUrl;
+  return alertId ? `/web-api/media/alerts/${encodeURIComponent(alertId)}/preview` : undefined;
 }
 
 function AlertEvidenceImage({ match, personName }: { match: WatchlistMatch; personName: string }) {
   const t = useTranslations('watchlist.workspace');
   const [failed, setFailed] = React.useState(false);
-  const evidenceUrl = failed ? match.snapshotUrl : alertEvidenceUrl(match);
+  const evidenceUrl = alertEvidenceUrl(match);
+  React.useEffect(() => setFailed(false), [evidenceUrl]);
 
-  if (!evidenceUrl) {
+  if (!evidenceUrl || failed) {
     return (
       <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-sm">
         {t('matchContext.noSnapshot')}
@@ -176,13 +175,7 @@ function AlertEvidenceImage({ match, personName }: { match: WatchlistMatch; pers
         alt={t('matchContext.evidenceAlt', { name: personName })}
         className="h-40 w-full object-cover"
         data-testid="watchlist-match-evidence-image"
-        onError={() => {
-          if (!failed && match.snapshotUrl && match.snapshotUrl !== evidenceUrl) {
-            setFailed(true);
-            return;
-          }
-          setFailed(true);
-        }}
+        onError={() => setFailed(true)}
       />
     </div>
   );
@@ -318,6 +311,7 @@ function MatchContextContent({
 }) {
   const t = useTranslations('watchlist.workspace');
   const evidence = matchEvidence(match);
+  const [evidenceOpen, setEvidenceOpen] = React.useState(false);
 
   return (
     <div className="space-y-4 p-4">
@@ -415,11 +409,9 @@ function MatchContextContent({
             </a>
           </Button>
         ) : null}
-        {match.snapshotUrl ? (
-          <Button type="button" variant="outline" asChild>
-            <a href={match.snapshotUrl} target="_blank" rel="noreferrer">
-              {t('actions.viewEvidence')}
-            </a>
+        {alertEvidenceUrl(match) ? (
+          <Button type="button" variant="outline" onClick={() => setEvidenceOpen(true)}>
+            {t('actions.viewEvidence')}
           </Button>
         ) : null}
         <Button type="button" variant="outline" onClick={onOpenPerson}>
@@ -435,6 +427,14 @@ function MatchContextContent({
           </Button>
         ) : null}
       </div>
+      <Dialog open={evidenceOpen} onOpenChange={setEvidenceOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('actions.viewEvidence')}</DialogTitle>
+          </DialogHeader>
+          <AlertEvidenceImage match={match} personName={person?.name ?? t('matchContext.match')} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

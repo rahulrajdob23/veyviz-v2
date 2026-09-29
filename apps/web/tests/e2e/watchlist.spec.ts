@@ -3,6 +3,40 @@ import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 import { createAccessSummary, mockForensicsApis } from '@/tests/e2e/helpers/forensics-fixtures';
 
 test.describe('Watchlist responsive workspace', () => {
+  test('keeps failed match evidence behind the authenticated alert proxy', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockForensicsApis(page, {
+      watchlistMatches: [
+        {
+          id: 'alert-private',
+          alertId: 'alert-private',
+          personId: 'person-1',
+          cameraId: 'site-camera-1',
+          cameraName: 'Entrance',
+          site: 'HQ',
+          ts: '2026-04-18T02:18:00.000Z',
+          similarity: 0.94,
+          snapshotUrl: 'https://private-evidence.example.test/forbidden-direct-read.jpg',
+        },
+      ],
+    });
+    const directRequests: string[] = [];
+    await page.route('https://private-evidence.example.test/**', async (route) => {
+      directRequests.push(route.request().url());
+      await route.abort();
+    });
+    await page.route('**/web-api/media/alerts/alert-private/preview', (route) =>
+      route.fulfill({ status: 403, body: '' }),
+    );
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto('/watchlist');
+    await page.getByTestId('watchlist-match-row-alert-private').click();
+    await expect(page.getByTestId('watchlist-match-context')).toBeVisible();
+    await expect(page.getByTestId('watchlist-match-evidence-image')).toHaveCount(0);
+    await expect(page.locator('a[href*="private-evidence.example.test"]')).toHaveCount(0);
+    expect(directRequests).toEqual([]);
+  });
+
   test('keeps people and recent matches as the permanent desktop focus', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockForensicsApis(page);

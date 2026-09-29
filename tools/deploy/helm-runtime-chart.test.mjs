@@ -136,6 +136,66 @@ test('reports can read analytics owner facts in the committed staging chart', ()
   assert.deepEqual(reportRules[0].ports, [{ protocol: 'TCP', port: 7001 }]);
 });
 
+test('reports owner facts have matching staging transports, scoped ingress, and mounted credentials', () => {
+  for (const profile of ['default', 'cost-cell']) {
+    const documents = renderHelmChart({ staging: true, set: [`runtimeBundle.profile=${profile}`] });
+    const find = (kind, name) =>
+      documents.find((document) => document.kind === kind && document.metadata?.name === name);
+    const config = find('ConfigMap', 'reports-service-config').data;
+    for (const owner of ['alerts', 'lpr', 'recordings', 'watchlist']) {
+      const prefix = owner.toUpperCase();
+      assert.equal(config[`${prefix}_SERVICE_HOST`], `${owner}-service`);
+      assert.equal(config[`${prefix}_SERVICE_PORT`], '7001');
+      assert.equal(config[`${prefix}_SERVICE_TLS_ENABLED`], 'false');
+      const service = find('Service', `${owner}-service`);
+      assert.ok(service.spec.ports.some((port) => port.port === 7001 && port.targetPort === 'tcp'));
+      if (owner === 'lpr') continue; // LPR currently has no ingress isolation policy or TLS listener.
+      assert.equal(
+        config[`${prefix}_SERVICE_TLS_ENABLED`],
+        find('ConfigMap', `${owner}-service-config`).data[`${prefix}_SERVICE_TLS_ENABLED`],
+      );
+      const policy = find('NetworkPolicy', `${owner}-ingress-boundary`);
+      const rules = policy.spec.ingress.filter((rule) =>
+        rule.from?.some(
+          (source) =>
+            source.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'reports-service',
+        ),
+      );
+      assert.equal(rules.length, 1);
+      assert.deepEqual(rules[0].ports, [{ port: 7001, protocol: 'TCP' }]);
+      assert.ok(
+        rules[0].from.every(
+          (source) => source.podSelector && !source.namespaceSelector && !source.ipBlock,
+        ),
+      );
+    }
+    const pod = find('Deployment', 'reports-service').spec.template.spec;
+    const reports = pod.containers.find((container) => container.name === 'reports-service');
+    assert.equal(
+      reports.env.find((item) => item.name === 'INTERNAL_SERVICE_TOKEN_FILE')?.value,
+      '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN',
+    );
+    assert.equal(
+      config.INTERNAL_SERVICE_CA_CERT_FILE,
+      '/run/internal-http-pki/internal-http-ca.crt',
+    );
+    assert.ok(
+      reports.volumeMounts.some(
+        (mount) => mount.mountPath === '/run/internal-http-pki' && mount.readOnly,
+      ),
+    );
+    assert.ok(
+      reports.volumeMounts.some(
+        (mount) => mount.mountPath === '/run/secrets/veyviz' && mount.readOnly,
+      ),
+    );
+    assert.ok(pod.volumes.some((volume) => volume.name === 'secret-manager-csi' && volume.csi));
+    const tokenProvider = find('SecretProviderClass', 'reports-service-secret-manager-placeholder');
+    assert.match(tokenProvider.spec.parameters.secrets, /api-internal-service-token\/versions\//);
+    assert.match(tokenProvider.spec.parameters.secrets, /path: "INTERNAL_SERVICE_TOKEN"/);
+  }
+});
+
 test('staging Meta WhatsApp settings render and roll only the alerts service', () => {
   const stagingDocuments = renderHelmChart({ staging: true });
   const alertsConfig = stagingDocuments.find(
@@ -146,8 +206,7 @@ test('staging Meta WhatsApp settings render and roll only the alerts service', (
   assert.equal(alertsConfig?.data?.ATTACH_IMAGE, 'true');
 
   const alertsDeployment = stagingDocuments.find(
-    (document) =>
-      document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
   );
   const gatewayDeployment = stagingDocuments.find(
     (document) =>
@@ -169,8 +228,7 @@ test('staging Meta WhatsApp settings render and roll only the alerts service', (
   );
   assert.equal(defaultAlertsConfig?.data?.ALERTS_WHATSAPP_PROVIDER, 'disabled');
   const defaultAlertsDeployment = defaults.find(
-    (document) =>
-      document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
   );
   assert.notEqual(
     alertsAnnotations?.['checksum.veyviz.com/alerts-runtime'],

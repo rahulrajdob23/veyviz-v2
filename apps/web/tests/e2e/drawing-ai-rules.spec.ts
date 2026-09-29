@@ -811,3 +811,53 @@ test('measurement review preserves disabled scope across draft save and reload',
   await expect(review).toContainText('Renamed internal doorway');
   await expect(review).toContainText('0 enabled / 1 configured');
 });
+
+test('alert deep link selects the rule and saves readable Intent Name separately from taxonomy', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page, {
+    calibrationState: {
+      data: {
+        draft: null,
+        published: calibrationModel({ status: 'published', calibrationVersion: 8 }),
+      },
+    },
+  });
+  await page.route('**/web-api/iam/me', (route) =>
+    route.fulfill({
+      json: {
+        ...drawingAccess,
+        permissions: [...drawingAccess.permissions, 'topology.ai_rule_criteria.write'],
+      },
+    }),
+  );
+  await page.route('**/web-api/alert-types', (route) =>
+    route.fulfill({
+      json: [
+        { key: 'lobby_queue', label: 'Lobby Attention', category: 'operational', enabled: true },
+        { key: 'disabled_type', label: 'Disabled type', category: 'operational', enabled: false },
+      ],
+    }),
+  );
+  let saved: Record<string, unknown> | undefined;
+  await page.route('**/web-api/topology/cameras/camera-registry-1/ai-rule-criteria**', (route) => {
+    if (route.request().method() === 'POST') {
+      saved = route.request().postDataJSON();
+      return route.fulfill({ json: { data: { criteria: saved } } });
+    }
+    return route.fulfill({ json: { data: [] } });
+  });
+  await page.goto('/en/admin/tools/drawing?cameraId=camera-registry-1&ruleId=rule_queue_1');
+  await expect(page.getByLabel('Rule name')).toHaveValue('Queue zone');
+  await expect(page.getByText('Intent Name', { exact: true })).toBeVisible();
+  await page.getByLabel('Rule name').fill('Lobby queue needs attention');
+  await page.getByLabel('Alert Type', { exact: true }).selectOption('lobby_queue');
+  await expect(
+    page.getByLabel('Alert Type', { exact: true }).locator('option[value="disabled_type"]'),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save Criteria', exact: true }).click();
+  await expect.poll(() => saved?.alertTypeKey).toBe('lobby_queue');
+  expect(saved?.ruleName).toBe('Lobby queue needs attention');
+  expect(saved?.ruleId).toBe('rule_queue_1');
+});

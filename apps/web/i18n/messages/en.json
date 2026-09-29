@@ -932,7 +932,9 @@
         "loading": "Loading recordings...",
         "empty": "No recordings found for the selected filters.",
         "loadError": "Unable to load recordings. Try adjusting your filters.",
-        "loadWarning": "Recordings could not be loaded, so the segment counts below are not a complete answer."
+        "loadWarning": "Recordings could not be loaded, so the segment counts below are not a complete answer.",
+        "loadingLinkedRecording": "Loading linked recording…",
+        "retry": "Retry"
       },
       "drawer": {
         "deleteTitle": "Delete recording permanently",

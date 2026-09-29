@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useMessages } from 'next-intl';
+import { AlertTaxonomyEntrySchema, type AlertTaxonomyEntry } from '@veyviz/shared';
 import type {
   AiRuleCriteria,
   AiRuleCriteriaSeverity,
@@ -471,6 +472,11 @@ const DEFAULT_UI_TEXT = {
   intentQueueZone: 'Queue Zone',
   intentRestrictedZone: 'Restricted Zone',
   intentName: 'Intent Name',
+  alertType: 'Alert Type',
+  legacyAlertType: 'Legacy intent default',
+  unavailableAlertType: 'unavailable',
+  alertTypesLoadFailed: 'Alert Types could not be loaded. Reload to retry.',
+  alertTypePolicy: 'Severity and recipients follow the saved Alert Type.',
   lastRun: 'Last run:',
   liveCalibrationCanvas: 'Live calibration canvas',
   managedByServiceClientReadiness: 'Reported by scoped service-client readiness.',
@@ -541,6 +547,62 @@ const DEFAULT_UI_TEXT = {
   shape: 'Shape',
   line: 'Line',
   linePurpose: 'Line purpose',
+  measurementClassificationTitle: 'Physical measurement classification',
+  measurementEnabled: 'Measurement enabled',
+  measurementSiteExteriorEntry: 'Site exterior entry',
+  measurementFloorEntry: 'Floor entry',
+  measurementInternalPassage: 'Internal passage',
+  measurementStoreEntry: 'Store entry',
+  measurementStoreArea: 'Store area',
+  measurementCommonArea: 'Common area',
+  measurementAreaType: 'Area type',
+  measurementAreaTypeAriaLabel: 'Measurement area type',
+  measurementAreaTypePerimeter: 'Perimeter',
+  measurementAreaTypeCrowd: 'Crowd',
+  measurementAreaTypeDwell: 'Dwell',
+  measurementAreaTypeQueue: 'Queue',
+  measurementAreaTypeRestricted: 'Restricted',
+  measurementAreaTypeGenericZone: 'Generic zone',
+  measurementAreaTypeCustom: 'Custom',
+  measurementFloor: 'Physical floor',
+  measurementFloorAriaLabel: 'Measurement floor',
+  measurementSelectRegisteredFloor: 'Select registered floor',
+  measurementArea: 'Physical area / store',
+  measurementAreaAriaLabel: 'Measurement area',
+  measurementFloorScope: 'Floor scope',
+  measurementClassificationHint:
+    'Classify the physical scope. A door name does not classify the people using it.',
+  measurementReviewTitle: 'Measurement configuration review',
+  measurementReviewSummary:
+    '{enabled} enabled / {configured} configured shapes. Published version: {version}. Last application receipt: {receipt}. Latest readiness is not proof of application.{unsaved}',
+  measurementNotReported: 'not reported',
+  measurementApplicationReceipt: 'v{version} at {appliedAt}',
+  measurementUnsaved: ' Unsaved changes are not active measurements.',
+  measurementPreviousVersionSummary:
+    'Previous version report: v{version} — {status} at {checkedAt}. This does not establish which version is currently applied while replacement is pending.',
+  measurementDrawingSource: 'Drawing / source',
+  measurementPhysicalScopeDirection: 'Physical scope / direction',
+  measurementConfiguration: 'Configuration',
+  measurementPublishedProcessorReport: 'Published processor report',
+  measurementNoRegisteredCamera: 'No registered camera',
+  measurementUnclassifiedCrossing: 'Unclassified crossing',
+  measurementUnclassifiedArea: 'Unclassified area',
+  measurementNoRegisteredFloor: 'No registered floor',
+  measurementEnterFrom: 'Enter from {direction}',
+  measurementLatestAreaObservation: 'Latest area observation; no complete-coverage assumption',
+  measurementPhysicalTargetNeedsReview: 'Physical target needs review',
+  measurementTargetConfigured: 'Target configured',
+  measurementPresentInPublishedVersion: 'Present in published v{version}',
+  measurementDraftOnly: 'Draft only',
+  measurementEditsPending: '; edits pending',
+  measurementNotPublished: 'Not published',
+  measurementNoMatchingReport: 'No matching per-measurement report',
+  measurementApplicationReceiptRecorded: 'application receipt recorded',
+  measurementApplicationUnconfirmed: 'application unconfirmed',
+  measurementReadinessReport: '{status}; checked {checkedAt}; {applicationState}',
+  measurementRequiredMetricNotReported: 'Required {metric} capability not reported',
+  measurementLiveEvidenceDisclaimer:
+    'Live observation freshness, continuity, physical completeness and overlapping-camera reconciliation are not verified by a save or readiness acknowledgement. Counts remain unqualified until those checks have evidence.',
   directionBottomToTop: 'Bottom -> Top',
   directionTopToBottom: 'Top -> Bottom',
   directionLeftToRight: 'Left -> Right',
@@ -1069,6 +1131,11 @@ export default function VideoCanvasOverlay() {
   const [activeCriteria, setActiveCriteria] = useState<AiRuleCriteria[]>([]);
   const [loadingCriteria, setLoadingCriteria] = useState(false);
   const [savingCriteria, setSavingCriteria] = useState(false);
+  const [alertTypes, setAlertTypes] = useState<AlertTaxonomyEntry[]>([]);
+  const [alertTypesError, setAlertTypesError] = useState(false);
+  const [criteriaAlertTypeKey, setCriteriaAlertTypeKey] = useState('');
+  const deepLinkCameraApplied = useRef(false);
+  const deepLinkRuleApplied = useRef(false);
   const [criteriaSeverity, setCriteriaSeverity] = useState<AiRuleCriteriaSeverity>('medium');
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('always_active');
   const [scheduleStartLocal, setScheduleStartLocal] = useState('09:00');
@@ -1081,8 +1148,8 @@ export default function VideoCanvasOverlay() {
     ...LINE_SCHEDULE_DAYS,
   ]);
   const [queueDepthThreshold, setQueueDepthThreshold] = useState(10);
-  const [crowdThreshold, setCrowdThreshold] = useState(25);
-  const [dwellThresholdSeconds, setDwellThresholdSeconds] = useState(30);
+  const [crowdThreshold, setCrowdThreshold] = useState<number | undefined>(25);
+  const [dwellThresholdSeconds, setDwellThresholdSeconds] = useState<number | undefined>(30);
   const [minTrackConfidence, setMinTrackConfidence] = useState(0.7);
   const [presenceThreshold, setPresenceThreshold] = useState(1);
   const [contributesToOccupancy, setContributesToOccupancy] = useState(false);
@@ -1115,6 +1182,15 @@ export default function VideoCanvasOverlay() {
       ...(isDrawingCanvasMessages(canvasMessages) ? canvasMessages : {}),
     };
   }, [messages]);
+  const measurementAreaTypeLabels: Record<string, string> = {
+    perimeter: UI_TEXT.measurementAreaTypePerimeter,
+    crowd: UI_TEXT.measurementAreaTypeCrowd,
+    dwell: UI_TEXT.measurementAreaTypeDwell,
+    queue: UI_TEXT.measurementAreaTypeQueue,
+    restricted: UI_TEXT.measurementAreaTypeRestricted,
+    generic_zone: UI_TEXT.measurementAreaTypeGenericZone,
+    custom: UI_TEXT.measurementAreaTypeCustom,
+  };
   const intentLabel = useCallback(
     (intent: CalibrationRuleIntent | undefined) => {
       switch (intent) {
@@ -1330,6 +1406,75 @@ export default function VideoCanvasOverlay() {
     criteriaHash: activeSelectedCriteria?.criteriaHash,
   });
   const selectedRuleReadinessStatus = selectedRuleReadiness?.status;
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/web-api/alert-types', { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Alert Types unavailable');
+        const payload = await response.json();
+        const rows = Array.isArray(payload) ? payload : payload.data;
+        const parsed = AlertTaxonomyEntrySchema.array().parse(rows);
+        if (!cancelled) setAlertTypes(parsed.filter((row) => row.enabled));
+      })
+      .catch(() => {
+        if (!cancelled) setAlertTypesError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    setCriteriaAlertTypeKey(activeSelectedCriteria?.alertTypeKey ?? '');
+    setCriteriaSeverity(activeSelectedCriteria?.severity ?? 'medium');
+    if (!activeSelectedCriteria) return;
+    setContributesToAnalytics(activeSelectedCriteria.contributesToAnalytics);
+    setContributesToOccupancy(activeSelectedCriteria.contributesToOccupancy);
+    setScheduleMode(activeSelectedCriteria.schedule.mode);
+    if (activeSelectedCriteria.schedule.mode === 'windows') {
+      const window = activeSelectedCriteria.schedule.windows[0];
+      setScheduleDays(window.daysOfWeek);
+      setScheduleStartLocal(window.startLocal);
+      setScheduleEndLocal(window.endLocal);
+    }
+    if (activeSelectedCriteria.intent === 'queue_zone') {
+      setQueueDepthThreshold(activeSelectedCriteria.queueDepthThreshold);
+      setCrowdThreshold(activeSelectedCriteria.crowdThreshold);
+    }
+    if (activeSelectedCriteria.intent === 'dwell_zone') {
+      setDwellThresholdSeconds(activeSelectedCriteria.dwellThresholdSeconds);
+      setMinTrackConfidence(activeSelectedCriteria.minTrackConfidence ?? 0.5);
+    }
+    if (activeSelectedCriteria.intent === 'restricted_zone') {
+      setPresenceThreshold(activeSelectedCriteria.presenceThreshold);
+      setDwellThresholdSeconds(activeSelectedCriteria.dwellThresholdSeconds);
+    }
+    if (activeSelectedCriteria.intent === 'lpr_gate') {
+      setGateFlowRole(activeSelectedCriteria.gateFlowRole);
+      setAutomationAllowed(activeSelectedCriteria.automationAllowed);
+    }
+  }, [selectedRoiId, activeSelectedCriteria]);
+
+  useEffect(() => {
+    if (deepLinkCameraApplied.current) return;
+    const cameraId = new URLSearchParams(window.location.search).get('cameraId');
+    const camera = cameras.find((entry) => entry.id === cameraId || entry.cameraId === cameraId);
+    if (camera) {
+      setSelectedCameraId(camera.id);
+      deepLinkCameraApplied.current = true;
+    }
+  }, [cameras]);
+
+  useEffect(() => {
+    if (!deepLinkCameraApplied.current || deepLinkRuleApplied.current || loadingCalibration) return;
+    const ruleId = new URLSearchParams(window.location.search).get('ruleId');
+    const roi = rois.find((entry) => ruleIdForRoi(entry) === ruleId);
+    if (roi) {
+      setSelectedRoiId(roi.id);
+      deepLinkRuleApplied.current = true;
+    }
+  }, [rois, loadingCalibration]);
+
   const selectedRuleReadinessHash = selectedRuleReadiness?.criteriaHash;
   const selectedRuleReadinessEcho = selectedRuleReadinessHash
     ? formatCanvasText(UI_TEXT.criteriaHashEcho, {
@@ -2954,7 +3099,9 @@ export default function VideoCanvasOverlay() {
     if (!selectedRoi || !calibrationPublished?.calibrationVersion) return null;
     if (!isAdvancedCriteriaIntent(activeRuleIntent)) return null;
 
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const timezone =
+      activeSelectedCriteria?.schedule.timezone ??
+      (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
     const schedule =
       scheduleMode === 'windows'
         ? {
@@ -2966,6 +3113,9 @@ export default function VideoCanvasOverlay() {
                 startLocal: scheduleStartLocal,
                 endLocal: scheduleEndLocal,
               },
+              ...(activeSelectedCriteria?.schedule.mode === 'windows'
+                ? activeSelectedCriteria.schedule.windows.slice(1)
+                : []),
             ],
           }
         : {
@@ -2976,6 +3126,8 @@ export default function VideoCanvasOverlay() {
       calibrationVersion: calibrationPublished.calibrationVersion,
       geometryId: geometryIdForRoi(selectedRoi),
       ruleId: ruleIdForRoi(selectedRoi),
+      ruleName: activeRuleName.trim(),
+      ...(criteriaAlertTypeKey ? { alertTypeKey: criteriaAlertTypeKey } : {}),
       criteriaRevisionId: `criteria_${Date.now()}_${crypto.randomUUID()}`,
       criteriaHash: CRITERIA_HASH_PLACEHOLDER,
       active: true,
@@ -3023,6 +3175,9 @@ export default function VideoCanvasOverlay() {
     };
   }, [
     activeRuleIntent,
+    activeRuleName,
+    criteriaAlertTypeKey,
+    activeSelectedCriteria,
     activeRuleObjectClass,
     automationAllowed,
     calibrationPublished?.calibrationVersion,
@@ -3623,25 +3778,27 @@ export default function VideoCanvasOverlay() {
               </div>
               {selectedRoi ? (
                 <fieldset className="space-y-2" data-testid="measurement-classification">
-                  <legend className="text-slate-400">Physical measurement classification</legend>
+                  <legend className="text-slate-400">
+                    {UI_TEXT.measurementClassificationTitle}
+                  </legend>
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={selectedRoi.enabled !== false}
                       onChange={(event) => updateSelectedRoi({ enabled: event.target.checked })}
                     />
-                    Measurement enabled
+                    {UI_TEXT.measurementEnabled}
                   </label>
                   {(selectedRoi.type === 'line'
                     ? ([
-                        ['isMallEntry', 'Site exterior entry'],
-                        ['isFloorEntry', 'Floor entry'],
-                        ['isPassage', 'Internal passage'],
-                        ['isStallEntry', 'Store entry'],
+                        ['isMallEntry', UI_TEXT.measurementSiteExteriorEntry],
+                        ['isFloorEntry', UI_TEXT.measurementFloorEntry],
+                        ['isPassage', UI_TEXT.measurementInternalPassage],
+                        ['isStallEntry', UI_TEXT.measurementStoreEntry],
                       ] as const)
                     : ([
-                        ['isStall', 'Store area'],
-                        ['isCommonArea', 'Common area'],
+                        ['isStall', UI_TEXT.measurementStoreArea],
+                        ['isCommonArea', UI_TEXT.measurementCommonArea],
                       ] as const)
                   ).map(([field, label]) => (
                     <label key={field} className="flex items-center gap-2">
@@ -3655,26 +3812,18 @@ export default function VideoCanvasOverlay() {
                   ))}
                   {selectedRoi.type === 'polygon' && selectedRoi.intent !== 'ignore_region' ? (
                     <label className="block">
-                      Area type
+                      {UI_TEXT.measurementAreaType}
                       <select
-                        aria-label="Measurement area type"
+                        aria-label={UI_TEXT.measurementAreaTypeAriaLabel}
                         className="w-full bg-slate-950 p-2"
                         value={selectedRoi.areaType ?? 'generic_zone'}
                         onChange={(event) =>
                           updateSelectedRoi({ areaType: event.target.value as ROI['areaType'] })
                         }
                       >
-                        {[
-                          'perimeter',
-                          'crowd',
-                          'dwell',
-                          'queue',
-                          'restricted',
-                          'generic_zone',
-                          'custom',
-                        ].map((value) => (
+                        {Object.entries(measurementAreaTypeLabels).map(([value, label]) => (
                           <option key={value} value={value}>
-                            {value.replace('_', ' ')}
+                            {label}
                           </option>
                         ))}
                       </select>
@@ -3683,9 +3832,9 @@ export default function VideoCanvasOverlay() {
                   {selectedRoi.intent !== 'ignore_region' ? (
                     <>
                       <label className="block">
-                        Physical floor
+                        {UI_TEXT.measurementFloor}
                         <select
-                          aria-label="Measurement floor"
+                          aria-label={UI_TEXT.measurementFloorAriaLabel}
                           className="w-full bg-slate-950 p-2"
                           value={selectedRoi.measurementTarget?.floorId ?? ''}
                           onChange={(event) =>
@@ -3696,7 +3845,7 @@ export default function VideoCanvasOverlay() {
                             })
                           }
                         >
-                          <option value="">Select registered floor</option>
+                          <option value="">{UI_TEXT.measurementSelectRegisteredFloor}</option>
                           {agents
                             .filter((agent) => agent.siteId === selectedCamera?.site)
                             .map((agent) => (
@@ -3707,9 +3856,9 @@ export default function VideoCanvasOverlay() {
                         </select>
                       </label>
                       <label className="block">
-                        Physical area / store
+                        {UI_TEXT.measurementArea}
                         <select
-                          aria-label="Measurement area"
+                          aria-label={UI_TEXT.measurementAreaAriaLabel}
                           className="w-full bg-slate-950 p-2"
                           disabled={!selectedRoi.measurementTarget?.floorId}
                           value={selectedRoi.measurementTarget?.zoneId ?? ''}
@@ -3722,7 +3871,7 @@ export default function VideoCanvasOverlay() {
                             })
                           }
                         >
-                          <option value="">Floor scope</option>
+                          <option value="">{UI_TEXT.measurementFloorScope}</option>
                           {zones
                             .filter(
                               (zone) => zone.floorId === selectedRoi.measurementTarget?.floorId,
@@ -3737,7 +3886,7 @@ export default function VideoCanvasOverlay() {
                     </>
                   ) : null}
                   <p className="text-[11px] text-slate-500">
-                    Classify the physical scope. A door name does not classify the people using it.
+                    {UI_TEXT.measurementClassificationHint}
                   </p>
                 </fieldset>
               ) : null}
@@ -3800,25 +3949,52 @@ export default function VideoCanvasOverlay() {
                   className="space-y-3 rounded border border-slate-800 bg-slate-950/40 p-3"
                   title={UI_TEXT.advancedCriteriaMeasurementHint}
                 >
-                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                    <span className="text-slate-400">{UI_TEXT.alertSeverity}</span>
-                    <Select
-                      value={criteriaSeverity}
-                      onValueChange={(value) =>
-                        setCriteriaSeverity(value as AiRuleCriteriaSeverity)
-                      }
+                  <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.alertType}</span>
+                    <select
+                      aria-label={UI_TEXT.alertType}
+                      className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
+                      value={criteriaAlertTypeKey}
+                      onChange={(event) => setCriteriaAlertTypeKey(event.target.value)}
                     >
-                      <SelectTrigger className="h-8 bg-slate-950/60">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="low">{UI_TEXT.severityLow}</SelectItem>
-                        <SelectItem value="medium">{UI_TEXT.severityMedium}</SelectItem>
-                        <SelectItem value="high">{UI_TEXT.severityHigh}</SelectItem>
-                        <SelectItem value="critical">{UI_TEXT.severityCritical}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                      <option value="">{UI_TEXT.legacyAlertType}</option>
+                      {criteriaAlertTypeKey &&
+                      !alertTypes.some((row) => row.key === criteriaAlertTypeKey) ? (
+                        <option value={criteriaAlertTypeKey}>
+                          {criteriaAlertTypeKey} ({UI_TEXT.unavailableAlertType})
+                        </option>
+                      ) : null}
+                      {alertTypes.map((row) => (
+                        <option key={row.key} value={row.key}>
+                          {row.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {alertTypesError ? <p role="alert">{UI_TEXT.alertTypesLoadFailed}</p> : null}
+                  {criteriaAlertTypeKey ? (
+                    <p className="text-xs text-slate-400">{UI_TEXT.alertTypePolicy}</p>
+                  ) : (
+                    <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                      <span className="text-slate-400">{UI_TEXT.alertSeverity}</span>
+                      <Select
+                        value={criteriaSeverity}
+                        onValueChange={(value) =>
+                          setCriteriaSeverity(value as AiRuleCriteriaSeverity)
+                        }
+                      >
+                        <SelectTrigger className="h-8 bg-slate-950/60">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">{UI_TEXT.severityLow}</SelectItem>
+                          <SelectItem value="medium">{UI_TEXT.severityMedium}</SelectItem>
+                          <SelectItem value="high">{UI_TEXT.severityHigh}</SelectItem>
+                          <SelectItem value="critical">{UI_TEXT.severityCritical}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <span className="block text-slate-400">
                       {activeRuleIntent === 'restricted_zone'
@@ -3889,9 +4065,13 @@ export default function VideoCanvasOverlay() {
                           className="h-8 bg-slate-950/60"
                           type="number"
                           min={1}
-                          value={crowdThreshold}
+                          value={crowdThreshold ?? ''}
                           onChange={(event) =>
-                            setCrowdThreshold(Math.max(1, Number(event.target.value) || 1))
+                            setCrowdThreshold(
+                              event.target.value === ''
+                                ? undefined
+                                : Math.max(1, Number(event.target.value) || 1),
+                            )
                           }
                         />
                       </label>
@@ -3905,7 +4085,7 @@ export default function VideoCanvasOverlay() {
                           className="h-8 bg-slate-950/60"
                           type="number"
                           min={1}
-                          value={dwellThresholdSeconds}
+                          value={dwellThresholdSeconds ?? ''}
                           onChange={(event) =>
                             setDwellThresholdSeconds(Math.max(1, Number(event.target.value) || 1))
                           }
@@ -3949,9 +4129,13 @@ export default function VideoCanvasOverlay() {
                           className="h-8 bg-slate-950/60"
                           type="number"
                           min={1}
-                          value={dwellThresholdSeconds}
+                          value={dwellThresholdSeconds ?? ''}
                           onChange={(event) =>
-                            setDwellThresholdSeconds(Math.max(1, Number(event.target.value) || 1))
+                            setDwellThresholdSeconds(
+                              event.target.value === ''
+                                ? undefined
+                                : Math.max(1, Number(event.target.value) || 1),
+                            )
                           }
                         />
                       </label>
@@ -4156,16 +4340,20 @@ export default function VideoCanvasOverlay() {
         data-testid="measurement-readiness-review"
         className="rounded-lg border border-slate-700/70 bg-slate-950/40 p-4"
       >
-        <h2 className="text-sm font-semibold">Measurement configuration review</h2>
+        <h2 className="text-sm font-semibold">{UI_TEXT.measurementReviewTitle}</h2>
         <p className="mt-2 text-xs text-slate-300">
-          {rois.filter((roi) => roi.enabled !== false).length} enabled / {rois.length} configured
-          shapes. Published version: {calibrationVersion ? `v${calibrationVersion}` : 'none'}. Last
-          application receipt:{' '}
-          {lastApplicationReceipt
-            ? `v${lastApplicationReceipt.calibrationVersion} at ${lastApplicationReceipt.appliedAt}`
-            : 'not reported'}
-          . Latest readiness is not proof of application.
-          {calibrationDirty ? ' Unsaved changes are not active measurements.' : ''}
+          {formatCanvasText(UI_TEXT.measurementReviewSummary, {
+            enabled: rois.filter((roi) => roi.enabled !== false).length,
+            configured: rois.length,
+            version: calibrationVersion ? `v${calibrationVersion}` : UI_TEXT.none,
+            receipt: lastApplicationReceipt
+              ? formatCanvasText(UI_TEXT.measurementApplicationReceipt, {
+                  version: lastApplicationReceipt.calibrationVersion ?? UI_TEXT.unknown,
+                  appliedAt: lastApplicationReceipt.appliedAt ?? UI_TEXT.unknown,
+                })
+              : UI_TEXT.measurementNotReported,
+            unsaved: calibrationDirty ? UI_TEXT.measurementUnsaved : '',
+          })}
         </p>
         {calibrationReadiness?.data?.items
           ?.filter((report) => report.calibrationVersion !== calibrationVersion)
@@ -4174,19 +4362,21 @@ export default function VideoCanvasOverlay() {
               key={`${report.calibrationVersion}:${report.streamVariant}`}
               className="mt-1 text-xs text-amber-200"
             >
-              Previous version report: v{report.calibrationVersion ?? '?'} � {report.status} at{' '}
-              {report.checkedAt}. This does not establish which version is currently applied while
-              replacement is pending.
+              {formatCanvasText(UI_TEXT.measurementPreviousVersionSummary, {
+                version: report.calibrationVersion ?? '?',
+                status: report.status,
+                checkedAt: report.checkedAt,
+              })}
             </p>
           ))}
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr>
-                <th className="p-2">Drawing / source</th>
-                <th className="p-2">Physical scope / direction</th>
-                <th className="p-2">Configuration</th>
-                <th className="p-2">Published processor report</th>
+                <th className="p-2">{UI_TEXT.measurementDrawingSource}</th>
+                <th className="p-2">{UI_TEXT.measurementPhysicalScopeDirection}</th>
+                <th className="p-2">{UI_TEXT.measurementConfiguration}</th>
+                <th className="p-2">{UI_TEXT.measurementPublishedProcessorReport}</th>
               </tr>
             </thead>
             <tbody>
@@ -4214,12 +4404,12 @@ export default function VideoCanvasOverlay() {
                     )[intent]
                   : undefined;
                 const scope = [
-                  roi.isMallEntry && 'Site exterior',
-                  roi.isFloorEntry && 'Floor entry',
-                  roi.isPassage && 'Internal passage',
-                  roi.isStallEntry && 'Store entry',
-                  roi.isStall && 'Store area',
-                  roi.isCommonArea && 'Common area',
+                  roi.isMallEntry && UI_TEXT.measurementSiteExteriorEntry,
+                  roi.isFloorEntry && UI_TEXT.measurementFloorEntry,
+                  roi.isPassage && UI_TEXT.measurementInternalPassage,
+                  roi.isStallEntry && UI_TEXT.measurementStoreEntry,
+                  roi.isStall && UI_TEXT.measurementStoreArea,
+                  roi.isCommonArea && UI_TEXT.measurementCommonArea,
                 ]
                   .filter(Boolean)
                   .join(', ');
@@ -4234,46 +4424,63 @@ export default function VideoCanvasOverlay() {
                     <td className="p-2">
                       {roi.name || roi.id}
                       <br />
-                      {selectedCamera?.name || 'No registered camera'}
+                      {selectedCamera?.name || UI_TEXT.measurementNoRegisteredCamera}
                       <br />
                       {intentLabel(intent)}
                     </td>
                     <td className="p-2">
                       {scope ||
                         (roi.type === 'line'
-                          ? 'Unclassified crossing'
-                          : (roi.areaType ?? 'Unclassified area'))}
+                          ? UI_TEXT.measurementUnclassifiedCrossing
+                          : roi.areaType
+                            ? (measurementAreaTypeLabels[roi.areaType] ??
+                              UI_TEXT.measurementUnclassifiedArea)
+                            : UI_TEXT.measurementUnclassifiedArea)}
                       <br />
-                      {floor?.name || 'No registered floor'}
+                      {floor?.name || UI_TEXT.measurementNoRegisteredFloor}
                       {zone ? ` / ${zone.name}` : ''}
                       <br />
                       {roi.type === 'line'
-                        ? `Enter from ${roi.enterFrom ?? 'unknown'}`
-                        : 'Latest area observation; no complete-coverage assumption'}
+                        ? formatCanvasText(UI_TEXT.measurementEnterFrom, {
+                            direction: roi.enterFrom ?? UI_TEXT.unknown,
+                          })
+                        : UI_TEXT.measurementLatestAreaObservation}
                     </td>
                     <td className="p-2">
                       {roi.enabled === false
                         ? 'Disabled'
                         : missingScope
-                          ? 'Physical target needs review'
-                          : 'Target configured'}
+                          ? UI_TEXT.measurementPhysicalTargetNeedsReview
+                          : UI_TEXT.measurementTargetConfigured}
                       <br />
                       {publishedShape
-                        ? `Present in published v${calibrationVersion}`
-                        : 'Draft only'}
-                      {calibrationDirty ? '; edits pending' : ''}
+                        ? formatCanvasText(UI_TEXT.measurementPresentInPublishedVersion, {
+                            version: calibrationVersion ?? '?',
+                          })
+                        : UI_TEXT.measurementDraftOnly}
+                      {calibrationDirty ? UI_TEXT.measurementEditsPending : ''}
                     </td>
                     <td className="p-2">
                       {!publishedShape
-                        ? 'Not published'
+                        ? UI_TEXT.measurementNotPublished
                         : !report
-                          ? 'No matching per-measurement report'
-                          : `${report.status}; checked ${report.checkedAt ?? activeReadiness?.checkedAt ?? 'time unknown'}; ${activeReadiness?.appliedAt && activeReadiness.processorGeneration ? 'application receipt recorded' : 'application unconfirmed'}`}
+                          ? UI_TEXT.measurementNoMatchingReport
+                          : formatCanvasText(UI_TEXT.measurementReadinessReport, {
+                              status: report.status,
+                              checkedAt:
+                                report.checkedAt ?? activeReadiness?.checkedAt ?? UI_TEXT.unknown,
+                              applicationState:
+                                activeReadiness?.appliedAt && activeReadiness.processorGeneration
+                                  ? UI_TEXT.measurementApplicationReceiptRecorded
+                                  : UI_TEXT.measurementApplicationUnconfirmed,
+                            })}
                       <br />
                       {expectedMetric &&
                       report &&
                       !report.supportedMetricKinds.includes(expectedMetric)
-                        ? `Required ${expectedMetric} capability not reported`
+                        ? formatCanvasText(UI_TEXT.measurementRequiredMetricNotReported, {
+                            metric: expectedMetric,
+                          })
                         : ''}
                     </td>
                   </tr>
@@ -4282,11 +4489,7 @@ export default function VideoCanvasOverlay() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-amber-200">
-          Live observation freshness, continuity, physical completeness and overlapping-camera
-          reconciliation are not verified by a save or readiness acknowledgement. Counts remain
-          unqualified until those checks have evidence.
-        </p>
+        <p className="mt-3 text-xs text-amber-200">{UI_TEXT.measurementLiveEvidenceDisclaimer}</p>
       </section>
 
       <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

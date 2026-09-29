@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { AiRuleCriteriaService } from './ai-rule-criteria.service';
 
 function query<T>(value: T) {
@@ -168,13 +168,126 @@ describe('AiRuleCriteriaService', () => {
       updateMany: jest.fn().mockReturnValue(query({ modifiedCount: 1 })),
       create: jest.fn().mockResolvedValue([createdRow]),
     };
+    const outbox = {
+      withTransaction: jest.fn((_label, operation) => operation(null)),
+      appendAiRuleCriteriaDelete: jest.fn().mockResolvedValue(undefined),
+      appendAiRuleCriteriaUpsert: jest.fn().mockResolvedValue(undefined),
+    };
     const service = new AiRuleCriteriaService(
       criteriaModel as unknown as ConstructorParameters<typeof AiRuleCriteriaService>[0],
       cameraModel as unknown as ConstructorParameters<typeof AiRuleCriteriaService>[1],
       calibrationModel as unknown as ConstructorParameters<typeof AiRuleCriteriaService>[2],
+      outbox as never,
     );
-    return { service, criteriaModel, cameraModel, calibrationModel };
+    return { service, criteriaModel, cameraModel, calibrationModel, outbox };
   }
+
+  it('saves a verified Alert Type and readable rule name in the hashed criteria', async () => {
+    const { service, criteriaModel } = makeService();
+    await service.activateRevision(
+      'tenant-a',
+      'agent-1-cam-01',
+      {
+        ...queueCriteria,
+        alertTypeKey: 'lobby_queue',
+        ruleName: 'Lobby queue',
+      },
+      {},
+      { key: 'lobby_queue', enabled: true, scope: { siteIds: ['site-1'] } },
+    );
+    expect(criteriaModel.create.mock.calls[0][0][0].criteria).toMatchObject({
+      alertTypeKey: 'lobby_queue',
+      ruleName: 'Lobby queue',
+      criteriaHash: expect.stringMatching(/^sha256:/),
+    });
+  });
+
+  it.each([
+    undefined,
+    null,
+    { key: 'lobby_queue', enabled: false },
+    { key: 'other_key', enabled: true },
+    { key: 'lobby_queue', enabled: true, scope: { siteIds: ['another-site'] } },
+  ])(
+    'refuses unverified or incompatible Alert Type mapping before saving (%j)',
+    async (alertType) => {
+      const { service, criteriaModel } = makeService();
+      await expect(
+        service.activateRevision(
+          'tenant-a',
+          'agent-1-cam-01',
+          {
+            ...queueCriteria,
+            alertTypeKey: 'lobby_queue',
+          },
+          {},
+          alertType,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(criteriaModel.updateMany).not.toHaveBeenCalled();
+      expect(criteriaModel.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('publishes all saved criteria against the new geometry version in the same transaction', async () => {
+    const previous = {
+      ...queueCriteria,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      criteria: { ...queueCriteria, objectClass: 'person', alertTypeKey: 'lobby_queue' },
+    };
+    const { service, criteriaModel, outbox } = makeService({ listRows: [previous] });
+    const session = {} as never;
+    await service.rebindForPublishedCalibration(
+      'tenant-a',
+      camera as never,
+      {
+        ...publishedCalibration,
+        calibrationVersion: 13,
+      } as never,
+      12,
+      session,
+      { actorId: 'admin' },
+    );
+    const rebound = criteriaModel.create.mock.calls[0][0][0];
+    expect(rebound.criteria).toMatchObject({ calibrationVersion: 13, alertTypeKey: 'lobby_queue' });
+    expect(rebound.criteriaRevisionId).not.toBe(previous.criteriaRevisionId);
+    expect(rebound.criteriaHash).not.toBe(previous.criteriaHash);
+    expect(criteriaModel.create.mock.calls[0][1]).toEqual({ session });
+    expect(outbox.appendAiRuleCriteriaDelete).toHaveBeenCalledWith(session, 'tenant-a', previous);
+    expect(outbox.appendAiRuleCriteriaUpsert).toHaveBeenCalledWith(session, 'tenant-a', rebound);
+  });
+
+  it('rejects publication when a saved rule has lost its geometry without deactivating it', async () => {
+    const previous = { ...queueCriteria, criteria: queueCriteria };
+    const { service, criteriaModel, outbox } = makeService({ listRows: [previous] });
+    await expect(
+      service.rebindForPublishedCalibration(
+        'tenant-a',
+        camera as never,
+        {
+          ...publishedCalibration,
+          calibrationVersion: 13,
+          perimeterPolygons: [],
+        } as never,
+        12,
+        null,
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(criteriaModel.updateMany).not.toHaveBeenCalled();
+    expect(outbox.appendAiRuleCriteriaUpsert).not.toHaveBeenCalled();
+  });
+
+  it('rejects criteria against a superseded calibration before replacing active rules', async () => {
+    const { service, criteriaModel } = makeService({
+      publishedRow: { ...publishedCalibration, calibrationVersion: 13 },
+    });
+    await expect(
+      service.activateRevision('tenant-a', 'agent-1-cam-01', queueCriteria),
+    ).rejects.toThrow(ConflictException);
+    expect(criteriaModel.updateMany).not.toHaveBeenCalled();
+    expect(criteriaModel.create).not.toHaveBeenCalled();
+  });
 
   it('creates immutable active queue criteria and stores a server-computed hash', async () => {
     const { service, criteriaModel } = makeService();
@@ -187,10 +300,7 @@ describe('AiRuleCriteriaService', () => {
     expect(criteriaModel.updateMany).toHaveBeenCalledWith(
       {
         tenantId: 'tenant-a',
-        registryId: 'agent-1-cam-01',
-        cameraId: 'cam-01',
-        calibrationVersion: 12,
-        ruleId: 'rule_queue_1',
+        criteriaRevisionId: 'crit-queue-1',
         active: true,
       },
       expect.objectContaining({
@@ -200,26 +310,29 @@ describe('AiRuleCriteriaService', () => {
         }),
       }),
     );
-    expect(criteriaModel.create).toHaveBeenCalledWith([
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        registryId: 'agent-1-cam-01',
-        cameraId: 'cam-01',
-        calibrationVersion: 12,
-        geometryId: 'cal_poly_queue_1',
-        ruleId: 'rule_queue_1',
-        criteriaRevisionId: 'crit-queue-1',
-        criteriaHash: expect.stringMatching(/^sha256:[a-f0-9]{64}$/),
-        intent: 'queue_zone',
-        active: true,
-        createdBy: 'admin-user',
-        criteria: expect.objectContaining({
-          intent: 'queue_zone',
-          queueDepthThreshold: 10,
+    expect(criteriaModel.create).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          registryId: 'agent-1-cam-01',
+          cameraId: 'cam-01',
+          calibrationVersion: 12,
+          geometryId: 'cal_poly_queue_1',
+          ruleId: 'rule_queue_1',
+          criteriaRevisionId: 'crit-queue-1',
           criteriaHash: expect.stringMatching(/^sha256:[a-f0-9]{64}$/),
+          intent: 'queue_zone',
+          active: true,
+          createdBy: 'admin-user',
+          criteria: expect.objectContaining({
+            intent: 'queue_zone',
+            queueDepthThreshold: 10,
+            criteriaHash: expect.stringMatching(/^sha256:[a-f0-9]{64}$/),
+          }),
         }),
-      }),
-    ]);
+      ],
+      {},
+    );
     expect(JSON.stringify(result)).not.toContain('rtsp://');
   });
 
@@ -353,6 +466,7 @@ describe('AiRuleCriteriaService', () => {
       criteriaRevisionId: 'crit-queue-1',
       criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
       eventId: 'evt-queue-1',
+      observationId: 'observation-1',
       occurredAt: '2026-05-26T10:00:00.000+05:30',
       sourceStreamName: 'ai:queue',
       sourceMessageId: 'msg-1',
@@ -369,6 +483,7 @@ describe('AiRuleCriteriaService', () => {
     }
     expect(result.data.event.tenantId).toBe('tenant-a');
     expect(result.data.event.registryId).toBe('agent-1-cam-01');
+    expect(result.data.event.observationId).toBe('observation-1');
     expect(result.data.event.agentId).toBe('agent-1');
     expect(result.data.event.cameraName).toBe('Entrance Camera');
     expect(result.data.criteria.criteriaHash).toBe(activeCriteriaRow.criteriaHash);
@@ -387,94 +502,101 @@ describe('AiRuleCriteriaService', () => {
     });
   });
 
-  it.each([true, false])('acquires count measurements independently of alert enabled=%s', async (enabled) => {
-    const activeCriteriaRow = {
-      ...countCriteria,
-      criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
-      criteria: {
+  it.each([true, false])(
+    'acquires count measurements independently of alert enabled=%s',
+    async (enabled) => {
+      const activeCriteriaRow = {
         ...countCriteria,
-        enabled,
-        schedule: { mode: 'windows', timezone: 'UTC', windows: [{ daysOfWeek: ['sun'], startLocal: '00:00', endLocal: '01:00' }] },
         criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
-      },
-    };
-    const { service, criteriaModel } = makeService({
-      cameraRow: {
-        ...camera,
-        enabledAiRuleIntents: ['count_zone'],
-      },
-      publishedRow: {
-        ...publishedCalibration,
-        perimeterPolygons: [
-          ...publishedCalibration.perimeterPolygons,
-          {
-            id: 'cal_poly_count_1',
-            areaType: 'count',
-            enabled: true,
-            points: [
-              { x: 0.2, y: 0.2 },
-              { x: 0.6, y: 0.2 },
-              { x: 0.6, y: 0.6 },
-            ],
-            rule: {
-              ruleId: 'rule_count_1',
-              intent: 'count_zone',
-              objectClass: 'person',
-              countBehavior: 'count_latest',
-            },
+        criteria: {
+          ...countCriteria,
+          enabled,
+          schedule: {
+            mode: 'windows',
+            timezone: 'UTC',
+            windows: [{ daysOfWeek: ['sun'], startLocal: '00:00', endLocal: '01:00' }],
           },
-        ],
-      },
-      activeCriteriaRow,
-    });
+          criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+        },
+      };
+      const { service, criteriaModel } = makeService({
+        cameraRow: {
+          ...camera,
+          enabledAiRuleIntents: ['count_zone'],
+        },
+        publishedRow: {
+          ...publishedCalibration,
+          perimeterPolygons: [
+            ...publishedCalibration.perimeterPolygons,
+            {
+              id: 'cal_poly_count_1',
+              areaType: 'count',
+              enabled: true,
+              points: [
+                { x: 0.2, y: 0.2 },
+                { x: 0.6, y: 0.2 },
+                { x: 0.6, y: 0.6 },
+              ],
+              rule: {
+                ruleId: 'rule_count_1',
+                intent: 'count_zone',
+                objectClass: 'person',
+                countBehavior: 'count_latest',
+              },
+            },
+          ],
+        },
+        activeCriteriaRow,
+      });
 
-    const result = await service.validateMeasurementIngest('tenant-a', {
-      tenantId: 'tenant-a',
-      siteId: 'site-1',
-      registryId: 'agent-1-cam-01',
-      cameraId: 'cam-01',
-      agentId: 'agent-1',
-      calibrationVersion: 12,
-      topologyCursor: 'TS-12',
-      geometryId: 'cal_poly_count_1',
-      ruleId: 'rule_count_1',
-      criteriaRevisionId: 'crit-count-1',
-      criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
-      eventId: 'evt-count-1',
-      occurredAt: '2026-05-26T10:00:00.000+05:30',
-      sourceStreamName: 'ai:count',
-      sourceMessageId: 'msg-count-1',
-      kind: 'count_data',
-      intent: 'count_zone',
-      occupancy: 6,
-      subjectCount: 6,
-    });
-
-    expect(result.data.accepted).toBe(true);
-    if (!result.data.accepted) {
-      throw new Error('expected count-zone measurement to be accepted');
-    }
-    expect(result.data.event.intent).toBe('count_zone');
-    expect(result.data.criteria.enabled).toBe(false);
-    expect(result.data.criteria).toEqual(
-      expect.objectContaining({
+      const result = await service.validateMeasurementIngest('tenant-a', {
+        tenantId: 'tenant-a',
+        siteId: 'site-1',
+        registryId: 'agent-1-cam-01',
+        cameraId: 'cam-01',
+        agentId: 'agent-1',
+        calibrationVersion: 12,
+        topologyCursor: 'TS-12',
+        geometryId: 'cal_poly_count_1',
+        ruleId: 'rule_count_1',
+        criteriaRevisionId: 'crit-count-1',
+        criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+        eventId: 'evt-count-1',
+        occurredAt: '2026-05-26T10:00:00.000+05:30',
+        sourceStreamName: 'ai:count',
+        sourceMessageId: 'msg-count-1',
+        kind: 'count_data',
         intent: 'count_zone',
-        countBehavior: 'count_latest',
-      }),
-    );
-    expect(criteriaModel.findOne).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-      registryId: 'agent-1-cam-01',
-      cameraId: 'cam-01',
-      calibrationVersion: 12,
-      geometryId: 'cal_poly_count_1',
-      ruleId: 'rule_count_1',
-      criteriaRevisionId: 'crit-count-1',
-      criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
-      intent: 'count_zone',
-      active: true,
-    });
-  });
+        occupancy: 6,
+        subjectCount: 6,
+      });
+
+      expect(result.data.accepted).toBe(true);
+      if (!result.data.accepted) {
+        throw new Error('expected count-zone measurement to be accepted');
+      }
+      expect(result.data.event.intent).toBe('count_zone');
+      expect(result.data.criteria.enabled).toBe(false);
+      expect(result.data.criteria).toEqual(
+        expect.objectContaining({
+          intent: 'count_zone',
+          countBehavior: 'count_latest',
+        }),
+      );
+      expect(criteriaModel.findOne).toHaveBeenCalledWith({
+        tenantId: 'tenant-a',
+        registryId: 'agent-1-cam-01',
+        cameraId: 'cam-01',
+        calibrationVersion: 12,
+        geometryId: 'cal_poly_count_1',
+        ruleId: 'rule_count_1',
+        criteriaRevisionId: 'crit-count-1',
+        criteriaHash: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+        intent: 'count_zone',
+        active: true,
+      });
+    },
+  );
 
   it('does not fan out AI measurements outside an active criteria schedule', async () => {
     const activeCriteriaRow = {

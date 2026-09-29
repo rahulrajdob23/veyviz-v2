@@ -114,8 +114,11 @@ export class DeliveryJobEntity {
   @Prop({ default: false })
   providerCallbackAuthenticated?: boolean;
 
-  @Prop({ enum: ['delivered', 'read'], index: true })
-  providerCallbackState?: 'delivered' | 'read';
+  @Prop({ enum: ['accepted', 'failed', 'delivered', 'read'], index: true })
+  providerCallbackState?: 'accepted' | 'failed' | 'delivered' | 'read';
+
+  @Prop()
+  providerCallbackAt?: Date;
 
   @Prop()
   providerCallbackKeyId?: string;

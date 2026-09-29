@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -9,7 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
-import { defaultIfEmpty, firstValueFrom } from 'rxjs';
+import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -47,7 +48,7 @@ const LPR_VISIT_DECISIONS = [
 @Injectable()
 export class LprAuthorityService {
   private readonly alertsClient: Pick<ClientProxy, 'send'>;
-  private readonly ledgerClient: Pick<ClientProxy, 'send'>;
+  private readonly logger = new Logger(LprAuthorityService.name);
 
   constructor(
     @InjectModel(LPR_VISIT_SESSION_MODEL)
@@ -58,8 +59,6 @@ export class LprAuthorityService {
     private readonly purposeModel: Model<LprDoc>,
     @Optional()
     alertsClient?: Pick<ClientProxy, 'send'>,
-    @Optional()
-    ledgerClient?: Pick<ClientProxy, 'send'>,
   ) {
     this.alertsClient =
       alertsClient ??
@@ -67,14 +66,6 @@ export class LprAuthorityService {
         hostEnvKeys: ['ALERTS_SERVICE_HOST'],
         portEnvKeys: ['ALERTS_SERVICE_PORT'],
         defaultHost: 'alerts-service',
-      });
-    this.ledgerClient =
-      ledgerClient ??
-      createInternalTcpClient({
-        hostEnvKeys: ['OPERATIONS_LEDGER_SERVICE_HOST', 'OPERATIONS_LEDGER_HOST'],
-        portEnvKeys: ['OPERATIONS_LEDGER_SERVICE_PORT', 'OPERATIONS_LEDGER_PORT'],
-        defaultHost: 'operations-ledger-service',
-        tlsEnabledEnvKeys: ['OPERATIONS_LEDGER_SERVICE_TLS_ENABLED'],
       });
   }
 
@@ -239,7 +230,6 @@ export class LprAuthorityService {
       createdAt: occurredAtMs,
       createdBy: this.nonEmpty(input.actorDisplayName),
       createdBySubject: principalId,
-      ledgerDelivery: { status: 'pending' },
       notificationIntent:
         decision === 'escalated'
           ? {
@@ -286,7 +276,7 @@ export class LprAuthorityService {
       );
     }
     const updated = await this.loadUpdatedSessionDoc(tenantId, session._id, sessionId);
-    await this.deliverDecisionEffects(tenantId, updated, entry, sessionId);
+    await this.tryDeliverDecisionEffects(tenantId, updated, entry, sessionId);
     return this.decisionReceipt(tenantId, sessionId, entry, false);
   }
 
@@ -365,7 +355,7 @@ export class LprAuthorityService {
     if (this.nonEmpty(action.idempotencyPayloadHash) !== expectedPayloadHash) {
       throw new ConflictException('visit decision idempotency payload conflict');
     }
-    await this.deliverDecisionEffects(tenantId, session, action, sessionId);
+    await this.tryDeliverDecisionEffects(tenantId, session, action, sessionId);
     return this.decisionReceipt(tenantId, sessionId, action, true);
   }
 
@@ -382,6 +372,7 @@ export class LprAuthorityService {
       status: 'recorded' as const,
       replayed,
       occurredAt,
+      notificationStatus: this.nonEmpty(this.recordValue(action.notificationIntent, 'status')),
     };
   }
 
@@ -399,6 +390,19 @@ export class LprAuthorityService {
   ) {
     return `lpr.visit-decision:${createHash('sha256').update(`${tenantId}:${sessionId}:${principalId}:${payloadHash}`).digest('hex')}`;
   }
+  private async tryDeliverDecisionEffects(
+    tenantId: string,
+    session: LprDoc,
+    action: LprDoc,
+    sessionId: string,
+  ) {
+    try {
+      await this.deliverDecisionEffects(tenantId, session, action, sessionId);
+    } catch {
+      this.logger.warn('Visit decision saved; escalation delivery remains pending');
+    }
+  }
+
   private async deliverDecisionEffects(
     tenantId: string,
     session: LprDoc,
@@ -407,48 +411,24 @@ export class LprAuthorityService {
   ) {
     const actionId = this.nonEmpty(action.id);
     if (!actionId) return;
-    if (await this.claimDecisionEffect(tenantId, session._id, actionId, 'ledgerDelivery')) {
-      try {
-        await this.publishVisitDecisionToLedger(tenantId, session, action, sessionId);
-        await this.markDecisionEffect(tenantId, session._id, actionId, 'ledgerDelivery', 'emitted');
-      } catch (error) {
-        await this.markDecisionEffect(tenantId, session._id, actionId, 'ledgerDelivery', 'pending');
-        throw error;
-      }
-    }
 
-    if (
-      this.nonEmpty(action.decision) === 'escalated' &&
-      (await this.claimDecisionEffect(tenantId, session._id, actionId, 'notificationIntent'))
-    ) {
+    if (this.nonEmpty(action.decision) !== 'escalated') return;
+    const claimId = await this.claimDecisionEffect(tenantId, session._id, actionId);
+    if (claimId) {
       try {
         await this.notifyEscalatedDecision(tenantId, session, action, sessionId);
-        await this.markDecisionEffect(
-          tenantId,
-          session._id,
-          actionId,
-          'notificationIntent',
-          'emitted',
-        );
+        await this.markDecisionEffect(tenantId, session._id, actionId, claimId, 'emitted');
+        action.notificationIntent = { ...(action.notificationIntent as LprDoc), status: 'emitted' };
       } catch (error) {
-        await this.markDecisionEffect(
-          tenantId,
-          session._id,
-          actionId,
-          'notificationIntent',
-          'pending',
-        );
+        await this.markDecisionEffect(tenantId, session._id, actionId, claimId, 'pending');
         throw error;
       }
     }
   }
 
-  private async claimDecisionEffect(
-    tenantId: string,
-    sessionObjectId: unknown,
-    actionId: string,
-    effect: 'ledgerDelivery' | 'notificationIntent',
-  ) {
+  private async claimDecisionEffect(tenantId: string, sessionObjectId: unknown, actionId: string) {
+    const effect = 'notificationIntent';
+    const claimId = randomUUID();
     const result = await this.visitSessionModel.updateOne(
       {
         _id: sessionObjectId,
@@ -456,29 +436,43 @@ export class LprAuthorityService {
         operatorActions: {
           $elemMatch: {
             id: actionId,
-            [`${effect}.status`]: 'pending',
+            $or: [
+              { [`${effect}.status`]: 'pending' },
+              {
+                [`${effect}.status`]: 'processing',
+                [`${effect}.claimedAt`]: { $lte: Date.now() - 30_000 },
+              },
+              { [`${effect}.status`]: 'processing', [`${effect}.claimedAt`]: { $exists: false } },
+            ],
           },
         },
       },
       {
         $set: {
           [`operatorActions.$[action].${effect}.status`]: 'processing',
+          [`operatorActions.$[action].${effect}.claimId`]: claimId,
+          [`operatorActions.$[action].${effect}.claimedAt`]: Date.now(),
         },
       },
       { arrayFilters: [{ 'action.id': actionId }] },
     );
-    return Number(result.modifiedCount ?? 0) === 1;
+    return Number(result.modifiedCount ?? 0) === 1 ? claimId : null;
   }
 
   private async markDecisionEffect(
     tenantId: string,
     sessionObjectId: unknown,
     actionId: string,
-    effect: 'ledgerDelivery' | 'notificationIntent',
+    claimId: string,
     status: 'pending' | 'emitted',
   ) {
+    const effect = 'notificationIntent';
     await this.visitSessionModel.updateOne(
-      { _id: sessionObjectId, tenantId, 'operatorActions.id': actionId },
+      {
+        _id: sessionObjectId,
+        tenantId,
+        operatorActions: { $elemMatch: { id: actionId, 'notificationIntent.claimId': claimId } },
+      },
       {
         $set: {
           [`operatorActions.$[action].${effect}.status`]: status,
@@ -487,73 +481,8 @@ export class LprAuthorityService {
             : {}),
         },
       },
-      { arrayFilters: [{ 'action.id': actionId }] },
+      { arrayFilters: [{ 'action.id': actionId, 'action.notificationIntent.claimId': claimId }] },
     );
-  }
-
-  private async publishVisitDecisionToLedger(
-    tenantId: string,
-    session: LprDoc,
-    action: LprDoc,
-    sessionId: string,
-  ) {
-    const decision = this.nonEmpty(action.decision);
-    const plateText = this.nonEmpty(session.plateText);
-    const cameraId = this.nonEmpty(session.cameraId);
-    const actionId = this.nonEmpty(action.id);
-    if (!decision || !plateText || !cameraId || !actionId) {
-      return;
-    }
-
-    await firstValueFrom(
-      this.ledgerClient
-        .send(
-          { cmd: 'operations.ledger.lpr_visit_decision.record' },
-          this.withOptionalInternalToken({
-            tenantId,
-            siteId: this.nonEmpty(session.siteId),
-            zoneId: this.nonEmpty(session.zoneId),
-            zoneName: this.nonEmpty(session.zoneName),
-            visitId: sessionId,
-            actionId,
-            decision,
-            decisionLabel: this.formatVisitDecisionLabel(decision),
-            reason: this.nonEmpty(action.notes) ?? this.nonEmpty(action.approvalNote),
-            plateText,
-            cameraId,
-            cameraName: this.nonEmpty(session.cameraName),
-            actorId: this.nonEmpty(action.createdBySubject),
-            actorDisplayName: this.nonEmpty(action.createdBy),
-            occurredAt:
-              typeof action.createdAt === 'number' && Number.isFinite(action.createdAt)
-                ? new Date(action.createdAt).toISOString()
-                : new Date().toISOString(),
-            confidence:
-              typeof session.confidence === 'number' && Number.isFinite(session.confidence)
-                ? session.confidence
-                : undefined,
-            evidenceRefs: this.resolveLedgerEvidenceRefs(session),
-            approval: {
-              approvedByName: this.nonEmpty(action.approvedByName),
-              approvedByRole: this.nonEmpty(action.approvedByRole),
-              approvalNote: this.nonEmpty(action.approvalNote),
-            },
-            sourceEventType: 'lpr.visit_decision_recorded.v1',
-          }),
-        )
-        .pipe(defaultIfEmpty(undefined)),
-    );
-  }
-
-  private resolveLedgerEvidenceRefs(session: LprDoc) {
-    return {
-      snapshotObjectId: this.opaqueRelation(
-        session.evidenceId ?? session.snapshotId ?? session.captureId,
-      ),
-      recordingId: this.opaqueRelation(
-        session.recordingId ?? this.recordValue(session.recording, 'id'),
-      ),
-    };
   }
 
   private recordValue(value: unknown, key: string) {
@@ -561,13 +490,6 @@ export class LprAuthorityService {
       return undefined;
     }
     return (value as Record<string, unknown>)[key];
-  }
-
-  private formatVisitDecisionLabel(decision: string) {
-    return decision
-      .split('_')
-      .map((part, index) => (index === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part))
-      .join(' ');
   }
 
   private async notifyEscalatedDecision(
@@ -578,7 +500,7 @@ export class LprAuthorityService {
   ) {
     const cameraId = this.nonEmpty(session.cameraId);
     const alertId = this.nonEmpty(this.recordValue(action.notificationIntent, 'alertId'));
-    if (!cameraId || !alertId) return;
+    if (!cameraId || !alertId) throw new BadRequestException('Escalation evidence is incomplete');
     await firstValueFrom(
       this.alertsClient
         .send(
@@ -606,7 +528,7 @@ export class LprAuthorityService {
             },
           }),
         )
-        .pipe(defaultIfEmpty(undefined)),
+        .pipe(timeout(5000), defaultIfEmpty(undefined)),
     );
   }
 
@@ -652,7 +574,7 @@ export class LprAuthorityService {
             },
           }),
         )
-        .pipe(defaultIfEmpty(undefined)),
+        .pipe(timeout(5000), defaultIfEmpty(undefined)),
     );
   }
 
@@ -874,7 +796,7 @@ export class LprAuthorityService {
         createdBySubject: this.nonEmpty(entry.createdBySubject),
       })),
       visitDecisions,
-      latestVisitDecision: visitDecisions[0],
+      latestVisitDecision: visitDecisions.at(-1),
     };
   }
 

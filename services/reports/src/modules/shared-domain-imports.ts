@@ -1,4 +1,5 @@
 import { ConfigModule } from '@nestjs/config';
+import { ReportRunEntity, ReportRunSchema } from '../models/report-run.model';
 import { ScheduleModule } from '@nestjs/schedule';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from '../config/mongo.module';
@@ -28,6 +29,7 @@ import {
 } from '../models/tenant-catalog-state.model';
 
 const MODEL_DEFINITIONS = [
+  { name: ReportRunEntity.name, schema: ReportRunSchema },
   { name: CameraEntity.name, schema: CameraSchema },
   { name: AlertEntity.name, schema: AlertSchema },
   { name: AgentEntity.name, schema: AgentSchema },

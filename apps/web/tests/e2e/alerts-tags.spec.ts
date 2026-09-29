@@ -10,7 +10,7 @@ const accessSummary = {
   scopedPermissions: [],
 };
 
-async function mockAlertsPageApis(page: Page) {
+async function mockAlertsPageApis(page: Page, onAlertRequest?: (url: URL) => void) {
   await page.route('**/web-api/legal/me', async (route) => {
     await route.fulfill({
       status: 200,
@@ -66,7 +66,9 @@ async function mockAlertsPageApis(page: Page) {
   });
 
   await page.route('**/web-api/alerts*', async (route) => {
-    const tag = new URL(route.request().url()).searchParams.get('tag');
+    const requestUrl = new URL(route.request().url());
+    onAlertRequest?.(requestUrl);
+    const tag = requestUrl.searchParams.get('tag');
     const alerts = [
       {
         id: 'alert-watchlist-1',
@@ -92,7 +94,12 @@ async function mockAlertsPageApis(page: Page) {
         alertTags: ['Restricted vehicle'],
       },
     ];
-    const data = tag ? alerts.filter((alert) => alert.alertTags.includes(tag)) : alerts;
+    const alertId = requestUrl.searchParams.get('alertId');
+    const data = alertId
+      ? alerts.filter((alert) => alert.id === alertId)
+      : tag
+        ? alerts.filter((alert) => alert.alertTags.includes(tag))
+        : alerts;
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -154,6 +161,77 @@ async function mockAlertsPageApis(page: Page) {
     });
   });
 }
+
+test('alerts deep links preserve site, camera, severity, category, and time filters', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  await installForensicsBrowserStubs(page);
+  const requests: URL[] = [];
+  await mockAlertsPageApis(page, (url) => requests.push(url));
+
+  await page.goto(
+    '/en/alerts?view=incidents&timeBasis=detection_event_time&siteId=site-1&cameraId=cam-entrance&severity=critical&category=suspicious&from=1770000000000&to=1770000060000',
+    { waitUntil: 'domcontentloaded' },
+  );
+
+  await expect(page.getByRole('heading', { name: 'Alerts' })).toBeVisible();
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+  const query = requests.at(-1)!.searchParams;
+  expect(query.get('siteId')).toBe('site-1');
+  expect(query.get('cameraId')).toBe('cam-entrance');
+  expect(query.get('severity')).toBe('critical');
+  expect(query.get('category')).toBe('suspicious');
+  expect(query.get('timeBasis')).toBe('detection_event_time');
+  expect(query.get('from')).toBe('1770000000000');
+  expect(query.get('to')).toBe('1770000060000');
+  const destination = new URL(page.url());
+  expect(destination.searchParams.get('siteId')).toBe('site-1');
+  expect(destination.searchParams.get('cameraId')).toBe('cam-entrance');
+  expect(destination.searchParams.get('severity')).toBe('critical');
+  expect(destination.searchParams.get('category')).toBe('suspicious');
+  expect(destination.searchParams.get('from')).toBe('1770000000000');
+  expect(destination.searchParams.get('to')).toBe('1770000060000');
+});
+
+test('Watchlist alert links open the exact matching alert', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await installForensicsBrowserStubs(page);
+  const requests: URL[] = [];
+  await mockAlertsPageApis(page, (url) => requests.push(url));
+
+  await page.goto('/en/alerts?alertId=alert-watchlist-1', {
+    waitUntil: 'domcontentloaded',
+  });
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Watchlist match: Ava Sentinel');
+  await expect.poll(() => requests.at(-1)?.searchParams.get('alertId')).toBe('alert-watchlist-1');
+});
+
+test('browser history filter changes hydrate before URL persistence runs', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await installForensicsBrowserStubs(page);
+  const requests: URL[] = [];
+  await mockAlertsPageApis(page, (url) => requests.push(url));
+
+  await page.goto('/en/alerts?severity=critical&category=suspicious&siteId=site-1', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(page.getByRole('heading', { name: 'Alerts' })).toBeVisible();
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('severity', 'high');
+    url.searchParams.set('category', 'operational');
+    window.history.pushState({}, '', url);
+  });
+
+  await expect.poll(() => page.url()).toContain('severity=high');
+  await expect.poll(() => page.url()).toContain('category=operational');
+  await expect.poll(() => requests.at(-1)?.searchParams.get('severity')).toBe('high');
+  await expect.poll(() => requests.at(-1)?.searchParams.get('category')).toBe('operational');
+});
 
 test('alerts table renders alert tags and filters by tag', async ({ page }) => {
   await seedLocalSession(page.context(), 'admin');

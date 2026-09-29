@@ -1,1003 +1,1120 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Veyviz Enterprise Report Template</title>
-  <style>
-    :root{
-      --bg:#f4f7fb;
-      --surface:#ffffff;
-      --surface-2:#f8fafc;
-      --ink:#0f172a;
-      --muted:#475569;
-      --subtle:#94a3b8;
-      --line:#dbe5ef;
-      --brand:#00c9a7;
-      --brand-2:#06203f;
-      --good:#0f9f6e;
-      --warn:#d97706;
-      --bad:#dc2626;
-      --shadow:0 8px 24px rgba(15,23,42,.08);
-      --radius:16px;
-      --radius-sm:12px;
-      --gap:16px;
-      --page-width:1120px;
-    }
-
-    *{box-sizing:border-box}
-    body{
-      margin:0;
-      font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background:var(--bg);
-      color:var(--ink);
-      -webkit-print-color-adjust:exact;
-      print-color-adjust:exact;
-    }
-
-    .report{
-      width:min(var(--page-width), calc(100vw - 32px));
-      margin:24px auto 48px;
-    }
-
-    .page{
-      background:var(--surface);
-      border:1px solid var(--line);
-      border-radius:22px;
-      box-shadow:var(--shadow);
-      overflow:hidden;
-      margin-bottom:24px;
-      page-break-after:always;
-    }
-
-    .page:last-child{page-break-after:auto}
-
-    .page-inner{padding:28px 32px 28px}
-
-    .hero{
-      background:
-        radial-gradient(circle at top right, rgba(0,201,167,.16), transparent 36%),
-        linear-gradient(135deg, #041426 0%, #071e3b 58%, #0a2447 100%);
-      color:#fff;
-      padding:28px 32px 24px;
-    }
-
-    .hero-top{
-      display:flex;
-      justify-content:space-between;
-      gap:24px;
-      align-items:flex-start;
-      margin-bottom:22px;
-    }
-
-    .eyebrow{
-      font-size:12px;
-      font-weight:700;
-      letter-spacing:.08em;
-      text-transform:uppercase;
-      color:#7fe8d5;
-      margin-bottom:10px;
-    }
-
-    .hero h1{
-      margin:0 0 8px;
-      font-size:34px;
-      line-height:1.08;
-      letter-spacing:-.02em;
-    }
-
-    .hero .subtitle{
-      margin:0;
-      font-size:15px;
-      line-height:1.55;
-      max-width:760px;
-      color:#cbd5e1;
-    }
-
-    .meta-stack{
-      min-width:280px;
-      display:grid;
-      gap:12px;
-    }
-
-    .meta-chip{
-      background:rgba(255,255,255,.08);
-      border:1px solid rgba(255,255,255,.12);
-      border-radius:14px;
-      padding:12px 14px;
-      backdrop-filter:blur(8px);
-    }
-
-    .meta-label{
-      font-size:11px;
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      color:#9fb6d1;
-      margin-bottom:5px;
-    }
-
-    .meta-value{
-      font-size:14px;
-      font-weight:700;
-      color:#fff;
-    }
-
-    .hero-bottom{
-      display:grid;
-      grid-template-columns:1.3fr .7fr;
-      gap:18px;
-      align-items:stretch;
-    }
-
-    .summary-card, .quality-card{
-      background:rgba(255,255,255,.08);
-      border:1px solid rgba(255,255,255,.12);
-      border-radius:18px;
-      padding:18px 18px;
-    }
-
-    .summary-card h2,
-    .quality-card h2{
-      margin:0 0 10px;
-      font-size:13px;
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      color:#7fe8d5;
-    }
-
-    .summary-card p{
-      margin:0;
-      font-size:15px;
-      line-height:1.7;
-      color:#e2e8f0;
-    }
-
-    .quality-grid{
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      gap:12px;
-      margin-top:10px;
-    }
-
-    .quality-stat{
-      background:rgba(255,255,255,.06);
-      border-radius:12px;
-      padding:10px 12px;
-    }
-
-    .quality-stat .q-label{
-      font-size:11px;
-      color:#aac3da;
-      margin-bottom:4px;
-      text-transform:uppercase;
-      letter-spacing:.06em;
-    }
-
-    .quality-stat .q-value{
-      font-size:19px;
-      font-weight:800;
-      color:#fff;
-    }
-
-    .banner{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
-      background:#eefbf7;
-      border:1px solid #c7f1e6;
-      border-radius:16px;
-      padding:14px 16px;
-      margin:22px 0 18px;
-    }
-
-    .banner strong{font-size:14px}
-    .banner span{font-size:13px;color:var(--muted)}
-    .badge{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      border-radius:999px;
-      padding:8px 12px;
-      font-size:12px;
-      font-weight:800;
-      letter-spacing:.03em;
-      white-space:nowrap;
-    }
-    .badge.good{background:#e8f8f2;color:var(--good);border:1px solid #b9ecd8}
-    .badge.warn{background:#fff6e8;color:var(--warn);border:1px solid #f5d7a6}
-    .badge.bad{background:#fff0f0;color:var(--bad);border:1px solid #f2b9b9}
-    .badge.dark{background:#0b2343;color:#7fe8d5;border:1px solid #13345f}
-
-    .section{
-      margin-top:24px;
-    }
-
-    .section-header{
-      display:flex;
-      justify-content:space-between;
-      gap:12px;
-      align-items:end;
-      margin-bottom:14px;
-    }
-
-    .section-title{
-      margin:0;
-      font-size:22px;
-      line-height:1.2;
-      letter-spacing:-.02em;
-    }
-
-    .section-subtitle{
-      margin:4px 0 0;
-      font-size:13px;
-      color:var(--muted);
-    }
-
-    .kpi-grid{
-      display:grid;
-      grid-template-columns:repeat(6,minmax(0,1fr));
-      gap:14px;
-    }
-
-    .kpi{
-      background:var(--surface);
-      border:1px solid var(--line);
-      border-radius:16px;
-      padding:16px;
-      box-shadow:0 4px 14px rgba(15,23,42,.04);
-      min-height:116px;
-    }
-
-    .kpi .label{
-      font-size:11px;
-      text-transform:uppercase;
-      letter-spacing:.07em;
-      color:var(--subtle);
-      margin-bottom:8px;
-    }
-
-    .kpi .value{
-      font-size:28px;
-      font-weight:900;
-      letter-spacing:-.03em;
-      margin-bottom:6px;
-    }
-
-    .kpi .hint{
-      font-size:13px;
-      color:var(--muted);
-      line-height:1.45;
-    }
-
-    .grid-2{
-      display:grid;
-      grid-template-columns:1.05fr .95fr;
-      gap:16px;
-    }
-
-    .grid-3{
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:16px;
-    }
-
-    .panel{
-      background:var(--surface);
-      border:1px solid var(--line);
-      border-radius:18px;
-      padding:18px;
-    }
-
-    .panel h3{
-      margin:0 0 12px;
-      font-size:16px;
-      line-height:1.3;
-    }
-
-    .panel h4{
-      margin:0 0 8px;
-      font-size:13px;
-      letter-spacing:.03em;
-      text-transform:uppercase;
-      color:var(--subtle);
-    }
-
-    .list{
-      margin:0;
-      padding-left:18px;
-    }
-
-    .list li{
-      margin:8px 0;
-      line-height:1.55;
-      color:var(--ink);
-    }
-
-    .list li small{
-      display:block;
-      color:var(--muted);
-      font-size:12px;
-      margin-top:3px;
-    }
-
-    .mini-metrics{
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:12px;
-    }
-
-    .mini-metric{
-      background:var(--surface-2);
-      border:1px solid var(--line);
-      border-radius:14px;
-      padding:12px 14px;
-    }
-
-    .mini-metric .mm-label{
-      font-size:11px;
-      text-transform:uppercase;
-      color:var(--subtle);
-      margin-bottom:4px;
-      letter-spacing:.06em;
-    }
-
-    .mini-metric .mm-value{
-      font-size:20px;
-      font-weight:800;
-    }
-
-    .chart-card{
-      border:1px solid var(--line);
-      border-radius:18px;
-      background:var(--surface);
-      padding:18px;
-    }
-
-    .chart-frame{
-      margin-top:10px;
-      border:1px dashed #cbd5e1;
-      border-radius:14px;
-      min-height:260px;
-      background:
-        linear-gradient(to right, rgba(148,163,184,.12) 1px, transparent 1px) 0 0/48px 100%,
-        linear-gradient(to bottom, rgba(148,163,184,.12) 1px, transparent 1px) 0 0/100% 40px,
-        #fcfdff;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      text-align:center;
-      color:var(--subtle);
-      font-size:14px;
-      padding:18px;
-    }
-
-    .insight-strip{
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:12px;
-      margin-top:14px;
-    }
-
-    .insight-chip{
-      background:#f8fafc;
-      border:1px solid var(--line);
-      border-radius:14px;
-      padding:12px 14px;
-    }
-
-    .insight-chip .i-title{
-      font-size:11px;
-      text-transform:uppercase;
-      color:var(--subtle);
-      margin-bottom:6px;
-      letter-spacing:.06em;
-    }
-
-    .insight-chip .i-body{
-      font-size:13px;
-      line-height:1.5;
-      color:var(--ink);
-    }
-
-    table{
-      width:100%;
-      border-collapse:collapse;
-      overflow:hidden;
-      border-radius:16px;
-      border:1px solid var(--line);
-      background:var(--surface);
-    }
-
-    thead th{
-      background:#0b2343;
-      color:#8ce9d7;
-      font-size:11px;
-      text-transform:uppercase;
-      letter-spacing:.07em;
-      text-align:left;
-      padding:12px 14px;
-      vertical-align:top;
-    }
-
-    tbody td{
-      padding:12px 14px;
-      border-top:1px solid var(--line);
-      font-size:13px;
-      line-height:1.45;
-      vertical-align:top;
-    }
-
-    tbody tr:nth-child(even) td{
-      background:#fbfdff;
-    }
-
-    .muted{color:var(--muted)}
-    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
-    .divider{height:1px;background:var(--line);margin:22px 0}
-    .footnotes{
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:16px;
-    }
-
-    .footnote-box{
-      background:#fbfdff;
-      border:1px solid var(--line);
-      border-radius:16px;
-      padding:16px;
-    }
-
-    .footnote-box h4{
-      margin:0 0 10px;
-      font-size:13px;
-      text-transform:uppercase;
-      letter-spacing:.06em;
-      color:var(--subtle);
-    }
-
-    .footer{
-      display:flex;
-      justify-content:space-between;
-      gap:16px;
-      align-items:center;
-      border-top:1px solid var(--line);
-      padding-top:18px;
-      margin-top:24px;
-      color:var(--muted);
-      font-size:12px;
-    }
-
-    .pill-row{
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-    }
-
-    .pill{
-      border-radius:999px;
-      border:1px solid var(--line);
-      background:#fff;
-      padding:8px 12px;
-      font-size:12px;
-      color:var(--muted);
-    }
-
-    .callout{
-      border-left:4px solid var(--brand);
-      background:#f0fdfa;
-      padding:14px 16px;
-      border-radius:0 14px 14px 0;
-      color:#0f172a;
-      font-size:14px;
-      line-height:1.6;
-    }
-
-    @media print{
-      body{background:#fff}
-      .report{width:auto;margin:0}
-      .page{
-        margin:0 0 14px 0;
-        box-shadow:none;
-        border-radius:0;
-        border:none;
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Veyviz Enterprise Report Template</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --ink: #0f172a;
+        --muted: #475569;
+        --subtle: #94a3b8;
+        --line: #dbe5ef;
+        --brand: #00c9a7;
+        --brand-2: #06203f;
+        --good: #0f9f6e;
+        --warn: #d97706;
+        --bad: #dc2626;
+        --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        --radius: 16px;
+        --radius-sm: 12px;
+        --gap: 16px;
+        --page-width: 1120px;
       }
-    }
 
-    @media (max-width: 1080px){
-      .hero-bottom,.grid-2,.footnotes,.kpi-grid,.grid-3,.insight-strip,.mini-metrics{grid-template-columns:1fr}
-      .hero-top{flex-direction:column}
-      .meta-stack{width:100%}
-    }
-  </style>
-</head>
-<body>
-  <div class="report">
-    <!-- PAGE 1 -->
-    <section class="page">
-      <div class="hero">
-        <div class="hero-top">
-          <div>
-            <div class="eyebrow">Veyviz Intelligence Report</div>
-            <h1>{{meta.siteName}} Operations, Security & Infrastructure Report</h1>
-            <p class="subtitle">
-              Decision-ready daily summary for operations leaders. This version is designed to work as
-              both a browser preview and a print/PDF attachment.
-            </p>
-          </div>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Arial,
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
 
-          <div class="meta-stack">
-            <div class="meta-chip">
-              <div class="meta-label">Reporting Window</div>
-              <div class="meta-value">{{meta.window}}</div>
-            </div>
-            <div class="meta-chip">
-              <div class="meta-label">Report ID</div>
-              <div class="meta-value mono">{{meta.reportId}}</div>
-            </div>
-            <div class="meta-chip">
-              <div class="meta-label">Prepared For</div>
-              <div class="meta-value">{{meta.preparedFor}}</div>
-            </div>
-          </div>
-        </div>
+      .report {
+        width: min(var(--page-width), calc(100vw - 32px));
+        margin: 24px auto 48px;
+      }
 
-        <div class="hero-bottom">
-          <div class="summary-card">
-            <h2>Executive Summary</h2>
-            <p>{{summary.text}}</p>
-          </div>
+      .page {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        margin-bottom: 24px;
+        page-break-after: always;
+      }
 
-          <div class="quality-card">
-            <h2>Data Quality Snapshot</h2>
-            <div class="quality-grid">
-              <div class="quality-stat">
-                <div class="q-label">Camera Health</div>
-                <div class="q-value">{{kpis.cameraHealth}}%</div>
-              </div>
-              <div class="quality-stat">
-                <div class="q-label">Offline Cameras</div>
-                <div class="q-value">{{kpis.cameraOffline}}</div>
-              </div>
-              <div class="quality-stat">
-                <div class="q-label">Floors Monitored</div>
-                <div class="q-value">{{kpis.floorsMonitored}}</div>
-              </div>
-              <div class="quality-stat">
-                <div class="q-label">Active Zones</div>
-                <div class="q-value">{{kpis.activeZones}}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      .page:last-child {
+        page-break-after: auto;
+      }
 
-      <div class="page-inner">
-        <!-- Recommended: switch class to good/warn/bad dynamically -->
-        <div class="banner">
-          <div>
-            <strong>Report Confidence: {{dataQuality.label}}</strong><br />
-            <span>{{dataQuality.description}}</span>
-          </div>
-          <span class="badge {{dataQuality.tone}}">{{dataQuality.coveragePct}}% data coverage</span>
-        </div>
+      .page-inner {
+        padding: 28px 32px 28px;
+      }
 
-        <div class="section">
-          <div class="section-header">
+      .hero {
+        background:
+          radial-gradient(circle at top right, rgba(0, 201, 167, 0.16), transparent 36%),
+          linear-gradient(135deg, #041426 0%, #071e3b 58%, #0a2447 100%);
+        color: #fff;
+        padding: 28px 32px 24px;
+      }
+
+      .hero-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        align-items: flex-start;
+        margin-bottom: 22px;
+      }
+
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #7fe8d5;
+        margin-bottom: 10px;
+      }
+
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: 34px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+      }
+
+      .hero .subtitle {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.55;
+        max-width: 760px;
+        color: #cbd5e1;
+      }
+
+      .meta-stack {
+        min-width: 280px;
+        display: grid;
+        gap: 12px;
+      }
+
+      .meta-chip {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        padding: 12px 14px;
+        backdrop-filter: blur(8px);
+      }
+
+      .meta-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #9fb6d1;
+        margin-bottom: 5px;
+      }
+
+      .meta-value {
+        font-size: 14px;
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .hero-bottom {
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      .summary-card,
+      .quality-card {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 18px;
+        padding: 18px 18px;
+      }
+
+      .summary-card h2,
+      .quality-card h2 {
+        margin: 0 0 10px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #7fe8d5;
+      }
+
+      .summary-card p {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.7;
+        color: #e2e8f0;
+      }
+
+      .quality-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 10px;
+      }
+
+      .quality-stat {
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+
+      .quality-stat .q-label {
+        font-size: 11px;
+        color: #aac3da;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .quality-stat .q-value {
+        font-size: 19px;
+        font-weight: 800;
+        color: #fff;
+      }
+
+      .banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #eefbf7;
+        border: 1px solid #c7f1e6;
+        border-radius: 16px;
+        padding: 14px 16px;
+        margin: 22px 0 18px;
+      }
+
+      .banner strong {
+        font-size: 14px;
+      }
+      .banner span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 999px;
+        padding: 8px 12px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+      .badge.good {
+        background: #e8f8f2;
+        color: var(--good);
+        border: 1px solid #b9ecd8;
+      }
+      .badge.warn {
+        background: #fff6e8;
+        color: var(--warn);
+        border: 1px solid #f5d7a6;
+      }
+      .badge.bad {
+        background: #fff0f0;
+        color: var(--bad);
+        border: 1px solid #f2b9b9;
+      }
+      .badge.dark {
+        background: #0b2343;
+        color: #7fe8d5;
+        border: 1px solid #13345f;
+      }
+
+      .section {
+        margin-top: 24px;
+      }
+
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 14px;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 22px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      .section-subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .kpi {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        min-height: 116px;
+      }
+
+      .kpi .label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--subtle);
+        margin-bottom: 8px;
+      }
+
+      .kpi .value {
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        margin-bottom: 6px;
+      }
+
+      .kpi .hint {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 16px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 18px;
+      }
+
+      .panel h3 {
+        margin: 0 0 12px;
+        font-size: 16px;
+        line-height: 1.3;
+      }
+
+      .panel h4 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--subtle);
+      }
+
+      .list {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      .list li {
+        margin: 8px 0;
+        line-height: 1.55;
+        color: var(--ink);
+      }
+
+      .list li small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 3px;
+      }
+
+      .mini-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .mini-metric {
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+
+      .mini-metric .mm-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        color: var(--subtle);
+        margin-bottom: 4px;
+        letter-spacing: 0.06em;
+      }
+
+      .mini-metric .mm-value {
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      .chart-card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+        padding: 18px;
+      }
+
+      .chart-frame {
+        margin-top: 10px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 14px;
+        min-height: 260px;
+        background:
+          linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px) 0 0/48px 100%,
+          linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px) 0 0/100% 40px,
+          #fcfdff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: var(--subtle);
+        font-size: 14px;
+        padding: 18px;
+      }
+
+      .insight-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+
+      .insight-chip {
+        background: #f8fafc;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+
+      .insight-chip .i-title {
+        font-size: 11px;
+        text-transform: uppercase;
+        color: var(--subtle);
+        margin-bottom: 6px;
+        letter-spacing: 0.06em;
+      }
+
+      .insight-chip .i-body {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+
+      thead th {
+        background: #0b2343;
+        color: #8ce9d7;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        text-align: left;
+        padding: 12px 14px;
+        vertical-align: top;
+      }
+
+      tbody td {
+        padding: 12px 14px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        line-height: 1.45;
+        vertical-align: top;
+      }
+
+      tbody tr:nth-child(even) td {
+        background: #fbfdff;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .divider {
+        height: 1px;
+        background: var(--line);
+        margin: 22px 0;
+      }
+      .footnotes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+
+      .footnote-box {
+        background: #fbfdff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px;
+      }
+
+      .footnote-box h4 {
+        margin: 0 0 10px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--subtle);
+      }
+
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+        margin-top: 24px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .pill-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 8px 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .callout {
+        border-left: 4px solid var(--brand);
+        background: #f0fdfa;
+        padding: 14px 16px;
+        border-radius: 0 14px 14px 0;
+        color: #0f172a;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      @media print {
+        body {
+          background: #fff;
+        }
+        .report {
+          width: auto;
+          margin: 0;
+        }
+        .page {
+          margin: 0 0 14px 0;
+          box-shadow: none;
+          border-radius: 0;
+          border: none;
+        }
+      }
+
+      @media (max-width: 1080px) {
+        .hero-bottom,
+        .grid-2,
+        .footnotes,
+        .kpi-grid,
+        .grid-3,
+        .insight-strip,
+        .mini-metrics {
+          grid-template-columns: 1fr;
+        }
+        .hero-top {
+          flex-direction: column;
+        }
+        .meta-stack {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="report">
+      <!-- PAGE 1 -->
+      <section class="page">
+        <div class="hero">
+          <div class="hero-top">
             <div>
-              <h2 class="section-title">Key Metrics at a Glance</h2>
-              <p class="section-subtitle">Only show metrics that are valid for the current report window.</p>
+              <div class="eyebrow">Veyviz Intelligence Report</div>
+              <h1>{{meta.siteName}} Operations, Security & Infrastructure Report</h1>
+              <p class="subtitle">
+                Decision-ready daily summary for operations leaders. This version is designed to
+                work as both a browser preview and a print/PDF attachment.
+              </p>
             </div>
-            <span class="badge dark">{{meta.classification}}</span>
+
+            <div class="meta-stack">
+              <div class="meta-chip">
+                <div class="meta-label">Reporting Window</div>
+                <div class="meta-value">{{meta.window}}</div>
+              </div>
+              <div class="meta-chip">
+                <div class="meta-label">Report ID</div>
+                <div class="meta-value mono">{{meta.reportId}}</div>
+              </div>
+              <div class="meta-chip">
+                <div class="meta-label">Prepared For</div>
+                <div class="meta-value">{{meta.preparedFor}}</div>
+              </div>
+            </div>
           </div>
 
-          <div class="kpi-grid">
-            <article class="kpi">
-              <div class="label">Reporting-day Entries</div>
-              <div class="value">{{kpis.totalEntries}}</div>
-              <div class="hint">Saved entry total for the reporting day shown</div>
-            </article>
-            <article class="kpi">
-              <div class="label">Peak Recorded Area Count</div>
-              <div class="value">{{kpis.peakOccupancy}}</div>
-              <div class="hint">Highest valid direct named-area reading at {{kpis.peakTime}}</div>
-            </article>
-            <article class="kpi">
-              <div class="label">Mall People Estimate</div>
-              <div class="value">{{kpis.mallPeopleEstimate}}</div>
-              <div class="hint">Opening people count plus reporting-day entries minus exits</div>
-            </article>
-            <article class="kpi">
-              <div class="label">Total Alerts</div>
-              <div class="value">{{alerts.total}}</div>
-              <div class="hint">All alerts in the selected window</div>
-            </article>
-            <article class="kpi">
-              <div class="label">Camera Availability</div>
-              <div class="value">{{kpis.cameraHealth}}%</div>
-              <div class="hint">{{kpis.cameraTotal}} cameras in scope</div>
-            </article>
-            <article class="kpi">
-              <div class="label">Sampled Selected-window Net Crossings (Not Auditable)</div>
-              <div class="value">{{analytics.footfall.netTally}}</div>
-              <div class="hint">Legacy sampled history can undercount and is not an auditable total</div>
-            </article>
-          </div>
-        </div>
+          <div class="hero-bottom">
+            <div class="summary-card">
+              <h2>Executive Summary</h2>
+              <p>{{summary.text}}</p>
+            </div>
 
-        <div class="section grid-2">
-          <div class="panel">
-            <h3>Top Risks & Exceptions</h3>
-            <ol class="list">
-              {{#each topRisks}}
-              <li>
-                <strong>{{title}}</strong>
-                <small>{{detail}}</small>
-              </li>
-              {{/each}}
-            </ol>
-          </div>
-
-          <div class="panel">
-            <h3>Recommended Actions</h3>
-            <ol class="list">
-              {{#each recommendedActions}}
-              <li>
-                <strong>{{action}}</strong>
-                <small>Owner: {{owner}} · Priority: {{priority}}</small>
-              </li>
-              {{/each}}
-            </ol>
+            <div class="quality-card">
+              <h2>Data Quality Snapshot</h2>
+              <div class="quality-grid">
+                <div class="quality-stat">
+                  <div class="q-label">Camera Health</div>
+                  <div class="q-value">{{kpis.cameraHealth}}%</div>
+                </div>
+                <div class="quality-stat">
+                  <div class="q-label">Offline Cameras</div>
+                  <div class="q-value">{{kpis.cameraOffline}}</div>
+                </div>
+                <div class="quality-stat">
+                  <div class="q-label">Floors Monitored</div>
+                  <div class="q-value">{{kpis.floorsMonitored}}</div>
+                </div>
+                <div class="quality-stat">
+                  <div class="q-label">Active Zones</div>
+                  <div class="q-value">{{kpis.activeZones}}</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="section">
-          <div class="section-header">
+        <div class="page-inner">
+          <!-- Recommended: switch class to good/warn/bad dynamically -->
+          <div class="banner">
             <div>
-              <h2 class="section-title">Operational Highlights</h2>
-              <p class="section-subtitle">Human-readable takeaways placed before the detailed tables.</p>
+              <strong>Report Confidence: {{dataQuality.label}}</strong><br />
+              <span>{{dataQuality.description}}</span>
+            </div>
+            <span class="badge {{dataQuality.tone}}"
+              >{{dataQuality.coveragePct}}% data coverage</span
+            >
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Key Metrics at a Glance</h2>
+                <p class="section-subtitle">
+                  Only show metrics that are valid for the current report window.
+                </p>
+              </div>
+              <span class="badge dark">{{meta.classification}}</span>
+            </div>
+
+            <div class="kpi-grid">
+              <article class="kpi">
+                <div class="label">Reporting-day Entries</div>
+                <div class="value">{{kpis.totalEntries}}</div>
+                <div class="hint">Saved entry total for the reporting day shown</div>
+              </article>
+              <article class="kpi">
+                <div class="label">Peak Recorded Area Count</div>
+                <div class="value">{{kpis.peakOccupancy}}</div>
+                <div class="hint">Highest valid direct named-area reading at {{kpis.peakTime}}</div>
+              </article>
+              <article class="kpi">
+                <div class="label">Mall People Estimate</div>
+                <div class="value">{{kpis.mallPeopleEstimate}}</div>
+                <div class="hint">Opening people count plus reporting-day entries minus exits</div>
+              </article>
+              <article class="kpi">
+                <div class="label">Total Incidents</div>
+                <div class="value">{{alerts.total}}</div>
+                <div class="hint">Grouped incidents in the selected window</div>
+              </article>
+              <article class="kpi">
+                <div class="label">Camera Availability</div>
+                <div class="value">{{kpis.cameraHealth}}%</div>
+                <div class="hint">{{kpis.cameraTotal}} cameras in scope</div>
+              </article>
+              <article class="kpi">
+                <div class="label">Sampled Selected-window Net Crossings (Not Auditable)</div>
+                <div class="value">{{analytics.footfall.netTally}}</div>
+                <div class="hint">
+                  Legacy sampled history can undercount and is not an auditable total
+                </div>
+              </article>
             </div>
           </div>
-          <div class="grid-3">
+
+          <div class="section grid-2">
             <div class="panel">
-              <h4>Sampled Crossing History (Not Auditable)</h4>
-              <p><strong>Sampled peak hour:</strong> {{analytics.footfall.peakHour}}</p>
-              <p class="muted">Pre-cutover crossing history can undercount. Treat these values as sampled context, not auditable totals.</p>
-            </div>
-            <div class="panel">
-              <h4>Alerts</h4>
-              <p><strong>Highest category:</strong> {{topAlertCategory.name}} ({{topAlertCategory.count}})</p>
-              <p class="muted">Summarize only what matters operationally. Avoid raw internal IDs unless no human label exists.</p>
-            </div>
-            <div class="panel">
-              <h4>Infrastructure</h4>
-              <p><strong>Offline cameras:</strong> {{kpis.cameraOffline}}</p>
-              <p class="muted">If no device issues exist, render a concise positive state instead of a long empty section.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="footer">
-          <div>Generated {{meta.generatedAt}} · Site {{meta.siteName}} · {{meta.siteLocation}}</div>
-          <div class="mono">{{meta.reportId}}</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PAGE 2 -->
-    <section class="page">
-      <div class="page-inner">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Movement & People Counts</h2>
-            <p class="section-subtitle">Verified people counts are labelled separately. Pre-cutover crossing history is sampled, can undercount, and is not auditable.</p>
-          </div>
-          <div class="pill-row">
-            <span class="pill">Sampled Entries (Not Auditable): {{analytics.footfall.totalIn}}</span>
-            <span class="pill">Sampled Exits (Not Auditable): {{analytics.footfall.totalOut}}</span>
-            <span class="pill">Sampled Net (Not Auditable): {{analytics.footfall.netTally}}</span>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="chart-card">
-            <h3>Sampled Hourly Crossings (Not Auditable)</h3>
-            <!-- Replace this frame with your chart image/svg if data exists -->
-            <div class="chart-frame">
-              {{#if analytics.hourlyFootfallHasData}}
-                <img src="{{charts.hourlyFootfall}}" alt="Sampled hourly crossings chart; not auditable" style="max-width:100%; max-height:240px;" />
-              {{else}}
-                No sampled pre-cutover crossing history was available in this report window.
-              {{/if}}
-            </div>
-
-            <div class="insight-strip">
-              <div class="insight-chip">
-                <div class="i-title">Sampled Peak Hour (Not Auditable)</div>
-                <div class="i-body">{{analytics.footfall.peakHour}}</div>
-              </div>
-              <div class="insight-chip">
-                <div class="i-title">Sampled Top Entry Location (Not Auditable)</div>
-                <div class="i-body">{{topEntryLocation.name}} ({{topEntryLocation.totalIn}})</div>
-              </div>
-              <div class="insight-chip">
-                <div class="i-title">Sampled Crossing Note (Not Auditable)</div>
-                <div class="i-body">{{trafficInsight}}</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="chart-card">
-            <h3>Sampled Area-count Trend</h3>
-            <div class="chart-frame">
-              {{#if analytics.occupancyCurveHasData}}
-                <img src="{{charts.occupancyCurve}}" alt="Sampled area-count trend chart" style="max-width:100%; max-height:240px;" />
-              {{else}}
-                No usable sampled area-count trend was recorded in this report window.
-              {{/if}}
-            </div>
-
-            <div class="insight-strip">
-              <div class="insight-chip">
-                <div class="i-title">Peak Recorded Area Count</div>
-                <div class="i-body">{{kpis.peakOccupancy}} at {{kpis.peakTime}}</div>
-              </div>
-              <div class="insight-chip">
-                <div class="i-title">Mall People Estimate</div>
-                <div class="i-body">{{kpis.mallPeopleEstimate}}</div>
-              </div>
-              <div class="insight-chip">
-                <div class="i-title">People-count Note</div>
-                <div class="i-body">{{occupancyInsight}}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Sampled Legacy Zone Activity (Not Auditable)</h2>
-              <p class="section-subtitle">These pre-cutover activity values can undercount. Do not use them as auditable crossing totals.</p>
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>Zone</th>
-                <th>Status</th>
-                <th>Sampled Activity (Not Auditable)</th>
-                <th>Peak Period</th>
-                <th>Insight</th>
-              </tr>
-            </thead>
-            <tbody>
-              {{#each zonePerformanceRows}}
-              <tr>
-                <td>{{name}}</td>
-                <td>{{status}}</td>
-                <td>{{flow}}</td>
-                <td>{{peakPeriod}}</td>
-                <td>{{insight}}</td>
-              </tr>
-              {{/each}}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="section">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Floor Performance</h2>
-              <p class="section-subtitle">Current, peak, and time-segment values should use clearly labeled semantics.</p>
-            </div>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Floor</th>
-                <th>Current</th>
-                <th>Peak</th>
-                <th>Peak Time</th>
-                <th>Morning</th>
-                <th>Afternoon</th>
-                <th>Evening</th>
-                <th>Top Zone</th>
-              </tr>
-            </thead>
-            <tbody>
-              {{#each floorPerformance}}
-              <tr>
-                <td>{{floor}}</td>
-                <td>{{totalCount}}</td>
-                <td>{{peakCount}}</td>
-                <td>{{peakPeriod}}</td>
-                <td>{{segments.morning}}</td>
-                <td>{{segments.afternoon}}</td>
-                <td>{{segments.evening}}</td>
-                <td>{{topZone}}</td>
-              </tr>
-              {{/each}}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="footer">
-          <div>Movement & People Counts · Sampled Crossing History Is Not Auditable</div>
-          <div class="mono">{{meta.reportId}}</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PAGE 3 -->
-    <section class="page">
-      <div class="page-inner">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Alerts, Anomalies & Infrastructure</h2>
-            <p class="section-subtitle">Make security and infrastructure sections compact and decision-oriented.</p>
-          </div>
-          <span class="badge {{alertTone}}">{{alerts.total}} alerts in window</span>
-        </div>
-
-        <div class="grid-2">
-          <div class="panel">
-            <h3>Alert Breakdown</h3>
-            <div class="mini-metrics">
-              <div class="mini-metric">
-                <div class="mm-label">Operational</div>
-                <div class="mm-value">{{alertTotals.operational}}</div>
-              </div>
-              <div class="mini-metric">
-                <div class="mm-label">Suspicious</div>
-                <div class="mm-value">{{alertTotals.suspicious}}</div>
-              </div>
-              <div class="mini-metric">
-                <div class="mm-label">Unclassified</div>
-                <div class="mm-value">{{alertTotals.unclassified}}</div>
-              </div>
-            </div>
-            <div class="divider"></div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Alert Type</th>
-                  <th>Count</th>
-                </tr>
-              </thead>
-              <tbody>
-                {{#each alerts.byType}}
-                <tr>
-                  <td>{{type}}</td>
-                  <td>{{count}}</td>
-                </tr>
+              <h3>Top Risks & Exceptions</h3>
+              <ol class="list">
+                {{#each topRisks}}
+                <li>
+                  <strong>{{title}}</strong>
+                  <small>{{detail}}</small>
+                </li>
                 {{/each}}
-              </tbody>
-            </table>
+              </ol>
+            </div>
+
+            <div class="panel">
+              <h3>Recommended Actions</h3>
+              <ol class="list">
+                {{#each recommendedActions}}
+                <li>
+                  <strong>{{action}}</strong>
+                  <small>Owner: {{owner}} · Priority: {{priority}}</small>
+                </li>
+                {{/each}}
+              </ol>
+            </div>
           </div>
 
-          <div class="panel">
-            <h3>Priority Anomalies</h3>
-            {{#if analytics.anomalies.length}}
-            <ol class="list">
-              {{#each analytics.anomalies}}
-              <li>
-                <strong>{{message}}</strong>
-                <small>{{severity}} · {{time}}</small>
-              </li>
-              {{/each}}
-            </ol>
-            {{else}}
-            <div class="callout">
-              No priority anomalies were recorded in this report window.
+          <div class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Operational Highlights</h2>
+                <p class="section-subtitle">
+                  Human-readable takeaways placed before the detailed tables.
+                </p>
+              </div>
             </div>
-            {{/if}}
+            <div class="grid-3">
+              <div class="panel">
+                <h4>Sampled Crossing History (Not Auditable)</h4>
+                <p><strong>Sampled peak hour:</strong> {{analytics.footfall.peakHour}}</p>
+                <p class="muted">
+                  Pre-cutover crossing history can undercount. Treat these values as sampled
+                  context, not auditable totals.
+                </p>
+              </div>
+              <div class="panel">
+                <h4>Alerts</h4>
+                <p>
+                  <strong>Highest category:</strong> {{topAlertCategory.name}}
+                  ({{topAlertCategory.count}})
+                </p>
+                <p class="muted">
+                  Summarize only what matters operationally. Avoid raw internal IDs unless no human
+                  label exists.
+                </p>
+              </div>
+              <div class="panel">
+                <h4>Infrastructure</h4>
+                <p><strong>Offline cameras:</strong> {{kpis.cameraOffline}}</p>
+                <p class="muted">
+                  If no device issues exist, render a concise positive state instead of a long empty
+                  section.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <div>
+              Generated {{meta.generatedAt}} · Site {{meta.siteName}} · {{meta.siteLocation}}
+            </div>
+            <div class="mono">{{meta.reportId}}</div>
           </div>
         </div>
+      </section>
 
-        <div class="section">
+      <!-- PAGE 2 -->
+      <section class="page">
+        <div class="page-inner">
           <div class="section-header">
             <div>
-              <h2 class="section-title">Infrastructure Health</h2>
-              <p class="section-subtitle">Keep this section brief when the estate is healthy.</p>
+              <h2 class="section-title">Movement & People Counts</h2>
+              <p class="section-subtitle">
+                Verified people counts are labelled separately. Pre-cutover crossing history is
+                sampled, can undercount, and is not auditable.
+              </p>
+            </div>
+            <div class="pill-row">
+              <span class="pill"
+                >Sampled Entries (Not Auditable): {{analytics.footfall.totalIn}}</span
+              >
+              <span class="pill"
+                >Sampled Exits (Not Auditable): {{analytics.footfall.totalOut}}</span
+              >
+              <span class="pill">Sampled Net (Not Auditable): {{analytics.footfall.netTally}}</span>
             </div>
           </div>
 
           <div class="grid-2">
-            <div class="panel">
-              <h3>Camera Availability Summary</h3>
-              <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-                <article class="kpi" style="min-height:90px;">
-                  <div class="label">Online</div>
-                  <div class="value">{{cameraHealthBreakdown.online}}</div>
-                  <div class="hint">Cameras currently healthy</div>
-                </article>
-                <article class="kpi" style="min-height:90px;">
-                  <div class="label">Offline</div>
-                  <div class="value">{{cameraHealthBreakdown.offline}}</div>
-                  <div class="hint">Requires operator attention</div>
-                </article>
-                <article class="kpi" style="min-height:90px;">
-                  <div class="label">Availability</div>
-                  <div class="value">{{kpis.cameraHealth}}%</div>
-                  <div class="hint">Across all cameras in scope</div>
-                </article>
+            <div class="chart-card">
+              <h3>Sampled Hourly Crossings (Not Auditable)</h3>
+              <!-- Replace this frame with your chart image/svg if data exists -->
+              <div class="chart-frame">
+                {{#if analytics.hourlyFootfallHasData}}
+                <img
+                  src="{{charts.hourlyFootfall}}"
+                  alt="Sampled hourly crossings chart; not auditable"
+                  style="max-width: 100%; max-height: 240px"
+                />
+                {{else}} No sampled pre-cutover crossing history was available in this report
+                window. {{/if}}
+              </div>
+
+              <div class="insight-strip">
+                <div class="insight-chip">
+                  <div class="i-title">Sampled Peak Hour (Not Auditable)</div>
+                  <div class="i-body">{{analytics.footfall.peakHour}}</div>
+                </div>
+                <div class="insight-chip">
+                  <div class="i-title">Sampled Top Entry Location (Not Auditable)</div>
+                  <div class="i-body">{{topEntryLocation.name}} ({{topEntryLocation.totalIn}})</div>
+                </div>
+                <div class="insight-chip">
+                  <div class="i-title">Sampled Crossing Note (Not Auditable)</div>
+                  <div class="i-body">{{trafficInsight}}</div>
+                </div>
               </div>
             </div>
 
-            <div class="panel">
-              <h3>Operator Note</h3>
-              <div class="callout">
-                {{infrastructureNarrative}}
+            <div class="chart-card">
+              <h3>Sampled Area-count Trend</h3>
+              <div class="chart-frame">
+                {{#if analytics.occupancyCurveHasData}}
+                <img
+                  src="{{charts.occupancyCurve}}"
+                  alt="Sampled area-count trend chart"
+                  style="max-width: 100%; max-height: 240px"
+                />
+                {{else}} No usable sampled area-count trend was recorded in this report window.
+                {{/if}}
+              </div>
+
+              <div class="insight-strip">
+                <div class="insight-chip">
+                  <div class="i-title">Peak Recorded Area Count</div>
+                  <div class="i-body">{{kpis.peakOccupancy}} at {{kpis.peakTime}}</div>
+                </div>
+                <div class="insight-chip">
+                  <div class="i-title">Mall People Estimate</div>
+                  <div class="i-body">{{kpis.mallPeopleEstimate}}</div>
+                </div>
+                <div class="insight-chip">
+                  <div class="i-title">People-count Note</div>
+                  <div class="i-body">{{occupancyInsight}}</div>
+                </div>
               </div>
             </div>
           </div>
 
-          {{#if analytics.offlineCameras.length}}
-          <div style="margin-top:16px;">
+          <div class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Sampled Legacy Zone Activity (Not Auditable)</h2>
+                <p class="section-subtitle">
+                  These pre-cutover activity values can undercount. Do not use them as auditable
+                  crossing totals.
+                </p>
+              </div>
+            </div>
+
             <table>
               <thead>
                 <tr>
-                  <th>Camera</th>
-                  <th>Location</th>
-                  <th>Last Heartbeat</th>
+                  <th>Zone</th>
                   <th>Status</th>
+                  <th>Sampled Activity (Not Auditable)</th>
+                  <th>Peak Period</th>
+                  <th>Insight</th>
                 </tr>
               </thead>
               <tbody>
-                {{#each analytics.offlineCameras}}
+                {{#each zonePerformanceRows}}
                 <tr>
-                  <td>{{cameraId}}</td>
-                  <td>{{location}}</td>
-                  <td>{{lastHeartbeat}}</td>
-                  <td>Offline</td>
+                  <td>{{name}}</td>
+                  <td>{{status}}</td>
+                  <td>{{flow}}</td>
+                  <td>{{peakPeriod}}</td>
+                  <td>{{insight}}</td>
                 </tr>
                 {{/each}}
               </tbody>
             </table>
           </div>
-          {{/if}}
-        </div>
 
-        <div class="section">
+          <div class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Floor Performance</h2>
+                <p class="section-subtitle">
+                  Current, peak, and time-segment values should use clearly labeled semantics.
+                </p>
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Floor</th>
+                  <th>Current</th>
+                  <th>Peak</th>
+                  <th>Peak Time</th>
+                  <th>Morning</th>
+                  <th>Afternoon</th>
+                  <th>Evening</th>
+                  <th>Top Zone</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{#each floorPerformance}}
+                <tr>
+                  <td>{{floor}}</td>
+                  <td>{{totalCount}}</td>
+                  <td>{{peakCount}}</td>
+                  <td>{{peakPeriod}}</td>
+                  <td>{{segments.morning}}</td>
+                  <td>{{segments.afternoon}}</td>
+                  <td>{{segments.evening}}</td>
+                  <td>{{topZone}}</td>
+                </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="footer">
+            <div>Movement & People Counts · Sampled Crossing History Is Not Auditable</div>
+            <div class="mono">{{meta.reportId}}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3 -->
+      <section class="page">
+        <div class="page-inner">
           <div class="section-header">
             <div>
-              <h2 class="section-title">Methodology & Caveats</h2>
-              <p class="section-subtitle">This page is what makes the report feel enterprise-grade and trustworthy.</p>
+              <h2 class="section-title">Alerts, Anomalies & Infrastructure</h2>
+              <p class="section-subtitle">
+                Make security and infrastructure sections compact and decision-oriented.
+              </p>
+            </div>
+            <span class="badge {{alertTone}}">{{alerts.total}} incidents in window</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Alert Breakdown</h3>
+              <div class="mini-metrics">
+                <div class="mini-metric">
+                  <div class="mm-label">Operational</div>
+                  <div class="mm-value">{{alertTotals.operational}}</div>
+                </div>
+                <div class="mini-metric">
+                  <div class="mm-label">Suspicious</div>
+                  <div class="mm-value">{{alertTotals.suspicious}}</div>
+                </div>
+                <div class="mini-metric">
+                  <div class="mm-label">Unclassified</div>
+                  <div class="mm-value">{{alertTotals.unclassified}}</div>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Alert Type</th>
+                    <th>Count</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each alerts.byType}}
+                  <tr>
+                    <td>{{type}}</td>
+                    <td>{{count}}</td>
+                  </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="panel">
+              <h3>Priority Anomalies</h3>
+              {{#if analytics.anomalies.length}}
+              <ol class="list">
+                {{#each analytics.anomalies}}
+                <li>
+                  <strong>{{message}}</strong>
+                  <small>{{severity}} · {{time}}</small>
+                </li>
+                {{/each}}
+              </ol>
+              {{else}}
+              <div class="callout">No priority anomalies were recorded in this report window.</div>
+              {{/if}}
             </div>
           </div>
 
-          <div class="footnotes">
-            <div class="footnote-box">
-              <h4>Metric Semantics</h4>
-              <ul class="list">
-                <li><strong>People Here Now</strong> = latest valid direct reading for one named area.</li>
-                <li><strong>Latest Movement</strong> = most recent entry and exit change at one boundary.</li>
-                <li><strong>Reporting-day Totals</strong> = saved entries and exits for the configured site business day.</li>
-                <li><strong>Mall People Estimate</strong> = opening people count plus reporting-day entries minus reporting-day exits.</li>
-                <li><strong>Pre-cutover Crossing History</strong> = sampled activity that can undercount; its selected-window totals, hourly chart, peak, top location, and zone activity are not auditable.</li>
-              </ul>
+          <div class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Infrastructure Health</h2>
+                <p class="section-subtitle">Keep this section brief when the estate is healthy.</p>
+              </div>
             </div>
 
-            <div class="footnote-box">
-              <h4>Rendering Rules</h4>
-              <ul class="list">
-                <li>Hide empty charts; preserve a measured zero as 0.</li>
-                <li>Show missing or invalid owner data as unavailable, never as zero.</li>
-                <li>Never show placeholder metrics such as hardcoded dwell time.</li>
-                <li>Rename internal system labels to operator-facing names before display.</li>
-              </ul>
+            <div class="grid-2">
+              <div class="panel">
+                <h3>Camera Availability Summary</h3>
+                <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+                  <article class="kpi" style="min-height: 90px">
+                    <div class="label">Online</div>
+                    <div class="value">{{cameraHealthBreakdown.online}}</div>
+                    <div class="hint">Cameras currently healthy</div>
+                  </article>
+                  <article class="kpi" style="min-height: 90px">
+                    <div class="label">Offline</div>
+                    <div class="value">{{cameraHealthBreakdown.offline}}</div>
+                    <div class="hint">Requires operator attention</div>
+                  </article>
+                  <article class="kpi" style="min-height: 90px">
+                    <div class="label">Availability</div>
+                    <div class="value">{{kpis.cameraHealth}}%</div>
+                    <div class="hint">Across all cameras in scope</div>
+                  </article>
+                </div>
+              </div>
+
+              <div class="panel">
+                <h3>Operator Note</h3>
+                <div class="callout">{{infrastructureNarrative}}</div>
+              </div>
+            </div>
+
+            {{#if analytics.offlineCameras.length}}
+            <div style="margin-top: 16px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Camera</th>
+                    <th>Location</th>
+                    <th>Last Heartbeat</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each analytics.offlineCameras}}
+                  <tr>
+                    <td>{{cameraId}}</td>
+                    <td>{{location}}</td>
+                    <td>{{lastHeartbeat}}</td>
+                    <td>Offline</td>
+                  </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+            {{/if}}
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Methodology & Caveats</h2>
+                <p class="section-subtitle">
+                  This page is what makes the report feel enterprise-grade and trustworthy.
+                </p>
+              </div>
+            </div>
+
+            <div class="footnotes">
+              <div class="footnote-box">
+                <h4>Metric Semantics</h4>
+                <ul class="list">
+                  <li>
+                    <strong>People Here Now</strong> = latest valid direct reading for one named
+                    area.
+                  </li>
+                  <li>
+                    <strong>Latest Movement</strong> = most recent entry and exit change at one
+                    boundary.
+                  </li>
+                  <li>
+                    <strong>Reporting-day Totals</strong> = saved entries and exits for the
+                    configured site business day.
+                  </li>
+                  <li>
+                    <strong>Mall People Estimate</strong> = opening people count plus reporting-day
+                    entries minus reporting-day exits.
+                  </li>
+                  <li>
+                    <strong>Pre-cutover Crossing History</strong> = sampled activity that can
+                    undercount; its selected-window totals, hourly chart, peak, top location, and
+                    zone activity are not auditable.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="footnote-box">
+                <h4>Rendering Rules</h4>
+                <ul class="list">
+                  <li>Hide empty charts; preserve a measured zero as 0.</li>
+                  <li>Show missing or invalid owner data as unavailable, never as zero.</li>
+                  <li>Never show placeholder metrics such as hardcoded dwell time.</li>
+                  <li>Rename internal system labels to operator-facing names before display.</li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="footer">
-          <div>Generated automatically by Veyviz Edge Analytics Engine</div>
-          <div class="mono">{{meta.reportId}}</div>
+          <div class="footer">
+            <div>Generated automatically by Veyviz Edge Analytics Engine</div>
+            <div class="mono">{{meta.reportId}}</div>
+          </div>
         </div>
-      </div>
-    </section>
-  </div>
-</body>
+      </section>
+    </div>
+  </body>
 </html>

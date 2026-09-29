@@ -890,7 +890,12 @@ export class AnalyticsQueriesService {
     const to = this.parseTimestamp(query.to, Date.now());
     const match: Record<string, unknown> = {
       tenantId,
-      type: 'ai_rule_queue_threshold',
+      $or: [
+        { type: 'ai_rule_queue_threshold' },
+        {
+          'payload.aiRule.thresholdType': 'ai_rule_queue_threshold',
+        },
+      ],
       ts: { $gte: from, $lte: to },
     };
 

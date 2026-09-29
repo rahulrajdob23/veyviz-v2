@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MetaDeliveryCallbackController } from '../domains/meta-delivery-callback.controller';
 import { AppService } from '../app.service';
 import { NotificationService } from '../notification.service';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
@@ -22,6 +23,7 @@ import { WatchlistMatchReconciliationService } from '../services/watchlist-match
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    MetaDeliveryCallbackController,
     AlertsDomainController,
     AlertsHealthController,
     AlertsDeliveryMetricsController,

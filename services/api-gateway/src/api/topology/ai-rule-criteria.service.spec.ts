@@ -23,7 +23,9 @@ describe('AiRuleCriteriaService gateway client', () => {
   it('forwards criteria list requests to topology with the tenant from the principal', async () => {
     const send = jest.fn().mockReturnValue(of({ data: [] }));
     (createInternalTcpClient as jest.Mock).mockReturnValue({ send });
-    const service = new AiRuleCriteriaService();
+    const service = new AiRuleCriteriaService({
+      list: jest.fn().mockResolvedValue([]),
+    } as any);
 
     await expect(
       service.list('tenant-a', 'agent-1-cam-01', 12),
@@ -47,7 +49,9 @@ describe('AiRuleCriteriaService gateway client', () => {
       .fn()
       .mockReturnValue(of({ data: { ruleId: 'rule_queue_1' } }));
     (createInternalTcpClient as jest.Mock).mockReturnValue({ send });
-    const service = new AiRuleCriteriaService();
+    const service = new AiRuleCriteriaService({
+      list: jest.fn().mockResolvedValue([]),
+    } as any);
 
     await service.activate(
       'tenant-a',
@@ -74,12 +78,41 @@ describe('AiRuleCriteriaService gateway client', () => {
     );
   });
 
+  it('resolves the selected type using the principal tenant before forwarding', async () => {
+    const send = jest.fn().mockReturnValue(of({ data: {} }));
+    (createInternalTcpClient as jest.Mock).mockReturnValue({ send });
+    const list = jest
+      .fn()
+      .mockResolvedValue([
+        { key: 'lobby_queue', enabled: true, scope: { siteIds: ['site-1'] } },
+      ]);
+    const service = new AiRuleCriteriaService({ list } as any);
+    await service.activate('tenant-a', 'camera-a', {
+      alertTypeKey: 'lobby_queue',
+      tenantId: 'forged',
+    });
+    expect(list).toHaveBeenCalledWith('tenant-a');
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'ai-rule-criteria.activate' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        alertType: {
+          key: 'lobby_queue',
+          enabled: true,
+          scope: { siteIds: ['site-1'] },
+        },
+      }),
+    );
+  });
+
   it('forwards active calibration reads for topology sync consumers', async () => {
     const send = jest
       .fn()
       .mockReturnValue(of({ data: [{ ruleId: 'rule_queue_1' }] }));
     (createInternalTcpClient as jest.Mock).mockReturnValue({ send });
-    const service = new AiRuleCriteriaService();
+    const service = new AiRuleCriteriaService({
+      list: jest.fn().mockResolvedValue([]),
+    } as any);
 
     await service.activeForCalibration('tenant-a', 'agent-1-cam-01', 12);
 
@@ -96,7 +129,9 @@ describe('AiRuleCriteriaService gateway client', () => {
 
   it('fails closed when the internal service token is missing', async () => {
     delete process.env.INTERNAL_SERVICE_TOKEN;
-    const service = new AiRuleCriteriaService();
+    const service = new AiRuleCriteriaService({
+      list: jest.fn().mockResolvedValue([]),
+    } as any);
 
     await expect(service.list('tenant-a', 'agent-1-cam-01')).rejects.toThrow(
       'INTERNAL_SERVICE_TOKEN is required for internal service calls.',

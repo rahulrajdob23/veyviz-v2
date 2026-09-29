@@ -3,6 +3,27 @@ import { HealthController } from '../api/health/health.controller';
 import { InternalIamBootstrapController } from '../api/internal/iam-bootstrap.controller';
 
 describe('OidcGuard', () => {
+  it('allows the exact signed Meta callback route without a human session, while protecting adjacent routes', async () => {
+    const guard = await createGuard();
+    await expect(
+      guard.canActivate(
+        createContext({
+          url: '/api/alerts/meta-webhook',
+          method: 'POST',
+          headers: {},
+        }) as never,
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      guard.canActivate(
+        createContext({
+          url: '/api/alerts/meta-webhook/other',
+          method: 'POST',
+          headers: {},
+        }) as never,
+      ),
+    ).rejects.toMatchObject({ name: 'UnauthorizedException' });
+  });
   const originalApiClientId = process.env.KEYCLOAK_CLIENT_ID_API;
   const originalIssuer = process.env.KEYCLOAK_ISSUER;
   const originalJwksUrl = process.env.KEYCLOAK_JWKS_URL;

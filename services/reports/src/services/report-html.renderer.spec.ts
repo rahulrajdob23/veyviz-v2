@@ -2,6 +2,48 @@ import type { ReportPdfData } from './report-pdf';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
 import type { ReportOperatorFacts } from './report-metrics';
 
+it('labels grouped incident buckets separately from detections and exposes unavailable coverage', () => {
+  const data = Object.assign(createReportFixture(), {
+    incidentFacts: { hourly: [{ from: 0, to: 3600000, incidentCount: 2, detectionCount: 9 }] },
+    sourceAvailability: { lpr: 'unavailable' },
+  });
+  const html = renderEnterpriseReportHtml({ data });
+  expect(html).toContain('Hourly incidents and detections (UTC)');
+  expect(html).toContain('bucket totals may exceed the distinct window total');
+  expect(html).toContain('Report coverage');
+  expect(html).toContain('Unavailable');
+});
+
+it('renders frozen site facts with their scope and partial-evidence caveats', () => {
+  const data = Object.assign(createReportFixture(), {
+    siteFacts: {
+      scope: {
+        tenantId: 'tenant-a',
+        siteId: '<site-a>',
+        cameraIds: ['camera-a'],
+        from: 0,
+        to: 3600000,
+      },
+      capturedAt: '1970-01-01T01:00:00.000Z',
+      sources: {
+        watchlist: {
+          status: 'partial',
+          source: 'watchlist.alert_match_ids',
+          metrics: { confirmedLinkedMatchAlerts: 2 },
+          reason: 'Lower bound; zero does not prove no matches.',
+          timeBasis: 'Linked events in the report window.',
+        },
+      },
+    },
+  });
+  const html = renderEnterpriseReportHtml({ data });
+  expect(html).toContain('Site-wide source facts');
+  expect(html).toContain('Site &lt;site-a&gt;; 1 registered cameras');
+  expect(html).toContain('Partial');
+  expect(html).toContain('zero does not prove no matches');
+  expect(html).not.toContain('<site-a>');
+});
+
 function createReportFixture(): ReportPdfData {
   return {
     meta: {

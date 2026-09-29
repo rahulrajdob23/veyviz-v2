@@ -42,6 +42,7 @@ import {
   MeasurementBindingRevisionEntity,
   MeasurementConfigProjectionOutboxEntity,
 } from '../models/drawing-revisions.model';
+import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
 import { SyncCounterEntity } from '../models/sync-counter.model';
@@ -157,6 +158,8 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     private readonly bindingModel: Model<MeasurementBindingRevisionEntity>,
     @InjectModel(DrawingRuleRevisionEntity.name)
     private readonly ruleModel: Model<DrawingRuleRevisionEntity>,
+    @InjectModel(AiRuleCriteriaEntity.name)
+    private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
     @InjectModel(MeasurementConfigProjectionOutboxEntity.name)
     private readonly projectionModel: Model<MeasurementConfigProjectionOutboxEntity>,
     @InjectModel(CameraEntity.name)
@@ -474,7 +477,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     this.reject(body);
     const camera = await this.resolveCamera(tenantId, registryId);
     const request = this.parse(DrawingRuleActivationRequestSchema, body, 'drawing rule');
-    this.assertAlertTypeUsable(request.alertTypeKey, alertType, camera);
+    assertDrawingAlertTypeUsable(request.alertTypeKey, alertType, camera);
     const geometry = await this.requireGeometryRevision(
       tenantId,
       camera.id,
@@ -601,19 +604,32 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * are remapped OR DEACTIVATED", so switching the rule off is one of the two ways out.
    */
   async listRulesReferencingAlertType(tenantId: string, alertTypeKey: string) {
-    const rows = await this.ruleModel
-      .find({ tenantId, active: true, withdrawn: false })
-      .lean<DrawingRuleRevisionEntity[]>()
-      .exec();
+    const [rows, criteriaRows] = await Promise.all([
+      this.ruleModel
+        .find({ tenantId, active: true, withdrawn: false })
+        .lean<DrawingRuleRevisionEntity[]>()
+        .exec(),
+      this.criteriaModel.find({ tenantId, active: true }).lean<AiRuleCriteriaEntity[]>().exec(),
+    ]);
     return {
-      data: rows
-        .filter((row) => row.rule?.alertTypeKey === alertTypeKey)
-        .map((row) => ({
-          ruleId: row.ruleId,
-          ruleRevisionId: row.ruleRevisionId,
-          registryId: row.registryId,
-          name: row.rule.name,
-        })),
+      data: [
+        ...rows
+          .filter((row) => row.rule?.alertTypeKey === alertTypeKey)
+          .map((row) => ({
+            ruleId: row.ruleId,
+            ruleRevisionId: row.ruleRevisionId,
+            registryId: row.registryId,
+            name: row.rule.name,
+          })),
+        ...criteriaRows
+          .filter((row) => row.criteria?.alertTypeKey === alertTypeKey)
+          .map((row) => ({
+            ruleId: row.ruleId,
+            ruleRevisionId: row.criteriaRevisionId,
+            registryId: row.registryId,
+            name: row.criteria.ruleName ?? row.ruleId,
+          })),
+      ],
     };
   }
 
@@ -1340,62 +1356,6 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * "Belongs to the same tenant" is answered by construction: `alert-types.list` is tenant-scoped
    * by its own handler, so a row from another tenant cannot be in the answer.
    */
-  private assertAlertTypeUsable(
-    alertTypeKey: string | undefined,
-    alertType: ResolvedAlertType | null | undefined,
-    camera: CameraEntity,
-  ) {
-    if (!alertTypeKey) {
-      return;
-    }
-    if (alertType === undefined) {
-      throw new BadRequestException(
-        `alert type ${alertTypeKey} was not resolved, so the rule cannot be mapped to it`,
-      );
-    }
-    if (alertType === null) {
-      throw new BadRequestException(`alert type ${alertTypeKey} does not exist for this tenant`);
-    }
-    if (alertType.key !== alertTypeKey) {
-      throw new BadRequestException(`alert type ${alertTypeKey} was resolved as ${alertType.key}`);
-    }
-    if (!alertType.enabled) {
-      throw new BadRequestException(`alert type ${alertTypeKey} is disabled`);
-    }
-    this.assertScopeAdmitsCamera(alertTypeKey, alertType.scope, camera);
-  }
-
-  private assertScopeAdmitsCamera(
-    alertTypeKey: string,
-    scope: ResolvedAlertType['scope'],
-    camera: CameraEntity,
-  ) {
-    if (!scope) {
-      return;
-    }
-    const refuse = (reason: string) => {
-      throw new BadRequestException(`alert type ${alertTypeKey} ${reason}`);
-    };
-    const admits = (named: string[] | undefined, ...held: Array<string | undefined>) =>
-      !named ||
-      named.length === 0 ||
-      held.some((value) => value !== undefined && named.includes(value));
-
-    if (!admits(scope.siteIds, camera.siteId)) refuse('is scoped to other sites');
-    if (!admits(scope.agentIds, camera.agentId)) refuse('is scoped to other agents');
-    // Either identifier admits it: a scope written against the registry id and one written against
-    // the canonical camera id both mean this camera.
-    if (!admits(scope.cameraIds, camera.cameraId, camera.id)) refuse('is scoped to other cameras');
-    if (!admits(scope.zoneIds, camera.zoneId)) refuse('is scoped to zones this camera is not in');
-    // A camera row carries a `floorLabel` and no floor id, so a floor scope cannot be evaluated
-    // from here. Unevaluable is REFUSED, not assumed compatible — the operator widens the alert
-    // type or drops the floor scope, and either way nobody is told a rule is mapped when the
-    // mapping was never checked.
-    if (scope.floorIds && scope.floorIds.length > 0) {
-      refuse('is scoped by floor, which a camera-level rule cannot be checked against');
-    }
-  }
-
   private async requireGeometryRevision(
     tenantId: string,
     registryId: string,
@@ -1595,5 +1555,61 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
 
   private toIso(value: Date | string) {
     return value instanceof Date ? value.toISOString() : value;
+  }
+}
+
+export function assertDrawingAlertTypeUsable(
+  alertTypeKey: string | undefined,
+  alertType: ResolvedAlertType | null | undefined,
+  camera: CameraEntity,
+) {
+  if (!alertTypeKey) {
+    return;
+  }
+  if (alertType === undefined) {
+    throw new BadRequestException(
+      `alert type ${alertTypeKey} was not resolved, so the rule cannot be mapped to it`,
+    );
+  }
+  if (alertType === null) {
+    throw new BadRequestException(`alert type ${alertTypeKey} does not exist for this tenant`);
+  }
+  if (alertType.key !== alertTypeKey) {
+    throw new BadRequestException(`alert type ${alertTypeKey} was resolved as ${alertType.key}`);
+  }
+  if (!alertType.enabled) {
+    throw new BadRequestException(`alert type ${alertTypeKey} is disabled`);
+  }
+  assertScopeAdmitsCamera(alertTypeKey, alertType.scope, camera);
+}
+
+function assertScopeAdmitsCamera(
+  alertTypeKey: string,
+  scope: ResolvedAlertType['scope'],
+  camera: CameraEntity,
+) {
+  if (!scope) {
+    return;
+  }
+  const refuse = (reason: string) => {
+    throw new BadRequestException(`alert type ${alertTypeKey} ${reason}`);
+  };
+  const admits = (named: string[] | undefined, ...held: Array<string | undefined>) =>
+    !named ||
+    named.length === 0 ||
+    held.some((value) => value !== undefined && named.includes(value));
+
+  if (!admits(scope.siteIds, camera.siteId)) refuse('is scoped to other sites');
+  if (!admits(scope.agentIds, camera.agentId)) refuse('is scoped to other agents');
+  // Either identifier admits it: a scope written against the registry id and one written against
+  // the canonical camera id both mean this camera.
+  if (!admits(scope.cameraIds, camera.cameraId, camera.id)) refuse('is scoped to other cameras');
+  if (!admits(scope.zoneIds, camera.zoneId)) refuse('is scoped to zones this camera is not in');
+  // A camera row carries a `floorLabel` and no floor id, so a floor scope cannot be evaluated
+  // from here. Unevaluable is REFUSED, not assumed compatible — the operator widens the alert
+  // type or drops the floor scope, and either way nobody is told a rule is mapped when the
+  // mapping was never checked.
+  if (scope.floorIds && scope.floorIds.length > 0) {
+    refuse('is scoped by floor, which a camera-level rule cannot be checked against');
   }
 }

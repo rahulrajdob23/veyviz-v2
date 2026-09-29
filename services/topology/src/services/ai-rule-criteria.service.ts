@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -18,12 +23,14 @@ import type {
   CameraCalibrationEntranceLine,
   CameraCalibrationPerimeterPolygon,
 } from '@veyviz/shared';
-import type { Model } from 'mongoose';
+import type { ClientSession, Model } from 'mongoose';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { rejectForbiddenContent } from './forbidden-content';
+import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { assertDrawingAlertTypeUsable, type ResolvedAlertType } from './drawing-revisions.service';
 
 type Actor = {
   actorId?: string;
@@ -75,6 +82,7 @@ export class AiRuleCriteriaService {
     private readonly cameraModel: Model<CameraEntity>,
     @InjectModel(CameraCalibrationEntity.name)
     private readonly calibrationModel: Model<CameraCalibrationEntity>,
+    private readonly outbox: TopologySyncOutboxService,
   ) {}
 
   async list(tenantId: string, registryId: string, calibrationVersion?: number) {
@@ -110,10 +118,17 @@ export class AiRuleCriteriaService {
     return { data: rows.map((row) => this.toDto(row)) };
   }
 
-  async activateRevision(tenantId: string, registryId: string, body: unknown, actor: Actor = {}) {
+  async activateRevision(
+    tenantId: string,
+    registryId: string,
+    body: unknown,
+    actor: Actor = {},
+    alertType?: ResolvedAlertType | null,
+  ) {
     this.rejectForbiddenContent(body);
     const camera = await this.resolveCamera(tenantId, registryId);
     const parsed = this.parseCriteria(tenantId, camera, body);
+    assertDrawingAlertTypeUsable(parsed.alertTypeKey, alertType, camera);
     const published = await this.findPublishedCalibration(
       tenantId,
       camera.id,
@@ -149,28 +164,144 @@ export class AiRuleCriteriaService {
       updatedBy: actor.actorId,
     };
 
-    await this.criteriaModel
-      .updateMany(
-        {
+    return this.outbox.withTransaction('AI rule criteria activation', async (session) => {
+      // Check inside every transaction attempt: a concurrent calibration publication
+      // also advances the tenant outbox counter, forcing one transaction to retry.
+      const latest = await this.calibrationModel
+        .findOne({
           tenantId,
           registryId: camera.id,
-          cameraId: camera.cameraId,
+          status: 'published',
+        })
+        .session(session)
+        .sort({ calibrationVersion: -1 })
+        .lean<CameraCalibrationEntity>()
+        .exec();
+      if (latest?.calibrationVersion !== parsed.calibrationVersion) {
+        throw new ConflictException(
+          'Calibration changed; reload the Drawing before saving criteria',
+        );
+      }
+      const previous = await this.criteriaModel
+        .find({
+          tenantId,
+          registryId: camera.id,
           calibrationVersion: parsed.calibrationVersion,
           ruleId: parsed.ruleId,
           active: true,
-        },
-        {
-          $set: {
-            active: false,
-            updatedAt: now,
-            updatedBy: actor.actorId,
-          },
-        },
-      )
-      .exec();
+        })
+        .session(session)
+        .lean<AiRuleCriteriaEntity[]>()
+        .exec();
+      await this.replaceActiveCriteria(previous, [record], session, actor);
+      return { data: this.toDto(record), geometryType: geometry.type };
+    });
+  }
 
-    const created = await this.criteriaModel.create([record]);
-    return { data: this.toDto(created[0] ?? record), geometryType: geometry.type };
+  async rebindForPublishedCalibration(
+    tenantId: string,
+    camera: CameraEntity,
+    published: CameraCalibrationEntity,
+    previousVersion: number | undefined,
+    session: ClientSession | null,
+    actor: Actor = {},
+  ) {
+    if (!previousVersion) return;
+    const previous = await this.criteriaModel
+      .find({
+        tenantId,
+        registryId: camera.id,
+        calibrationVersion: previousVersion,
+        active: true,
+      })
+      .session(session)
+      .lean<AiRuleCriteriaEntity[]>()
+      .exec();
+    const records = previous.map((row) => {
+      const geometry = this.findRuleGeometry(published, row.criteria);
+      if (geometry.geometry.rule?.objectClass !== row.criteria.objectClass) {
+        throw new BadRequestException(
+          'Saved rule object class changed; review criteria before publishing',
+        );
+      }
+      this.assertCameraAssignedIntent(camera, row.criteria);
+      this.assertLprCapabilities(camera, row.criteria);
+      if (row.siteId !== camera.siteId) {
+        throw new BadRequestException(
+          'Saved criteria must be reviewed after moving the camera to another site',
+        );
+      }
+      const now = new Date();
+      const criteria: AiRuleCriteria = {
+        ...row.criteria,
+        calibrationVersion: published.calibrationVersion!,
+        criteriaRevisionId: `criteria_${randomUUID()}`,
+        ...(geometry.geometry.name ? { ruleName: geometry.geometry.name } : {}),
+        enabled: row.criteria.enabled && geometry.geometry.enabled !== false,
+      };
+      criteria.criteriaHash = this.hashCriteria(criteria);
+      return {
+        ...row,
+        criteria,
+        calibrationVersion: criteria.calibrationVersion,
+        criteriaRevisionId: criteria.criteriaRevisionId,
+        criteriaHash: criteria.criteriaHash,
+        enabled: criteria.enabled,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: actor.actorId,
+        updatedBy: actor.actorId,
+      };
+    });
+    await this.replaceActiveCriteria(previous, records, session, actor);
+  }
+
+  async deactivateForCalibration(
+    tenantId: string,
+    registryId: string,
+    calibrationVersion: number | undefined,
+    session: ClientSession | null,
+    actor: Actor = {},
+  ) {
+    const previous = await this.criteriaModel
+      .find({
+        tenantId,
+        registryId,
+        calibrationVersion,
+        active: true,
+      })
+      .session(session)
+      .lean<AiRuleCriteriaEntity[]>()
+      .exec();
+    await this.replaceActiveCriteria(previous, [], session, actor);
+  }
+
+  private async replaceActiveCriteria(
+    previous: AiRuleCriteriaEntity[],
+    records: AiRuleCriteriaEntity[],
+    session: ClientSession | null,
+    actor: Actor,
+  ) {
+    for (const row of previous) {
+      await this.criteriaModel
+        .updateMany(
+          {
+            tenantId: row.tenantId,
+            criteriaRevisionId: row.criteriaRevisionId,
+            active: true,
+          },
+          { $set: { active: false, updatedAt: new Date(), updatedBy: actor.actorId } },
+        )
+        .session(session)
+        .exec();
+      await this.outbox.appendAiRuleCriteriaDelete(session, row.tenantId, row);
+    }
+    for (const record of records) {
+      // lean rows may include persistence IDs; each revision needs its own Mongo identity.
+      const { _id: _ignored, ...newRevision } = record as AiRuleCriteriaEntity & { _id?: unknown };
+      await this.criteriaModel.create([newRevision], session ? { session } : {});
+      await this.outbox.appendAiRuleCriteriaUpsert(session, record.tenantId, record);
+    }
   }
 
   async validateCriteriaForPublishedCalibration(
@@ -208,9 +339,15 @@ export class AiRuleCriteriaService {
       parsed.calibrationVersion,
     );
     const measured = this.findRuleGeometry(published, parsed).geometry;
-    if (measured.enabled === false) throw new BadRequestException('Measurement geometry is disabled');
-    if ('objectClass' in parsed && measured.rule && 'objectClass' in measured.rule &&
-        measured.rule.objectClass !== 'any' && measured.rule.objectClass !== parsed.objectClass) {
+    if (measured.enabled === false)
+      throw new BadRequestException('Measurement geometry is disabled');
+    if (
+      'objectClass' in parsed &&
+      measured.rule &&
+      'objectClass' in measured.rule &&
+      measured.rule.objectClass !== 'any' &&
+      measured.rule.objectClass !== parsed.objectClass
+    ) {
       throw new BadRequestException('Measurement object class does not match configured geometry');
     }
 
@@ -260,9 +397,10 @@ export class AiRuleCriteriaService {
           zoneName: camera.zoneLabel,
         },
         // Count acquisition continues when an independent alert policy is disabled/out of hours.
-        criteria: parsed.intent === 'count_zone'
-          ? { ...criteria, enabled: criteria.enabled && scheduleActive }
-          : criteria,
+        criteria:
+          parsed.intent === 'count_zone'
+            ? { ...criteria, enabled: criteria.enabled && scheduleActive }
+            : criteria,
       },
     };
   }

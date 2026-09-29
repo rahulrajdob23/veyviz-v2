@@ -892,7 +892,12 @@ describe('AnalyticsQueriesService LNPR', () => {
         {
           $match: expect.objectContaining({
             tenantId: 'tenant-a',
-            type: 'ai_rule_queue_threshold',
+            $or: [
+              { type: 'ai_rule_queue_threshold' },
+              {
+                'payload.aiRule.thresholdType': 'ai_rule_queue_threshold',
+              },
+            ],
             ts: { $gte: 1_772_481_600_000, $lte: 1_772_567_999_999 },
             siteId: 'site-1',
             floorId: 'floor-a',

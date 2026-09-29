@@ -563,6 +563,8 @@ describe('lnpr helpers', () => {
               action: 'visit_decision',
               decision: 'authorized_once',
               approvalNote: 'Manager approved this one delivery',
+              idempotencyKey: 'saved-attempt',
+              notificationStatus: 'pending',
               createdAt: '2026-07-02T10:05:00.000Z',
             },
           ],
@@ -575,6 +577,8 @@ describe('lnpr helpers', () => {
       latestVisitDecision: expect.objectContaining({
         decision: 'authorized_once',
         approvalNote: 'Manager approved this one delivery',
+        idempotencyKey: 'saved-attempt',
+        notificationStatus: 'pending',
       }),
     });
     expect(formatLprPolicyLabel(response.data[0].policyStatus)).toBe('Restricted vehicle');
@@ -630,4 +634,40 @@ describe('lnpr helpers', () => {
       playable: true,
     });
   });
+  it.each(['restricted', 'processing', 'missing'])(
+    'honors owner %s media state even when an old proxy URL remains',
+    (state) => {
+      const result = normalizeLnprVisitLedgerResponse({
+        data: [
+          {
+            id: 'visit-media-state',
+            plateText: 'TEST1',
+            cameraId: 'cam-1',
+            agentId: 'agent-1',
+            entryAt: '2026-09-29T10:00:00Z',
+            snapshots: [
+              {
+                tag: 'entry',
+                occurredAt: '2026-09-29T10:00:00Z',
+                imageUrl: '/web-api/media/alerts/alert-1/preview',
+                media: { owner: 'alerts', state },
+              },
+            ],
+            recording: {
+              owner: 'recordings',
+              state,
+              url: '/web-api/media/recordings/recording-1/clip',
+            },
+          },
+        ],
+      });
+      expect(result.data[0].snapshots[0]).toMatchObject({ imageUrl: '', mediaState: state });
+      expect(result.data[0].recording).toMatchObject({
+        url: '',
+        state,
+        playable: false,
+        downloadable: false,
+      });
+    },
+  );
 });

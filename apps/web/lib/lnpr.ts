@@ -172,6 +172,8 @@ export type LnprVisitorLogEntry = {
 };
 
 export type LprVisitDecision = {
+  notificationStatus?: string;
+  idempotencyKey?: string;
   id: string;
   decision:
     | 'denied_entry'
@@ -434,12 +436,16 @@ function normalizeSnapshot(value: unknown, visitId: string): LprVisitSnapshot | 
   const resolvedAlertRef =
     media?.owner === 'alerts' && media?.state === 'available' ? ownerRef || alertRef : '';
   const rawImageUrl = typeof record.imageUrl === 'string' ? record.imageUrl.trim() : '';
-  const imageUrl = resolvedAlertRef
-    ? (sanitizeAlertMediaUrl(rawImageUrl || undefined, resolvedAlertRef, 'preview', true) ??
-      alertMediaPreviewUrl(resolvedAlertRef))
-    : media?.state === 'available' && media.reason === 'stored_object' && tag !== 'pass'
-      ? `/web-api/media/lpr/visits/${encodeURIComponent(visitId)}/snapshot?kind=${tag}`
-      : (sanitizeAlertMediaUrl(rawImageUrl || undefined, undefined, 'preview', false) ?? '');
+  const deniedMedia =
+    media?.state === 'restricted' || media?.state === 'processing' || media?.state === 'missing';
+  const imageUrl = deniedMedia
+    ? ''
+    : resolvedAlertRef
+      ? (sanitizeAlertMediaUrl(rawImageUrl || undefined, resolvedAlertRef, 'preview', true) ??
+        alertMediaPreviewUrl(resolvedAlertRef))
+      : media?.state === 'available' && media.reason === 'stored_object' && tag !== 'pass'
+        ? `/web-api/media/lpr/visits/${encodeURIComponent(visitId)}/snapshot?kind=${tag}`
+        : (sanitizeAlertMediaUrl(rawImageUrl || undefined, undefined, 'preview', false) ?? '');
   const ownerState = media?.state;
   const mediaState: LprMediaState = imageUrl
     ? 'available'
@@ -553,6 +559,9 @@ function normalizeVisitDecision(value: unknown): LprVisitDecision | null {
         ? record.id.trim()
         : `${rawDecision}:${normalizeTimestamp(record.createdAt)}`,
     decision: rawDecision as LprVisitDecision['decision'],
+    notificationStatus:
+      typeof record.notificationStatus === 'string' ? record.notificationStatus : undefined,
+    idempotencyKey: typeof record.idempotencyKey === 'string' ? record.idempotencyKey : undefined,
     approvalNote:
       typeof record.approvalNote === 'string' && record.approvalNote.trim()
         ? record.approvalNote.trim()
@@ -800,10 +809,15 @@ function normalizeLedgerEntry(raw: unknown): LnprVisitLedgerEntry | null {
       : typeof record.recordingUrl === 'string'
         ? record.recordingUrl.trim()
         : '';
-  const recordingUrl = recordingRef
-    ? (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, recordingRef) ??
-      recordingClipUrl(recordingRef))
-    : (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, undefined) ?? '');
+  const deniedRecording = ['restricted', 'processing', 'missing'].includes(
+    String(recordingRecord?.state),
+  );
+  const recordingUrl = deniedRecording
+    ? ''
+    : recordingRef
+      ? (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, recordingRef) ??
+        recordingClipUrl(recordingRef))
+      : (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, undefined) ?? '');
   const recordingState: LprMediaState = recordingUrl
     ? 'available'
     : recordingRecord?.state === 'restricted' ||

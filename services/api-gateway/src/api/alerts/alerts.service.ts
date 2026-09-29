@@ -207,7 +207,9 @@ export class AlertsService {
     from,
     to,
     severity,
+    siteId,
     view,
+    includeBuckets,
     user,
     sourceIp,
   }: {
@@ -215,7 +217,9 @@ export class AlertsService {
     from?: number | string;
     to?: number | string;
     severity?: string;
+    siteId?: string;
     view?: 'incidents' | 'detections';
+    includeBuckets?: boolean;
     user?: RequestUser;
     sourceIp?: string;
   }) {
@@ -233,7 +237,9 @@ export class AlertsService {
           from: this.parseNumber(from),
           to: this.parseNumber(to),
           severity,
+          siteId,
           view,
+          includeBuckets: view === 'incidents' && includeBuckets === true,
           cameraIds:
             view === 'incidents' ? (allowedCameraIds ?? []) : allowedCameraIds,
           locale: this.appI18n.currentLocale(),

@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { isDeepStrictEqual } from 'node:util';
 import { InjectModel } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -18,6 +24,7 @@ import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { CameraCalibrationFramesService } from './camera-calibration-frames.service';
 import { toTopologySyncCameraCalibration } from './topology-sync.utils';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { AiRuleCriteriaService } from './ai-rule-criteria.service';
 
 type Actor = {
   actorId?: string;
@@ -32,6 +39,7 @@ export class CameraCalibrationsService {
     private readonly cameraModel: Model<CameraEntity>,
     private readonly calibrationFrames: CameraCalibrationFramesService,
     private readonly topologySyncOutbox: TopologySyncOutboxService,
+    private readonly aiRuleCriteria: AiRuleCriteriaService,
     @Optional() @InjectModel(AgentEntity.name) private readonly agents?: Model<AgentEntity>,
     @Optional() @InjectModel(ZoneEntity.name) private readonly zones?: Model<ZoneEntity>,
   ) {}
@@ -65,8 +73,11 @@ export class CameraCalibrationsService {
     if (existing && now.getTime() <= new Date(existing.updatedAt).getTime()) {
       now.setTime(new Date(existing.updatedAt).getTime() + 1);
     }
-    if (draft.expectedDraftUpdatedAt !== undefined &&
-        draft.expectedDraftUpdatedAt !== (existing ? new Date(existing.updatedAt).toISOString() : null)) {
+    if (
+      draft.expectedDraftUpdatedAt !== undefined &&
+      draft.expectedDraftUpdatedAt !==
+        (existing ? new Date(existing.updatedAt).toISOString() : null)
+    ) {
       throw new ConflictException('Drawing draft changed; reload before saving');
     }
     const record = this.buildRecord({
@@ -82,16 +93,26 @@ export class CameraCalibrationsService {
     });
 
     const saved = await this.calibrationModel
-      .findOneAndUpdate({ tenantId, id: record.id,
-        ...(draft.expectedDraftUpdatedAt !== undefined ? { updatedAt: existing ? existing.updatedAt : { $exists: false } } : {}),
-      }, record, {
-        upsert: !existing,
-        new: true,
-        setDefaultsOnInsert: true,
-      })
+      .findOneAndUpdate(
+        {
+          tenantId,
+          id: record.id,
+          ...(draft.expectedDraftUpdatedAt !== undefined
+            ? { updatedAt: existing ? existing.updatedAt : { $exists: false } }
+            : {}),
+        },
+        record,
+        {
+          upsert: !existing,
+          new: true,
+          setDefaultsOnInsert: true,
+        },
+      )
       .lean<CameraCalibrationEntity>()
-      .exec().catch(error => {
-        if (error?.code === 11000) throw new ConflictException('Drawing draft changed; reload before saving');
+      .exec()
+      .catch((error) => {
+        if (error?.code === 11000)
+          throw new ConflictException('Drawing draft changed; reload before saving');
         throw error;
       });
     if (!saved) throw new ConflictException('Drawing draft changed; reload before saving');
@@ -113,8 +134,12 @@ export class CameraCalibrationsService {
         this.assertPublishableDraft(draftPayload);
 
         const latest = await this.findLatestAnyVersion(tenantId, camera.id, session);
-        if (latest?.status === 'published' && latest.siteId === camera.siteId && latest.agentId === camera.agentId &&
-            isDeepStrictEqual(this.parseDraft(this.copyCalibrationPayload(latest)), draftPayload)) {
+        if (
+          latest?.status === 'published' &&
+          latest.siteId === camera.siteId &&
+          latest.agentId === camera.agentId &&
+          isDeepStrictEqual(this.parseDraft(this.copyCalibrationPayload(latest)), draftPayload)
+        ) {
           return { data: toTopologySyncCameraCalibration(latest) };
         }
         const nextVersion = Math.max(0, Number(latest?.calibrationVersion ?? 0)) + 1;
@@ -146,6 +171,14 @@ export class CameraCalibrationsService {
           .lean<CameraCalibrationEntity>()
           .exec();
 
+        await this.aiRuleCriteria.rebindForPublishedCalibration(
+          tenantId,
+          camera,
+          published,
+          latest?.status === 'published' ? latest.calibrationVersion : undefined,
+          session,
+          actor,
+        );
         await this.topologySyncOutbox.appendCameraCalibrationUpsert(session, tenantId, published);
 
         return { data: toTopologySyncCameraCalibration(published) };
@@ -180,6 +213,13 @@ export class CameraCalibrationsService {
         throw new NotFoundException('published camera calibration not found');
       }
 
+      await this.aiRuleCriteria.deactivateForCalibration(
+        tenantId,
+        camera.id,
+        published.calibrationVersion,
+        session,
+        actor,
+      );
       const tombstone: CameraCalibrationTombstone = {
         id: updated.id,
         registryId: updated.registryId,
@@ -197,20 +237,52 @@ export class CameraCalibrationsService {
     });
   }
 
-  private async assertMeasurementTargets(tenantId: string, siteId: string, draft: CameraCalibrationDraftInput) {
+  private async assertMeasurementTargets(
+    tenantId: string,
+    siteId: string,
+    draft: CameraCalibrationDraftInput,
+  ) {
     const geometries = [...draft.entranceLines, ...draft.perimeterPolygons];
-    const targets = geometries.flatMap(geometry => geometry.measurementTarget ? [geometry.measurementTarget] : []);
+    const targets = geometries.flatMap((geometry) =>
+      geometry.measurementTarget ? [geometry.measurementTarget] : [],
+    );
     if (!targets.length) return;
-    if (!this.agents || !this.zones) throw new BadRequestException('Measurement location validation is unavailable');
+    if (!this.agents || !this.zones)
+      throw new BadRequestException('Measurement location validation is unavailable');
     const [floors, zones] = await Promise.all([
-      this.agents.find({ tenantId, siteId, id: { $in: [...new Set(targets.map(target => target.floorId))] } }).lean<AgentEntity[]>().exec(),
-      this.zones.find({ tenantId, id: { $in: [...new Set(targets.flatMap(target => target.zoneId ? [target.zoneId] : []))] } }).lean<ZoneEntity[]>().exec(),
+      this.agents
+        .find({
+          tenantId,
+          siteId,
+          id: { $in: [...new Set(targets.map((target) => target.floorId))] },
+        })
+        .lean<AgentEntity[]>()
+        .exec(),
+      this.zones
+        .find({
+          tenantId,
+          id: {
+            $in: [...new Set(targets.flatMap((target) => (target.zoneId ? [target.zoneId] : [])))],
+          },
+        })
+        .lean<ZoneEntity[]>()
+        .exec(),
     ]);
-    if (targets.some(target => !floors.some(floor => floor.id === target.floorId) ||
-      (target.zoneId && !zones.some(zone => zone.id === target.zoneId && zone.floorId === target.floorId)))) {
+    if (
+      targets.some(
+        (target) =>
+          !floors.some((floor) => floor.id === target.floorId) ||
+          (target.zoneId &&
+            !zones.some((zone) => zone.id === target.zoneId && zone.floorId === target.floorId)),
+      )
+    ) {
       throw new BadRequestException('Measured floor and area must belong to this tenant and site');
     }
-    if (draft.entranceLines.some(line => line.isStallEntry && line.measurementTarget && !line.measurementTarget.zoneId)) {
+    if (
+      draft.entranceLines.some(
+        (line) => line.isStallEntry && line.measurementTarget && !line.measurementTarget.zoneId,
+      )
+    ) {
       throw new BadRequestException('Store crossings require a measured area');
     }
   }

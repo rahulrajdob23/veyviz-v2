@@ -743,7 +743,10 @@ export default function LnprPage() {
   const [visitOpen, setVisitOpen] = React.useState(false);
   const visitDecisionKeys = React.useRef(new Map<string, string>());
   const [flagAuthoritiesPending, setFlagAuthoritiesPending] = React.useState(false);
-  const [visitDecisionPending, setVisitDecisionPending] = React.useState(false);
+  const [visitDecisionPending, setVisitDecisionPending] =
+    React.useState<LprVisitDecisionValue | null>(null);
+  const decisionInFlight = React.useRef(false);
+  const [decisionRetry, setDecisionRetry] = React.useState<string | null>(null);
   const [policyDraft, setPolicyDraft] = React.useState<PolicyDraft>(emptyPolicy);
   const [visitDraft, setVisitDraft] = React.useState<VisitLogDraft>(emptyVisit());
   const [range, setRange] = React.useState<TimeRangeValue>(createDefaultLprRange);
@@ -1226,6 +1229,8 @@ export default function LnprPage() {
     if (!selectedVisit?.id || !canAuthorities || flagAuthoritiesPending) {
       return;
     }
+    if (!window.confirm(t('inspector.confirmAuthorities', { plate: selectedVisit.plateText })))
+      return;
     setFlagAuthoritiesPending(true);
     try {
       await sendJson(`/api/lpr/visit-sessions/${selectedVisit.id}/authority-flag`, 'POST', {});
@@ -1251,25 +1256,61 @@ export default function LnprPage() {
 
   const recordVisitDecision = React.useCallback(
     async (decision: LprVisitDecisionValue) => {
-      if (!selectedVisit?.id || !canAnnotate || visitDecisionPending) {
+      if (
+        !selectedVisit?.id ||
+        !canAnnotate ||
+        decisionInFlight.current ||
+        inspector.loading ||
+        inspector.error ||
+        !inspector.inspector
+      ) {
         return;
       }
+      if (
+        !window.confirm(
+          t('inspector.confirmDecision', {
+            decision: formatLprVisitDecisionLabel(decision),
+            plate: selectedVisit.plateText,
+          }),
+        )
+      )
+        return;
       const intent = `${selectedVisit.id}:${decision}`;
-      let idempotencyKey = visitDecisionKeys.current.get(intent);
+      let idempotencyKey =
+        visitDecisionKeys.current.get(intent) ??
+        (selectedVisit.latestVisitDecision?.decision === decision
+          ? selectedVisit.latestVisitDecision.idempotencyKey
+          : undefined);
       if (!idempotencyKey) {
         idempotencyKey = `lnpr-visit-decision:${crypto.randomUUID()}`;
         visitDecisionKeys.current.set(intent, idempotencyKey);
       }
 
-      setVisitDecisionPending(true);
+      decisionInFlight.current = true;
+      setVisitDecisionPending(decision);
+      setDecisionRetry(null);
       try {
-        await sendJson(
+        const receipt = await sendJson(
           `/api/lpr/visit-sessions/${selectedVisit.id}/decision`,
           'POST',
-          { decision, approvalNote: formatLprVisitDecisionLabel(decision) },
+          {
+            decision,
+            approvalNote:
+              selectedVisit.latestVisitDecision?.idempotencyKey === idempotencyKey
+                ? selectedVisit.latestVisitDecision.approvalNote
+                : formatLprVisitDecisionLabel(decision),
+          },
           { idempotencyKey },
         );
-        visitDecisionKeys.current.delete(intent);
+        for (const key of visitDecisionKeys.current.keys()) {
+          if (key.startsWith(`${selectedVisit.id}:`) && key !== intent)
+            visitDecisionKeys.current.delete(key);
+        }
+        if (
+          receipt?.notificationStatus === 'pending' ||
+          receipt?.notificationStatus === 'processing'
+        )
+          setDecisionRetry(selectedVisit.id);
         toast({
           title: t('toasts.visitDecisionSavedTitle'),
           description: t('toasts.visitDecisionSavedDescription', {
@@ -1279,6 +1320,7 @@ export default function LnprPage() {
         ledger.refetch();
         inspector.refetch();
       } catch (error) {
+        setDecisionRetry(selectedVisit.id);
         toast({
           title: t('toasts.visitDecisionFailedTitle'),
           description:
@@ -1286,10 +1328,11 @@ export default function LnprPage() {
           variant: 'destructive',
         });
       } finally {
-        setVisitDecisionPending(false);
+        decisionInFlight.current = false;
+        setVisitDecisionPending(null);
       }
     },
-    [canAnnotate, inspector, ledger, selectedVisit, t, toast, visitDecisionPending],
+    [canAnnotate, inspector, ledger, selectedVisit, t, toast],
   );
 
   const exportVisibleLedger = React.useCallback(() => {
@@ -1526,6 +1569,10 @@ export default function LnprPage() {
           flagAuthoritiesPending={flagAuthoritiesPending}
           onFlagAuthorities={flagAuthorities}
           visitDecisionPending={visitDecisionPending}
+          stale={Boolean(inspector.error) || !inspector.inspector}
+          refreshing={inspector.loading}
+          retryNeeded={decisionRetry === selectedVisit?.id}
+          onRefresh={inspector.refetch}
           onRecordVisitDecision={recordVisitDecision}
           policyOpen={openPolicy}
           visitOpen={openVisit}
@@ -2389,6 +2436,10 @@ function LprVisitInspector({
   flagAuthoritiesPending,
   onFlagAuthorities,
   visitDecisionPending,
+  stale,
+  refreshing,
+  retryNeeded,
+  onRefresh,
   onRecordVisitDecision,
   policyOpen,
   visitOpen,
@@ -2410,7 +2461,11 @@ function LprVisitInspector({
   canAuthorities: boolean;
   flagAuthoritiesPending: boolean;
   onFlagAuthorities: () => void;
-  visitDecisionPending: boolean;
+  visitDecisionPending: LprVisitDecisionValue | null;
+  stale: boolean;
+  refreshing: boolean;
+  retryNeeded: boolean;
+  onRefresh: () => void;
   onRecordVisitDecision: (decision: LprVisitDecisionValue) => void;
   policyOpen: (entry?: LnprVisitLedgerEntry | null, preset?: PolicyPreset) => void;
   visitOpen: (entry?: LnprVisitLedgerEntry | null) => void;
@@ -2457,7 +2512,25 @@ function LprVisitInspector({
         side={isRtl ? 'left' : 'right'}
         className="border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100"
       >
-        <div className="space-y-4 p-5">
+        <div className="min-w-0 space-y-4 p-4 sm:p-5">
+          {(stale || refreshing || retryNeeded) && (
+            <div role="status" className="rounded-lg border p-3 text-sm">
+              {refreshing
+                ? t('inspector.refreshing')
+                : stale
+                  ? t('inspector.stale')
+                  : t('inspector.retryDecision')}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onRefresh}
+                disabled={refreshing}
+                className="mt-2 w-full"
+              >
+                {t('inspector.refresh')}
+              </Button>
+            </div>
+          )}
           <SheetHeader className="space-y-1 text-start">
             <SheetTitle className="text-foreground text-lg font-semibold dark:text-slate-100">
               {t('inspector.title')}
@@ -2803,9 +2876,19 @@ function LprVisitInspector({
                           variant="outline"
                           className={policyButtonClass}
                           onClick={() => onRecordVisitDecision(decision)}
-                          disabled={!canAnnotate || visitDecisionPending}
+                          disabled={
+                            !canAnnotate ||
+                            Boolean(visitDecisionPending) ||
+                            refreshing ||
+                            stale ||
+                            (selectedVisit.latestVisitDecision?.decision === decision &&
+                              !retryNeeded &&
+                              !['pending', 'processing'].includes(
+                                selectedVisit.latestVisitDecision.notificationStatus ?? '',
+                              ))
+                          }
                         >
-                          {visitDecisionPending
+                          {visitDecisionPending === decision
                             ? t('inspector.savingDecision')
                             : formatLprVisitDecisionLabel(decision)}
                         </Button>
@@ -2825,17 +2908,24 @@ function LprVisitInspector({
                           {selectedVisit.visitDecisions.map((decision) => (
                             <div
                               key={decision.id}
-                              className="flex items-start justify-between gap-3 text-xs"
+                              className="flex min-w-0 flex-col gap-2 break-words text-xs sm:flex-row sm:justify-between"
                             >
-                              <div>
+                              <div className="min-w-0 flex-1">
                                 <div className="text-foreground font-medium dark:text-slate-100">
                                   {formatLprVisitDecisionLabel(decision.decision)}
                                 </div>
                                 <div className={lprSubtleTextClass}>
                                   {decision.approvalNote ?? decision.notes ?? '--'}
+                                  {decision.notificationStatus && (
+                                    <div>
+                                      {decision.notificationStatus === 'emitted'
+                                        ? t('inspector.escalationAccepted')
+                                        : t('inspector.escalationPending')}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
-                              <div className={cn('shrink-0 text-end', lprSubtleTextClass)}>
+                              <div className={cn('min-w-0 sm:text-end', lprSubtleTextClass)}>
                                 <div>{formatLocalTime(decision.createdAt, locale)}</div>
                                 <div>{decision.approvedByName ?? decision.createdBy ?? '--'}</div>
                               </div>

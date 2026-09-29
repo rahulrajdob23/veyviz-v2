@@ -1509,9 +1509,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    if (!matchedExistingEvent) {
-      await this.createAiRuleThresholdAlert(event, camera, criteria);
-    }
+    // Replays repair any threshold outcome whose downstream write failed.
+    await this.createAiRuleThresholdAlert(event, camera, criteria);
     return {
       data: {
         persisted: !matchedExistingEvent,
@@ -1673,10 +1672,34 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     criteria: AiRuleMeasurementCriteria,
   ) {
     if (criteria.enabled === false) return;
-    const alertType = this.resolveAiRuleAlertType(event, criteria);
-    if (!alertType) return;
+    const alertTypes = this.resolveAiRuleAlertTypes(event, criteria);
+    await Promise.all(
+      alertTypes.map((thresholdType) =>
+        this.createAiRuleThresholdOutcome(event, camera, criteria, thresholdType),
+      ),
+    );
+  }
+
+  private async createAiRuleThresholdOutcome(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    camera: CameraEntity,
+    criteria: AiRuleMeasurementCriteria,
+    thresholdType: string,
+  ) {
+    // Older releases used one ID per event. Preserve that outcome on replay while
+    // still repairing other thresholds or rules from the same observation.
+    const legacy = await this.alertModel
+      ?.findOne({
+        tenantId: event.tenantId,
+        id: `ai-rule:${event.eventId}`,
+        type: thresholdType,
+        'payload.aiRule.ruleId': event.ruleId,
+      })
+      .lean();
+    if (legacy) return;
+    const alertType = criteria.alertTypeKey ?? thresholdType;
     const severity = criteria.severity ?? 'medium';
-    const alertId = `ai-rule:${event.eventId}`;
+    const alertId = `ai-rule:${encodeURIComponent(event.observationId ?? event.eventId)}:${encodeURIComponent(event.ruleId)}:${thresholdType}`;
     const ts = Date.parse(event.occurredAt);
     const aiRuleContext = this.buildAiRuleAlertContext(event, criteria);
     const alertBody = {
@@ -1685,18 +1708,19 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       cameraName: camera.name,
       ts,
       type: alertType,
-      severity,
-      category: 'operational',
+      ...(criteria.alertTypeKey
+        ? { alertTypeKey: criteria.alertTypeKey }
+        : { severity, category: 'operational' }),
       agentId: camera.agentId,
       siteId: camera.siteId,
       zoneId: camera.zoneId,
       zoneName: camera.zoneLabel,
       payload: {
-        aiRule: aiRuleContext,
+        aiRule: { ...aiRuleContext, thresholdType },
       },
     };
-    await firstValueFrom(
-      this.alertsClient.send(
+    const created = await firstValueFrom(
+      this.alertsClient.send<{ id: string; type: string; category?: string; severity: string }>(
         { cmd: 'alerts.create' },
         withInternalToken({
           tenantId: event.tenantId,
@@ -1704,11 +1728,17 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         }) as AlertCreateMessage,
       ),
     );
+    if (criteria.alertTypeKey && (!created?.type || !created?.severity)) {
+      throw new Error('Alert owner did not return the persisted taxonomy facts; retry required');
+    }
     await this.alertModel?.updateOne(
       { tenantId: event.tenantId, id: alertId },
       {
         $setOnInsert: {
           ...alertBody,
+          ...(criteria.alertTypeKey
+            ? { type: created.type, category: created.category, severity: created.severity }
+            : {}),
           tenantId: event.tenantId,
           status: 'new',
         },
@@ -1733,6 +1763,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     const criteriaSummary = this.toOptionalString(criteria.criteriaSummary);
     return {
       eventId: event.eventId,
+      ...(event.observationId ? { observationId: event.observationId } : {}),
+      ...(criteria.alertTypeKey ? { alertTypeKey: criteria.alertTypeKey } : {}),
       intent: event.intent,
       ruleId: event.ruleId,
       ...(ruleName ? { ruleName } : {}),
@@ -1789,30 +1821,31 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private resolveAiRuleAlertType(
+  private resolveAiRuleAlertTypes(
     event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
     criteria: AiRuleMeasurementCriteria,
   ) {
+    const matches: string[] = [];
     if (
       event.intent === 'queue_zone' &&
       typeof criteria.queueDepthThreshold === 'number' &&
       event.queueDepth >= criteria.queueDepthThreshold
     ) {
-      return 'ai_rule_queue_threshold';
+      matches.push('ai_rule_queue_threshold');
     }
     if (
       event.intent === 'queue_zone' &&
       typeof criteria.crowdThreshold === 'number' &&
       event.occupancy >= criteria.crowdThreshold
     ) {
-      return 'crowd_threshold_exceeded';
+      matches.push('crowd_threshold_exceeded');
     }
     if (
       event.intent === 'dwell_zone' &&
       typeof criteria.dwellThresholdSeconds === 'number' &&
       event.dwellSeconds >= criteria.dwellThresholdSeconds
     ) {
-      return 'ai_rule_dwell_threshold';
+      matches.push('ai_rule_dwell_threshold');
     }
     if (
       event.intent === 'restricted_zone' &&
@@ -1821,9 +1854,9 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         (typeof event.dwellSeconds === 'number' &&
           event.dwellSeconds >= criteria.dwellThresholdSeconds))
     ) {
-      return 'ai_rule_restricted_presence';
+      matches.push('ai_rule_restricted_presence');
     }
-    return null;
+    return matches;
   }
 
   private formatAiRuleMeasurementLabel(intent: AiRuleMeasurementEvent['intent'], ruleId: string) {

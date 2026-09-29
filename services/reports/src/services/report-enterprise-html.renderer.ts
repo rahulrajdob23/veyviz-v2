@@ -2,6 +2,8 @@ import { createReportI18n } from '../i18n/report-i18n';
 import { escapeHtml } from '../utils/html';
 import { stabilizeReportPdfData, type ReportLocaleInput, type ReportPdfData } from './report-pdf';
 import type { ReportOperatorFactValue, ReportOperatorFacts } from './report-metrics';
+import type { ReportIncidentFacts } from './report-incident-facts';
+import type { SiteReportFacts } from './report-site-facts';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
 export type ReportHtmlRenderInput = {
@@ -12,6 +14,53 @@ export type ReportHtmlRenderInput = {
 
 type Report = ReturnType<typeof stabilizeReportPdfData>;
 type ReportWithOperatorFacts = Report & { operatorFacts?: ReportOperatorFacts };
+type ReportCoverage = { sourceAvailability?: Record<string, string> };
+
+function siteFactsSection(report: Report, i18n: I18n) {
+  const facts = (report as Report & { siteFacts?: SiteReportFacts }).siteFacts;
+  if (!facts) return '';
+  return panel(
+    'Site-wide source facts',
+    `<p>${escapeHtml(`Site ${facts.scope.siteId}; ${facts.scope.cameraIds.length} registered cameras. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
+      Object.entries(facts.sources)
+        .map(
+          ([name, source]) =>
+            `<h3>${escapeHtml(human(name))} — ${escapeHtml(human(source.status))}</h3><p>${escapeHtml(source.reason)} ${escapeHtml(source.timeBasis)}</p>` +
+            (source.metrics
+              ? renderTable(
+                  ['Metric', 'Value'],
+                  Object.entries(source.metrics).map(([key, value]) => [
+                    human(key),
+                    count(i18n, value),
+                  ]),
+                )
+              : ''),
+        )
+        .join(''),
+  );
+}
+
+function incidentHistory(report: Report, i18n: I18n) {
+  const facts = (report as Report & { incidentFacts?: ReportIncidentFacts }).incidentFacts;
+  if (!facts) return '';
+  return (['hourly', 'daily'] as const)
+    .map((period) => {
+      const rows = facts[period];
+      if (!rows) return '';
+      return panel(
+        `${period === 'hourly' ? 'Hourly' : 'Daily'} incidents and detections (UTC)`,
+        `<p>Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the distinct window total.</p>${renderTable(
+          ['UTC bucket start', 'Incidents', 'Detections'],
+          rows.map((row) => [
+            new Date(row.from).toISOString(),
+            count(i18n, row.incidentCount),
+            count(i18n, row.detectionCount),
+          ]),
+        )}`,
+      );
+    })
+    .join('');
+}
 type I18n = ReturnType<typeof createReportI18n>;
 type Metric = { label: string; value: string; hint: string };
 
@@ -50,7 +99,10 @@ function pct(i18n: I18n, value: number | undefined | null) {
 function human(value: string | undefined) {
   const normalized = normalize(value);
   return normalized
-    ? normalized.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    ? normalized
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase())
     : 'Unknown';
 }
 
@@ -148,7 +200,7 @@ function buildMetrics(report: Report, i18n: I18n): Metric[] {
     {
       label: i18n.strings.labels.totalAlerts,
       value: count(i18n, report.alerts.total),
-      hint: 'All alert events in the selected window',
+      hint: 'Grouped incidents with detections in the selected window',
     },
     {
       label: i18n.strings.kpi.camerasOnline,
@@ -300,9 +352,9 @@ function buildOfflineRows(report: Report) {
 
 function alertSummary(report: Report, i18n: I18n) {
   return report.topAlertCategory
-    ? `${count(i18n, report.topAlertCategory.count)} ${report.topAlertCategory.name} alert events were recorded in this reporting window.`
+    ? `${count(i18n, report.topAlertCategory.count)} ${report.topAlertCategory.name} incidents were recorded in this reporting window.`
     : report.alerts.total
-      ? `${count(i18n, report.alerts.total)} alert events were recorded in the selected window.`
+      ? `${count(i18n, report.alerts.total)} incidents were recorded in the selected window.`
       : 'No alerts were recorded in the selected window.';
 }
 
@@ -313,9 +365,11 @@ function infrastructureSummary(report: Report, i18n: I18n, rowsOffline: string[]
     return `${count(i18n, offline.length)} cameras are offline. First affected asset: ${rowsOffline[0]?.[0] ?? normalize(offline[0].location) ?? human(offline[0].cameraId)}.`;
   }
   if (uptime !== undefined && uptime < 95) {
-    return `Camera uptime is at ${pct(i18n, uptime)} and should be reviewed.`;
+    return `Camera health in the captured snapshot is ${pct(i18n, uptime)} and should be reviewed.`;
   }
-  return 'All cameras are healthy and no urgent infrastructure issues were recorded.';
+  return uptime === undefined
+    ? 'Camera health evidence is unavailable.'
+    : 'All cameras were healthy in the captured snapshot. Historical uptime is unavailable.';
 }
 
 function footnote(title: string, lines: string[]) {
@@ -405,6 +459,19 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
     ),
     `<div class="grid-3">${[panel(i18n.locale === 'ar' ? 'تعداد الأشخاص' : 'People counts', `<p>${escapeMultiline(operatorFactsSummary(report, i18n))}</p>`), panel('Alerts', `<p>${escapeMultiline(alertSummary(report, i18n))}</p>`), panel('Infrastructure', `<p>${escapeMultiline(infrastructureSummary(report, i18n, offlineRows))}</p>`)].join('')}</div>`,
     operatorFactsSection(report, i18n),
+    incidentHistory(report, i18n),
+    siteFactsSection(report, i18n),
+    (report as Report & ReportCoverage).sourceAvailability
+      ? panel(
+          'Report coverage',
+          renderTable(
+            ['Source', 'Evidence status'],
+            Object.entries((report as Report & ReportCoverage).sourceAvailability!).map(
+              ([name, status]) => [human(name), human(status)],
+            ),
+          ),
+        )
+      : '',
     riskActionSection ? `<div class="section grid-2">${riskActionSection}</div>` : '',
     footer(
       `Generated ${formatDateTime(i18n, report.meta.generatedAt)} - Site ${normalize(report.meta.siteName) ?? 'Site'}${normalize(report.meta.siteLocation) ? ` - ${normalize(report.meta.siteLocation)}` : ''}`,
@@ -417,7 +484,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
         'Alerts, Anomalies & Infrastructure',
         'Make security and infrastructure sections compact and decision-oriented.',
         report.alerts.total
-          ? `<span class="badge ${report.alertTone}">${escapeHtml(`${count(i18n, report.alerts.total)} alerts in window`)}</span>`
+          ? `<span class="badge ${report.alertTone}">${escapeHtml(`${count(i18n, report.alerts.total)} incidents in window`)}</span>`
           : '',
       ),
       `<div class="grid-2">${[

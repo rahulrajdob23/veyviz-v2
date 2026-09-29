@@ -28,6 +28,7 @@ export const AlertSchema = z.object({
   floorName: z.string().optional(),
   ts: z.number().int(),
   type: AlertTypeSchema,
+  alertTypeKey: AlertTypeSchema.optional(),
   category: AlertCategorySchema.optional(),
   severity: SeveritySchema.default('medium'),
   payload: AlertPayloadSchema.optional(),

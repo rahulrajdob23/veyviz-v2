@@ -181,6 +181,8 @@ export const DASHBOARD_MESSAGES = {
         sourceEventImageAlt: 'Detection image',
         sourceEventDetails: 'Source event data',
         openLiveFeed: 'Open Live Feed',
+        openRecording: 'Find recording near this alert',
+        openRule: 'Open drawing rule',
         openSnapshotPreview: 'Open alert snapshot preview',
         snapshotTitle: 'Alert snapshot',
         snapshotAlt: 'Alert snapshot full-size preview',
@@ -514,6 +516,10 @@ export const DASHBOARD_MESSAGES = {
           '\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062d\u062f\u062b \u0627\u0644\u0645\u0635\u062f\u0631',
         openLiveFeed:
           '\u0641\u062a\u062d \u0627\u0644\u0628\u062b \u0627\u0644\u0645\u0628\u0627\u0634\u0631',
+        openRecording:
+          '\u0627\u0628\u062d\u062b \u0639\u0646 \u062a\u0633\u062c\u064a\u0644 \u0642\u0631\u064a\u0628 \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+        openRule:
+          '\u0641\u062a\u062d \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0631\u0633\u0645',
         openSnapshotPreview:
           '\u0641\u062a\u062d \u0645\u0639\u0627\u064a\u0646\u0629 \u0644\u0642\u0637\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
         snapshotTitle: '\u0644\u0642\u0637\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',

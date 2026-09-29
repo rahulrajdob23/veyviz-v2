@@ -10,8 +10,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ClientProxyFactory } from '@nestjs/microservices';
 import nodemailer from 'nodemailer';
+import { of } from 'rxjs';
 import type { ReportOperatorFacts } from './report-metrics';
 import { renderReportDeliveryEmail } from './report-email-renderer';
+import type { ReportOwnerRead } from './report-site-facts';
 
 const WINDOW_MS = 60 * 60 * 1000;
 const OWNER_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -24,6 +26,108 @@ const OWNER_DAY_CONTEXT = {
   timezone: 'Asia/Kolkata',
   locale: 'en',
 } as const;
+
+it('reuses saved report figures and summary when retrying after new events arrive', async () => {
+  const fixture = createReportsServiceFixture();
+  const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'RPT-frozen-retry' };
+  const first = await fixture.service.buildTemplateData(
+    OWNER_DAY_WINDOW_MS,
+    'site-a',
+    'tenant-1',
+    undefined,
+    context,
+  );
+  const sourceReads = fixture.alerts.model.find.mock.calls.length;
+  fixture.docs.alertDocs.push({ ...fixture.docs.alertDocs[0], ts: FIXED_NOW });
+  const retry = await fixture.service.buildTemplateData(
+    OWNER_DAY_WINDOW_MS,
+    'site-a',
+    'tenant-1',
+    undefined,
+    { ...context, to: '2026-03-27T01:30:00.000Z' },
+  );
+  expect(retry).toEqual(first);
+  expect(fixture.alerts.model.find).toHaveBeenCalledTimes(sourceReads);
+  expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+});
+
+it('freezes scoped owner facts before the summary and reuses them after owner data changes', async () => {
+  const fixture = createReportsServiceFixture({ operatorFacts: ownerFactsFixture() });
+  let total = 6;
+  const read = jest.fn<ReturnType<ReportOwnerRead>, Parameters<ReportOwnerRead>>(
+    async (_owner, command) => {
+      if (command === 'lpr.visit_summary')
+        return {
+          tenantId: 'tenant-1',
+          totalVisits: total,
+          uniqueVehicles: total,
+          monitoredHits: 0,
+          restrictedHits: 0,
+          averageDwellMinutes: 0,
+        };
+      if (command === 'recordings.list') return { meta: { total } };
+      if (command === 'watchlist.alert_match_ids') return { alertIds: [] };
+      return { data: [] };
+    },
+  );
+  (fixture.service as unknown as { readSiteOwner: ReportOwnerRead }).readSiteOwner = read;
+  const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'owner-facts-frozen' };
+  const first = await fixture.service.buildTemplateData(
+    OWNER_DAY_WINDOW_MS,
+    'site-a',
+    'tenant-1',
+    undefined,
+    context,
+  );
+  const readCount = read.mock.calls.length;
+  total = 99;
+  const retry = await fixture.service.buildTemplateData(
+    OWNER_DAY_WINDOW_MS,
+    'site-a',
+    'tenant-1',
+    undefined,
+    context,
+  );
+  expect(retry.siteFacts).toEqual(first.siteFacts);
+  expect(retry.siteFacts?.sources.lpr.metrics?.totalVisits).toBe(6);
+  expect(read).toHaveBeenCalledTimes(readCount);
+  const frozen = fixture.reportSnapshots.freeze.mock.calls[0][3];
+  expect(frozen.template.siteFacts).toEqual(first.siteFacts);
+  expect(frozen.summaryInput.facts.siteFacts).toEqual(first.siteFacts);
+});
+
+it('uses the owner grouped total rather than mirror detection rows and rejects wrong scope', async () => {
+  const fixture = createReportsServiceFixture();
+  const owner = {
+    tenantId: 'tenant-1',
+    from: FIXED_FROM,
+    to: FIXED_NOW,
+    metric: 'grouped_incidents',
+    timeBasis: 'detection_event_time',
+    completeness: 'complete',
+    total: 7,
+    detectionTotal: 21,
+    byFloor: [],
+    byZone: [],
+    byCategory: [],
+    byType: [],
+  };
+  fixture.incidentFactsSend.mockReturnValueOnce(of(owner));
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', undefined, {
+    tenantId: 'tenant-1',
+    from: new Date(FIXED_FROM).toISOString(),
+    to: new Date(FIXED_NOW).toISOString(),
+  });
+  expect(data.alerts.total).toBe(7);
+  fixture.incidentFactsSend.mockReturnValueOnce(of({ ...owner, tenantId: 'other-tenant' }));
+  await expect(
+    fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', undefined, {
+      tenantId: 'tenant-1',
+      from: new Date(FIXED_FROM).toISOString(),
+      to: new Date(FIXED_NOW).toISOString(),
+    }),
+  ).rejects.toThrow('do not match');
+});
 
 type TestLogger = {
   log: jest.Mock;
@@ -443,7 +547,7 @@ describe('ReportsService regression coverage', () => {
     const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
 
     expect(data.meta).toMatchObject({
-      reportId: 'RPT-tenant1-20260325T120000-000',
+      reportId: expect.stringMatching(/^RPT-tenant1-20260325T120000-000-[0-9a-f-]+$/),
       siteName: 'site-a',
       generatedAt: new Date(FIXED_NOW).toISOString(),
       dateFrom: new Date(FIXED_FROM).toISOString(),
@@ -483,7 +587,7 @@ describe('ReportsService regression coverage', () => {
       total: 1,
       byCategory: [{ category: 'operational', count: 1 }],
       byType: [{ type: 'motion', count: 1 }],
-      byZone: [{ zone: 'A Zone', floor: 'Floor A', count: 1 }],
+      byZone: [{ zone: 'A Zone', floor: undefined, count: 1 }],
       byFloor: [{ floor: 'Floor A', count: 1 }],
     });
     expect(data.analytics.footfall).toEqual(
@@ -524,7 +628,7 @@ describe('ReportsService regression coverage', () => {
       name: 'A Zone',
       count: 14,
     });
-    expect(data.analytics.systemUptimePct).toBe(50);
+    expect(data.analytics.systemUptimePct).toBeUndefined();
     expect(data.analytics.offlineCameras).toEqual([
       expect.objectContaining({
         cameraId: 'cam-a-1',
@@ -950,7 +1054,7 @@ describe('ReportsService regression coverage', () => {
         }),
         expect.objectContaining({
           id: 'E-002',
-          label: 'Alert aggregate',
+          label: 'Grouped incident aggregate',
           kind: 'aggregate',
           recordCount: 1,
         }),
@@ -973,7 +1077,7 @@ describe('ReportsService regression coverage', () => {
         }),
         expect.objectContaining({
           id: 'C-002',
-          text: '1 alert event was recorded in the selected window.',
+          text: '1 incident was recorded in the selected window.',
           evidenceIds: ['E-002'],
           status: 'supported',
         }),

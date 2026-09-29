@@ -100,6 +100,10 @@ describe('CameraCalibrationsService', () => {
       cameraModel as any,
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
       outbox as any,
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
     );
 
     const result = await service.saveDraft('tenant-a', 'agent-1-cam-01', draftInput, {
@@ -155,7 +159,12 @@ describe('CameraCalibrationsService', () => {
       createdAt: new Date('2026-04-15T10:00:00.000Z'),
       updatedAt: new Date('2026-04-15T10:00:00.000Z'),
     };
-    const latest = { ...draft, status: 'published', calibrationVersion: 3 };
+    const latest = {
+      ...draft,
+      frame: { ...draft.frame, rotationDegrees: 90 },
+      status: 'published',
+      calibrationVersion: 3,
+    };
     const published = {
       ...draft,
       id: 'agent-1-cam-01:calibration:v4',
@@ -184,6 +193,10 @@ describe('CameraCalibrationsService', () => {
       cameraModel as any,
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
       outbox as any,
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
     );
 
     const result = await service.publishDraft('tenant-a', 'agent-1-cam-01', {
@@ -205,6 +218,14 @@ describe('CameraCalibrationsService', () => {
       'session',
       'tenant-a',
       published,
+    );
+    expect((service as any).aiRuleCriteria.rebindForPublishedCalibration).toHaveBeenCalledWith(
+      'tenant-a',
+      camera,
+      published,
+      3,
+      'session',
+      { actorId: 'admin-user' },
     );
   });
 
@@ -277,6 +298,10 @@ describe('CameraCalibrationsService', () => {
       cameraModel as any,
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
       outbox as any,
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
     );
 
     await expect(
@@ -344,6 +369,10 @@ describe('CameraCalibrationsService', () => {
       cameraModel as any,
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
       outbox as any,
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
     );
 
     await expect(
@@ -377,6 +406,10 @@ describe('CameraCalibrationsService', () => {
       cameraModel as any,
       calibrationFrames as any,
       outbox as any,
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
     );
 
     await expect(
@@ -445,6 +478,10 @@ describe('CameraCalibrationsService', () => {
       cameraModel as any,
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
       outbox as any,
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
     );
 
     const result = await service.deletePublished('tenant-a', 'agent-1-cam-01', {

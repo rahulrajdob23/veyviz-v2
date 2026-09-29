@@ -32,6 +32,7 @@ const sameStringSet = (left?: string[], right?: string[]) =>
 
 const ReportRunSchema = z
   .object({
+    idempotencyKey: z.string().trim().min(8).max(200).optional(),
     windowMs: z.coerce.number().int().positive().max(MAX_REPORT_WINDOW_MS).optional(),
     site: optionalTrimmedString(120),
     email: z.boolean().optional(),

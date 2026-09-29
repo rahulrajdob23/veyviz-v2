@@ -21,6 +21,8 @@ import {
 } from '../models/topology-sync-event.model';
 import { SyncCounterEntity, SyncCounterSchema } from '../models/sync-counter.model';
 import { CameraCalibrationFramesService } from './camera-calibration-frames.service';
+import { AiRuleCriteriaService } from './ai-rule-criteria.service';
+import { AiRuleCriteriaEntity, AiRuleCriteriaSchema } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationsService } from './camera-calibrations.service';
 import { CameraCalibrationReadinessService } from './camera-calibration-readiness.service';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
@@ -92,6 +94,12 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         cameras,
         frameService,
         outbox,
+        new AiRuleCriteriaService(
+          connection.model(AiRuleCriteriaEntity.name, AiRuleCriteriaSchema),
+          cameras,
+          calibrations,
+          outbox,
+        ),
         agents,
         zones,
       );
@@ -99,8 +107,15 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         receipts,
         cameras,
         calibrations,
+        events,
       );
-      const derived = new DerivedMeasurementConfigurationService(cameras, calibrations, receipts, agents, zones);
+      const derived = new DerivedMeasurementConfigurationService(
+        cameras,
+        calibrations,
+        receipts,
+        agents,
+        zones,
+      );
       const created = await frameService.create(
         tenantId,
         registryId,
@@ -179,17 +194,31 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         }),
       ).rejects.toThrow();
       await expect(calibrationService.saveDraft('tenant-b', registryId, draft)).rejects.toThrow();
-      const savedDraft = await calibrationService.saveDraft(tenantId, registryId, { ...draft, expectedDraftUpdatedAt: null }, { actorId: 'operator-a' });
-      const concurrent = await Promise.allSettled([1, 2].map(() => calibrationService.saveDraft(tenantId, registryId, { ...draft, expectedDraftUpdatedAt: savedDraft.data.audit.updatedAt })));
-      expect(concurrent.filter(result => result.status === 'fulfilled')).toHaveLength(1);
-      expect(concurrent.filter(result => result.status === 'rejected')).toHaveLength(1);
+      const savedDraft = await calibrationService.saveDraft(
+        tenantId,
+        registryId,
+        { ...draft, expectedDraftUpdatedAt: null },
+        { actorId: 'operator-a' },
+      );
+      const concurrent = await Promise.allSettled(
+        [1, 2].map(() =>
+          calibrationService.saveDraft(tenantId, registryId, {
+            ...draft,
+            expectedDraftUpdatedAt: savedDraft.data.audit.updatedAt,
+          }),
+        ),
+      );
+      expect(concurrent.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(concurrent.filter((result) => result.status === 'rejected')).toHaveLength(1);
       expect(await derived.read(tenantId, siteId)).toEqual({ areas: [], boundarySets: [] });
       const published = await calibrationService.publishDraft(tenantId, registryId, {
         actorId: 'operator-a',
       });
       expect(published.data.calibrationVersion).toBe(1);
       expect(published.data.frame.sourceFrameId).toBe(created.data.frameId);
-      expect((await calibrationService.publishDraft(tenantId, registryId)).data.calibrationVersion).toBe(1);
+      expect(
+        (await calibrationService.publishDraft(tenantId, registryId)).data.calibrationVersion,
+      ).toBe(1);
       expect(
         await events.countDocuments({ tenantId, type: 'topology.cameraCalibration.upsert' }),
       ).toBe(1);

@@ -1,4 +1,19 @@
-import { buildDashboardReportRunPayload, buildDashboardReportTemplateRequest } from './report-run';
+import {
+  buildDashboardReportRunPayload,
+  buildDashboardReportTemplateRequest,
+  buildReportPageRequest,
+} from './report-run';
+
+it('sends only window fields to summary and preserves a run retry key', () => {
+  const input = {
+    windowMs: 60000,
+    site: 'site-a',
+    email: true,
+    idempotencyKey: 'report-retry-123',
+  };
+  expect(buildReportPageRequest('summary', input)).toEqual({ windowMs: 60000, site: 'site-a' });
+  expect(buildReportPageRequest('run', input)).toEqual(input);
+});
 
 describe('buildDashboardReportRunPayload', () => {
   it('always requests email delivery for dashboard-triggered reports', () => {

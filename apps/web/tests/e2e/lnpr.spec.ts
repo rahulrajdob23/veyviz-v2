@@ -686,6 +686,7 @@ test.describe('LPR browser slice', () => {
     await expect(page.getByText('DL10CV8821').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Flag to authorities' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Play recording' })).toBeVisible();
+    page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Flag to authorities' }).click();
     expect(authorityFlagged).toBe(1);
     expect(policySaved).toBe(0);
@@ -1056,7 +1057,23 @@ test.describe('LPR browser slice', () => {
     ]) {
       await expect(inspectorSheet.getByRole('button', { name: label })).toBeVisible();
     }
+    page.once('dialog', (dialog) => dialog.dismiss());
     await inspectorSheet.getByRole('button', { name: 'Denied entry' }).click();
+    expect(savedDecisionCapture.value).toBeNull();
+    let releaseDecision!: () => void;
+    const decisionWait = new Promise<void>((resolve) => {
+      releaseDecision = resolve;
+    });
+    await page.route('**/web-api/lpr/visit-sessions/*/decision', async (route) => {
+      await decisionWait;
+      await route.fallback();
+    });
+    page.once('dialog', (dialog) => dialog.accept());
+    await inspectorSheet.getByRole('button', { name: 'Denied entry' }).click();
+    await expect(inspectorSheet.getByRole('button', { name: 'Saving...' })).toHaveCount(1);
+    await expect(inspectorSheet.getByRole('button', { name: 'Authorized once' })).toBeDisabled();
+    releaseDecision();
+    await expect.poll(() => savedDecisionCapture.value).not.toBeNull();
 
     expect(savedDecisionCapture.value).toMatchObject({
       body: {

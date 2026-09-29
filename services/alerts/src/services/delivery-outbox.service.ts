@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
@@ -40,6 +42,7 @@ import {
 // browser and re-exporting a module that reaches Node `crypto` drags the polyfill in with it.
 import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { DeliveryAttemptEntity } from '../models/delivery-attempt.model';
+import type { MetaDeliveryStatus } from './meta-delivery-callback';
 import { DeliveryJobEntity } from '../models/delivery-job.model';
 import {
   type AlertDeliveryProvider,
@@ -220,6 +223,13 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         $unset: {
           failureReason: '',
           providerMessageId: '',
+          providerCallbackAt: '',
+          providerCallbackState: '',
+          providerCallbackAuthenticated: '',
+          providerCallbackKeyId: '',
+          providerDeliveredAt: '',
+          providerReadAt: '',
+          deliveryState: '',
           failedAt: '',
           claimToken: '',
           claimedAt: '',
@@ -270,29 +280,80 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         'delivery job not found for tenant or retry payload expired',
       );
     }
-    await this.exec(
-      this.jobModel.updateOne(
-        { _id: deliveryJobId, tenantId },
-        {
-          $set: {
-            status: 'queued',
-            retryAfter: now,
-            providerAcceptanceState: 'not_started',
-            updatedAt: now,
-          },
-          $unset: {
-            failureReason: '',
-            providerMessageId: '',
-            failedAt: '',
-            claimToken: '',
-            claimedAt: '',
-            claimExpiresAt: '',
-          },
+    const snapshot = this.toPlain(record) as unknown as Record<string, unknown>;
+    const callbackFields = [
+      'providerCallbackAt',
+      'providerCallbackState',
+      'providerCallbackAuthenticated',
+      'providerCallbackKeyId',
+    ] as const;
+    const retryFilter: Record<string, unknown> = {
+      _id: deliveryJobId,
+      tenantId,
+      status: snapshot.status,
+      updatedAt: snapshot.updatedAt,
+      payload: { $exists: true },
+    };
+    for (const field of callbackFields) {
+      retryFilter[field] =
+        snapshot[field] === undefined ? { $exists: false } : snapshot[field];
+    }
+    const updated = (await this.exec(
+      this.jobModel.updateOne(retryFilter, {
+        $set: {
+          status: 'queued',
+          retryAfter: now,
+          providerAcceptanceState: 'not_started',
+          updatedAt: now,
         },
-      ),
-    );
+        $unset: {
+          failureReason: '',
+          providerMessageId: '',
+          providerCallbackAt: '',
+          providerCallbackState: '',
+          providerCallbackAuthenticated: '',
+          providerCallbackKeyId: '',
+          providerDeliveredAt: '',
+          providerReadAt: '',
+          deliveryState: '',
+          failedAt: '',
+          claimToken: '',
+          claimedAt: '',
+          claimExpiresAt: '',
+        },
+      }),
+    )) as { matchedCount?: number } | null;
+    if (updated?.matchedCount !== 1) {
+      throw new ConflictException(
+        'delivery state changed; refresh before retrying',
+      );
+    }
     this.requestDrain();
-    return { ...this.toPlain(record), status: 'queued' as DeliveryJobStatus };
+    const result = { ...snapshot };
+    for (const field of [
+      'failureReason',
+      'providerMessageId',
+      'providerCallbackAt',
+      'providerCallbackState',
+      'providerCallbackAuthenticated',
+      'providerCallbackKeyId',
+      'providerDeliveredAt',
+      'providerReadAt',
+      'deliveryState',
+      'failedAt',
+      'claimToken',
+      'claimedAt',
+      'claimExpiresAt',
+    ]) {
+      delete result[field];
+    }
+    return {
+      ...result,
+      status: 'queued' as DeliveryJobStatus,
+      retryAfter: now,
+      providerAcceptanceState: 'not_started',
+      updatedAt: now,
+    };
   }
 
   async recordAuthenticatedProviderCallback(
@@ -316,6 +377,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     const set: Record<string, unknown> = {
       deliveryState: input.state,
       providerCallbackState: input.state,
+      providerCallbackAt: input.occurredAt,
       providerCallbackAuthenticated: true,
       providerCallbackKeyId: callbackKeyId,
       lastProviderStatus: input.state,
@@ -360,7 +422,15 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
           ...(input.state === 'delivered'
             ? { providerCallbackState: { $ne: 'read' } }
             : {}),
-          ...freshnessFilter,
+          $and: [
+            freshnessFilter,
+            {
+              $or: [
+                { providerCallbackAt: { $exists: false } },
+                { providerCallbackAt: { $lte: input.occurredAt } },
+              ],
+            },
+          ],
         },
         { $set: set },
         { new: true },
@@ -384,6 +454,90 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       );
     }
     return this.toDeliveryProof(this.toPlain(updated));
+  }
+
+  async recordMetaProviderCallback(input: MetaDeliveryStatus) {
+    const rank = { accepted: 0, failed: 1, delivered: 2, read: 3 };
+    const lookup = {
+      provider: 'meta',
+      channel: 'whatsapp',
+      providerMessageId: input.providerMessageId,
+      recipientHash: hashDeliveryRecipient(input.recipientId),
+      dryRun: { $ne: true },
+    };
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const rows = await this.exec(this.jobModel.find(lookup));
+      // A callback can race the sender's acceptance write. A 503 makes Meta retry;
+      // acknowledging an unmatched status would silently lose recipient delivery proof.
+      // ponytail: relies on Meta's retry retention; add a durable callback inbox for longer outages.
+      if (!Array.isArray(rows) || rows.length !== 1)
+        throw new ServiceUnavailableException(
+          'Meta delivery association is not ready',
+        );
+      const job = this.toPlain(rows[0]);
+      const previousState = job.providerCallbackState;
+      const previousAt =
+        job.providerCallbackAt ?? job.providerReadAt ?? job.providerDeliveredAt;
+      if (
+        previousAt &&
+        (input.occurredAt < previousAt ||
+          (input.occurredAt.getTime() === previousAt.getTime() &&
+            rank[input.state] <= rank[previousState ?? 'accepted']))
+      )
+        return { applied: false };
+      if (previousState && rank[input.state] < rank[previousState])
+        return { applied: false };
+      if (!['sent', 'failed'].includes(job.status))
+        throw new ServiceUnavailableException(
+          'Meta delivery acceptance is not ready',
+        );
+      const set: Record<string, unknown> = {
+        providerCallbackAuthenticated: true,
+        providerCallbackKeyId: 'meta-app-secret',
+        providerCallbackAt: input.occurredAt,
+        providerCallbackState: input.state,
+        deliveryState: input.state,
+        lastProviderStatus: input.state,
+        updatedAt: new Date(),
+        status: input.state === 'failed' ? 'failed' : 'sent',
+      };
+      if (input.state === 'failed') {
+        set.failedAt = input.occurredAt;
+        set.failureReason =
+          input.errorCode === undefined
+            ? 'Meta reported delivery failure'
+            : `Meta delivery failed (code ${input.errorCode})`;
+      }
+      if (input.state === 'delivered')
+        set.providerDeliveredAt = job.providerDeliveredAt ?? input.occurredAt;
+      if (input.state === 'read') {
+        set.providerDeliveredAt = job.providerDeliveredAt ?? input.occurredAt;
+        set.providerReadAt = input.occurredAt;
+      }
+      const updated = await this.exec(
+        this.jobModel.findOneAndUpdate(
+          {
+            ...lookup,
+            _id: job._id,
+            tenantId: job.tenantId,
+            status: job.status,
+            providerCallbackAt: job.providerCallbackAt ?? { $exists: false },
+            providerCallbackState: previousState ?? { $exists: false },
+          },
+          {
+            $set: set,
+            ...(input.state === 'delivered' || input.state === 'read'
+              ? { $unset: { payload: '', failureReason: '', failedAt: '' } }
+              : {}),
+          },
+          { new: true },
+        ),
+      );
+      if (updated) return { applied: true };
+    }
+    throw new ServiceUnavailableException(
+      'Meta delivery status changed concurrently; retry callback',
+    );
   }
 
   async processDueJobs(now = new Date()) {
@@ -656,7 +810,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             $unset: {
               failureReason: '',
               retryAfter: '',
-              payload: '',
+              ...(job.provider === 'meta' ? {} : { payload: '' }),
               claimToken: '',
               claimedAt: '',
               claimExpiresAt: '',
@@ -977,7 +1131,9 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             tenantId: record.tenantId,
             deliveryId: String(record._id ?? ''),
             occurredAt: (
-              record.providerReadAt ?? record.providerDeliveredAt
+              record.providerCallbackAt ??
+              record.providerReadAt ??
+              record.providerDeliveredAt
             )?.toISOString?.(),
             dryRun: false,
             providerMessageId: record.providerMessageId,

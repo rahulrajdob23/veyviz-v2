@@ -414,7 +414,9 @@ export function useCameras(options?: {
 export type AlertsFilter = {
   page?: number;
   limit?: number;
+  alertId?: string;
   cameraId?: string;
+  siteId?: string;
   type?: string;
   severity?: string;
   category?: string;
@@ -451,6 +453,8 @@ export type AlertsStatsFilter = {
   from?: number;
   to?: number;
   severity?: string[];
+  siteId?: string;
+  includeBuckets?: boolean;
 };
 
 export function useAlerts(filters?: AlertsFilter) {
@@ -464,6 +468,7 @@ export function useAlerts(filters?: AlertsFilter) {
     id: string;
     cameraId: string;
     cameraName?: string;
+    siteId?: string;
     floorId?: string;
     floorName?: string;
     zoneId?: string;
@@ -511,9 +516,11 @@ export function useAlerts(filters?: AlertsFilter) {
     const params = new URLSearchParams();
     params.set('page', String(filterPage));
     params.set('limit', String(limit));
+    if (filters?.alertId?.trim()) params.set('alertId', filters.alertId.trim());
     if (filters?.view) params.set('view', filters.view);
     if (filters?.timeBasis) params.set('timeBasis', filters.timeBasis);
     if (shouldIncludeAlertFilter(filters?.cameraId)) params.set('cameraId', filters!.cameraId!);
+    if (shouldIncludeAlertFilter(filters?.siteId)) params.set('siteId', filters!.siteId!);
     if (shouldIncludeAlertFilter(filters?.type)) params.set('type', filters!.type!);
     if (shouldIncludeAlertFilter(filters?.severity)) params.set('severity', filters!.severity!);
     if (shouldIncludeAlertFilter(filters?.category)) params.set('category', filters!.category!);
@@ -588,6 +595,7 @@ export function useAlerts(filters?: AlertsFilter) {
         floorName: alert.floorName ?? alert.floorId,
         zoneName: alert.zoneName ?? alert.zoneId,
       }),
+      siteId: normalizeId(alert.siteId) || alert.siteId,
       floorId: normalizedFloorId || alert.floorId,
       floorName: humanizeLocationLabel(alert.floorName ?? alert.floorId, ''),
       zoneId: normalizedZoneId || alert.zoneId,
@@ -690,9 +698,18 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
     if (filters?.view) params.set('view', filters.view);
     if (filters?.from !== undefined) params.set('from', String(filters.from));
     if (filters?.to !== undefined) params.set('to', String(filters.to));
+    if (filters?.siteId && filters.siteId !== 'all') params.set('siteId', filters.siteId);
+    if (filters?.includeBuckets) params.set('includeBuckets', 'true');
     if (filters?.severity?.length) params.set('severity', filters.severity.join(','));
     return params.toString();
-  }, [filters?.from, filters?.to, filters?.severity, filters?.view]);
+  }, [
+    filters?.from,
+    filters?.to,
+    filters?.severity,
+    filters?.siteId,
+    filters?.view,
+    filters?.includeBuckets,
+  ]);
 
   const request = React.useCallback(() => {
     const suffix = queryString ? `?${queryString}` : '';

@@ -269,7 +269,17 @@ describe('LprReadService', () => {
           createdAt: 1_800_000_001_000,
         },
       ],
-      operatorActions: [{ id: 'action-1', action: 'visit_decision', createdAt: 1_800_000_002_000 }],
+      operatorActions: [
+        {
+          id: 'action-1',
+          action: 'visit_decision',
+          decision: 'escalated',
+          approvalNote: 'Review needed',
+          idempotencyKey: 'retry-1',
+          notificationIntent: { status: 'pending' },
+          createdAt: 1_800_000_002_000,
+        },
+      ],
     };
     const visits = createFindModel() as ReturnType<typeof createFindModel> & {
       findOne: jest.Mock;
@@ -302,7 +312,16 @@ describe('LprReadService', () => {
         },
       ],
       recording: { state: 'processing', owner: 'recordings', reason: 'owner_resolution_required' },
-      operatorActions: [{ tenantId: 'tenant-a', id: 'action-1' }],
+      operatorActions: [
+        {
+          tenantId: 'tenant-a',
+          id: 'action-1',
+          decision: 'escalated',
+          approvalNote: 'Review needed',
+          idempotencyKey: 'retry-1',
+          notificationStatus: 'pending',
+        },
+      ],
     });
     expect(JSON.stringify(result)).not.toMatch(/public\.example\.test/i);
 

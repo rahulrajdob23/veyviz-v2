@@ -39,6 +39,7 @@ export type ReportRunContextPayload = {
 };
 
 export type ReportRunPayload = {
+  idempotencyKey?: string;
   windowMs?: number;
   site?: string;
   email?: boolean;
@@ -53,6 +54,7 @@ export type ReportWindowPayload = {
 };
 
 type ReportsRunMessage = InternalMessage & {
+  idempotencyKey?: string;
   tenantId: string;
   windowMs?: number;
   site?: string;
@@ -120,6 +122,7 @@ export class ReportsService {
       API_GATEWAY_INTERNAL_COMMANDS.reports.run,
       {
         tenantId: requireTenant(tenantId),
+        idempotencyKey: input.idempotencyKey,
         windowMs: input.windowMs,
         site: input.site,
         email: input.email,

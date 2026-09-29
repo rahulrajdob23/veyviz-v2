@@ -48,11 +48,11 @@ export function buildReportEvidence(
     source(
       {
         id: 'E-002',
-        label: 'Alert aggregate',
+        label: 'Grouped incident aggregate',
         kind: 'aggregate',
         fields: ['category', 'type', 'zoneName', 'floorName', 'ts'],
         recordCount: report.alerts.total,
-        queryRef: 'reports.alerts.windowAggregate',
+        queryRef: 'alerts.stats:incidents',
       },
       sourceContext,
     ),
@@ -108,7 +108,7 @@ export function buildReportEvidence(
     claim(
       {
         id: 'C-002',
-        text: `${report.alerts.total} alert event${report.alerts.total === 1 ? ' was' : 's were'} recorded in the selected window.`,
+        text: `${report.alerts.total} incident${report.alerts.total === 1 ? ' was' : 's were'} recorded in the selected window.`,
         type: 'metric',
         evidenceIds: ['E-002'],
       },

@@ -21,6 +21,21 @@ describe('dashboard side alert count', () => {
     expect(url.searchParams.has('severity')).toBe(false);
   });
 
+  it('carries the selected site into both the incident query and the destination', () => {
+    const url = new URL(
+      buildDashboardIncidentHref({ from: 1000, to: 2000, siteId: 'site-1' }),
+      'https://example.test',
+    );
+    expect(url.searchParams.get('siteId')).toBe('site-1');
+    expect(buildDashboardActiveAlertFilters({ from: 1000, to: 2000, siteId: 'site-1' })).toEqual({
+      page: 1,
+      limit: 200,
+      from: 1000,
+      to: 2000,
+      siteId: 'site-1',
+    });
+  });
+
   it('counts the visible alert rows instead of the critical-only stats total', () => {
     const visibleAlerts = [
       { id: 'operational-1', category: 'operational', severity: 'medium' },

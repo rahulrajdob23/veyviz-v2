@@ -163,6 +163,39 @@ describe('API Gateway internal command contracts', () => {
         },
       ),
     ).toThrow();
+    expect(
+      parseApiGatewayCommandPayload(
+        ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookVerify,
+        {
+          internalToken: 'token',
+          mode: 'subscribe',
+          token: 'verify-token',
+          challenge: 'challenge',
+        },
+      ),
+    ).toMatchObject({ mode: 'subscribe', challenge: 'challenge' });
+    expect(
+      parseApiGatewayCommandPayload(
+        ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookIngest,
+        {
+          internalToken: 'token',
+          rawBodyBase64: Buffer.from(
+            '{"object":"whatsapp_business_account"}',
+          ).toString('base64'),
+          signature: `sha256=${'a'.repeat(64)}`,
+        },
+      ),
+    ).toMatchObject({ signature: `sha256=${'a'.repeat(64)}` });
+    expect(() =>
+      parseApiGatewayCommandPayload(
+        ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookIngest,
+        {
+          internalToken: 'token',
+          rawBodyBase64: 'not-base64',
+          signature: 'sha256=bad',
+        },
+      ),
+    ).toThrow();
 
     expect(
       parseApiGatewayCommandPayload(

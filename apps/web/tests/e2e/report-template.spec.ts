@@ -251,7 +251,7 @@ test.describe('enterprise report preview and output flows', () => {
 
     const idempotencyKey = payloads[0]?.body.idempotencyKey;
     expect(idempotencyKey).toEqual(expect.any(String));
-    expect(payloads[1]?.body.idempotencyKey).toBe(idempotencyKey);
+    expect(payloads[1]?.body).not.toHaveProperty('idempotencyKey');
     expect(payloads).toEqual([
       {
         path: '/web-api/reports/run',
@@ -267,8 +267,6 @@ test.describe('enterprise report preview and output flows', () => {
         body: {
           windowMs: 5_400_000,
           site: 'Veyviz HQ',
-          email: true,
-          idempotencyKey,
         },
       },
     ]);

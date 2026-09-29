@@ -622,6 +622,26 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
   };
 
   const scheduledTicks = options.scheduledTicks ?? createScheduledTickStore();
+  const snapshots = new Map<string, AnyDoc>();
+  const reportSnapshots = {
+    read: jest.fn(
+      async (tenantId: string, reportRunId: string) =>
+        snapshots.get(`${tenantId}:${reportRunId}`) ?? null,
+    ),
+    freeze: jest.fn(
+      async (tenantId: string, reportRunId: string, scope: string, snapshot: AnyDoc) => {
+        const key = `${tenantId}:${reportRunId}`;
+        if (!snapshots.has(key))
+          snapshots.set(key, { tenantId, reportRunId, scope, snapshot: structuredClone(snapshot) });
+        return snapshots.get(key);
+      },
+    ),
+    saveSummary: jest.fn(async (tenantId: string, reportRunId: string, summary: string) => {
+      const row = snapshots.get(`${tenantId}:${reportRunId}`)!;
+      row.summary ??= summary;
+      return row;
+    }),
+  };
 
   const service = new ReportsService(
     occupancy.model as any,
@@ -636,6 +656,7 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     {} as any,
     {} as any,
     reportSummaryLlm as any,
+    reportSnapshots as any,
     undefined,
     undefined,
     options.tenantCatalog as any,
@@ -650,8 +671,47 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
         : (options.operatorFacts ?? defaultOperatorFacts(request));
     return of(response);
   });
+  (service as unknown as { readSiteOwner: unknown }).readSiteOwner = jest.fn(async () => {
+    throw new Error('Site owner facts unavailable in this fixture');
+  });
   (service as unknown as { analyticsFactsClient: unknown }).analyticsFactsClient = {
     send: operatorFactsSend,
+    close: jest.fn(),
+  };
+  const incidentFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
+    const rows = alertDocs.filter(
+      (row) =>
+        row.tenantId === request.tenantId &&
+        request.cameraIds.includes(row.cameraId) &&
+        row.ts >= request.from &&
+        row.ts <= request.to,
+    );
+    const countBy = (field: string) =>
+      Array.from(
+        rows.reduce<Map<string, number>>((map, row) => {
+          if (typeof row[field] === 'string') map.set(row[field], (map.get(row[field]) ?? 0) + 1);
+          return map;
+        }, new Map<string, number>()),
+      );
+    return of({
+      tenantId: request.tenantId,
+      from: request.from,
+      to: request.to,
+      metric: 'grouped_incidents',
+      timeBasis: 'detection_event_time',
+      completeness: 'complete',
+      total: rows.length,
+      detectionTotal: rows.length,
+      byFloor: countBy('floorName').map(([name, count]) => ({ id: name, name, count })),
+      byZone: countBy('zoneName').map(([name, count]) => ({ id: name, name, count })),
+      byCategory: countBy('category')
+        .filter(([category]) => ['operational', 'suspicious'].includes(category))
+        .map(([category, count]) => ({ category, count })),
+      byType: countBy('type').map(([type, count]) => ({ type, count })),
+    });
+  });
+  (service as unknown as { alertsFactsClient: unknown }).alertsFactsClient = {
+    send: incidentFactsSend,
     close: jest.fn(),
   };
 
@@ -660,7 +720,9 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     service,
     scheduledTicks,
     reportSummaryLlm,
+    reportSnapshots,
     operatorFactsSend,
+    incidentFactsSend,
     occupancy,
     alerts,
     liveStates,

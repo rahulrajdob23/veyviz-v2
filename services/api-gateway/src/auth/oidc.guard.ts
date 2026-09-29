@@ -90,6 +90,7 @@ const PUBLIC_PATHS = new Set([
   '/api/mobile/v1/auth/login-internal',
   '/api/mobile/v1/auth/refresh',
   '/api/alerts/provider-delivery-callbacks/v1',
+  '/api/alerts/meta-webhook',
   '/api/reports/provider-delivery-callbacks/v1',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([
@@ -294,7 +295,8 @@ export class OidcGuard implements CanActivate {
           tenantId,
           clientId,
           identity.fingerprint,
-          path === '/api/live/ai-sessions' || path.startsWith('/api/live/ai-sessions/'),
+          path === '/api/live/ai-sessions' ||
+            path.startsWith('/api/live/ai-sessions/'),
         )) ?? [];
       req.user = {
         sub: clientId,

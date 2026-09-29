@@ -17,6 +17,17 @@ export type DashboardReportRunPayload = {
   };
 };
 
+/** Summary accepts a window only; run-only fields are rejected by the gateway. */
+export function buildReportPageRequest(
+  mode: 'run' | 'summary',
+  input: { windowMs?: number; site?: string; email?: boolean; idempotencyKey?: string },
+) {
+  const window = { windowMs: input.windowMs, site: input.site };
+  return mode === 'summary'
+    ? window
+    : { ...window, email: input.email, idempotencyKey: input.idempotencyKey };
+}
+
 export type DashboardReportRunOptions = {
   site?: string;
   recipients?: string[];

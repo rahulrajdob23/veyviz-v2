@@ -37,7 +37,7 @@ export function IncidentSummaryDetails({
       {summary && (
         <p
           className={
-            'text-foreground border-primary/50 mt-2 text-sm font-medium ' +
+            'text-foreground border-primary/50 mt-2 min-w-0 max-w-full whitespace-pre-wrap text-sm font-medium [overflow-wrap:anywhere] ' +
             (isRtl ? 'border-r-2 pr-3' : 'border-l-2 pl-3')
           }
         >
@@ -62,7 +62,9 @@ export function IncidentSummaryDetails({
             {provenance.map((item) => (
               <div className="contents" key={item.label}>
                 <dt className="text-muted-foreground">{item.label}</dt>
-                <dd className="text-foreground min-w-0 break-words font-medium">{item.value}</dd>
+                <dd className="text-foreground min-w-0 break-words font-medium [overflow-wrap:anywhere]">
+                  {item.value}
+                </dd>
               </div>
             ))}
           </dl>

@@ -1301,6 +1301,8 @@ export function HubDashboardExperience() {
     refetch: refetchInventory,
   } = useInventoryCameras();
   const nowMinute = Math.floor(Date.now() / 60000) * 60000;
+  const siteFilterId = useFiltersStore((state) => state.siteId);
+  const selectedSiteId = siteFilterId === 'all' ? undefined : siteFilterId;
   const startOfDay = useMemo(() => {
     const d = new Date(nowMinute);
     d.setHours(0, 0, 0, 0);
@@ -1308,10 +1310,14 @@ export function HubDashboardExperience() {
   }, [nowMinute]);
   const dashboardAlertFilters = useMemo(
     () => ({
-      ...buildDashboardActiveAlertFilters({ from: startOfDay, to: nowMinute }),
+      ...buildDashboardActiveAlertFilters({
+        from: startOfDay,
+        to: nowMinute,
+        siteId: selectedSiteId,
+      }),
       view: 'incidents' as const,
     }),
-    [nowMinute, startOfDay],
+    [nowMinute, selectedSiteId, startOfDay],
   );
   const {
     alerts: rawAlerts,
@@ -1329,16 +1335,17 @@ export function HubDashboardExperience() {
     from: startOfDay,
     to: nowMinute,
     severity: severityFilter,
+    siteId: selectedSiteId,
   });
   const { stats: incidentStats, refetch: refetchIncidentStats } = useAlertsStats({
     from: startOfDay,
     to: nowMinute,
     view: 'incidents',
+    siteId: selectedSiteId,
   });
   const { snapshot, error: snapshotError, refetch: refetchSnapshot } = useDashboardSnapshot();
   const { sites } = useSites();
   const { zones: zoneRegistry } = useZonesRegistry();
-  const siteFilterId = useFiltersStore((state) => state.siteId);
   const setSiteOptions = useFiltersStore((state) => state.setSiteOptions);
   const setSiteId = useFiltersStore((state) => state.setSiteId);
   const operatorFactsSiteId = useMemo(() => {
@@ -1831,7 +1838,11 @@ export function HubDashboardExperience() {
               />
               <SystemAlertsCard
                 incidentCount={incidentStats.total}
-                href={buildDashboardIncidentHref({ from: startOfDay, to: nowMinute })}
+                href={buildDashboardIncidentHref({
+                  from: startOfDay,
+                  to: nowMinute,
+                  siteId: selectedSiteId,
+                })}
               />
             </div>
           </div>
@@ -2466,7 +2477,7 @@ function DashboardAlertSheet({
       <Sheet open={!!alert} onOpenChange={(open) => !open && onClose()}>
         <SheetContent
           side={isRtl ? 'left' : 'right'}
-          className="w-full max-w-md space-y-4 overflow-y-auto"
+          className="w-full max-w-md space-y-4 overflow-y-auto overflow-x-hidden"
         >
           {alert && (
             <>

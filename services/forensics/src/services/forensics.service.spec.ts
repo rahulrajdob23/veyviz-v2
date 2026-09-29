@@ -468,6 +468,43 @@ describe('ForensicsDomainService', () => {
     );
   });
 
+  it.each(['done', 'error'] as const)(
+    'keeps a zero-result %s callback distinct from a match',
+    async (status) => {
+      currentSearch = buildSearchRecord({
+        searchId: 'search-empty',
+        taskId: 'task-empty',
+        personId: 'person-1',
+        personName: 'Person 1',
+        status: 'running',
+      });
+      const service = new ForensicsDomainService(
+        store as never,
+        processor as never,
+        dispatchOutbox as never,
+        testFacade(),
+        { purgeTenant: jest.fn() } as never,
+      );
+      await service.ingestCallback({
+        tenantId: 'tenant-a',
+        internalToken: 'jwt-token',
+        body: {
+          searchId: 'search-empty',
+          taskId: 'task-empty',
+          status,
+          results: [],
+          ...(status === 'error' ? { error: 'processor unavailable' } : {}),
+        },
+      });
+      expect(currentSearch.tasks[0].status).toBe(status);
+      expect(currentSearch.tasks[0].results).toEqual([]);
+      expect(currentSearch.tasks[0].error).toBe(
+        status === 'error' ? 'processor unavailable' : undefined,
+      );
+      expect(currentSearch.publicStatus?.truthfulStatus).toBe(status);
+    },
+  );
+
   it('preserves partial results on error callbacks', async () => {
     currentSearch = buildSearchRecord({
       searchId: 'search-1',

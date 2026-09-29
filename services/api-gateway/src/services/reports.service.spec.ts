@@ -12,6 +12,22 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('ReportsService delivery proofs', () => {
+  it('forwards the report retry key to the owner without generating a new key', async () => {
+    const send = jest.fn().mockReturnValue(of({ reportId: 'report-1' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const service = new ReportsService({ currentLocale: () => 'en' } as never);
+    await service.run('tenant-a', {
+      idempotencyKey: 'retry-report-123',
+      email: false,
+    });
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'reports.run' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        idempotencyKey: 'retry-report-123',
+      }),
+    );
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';

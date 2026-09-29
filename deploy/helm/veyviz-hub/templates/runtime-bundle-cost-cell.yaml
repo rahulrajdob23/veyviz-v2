@@ -1729,6 +1729,9 @@ metadata:
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
 apiVersion: v1
 data:
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
@@ -1743,8 +1746,12 @@ data:
   GCS_REPORTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-gcs-bucket") | quote }}
   GCS_REPORTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-reports-prefix") | quote }}
   GCS_SIGNED_URL_TTL_SEC: '300'
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
   INTERNAL_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}
+  LPR_SERVICE_HOST: lpr-service
+  LPR_SERVICE_PORT: '7001'
+  LPR_SERVICE_TLS_ENABLED: 'false'
   MONGO_ENDPOINT_REF: reports-mongodb
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-mongodb-port") | quote }}
@@ -1752,6 +1759,9 @@ data:
   NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
   NOTIFICATION_DELIVERY_RETENTION_DAYS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "notification-delivery-retention-days") | quote }}
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") | quote }}
   REPORT_ARABIC_FONT_PATH: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-arabic-font-path") | quote }}
   REPORT_EMAIL_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-email-enabled") | quote }}
   REPORT_EMAIL_TO: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-email-to") | quote }}
@@ -1789,6 +1799,9 @@ data:
   SMTP_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-host") | quote }}
   SMTP_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-port") | quote }}
   SMTP_SECURE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-secure") | quote }}
+  WATCHLIST_SERVICE_HOST: watchlist-service
+  WATCHLIST_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
 kind: ConfigMap
 metadata:
@@ -9740,7 +9753,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-reports-service-config: sha256:53edd949f86badea1e6342d3250351cf453467fbc185ffa9958bfcbfd3733169
+        checksum.veyviz.com/configmap-reports-service-config: sha256:1d61a732ce7077d4c2a748ee22604b123e10edfcaadd0f02cc0f54694c0e3460
         checksum.veyviz.com/secretproviderclass-reports-service-secret-manager-placeholder: sha256:d22ddb642dda1fcf9f00f04347d6ad739d7521017c71f3a606f708b06e4ac08b
       labels:
         app.kubernetes.io/component: reports
@@ -11232,6 +11245,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - port: 7001
           protocol: TCP
@@ -12644,6 +12660,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - port: 7001
           protocol: TCP
@@ -13017,6 +13036,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: alerts-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - port: 7001
           protocol: TCP

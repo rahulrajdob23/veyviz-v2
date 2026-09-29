@@ -231,6 +231,10 @@ describe('camera calibration end-to-end acceptance harness', () => {
       cameraModel as any,
       frameService,
       outbox as any,
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
     );
 
     const draft = await calibrationService.saveDraft(
@@ -285,9 +289,16 @@ describe('camera calibration end-to-end acceptance harness', () => {
         find: jest.fn(() => query([{ id: agentId, tenantId, siteId, name: 'Ground floor' }])),
       } as any,
       {
+        db: {
+          startSession: async () => ({
+            withTransaction: async (operation: () => unknown) => operation(),
+            endSession: async () => {},
+          }),
+        },
         findOne: jest.fn(() => query(topologyEvents[topologyEvents.length - 1] ?? null)),
         find: jest.fn((criteria) => query(filterByCriteria(topologyEvents, criteria))),
       } as any,
+      { find: () => query([]) } as any,
     );
     const snapshot = await topologySync.getSnapshot(tenantId);
     const changes = await topologySync.listChanges(tenantId, '1841', 10, ['cameraCalibration']);
@@ -334,6 +345,7 @@ describe('camera calibration end-to-end acceptance harness', () => {
       readinessModel as any,
       cameraModel as any,
       calibrationModel as any,
+      {} as any,
     );
     const ready = await readinessService.ingest(tenantId, {
       siteId,

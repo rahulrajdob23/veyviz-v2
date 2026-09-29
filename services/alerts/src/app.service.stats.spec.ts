@@ -155,6 +155,7 @@ describe('AppService stats category contract', () => {
       from: 1,
       to: 2,
       severity: 'all',
+      siteId: 'site-a',
     });
 
     const firstPipeline = (alertModel.aggregate as jest.Mock).mock
@@ -164,6 +165,7 @@ describe('AppService stats category contract', () => {
     expect(firstPipeline[0].$match).toEqual({
       tenantId: 'tenant-a',
       ts: { $gte: 1, $lte: 2 },
+      siteId: 'site-a',
     });
   });
 });

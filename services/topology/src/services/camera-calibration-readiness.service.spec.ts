@@ -60,6 +60,7 @@ describe('CameraCalibrationReadinessService', () => {
     publishedRow?: unknown;
     savedRow?: unknown;
     listRows?: unknown[];
+    publication?: unknown;
   }) {
     const cameraRow = Object.prototype.hasOwnProperty.call(input ?? {}, 'cameraRow')
       ? input?.cameraRow
@@ -89,6 +90,7 @@ describe('CameraCalibrationReadinessService', () => {
       readinessModel as unknown as Model<CameraCalibrationReadinessEntity>,
       cameraModel as unknown as Model<CameraEntity>,
       calibrationModel as unknown as Model<CameraCalibrationEntity>,
+      { findOne: jest.fn().mockReturnValue(query(input?.publication ?? { seq: 123 })) } as never,
     );
     return { service, readinessModel, cameraModel, calibrationModel };
   }
@@ -105,7 +107,14 @@ describe('CameraCalibrationReadinessService', () => {
         registryId: 'agent-1-cam-01',
         calibrationVersion: 7,
         streamVariant: 'hd_ai',
-        $or: [{ checkedAt: { $lte: new Date(readyPayload.checkedAt) } }, { checkedAt: { $exists: false } }],
+        $or: [
+          { checkedAt: { $lt: new Date(readyPayload.checkedAt) } },
+          { checkedAt: { $exists: false } },
+          {
+            checkedAt: new Date(readyPayload.checkedAt),
+            reportHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+          },
+        ],
       },
       expect.objectContaining({
         $set: expect.objectContaining({
@@ -122,6 +131,32 @@ describe('CameraCalibrationReadinessService', () => {
       expect.objectContaining({ upsert: true, new: true, setDefaultsOnInsert: true }),
     );
     expect(JSON.stringify(result)).not.toContain('rtsp://');
+  });
+
+  it('accepts an application receipt only after its published cursor', async () => {
+    const { service, readinessModel } = makeService();
+    const receipt = {
+      ...readyPayload,
+      appliedAt: readyPayload.checkedAt,
+      processorGeneration: 'generation-1',
+    };
+    await service.ingest('tenant-a', receipt);
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          appliedAt: new Date(readyPayload.checkedAt),
+          processorGeneration: 'generation-1',
+        }),
+      }),
+      expect.anything(),
+    );
+    await expect(service.ingest('tenant-a', { ...receipt, topologyCursor: '122' })).rejects.toThrow(
+      'published calibration cursor',
+    );
+    await expect(service.ingest('tenant-a', { ...receipt, status: 'blocked' })).rejects.toThrow(
+      'published calibration cursor',
+    );
   });
 
   it('rejects readiness ingest for an unknown registryId', async () => {
