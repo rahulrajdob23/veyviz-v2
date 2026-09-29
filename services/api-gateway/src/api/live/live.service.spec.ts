@@ -540,8 +540,8 @@ describe('LiveService authorizeStreamAccess', () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const service = createService();
     jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
-      { id: 'cam-a', site: 'site-a' },
-      { id: 'cam-b', site: 'site-b' },
+      { id: 'camera-record-a', cameraId: 'cam-a', site: 'site-a' },
+      { id: 'camera-record-b', cameraId: 'cam-b', site: 'site-b' },
     ] as never);
     const topologySend = jest.fn(() =>
       of({
@@ -573,12 +573,26 @@ describe('LiveService authorizeStreamAccess', () => {
     );
     (service as any).topologyClient = { send: topologySend };
     (service as any).incidentsClient = { send: countSend };
+    (service as any).liveControl = {
+      identity: jest.fn().mockReturnValue({ tenantId: 'demo' }),
+      project: jest.fn((_identity: unknown, cameras: unknown[]) => cameras),
+    };
 
     const cameras = await service.listCameras('demo', baseUser());
 
     expect(cameras).toEqual([
-      { id: 'cam-a', site: 'site-a', activeIncidentCountToday: 2 },
-      { id: 'cam-b', site: 'site-b', activeIncidentCountToday: 0 },
+      {
+        id: 'camera-record-a',
+        cameraId: 'cam-a',
+        site: 'site-a',
+        activeIncidentCountToday: 2,
+      },
+      {
+        id: 'camera-record-b',
+        cameraId: 'cam-b',
+        site: 'site-b',
+        activeIncidentCountToday: 0,
+      },
     ]);
     expect(countSend).toHaveBeenCalledWith(
       { cmd: 'alerts.incidents.camera_counts' },
