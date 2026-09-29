@@ -6,6 +6,7 @@ import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
 import type { AlertCategory } from '@/lib/alert-taxonomy';
 import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
+import { isIncomingEvidenceNewer } from '@/lib/incident-evidence';
 
 export type AlertRow = {
   id?: string;
@@ -22,6 +23,16 @@ export type AlertRow = {
   alertRecordingBucket?: string;
   alertRecordingObjectKey?: string;
   watchlistPersonId?: string;
+  incidentId?: string;
+  incidentStatus?: 'active' | 'closed';
+  incidentSeverity?: string;
+  incidentSummary?: string;
+  incidentFirstSeenAt?: number;
+  incidentLastSeenAt?: number;
+  incidentDetectionCount?: number;
+  incidentNotificationEventId?: string;
+  snapshotAt?: number;
+  recordingAt?: number;
   payload?: Record<string, unknown>;
 };
 
@@ -103,29 +114,107 @@ export const useAlertsStream = create<State>((set) => {
               alertRecordingObjectKey: msg.alertRecordingObjectKey,
             });
             set((state) => {
+              const incidentId = typeof msg.incidentId === 'string' ? msg.incidentId : undefined;
+              const existing = state.rows.find((candidate) =>
+                incidentId ? candidate.incidentId === incidentId : candidate.id === msg.id,
+              );
+              const incomingLastSeenAt = Number(msg.incidentLastSeenAt ?? msg.ts);
+              const existingLastSeenAt = Number(
+                existing?.incidentLastSeenAt ?? existing?.ts ?? Number.NEGATIVE_INFINITY,
+              );
+              const incomingCount = Number(msg.incidentDetectionCount ?? 1);
+              const existingCount = Number(existing?.incidentDetectionCount ?? 1);
+              const incomingIsNewer =
+                !existing ||
+                incomingLastSeenAt > existingLastSeenAt ||
+                (incomingLastSeenAt === existingLastSeenAt && incomingCount >= existingCount);
+              const incomingEvidenceAt = Number(msg.ts);
+              const incomingSnapshotIsNewer =
+                Boolean(evidenceMedia.imageUrl) &&
+                isIncomingEvidenceNewer(incomingEvidenceAt, existing?.snapshotAt);
+              const incomingRecordingIsNewer =
+                Boolean(evidenceMedia.videoUrl) &&
+                isIncomingEvidenceNewer(incomingEvidenceAt, existing?.recordingAt);
+              const oldSeverity = existing?.incidentSeverity ?? existing?.severity ?? 'low';
+              const incomingSeverity = msg.incidentSeverity ?? msg.severity ?? 'low';
+              const severityRank = (severity: string) =>
+                ({ low: 0, medium: 1, attention: 1, high: 2, critical: 3 })[
+                  severity.toLowerCase()
+                ] ?? 0;
+              const highestSeverity =
+                severityRank(incomingSeverity) > severityRank(oldSeverity)
+                  ? incomingSeverity
+                  : oldSeverity;
+              const row: AlertRow = {
+                id: incomingIsNewer ? msg.id : (existing?.id ?? msg.id),
+                cameraId: cameraKey,
+                ts: Math.max(incomingLastSeenAt, existingLastSeenAt),
+                type: incomingIsNewer ? msg.type : (existing?.type ?? msg.type),
+                severity: highestSeverity,
+                category: incomingIsNewer ? msg.category : (existing?.category ?? msg.category),
+                alertTags: [
+                  ...new Set([
+                    ...(existing?.alertTags ?? []),
+                    ...(Array.isArray(msg.alertTags) ? msg.alertTags : []),
+                  ]),
+                ],
+                snapshotUrl: incomingSnapshotIsNewer
+                  ? (evidenceMedia.imageUrl ?? existing?.snapshotUrl)
+                  : existing?.snapshotUrl,
+                snapshotBucket: incomingSnapshotIsNewer
+                  ? (msg.snapshotBucket ?? existing?.snapshotBucket)
+                  : existing?.snapshotBucket,
+                snapshotObjectKey: incomingSnapshotIsNewer
+                  ? (msg.snapshotObjectKey ?? existing?.snapshotObjectKey)
+                  : existing?.snapshotObjectKey,
+                alertRecordingUrl: incomingRecordingIsNewer
+                  ? (evidenceMedia.videoUrl ?? existing?.alertRecordingUrl)
+                  : existing?.alertRecordingUrl,
+                alertRecordingBucket: incomingRecordingIsNewer
+                  ? (msg.alertRecordingBucket ?? existing?.alertRecordingBucket)
+                  : existing?.alertRecordingBucket,
+                alertRecordingObjectKey: incomingRecordingIsNewer
+                  ? (msg.alertRecordingObjectKey ?? existing?.alertRecordingObjectKey)
+                  : existing?.alertRecordingObjectKey,
+                watchlistPersonId: incomingIsNewer
+                  ? (msg.watchlistPersonId ?? existing?.watchlistPersonId)
+                  : existing?.watchlistPersonId,
+                incidentId,
+                incidentStatus: incomingIsNewer
+                  ? (msg.incidentStatus ?? existing?.incidentStatus)
+                  : (existing?.incidentStatus ?? msg.incidentStatus),
+                incidentSeverity: highestSeverity,
+                incidentSummary: incomingIsNewer
+                  ? (msg.incidentSummary ?? existing?.incidentSummary)
+                  : (existing?.incidentSummary ?? msg.incidentSummary),
+                incidentFirstSeenAt: Math.min(
+                  Number(msg.incidentFirstSeenAt ?? incomingLastSeenAt),
+                  Number(existing?.incidentFirstSeenAt ?? Number.POSITIVE_INFINITY),
+                ),
+                incidentLastSeenAt: Math.max(incomingLastSeenAt, existingLastSeenAt),
+                incidentDetectionCount: Math.max(incomingCount, existingCount),
+                incidentNotificationEventId:
+                  (incomingIsNewer ? msg.incidentNotificationEventId : undefined) ??
+                  existing?.incidentNotificationEventId,
+                snapshotAt: incomingSnapshotIsNewer ? incomingEvidenceAt : existing?.snapshotAt,
+                recordingAt: incomingRecordingIsNewer ? incomingEvidenceAt : existing?.recordingAt,
+                payload:
+                  incomingIsNewer && msg.incidentSummary
+                    ? { ...(msg.payload ?? {}), summary: msg.incidentSummary }
+                    : (msg.payload ?? existing?.payload ?? {}),
+              };
+              const duplicate = Boolean(existing);
               const nextRows = [
-                {
-                  id: msg.id,
-                  cameraId: cameraKey,
-                  ts: msg.ts,
-                  type: msg.type,
-                  severity: msg.severity,
-                  category: msg.category,
-                  alertTags: Array.isArray(msg.alertTags) ? msg.alertTags : undefined,
-                  snapshotUrl: evidenceMedia.imageUrl,
-                  snapshotBucket: msg.snapshotBucket,
-                  snapshotObjectKey: msg.snapshotObjectKey,
-                  alertRecordingUrl: evidenceMedia.videoUrl,
-                  alertRecordingBucket: msg.alertRecordingBucket,
-                  alertRecordingObjectKey: msg.alertRecordingObjectKey,
-                  watchlistPersonId: msg.watchlistPersonId,
-                  payload: msg.payload ?? {},
-                },
-                ...state.rows,
+                row,
+                ...state.rows.filter((existing) =>
+                  incidentId ? existing.incidentId !== incidentId : existing.id !== row.id,
+                ),
               ].slice(0, 1000);
 
               const nextCounts = { ...state.countsByCamera };
-              nextCounts[cameraKey] = (nextCounts[cameraKey] || 0) + 1;
+              if (!duplicate) {
+                nextCounts[cameraKey] = (nextCounts[cameraKey] || 0) + 1;
+              }
 
               return { rows: nextRows, countsByCamera: nextCounts };
             });

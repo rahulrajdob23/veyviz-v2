@@ -153,6 +153,8 @@ locals {
 
   operator_owned_runtime_secret_names = toset([
     "${local.secret_prefix}-alerts-aisensy-api-campaign-key",
+    "${local.secret_prefix}-alerts-meta-phone-number-id",
+    "${local.secret_prefix}-alerts-meta-whatsapp-token",
     "${local.secret_prefix}-alerts-smtp-password",
     "${local.secret_prefix}-alerts-twilio-auth-token",
     "${local.secret_prefix}-forensics-processor-bearer-token",

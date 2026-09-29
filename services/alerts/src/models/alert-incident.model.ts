@@ -1,0 +1,121 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { HydratedDocument } from 'mongoose';
+
+export type AlertIncidentStatus = 'active' | 'closed';
+
+@Schema({ collection: 'alert_incidents', versionKey: false })
+export class AlertIncidentEntity {
+  @Prop({ required: true, index: true })
+  id!: string;
+
+  @Prop({ required: true, index: true })
+  tenantId!: string;
+
+  @Prop({ required: true })
+  activeMatchKey!: string;
+
+  @Prop({ required: true, default: 'active', index: true })
+  status!: AlertIncidentStatus;
+
+  @Prop({ required: true, index: true })
+  severity!: string;
+
+  @Prop({ required: true, default: 0 })
+  severityRank!: number;
+
+  @Prop({ required: true, index: true })
+  type!: string;
+
+  @Prop()
+  category?: string;
+
+  @Prop()
+  siteId?: string;
+
+  @Prop({ required: true, index: true })
+  cameraId!: string;
+
+  @Prop()
+  cameraName?: string;
+
+  @Prop()
+  floorId?: string;
+
+  @Prop()
+  floorName?: string;
+
+  @Prop()
+  zoneId?: string;
+
+  @Prop()
+  zoneName?: string;
+
+  @Prop({ required: true, index: true })
+  ruleId!: string;
+
+  @Prop()
+  ruleVersion?: string;
+
+  @Prop()
+  ruleName?: string;
+
+  @Prop()
+  subjectId?: string;
+
+  @Prop({ required: true, index: true })
+  firstSeenAt!: number;
+
+  @Prop({ required: true, index: true })
+  lastSeenAt!: number;
+
+  @Prop({ required: true, default: 0 })
+  detectionCount!: number;
+
+  @Prop()
+  summary?: string;
+
+  @Prop({ type: [String], default: [] })
+  alertTags!: string[];
+
+  @Prop()
+  latestEventId?: string;
+
+  @Prop()
+  latestEventAt?: number;
+
+  @Prop()
+  latestImageEventId?: string;
+
+  @Prop()
+  latestImageAt?: number;
+
+  @Prop({ type: [String], default: [] })
+  sourceEventIds!: string[];
+
+  @Prop()
+  lastNotificationEventId?: string;
+
+  @Prop()
+  closedAt?: number;
+}
+
+export type AlertIncidentDocument = HydratedDocument<AlertIncidentEntity>;
+export const AlertIncidentSchema =
+  SchemaFactory.createForClass(AlertIncidentEntity);
+
+AlertIncidentSchema.index(
+  { tenantId: 1, activeMatchKey: 1 },
+  {
+    unique: true,
+    name: 'tenant_active_incident_match_unique',
+    partialFilterExpression: { status: 'active' },
+  },
+);
+AlertIncidentSchema.index({ tenantId: 1, status: 1, lastSeenAt: -1 });
+AlertIncidentSchema.index({
+  tenantId: 1,
+  cameraId: 1,
+  status: 1,
+  lastSeenAt: -1,
+});
+AlertIncidentSchema.index({ tenantId: 1, sourceEventIds: 1 });

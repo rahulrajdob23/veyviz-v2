@@ -138,8 +138,13 @@ describe('AlertsService taxonomy catalog', () => {
             type: 'watchlist_match',
             severity: 'high',
             payloadShort: 'snapshot',
+            latestImage: {
+              sourceEventId: 'alert-image-1',
+              capturedAt: 1780000000000,
+              url: '/web-api/media/alerts/alert-image-1/preview',
+            },
             snapshotUrl:
-              'https://storage.googleapis.com/alerts-bucket/tenants/tenant-a/alerts/alert-1/snapshot.jpg?X-Goog-Signature=abc',
+              'https://storage.googleapis.com/alerts-bucket/tenants/tenant-a/alerts/alert-image-1/snapshot.jpg?X-Goog-Signature=abc',
             alertRecordingUrl:
               'https://storage.googleapis.com/alerts-bucket/tenants/tenant-a/alerts/alert-1/clip.mp4?GoogleAccessId=signer',
             payload: {
@@ -178,7 +183,10 @@ describe('AlertsService taxonomy catalog', () => {
       data: [
         {
           id: 'alert-1',
-          snapshotUrl: '/web-api/media/alerts/alert-1/preview',
+          snapshotUrl: '/web-api/media/alerts/alert-image-1/preview',
+          latestImage: {
+            url: '/web-api/media/alerts/alert-image-1/preview',
+          },
           alertRecordingUrl: '/web-api/media/alerts/alert-1/clip',
         },
       ],

@@ -1,9 +1,16 @@
 import 'reflect-metadata';
 import { AlertsController } from './alerts.controller';
+import { DeliveryQuerySchema } from '../../dto/delivery-query.dto';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 
 describe('AlertsController taxonomy route', () => {
+  it('accepts Meta as a provider filter for delivery history', () => {
+    expect(DeliveryQuerySchema.parse({ provider: 'meta' })).toEqual({
+      provider: 'meta',
+    });
+  });
+
   it('uses the same read access metadata as the alerts page', () => {
     expect(
       Reflect.getMetadata(ROLES_KEY, AlertsController.prototype.taxonomy),

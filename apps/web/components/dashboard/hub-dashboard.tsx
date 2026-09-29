@@ -44,6 +44,8 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
+import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
+import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import {
   buildDashboardActiveAlertFilters,
@@ -162,6 +164,8 @@ type DashboardAlert = {
   type: string;
   payloadShort: string;
   floorId: string;
+  floorName?: string;
+  zoneName?: string;
   category?: AlertCategory | string;
   snapshotUrl?: string;
   snapshotBucket?: string;
@@ -170,6 +174,14 @@ type DashboardAlert = {
   alertRecordingBucket?: string;
   alertRecordingObjectKey?: string;
   watchlistPersonId?: string;
+  incidentId?: string;
+  incidentStatus?: 'active' | 'closed';
+  firstSeenAt?: number;
+  lastSeenAt?: number;
+  detectionCount?: number;
+  notificationEventId?: string;
+  incidentSummary?: string;
+  payload?: Record<string, unknown>;
 };
 
 const DEFAULT_FLOOR_LAYOUT: FloorLayout = {
@@ -1294,7 +1306,10 @@ export function HubDashboardExperience() {
     return d.getTime();
   }, [nowMinute]);
   const dashboardAlertFilters = useMemo(
-    () => buildDashboardActiveAlertFilters({ from: startOfDay, to: nowMinute }),
+    () => ({
+      ...buildDashboardActiveAlertFilters({ from: startOfDay, to: nowMinute }),
+      view: 'incidents' as const,
+    }),
     [nowMinute, startOfDay],
   );
   const {
@@ -2186,6 +2201,21 @@ function SideAlertsPanel({
                 <div className="text-muted-foreground mt-1 text-[11px]">
                   {formatDashboardDateTime(alert.ts, locale)}
                 </div>
+                {alert.detectionCount !== undefined && (
+                  <div className="text-muted-foreground mt-1 text-[10px]">
+                    {t('alertSheet.detectionCount', {
+                      count: alert.detectionCount,
+                      from: formatDashboardTime(
+                        new Date(alert.firstSeenAt ?? alert.ts).toISOString(),
+                        locale,
+                      ),
+                      to: formatDashboardTime(
+                        new Date(alert.lastSeenAt ?? alert.ts).toISOString(),
+                        locale,
+                      ),
+                    })}
+                  </div>
+                )}
               </button>
             ))}
             {alertsAvailable && filtered.length === 0 && (
@@ -2337,6 +2367,21 @@ function SideAlertsPanel({
                         >
                           {formatAlertPayloadShort(alert.payloadShort, t)}
                         </div>
+                        {alert.detectionCount !== undefined && (
+                          <div className="text-muted-foreground mt-1 truncate text-[10px]">
+                            {t('alertSheet.detectionCount', {
+                              count: alert.detectionCount,
+                              from: formatDashboardTime(
+                                new Date(alert.firstSeenAt ?? alert.ts).toISOString(),
+                                locale,
+                              ),
+                              to: formatDashboardTime(
+                                new Date(alert.lastSeenAt ?? alert.ts).toISOString(),
+                                locale,
+                              ),
+                            })}
+                          </div>
+                        )}
                         {alert.watchlistPersonId && (
                           <div className="text-[11px] text-red-700 dark:text-red-300">
                             {t('alertsPanel.watchlistMatch')}: {alert.watchlistPersonId}
@@ -2431,28 +2476,27 @@ function DashboardAlertSheet({
                 <SheetDescription className="text-muted-foreground text-sm">
                   {formatDashboardDateTime(alert.ts, locale)} {' | '} {alert.cameraName}
                 </SheetDescription>
-                {alert.floorId && (
+                {(alert.floorName || alert.zoneName) && (
                   <p className="text-muted-foreground text-xs">
-                    {t('alertSheet.floor')}: {alert.floorId}
+                    {[alert.floorName, alert.zoneName].filter(Boolean).join(' / ')}
                   </p>
                 )}
-                {alert.payloadShort && (
-                  <p
-                    className={cn(
-                      'text-foreground border-primary/50 mt-2 text-sm font-medium',
-                      isRtl ? 'border-r-2 pr-3' : 'border-l-2 pl-3',
-                    )}
-                  >
-                    {formatAlertPayloadShort(alert.payloadShort, t)}
-                  </p>
-                )}
+                <IncidentSummaryDetails
+                  summary={alert.incidentSummary ?? alert.payloadShort}
+                  detectionCount={alert.detectionCount}
+                  firstSeenAt={alert.firstSeenAt ?? Date.parse(alert.ts)}
+                  lastSeenAt={alert.lastSeenAt ?? Date.parse(alert.ts)}
+                  payload={alert.payload}
+                />
                 {alert.watchlistPersonId && (
-                  <p className="text-xs text-red-400">
-                    {t('alertsPanel.watchlistMatch')}:{' '}
-                    <span className="font-semibold">{alert.watchlistPersonId}</span>
-                  </p>
+                  <p className="text-xs text-red-400">{t('alertsPanel.watchlistMatch')}</p>
                 )}
               </SheetHeader>
+              <IncidentEventHistory
+                key={alert.incidentId ?? alert.id}
+                incidentId={alert.incidentId}
+                detectionCount={alert.detectionCount}
+              />
               {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
                 <button
                   type="button"

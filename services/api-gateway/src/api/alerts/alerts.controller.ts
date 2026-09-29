@@ -107,6 +107,22 @@ export class AlertsController {
     });
   }
 
+  @Get('incidents/:incidentId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  incidentDetail(
+    @Param('incidentId') incidentId: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.alertsService.incidentDetail(
+      incidentId,
+      tenantId,
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
+    );
+  }
+
   @Get(':alertId/deliveries')
   @Roles('admin', 'viewer')
   @RequirePermission('alerts.alerts.read')

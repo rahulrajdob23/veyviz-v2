@@ -22,6 +22,20 @@ export class AlertsDomainController {
     return this.alertsService.list(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.incidents.detail' })
+  incidentDetail(
+    @Payload() payload: AlertsControllerPayload<'incidentDetail'>,
+  ) {
+    return this.alertsService.incidentDetail(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.camera_counts' })
+  incidentCameraCounts(
+    @Payload() payload: AlertsControllerPayload<'incidentCameraCounts'>,
+  ) {
+    return this.alertsService.incidentCameraCounts(payload);
+  }
+
   @MessagePattern({ cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail })
   detail(@Payload() payload: AlertsControllerPayload<'detail'>) {
     return this.alertsService.detail(payload);

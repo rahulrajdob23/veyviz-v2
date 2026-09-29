@@ -394,6 +394,40 @@ test('a copied environment sends WhatsApp for real instead of simulating it', as
   assert.doesNotMatch(helm, /IS SWITCHED OFF HERE/u);
 });
 
+test('Meta WhatsApp uses source-owned settings and mounted credentials', async () => {
+  const { files } = await renderEnvironmentProfile({
+    ...environmentInput,
+    whatsappProvider: 'meta',
+    attachImage: true,
+    enableSecretManagerRotation: true,
+  });
+  const helmText = files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
+  const helm = yaml.load(helmText);
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+  const tokenName = 'veyviz-staging-premium-cell-alerts-meta-whatsapp-token';
+  const phoneName = 'veyviz-staging-premium-cell-alerts-meta-phone-number-id';
+
+  assert.deepEqual(helm.alertsRuntime, { whatsappProvider: 'meta', attachImage: 'true' });
+  assert.equal(helm.runtimePlaceholders['alerts-whatsapp-provider'], 'meta');
+  assert.equal(tfvars.enable_secret_manager_rotation, true);
+  assert.ok(tfvars.secret_names.includes(tokenName));
+  assert.ok(tfvars.secret_names.includes(phoneName));
+  assert.deepEqual(tfvars.secret_access_bindings[tokenName], ['alerts-service']);
+  assert.deepEqual(tfvars.secret_access_bindings[phoneName], ['alerts-service']);
+  assert.match(helmText, /Meta Cloud API and the approved image-header template/u);
+  assert.throws(
+    () =>
+      normalizeEnvironmentInput({
+        ...environmentInput,
+        whatsappProvider: 'meta',
+        attachImage: false,
+      }),
+    /requires image attachment/u,
+  );
+});
+
 test('email stays off until the environment brings its own sender identity', async () => {
   const withoutIdentity = await renderEnvironmentProfile(environmentInput);
   const off =
@@ -646,7 +680,10 @@ test('a rendered environment runs the tenancy control plane; production does not
 
   // Production stays off while the release verdict is NOT_READY; the copied
   // environment is where tenancy is actually exercised.
-  const base = await readFile(resolve(repositoryRoot, BASE_FILES[1]), 'utf8');
+  const base = (await readFile(resolve(repositoryRoot, BASE_FILES[1]), 'utf8')).replace(
+    /\r\n?/gu,
+    '\n',
+  );
   assert.match(base, /^tenancy:\n {2}enabled: false$/mu);
   assert.match(helm, /^tenancy:\n {2}enabled: true$/mu);
 

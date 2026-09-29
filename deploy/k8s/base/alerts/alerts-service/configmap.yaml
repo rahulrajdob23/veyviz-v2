@@ -42,6 +42,7 @@ data:
   ALERTS_EMAIL_ENABLED: <alerts-email-enabled>
   ALERTS_TWILIO_ENABLED: <alerts-twilio-enabled>
   ALERTS_WHATSAPP_PROVIDER: <alerts-whatsapp-provider>
+  ATTACH_IMAGE: <alerts-attach-image>
   ALERTS_NOTIFICATION_NO_SEND_ENABLED: <alerts-notification-no-send-enabled>
   ALERTS_NOTIFICATION_PROVIDER_MODE: <alerts-notification-provider-mode>
   AISENSY_API_BASE_URL: <alerts-aisensy-api-base-url>

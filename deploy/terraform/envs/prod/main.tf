@@ -21,6 +21,7 @@ module "foundation" {
   cloud_build_release_evidence_bucket_name = var.cloud_build_release_evidence_bucket_name
   cluster_deletion_protection              = var.cluster_deletion_protection
   cluster_location                         = var.cluster_location
+  enable_secret_manager_rotation           = var.enable_secret_manager_rotation
   cluster_name                             = var.cluster_name
   create_artifact_registry                 = var.create_artifact_registry
   create_cloud_nat                         = var.create_cloud_nat

@@ -150,10 +150,9 @@ test('supply-chain signing validator rejects missing critical vulnerability scan
 
 test('supply-chain validator rejects an ephemeral release evidence store', async () => {
   const fixture = await checkedInFixture();
-  fixture.foundationMain = fixture.foundationMain.replace(
-    /resource\s+"google_storage_bucket"\s+"release_evidence"[\s\S]*?\n\}\n/u,
-    '',
-  );
+  fixture.foundationMain = fixture.foundationMain
+    .replace(/\r\n?/gu, '\n')
+    .replace(/resource\s+"google_storage_bucket"\s+"release_evidence"[\s\S]*?\n\}\n/u, '');
 
   const result = validateSupplyChainSigningConfig(fixture);
 
@@ -214,9 +213,18 @@ test('a first-party image takes an acceptance only when the entry opts in by nam
   // copy themes into - and it has to say so explicitly to be picked up at all.
   const firstParty = accepted.filter((entry) => entry.firstParty === true);
   assert.deepEqual(
-    firstParty.map((entry) => entry.image),
+    [...new Set(firstParty.map((entry) => entry.image))],
     ['keycloak'],
     'a new first-party acceptance is a deliberate decision, not a default',
+  );
+  assert.ok(
+    firstParty.some(
+      (entry) =>
+        entry.package === 'bcprov-jdk18on' &&
+        entry.vulnerability === 'GHSA-9pwp-9qqc-pr26' &&
+        entry.expires === '2026-10-05',
+    ),
+    'the temporary Keycloak exception must stay tied to this package, finding, and expiry',
   );
   for (const entry of firstParty) {
     assert.ok(

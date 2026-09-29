@@ -21,6 +21,7 @@ import type {
   ZoneRegistryItem,
 } from '@veyviz/shared';
 import { dashboardConfig } from '@/lib/config/dashboard-config';
+import { resolveReadableAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { normalizeId } from '@/lib/normalize-id';
 import type { LiveCamera } from '@/lib/live-camera';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
@@ -423,7 +424,26 @@ export type AlertsFilter = {
   query?: string;
   from?: number;
   to?: number;
+  view?: 'events' | 'incidents';
 };
+
+type IncidentFields = {
+  incidentId?: string;
+  incidentStatus?: 'active' | 'closed';
+  firstSeenAt?: number;
+  lastSeenAt?: number;
+  detectionCount?: number;
+  incidentSummary?: string;
+  ruleId?: string;
+  ruleVersion?: string;
+  ruleName?: string;
+  subjectId?: string;
+  sourceEventIds?: string[];
+  latestImage?: { sourceEventId?: string; capturedAt?: number; url?: string } | null;
+  notificationEventId?: string;
+};
+
+export type IncidentAwareAlertListItem = AlertListItem & IncidentFields;
 
 export type AlertsStatsFilter = {
   from?: number;
@@ -452,11 +472,25 @@ export function useAlerts(filters?: AlertsFilter) {
     status?: string;
     payload?: Record<string, unknown>;
     payloadShort?: string;
+    summary?: string;
+    incidentSummary?: string;
     category?: AlertCategory | string;
     snapshotUrl?: string;
     watchlistPersonId?: string;
     alertRecordingUrl?: string;
     alertTags?: string[];
+    incidentId?: string;
+    incidentStatus?: 'active' | 'closed';
+    firstSeenAt?: number;
+    lastSeenAt?: number;
+    detectionCount?: number;
+    ruleId?: string;
+    ruleVersion?: string;
+    ruleName?: string;
+    subjectId?: string;
+    sourceEventIds?: string[];
+    latestImage?: IncidentFields['latestImage'];
+    notificationEventId?: string;
   };
 
   type ApiAlertResponse = {
@@ -475,6 +509,7 @@ export function useAlerts(filters?: AlertsFilter) {
     const params = new URLSearchParams();
     params.set('page', String(filterPage));
     params.set('limit', String(limit));
+    if (filters?.view) params.set('view', filters.view);
     if (shouldIncludeAlertFilter(filters?.cameraId)) params.set('cameraId', filters!.cameraId!);
     if (shouldIncludeAlertFilter(filters?.type)) params.set('type', filters!.type!);
     if (shouldIncludeAlertFilter(filters?.severity)) params.set('severity', filters!.severity!);
@@ -524,7 +559,7 @@ export function useAlerts(filters?: AlertsFilter) {
   });
 
   const apiPayload = data.payload;
-  const alerts: AlertListItem[] = apiPayload.data.map((alert) => {
+  const alerts: IncidentAwareAlertListItem[] = apiPayload.data.map((alert) => {
     const tsDate = typeof alert.ts === 'number' ? new Date(alert.ts) : new Date(alert.ts);
     const severity = (alert.severity?.toLowerCase() ?? 'low') as AlertListItem['severity'];
     const normalizedCameraId = normalizeId(alert.cameraId) || alert.cameraId;
@@ -535,6 +570,13 @@ export function useAlerts(filters?: AlertsFilter) {
       : undefined;
 
     const normalizedCategory = normalizeAlertCategoryKey(alert.category);
+    const serverSummary = resolveReadableAlertSummary(
+      alert.incidentSummary,
+      alert.summary,
+      alert.payload?.incidentSummary,
+      alert.payload?.summary,
+      alert.payloadShort,
+    );
     return {
       id: alert.id,
       ts: tsDate.toISOString(),
@@ -553,12 +595,29 @@ export function useAlerts(filters?: AlertsFilter) {
         normalizedCategory === 'operational' || normalizedCategory === 'suspicious'
           ? normalizedCategory
           : undefined,
-      payloadShort: alert.payloadShort ?? '',
+      payloadShort: serverSummary ?? '',
       snapshotUrl: alert.snapshotUrl,
       alertRecordingUrl: alert.alertRecordingUrl,
       watchlistPersonId: normalizedWatchlistId,
       alertTags: Array.isArray(alert.alertTags) ? alert.alertTags : undefined,
       payload: alert.payload ?? {},
+      incidentId: alert.incidentId,
+      incidentStatus: alert.incidentStatus,
+      firstSeenAt: alert.firstSeenAt,
+      lastSeenAt: alert.lastSeenAt,
+      detectionCount: alert.detectionCount,
+      incidentSummary: resolveReadableAlertSummary(
+        alert.incidentSummary,
+        alert.summary,
+        alert.payload?.incidentSummary,
+      ),
+      ruleId: alert.ruleId,
+      ruleVersion: alert.ruleVersion,
+      ruleName: alert.ruleName,
+      subjectId: alert.subjectId,
+      sourceEventIds: alert.sourceEventIds,
+      latestImage: alert.latestImage,
+      notificationEventId: alert.notificationEventId,
     };
   });
 

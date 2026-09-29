@@ -25,6 +25,12 @@ export class AlertEntity {
   @Prop({ required: true, index: true })
   dedupeKey!: string;
 
+  @Prop({ index: true })
+  incidentId?: string;
+
+  @Prop()
+  incidentNotification?: boolean;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 
