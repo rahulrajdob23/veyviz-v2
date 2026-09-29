@@ -1,10 +1,26 @@
 import {
   buildDashboardActiveAlertFilters,
+  buildDashboardIncidentHref,
   getDashboardSideAlertsCount,
   resolveDashboardConditionTone,
 } from './dashboard-alert-count';
 
 describe('dashboard side alert count', () => {
+  it('opens the incident list for the same detection window across all severities', () => {
+    const url = new URL(
+      buildDashboardIncidentHref({ from: 1000, to: 2000 }),
+      'https://example.test',
+    );
+    expect(url.pathname).toBe('/alerts');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      view: 'incidents',
+      timeBasis: 'detection_event_time',
+      from: '1000',
+      to: '2000',
+    });
+    expect(url.searchParams.has('severity')).toBe(false);
+  });
+
   it('counts the visible alert rows instead of the critical-only stats total', () => {
     const visibleAlerts = [
       { id: 'operational-1', category: 'operational', severity: 'medium' },

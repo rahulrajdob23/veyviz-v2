@@ -220,6 +220,9 @@ type QueueBreachItem = {
 
 type QueueBreachesData = {
   total: number;
+  detectionTotal: number;
+  newTotal: number;
+  ongoingTotal: number;
   openTotal: number;
   from?: number;
   to?: number;
@@ -252,6 +255,9 @@ const EMPTY_QUEUE_BREACH_FILTERS: QueueBreachFilterState = {
 
 const EMPTY_QUEUE_BREACHES: QueueBreachesData = {
   total: 0,
+  detectionTotal: 0,
+  newTotal: 0,
+  ongoingTotal: 0,
   openTotal: 0,
   byFloor: [],
   byZone: [],
@@ -418,6 +424,9 @@ const addTrimmedQueryParam = (params: URLSearchParams, key: string, value: strin
 function normalizeQueueBreachesData(value: QueueBreachesData): QueueBreachesData {
   return {
     total: Number.isFinite(value.total) ? value.total : 0,
+    detectionTotal: Number.isFinite(value.detectionTotal) ? value.detectionTotal : 0,
+    newTotal: Number.isFinite(value.newTotal) ? value.newTotal : 0,
+    ongoingTotal: Number.isFinite(value.ongoingTotal) ? value.ongoingTotal : 0,
     openTotal: Number.isFinite(value.openTotal) ? value.openTotal : 0,
     from: Number.isFinite(value.from) ? value.from : undefined,
     to: Number.isFinite(value.to) ? value.to : undefined,
@@ -1635,13 +1644,21 @@ export default function AnalyticsPage() {
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
                         {queueBreachLoading ? '...' : queueBreaches.total.toLocaleString()}
                       </div>
+                      {!queueBreachLoading && (
+                        <div className="text-muted-foreground mt-1 text-[10px]">
+                          {t('queue.newAndOngoing', {
+                            newCount: queueBreaches.newTotal,
+                            ongoingCount: queueBreaches.ongoingTotal,
+                          })}
+                        </div>
+                      )}
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
                       <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.2em]">
-                        {t('queue.open')}
+                        {t('queue.detections')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
-                        {queueBreachLoading ? '...' : queueBreaches.openTotal.toLocaleString()}
+                        {queueBreachLoading ? '...' : queueBreaches.detectionTotal.toLocaleString()}
                       </div>
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">

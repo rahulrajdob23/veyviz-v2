@@ -20,6 +20,77 @@ describe('AlertsService taxonomy catalog', () => {
     } as never);
   });
 
+  it.each(['incidents', undefined] as const)(
+    'forwards stats view %p without changing legacy defaults',
+    async (view) => {
+      const send = jest.fn().mockReturnValue(of({ total: 3 }));
+      mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+      const resolveAllowedCameraIds = jest
+        .fn()
+        .mockResolvedValue(['cam-allowed']);
+      const service = new AlertsService(
+        { resolveAllowedCameraIds } as never,
+        { currentLocale: () => 'en' } as never,
+        { list: jest.fn() } as never,
+      );
+      const user = {
+        sub: 'user-1',
+        principalIds: ['user-1'],
+        principalType: 'user',
+        tenantId: 'tenant-a',
+      };
+      await expect(
+        service.stats({
+          tenantId: 'tenant-a',
+          from: '1000',
+          to: '2000',
+          view,
+          user: user as never,
+          sourceIp: '10.0.0.8',
+        }),
+      ).resolves.toEqual({ total: 3 });
+      expect(resolveAllowedCameraIds).toHaveBeenCalledWith(
+        'tenant-a',
+        'user',
+        ['user-1'],
+        'alerts.stats.read',
+        '10.0.0.8',
+      );
+      expect(send).toHaveBeenCalledWith(
+        { cmd: 'alerts.stats' },
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          from: 1000,
+          to: 2000,
+          view,
+          cameraIds: ['cam-allowed'],
+          severity: undefined,
+          internalToken: 'test-internal-token',
+        }),
+      );
+    },
+  );
+
+  it('uses an empty incident camera scope when no authenticated principal is supplied', async () => {
+    const send = jest.fn().mockReturnValue(of({ total: 0 }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const service = new AlertsService(
+      { resolveAllowedCameraIds: jest.fn() } as never,
+      { currentLocale: () => 'en' } as never,
+      {} as never,
+    );
+    await service.stats({ tenantId: 'tenant-a', view: 'incidents' });
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'alerts.stats' },
+      expect.objectContaining({ cameraIds: [] }),
+    );
+    await service.stats({ tenantId: 'tenant-a' });
+    expect(send).toHaveBeenLastCalledWith(
+      { cmd: 'alerts.stats' },
+      expect.objectContaining({ cameraIds: undefined, view: undefined }),
+    );
+  });
+
   it('returns a sanitized taxonomy catalog and keeps disabled entries', async () => {
     const permissionsResolver = {
       resolveAllowedCameraIds: jest.fn(),

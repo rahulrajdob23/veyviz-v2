@@ -573,13 +573,22 @@ describe('AnalyticsService LNPR access', () => {
     );
   });
 
-  it('sends queue breach analytics reads with filters and camera scope', async () => {
+  it('reads grouped queue incidents from Alerts with filters and authorized camera scope', async () => {
     const permissionsResolver = {
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
     };
     const service = new AnalyticsService(permissionsResolver as never);
 
-    await service.getQueueBreaches(
+    const response = {
+      total: 2,
+      detectionTotal: 4,
+      newTotal: 1,
+      ongoingTotal: 1,
+      metric: 'grouped_incidents',
+      timeBasis: 'detection_event_time',
+    };
+    alertsAuthoritySend.mockReturnValueOnce(of(response));
+    const result = await service.getQueueBreaches(
       'tenant-a',
       {
         from: '1772481600000',
@@ -604,18 +613,68 @@ describe('AnalyticsService LNPR access', () => {
       'analytics.infrastructure.read',
       '10.0.0.8',
     );
-    expect(analyticsSend).toHaveBeenCalledWith(
-      { cmd: 'analytics.queue_breaches' },
+    expect(result).toEqual(response);
+    expect(analyticsSend).not.toHaveBeenCalled();
+    expect(alertsAuthoritySend).toHaveBeenCalledWith(
+      { cmd: 'alerts.stats' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        query: expect.objectContaining({
-          ruleIntent: 'queue_zone',
-          ruleId: 'rule-queue-1',
-          geometryId: 'geom-queue-1',
-          calibrationVersion: '12',
-          allowedCameraIds: ['cam-1'],
-        }),
+        view: 'incidents',
+        type: 'ai_rule_queue_threshold',
+        from: '1772481600000',
+        to: '1772567999999',
+        siteId: 'site-1',
+        floorId: 'floor-a',
+        zoneId: 'zone-1',
+        cameraId: 'cam-1',
+        ruleIntent: 'queue_zone',
+        ruleId: 'rule-queue-1',
+        geometryId: 'geom-queue-1',
+        calibrationVersion: '12',
+        cameraIds: ['cam-1'],
         internalToken: 'test-internal-token',
+      }),
+    );
+  });
+
+  it.each([{ cameraIds: [] }, { cameraIds: undefined }])(
+    'fails closed for queue incidents with camera scope %p',
+    async ({ cameraIds }) => {
+      const service = new AnalyticsService({
+        resolveAllowedCameraIds: jest.fn().mockResolvedValue(cameraIds),
+      } as never);
+      await service.getQueueBreaches(
+        'tenant-a',
+        { cameraId: 'forbidden-camera' },
+        makeUser() as never,
+      );
+      expect(alertsAuthoritySend).toHaveBeenCalledWith(
+        { cmd: 'alerts.stats' },
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          cameraIds: [],
+          cameraId: 'forbidden-camera',
+          view: 'incidents',
+        }),
+      );
+      expect(analyticsSend).not.toHaveBeenCalled();
+    },
+  );
+
+  it('defaults an omitted queue range to today through now', async () => {
+    const service = new AnalyticsService({
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    } as never);
+
+    await service.getQueueBreaches('tenant-a', {}, makeUser() as never);
+
+    expect(alertsAuthoritySend).toHaveBeenCalledWith(
+      { cmd: 'alerts.stats' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        view: 'incidents',
+        from: expect.any(String),
+        to: expect.any(String),
       }),
     );
   });

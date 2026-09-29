@@ -36,7 +36,7 @@ const ENGLISH_ANALYTICS_COPY = {
   queue: {
     eyebrow: 'AI queue rules',
     description:
-      'Source-backed alert counts by rule, camera, geometry, calibration, and queue evidence.',
+      'Queue incidents are grouped by rule and camera. Repeated detections in the same incident count once; detections are shown separately.',
     directReading: 'Direct reading',
     subjects: 'Subjects',
     depth: 'Queue depth',
@@ -204,7 +204,8 @@ export const ANALYTICS_MESSAGES: Readonly<Record<AnalyticsLocale, AnalyticsCopy>
     },
     queue: {
       eyebrow: 'قواعد طوابير الذكاء الاصطناعي',
-      description: 'أعداد تنبيهات موثقة حسب القاعدة والكاميرا والهندسة والمعايرة ودليل الطابور.',
+      description:
+        'تُجمع حوادث الطابور حسب القاعدة والكاميرا. تُحسب الاكتشافات المتكررة في الحادث نفسه مرة واحدة، ويظهر عدد الاكتشافات بشكل منفصل.',
       directReading: 'القراءة المباشرة',
       subjects: 'الأشخاص المرصودون',
       depth: 'عمق الطابور',

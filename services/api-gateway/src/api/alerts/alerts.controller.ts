@@ -95,6 +95,7 @@ export class AlertsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('severity') severity?: string,
+    @Query('view') view?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.alertsService.stats({
@@ -102,6 +103,7 @@ export class AlertsController {
       from,
       to,
       severity,
+      view: z.enum(['incidents', 'detections']).optional().parse(view),
       user: req.user,
       sourceIp,
     });

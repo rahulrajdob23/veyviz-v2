@@ -49,6 +49,7 @@ import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-det
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import {
   buildDashboardActiveAlertFilters,
+  buildDashboardIncidentHref,
   getDashboardSideAlertsCount,
   resolveDashboardConditionTone,
   type DashboardConditionTone,
@@ -610,25 +611,25 @@ function MallOccupancyCard({
   );
 }
 
-function SystemAlertsCard({ criticalCount, href }: { criticalCount: number | null; href: string }) {
+function SystemAlertsCard({ incidentCount, href }: { incidentCount: number | null; href: string }) {
   const t = useTranslations('dashboard');
   // null means the count never arrived. A green "0 / All clear" from a failed request is the
   // worst thing this card can say, so it withholds the number instead of inventing a calm one.
-  const unknown = criticalCount === null;
-  const isCritical = (criticalCount ?? 0) > 0;
+  const unknown = incidentCount === null;
+  const hasIncidents = (incidentCount ?? 0) > 0;
   const statusColor = unknown
     ? 'text-muted-foreground border-border bg-muted/40'
-    : isCritical
+    : hasIncidents
       ? 'text-rose-500 border-rose-500/30 bg-rose-500/10'
       : 'text-emerald-500 border-emerald-500/30 bg-emerald-500/10';
   const label = unknown
     ? t('systemAlerts.unavailable')
-    : isCritical
+    : hasIncidents
       ? t('systemAlerts.actionRequired')
       : t('systemAlerts.allClear');
   const message = unknown
     ? t('systemAlerts.countUnavailable')
-    : isCritical
+    : hasIncidents
       ? t('systemAlerts.thresholdBreached')
       : t('systemAlerts.noActiveAlerts');
 
@@ -652,7 +653,7 @@ function SystemAlertsCard({ criticalCount, href }: { criticalCount: number | nul
               <div
                 className={cn(
                   'h-1.5 w-1.5 rounded-full',
-                  unknown ? 'bg-muted-foreground' : isCritical ? 'bg-rose-500' : 'bg-emerald-500',
+                  unknown ? 'bg-muted-foreground' : hasIncidents ? 'bg-rose-500' : 'bg-emerald-500',
                 )}
               />
               {label}
@@ -667,7 +668,7 @@ function SystemAlertsCard({ criticalCount, href }: { criticalCount: number | nul
                 'flex items-center justify-center rounded-lg border p-3',
                 unknown
                   ? 'border-border bg-muted/40 text-muted-foreground'
-                  : isCritical
+                  : hasIncidents
                     ? 'border-rose-500/20 bg-rose-500/10 text-rose-500'
                     : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500',
               )}
@@ -680,12 +681,12 @@ function SystemAlertsCard({ criticalCount, href }: { criticalCount: number | nul
                   'text-3xl font-bold tabular-nums leading-none',
                   unknown
                     ? 'text-muted-foreground'
-                    : isCritical
+                    : hasIncidents
                       ? 'text-rose-500'
                       : 'text-emerald-500',
                 )}
               >
-                {unknown ? '—' : (criticalCount ?? 0)}
+                {unknown ? '—' : (incidentCount ?? 0)}
               </div>
               <div className="text-muted-foreground mt-1.5 line-clamp-1 text-xs font-medium">
                 {message}
@@ -1329,6 +1330,11 @@ export function HubDashboardExperience() {
     to: nowMinute,
     severity: severityFilter,
   });
+  const { stats: incidentStats, refetch: refetchIncidentStats } = useAlertsStats({
+    from: startOfDay,
+    to: nowMinute,
+    view: 'incidents',
+  });
   const { snapshot, error: snapshotError, refetch: refetchSnapshot } = useDashboardSnapshot();
   const { sites } = useSites();
   const { zones: zoneRegistry } = useZonesRegistry();
@@ -1376,6 +1382,7 @@ export function HubDashboardExperience() {
       Promise.resolve(refetchInventory()),
       Promise.resolve(refetchAlerts()),
       Promise.resolve(refetchAlertStats()),
+      Promise.resolve(refetchIncidentStats()),
       Promise.resolve(refetchSnapshot()),
     ]).finally(() => {
       setRefreshingDashboard(false);
@@ -1383,6 +1390,7 @@ export function HubDashboardExperience() {
   }, [
     refetchAgents,
     refetchAlertStats,
+    refetchIncidentStats,
     refetchAlerts,
     refetchInventory,
     refetchSnapshot,
@@ -1399,6 +1407,7 @@ export function HubDashboardExperience() {
     const refetchIfVisible = () => {
       if (document.visibilityState === 'visible') {
         refetchAlertStats();
+        refetchIncidentStats();
       }
     };
     const timer = window.setInterval(() => {
@@ -1407,7 +1416,7 @@ export function HubDashboardExperience() {
     return () => {
       window.clearInterval(timer);
     };
-  }, [alertStatsError, refetchAlertStats]);
+  }, [alertStatsError, refetchAlertStats, refetchIncidentStats]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -1821,8 +1830,8 @@ export function HubDashboardExperience() {
                 siteSelected={Boolean(operatorFactsSiteId)}
               />
               <SystemAlertsCard
-                criticalCount={alertCountTrusted ? criticalAlertsToday : null}
-                href={`/alerts?severity=${severityFilter.join(',')}&from=${startOfDay}&to=${nowMinute}`}
+                incidentCount={incidentStats.total}
+                href={buildDashboardIncidentHref({ from: startOfDay, to: nowMinute })}
               />
             </div>
           </div>

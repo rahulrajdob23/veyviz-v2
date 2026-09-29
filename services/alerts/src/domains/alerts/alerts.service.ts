@@ -12,7 +12,7 @@ import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
-import { AppService } from '../../app.service';
+import { AppService, type IncidentAnalyticsQuery } from '../../app.service';
 import { AlertIngestInput } from '../../dto/media.dto';
 import { AlertEntity } from '../../models/alert.model';
 import { AlertTypeEntity } from '../../models/alert-type.model';
@@ -51,6 +51,7 @@ type ListAlertsMessage = InternalMessage & {
     from?: number;
     to?: number;
     view?: 'events' | 'incidents';
+    timeBasis?: 'last_seen' | 'detection_event_time';
   };
 };
 
@@ -65,6 +66,13 @@ type CameraIncidentCountsMessage = InternalMessage & {
 };
 
 type StatsMessage = InternalMessage & {
+  view?: 'events' | 'incidents';
+  siteId?: string;
+  cameraId?: string;
+  ruleIntent?: string;
+  ruleId?: string;
+  geometryId?: string;
+  calibrationVersion?: string;
   from?: number;
   to?: number;
   severity?: string;
@@ -193,6 +201,7 @@ export class AlertsDomainService {
         from: query?.from,
         to: query?.to,
         view: query?.view,
+        timeBasis: query?.timeBasis,
         cameraIds: Array.isArray(query?.cameraIds)
           ? query.cameraIds
           : undefined,
@@ -263,6 +272,29 @@ export class AlertsDomainService {
   async stats(payload: StatsMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if (payload.view === 'incidents') {
+      const query: IncidentAnalyticsQuery = {
+        tenantId,
+        cameraIds: this.requireCameraScope(payload.cameraIds!),
+        from: this.requireFiniteNumber(payload.from, 'from'),
+        to: this.requireFiniteNumber(payload.to, 'to'),
+      };
+      for (const key of [
+        'siteId',
+        'floorId',
+        'agentId',
+        'zoneId',
+        'cameraId',
+        'ruleIntent',
+        'ruleId',
+        'geometryId',
+        'calibrationVersion',
+        'type',
+      ] as const) {
+        query[key] = this.optionalString(payload[key], key, 500);
+      }
+      return this.appService.incidentAnalytics(query);
+    }
     return this.appService.stats({
       tenantId,
       from: payload.from,

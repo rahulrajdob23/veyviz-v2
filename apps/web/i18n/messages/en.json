@@ -252,7 +252,7 @@
       }
     },
     "queueBreaches": {
-      "title": "Queue breaches in selected range"
+      "title": "Queue incidents in selected range"
     },
     "cameraPanel": {
       "loading": "Loading what this camera has seen",
@@ -346,9 +346,11 @@
         "zonesReporting": "{count, plural, one {# zone with alerts} other {# zones with alerts}}"
       },
       "queue": {
-        "eyebrow": "Queue alerts",
-        "description": "Queue alerts counted by rule, camera and area, with the settings that produced them.",
-        "total": "Queue alerts",
+        "eyebrow": "Queue incidents",
+        "description": "Queue incidents grouped by rule, camera and area, with repeated detections shown separately.",
+        "total": "Queue incidents",
+        "detections": "Detections",
+        "newAndOngoing": "{newCount} new · {ongoingCount} ongoing",
         "open": "Still open",
         "cameras": "Cameras involved",
         "rules": "Rules involved",
@@ -367,11 +369,11 @@
         "calibrationPlaceholder": "Version number",
         "apply": "Apply filters",
         "clear": "Clear filters",
-        "topFloor": "Floor with most alerts",
-        "topZone": "Zone with most alerts",
-        "topRule": "Rule with most alerts",
+        "topFloor": "Floor with most incidents",
+        "topZone": "Zone with most incidents",
+        "topRule": "Rule with most incidents",
         "noneYet": "None yet",
-        "alertCount": "{count, plural, =0 {No alerts yet} one {# alert} other {# alerts}}",
+        "alertCount": "{count, plural, =0 {No incidents yet} one {# incident} other {# incidents}}",
         "columnRule": "Rule and location",
         "columnQueue": "Queue",
         "columnEvidence": "Settings used",
@@ -389,7 +391,7 @@
         "timeUnknown": "Time not recorded",
         "statusOpen": "Open",
         "statusResolved": "Resolved",
-        "empty": "No queue alerts match these filters. Clear them, or choose a longer period."
+        "empty": "No queue incidents match these filters. Clear them, or choose a longer period."
       },
       "kpis": {
         "entries": "People who came in",

@@ -49,3 +49,12 @@ export function buildDashboardActiveAlertFilters({ from, to }: { from: number; t
     to,
   };
 }
+
+export function buildDashboardIncidentHref({ from, to }: { from: number; to: number }) {
+  return `/alerts?${new URLSearchParams({
+    view: 'incidents',
+    timeBasis: 'detection_event_time',
+    from: String(from),
+    to: String(to),
+  })}`;
+}

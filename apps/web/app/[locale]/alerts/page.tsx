@@ -871,6 +871,10 @@ export default function AlertsPage() {
     () => ({
       ...filtersState.filters,
       view: 'incidents',
+      timeBasis:
+        searchParams?.get('timeBasis') === 'detection_event_time'
+          ? 'detection_event_time'
+          : undefined,
       page,
       limit,
       from: filtersState.filters.range.from
@@ -880,7 +884,7 @@ export default function AlertsPage() {
         ? new Date(filtersState.filters.range.to).getTime()
         : undefined,
     }),
-    [filtersState.filters, page, limit],
+    [filtersState.filters, page, limit, searchParams],
   );
 
   const { alerts, loading, error, total } = useAlerts(queryFilters);
@@ -1362,9 +1366,13 @@ export default function AlertsPage() {
         sourceEventIds: history.sourceEventIds,
       };
     });
+    const apiMembershipFilters =
+      queryFilters.timeBasis === 'detection_event_time'
+        ? { ...filtersState.filters, range: { from: null, to: null } }
+        : filtersState.filters;
     const visibleApiAlerts = refreshedApiAlerts.filter((alert) => {
       const hasRealtimeUpdate = Boolean(alert.incidentId) && liveByIncident.has(alert.incidentId!);
-      return !hasRealtimeUpdate || filterAlerts([alert], filtersState.filters).length > 0;
+      return !hasRealtimeUpdate || filterAlerts([alert], apiMembershipFilters).length > 0;
     });
     const apiIds = new Set(visibleApiAlerts.map((a) => a.id));
     const apiIncidentIds = new Set(
@@ -1377,7 +1385,7 @@ export default function AlertsPage() {
       .slice(0, Math.max(0, limit - visibleApiAlerts.length));
 
     return [...uniqueLive, ...visibleApiAlerts];
-  }, [liveAlerts, historyAlerts, page, limit, filtersState.filters]);
+  }, [liveAlerts, historyAlerts, page, limit, filtersState.filters, queryFilters.timeBasis]);
 
   // API handles filters; the table applies the selected visible-column sort locally.
   const filteredAlerts = useMemo(

@@ -425,6 +425,7 @@ export type AlertsFilter = {
   from?: number;
   to?: number;
   view?: 'events' | 'incidents';
+  timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
 type IncidentFields = {
@@ -446,6 +447,7 @@ type IncidentFields = {
 export type IncidentAwareAlertListItem = AlertListItem & IncidentFields;
 
 export type AlertsStatsFilter = {
+  view?: 'incidents' | 'detections';
   from?: number;
   to?: number;
   severity?: string[];
@@ -510,6 +512,7 @@ export function useAlerts(filters?: AlertsFilter) {
     params.set('page', String(filterPage));
     params.set('limit', String(limit));
     if (filters?.view) params.set('view', filters.view);
+    if (filters?.timeBasis) params.set('timeBasis', filters.timeBasis);
     if (shouldIncludeAlertFilter(filters?.cameraId)) params.set('cameraId', filters!.cameraId!);
     if (shouldIncludeAlertFilter(filters?.type)) params.set('type', filters!.type!);
     if (shouldIncludeAlertFilter(filters?.severity)) params.set('severity', filters!.severity!);
@@ -684,11 +687,12 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
 
   const queryString = React.useMemo(() => {
     const params = new URLSearchParams();
+    if (filters?.view) params.set('view', filters.view);
     if (filters?.from !== undefined) params.set('from', String(filters.from));
     if (filters?.to !== undefined) params.set('to', String(filters.to));
     if (filters?.severity?.length) params.set('severity', filters.severity.join(','));
     return params.toString();
-  }, [filters?.from, filters?.to, filters?.severity]);
+  }, [filters?.from, filters?.to, filters?.severity, filters?.view]);
 
   const request = React.useCallback(() => {
     const suffix = queryString ? `?${queryString}` : '';
@@ -702,7 +706,7 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
     byFloor: null,
     from: filters?.from ?? Date.now() - 24 * 60 * 60 * 1000,
     to: filters?.to ?? Date.now(),
-    severity: filters?.severity ?? ['critical', 'high'],
+    severity: filters?.severity ?? (filters?.view === 'incidents' ? [] : ['critical', 'high']),
   };
 
   const { data, ...rest } = useDataLoader<AlertsStatsResponse>(request, fallback, {

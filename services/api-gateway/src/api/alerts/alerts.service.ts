@@ -207,6 +207,7 @@ export class AlertsService {
     from,
     to,
     severity,
+    view,
     user,
     sourceIp,
   }: {
@@ -214,6 +215,7 @@ export class AlertsService {
     from?: number | string;
     to?: number | string;
     severity?: string;
+    view?: 'incidents' | 'detections';
     user?: RequestUser;
     sourceIp?: string;
   }) {
@@ -231,7 +233,9 @@ export class AlertsService {
           from: this.parseNumber(from),
           to: this.parseNumber(to),
           severity,
-          cameraIds: allowedCameraIds,
+          view,
+          cameraIds:
+            view === 'incidents' ? (allowedCameraIds ?? []) : allowedCameraIds,
           locale: this.appI18n.currentLocale(),
         }),
       ),

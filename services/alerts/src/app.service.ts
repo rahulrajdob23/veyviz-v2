@@ -9,7 +9,13 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
-import { FilterQuery, Model, Types, isValidObjectId } from 'mongoose';
+import {
+  FilterQuery,
+  Model,
+  PipelineStage,
+  Types,
+  isValidObjectId,
+} from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom } from 'rxjs';
@@ -100,6 +106,7 @@ type AlertsListQuery = {
   from?: number;
   to?: number;
   view?: 'events' | 'incidents';
+  timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
 type AlertIncidentsQuery = {
@@ -117,9 +124,75 @@ type AlertIncidentsQuery = {
   tag?: string;
   from?: number;
   to?: number;
+  timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
 const INCIDENT_QUIET_PERIOD_MS = 120_000;
+
+export type IncidentAnalyticsQuery = {
+  tenantId: string;
+  cameraIds: string[];
+  from: number;
+  to: number;
+  siteId?: string;
+  floorId?: string;
+  agentId?: string;
+  zoneId?: string;
+  cameraId?: string;
+  ruleIntent?: string;
+  ruleId?: string;
+  geometryId?: string;
+  calibrationVersion?: string;
+  type?: string;
+};
+
+type IncidentAnalyticsItem = Partial<
+  Pick<
+    AlertIncidentEntity,
+    | 'firstSeenAt'
+    | 'lastSeenAt'
+    | 'cameraId'
+    | 'cameraName'
+    | 'floorId'
+    | 'floorName'
+    | 'zoneId'
+    | 'zoneName'
+    | 'ruleId'
+    | 'ruleName'
+    | 'type'
+    | 'severity'
+    | 'summary'
+    | 'status'
+  >
+> & {
+  id: string;
+  detectionCountInRange: number;
+  latestDetectionAt: number;
+  ts?: number;
+  ruleIntent?: string;
+  geometryId?: string;
+  calibrationVersion?: number | string;
+  criteriaHash?: string;
+  queueDepth?: number;
+  directReading?: number;
+  subjectCount?: number;
+};
+
+type IncidentAnalyticsFacet = {
+  totals?: Array<{
+    total: number;
+    detectionTotal: number;
+    newTotal: number;
+    ongoingTotal: number;
+    openTotal: number;
+    missingMetadataTotal: number;
+  }>;
+  byFloor?: Array<{ id: string; name?: string; count: number }>;
+  byZone?: Array<{ id: string; name?: string; count: number }>;
+  byCamera?: Array<{ id: string; name?: string; count: number }>;
+  byRule?: Array<{ id: string; name?: string; count: number }>;
+  items?: IncidentAnalyticsItem[];
+};
 
 function normalizedFilterList(value?: string) {
   if (!value) return [];
@@ -1773,7 +1846,24 @@ export class AppService {
     if (zoneId && zoneId !== 'all') filter.zoneId = zoneId;
     const tag = query.tag?.trim();
     if (tag && tag.toLowerCase() !== 'all') filter.alertTags = tag;
-    if (query.from !== undefined || query.to !== undefined) {
+    if (
+      query.timeBasis === 'detection_event_time' &&
+      (query.from !== undefined || query.to !== undefined)
+    ) {
+      const eventRange: Record<string, number> = {};
+      if (query.from !== undefined) eventRange.$gte = query.from;
+      if (query.to !== undefined) eventRange.$lte = query.to;
+      const eventMatch: FilterQuery<AlertEntity> = {
+        tenantId,
+        ts: eventRange,
+        incidentId: { $type: 'string', $ne: '' },
+      };
+      if (filter.cameraId) eventMatch.cameraId = filter.cameraId;
+      const incidentIds = await this.alertModel
+        .distinct('incidentId', eventMatch)
+        .exec();
+      filter.id = { $in: incidentIds };
+    } else if (query.from !== undefined || query.to !== undefined) {
       const range: Record<string, number> = {};
       if (query.from !== undefined) range.$gte = query.from;
       if (query.to !== undefined) range.$lte = query.to;
@@ -2263,6 +2353,256 @@ export class AppService {
           ? `${id}-alert-recording.mp4`
           : `${id}-snapshot.jpg`,
       ),
+    };
+  }
+
+  async incidentAnalytics(params: IncidentAnalyticsQuery) {
+    if (
+      !params.tenantId?.trim() ||
+      !Array.isArray(params.cameraIds) ||
+      !Number.isFinite(params.from) ||
+      !Number.isFinite(params.to) ||
+      params.from > params.to
+    ) {
+      throw new BadRequestException(
+        'tenantId, cameraIds and a valid from/to range are required',
+      );
+    }
+    const now = Date.now();
+    const cameraIds = params.cameraIds
+      .map(normalizeId)
+      .filter((id): id is string => Boolean(id));
+    const cameraId = normalizeId(params.cameraId);
+    const match: FilterQuery<AlertEntity> = {
+      tenantId: params.tenantId,
+      cameraId: {
+        $in:
+          cameraId && cameraId !== 'all'
+            ? cameraIds.filter((id) => id === cameraId)
+            : cameraIds,
+      },
+      ts: { $gte: params.from, $lte: params.to },
+      incidentId: { $type: 'string', $ne: '' },
+    };
+    for (const key of ['siteId', 'floorId', 'agentId', 'zoneId'] as const) {
+      const value = normalizeId(params[key]);
+      if (value && value !== 'all') match[key] = value;
+    }
+    for (const key of ['ruleIntent', 'ruleId', 'geometryId'] as const) {
+      const value = params[key]?.trim();
+      if (value && value !== 'all')
+        match[`payload.aiRule.${key === 'ruleIntent' ? 'intent' : key}`] =
+          value;
+    }
+    const version = params.calibrationVersion?.trim();
+    if (version && version !== 'all') {
+      const numericVersion = Number(version);
+      match['payload.aiRule.calibrationVersion'] = {
+        $in: Number.isFinite(numericVersion)
+          ? [version, numericVersion]
+          : [version],
+      };
+    }
+    const types = normalizedFilterList(params.type);
+    if (types.length) match.type = { $in: types };
+
+    const breakdown = (
+      field: 'floor' | 'zone' | 'camera' | 'rule',
+    ): PipelineStage.FacetPipelineStage[] => [
+      {
+        $group: {
+          _id: { $ifNull: [`$${field}Id`, 'unknown'] },
+          [`${field}Name`]: { $first: `$${field}Name` },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { count: -1, _id: 1 } },
+      {
+        $project: {
+          _id: 0,
+          id: '$_id',
+          name: `$${field}Name`,
+          count: 1,
+        },
+      },
+    ];
+    const metadataFields = [
+      'firstSeenAt',
+      'lastSeenAt',
+      'cameraName',
+      'floorId',
+      'floorName',
+      'zoneId',
+      'zoneName',
+      'ruleId',
+      'ruleName',
+      'type',
+      'severity',
+      'summary',
+    ] as const;
+    const [facet = {}] =
+      await this.alertModel.aggregate<IncidentAnalyticsFacet>([
+        { $match: match },
+        { $sort: { ts: -1, _id: -1 } },
+        {
+          $group: {
+            _id: '$incidentId',
+            cameraId: { $first: '$cameraId' },
+            detectionCountInRange: { $sum: 1 },
+            latestDetectionAt: { $max: '$ts' },
+            latestAlert: { $first: '$$ROOT' },
+          },
+        },
+        {
+          $lookup: {
+            from: 'alert_incidents',
+            let: { incidentId: '$_id', cameraId: '$cameraId' },
+            pipeline: [
+              {
+                $match: {
+                  tenantId: params.tenantId,
+                  $expr: {
+                    $and: [
+                      { $eq: ['$id', '$$incidentId'] },
+                      { $eq: ['$cameraId', '$$cameraId'] },
+                    ],
+                  },
+                },
+              },
+              {
+                $project: {
+                  _id: 0,
+                  id: 1,
+                  status: 1,
+                  ...Object.fromEntries(metadataFields.map((key) => [key, 1])),
+                },
+              },
+              { $limit: 1 },
+            ],
+            as: 'incident',
+          },
+        },
+        { $unwind: { path: '$incident', preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            _id: 0,
+            id: '$_id',
+            cameraId: 1,
+            detectionCountInRange: 1,
+            latestDetectionAt: 1,
+            ts: '$latestAlert.ts',
+            ruleIntent: '$latestAlert.payload.aiRule.intent',
+            geometryId: '$latestAlert.payload.aiRule.geometryId',
+            calibrationVersion:
+              '$latestAlert.payload.aiRule.calibrationVersion',
+            criteriaHash: '$latestAlert.payload.aiRule.criteriaHash',
+            queueDepth: '$latestAlert.payload.aiRule.metrics.queueDepth',
+            directReading: '$latestAlert.payload.aiRule.metrics.occupancy',
+            subjectCount: '$latestAlert.payload.aiRule.metrics.subjectCount',
+            ...Object.fromEntries(
+              metadataFields.map((key) => [key, `$incident.${key}`]),
+            ),
+            status: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$incident.status', 'active'] },
+                    {
+                      $gte: [
+                        '$incident.lastSeenAt',
+                        now - INCIDENT_QUIET_PERIOD_MS,
+                      ],
+                    },
+                  ],
+                },
+                'active',
+                'closed',
+              ],
+            },
+            metadataPresent: {
+              $ne: [{ $ifNull: ['$incident.id', null] }, null],
+            },
+          },
+        },
+        {
+          $facet: {
+            totals: [
+              {
+                $group: {
+                  _id: null,
+                  total: { $sum: 1 },
+                  detectionTotal: { $sum: '$detectionCountInRange' },
+                  newTotal: {
+                    $sum: {
+                      $cond: [
+                        {
+                          $and: [
+                            '$metadataPresent',
+                            { $gte: ['$firstSeenAt', params.from] },
+                            { $lte: ['$firstSeenAt', params.to] },
+                          ],
+                        },
+                        1,
+                        0,
+                      ],
+                    },
+                  },
+                  ongoingTotal: {
+                    $sum: {
+                      $cond: [
+                        {
+                          $and: [
+                            '$metadataPresent',
+                            { $lt: ['$firstSeenAt', params.from] },
+                          ],
+                        },
+                        1,
+                        0,
+                      ],
+                    },
+                  },
+                  openTotal: {
+                    $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] },
+                  },
+                  missingMetadataTotal: {
+                    $sum: { $cond: ['$metadataPresent', 0, 1] },
+                  },
+                },
+              },
+            ],
+            byFloor: breakdown('floor'),
+            byZone: breakdown('zone'),
+            byCamera: breakdown('camera'),
+            byRule: breakdown('rule'),
+            items: [
+              { $sort: { latestDetectionAt: -1, id: 1 } },
+              { $limit: 50 },
+              { $project: { metadataPresent: 0 } },
+            ],
+          },
+        },
+      ]);
+    const totals = facet.totals?.[0];
+    return {
+      tenantId: params.tenantId,
+      from: params.from,
+      to: params.to,
+      generatedAt: new Date(now).toISOString(),
+      metric: 'grouped_incidents' as const,
+      timeBasis: 'detection_event_time' as const,
+      completeness: totals?.missingMetadataTotal
+        ? ('partial' as const)
+        : ('complete' as const),
+      total: totals?.total ?? 0,
+      detectionTotal: totals?.detectionTotal ?? 0,
+      newTotal: totals?.newTotal ?? 0,
+      ongoingTotal: totals?.ongoingTotal ?? 0,
+      openTotal: totals?.openTotal ?? 0,
+      byFloor: facet.byFloor ?? [],
+      byZone: facet.byZone ?? [],
+      byCamera: facet.byCamera ?? [],
+      byRule: facet.byRule ?? [],
+      items: facet.items ?? [],
     };
   }
 

@@ -69,13 +69,6 @@ type AnalyticsQueueBreachesQuery = {
   calibrationVersion?: string;
 };
 
-type AnalyticsQueueBreachesMessage = InternalMessage & {
-  tenantId: string;
-  query: AnalyticsQueueBreachesQuery & {
-    allowedCameraIds?: string[];
-  };
-};
-
 type AlertStatsMessage = InternalMessage & {
   tenantId: string;
   agentId?: string;
@@ -544,24 +537,29 @@ export class AnalyticsService {
     user?: RequestUser,
     sourceIp?: string,
   ) {
+    const now = Date.now();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    const effectiveQuery = {
+      ...query,
+      from: query.from ?? String(startOfToday.getTime()),
+      to: query.to ?? String(now),
+    };
     return this.sendScoped(
       tenantId,
       'analytics.infrastructure.read',
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send<unknown>(
-          { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches },
-          withContractPayload(
-            API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches,
-            {
-              tenantId,
-              query: {
-                ...query,
-                allowedCameraIds,
-              },
-            } satisfies AnalyticsQueueBreachesMessage,
-          ),
+        this.alertsAuthorityClient.send<unknown>(
+          { cmd: 'alerts.stats' },
+          withInternalToken({
+            ...effectiveQuery,
+            tenantId,
+            view: 'incidents',
+            type: 'ai_rule_queue_threshold',
+            cameraIds: allowedCameraIds ?? [],
+          }),
         ),
     );
   }
