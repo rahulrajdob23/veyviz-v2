@@ -1548,6 +1548,14 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
   }
 
   if (config.whatsappProvider != null) {
+    const providerPlaceholder = helm.match(/^  alerts-whatsapp-provider: (?:aisensy|meta)$/mu);
+    if (!providerPlaceholder) {
+      throw new Error('could not update the WhatsApp provider placeholder');
+    }
+    helm = helm.replace(
+      providerPlaceholder[0],
+      `  alerts-whatsapp-provider: ${config.whatsappProvider}`,
+    );
     const attachImage = config.attachImage ?? config.whatsappProvider === 'meta';
     helm +=
       '\n# Scoped to alerts-service; does not alter the shared runtimePlaceholders checksum.' +

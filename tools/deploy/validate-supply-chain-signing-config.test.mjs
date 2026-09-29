@@ -150,10 +150,9 @@ test('supply-chain signing validator rejects missing critical vulnerability scan
 
 test('supply-chain validator rejects an ephemeral release evidence store', async () => {
   const fixture = await checkedInFixture();
-  fixture.foundationMain = fixture.foundationMain.replace(
-    /resource\s+"google_storage_bucket"\s+"release_evidence"[\s\S]*?\n\}\n/u,
-    '',
-  );
+  fixture.foundationMain = fixture.foundationMain
+    .replace(/\r\n?/gu, '\n')
+    .replace(/resource\s+"google_storage_bucket"\s+"release_evidence"[\s\S]*?\n\}\n/u, '');
 
   const result = validateSupplyChainSigningConfig(fixture);
 

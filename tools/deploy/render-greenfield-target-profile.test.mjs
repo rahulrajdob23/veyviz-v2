@@ -410,6 +410,7 @@ test('Meta WhatsApp uses source-owned settings and mounted credentials', async (
   const phoneName = 'veyviz-staging-premium-cell-alerts-meta-phone-number-id';
 
   assert.deepEqual(helm.alertsRuntime, { whatsappProvider: 'meta', attachImage: 'true' });
+  assert.equal(helm.runtimePlaceholders['alerts-whatsapp-provider'], 'meta');
   assert.equal(tfvars.enable_secret_manager_rotation, true);
   assert.ok(tfvars.secret_names.includes(tokenName));
   assert.ok(tfvars.secret_names.includes(phoneName));
