@@ -1,0 +1,16 @@
+{
+  "ingestOrigin": "https://ingest-staging.veyviz.com/ingest-api",
+  "tenantId": "YOUR_TENANT_ID",
+  "clientId": "YOUR_SERVICE_CLIENT_ID",
+  "agentId": "YOUR_CONNECTOR_AGENT_ID",
+  "stateDirectory": "/var/lib/veyviz-ai-reader",
+  "bind": "127.0.0.1:18554",
+  "apiBind": "127.0.0.1:19997",
+  "cameras": [
+    { "cameraId": "cam-01" },
+    { "cameraId": "cam-02" },
+    { "cameraId": "cam-03" },
+    { "cameraId": "cam-04" },
+    { "cameraId": "cam-05" }
+  ]
+}

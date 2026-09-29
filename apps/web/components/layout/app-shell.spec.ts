@@ -89,3 +89,8 @@ describe('the operator console is outside the customer legal gate', () => {
     expect(assignment('payOnly')).not.toContain('operatorSession');
   });
 });
+
+it('does not cover page controls when the desktop sidebar expands', () => {
+  expect(source).toContain('onMouseLeave={handleSidebarLeave}');
+  expect(source).not.toContain('fixed inset-0 z-30 2xl:hidden');
+});

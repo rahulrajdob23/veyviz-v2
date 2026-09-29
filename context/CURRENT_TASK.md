@@ -1588,3 +1588,10 @@ Until then: `investigated-and-unanswered`, red, and named.
   FCM/APNs. Push stays no-send; never claim a delivery.
 - `kgf-studio-admin@veyviz.com` should be rotated; the session token pasted in an old
   transcript should be invalidated.
+## 2026-09-25 — Private LPR evidence fix deployed
+
+Product now accepts bucket/object-only LPR snapshots, retains the private GCS pointer, and serves snapshots through an authenticated tenant/camera-scoped Product media route. Source `149fd5523d3b71e2d10228354db3bdaec7a83a08`; staging Helm125. Terraform plan had no changes; Web, API Gateway and LPR digests were verified live. Runtime smoke passed. Release proof and rollback are in `artifacts/lpr-private-evidence-20260925/RELEASE.md`.
+
+Focused layered service-client/media mocks passed. Live signed PUT → LPR ingest → human browser byte-read and required auth/matrix checks remain unrun because staging admin/viewer credentials and OpenSSL are unavailable. Prior protected-route matrix is still1/3 (Analytics403; viewer credentials absent). Do not claim full-product GO until those checks pass. Local Docker verify also could not start: `.env.local.vm` is absent.
+
+---

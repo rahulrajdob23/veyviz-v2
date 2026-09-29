@@ -5,7 +5,7 @@ set -eu
 command -v python3 >/dev/null
 command -v openssl >/dev/null
 command -v mediamtx >/dev/null
-VERSION=0.1.0
+VERSION=0.2.0
 SOURCE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 DEST="/opt/veyviz-ai-reader/$VERSION"
 getent passwd veyviz-ai-reader >/dev/null || useradd --system --home /var/lib/veyviz-ai-reader --shell /usr/sbin/nologin veyviz-ai-reader
@@ -33,4 +33,4 @@ ReadWritePaths=/var/lib/veyviz-ai-reader
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-echo 'Installed 0.1.0. Configure/enroll as veyviz-ai-reader, then enable --now veyviz-ai-reader.'
+echo 'Installed 0.2.0. Configure/enroll as veyviz-ai-reader, then enable --now veyviz-ai-reader.'
