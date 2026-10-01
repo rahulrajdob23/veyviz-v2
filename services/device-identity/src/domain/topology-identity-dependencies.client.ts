@@ -1,6 +1,9 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS } from '@veyviz/contracts';
+import {
+  DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS,
+  type AiCameraScopeCheck,
+} from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import type { JsonRecord } from '../persistence/device-identity.store';
@@ -36,10 +39,15 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
     });
   }
 
-  validateMappings(tenantId: string, agents: string[], cameras: JsonRecord[]) {
+  validateMappings(
+    tenantId: string,
+    agents: string[],
+    cameras: JsonRecord[],
+    aiScopeCheck?: AiCameraScopeCheck,
+  ) {
     return this.send(DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS.validateMappings, {
       tenantId,
-      body: { agents, cameras },
+      body: { agents, cameras, ...(aiScopeCheck ? { aiScopeCheck } : {}) },
     });
   }
 

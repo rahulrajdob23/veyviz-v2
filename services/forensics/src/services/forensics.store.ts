@@ -58,6 +58,53 @@ type CallbackEventRow = {
   processed_at: Date | string | null;
 };
 
+export type ForensicsSiteSummary = {
+  tenantId: string;
+  siteRef: string;
+  cameraRefs: string[];
+  interval: { from: string; to: string };
+  capturedAt: string;
+  retainedCoverage: {
+    earliestEventAt: string | null;
+    latestEventAt: string | null;
+    basis: 'retained_search_rows';
+    complete: false;
+  };
+  searches: {
+    total: number;
+    queued: number;
+    running: number;
+    completed: number;
+    failed: number;
+  };
+  personTasks: {
+    total: number;
+    pending: number;
+    completed: number;
+    failed: number;
+    completedWithResults: number;
+    completedWithoutResults: number;
+  };
+  resultCount: number;
+};
+
+type ForensicsSiteSummaryRow = {
+  retained_earliest: Date | string | null;
+  retained_latest: Date | string | null;
+  search_total: string | number;
+  search_queued: string | number;
+  search_running: string | number;
+  search_completed: string | number;
+  search_failed: string | number;
+  task_total: string | number;
+  task_pending: string | number;
+  task_completed: string | number;
+  task_failed: string | number;
+  task_completed_with_results: string | number;
+  task_completed_without_results: string | number;
+  result_count: string | number;
+};
+
 export type TimedOutTaskRef = {
   tenantId: string;
   searchId: string;
@@ -93,6 +140,100 @@ export class ForensicsStore {
 
   async getSearch(tenantId: string, id: string): Promise<ForensicsSearchRecord | null> {
     return this.db.withClient((client) => this.getSearchTx(client, tenantId, id));
+  }
+
+  async getSiteSummary(input: {
+    tenantId: string;
+    siteRef: string;
+    cameraRefs: string[];
+    from: string;
+    to: string;
+  }): Promise<ForensicsSiteSummary> {
+    const result = await this.db.query<ForensicsSiteSummaryRow>(
+      `
+        WITH scoped_searches AS (
+          SELECT search_id, status, created_at
+          FROM forensics_searches
+          WHERE tenant_id = $1
+            AND ($2 = 'all' OR source_json ->> 'siteId' = $2)
+            AND source_json ->> 'cameraId' = ANY($3::text[])
+            AND created_at >= $4::timestamptz
+            AND created_at < $5::timestamptz
+        ), retained AS (
+          SELECT MIN(created_at) AS earliest, MAX(created_at) AS latest
+          FROM forensics_searches
+          WHERE tenant_id = $1
+            AND ($2 = 'all' OR source_json ->> 'siteId' = $2)
+            AND source_json ->> 'cameraId' = ANY($3::text[])
+        ), task_results AS (
+          SELECT t.task_id, t.status, COUNT(r.result_row_id)::bigint AS result_count
+          FROM forensics_search_tasks t
+          JOIN scoped_searches s ON s.search_id = t.search_id
+          LEFT JOIN forensics_search_results r
+            ON r.task_id = t.task_id AND r.tenant_id = $1
+          WHERE t.tenant_id = $1
+          GROUP BY t.task_id, t.status
+        ), task_totals AS (
+          SELECT
+            COUNT(*)::bigint AS total,
+            COUNT(*) FILTER (WHERE status IN ('queued', 'running'))::bigint AS pending,
+            COUNT(*) FILTER (WHERE status = 'done')::bigint AS completed,
+            COUNT(*) FILTER (WHERE status = 'error')::bigint AS failed,
+            COUNT(*) FILTER (WHERE status = 'done' AND result_count > 0)::bigint AS completed_with_results,
+            COUNT(*) FILTER (WHERE status = 'done' AND result_count = 0)::bigint AS completed_without_results,
+            COALESCE(SUM(result_count) FILTER (WHERE status = 'done'), 0)::bigint AS result_count
+          FROM task_results
+        )
+        SELECT
+          retained.earliest AS retained_earliest,
+          retained.latest AS retained_latest,
+          (SELECT COUNT(*) FROM scoped_searches)::bigint AS search_total,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'queued')::bigint AS search_queued,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'running')::bigint AS search_running,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'done')::bigint AS search_completed,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'error')::bigint AS search_failed,
+          task_totals.total AS task_total,
+          task_totals.pending AS task_pending,
+          task_totals.completed AS task_completed,
+          task_totals.failed AS task_failed,
+          task_totals.completed_with_results AS task_completed_with_results,
+          task_totals.completed_without_results AS task_completed_without_results,
+          task_totals.result_count AS result_count
+        FROM retained CROSS JOIN task_totals
+      `,
+      [input.tenantId, input.siteRef, input.cameraRefs, input.from, input.to],
+    );
+    const row = result.rows[0];
+    if (!row) throw new Error('Forensics site summary query returned no aggregate row');
+    return {
+      tenantId: input.tenantId,
+      siteRef: input.siteRef,
+      cameraRefs: [...input.cameraRefs],
+      interval: { from: input.from, to: input.to },
+      capturedAt: new Date().toISOString(),
+      retainedCoverage: {
+        earliestEventAt: row.retained_earliest ? asIsoString(row.retained_earliest) : null,
+        latestEventAt: row.retained_latest ? asIsoString(row.retained_latest) : null,
+        basis: 'retained_search_rows',
+        complete: false,
+      },
+      searches: {
+        total: numberCount(row.search_total),
+        queued: numberCount(row.search_queued),
+        running: numberCount(row.search_running),
+        completed: numberCount(row.search_completed),
+        failed: numberCount(row.search_failed),
+      },
+      personTasks: {
+        total: numberCount(row.task_total),
+        pending: numberCount(row.task_pending),
+        completed: numberCount(row.task_completed),
+        failed: numberCount(row.task_failed),
+        completedWithResults: numberCount(row.task_completed_with_results),
+        completedWithoutResults: numberCount(row.task_completed_without_results),
+      },
+      resultCount: numberCount(row.result_count),
+    };
   }
 
   async updateSearch(
@@ -496,6 +637,18 @@ export class ForensicsStore {
     }) as ForensicsSearchRecord;
   }
 
+  async getSearchForUpdateTx(
+    client: PoolClient,
+    tenantId: string,
+    id: string,
+  ): Promise<ForensicsSearchRecord | null> {
+    const locked = await client.query(
+      'SELECT search_id FROM forensics_searches WHERE tenant_id=$1 AND search_id=$2 FOR UPDATE',
+      [tenantId, id],
+    );
+    return locked.rows.length ? this.getSearchTx(client, tenantId, id) : null;
+  }
+
   async insertAuditEntryTx(client: PoolClient, input: ForensicsAuditEventInput) {
     assertTenantId(input.tenantId, 'forensics_audit_events');
     await client.query(
@@ -623,6 +776,14 @@ export class ForensicsStore {
   flattenResults(tasks: Array<{ results?: ForensicsResult[] }>): ForensicsResult[] {
     return flattenForensicsResults(tasks);
   }
+}
+
+function numberCount(value: string | number): number {
+  const count = Number(value);
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new Error('Forensics aggregate count is invalid');
+  }
+  return count;
 }
 
 export function aggregateForensicsStatus(statuses: ForensicsSearchStatus[]): ForensicsSearchStatus {

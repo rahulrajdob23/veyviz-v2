@@ -18,8 +18,8 @@ export const DASHBOARD_MESSAGES = {
         systemHealthy: 'System healthy',
         highOccupancy: 'People estimate is above 90% of configured capacity',
         elevatedOccupancy: 'People estimate is above 70% of configured capacity',
-        criticalAlerts: '{count} critical {count, plural, one {alert} other {alerts}}',
-        attentionAlerts: '{count} attention {count, plural, one {alert} other {alerts}}',
+        criticalAlerts: '{count} high/critical detections',
+        attentionAlerts: '{count} attention incidents',
         reportAccessDeniedTitle: 'Access denied',
         reportAccessDeniedDescription: 'You do not have permission to send reports.',
         reportFailedTitle: 'Failed to send report',
@@ -51,6 +51,8 @@ export const DASHBOARD_MESSAGES = {
         awaitingDataTitle: 'Awaiting data',
         awaitingDataDescription:
           'The estimate will appear when the opening count and door coverage are complete.',
+        selectSiteTitle: 'Select a site',
+        selectSiteDescription: 'Choose one site to view its people estimate and history.',
         average: 'Average estimate:',
         minimum: 'Lowest estimate:',
         maximum: 'Highest estimate:',
@@ -100,7 +102,7 @@ export const DASHBOARD_MESSAGES = {
         zonesConfigured: 'Zones configured',
         configuredZoneCount: '{count}',
         camerasLive: 'Cameras Live',
-        alerts: '{count} Alerts',
+        alerts: '{count} high/critical detections',
         alertsUnavailable: 'Alerts unavailable',
       },
       floorDetails: {
@@ -295,9 +297,9 @@ export const DASHBOARD_MESSAGES = {
         elevatedOccupancy:
           '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646 \u064a\u062a\u062c\u0627\u0648\u0632 70% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
         criticalAlerts:
-          '{count} {count, plural, one {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c} two {\u062a\u0646\u0628\u064a\u0647\u0627\u0646 \u062d\u0631\u062c\u0627\u0646} few {\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062d\u0631\u062c\u0629} many {\u062a\u0646\u0628\u064a\u0647\u064b\u0627 \u062d\u0631\u062c\u064b\u0627} other {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c}}',
+          '{count} \u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0639\u0627\u0644\u064a\u0629/\u062d\u0631\u062c\u0629',
         attentionAlerts:
-          '{count} {count, plural, one {\u062a\u0646\u0628\u064a\u0647 \u064a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} two {\u062a\u0646\u0628\u064a\u0647\u0627\u0646 \u064a\u062d\u062a\u0627\u062c\u0627\u0646 \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} few {\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} many {\u062a\u0646\u0628\u064a\u0647\u064b\u0627 \u064a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} other {\u062a\u0646\u0628\u064a\u0647 \u064a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627}}',
+          '{count} \u062d\u0648\u0627\u062f\u062b \u062a\u062a\u0637\u0644\u0628 \u0627\u0644\u0627\u0646\u062a\u0628\u0627\u0647',
         reportAccessDeniedTitle:
           '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0648\u0635\u0648\u0644',
         reportAccessDeniedDescription:
@@ -342,6 +344,9 @@ export const DASHBOARD_MESSAGES = {
           '\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
         awaitingDataDescription:
           '\u0633\u064a\u0638\u0647\u0631 \u0627\u0644\u062a\u0642\u062f\u064a\u0631 \u0639\u0646\u062f \u0627\u0643\u062a\u0645\u0627\u0644 \u0639\u062f\u062f \u0627\u0644\u0627\u0641\u062a\u062a\u0627\u062d \u0648\u062a\u063a\u0637\u064a\u0629 \u0627\u0644\u0623\u0628\u0648\u0627\u0628.',
+        selectSiteTitle: '\u0627\u062e\u062a\u0631 \u0645\u0648\u0642\u0639\u064b\u0627',
+        selectSiteDescription:
+          '\u0627\u062e\u062a\u0631 \u0645\u0648\u0642\u0639\u064b\u0627 \u0648\u0627\u062d\u062f\u064b\u0627 \u0644\u0639\u0631\u0636 \u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0648\u0633\u062c\u0644\u0647.',
         average: '\u0645\u062a\u0648\u0633\u0637 \u0627\u0644\u062a\u0642\u062f\u064a\u0631:',
         minimum: '\u0623\u0642\u0644 \u062a\u0642\u062f\u064a\u0631:',
         maximum: '\u0623\u0639\u0644\u0649 \u062a\u0642\u062f\u064a\u0631:',
@@ -400,7 +405,8 @@ export const DASHBOARD_MESSAGES = {
         configuredZoneCount: '{count}',
         camerasLive:
           '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',
-        alerts: '{count} \u062a\u0646\u0628\u064a\u0647\u0627\u062a',
+        alerts:
+          '{count} \u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0639\u0627\u0644\u064a\u0629/\u062d\u0631\u062c\u0629',
         alertsUnavailable:
           '\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629',
       },

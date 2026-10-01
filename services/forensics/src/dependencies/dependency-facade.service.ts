@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import {
   AiNoticeAuthorizeRequestSchema,
+  AiRequestAssignmentResolveSchema,
   AiSourceRequestAuthorizeSchema,
   AiWorkerResolveRequestSchema,
 } from '@veyviz/contracts';
@@ -21,8 +22,10 @@ const ALLOWED_COMMANDS = new Set([
   'recordings.get',
   'recordings.signed_url',
   'cameras.registry',
+  'sites.list',
   'forensics.realtime.publish',
   'device_identity.ai-worker.resolve',
+  'device_identity.ai-request.resolve',
   'device_identity.ai-request.authorize',
   'device_identity.ai-notice.authorize',
   'mqtt.ai-notices.publish',
@@ -153,9 +156,11 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
       const schema =
         command === 'device_identity.ai-worker.resolve'
           ? AiWorkerResolveRequestSchema
-          : command === 'device_identity.ai-request.authorize'
-            ? AiSourceRequestAuthorizeSchema
-            : AiNoticeAuthorizeRequestSchema;
+          : command === 'device_identity.ai-request.resolve'
+            ? AiRequestAssignmentResolveSchema
+            : command === 'device_identity.ai-request.authorize'
+              ? AiSourceRequestAuthorizeSchema
+              : AiNoticeAuthorizeRequestSchema;
       const validated = schema.parse(payload);
       if (validated.tenantId !== tenantId)
         throw new ForbiddenException('AI authority tenant mismatch');

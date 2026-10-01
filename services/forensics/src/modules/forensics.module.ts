@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
 import { ForensicsDomainController } from '../domains/forensics/forensics.controller';
-import { ForensicsDomainService } from '../domains/forensics/forensics.service';
+import {
+  ForensicsDomainService,
+  FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER,
+} from '../domains/forensics/forensics.service';
 import { ForensicsDispatchOutboxStore } from '../orchestrator/forensics-outbox.store';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { ForensicsStore } from '../services/forensics.store';
@@ -14,9 +17,8 @@ import {
   AiInboxNoticeWorker,
   AI_INBOX_SOURCE_VALIDATOR,
   AI_INBOX_RESULT_VALIDATOR,
-  unconfiguredAiSource,
-  unconfiguredAiResult,
 } from '../services/ai-inbox.runtime';
+import { ForensicsAiInboxOwner } from '../services/forensics-ai-inbox.owner';
 import { ForensicsProcessorConfigService } from '../services/processor-config.service';
 import { ForensicsProcessorAdapterService } from '../services/processor-adapter.service';
 import { ForensicsDispatchWorker } from '../workers/forensics-dispatch.worker';
@@ -24,6 +26,7 @@ import { ForensicsHealthController } from '../health/forensics-health.controller
 import { ForensicsOwnerFacade } from '../domains/forensics/forensics-owner.facade';
 import { ForensicsTenantPurgeService } from '../domains/forensics/forensics-tenant-purge.service';
 import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
+import { ForensicsAiExecutionConfigService } from '../services/forensics-ai-execution-config.service';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -35,8 +38,9 @@ import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.
     AiInboxRuntimeAuthority,
     AiInboxRuntimePublisher,
     AiInboxNoticeWorker,
-    { provide: AI_INBOX_SOURCE_VALIDATOR, useValue: unconfiguredAiSource },
-    { provide: AI_INBOX_RESULT_VALIDATOR, useValue: unconfiguredAiResult },
+    ForensicsAiInboxOwner,
+    { provide: AI_INBOX_SOURCE_VALIDATOR, useExisting: ForensicsAiInboxOwner },
+    { provide: AI_INBOX_RESULT_VALIDATOR, useExisting: ForensicsAiInboxOwner },
     {
       provide: AiInboxService,
       inject: [AiInboxStore, AiInboxRuntimeAuthority, AiInboxRuntimePublisher],
@@ -59,6 +63,11 @@ import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.
     ForensicsOwnerFacade,
     ForensicsDependencyClient,
     ForensicsTenantPurgeService,
+    ForensicsAiExecutionConfigService,
+    {
+      provide: FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER,
+      useExisting: ForensicsAiExecutionConfigService,
+    },
     ForensicsDomainService,
   ],
 })

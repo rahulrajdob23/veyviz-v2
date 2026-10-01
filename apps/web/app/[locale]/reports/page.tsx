@@ -78,6 +78,34 @@ const DELIVERY_KEYS: Record<CustomerDeliveryState, string> = {
   unknown: 'stateUnknown',
 };
 
+type ReportEmailRecipientsState = 'checking' | 'available' | 'missing' | 'unavailable';
+const REPORT_EMAIL_RECIPIENT_STATUS_KEYS = {
+  checking: 'emailRecipientsChecking',
+  available: 'emailRecipientsAvailable',
+  missing: 'emailRecipientsMissing',
+  unavailable: 'emailRecipientsUnavailable',
+} as const;
+
+async function checkReportEmailRecipients(
+  signal?: AbortSignal,
+): Promise<Exclude<ReportEmailRecipientsState, 'checking'>> {
+  try {
+    const response = await fetch('/web-api/reports/recipients', {
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+    if (!response.ok) return 'unavailable';
+
+    const payload = (await response.json()) as { emails?: unknown };
+    return Array.isArray(payload.emails) &&
+      payload.emails.some((email) => typeof email === 'string' && email.trim().length > 0)
+      ? 'available'
+      : 'missing';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 export default function ReportsPage() {
   const t = useTranslations('reports.page');
   const { toast } = useToast();
@@ -87,9 +115,17 @@ export default function ReportsPage() {
   const canRunReport = hasAccess(access, REPORT_EXECUTE_ACCESS);
   const canLoadSummary = hasAccess(access, REPORT_SUMMARY_ACCESS);
   const canOpenTemplate = hasAccess(access, REPORT_TEMPLATE_ACCESS);
+  const canReadReportRecipients = canFetchProtectedFrontendData({
+    status,
+    accessLoading,
+    access,
+    matcher: { any: ['report.recipients.read'] },
+  });
   const [windowMinutes, setWindowMinutes] = useState('60');
   const [site, setSite] = useState('');
   const [sendEmail, setSendEmail] = useState(false);
+  const [emailRecipientsState, setEmailRecipientsState] =
+    useState<ReportEmailRecipientsState>('checking');
   const [loading, setLoading] = useState<'run' | 'summary' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [summaryText, setSummaryText] = useState<string | null>(null);
@@ -98,6 +134,21 @@ export default function ReportsPage() {
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+
+  useEffect(() => {
+    if (status === 'loading' || accessLoading) return;
+    if (!canReadReportRecipients) {
+      setEmailRecipientsState('unavailable');
+      return;
+    }
+
+    const controller = new AbortController();
+    setEmailRecipientsState('checking');
+    void checkReportEmailRecipients(controller.signal).then((state) => {
+      if (!controller.signal.aborted) setEmailRecipientsState(state);
+    });
+    return () => controller.abort();
+  }, [accessLoading, canReadReportRecipients, status]);
 
   const payload = useMemo<ReportPayload>(() => {
     const minutes = Number(windowMinutes);
@@ -127,6 +178,22 @@ export default function ReportsPage() {
     return rows;
   };
 
+  const refreshDeliveryStatus = async (currentReportId: string) => {
+    if (!canLoadSummary) {
+      setDeliveries(null);
+      setJobState('unknown');
+      return;
+    }
+
+    try {
+      await loadDeliveries(currentReportId);
+    } catch (reason) {
+      setDeliveries(null);
+      setJobState('unknown');
+      setError(readableError(reason) ?? t('progressCheckFailed'));
+    }
+  };
+
   const post = async (
     path: '/web-api/reports/run' | '/web-api/reports/summary',
     mode: 'run' | 'summary',
@@ -139,10 +206,18 @@ export default function ReportsPage() {
     setLoading(mode);
     setError(null);
     setLastRunMode(mode);
-    if (mode === 'run') {
-      setJobState('generating');
-    }
     try {
+      if (mode === 'run' && sendEmail) {
+        const recipientState = await checkReportEmailRecipients();
+        setEmailRecipientsState(recipientState);
+        if (recipientState !== 'available') {
+          setSendEmail(false);
+          setError(t('emailRecipientsRequired'));
+          return;
+        }
+      }
+      if (mode === 'run') setJobState('generating');
+
       const res = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -178,7 +253,8 @@ export default function ReportsPage() {
       if (typeof reportId === 'string' && reportId.trim()) {
         const normalizedReportId = reportId.trim();
         setReportId(normalizedReportId);
-        await loadDeliveries(normalizedReportId);
+        setDeliveries(null);
+        await refreshDeliveryStatus(normalizedReportId);
         toast({
           title: t('reportCreatedTitle'),
           description: sendEmail ? t('waitingToSend') : t('reportReady'),
@@ -206,7 +282,7 @@ export default function ReportsPage() {
   };
 
   useEffect(() => {
-    if (!reportId || !sendEmail || lastRunMode !== 'run') return;
+    if (!canLoadSummary || !reportId || !sendEmail || lastRunMode !== 'run') return;
     const controller = new AbortController();
     void pollDashboardReportDelivery(reportId, {
       signal: controller.signal,
@@ -244,7 +320,7 @@ export default function ReportsPage() {
       if (!controller.signal.aborted) setJobState('unknown');
     });
     return () => controller.abort();
-  }, [lastRunMode, reportId, sendEmail, t, toast]);
+  }, [canLoadSummary, lastRunMode, reportId, sendEmail, t, toast]);
 
   const retryReport = async () => {
     if (!reportId) return;
@@ -264,7 +340,7 @@ export default function ReportsPage() {
         title: t('reportRetryingTitle'),
         description: t('reportRetryingDescription'),
       });
-      await loadDeliveries(reportId);
+      await refreshDeliveryStatus(reportId);
     } catch (reason) {
       setJobState('failed');
       setError(readableError(reason) ?? t('retrySendFailed'));
@@ -318,6 +394,7 @@ export default function ReportsPage() {
         <div className="grid gap-3 md:grid-cols-3">
           <Input
             value={windowMinutes}
+            aria-label={t('reportWindow')}
             onChange={(event) => {
               setWindowMinutes(event.target.value);
               setIdempotencyKey(crypto.randomUUID());
@@ -326,6 +403,7 @@ export default function ReportsPage() {
           />
           <Input
             value={site}
+            aria-label={t('siteLabel')}
             onChange={(event) => {
               setSite(event.target.value);
               setIdempotencyKey(crypto.randomUUID());
@@ -337,6 +415,8 @@ export default function ReportsPage() {
               className="me-2"
               type="checkbox"
               checked={sendEmail}
+              disabled={emailRecipientsState !== 'available'}
+              aria-describedby="report-email-recipient-status"
               onChange={(event) => {
                 setSendEmail(event.target.checked);
                 setIdempotencyKey(crypto.randomUUID());
@@ -345,6 +425,13 @@ export default function ReportsPage() {
             {t('sendEmail')}
           </label>
         </div>
+        <p
+          id="report-email-recipient-status"
+          className="text-muted-foreground text-sm"
+          aria-live="polite"
+        >
+          {t(REPORT_EMAIL_RECIPIENT_STATUS_KEYS[emailRecipientsState])}
+        </p>
 
         <div className="flex flex-wrap gap-2">
           {canRunReport ? (
@@ -371,15 +458,11 @@ export default function ReportsPage() {
               <Link href="/reports/template">{t('openTemplate')}</Link>
             </Button>
           ) : null}
-          {reportId ? (
+          {reportId && canLoadSummary ? (
             <Button
               type="button"
               variant="outline"
-              onClick={() =>
-                void loadDeliveries(reportId).catch((reason) =>
-                  setError(readableError(reason) ?? t('progressCheckFailed')),
-                )
-              }
+              onClick={() => void refreshDeliveryStatus(reportId)}
             >
               {t('reloadStatus')}
             </Button>
@@ -414,6 +497,12 @@ export default function ReportsPage() {
         </section>
       ) : null}
 
+      {reportId && !canLoadSummary ? (
+        <p className="text-muted-foreground text-sm" aria-live="polite">
+          {t('deliveryStatusPermissionRequired')}
+        </p>
+      ) : null}
+
       {summaryText ? (
         <section
           className="bg-card rounded-xl border p-4"
@@ -442,26 +531,28 @@ export default function ReportsPage() {
         </dl>
       </details>
 
-      <section className="bg-card rounded-xl border p-4">
-        <h2 className="mb-2 font-semibold">{t('deliveryTitle')}</h2>
-        {deliveries?.length ? (
-          <dl className="grid gap-2 text-sm">
-            {deliveries.map((delivery) => (
-              <div
-                className="grid grid-cols-[minmax(120px,auto)_1fr] gap-3"
-                key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
-              >
-                <dt className="text-muted-foreground">{customerRecipientLabel(delivery)}</dt>
-                <dd className="min-w-0 break-words">
-                  {t(DELIVERY_KEYS[customerDeliveryState(delivery)])}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-muted-foreground text-sm">{t('noDeliveryConfigured')}</p>
-        )}
-      </section>
+      {canLoadSummary && reportId && deliveries !== null ? (
+        <section className="bg-card rounded-xl border p-4">
+          <h2 className="mb-2 font-semibold">{t('deliveryTitle')}</h2>
+          {deliveries.length ? (
+            <dl className="grid gap-2 text-sm">
+              {deliveries.map((delivery) => (
+                <div
+                  className="grid grid-cols-[minmax(120px,auto)_1fr] gap-3"
+                  key={delivery.id ?? `${delivery.channel}-${delivery.recipientMasked}`}
+                >
+                  <dt className="text-muted-foreground">{customerRecipientLabel(delivery)}</dt>
+                  <dd className="min-w-0 break-words">
+                    {t(DELIVERY_KEYS[customerDeliveryState(delivery)])}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t('noDeliveryConfigured')}</p>
+          )}
+        </section>
+      ) : null}
     </section>
   );
 }

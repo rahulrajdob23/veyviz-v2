@@ -273,6 +273,7 @@ export type ReportsServiceFixtureOptions = {
   tenantCatalog?: { refresh: () => Promise<void>; current: () => AnyDoc | undefined };
   operatorFacts?: unknown | ((request: AnyDoc) => unknown);
   operatorFactsError?: Error;
+  enableOwnerReads?: boolean;
 };
 
 function operatorFact(tenantId: string, metric: string, value: number, scope: AnyDoc) {
@@ -624,10 +625,12 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
   const scheduledTicks = options.scheduledTicks ?? createScheduledTickStore();
   const snapshots = new Map<string, AnyDoc>();
   const reportSnapshots = {
-    read: jest.fn(
-      async (tenantId: string, reportRunId: string) =>
-        snapshots.get(`${tenantId}:${reportRunId}`) ?? null,
-    ),
+    read: jest.fn(async (tenantId: string, reportRunId: string, scope: string) => {
+      const row = snapshots.get(`${tenantId}:${reportRunId}`);
+      if (row && row.scope !== scope)
+        throw new Error('Report retry key belongs to a different report scope');
+      return row ?? null;
+    }),
     freeze: jest.fn(
       async (tenantId: string, reportRunId: string, scope: string, snapshot: AnyDoc) => {
         const key = `${tenantId}:${reportRunId}`;
@@ -671,43 +674,59 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
         : (options.operatorFacts ?? defaultOperatorFacts(request));
     return of(response);
   });
-  (service as unknown as { readSiteOwner: unknown }).readSiteOwner = jest.fn(async () => {
-    throw new Error('Site owner facts unavailable in this fixture');
-  });
+  if (!options.enableOwnerReads) {
+    (service as unknown as { readSiteOwner: unknown }).readSiteOwner = jest.fn(async () => {
+      throw new Error('Site owner facts unavailable in this fixture');
+    });
+  }
   (service as unknown as { analyticsFactsClient: unknown }).analyticsFactsClient = {
     send: operatorFactsSend,
     close: jest.fn(),
   };
+  const revisionsByTenant = new Map<string, number>();
+  const incidentJournalEvents = alertDocs.map((row, index) => {
+    const revision = (revisionsByTenant.get(row.tenantId) ?? 0) + 1;
+    revisionsByTenant.set(row.tenantId, revision);
+    return {
+      tenantId: row.tenantId,
+      revision,
+      sourceEventId: row.id ?? `fixture-alert-${index + 1}`,
+      incidentId: row.incidentId ?? `fixture-incident-${index + 1}`,
+      occurredAt: row.ts,
+      cameraId: row.cameraId,
+      ...(row.siteId ? { siteId: row.siteId } : {}),
+      ...(row.floorId ? { floorId: row.floorId } : {}),
+      ...(row.floorName ? { floorName: row.floorName } : {}),
+      ...(row.zoneId ? { zoneId: row.zoneId } : {}),
+      ...(row.zoneName ? { zoneName: row.zoneName } : {}),
+      type: row.type,
+      ...(row.category ? { category: row.category } : {}),
+      severity: row.severity,
+    };
+  });
   const incidentFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
-    const rows = alertDocs.filter(
-      (row) =>
-        row.tenantId === request.tenantId &&
-        request.cameraIds.includes(row.cameraId) &&
-        row.ts >= request.from &&
-        row.ts <= request.to,
+    const afterRevision = Number(request.afterRevision ?? 0);
+    const tenantEvents = incidentJournalEvents.filter(
+      (event) => event.tenantId === request.tenantId,
     );
-    const countBy = (field: string) =>
-      Array.from(
-        rows.reduce<Map<string, number>>((map, row) => {
-          if (typeof row[field] === 'string') map.set(row[field], (map.get(row[field]) ?? 0) + 1);
-          return map;
-        }, new Map<string, number>()),
-      );
+    const highWatermark = Number(
+      request.throughRevision ?? revisionsByTenant.get(request.tenantId) ?? 0,
+    );
+    const rows = tenantEvents
+      .filter((event) => event.revision > afterRevision && event.revision <= highWatermark)
+      .sort((left, right) => left.revision - right.revision);
+    const limit = Number(request.limit ?? 100);
+    const pageEvents = rows.slice(0, limit);
+    const nextCursor = pageEvents.at(-1)?.revision ?? afterRevision;
     return of({
-      tenantId: request.tenantId,
-      from: request.from,
-      to: request.to,
-      metric: 'grouped_incidents',
-      timeBasis: 'detection_event_time',
-      completeness: 'complete',
-      total: rows.length,
-      detectionTotal: rows.length,
-      byFloor: countBy('floorName').map(([name, count]) => ({ id: name, name, count })),
-      byZone: countBy('zoneName').map(([name, count]) => ({ id: name, name, count })),
-      byCategory: countBy('category')
-        .filter(([category]) => ['operational', 'suspicious'].includes(category))
-        .map(([category, count]) => ({ category, count })),
-      byType: countBy('type').map(([type, count]) => ({ type, count })),
+      events: pageEvents,
+      afterRevision,
+      nextCursor,
+      highWatermark,
+      retainedFromRevision: highWatermark > 0 ? 1 : 0,
+      hasMore: rows.length > limit,
+      resetRequired: false,
+      ...(afterRevision === 0 ? { baselineComplete: true } : {}),
     });
   });
   (service as unknown as { alertsFactsClient: unknown }).alertsFactsClient = {

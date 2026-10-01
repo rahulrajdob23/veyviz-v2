@@ -63,10 +63,12 @@ export function buildDashboardIncidentHref({
   from,
   to,
   siteId,
+  locale,
 }: {
   from: number;
   to: number;
   siteId?: string;
+  locale?: string;
 }) {
   const params = new URLSearchParams({
     view: 'incidents',
@@ -75,5 +77,5 @@ export function buildDashboardIncidentHref({
     to: String(to),
   });
   if (siteId && siteId !== 'all') params.set('siteId', siteId);
-  return `/alerts?${params}`;
+  return `${locale ? `/${locale}` : ''}/alerts?${params}`;
 }

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 
+test.use({ serviceWorkers: 'block' });
+
 test.describe('alerts media viewer', () => {
   test('opens snapshot and alert clip in app dialogs instead of browser downloads', async ({
     page,
@@ -152,12 +154,12 @@ test.describe('alerts media viewer', () => {
     });
 
     await page.goto('/en/alerts', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: /Open alert details/i }).click();
+    await page.getByTestId('alert-row-alert-1').click();
     await expect(page.getByText(/Unregistered/i)).toHaveCount(0);
     await expect(page.getByText(/Unknown camera/i)).toHaveCount(0);
     await expect(page.getByText('Delivery', { exact: true })).toBeVisible();
-    await expect(page.getByText(/whatsapp \/ aisensy/i)).toBeVisible();
-    await expect(page.getByText(/provider-msg-1/)).toBeVisible();
+    await expect(page.getByText(/WhatsApp — \+91\*\*\*6977/)).toBeVisible();
+    await expect(page.getByText('Submitted to messaging service')).toBeVisible();
     await expect(page.getByText('+917012136977')).toHaveCount(0);
 
     const download = page.waitForEvent('download', { timeout: 1000 }).catch(() => null);
@@ -172,7 +174,7 @@ test.describe('alerts media viewer', () => {
 
     await page.keyboard.press('Escape');
     const clipDownload = page.waitForEvent('download', { timeout: 1000 }).catch(() => null);
-    await page.getByRole('button', { name: /View alert recording clip/i }).click();
+    await page.getByRole('button', { name: /Watch the video clip/i }).click();
     await expect(page.getByRole('dialog', { name: /Alert recording clip/i })).toBeVisible();
     await expect(page.locator('video[src="/web-api/media/alerts/alert-1/clip"]')).toBeVisible();
     expect(await clipDownload).toBeNull();

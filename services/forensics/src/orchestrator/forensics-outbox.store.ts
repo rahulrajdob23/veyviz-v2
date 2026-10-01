@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
+import { AiInboxRequestSchema, type AiInboxRequest } from '@veyviz/contracts';
 import { asIsoString, readPositiveInt } from '../common/values';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { ForensicsStore } from '../services/forensics.store';
@@ -14,15 +15,18 @@ import {
   type ForensicsSearchSource,
 } from '../services/forensics.types';
 
-type DispatchRequest = {
+type DispatchRequestBase = {
   searchId: string;
   taskId: string;
   tenantId: string;
   source: ForensicsSearchSource;
   person: ForensicsSearchPerson;
-  callbackUrl: string;
   requestId?: string;
 };
+
+export type ForensicsDispatchRequest =
+  | (DispatchRequestBase & { target: 'processor'; callbackUrl: string })
+  | (DispatchRequestBase & { target: 'ai_inbox'; aiRequest: AiInboxRequest });
 
 type DispatchRecordStatus = 'pending' | 'processing' | 'retry' | 'accepted' | 'dead';
 
@@ -47,17 +51,32 @@ type DispatchRow = {
   request_json: unknown;
 };
 
-const DispatchRequestSchema = z
+const DispatchRequestBaseSchema = z
   .object({
     searchId: z.string().trim().min(1),
     taskId: z.string().trim().min(1),
     tenantId: z.string().trim().min(1),
     source: ForensicsSearchSourceSchema,
     person: ForensicsSearchPersonSchema,
-    callbackUrl: z.string().trim().min(1),
     requestId: z.string().trim().min(1).optional(),
   })
   .passthrough();
+const DispatchRequestSchema = z.preprocess(
+  (value) =>
+    isRecord(value) && !Object.prototype.hasOwnProperty.call(value, 'target')
+      ? { ...value, target: 'processor' }
+      : value,
+  z.discriminatedUnion('target', [
+    DispatchRequestBaseSchema.extend({
+      target: z.literal('processor'),
+      callbackUrl: z.string().trim().min(1),
+    }).passthrough(),
+    DispatchRequestBaseSchema.extend({
+      target: z.literal('ai_inbox'),
+      aiRequest: AiInboxRequestSchema,
+    }).passthrough(),
+  ]),
+);
 
 const DispatchRecordSchema = z
   .object({
@@ -125,7 +144,7 @@ export class ForensicsDispatchOutboxStore {
 
   async persistSearchAndDispatches(
     search: ForensicsSearchRecord,
-    requests: DispatchRequest[],
+    requests: ForensicsDispatchRequest[],
   ): Promise<ForensicsSearchRecord> {
     const validatedSearch = ForensicsSearchRecordSchema.parse(search);
     const nowMs = Date.now();
@@ -159,7 +178,11 @@ export class ForensicsDispatchOutboxStore {
     );
   }
 
-  async claimDueDispatches(limit = 10): Promise<ForensicsDispatchRecord[]> {
+  async claimDueDispatches(
+    limit = 10,
+    eligibleTargets: Array<'processor' | 'ai_inbox'> = ['processor', 'ai_inbox'],
+  ): Promise<ForensicsDispatchRecord[]> {
+    if (!eligibleTargets.length) return [];
     return this.db.transaction(async (client) => {
       const { rows } = await client.query<DispatchRow>(
         `
@@ -169,6 +192,7 @@ export class ForensicsDispatchOutboxStore {
             WHERE status IN ('pending', 'retry')
               AND next_attempt_at <= NOW()
               AND (lease_until IS NULL OR lease_until <= NOW())
+              AND COALESCE(request_json->>'target', 'processor') = ANY($3::text[])
             ORDER BY next_attempt_at ASC, created_at ASC
             FOR UPDATE SKIP LOCKED
             LIMIT $1
@@ -203,7 +227,7 @@ export class ForensicsDispatchOutboxStore {
             outbox.last_error,
             outbox.request_json
         `,
-        [limit, this.leaseMs],
+        [limit, this.leaseMs, eligibleTargets],
       );
       return rows.map((row) => this.mapRowToDispatchRecord(row));
     });
@@ -299,7 +323,7 @@ export class ForensicsDispatchOutboxStore {
   }
 
   private createDispatchRecord(
-    request: DispatchRequest,
+    request: ForensicsDispatchRequest,
     nowIso: string,
     nowMs: number,
   ): ForensicsDispatchRecord {
@@ -418,4 +442,8 @@ function assertTenantScopedOutboxMutation(
     `forensics_dispatch_attempts tenant boundary check failed for ${targetStatus} ` +
       `(tenantId=${record.tenantId}, searchId=${record.searchId}, taskId=${record.taskId}, outboxId=${record.id})`,
   );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }

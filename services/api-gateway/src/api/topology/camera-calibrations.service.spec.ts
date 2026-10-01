@@ -18,6 +18,7 @@ describe('CameraCalibrationsService gateway client', () => {
   });
 
   it('publishes calibration and forwards published geometry to Operations Ledger', async () => {
+    const alertTypes = { list: jest.fn().mockResolvedValue([]) };
     const topologySend = jest.fn().mockReturnValue(
       of({
         data: {
@@ -40,7 +41,7 @@ describe('CameraCalibrationsService gateway client', () => {
     mockedCreateInternalTcpClient
       .mockReturnValueOnce({ send: topologySend } as never)
       .mockReturnValueOnce({ send: ledgerSend } as never);
-    const service = new CameraCalibrationsService();
+    const service = new CameraCalibrationsService(alertTypes as never);
 
     await expect(
       service.publish('kgf-studio', 'reg-c03', 'admin-1'),
@@ -70,6 +71,7 @@ describe('CameraCalibrationsService gateway client', () => {
   });
 
   it('does not hide a successful publish when Operations Ledger sync is unavailable', async () => {
+    const alertTypes = { list: jest.fn().mockResolvedValue([]) };
     const topologySend = jest.fn().mockReturnValue(
       of({
         data: {
@@ -90,7 +92,7 @@ describe('CameraCalibrationsService gateway client', () => {
     mockedCreateInternalTcpClient
       .mockReturnValueOnce({ send: topologySend } as never)
       .mockReturnValueOnce({ send: ledgerSend } as never);
-    const service = new CameraCalibrationsService();
+    const service = new CameraCalibrationsService(alertTypes as never);
 
     await expect(
       service.publish('kgf-studio', 'reg-c03', 'admin-1'),
@@ -103,6 +105,7 @@ describe('CameraCalibrationsService gateway client', () => {
   });
 
   it('retries one transient topology TCP reset when saving a calibration draft', async () => {
+    const alertTypes = { list: jest.fn().mockResolvedValue([]) };
     const topologySend = jest
       .fn()
       .mockReturnValueOnce(
@@ -122,7 +125,7 @@ describe('CameraCalibrationsService gateway client', () => {
     mockedCreateInternalTcpClient
       .mockReturnValueOnce({ send: topologySend } as never)
       .mockReturnValueOnce({ send: ledgerSend } as never);
-    const service = new CameraCalibrationsService();
+    const service = new CameraCalibrationsService(alertTypes as never);
 
     await expect(
       service.saveDraft(
@@ -138,5 +141,132 @@ describe('CameraCalibrationsService gateway client', () => {
       },
     });
     expect(topologySend).toHaveBeenCalledTimes(2);
+  });
+
+  it('validates every mapped Alert Type before saving a draft', async () => {
+    const topologySend = jest
+      .fn()
+      .mockReturnValue(of({ data: { draftSaved: true } }));
+    mockedCreateInternalTcpClient.mockReturnValueOnce({
+      send: topologySend,
+    } as never);
+    const alertTypes = {
+      list: jest.fn().mockResolvedValue([
+        { key: 'lobby_queue', enabled: true },
+        { key: 'crowd_alert', enabled: true },
+      ]),
+    };
+    const service = new CameraCalibrationsService(alertTypes as never);
+
+    await expect(
+      service.saveDraft('kgf-studio', 'reg-c03', {
+        entranceLines: [{ rule: { alertTypeKey: 'lobby_queue' } }],
+        perimeterPolygons: [{ rule: { alertTypeKey: 'crowd_alert' } }],
+      }),
+    ).resolves.toEqual({ data: { draftSaved: true } });
+    expect(alertTypes.list).toHaveBeenCalledWith('kgf-studio');
+    expect(topologySend).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { rows: [], message: 'missing' },
+    { rows: [{ key: 'lobby_queue', enabled: false }], message: 'disabled' },
+  ])(
+    'refuses a mapped Alert Type that is $message before saving',
+    async ({ rows }) => {
+      const topologySend = jest.fn();
+      mockedCreateInternalTcpClient.mockReturnValueOnce({
+        send: topologySend,
+      } as never);
+      const alertTypes = { list: jest.fn().mockResolvedValue(rows) };
+      const service = new CameraCalibrationsService(alertTypes as never);
+
+      await expect(
+        service.saveDraft('kgf-studio', 'reg-c03', {
+          perimeterPolygons: [{ rule: { alertTypeKey: 'lobby_queue' } }],
+        }),
+      ).rejects.toThrow('Alert Type "lobby_queue" is missing or disabled');
+      expect(topologySend).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rechecks mapped Alert Types before publishing an existing draft', async () => {
+    const topologySend = jest
+      .fn()
+      .mockImplementation((pattern: { cmd: string }) =>
+        pattern.cmd === 'camera-calibration.get'
+          ? of({
+              data: {
+                draft: {
+                  perimeterPolygons: [
+                    { rule: { alertTypeKey: 'lobby_queue' } },
+                  ],
+                },
+              },
+            })
+          : of({ data: { registryId: 'reg-c03', calibrationVersion: 6 } }),
+      );
+    mockedCreateInternalTcpClient.mockReturnValueOnce({
+      send: topologySend,
+    } as never);
+    const alertTypes = { list: jest.fn().mockResolvedValue([]) };
+    const service = new CameraCalibrationsService(alertTypes as never);
+
+    await expect(service.publish('kgf-studio', 'reg-c03')).rejects.toThrow(
+      'Alert Type "lobby_queue" is missing or disabled',
+    );
+    expect(topologySend).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes current Alert Type scopes to Topology for transactional Drawing rebind validation', async () => {
+    const topologySend = jest
+      .fn()
+      .mockImplementation((pattern: { cmd: string }) =>
+        pattern.cmd === 'camera-calibration.get'
+          ? of({
+              data: {
+                draft: {
+                  perimeterPolygons: [
+                    { rule: { alertTypeKey: 'lobby_queue' } },
+                  ],
+                },
+              },
+            })
+          : of({ data: { registryId: 'reg-c03', calibrationVersion: 6 } }),
+      );
+    const ledgerSend = jest
+      .fn()
+      .mockReturnValue(of({ data: { queued: true } }));
+    mockedCreateInternalTcpClient
+      .mockReturnValueOnce({ send: topologySend } as never)
+      .mockReturnValueOnce({ send: ledgerSend } as never);
+    const alertTypes = {
+      list: jest.fn().mockResolvedValue([
+        {
+          key: 'lobby_queue',
+          enabled: true,
+          scope: { siteIds: ['site-ground'], cameraIds: ['cam-03'] },
+          label: 'Lobby queue',
+          category: 'suspicious',
+        },
+      ]),
+    };
+    const service = new CameraCalibrationsService(alertTypes as never);
+
+    await service.publish('kgf-studio', 'reg-c03', 'admin-1');
+
+    expect(topologySend.mock.calls[1][1]).toMatchObject({
+      tenantId: 'kgf-studio',
+      registryId: 'reg-c03',
+      actorId: 'admin-1',
+      resolvedAlertTypes: {
+        lobby_queue: {
+          key: 'lobby_queue',
+          enabled: true,
+          scope: { siteIds: ['site-ground'], cameraIds: ['cam-03'] },
+        },
+      },
+      internalToken: 'internal-token',
+    });
   });
 });

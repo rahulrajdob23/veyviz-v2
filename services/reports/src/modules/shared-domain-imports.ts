@@ -27,6 +27,18 @@ import {
   TenantCatalogStateEntity,
   TenantCatalogStateSchema,
 } from '../models/tenant-catalog-state.model';
+import {
+  ReportIncidentTimeBucketEntity,
+  ReportIncidentTimeBucketSchema,
+  ReportIncidentTimeBucketCursorEntity,
+  ReportIncidentTimeBucketCursorSchema,
+  ReportIncidentDetectionEntity,
+  ReportIncidentDetectionSchema,
+  ReportIncidentMutationEntity,
+  ReportIncidentMutationSchema,
+  ReportIncidentProjectionCursorEntity,
+  ReportIncidentProjectionCursorSchema,
+} from '../models/incident-projection.model';
 
 const MODEL_DEFINITIONS = [
   { name: ReportRunEntity.name, schema: ReportRunSchema },
@@ -44,6 +56,11 @@ const MODEL_DEFINITIONS = [
   { name: ReportDeliveryEventEntity.name, schema: ReportDeliveryEventSchema },
   { name: ScheduledReportTickEntity.name, schema: ScheduledReportTickSchema },
   { name: TenantCatalogStateEntity.name, schema: TenantCatalogStateSchema },
+  { name: ReportIncidentProjectionCursorEntity.name, schema: ReportIncidentProjectionCursorSchema },
+  { name: ReportIncidentDetectionEntity.name, schema: ReportIncidentDetectionSchema },
+  { name: ReportIncidentMutationEntity.name, schema: ReportIncidentMutationSchema },
+  { name: ReportIncidentTimeBucketEntity.name, schema: ReportIncidentTimeBucketSchema },
+  { name: ReportIncidentTimeBucketCursorEntity.name, schema: ReportIncidentTimeBucketCursorSchema },
 ];
 
 export const DOMAIN_BASE_IMPORTS = [

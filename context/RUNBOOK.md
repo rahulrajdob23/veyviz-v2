@@ -39,7 +39,7 @@
 - Build affected first-party images with Cloud Build and capture Artifact Registry digests.
 - **Source comes from the connected GitHub repository, not from this machine.** The wrapper
   defaults `-SourceRepositoryResource` to
-  `projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v1`
+  `projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2`
   and submits the provenance commit by SHA, so Google fetches the source itself and nothing is
   uploaded from the operator's network. `-UseGitArchiveSource` is the old local-tarball path and is
   now REFUSED alongside it - passing both throws rather than silently picking one.

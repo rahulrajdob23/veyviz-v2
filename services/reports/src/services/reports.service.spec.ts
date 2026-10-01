@@ -13,7 +13,88 @@ import nodemailer from 'nodemailer';
 import { of } from 'rxjs';
 import type { ReportOperatorFacts } from './report-metrics';
 import { renderReportDeliveryEmail } from './report-email-renderer';
+import {
+  AlertsIncidentSnapshotSchema,
+  deriveReportIncidentFacts,
+  materializeReportIncidentFacts,
+} from './report-incident-facts';
 import type { ReportOwnerRead } from './report-site-facts';
+import type { ReportIncidentOwnerReader } from './report-incident-projection.service';
+import type { ReportIncidentProjectionService } from './report-incident-projection.service';
+
+it('reads Forensics report facts only through the fixed HTTPS Gateway route', async () => {
+  const fixture = createReportsServiceFixture({ enableOwnerReads: true });
+  const previousBase = process.env.REPORTS_GATEWAY_BASE_URL;
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+  process.env.REPORTS_GATEWAY_BASE_URL = 'https://staging.veyviz.com';
+  process.env.INTERNAL_SERVICE_TOKEN = 'reports-test-token';
+  const payload = {
+    tenantId: 'tenant-1',
+    siteRef: 'site-a',
+    cameraRefs: ['camera-a'],
+    from: '2026-03-25T01:30:00.000Z',
+    to: '2026-03-26T01:30:00.000Z',
+  };
+  const summary = { tenantId: 'tenant-1', searches: { total: 0 } };
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => summary,
+  } as Response);
+  try {
+    const read = (fixture.service as unknown as { readSiteOwner: ReportOwnerRead }).readSiteOwner;
+    await expect(read('forensics', 'forensics.report.site-summary', payload)).resolves.toEqual(
+      summary,
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      new URL('https://staging.veyviz.com/api/internal/reports/forensics/site-summary'),
+      expect.objectContaining({
+        method: 'POST',
+        redirect: 'error',
+        headers: {
+          'content-type': 'application/json',
+          'x-internal-token': 'reports-test-token',
+        },
+        body: JSON.stringify(payload),
+      }),
+    );
+  } finally {
+    fetchMock.mockRestore();
+    if (previousBase === undefined) delete process.env.REPORTS_GATEWAY_BASE_URL;
+    else process.env.REPORTS_GATEWAY_BASE_URL = previousBase;
+    if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  }
+});
+
+it('rejects insecure Gateway origins and unsupported Forensics commands before fetching', async () => {
+  const fixture = createReportsServiceFixture({ enableOwnerReads: true });
+  const previousBase = process.env.REPORTS_GATEWAY_BASE_URL;
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+  process.env.REPORTS_GATEWAY_BASE_URL = 'http://api-gateway-core:3001';
+  process.env.INTERNAL_SERVICE_TOKEN = 'reports-test-token';
+  const fetchMock = jest.spyOn(globalThis, 'fetch');
+  try {
+    const read = (fixture.service as unknown as { readSiteOwner: ReportOwnerRead }).readSiteOwner;
+    await expect(
+      read('forensics', 'forensics.report.site-summary', { tenantId: 'tenant-1' }),
+    ).rejects.toThrow('must be an HTTPS origin');
+    process.env.REPORTS_GATEWAY_BASE_URL = 'https://staging.veyviz.com';
+    await expect(read('forensics', 'forensics.other-command', {})).rejects.toThrow(
+      'Unsupported Forensics report command',
+    );
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 403 } as Response);
+    await expect(
+      read('forensics', 'forensics.report.site-summary', { tenantId: 'tenant-1' }),
+    ).rejects.toThrow('HTTP 403');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally {
+    fetchMock.mockRestore();
+    if (previousBase === undefined) delete process.env.REPORTS_GATEWAY_BASE_URL;
+    else process.env.REPORTS_GATEWAY_BASE_URL = previousBase;
+    if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  }
+});
 
 const WINDOW_MS = 60 * 60 * 1000;
 const OWNER_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -27,10 +108,10 @@ const OWNER_DAY_CONTEXT = {
   locale: 'en',
 } as const;
 
-it('reuses saved report figures and summary when retrying after new events arrive', async () => {
+it('rejects a report retry key reused with a different absolute time range', async () => {
   const fixture = createReportsServiceFixture();
   const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'RPT-frozen-retry' };
-  const first = await fixture.service.buildTemplateData(
+  await fixture.service.buildTemplateData(
     OWNER_DAY_WINDOW_MS,
     'site-a',
     'tenant-1',
@@ -38,24 +119,44 @@ it('reuses saved report figures and summary when retrying after new events arriv
     context,
   );
   const sourceReads = fixture.alerts.model.find.mock.calls.length;
-  fixture.docs.alertDocs.push({ ...fixture.docs.alertDocs[0], ts: FIXED_NOW });
-  const retry = await fixture.service.buildTemplateData(
-    OWNER_DAY_WINDOW_MS,
-    'site-a',
-    'tenant-1',
-    undefined,
+  for (const changedContext of [
+    { ...context, from: '2026-03-24T01:30:00.000Z' },
     { ...context, to: '2026-03-27T01:30:00.000Z' },
-  );
-  expect(retry).toEqual(first);
+    { ...context, timezone: 'America/New_York' },
+  ]) {
+    await expect(
+      fixture.service.buildTemplateData(
+        OWNER_DAY_WINDOW_MS,
+        'site-a',
+        'tenant-1',
+        undefined,
+        changedContext,
+      ),
+    ).rejects.toThrow('Report retry key belongs to a different report scope');
+  }
   expect(fixture.alerts.model.find).toHaveBeenCalledTimes(sourceReads);
   expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(fixture.reportSnapshots.freeze.mock.calls[0][2])).toMatchObject({
+    from: Date.parse(OWNER_DAY_CONTEXT.from),
+    to: Date.parse(OWNER_DAY_CONTEXT.to),
+    timezone: new Intl.DateTimeFormat('en-US', {
+      timeZone: OWNER_DAY_CONTEXT.timezone,
+    }).resolvedOptions().timeZone,
+  });
 });
 
 it('freezes scoped owner facts before the summary and reuses them after owner data changes', async () => {
   const fixture = createReportsServiceFixture({ operatorFacts: ownerFactsFixture() });
   let total = 6;
   const read = jest.fn<ReturnType<ReportOwnerRead>, Parameters<ReportOwnerRead>>(
-    async (_owner, command) => {
+    async (_owner, command, payload) => {
+      const scope = {
+        tenantId: String(payload.tenantId),
+        siteId: String(payload.siteId),
+        cameraIds: payload.cameraIds as string[],
+        from: Number(payload.from),
+        to: Number(payload.to),
+      };
       if (command === 'lpr.visit_summary')
         return {
           tenantId: 'tenant-1',
@@ -66,8 +167,35 @@ it('freezes scoped owner facts before the summary and reuses them after owner da
           averageDwellMinutes: 0,
         };
       if (command === 'recordings.list') return { meta: { total } };
-      if (command === 'watchlist.alert_match_ids') return { alertIds: [] };
-      return { data: [] };
+      if (command === 'watchlist.report_summary')
+        return {
+          scope,
+          coverage: 'retained_owner_records',
+          counts: { matched: total, belowThreshold: 0, indeterminate: 0, unknownDecision: 0 },
+        };
+      if (command === 'notification-deliveries.summary') {
+        const states = {
+          test_only: 0,
+          queued: 0,
+          sending: 0,
+          submitted: total,
+          delivered: 0,
+          read: 0,
+          retrying: 0,
+          failed: 0,
+          unknown: 0,
+        };
+        return {
+          scope,
+          coverage: 'retained_owner_records',
+          sourceAlertCount: total,
+          unlinkedSourceAlerts: 0,
+          deliveryJobs: total,
+          counts: states,
+          byChannel: { email: states, whatsapp: { ...states, submitted: 0 } },
+        };
+      }
+      return undefined;
     },
   );
   (fixture.service as unknown as { readSiteOwner: ReportOwnerRead }).readSiteOwner = read;
@@ -90,6 +218,8 @@ it('freezes scoped owner facts before the summary and reuses them after owner da
   );
   expect(retry.siteFacts).toEqual(first.siteFacts);
   expect(retry.siteFacts?.sources.lpr.metrics?.totalVisits).toBe(6);
+  expect(retry.siteFacts?.sources.watchlist.metrics?.confirmedMatchAlerts).toBe(6);
+  expect(retry.siteFacts?.sources.notifications.metrics?.sourceAlerts).toBe(6);
   expect(read).toHaveBeenCalledTimes(readCount);
   const frozen = fixture.reportSnapshots.freeze.mock.calls[0][3];
   expect(frozen.template.siteFacts).toEqual(first.siteFacts);
@@ -98,35 +228,291 @@ it('freezes scoped owner facts before the summary and reuses them after owner da
 
 it('uses the owner grouped total rather than mirror detection rows and rejects wrong scope', async () => {
   const fixture = createReportsServiceFixture();
-  const owner = {
+  const events = Array.from({ length: 21 }, (_, index) => ({
     tenantId: 'tenant-1',
-    from: FIXED_FROM,
-    to: FIXED_NOW,
-    metric: 'grouped_incidents',
-    timeBasis: 'detection_event_time',
-    completeness: 'complete',
-    total: 7,
-    detectionTotal: 21,
-    byFloor: [],
-    byZone: [],
-    byCategory: [],
-    byType: [],
-  };
-  fixture.incidentFactsSend.mockReturnValueOnce(of(owner));
+    revision: index + 1,
+    sourceEventId: `event-${index + 1}`,
+    incidentId: `incident-${index % 7}`,
+    occurredAt: FIXED_FROM + 10_000 + index,
+    cameraId: 'cam-a-1',
+    siteId: 'site-a',
+    type: 'queue',
+    category: 'operational',
+    severity: 'high',
+  }));
+  fixture.incidentFactsSend.mockReturnValueOnce(
+    of({
+      events,
+      afterRevision: 0,
+      nextCursor: 21,
+      highWatermark: 21,
+      retainedFromRevision: 1,
+      hasMore: false,
+      resetRequired: false,
+      baselineComplete: true,
+    }),
+  );
   const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', undefined, {
     tenantId: 'tenant-1',
     from: new Date(FIXED_FROM).toISOString(),
     to: new Date(FIXED_NOW).toISOString(),
   });
   expect(data.alerts.total).toBe(7);
-  fixture.incidentFactsSend.mockReturnValueOnce(of({ ...owner, tenantId: 'other-tenant' }));
+  fixture.incidentFactsSend.mockReturnValueOnce(
+    of({
+      events: [{ ...events[0], tenantId: 'other-tenant' }],
+      afterRevision: 0,
+      nextCursor: 1,
+      highWatermark: 1,
+      retainedFromRevision: 1,
+      hasMore: false,
+      resetRequired: false,
+      baselineComplete: true,
+    }),
+  );
   await expect(
     fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', undefined, {
       tenantId: 'tenant-1',
       from: new Date(FIXED_FROM).toISOString(),
       to: new Date(FIXED_NOW).toISOString(),
     }),
-  ).rejects.toThrow('do not match');
+  ).rejects.toThrow('different tenant');
+});
+
+it('reads the tenant journal and freezes half-open grouped event facts with its cursor', async () => {
+  const fixture = createReportsServiceFixture();
+  const from = FIXED_NOW - WINDOW_MS;
+  const to = FIXED_NOW;
+
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', undefined, {
+    tenantId: 'tenant-1',
+    from: new Date(from).toISOString(),
+    to: new Date(to).toISOString(),
+  });
+
+  expect(fixture.incidentFactsSend).toHaveBeenCalledWith(
+    { cmd: 'alerts.incidents.journal.page.v1' },
+    expect.objectContaining({ tenantId: 'tenant-1', afterRevision: 0, limit: 250 }),
+  );
+  expect(fixture.incidentFactsSend.mock.calls[0][1]).not.toHaveProperty('from');
+  expect(fixture.incidentFactsSend.mock.calls[0][1]).not.toHaveProperty('to');
+  const incidentFacts = (data as unknown as { incidentFacts?: Record<string, unknown> })
+    .incidentFacts;
+  const reportSnapshot = incidentFacts?.reportSnapshot as Record<string, unknown> | undefined;
+  expect(reportSnapshot).toMatchObject({
+    schemaVersion: 'reports.incident-summary.v1',
+    source: 'alerts.incidents.journal.page.v1',
+    scope: { tenantId: 'tenant-1', siteId: 'site-a', from, to },
+    completeness: 'complete',
+    buckets: { hourly: 'available', daily: 'available' },
+    journalCursor: { fromRevision: 0, throughRevision: 2, baselineComplete: true },
+  });
+  expect(reportSnapshot).toHaveProperty('capturedAt');
+  expect(fixture.reportSnapshots.freeze.mock.calls[0][3].template.incidentFacts).toEqual(
+    incidentFacts,
+  );
+});
+
+it('reads and freezes the v2 owner snapshot and change page in the report run', async () => {
+  const fixture = createReportsServiceFixture();
+  const from = FIXED_NOW - WINDOW_MS;
+  const to = FIXED_NOW;
+  const ownerSnapshot = {
+    tenantId: 'tenant-1',
+    throughRevision: 4,
+    capturedAt: '2026-03-25T12:00:00.000Z',
+    detections: [
+      {
+        sourceEventId: 'detection-v2',
+        incidentId: 'incident-v2',
+        occurredAt: from + 15 * 60 * 1000,
+        cameraId: 'cam-a-1',
+        siteId: 'site-a',
+        floorId: 'floor-a',
+        floorName: 'Floor A',
+        zoneId: 'zone-a',
+        zoneName: 'A Zone',
+        type: 'queue',
+        category: 'operational',
+        severity: 'high',
+      },
+    ],
+    totalAlerts: 1,
+    baselineComplete: true,
+    overflow: false,
+    resetRequired: false,
+  };
+  const ownerRead = jest.fn((pattern: { cmd: string }) =>
+    of(
+      pattern.cmd === 'alerts.incidents.changes.snapshot.v2'
+        ? ownerSnapshot
+        : {
+            events: [],
+            afterRevision: 4,
+            nextCursor: 4,
+            highWatermark: 4,
+            retainedFromRevision: 1,
+            hasMore: false,
+            resetRequired: false,
+          },
+    ),
+  );
+  const serviceWithIncidentOverrides = fixture.service as unknown as {
+    alertsFactsClient: { send: typeof ownerRead; close: () => void };
+    incidentProjection: Pick<ReportIncidentProjectionService, 'readFacts'>;
+  };
+  serviceWithIncidentOverrides.alertsFactsClient = { send: ownerRead, close: jest.fn() };
+  serviceWithIncidentOverrides.incidentProjection = {
+    readFacts: async (
+      scope: Parameters<ReportIncidentProjectionService['readFacts']>[0],
+      generatedAt: string,
+      owner: ReportIncidentOwnerReader,
+    ) => {
+      const snapshot = AlertsIncidentSnapshotSchema.parse(await owner.readSnapshot(scope.tenantId));
+      await owner.readPage({
+        tenantId: scope.tenantId,
+        afterRevision: snapshot.throughRevision,
+        limit: 250,
+      });
+      const facts = deriveReportIncidentFacts({
+        events: snapshot.detections.map((event) => ({ ...event, tenantId: snapshot.tenantId })),
+        scope,
+        generatedAt,
+        journalCursor: {
+          fromRevision: snapshot.throughRevision,
+          throughRevision: snapshot.throughRevision,
+          baselineComplete: snapshot.baselineComplete,
+        },
+      });
+      return materializeReportIncidentFacts(facts, scope, {
+        source: 'alerts.incidents.changes.page.v2',
+        schemaVersion: 'reports.incident-summary.v2',
+        capturedAt: snapshot.capturedAt,
+      });
+    },
+  };
+
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', undefined, {
+    tenantId: 'tenant-1',
+    from: new Date(from).toISOString(),
+    to: new Date(to).toISOString(),
+    reportRunId: 'v2-owner-facts',
+  });
+  const snapshot = (
+    data as unknown as {
+      incidentFacts: { reportSnapshot: Record<string, unknown> };
+    }
+  ).incidentFacts;
+
+  expect(ownerRead.mock.calls.map(([pattern]) => pattern.cmd)).toEqual([
+    'alerts.incidents.changes.snapshot.v2',
+    'alerts.incidents.changes.page.v2',
+  ]);
+  expect(snapshot.reportSnapshot).toMatchObject({
+    schemaVersion: 'reports.incident-summary.v2',
+    source: 'alerts.incidents.changes.page.v2',
+    completeness: 'complete',
+    journalCursor: { throughRevision: 4 },
+  });
+  expect(fixture.reportSnapshots.freeze.mock.calls[0][3].template.incidentFacts).toEqual(snapshot);
+});
+
+it('replays after a cursor reset, pins pagination to one watermark, and freezes the final cursor', async () => {
+  const fixture = createReportsServiceFixture();
+  const event = (revision: number) => ({
+    tenantId: 'tenant-1',
+    revision,
+    sourceEventId: `journal-event-${revision}`,
+    incidentId: revision < 3 ? 'incident-a' : 'incident-b',
+    occurredAt: FIXED_NOW - 10_000 + revision,
+    cameraId: 'cam-a-1',
+    siteId: 'site-a',
+    type: 'queue',
+    category: 'operational',
+    severity: 'high',
+  });
+  fixture.incidentFactsSend
+    .mockReturnValueOnce(
+      of({
+        events: [],
+        afterRevision: 0,
+        nextCursor: 0,
+        highWatermark: 3,
+        retainedFromRevision: 2,
+        hasMore: false,
+        resetRequired: true,
+        baselineComplete: true,
+      }),
+    )
+    .mockReturnValueOnce(
+      of({
+        events: [event(1), event(2)],
+        afterRevision: 0,
+        nextCursor: 2,
+        highWatermark: 3,
+        retainedFromRevision: 1,
+        hasMore: true,
+        resetRequired: false,
+        baselineComplete: true,
+      }),
+    )
+    .mockReturnValueOnce(
+      of({
+        events: [event(3)],
+        afterRevision: 2,
+        nextCursor: 3,
+        highWatermark: 3,
+        retainedFromRevision: 1,
+        hasMore: false,
+        resetRequired: false,
+      }),
+    );
+
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1', undefined, {
+    tenantId: 'tenant-1',
+    from: new Date(FIXED_FROM).toISOString(),
+    to: new Date(FIXED_NOW).toISOString(),
+  });
+  const requests = fixture.incidentFactsSend.mock.calls.map(([, request]) => request);
+
+  expect(requests.map((request) => request.afterRevision)).toEqual([0, 0, 2]);
+  expect(requests[2]).toMatchObject({ throughRevision: 3 });
+  expect(data.alerts.total).toBe(2);
+  expect(data.alerts.byCategory).toEqual([{ category: 'operational', count: 2 }]);
+  const incidentFacts = (
+    data as unknown as {
+      incidentFacts: { reportSnapshot: { journalCursor: unknown } };
+    }
+  ).incidentFacts;
+  expect(incidentFacts.reportSnapshot.journalCursor).toEqual({
+    fromRevision: 0,
+    throughRevision: 3,
+    baselineComplete: true,
+  });
+  expect(fixture.reportSnapshots.freeze.mock.calls[0][3].template.incidentFacts).toEqual(
+    incidentFacts,
+  );
+});
+
+it('refuses to freeze report incident facts while an Alerts journal gap persists after replay', async () => {
+  const fixture = createReportsServiceFixture();
+  const reset = {
+    events: [],
+    afterRevision: 0,
+    nextCursor: 0,
+    highWatermark: 1,
+    retainedFromRevision: 2,
+    hasMore: false,
+    resetRequired: true,
+    baselineComplete: true,
+  };
+  fixture.incidentFactsSend.mockReturnValue(of(reset));
+
+  await expect(fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1')).rejects.toThrow(
+    'cursor gap persisted after full replay',
+  );
+  expect(fixture.incidentFactsSend).toHaveBeenCalledTimes(2);
+  expect(fixture.reportSnapshots.freeze).not.toHaveBeenCalled();
 });
 
 type TestLogger = {
@@ -558,8 +944,8 @@ describe('ReportsService regression coverage', () => {
       mallPeopleEstimate: 12,
       peakOccupancy: undefined,
       peakTime: undefined,
-      cameraHealth: 50,
-      cameraTotal: 2,
+      cameraHealth: 0,
+      cameraTotal: 1,
       cameraOffline: 1,
       totalEntries: 12,
       floorsMonitored: 1,
@@ -644,7 +1030,7 @@ describe('ReportsService regression coverage', () => {
           kpis: expect.objectContaining({
             totalEntries: 12,
             mallPeopleEstimate: 12,
-            cameraHealth: 50,
+            cameraHealth: 0,
             cameraOffline: 1,
             floorsMonitored: 1,
             activeZones: 2,
@@ -657,6 +1043,55 @@ describe('ReportsService regression coverage', () => {
         }),
       }),
     );
+  });
+
+  it('freezes configured cameras and keeps missing live state unknown in the site health snapshot', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const cameraIds = ['cam-online', 'cam-degraded', 'cam-offline', 'cam-unreported'];
+    const cameraDocs = cameraIds.map((cameraId) => ({
+      ...DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs[0],
+      id: `floor-a-${cameraId}`,
+      cameraId,
+      name: cameraId,
+    }));
+    const liveStateDocs = [
+      { tenantId: 'tenant-1', cameraId: 'cam-online', status: 'online', updatedAt: FIXED_NOW },
+      { tenantId: 'tenant-1', cameraId: 'cam-degraded', status: 'degraded', updatedAt: FIXED_NOW },
+      { tenantId: 'tenant-1', cameraId: 'cam-offline', status: 'offline', updatedAt: FIXED_NOW },
+    ];
+    const fixture = createReportsServiceFixture({ cameraDocs, liveStateDocs });
+    const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'camera-health-partial' };
+
+    const data = await fixture.service.buildTemplateData(
+      OWNER_DAY_WINDOW_MS,
+      'site-a',
+      'tenant-1',
+      undefined,
+      context,
+    );
+    const systemHealth = data.siteFacts?.sources.systemHealth;
+
+    expect(data.kpis).toMatchObject({ cameraTotal: 4, cameraOffline: 1 });
+    expect(data.kpis.cameraHealth).toBeUndefined();
+    expect(data.analytics.systemUptimePct).toBeUndefined();
+    expect(data.analytics.offlineCameras).toEqual([
+      expect.objectContaining({ cameraId: 'cam-offline' }),
+    ]);
+    expect(systemHealth).toMatchObject({
+      status: 'partial',
+      metrics: {
+        configuredCameras: 4,
+        onlineCameras: 1,
+        degradedCameras: 1,
+        confirmedOfflineCameras: 1,
+        unreportedCameras: 1,
+      },
+    });
+    expect(systemHealth?.timeBasis).toMatch(/captured at \d{4}-\d{2}-\d{2}T/);
+    expect(systemHealth?.reason).toContain('historical uptime');
+
+    const frozen = fixture.reportSnapshots.freeze.mock.calls[0][3];
+    expect(frozen.template.siteFacts.sources.systemHealth).toEqual(systemHealth);
   });
 
   it('uses tenant-specific report identity from the premium shared catalog', async () => {
@@ -1050,7 +1485,7 @@ describe('ReportsService regression coverage', () => {
           kind: 'aggregate',
           tenantId: 'tenant-1',
           site: 'site-a',
-          recordCount: 2,
+          recordCount: 1,
         }),
         expect.objectContaining({
           id: 'E-002',
@@ -1070,7 +1505,7 @@ describe('ReportsService regression coverage', () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: 'C-001',
-          text: '1 of 2 cameras were offline at report end.',
+          text: '1 of 1 cameras were offline at report end.',
           type: 'metric',
           evidenceIds: ['E-001'],
           status: 'supported',

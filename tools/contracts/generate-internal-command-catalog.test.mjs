@@ -168,4 +168,64 @@ test('the committed exemption lists are sorted, unique, and describe the real tr
   for (const reason of Object.values(exemptions.commandsWithNoHandler)) {
     assert.match(reason, /DASHBOARD_READ_MODEL_COMMANDS/);
   }
+
+  const reviewedNoGatewayReasons = {
+    'alerts.incidents.changes.page.v2': 'services/reports/src/services/report-incident-facts.ts',
+    'alerts.incidents.changes.snapshot.v2': 'services/reports/src/services/reports.service.ts',
+    'alerts.incidents.journal.page.v1': 'services/reports/src/services/report-incident-facts.ts',
+    'device.get': 'services/api-gateway/src/api/device/device.service.ts',
+    'device.rtsp.publish-paths':
+      'services/device-identity/src/domain/device-identity.controller.ts',
+    'device_identity.ai-associations.runtime_snapshot':
+      'services/device-identity/src/domain/ai-worker.controller.ts',
+    'device_identity.ai-notice.authorize': 'services/forensics/src/services/ai-inbox.runtime.ts',
+    'device_identity.ai-request.authorize': 'services/forensics/src/services/ai-inbox.runtime.ts',
+    'device_identity.ai-request.resolve': 'services/forensics/src/services/ai-inbox.runtime.ts',
+    'notification-deliveries.summary': 'services/reports/src/services/report-site-facts.ts',
+    'watchlist.report_summary': 'services/reports/src/services/report-site-facts.ts',
+  };
+  for (const [command, evidencePath] of Object.entries(reviewedNoGatewayReasons)) {
+    const reason = exemptions.commandsWithNoGatewaySender[command];
+    assert.ok(reason, `${command} must retain its source-reviewed no-Gateway reason`);
+    assert.ok(reason.includes(evidencePath), `${command} must name ${evidencePath}`);
+    assert.doesNotMatch(reason, /Baseline 2026-08-20/);
+  }
+
+  const staleGatewaySenderExemptions = [
+    'alerts.create',
+    'analytics.lnpr_events',
+    'analytics.lnpr_stats',
+    'analytics.lpr_purposes.list',
+    'analytics.lpr_purposes.replace',
+    'analytics.lpr_recognitions.ingest',
+    'analytics.lpr_vehicle_policies.delete',
+    'analytics.lpr_vehicle_policies.list',
+    'analytics.lpr_vehicle_policies.upsert',
+    'analytics.lpr_visit_session',
+    'analytics.lpr_visit_sessions',
+    'analytics.lpr_visit_sessions.authority_flag',
+    'analytics.lpr_visit_sessions.decision',
+    'analytics.lpr_visit_sessions.rebuild',
+    'analytics.lpr_visit_sessions.visitor_log',
+    'analytics.lpr_visit_summary',
+    'analytics.operator_facts.current',
+    'device.bootstrap-token.issue',
+    'device.certificate.active',
+    'device.mappings.violations',
+    'live.cameras',
+    'notification-deliveries.list',
+    'notification-deliveries.retry',
+    'reports.run',
+    'reports.summary',
+    'reports.template_data',
+    'reports.template_html',
+    'reports.upload',
+  ];
+  for (const command of staleGatewaySenderExemptions) {
+    assert.equal(
+      Object.hasOwn(exemptions.commandsWithNoGatewaySender, command),
+      false,
+      `${command} has a real Gateway sender and must not remain exempted`,
+    );
+  }
 });

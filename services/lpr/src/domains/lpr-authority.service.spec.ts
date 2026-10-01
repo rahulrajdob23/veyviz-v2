@@ -181,6 +181,7 @@ describe('LprAuthorityService', () => {
           restrictEntry: true,
           alertTypeKey: 'lpr_restricted_vehicle',
           severity: 'high',
+          createdBy: 'operator@example.test',
           updatedBy: 'operator@example.test',
         }),
       ),
@@ -225,6 +226,8 @@ describe('LprAuthorityService', () => {
       restrictEntry: true,
       alertOnDetection: true,
       alertTypeKey: 'lpr_restricted_vehicle',
+      createdBy: 'operator@example.test',
+      updatedBy: 'operator@example.test',
     });
 
     expect(vehiclePolicyModel.findOneAndUpdate).toHaveBeenCalledWith(
@@ -239,9 +242,53 @@ describe('LprAuthorityService', () => {
           alertOnDetection: true,
           updatedBy: 'operator@example.test',
         }),
+        $setOnInsert: { createdBy: 'operator@example.test' },
       }),
       expect.objectContaining({ new: true, upsert: true }),
     );
+
+    const update = vehiclePolicyModel.findOneAndUpdate.mock.calls[0][1];
+    expect(update.$set).not.toHaveProperty('createdBy');
+    expect(update.$setOnInsert).toEqual({ createdBy: 'operator@example.test' });
+  });
+
+  it('preserves createdBy while updating vehicle policies', async () => {
+    const createdBy = 'creator@example.test';
+    const existingPolicy = {
+      _id: 'policy-1',
+      tenantId: 'tenant-a',
+      plateText: 'MH 12 AB 1234',
+      normalizedPlateText: 'MH12AB1234',
+      mode: 'restrict',
+      enabled: true,
+      alertOnDetection: true,
+      restrictEntry: true,
+      createdBy,
+      updatedBy: createdBy,
+    };
+    const { service, vehiclePolicyModel } = makeService();
+    vehiclePolicyModel.findOne.mockReturnValue(chainLean(existingPolicy));
+    vehiclePolicyModel.findOneAndUpdate.mockReturnValue(
+      chainLean({ ...existingPolicy, updatedBy: 'operator@example.test' }),
+    );
+
+    await expect(
+      service.upsertVehiclePolicy({
+        tenantId: 'tenant-a',
+        plateText: 'MH 12 AB 1234',
+        mode: 'restrict',
+        severity: 'high',
+        actorDisplayName: 'operator@example.test',
+      }),
+    ).resolves.toMatchObject({
+      createdBy,
+      updatedBy: 'operator@example.test',
+    });
+
+    const update = vehiclePolicyModel.findOneAndUpdate.mock.calls[0][1];
+    expect(update.$set).not.toHaveProperty('createdBy');
+    expect(update.$set).toHaveProperty('updatedBy', 'operator@example.test');
+    expect(update.$setOnInsert).toEqual({ createdBy: 'operator@example.test' });
   });
 
   it('records authority flags on native visit sessions and notifies alerts-service', async () => {

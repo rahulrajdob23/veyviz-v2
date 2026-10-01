@@ -25,6 +25,7 @@ import {
   sanitizeDeliveryProofText,
   summarizeDeliveryPayload,
   toCustomerDeliveryState,
+  type CustomerDeliveryState,
   DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
@@ -254,6 +255,57 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     return Array.isArray(records)
       ? records.map((record) => this.toDeliveryProof(this.toPlain(record)))
       : [];
+  }
+
+  async summarizeForSources(input: {
+    tenantId: string;
+    sourceDomain: DeliverySourceDomain;
+    sourceIds: string[];
+  }) {
+    const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
+    const sourceIds = [
+      ...new Set(
+        input.sourceIds.map((sourceId) => sourceId.trim()).filter(Boolean),
+      ),
+    ];
+    const byChannel = {
+      email: this.emptyDeliveryStateCounts(),
+      whatsapp: this.emptyDeliveryStateCounts(),
+    };
+    const counts = this.emptyDeliveryStateCounts();
+    let deliveryJobs = 0;
+    for (let start = 0; start < sourceIds.length; start += 500) {
+      const query = this.jobModel
+        .find({
+          tenantId,
+          sourceDomain: input.sourceDomain,
+          sourceId: { $in: sourceIds.slice(start, start + 500) },
+        })
+        .select({
+          channel: 1,
+          status: 1,
+          deliveryState: 1,
+          dryRun: 1,
+          providerMessageId: 1,
+          providerAcceptanceState: 1,
+          providerDeliveredAt: 1,
+          providerReadAt: 1,
+          providerCallbackAuthenticated: 1,
+          providerCallbackState: 1,
+        })
+        .lean();
+      const records = await query.exec();
+      for (const raw of records) {
+        const record = this.toPlain(raw);
+        const state = toCustomerDeliveryState(record);
+        counts[state]++;
+        deliveryJobs++;
+        if (record.channel === 'email' || record.channel === 'whatsapp') {
+          byChannel[record.channel][state]++;
+        }
+      }
+    }
+    return { deliveryJobs, counts, byChannel };
   }
 
   async resendForTenant(
@@ -1078,6 +1130,20 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         typeof error === 'object' &&
         (error as { code?: number }).code === 11000,
     );
+  }
+
+  private emptyDeliveryStateCounts(): Record<CustomerDeliveryState, number> {
+    return {
+      test_only: 0,
+      queued: 0,
+      sending: 0,
+      submitted: 0,
+      delivered: 0,
+      read: 0,
+      retrying: 0,
+      failed: 0,
+      unknown: 0,
+    };
   }
 
   private toPlain(record: unknown): DeliveryJobRecord {

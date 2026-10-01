@@ -17,6 +17,11 @@ export class AiWorkerController {
     return this.checked(input, (request) => this.authority.authorizeRequest(request));
   }
 
+  @MessagePattern({ cmd: 'device_identity.ai-request.resolve' })
+  resolveRequestAssignment(@Payload() input: Record<string, unknown>) {
+    return this.checked(input, (request) => this.authority.resolveRequestAssignment(request));
+  }
+
   @MessagePattern({ cmd: 'device_identity.ai-notice.authorize' })
   authorizeNotice(@Payload() input: Record<string, unknown>) {
     return this.checked(input, (request) => this.authority.authorizeNotice(request));

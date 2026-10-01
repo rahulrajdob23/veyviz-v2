@@ -4,6 +4,8 @@ import type { Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
 import { SiteEntity } from '../models/site.model';
+import { ZoneEntity } from '../models/zone.model';
+import type { AiCameraScopeCheck } from '@veyviz/contracts';
 
 type CameraMappingReference = {
   cameraId: string;
@@ -20,7 +22,42 @@ export class TopologyReferenceValidationService {
     private readonly cameraModel: Model<CameraEntity>,
     @InjectModel(SiteEntity.name)
     private readonly siteModel: Model<SiteEntity>,
+    @InjectModel(ZoneEntity.name)
+    private readonly zoneModel: Model<ZoneEntity>,
   ) {}
+
+  async validateAiCameraScope(tenantId: string, scope: AiCameraScopeCheck) {
+    const cameras = await this.cameraModel
+      .find(
+        {
+          tenantId,
+          agentId: scope.connectorAgentId,
+          $or: [{ id: scope.cameraRef }, { cameraId: scope.cameraRef }],
+        },
+        { id: 1, siteId: 1, zoneId: 1 },
+      )
+      .limit(2)
+      .lean()
+      .exec();
+    if (cameras.length !== 1) return { valid: false };
+    const camera = cameras[0];
+    if (scope.scopeKind === 'site') {
+      if (camera.siteId !== scope.scopeRef) return { valid: false };
+      const sites = await this.siteModel
+        .find({ tenantId, id: scope.scopeRef }, { id: 1 })
+        .limit(2)
+        .lean()
+        .exec();
+      return { valid: sites.length === 1 };
+    }
+    if (camera.zoneId !== scope.scopeRef) return { valid: false };
+    const zones = await this.zoneModel
+      .find({ tenantId, id: scope.scopeRef }, { id: 1 })
+      .limit(2)
+      .lean()
+      .exec();
+    return { valid: zones.length === 1 };
+  }
 
   async validateIdentityMappings(
     tenantId: string,
@@ -43,11 +80,7 @@ export class TopologyReferenceValidationService {
       };
       if (mapping.agentId?.trim()) filter.agentId = mapping.agentId.trim();
       if (mapping.siteId?.trim()) filter.siteId = mapping.siteId.trim();
-      const matches = await this.cameraModel
-        .find(filter, { id: 1 })
-        .limit(2)
-        .lean()
-        .exec();
+      const matches = await this.cameraModel.find(filter, { id: 1 }).limit(2).lean().exec();
       if (!matches.length) {
         throw new BadRequestException(`cameraId ${cameraId} is not registered for this tenant`);
       }
@@ -65,7 +98,12 @@ export class TopologyReferenceValidationService {
     const matches = await this.cameraModel
       .find({
         tenantId,
-        $or: [{ id: cameraId }, { id: `${agentId}-${cameraId}` }, { cameraId }, { agentId, cameraId }],
+        $or: [
+          { id: cameraId },
+          { id: `${agentId}-${cameraId}` },
+          { cameraId },
+          { agentId, cameraId },
+        ],
       })
       .limit(2)
       .lean<CameraEntity[]>()
@@ -110,6 +148,10 @@ export class TopologyReferenceValidationService {
   }
 
   private unique(values: Array<string | undefined>) {
-    return Array.from(new Set(values.map((value) => value?.trim()).filter((value): value is string => Boolean(value))));
+    return Array.from(
+      new Set(
+        values.map((value) => value?.trim()).filter((value): value is string => Boolean(value)),
+      ),
+    );
   }
 }

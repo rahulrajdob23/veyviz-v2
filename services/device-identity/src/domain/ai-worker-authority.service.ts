@@ -11,11 +11,16 @@ import {
   AiSourceRequestAuthorizeSchema,
   AiNoticeAuthorizeRequestSchema,
   type AiInboxGrant,
+  AiRequestAssignmentResolveSchema,
+  AiResolvedAssignmentRouteSchema,
+  type AiCameraScopeCheck,
   buildAiWakeTopic,
   validateAiWakeNotice,
 } from '@veyviz/contracts';
 import { DeviceIdentityStore, type JsonRecord } from '../persistence/device-identity.store';
 import { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
+
+const AI_REQUEST_ASSIGNMENT_CANDIDATE_LIMIT = 64;
 
 /** Persisted owner assignments are the only authority; these handlers never create grants. */
 @Injectable()
@@ -42,22 +47,30 @@ export class AiWorkerAuthorityService {
     const parsed = AiSourceRequestAuthorizeSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('invalid AI source request');
     const { tenantId, request } = parsed.data;
+    const scopeKind = request.binding.scopeKind;
+    const scopeCheck: Omit<AiCameraScopeCheck, 'connectorAgentId'> | undefined = scopeKind
+      ? {
+          cameraRef: request.binding.cameraRef,
+          scopeKind,
+          scopeRef: request.binding.scopeRef,
+        }
+      : undefined;
     const { grant, assignment } = await this.currentGrant(
       tenantId,
       request.binding.serviceClientId,
+      scopeCheck,
     );
     if (
+      assignment.state !== 'active' ||
       !this.matchesAssociation(grant, request.binding) ||
       !grant.cameraRefs.includes(request.binding.cameraRef) ||
       !grant.scopeRefs.includes(request.binding.scopeRef) ||
-      (assignment.state === 'active' &&
-        (!Array.isArray(assignment.scopeCameraRelations) ||
-          !assignment.scopeCameraRelations.some(
-            (r) =>
-              record(r) &&
-              r.cameraRef === request.binding.cameraRef &&
-              r.scopeRef === request.binding.scopeRef,
-          ))) ||
+      (scopeCheck !== undefined &&
+        !this.hasScopeCameraRelation(
+          assignment,
+          request.binding.cameraRef,
+          request.binding.scopeRef,
+        )) ||
       !Object.prototype.hasOwnProperty.call(grant.capabilities, request.capability) ||
       !grant.kinds.includes(request.kind) ||
       Date.parse(request.deadlineAt) <= Date.now()
@@ -65,6 +78,47 @@ export class AiWorkerAuthorityService {
       this.deny();
     // Actual source, configuration revision, result/fact meaning remain source-owner checks.
     return { data: grant };
+  }
+
+  async resolveRequestAssignment(input: unknown) {
+    const parsed = AiRequestAssignmentResolveSchema.safeParse(input);
+    if (!parsed.success) throw new BadRequestException('invalid AI assignment lookup');
+    const request = parsed.data;
+    const candidateIds = await this.store.listAiAssignmentCandidateIdsForRequest(request);
+    if (candidateIds.length > AI_REQUEST_ASSIGNMENT_CANDIDATE_LIMIT)
+      throw new ServiceUnavailableException('AI assignment lookup exceeds complete read limit');
+
+    const matches: unknown[] = [];
+    for (const serviceClientId of candidateIds) {
+      try {
+        const current = await this.currentGrant(request.tenantId, serviceClientId, {
+          cameraRef: request.cameraRef,
+          scopeKind: request.scopeKind,
+          scopeRef: request.scopeRef,
+        });
+        if (
+          current.assignment.state !== 'active' ||
+          !current.grant.cameraRefs.includes(request.cameraRef) ||
+          !current.grant.scopeRefs.includes(request.scopeRef) ||
+          !Object.prototype.hasOwnProperty.call(current.grant.capabilities, request.capability) ||
+          !current.grant.kinds.includes(request.kind) ||
+          !this.hasScopeCameraRelation(current.assignment, request.cameraRef, request.scopeRef)
+        )
+          continue;
+        matches.push({
+          tenantId: request.tenantId,
+          serviceClientId: current.grant.association.serviceClientId,
+          connectorAgentId: current.grant.association.connectorAgentId,
+          associationVersion: current.grant.association.associationVersion,
+        });
+        if (matches.length > 1) this.deny();
+      } catch (error) {
+        if (error instanceof ForbiddenException) continue;
+        throw error;
+      }
+    }
+    if (matches.length !== 1) this.deny();
+    return { data: AiResolvedAssignmentRouteSchema.parse(matches[0]) };
   }
 
   async authorizeNotice(input: unknown) {
@@ -152,7 +206,11 @@ export class AiWorkerAuthorityService {
     );
   }
 
-  private async currentGrant(tenantId: string, clientId: string) {
+  private async currentGrant(
+    tenantId: string,
+    clientId: string,
+    aiScopeCheck?: Omit<AiCameraScopeCheck, 'connectorAgentId'>,
+  ) {
     const client = await this.store.getServiceClient(tenantId, clientId);
     if (
       !client ||
@@ -215,9 +273,25 @@ export class AiWorkerAuthorityService {
         ...(typeof mapped.siteId === 'string' ? { siteId: mapped.siteId } : {}),
       };
     });
-    const validation = await this.topology.validateMappings(tenantId, [agent], cameras);
-    if (!record(validation) || validation.valid !== true) this.deny();
+    const scopeCheck = aiScopeCheck ? { ...aiScopeCheck, connectorAgentId: agent } : undefined;
+    const validation = await this.topology.validateMappings(tenantId, [agent], cameras, scopeCheck);
+    if (
+      !record(validation) ||
+      validation.valid !== true ||
+      (scopeCheck !== undefined && validation.aiScopeValid !== true)
+    )
+      this.deny();
     return { grant, connector, assignment };
+  }
+
+  private hasScopeCameraRelation(assignment: JsonRecord, cameraRef: string, scopeRef: string) {
+    return (
+      Array.isArray(assignment.scopeCameraRelations) &&
+      assignment.scopeCameraRelations.some(
+        (relation) =>
+          record(relation) && relation.cameraRef === cameraRef && relation.scopeRef === scopeRef,
+      )
+    );
   }
 
   private matchesAssociation(

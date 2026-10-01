@@ -15,7 +15,7 @@ import { ForensicsDbService } from '../../persistence/forensics-db.service';
  *
  * `forensics_dispatch_outbox` cascades the same way, but it is also one of the two OWNED
  * collections this handler must report a count for
- * (`TENANT_PURGE_OWNED_COLLECTIONS['forensics'] = ['forensicsSearches', 'forensicsOutbox']`), so
+ * (`TENANT_PURGE_OWNED_COLLECTIONS['forensics']`), so
  * it is deleted EXPLICITLY, first, in the same transaction. Counting it after the cascade would
  * always read zero — on the first purge as much as on every re-drive — so the row count has to be
  * taken from the delete that actually removes it.
@@ -53,6 +53,10 @@ export class ForensicsTenantPurgeService {
         const jobs = await client.query('DELETE FROM forensics_ai_jobs WHERE tenant_id = $1', [
           tenant,
         ]);
+        const configurations = await client.query(
+          'DELETE FROM forensics_ai_execution_configurations WHERE tenant_id = $1',
+          [tenant],
+        );
         // Explicit and first: this row count is the one this command owes. The cascade below would
         // also remove any outbox rows still standing, but by then they are already gone and would
         // count as zero.
@@ -66,6 +70,7 @@ export class ForensicsTenantPurgeService {
         const deleted: Record<string, number> = {
           forensicsAiNotices: notices.rowCount ?? 0,
           forensicsAiJobs: jobs.rowCount ?? 0,
+          forensicsAiExecutionConfigs: configurations.rowCount ?? 0,
           forensicsOutbox: outbox.rowCount ?? 0,
           forensicsSearches: searches.rowCount ?? 0,
         };

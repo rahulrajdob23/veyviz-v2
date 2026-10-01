@@ -30,6 +30,7 @@ type FetchState<T> = {
   data: T;
   loading: boolean;
   error: string | null;
+  lastSuccessfulAt: number | null;
   refetch: () => void;
 };
 
@@ -76,17 +77,28 @@ function useLnprRequest<T>(
   const [data, setData] = React.useState<T>(fallback);
   const [loading, setLoading] = React.useState(enabled);
   const [error, setError] = React.useState<string | null>(null);
+  const [lastSuccessfulAt, setLastSuccessfulAt] = React.useState<number | null>(null);
   const requestVersionRef = React.useRef(0);
+  const dataRequestRef = React.useRef(request);
 
   const refetch = React.useCallback(() => {
     requestVersionRef.current += 1;
     const version = requestVersionRef.current;
 
     if (!enabled) {
+      dataRequestRef.current = request;
       setData(fallback);
       setLoading(false);
       setError(null);
+      setLastSuccessfulAt(null);
       return;
+    }
+
+    if (dataRequestRef.current !== request) {
+      dataRequestRef.current = request;
+      setData(fallback);
+      setError(null);
+      setLastSuccessfulAt(null);
     }
 
     setLoading(true);
@@ -98,6 +110,7 @@ function useLnprRequest<T>(
           return;
         }
         setData(payload);
+        setLastSuccessfulAt(Date.now());
         setLoading(false);
       })
       .catch((requestError: unknown) => {
@@ -116,14 +129,17 @@ function useLnprRequest<T>(
     };
   }, [refetch]);
 
+  const matchesCurrentRequest = dataRequestRef.current === request;
+
   return React.useMemo(
     () => ({
-      data,
-      loading,
-      error,
+      data: matchesCurrentRequest ? data : fallback,
+      loading: enabled && (!matchesCurrentRequest || loading),
+      error: matchesCurrentRequest ? error : null,
+      lastSuccessfulAt: matchesCurrentRequest ? lastSuccessfulAt : null,
       refetch,
     }),
-    [data, error, loading, refetch],
+    [data, enabled, error, fallback, lastSuccessfulAt, loading, matchesCurrentRequest, refetch],
   );
 }
 
@@ -179,6 +195,7 @@ export function useLnprVisitLedger(filters: LnprHistoryFilters) {
     meta: state.data.meta,
     loading: state.loading,
     error: state.error,
+    lastSuccessfulAt: state.lastSuccessfulAt,
     refetch: state.refetch,
   };
 }
@@ -191,9 +208,7 @@ export function useLnprInspector(filters: LnprInspectorFilters) {
     if (!filters.visitId?.trim()) {
       return fallback;
     }
-    const payload = await fetchJson<unknown>(
-      `/api/analytics/lpr-visit-sessions/${filters.visitId.trim()}`,
-    );
+    const payload = await fetchJson<unknown>(`/api/lpr/visit-sessions/${filters.visitId.trim()}`);
     return normalizeLnprInspectorResponse(payload);
   }, [fallback, filters.visitId]);
 
@@ -214,6 +229,7 @@ export function useLnprStats(filters: LnprHistoryFilters) {
       buildLnprQueryString({
         cameraId: filters.cameraId,
         agentId: filters.agentId,
+        includePagination: false,
         from: filters.from,
         to: filters.to,
       }),
@@ -257,6 +273,7 @@ export function useLprVisitSummary(filters: LnprHistoryFilters) {
       buildLnprQueryString({
         cameraId: filters.cameraId,
         agentId: filters.agentId,
+        includePagination: false,
         from: filters.from,
         to: filters.to,
       }),
@@ -285,6 +302,7 @@ export function useLprVisitSummary(filters: LnprHistoryFilters) {
     summary: state.data,
     loading: state.loading,
     error: state.error,
+    lastSuccessfulAt: state.lastSuccessfulAt,
     refetch: state.refetch,
   };
 }

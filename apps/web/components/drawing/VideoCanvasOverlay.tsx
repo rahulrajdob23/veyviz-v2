@@ -388,6 +388,16 @@ const DEFAULT_UI_TEXT = {
     'Publish calibration and select an advanced rule before saving criteria.',
   queueDepthThreshold: 'Queue depth threshold (people)',
   crowdThreshold: 'Crowd threshold (people)',
+  queueAlertMode: 'Queue rule triggers',
+  queueOnly: 'Queue depth only',
+  crowdOnly: 'Crowd size only',
+  queueAndCrowd: 'Queue depth and crowd size',
+  addIndependentQueueRule: 'Duplicate this area as an independent queue rule',
+  duplicateQueueRuleDescription:
+    'Adds an overlapping copy with its own rule name, Alert Type and trigger. The copy is excluded from Analytics and occupancy totals to avoid counting the same people twice.',
+  additionalRuleName: '{name} — additional rule',
+  selectDrawingRule: 'Select drawing rule',
+  publishAreaBeforeSavingCriteria: 'Publish this area before saving its AI rule criteria.',
   dwellThreshold: 'Dwell threshold (seconds)',
   minTrackConfidence: 'Min track confidence (0-1)',
   presenceThreshold: 'Presence threshold (objects)',
@@ -477,6 +487,8 @@ const DEFAULT_UI_TEXT = {
   unavailableAlertType: 'unavailable',
   alertTypesLoadFailed: 'Alert Types could not be loaded. Reload to retry.',
   alertTypePolicy: 'Severity and recipients follow the saved Alert Type.',
+  alertTypeSupportedIntents:
+    'This Alert Type is saved with and published as part of the Drawing rule.',
   lastRun: 'Last run:',
   liveCalibrationCanvas: 'Live calibration canvas',
   managedByServiceClientReadiness: 'Reported by scoped service-client readiness.',
@@ -678,6 +690,19 @@ type ScheduleMode = 'always_active' | 'windows';
 type GateFlowRole = 'entry' | 'exit' | 'bidirectional';
 type LineRuleSchedule = NonNullable<ROI['lineSchedule']>;
 type ScheduleDayKey = WeekdayKey;
+type QueueCriteriaUiDraft = {
+  alertTypeKey: string;
+  severity: AiRuleCriteriaSeverity;
+  queueAlertMode: 'queue' | 'crowd' | 'both';
+  queueDepthThreshold: number;
+  crowdThreshold?: number;
+  contributesToAnalytics: boolean;
+  contributesToOccupancy: boolean;
+  scheduleMode: ScheduleMode;
+  scheduleStartLocal: string;
+  scheduleEndLocal: string;
+  scheduleDays: ScheduleDayKey[];
+};
 
 const ADVANCED_CRITERIA_INTENTS = new Set<CalibrationRuleIntent>([
   'queue_zone',
@@ -1149,6 +1174,7 @@ export default function VideoCanvasOverlay() {
   ]);
   const [queueDepthThreshold, setQueueDepthThreshold] = useState(10);
   const [crowdThreshold, setCrowdThreshold] = useState<number | undefined>(25);
+  const [queueAlertMode, setQueueAlertMode] = useState<'queue' | 'crowd' | 'both'>('queue');
   const [dwellThresholdSeconds, setDwellThresholdSeconds] = useState<number | undefined>(30);
   const [minTrackConfidence, setMinTrackConfidence] = useState(0.7);
   const [presenceThreshold, setPresenceThreshold] = useState(1);
@@ -1163,6 +1189,8 @@ export default function VideoCanvasOverlay() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const queueCriteriaDraftsRef = useRef(new Map<string, QueueCriteriaUiDraft>());
+  const previousSelectedRoiIdRef = useRef<string | null>(null);
   const calibrationGeometryActiveRef = useRef(false);
   const captureFrameRef = useRef<(() => Promise<CapturedVideoFrame | null>) | null>(null);
   const { toast } = useToast();
@@ -1394,10 +1422,15 @@ export default function VideoCanvasOverlay() {
     },
   });
   const isAdvancedRuleSelected = isAdvancedCriteriaIntent(activeRuleIntent);
+  const selectedRuleId = selectedRoi ? ruleIdForRoi(selectedRoi) : undefined;
   const activeSelectedCriteria = useMemo(() => {
-    if (!selectedRoi) return undefined;
-    return activeCriteria.find((criteria) => criteria.ruleId === ruleIdForRoi(selectedRoi));
-  }, [activeCriteria, selectedRoi]);
+    if (!selectedRuleId) return undefined;
+    return activeCriteria.find((criteria) => criteria.ruleId === selectedRuleId);
+  }, [activeCriteria, selectedRuleId]);
+  const activeRuleAlertTypeKey =
+    selectedRoi && Object.prototype.hasOwnProperty.call(selectedRoi, 'alertTypeKey')
+      ? (selectedRoi.alertTypeKey ?? '')
+      : (activeSelectedCriteria?.alertTypeKey ?? criteriaAlertTypeKey);
   const selectedRuleReadiness = pickCameraCalibrationRuleReadiness(activeReadiness, {
     ruleId: selectedRoi ? ruleIdForRoi(selectedRoi) : undefined,
     geometryId: selectedRoi ? geometryIdForRoi(selectedRoi) : undefined,
@@ -1406,6 +1439,36 @@ export default function VideoCanvasOverlay() {
     criteriaHash: activeSelectedCriteria?.criteriaHash,
   });
   const selectedRuleReadinessStatus = selectedRuleReadiness?.status;
+  const queueCriteriaUiDraft: QueueCriteriaUiDraft = {
+    alertTypeKey: criteriaAlertTypeKey,
+    severity: criteriaSeverity,
+    queueAlertMode,
+    queueDepthThreshold,
+    crowdThreshold,
+    contributesToAnalytics,
+    contributesToOccupancy,
+    scheduleMode,
+    scheduleStartLocal,
+    scheduleEndLocal,
+    scheduleDays,
+  };
+  const queueCriteriaUiDraftRef = useRef(queueCriteriaUiDraft);
+  queueCriteriaUiDraftRef.current = queueCriteriaUiDraft;
+
+  useEffect(() => {
+    const previousRoiId = previousSelectedRoiIdRef.current;
+    if (previousRoiId && previousRoiId !== selectedRoiId) {
+      const previousRoi = rois.find((roi) => roi.id === previousRoiId);
+      if (previousRoi && intentForRoi(previousRoi) === 'queue_zone') {
+        queueCriteriaDraftsRef.current.set(
+          ruleIdForRoi(previousRoi),
+          queueCriteriaUiDraftRef.current,
+        );
+      }
+    }
+    previousSelectedRoiIdRef.current = selectedRoiId;
+  }, [rois, selectedRoiId]);
+
   useEffect(() => {
     let cancelled = false;
     fetch('/web-api/alert-types', { cache: 'no-store' })
@@ -1425,35 +1488,67 @@ export default function VideoCanvasOverlay() {
   }, []);
 
   useEffect(() => {
+    if (selectedRuleId && activeRuleIntent === 'queue_zone') {
+      const draft = queueCriteriaDraftsRef.current.get(selectedRuleId);
+      if (draft) {
+        setCriteriaAlertTypeKey(draft.alertTypeKey);
+        setCriteriaSeverity(draft.severity);
+        setQueueAlertMode(draft.queueAlertMode);
+        setQueueDepthThreshold(draft.queueDepthThreshold);
+        setCrowdThreshold(draft.crowdThreshold);
+        setContributesToAnalytics(draft.contributesToAnalytics);
+        setContributesToOccupancy(draft.contributesToOccupancy);
+        setScheduleMode(draft.scheduleMode);
+        setScheduleStartLocal(draft.scheduleStartLocal);
+        setScheduleEndLocal(draft.scheduleEndLocal);
+        setScheduleDays([...draft.scheduleDays]);
+        return;
+      }
+    }
     setCriteriaAlertTypeKey(activeSelectedCriteria?.alertTypeKey ?? '');
     setCriteriaSeverity(activeSelectedCriteria?.severity ?? 'medium');
-    if (!activeSelectedCriteria) return;
-    setContributesToAnalytics(activeSelectedCriteria.contributesToAnalytics);
-    setContributesToOccupancy(activeSelectedCriteria.contributesToOccupancy);
-    setScheduleMode(activeSelectedCriteria.schedule.mode);
-    if (activeSelectedCriteria.schedule.mode === 'windows') {
+    setContributesToAnalytics(activeSelectedCriteria?.contributesToAnalytics ?? true);
+    setContributesToOccupancy(activeSelectedCriteria?.contributesToOccupancy ?? false);
+    setScheduleMode(activeSelectedCriteria?.schedule.mode ?? 'always_active');
+    if (activeSelectedCriteria?.schedule.mode === 'windows') {
       const window = activeSelectedCriteria.schedule.windows[0];
       setScheduleDays(window.daysOfWeek);
       setScheduleStartLocal(window.startLocal);
       setScheduleEndLocal(window.endLocal);
+    } else {
+      setScheduleDays([...LINE_SCHEDULE_DAYS]);
+      setScheduleStartLocal('09:00');
+      setScheduleEndLocal('21:00');
     }
-    if (activeSelectedCriteria.intent === 'queue_zone') {
-      setQueueDepthThreshold(activeSelectedCriteria.queueDepthThreshold);
+    if (!activeSelectedCriteria && activeRuleIntent === 'queue_zone') {
+      setQueueAlertMode('queue');
+      setQueueDepthThreshold(10);
+      setCrowdThreshold(25);
+    } else if (activeSelectedCriteria?.intent === 'queue_zone') {
+      setQueueDepthThreshold(activeSelectedCriteria.queueDepthThreshold ?? 10);
       setCrowdThreshold(activeSelectedCriteria.crowdThreshold);
+      setQueueAlertMode(
+        activeSelectedCriteria.queueDepthThreshold !== undefined &&
+          activeSelectedCriteria.crowdThreshold !== undefined
+          ? 'both'
+          : activeSelectedCriteria.crowdThreshold !== undefined
+            ? 'crowd'
+            : 'queue',
+      );
     }
-    if (activeSelectedCriteria.intent === 'dwell_zone') {
+    if (activeSelectedCriteria?.intent === 'dwell_zone') {
       setDwellThresholdSeconds(activeSelectedCriteria.dwellThresholdSeconds);
       setMinTrackConfidence(activeSelectedCriteria.minTrackConfidence ?? 0.5);
     }
-    if (activeSelectedCriteria.intent === 'restricted_zone') {
+    if (activeSelectedCriteria?.intent === 'restricted_zone') {
       setPresenceThreshold(activeSelectedCriteria.presenceThreshold);
       setDwellThresholdSeconds(activeSelectedCriteria.dwellThresholdSeconds);
     }
-    if (activeSelectedCriteria.intent === 'lpr_gate') {
+    if (activeSelectedCriteria?.intent === 'lpr_gate') {
       setGateFlowRole(activeSelectedCriteria.gateFlowRole);
       setAutomationAllowed(activeSelectedCriteria.automationAllowed);
     }
-  }, [selectedRoiId, activeSelectedCriteria]);
+  }, [selectedRoiId, selectedRuleId, activeRuleIntent, activeSelectedCriteria]);
 
   useEffect(() => {
     if (deepLinkCameraApplied.current) return;
@@ -1970,14 +2065,32 @@ export default function VideoCanvasOverlay() {
     blockingRuleValidationErrors.length === 0 &&
     sourceType === 'camera' &&
     Boolean(calibrationRegistryId);
-  const canSaveCriteria =
+  const publishedSelectedShape = selectedRoi ? publishedShapesById.get(selectedRoi.id) : undefined;
+  const selectedGeometryMatchesPublished = Boolean(
+    selectedRoi &&
+      publishedSelectedShape &&
+      publishedSelectedShape.type === selectedRoi.type &&
+      ruleIdForRoi(publishedSelectedShape) === ruleIdForRoi(selectedRoi) &&
+      intentForRoi(publishedSelectedShape) === intentForRoi(selectedRoi) &&
+      (publishedSelectedShape.alertTypeKey ?? undefined) ===
+        (activeRuleAlertTypeKey || undefined) &&
+      JSON.stringify(publishedSelectedShape.points ?? []) ===
+        JSON.stringify(selectedRoi.points ?? []),
+  );
+  const canEditCriteria =
     sourceType === 'camera' &&
     hasDirectAccess(access, AI_RULE_CRITERIA_WRITE_ACCESS) &&
     Boolean(calibrationRegistryId) &&
-    Boolean(calibrationPublished?.calibrationVersion) &&
     Boolean(selectedRoi) &&
     isAdvancedRuleSelected &&
     isIntentAvailableForCamera(activeRuleIntent);
+  const canSaveCriteria =
+    canEditCriteria &&
+    Boolean(calibrationPublished?.calibrationVersion) &&
+    selectedGeometryMatchesPublished &&
+    (activeRuleIntent !== 'queue_zone' ||
+      ((queueAlertMode === 'crowd' || queueDepthThreshold > 0) &&
+        (queueAlertMode === 'queue' || crowdThreshold !== undefined)));
 
   const resolveCameraKey = useCallback(
     (cameraId: string) => {
@@ -2605,6 +2718,44 @@ export default function VideoCanvasOverlay() {
     [selectedRoiId, updateSelectedRoi],
   );
 
+  const handleDuplicateQueueRule = useCallback(() => {
+    if (
+      !selectedRoi ||
+      selectedRoi.type !== 'polygon' ||
+      intentForRoi(selectedRoi) !== 'queue_zone'
+    ) {
+      return;
+    }
+    const id = `roi_${crypto.randomUUID()}`;
+    const newRuleId = `rule_${crypto.randomUUID()}`;
+    const newCrowdThreshold = crowdThreshold ?? queueDepthThreshold;
+    const copy: ROI = {
+      ...selectedRoi,
+      id,
+      ruleId: newRuleId,
+      name: formatCanvasText(UI_TEXT.additionalRuleName, {
+        name: selectedRoi.name || UI_TEXT.defaultZoneName,
+      }),
+      color: '#a78bfa',
+      points: selectedRoi.points.map((point) => ({ ...point })),
+    };
+    queueCriteriaDraftsRef.current.set(newRuleId, {
+      ...queueCriteriaUiDraftRef.current,
+      alertTypeKey: '',
+      queueAlertMode: 'crowd',
+      crowdThreshold: newCrowdThreshold,
+      contributesToAnalytics: false,
+      contributesToOccupancy: false,
+    });
+    setRois((previous) => [...previous, copy]);
+    setSelectedRoiId(id);
+    setCalibrationDirty(true);
+    toast({
+      title: UI_TEXT.addIndependentQueueRule,
+      description: UI_TEXT.duplicateQueueRuleDescription,
+    });
+  }, [UI_TEXT, crowdThreshold, queueDepthThreshold, selectedRoi, toast]);
+
   const handleLineDirectionChange = useCallback(
     (value: LineDirectionValue) => {
       setLineDirection(value);
@@ -2970,7 +3121,18 @@ export default function VideoCanvasOverlay() {
 
   const buildCalibrationDraft = useCallback(
     (frame: CameraCalibrationModel['frame']) => {
-      const draft = roisToCameraCalibrationDraft(rois, frame);
+      const draft = roisToCameraCalibrationDraft(
+        rois.map((roi) => {
+          const criteria = activeCriteria.find((item) => item.ruleId === ruleIdForRoi(roi));
+          return {
+            ...roi,
+            alertTypeKey: Object.prototype.hasOwnProperty.call(roi, 'alertTypeKey')
+              ? roi.alertTypeKey
+              : criteria?.alertTypeKey,
+          };
+        }),
+        frame,
+      );
       return {
         ...draft,
         detectionGate: (calibrationDraft ?? calibrationPublished)?.detectionGate,
@@ -2978,7 +3140,7 @@ export default function VideoCanvasOverlay() {
         validationErrors: ruleValidationErrors,
       };
     },
-    [rois, ruleValidationErrors, calibrationDraft, calibrationPublished],
+    [rois, activeCriteria, ruleValidationErrors, calibrationDraft, calibrationPublished],
   );
 
   const handleCaptureCalibrationFrame = useCallback(async () => {
@@ -3122,12 +3284,15 @@ export default function VideoCanvasOverlay() {
             mode: 'always_active' as const,
             timezone,
           };
+    const selectedAlertTypeKey = Object.prototype.hasOwnProperty.call(selectedRoi, 'alertTypeKey')
+      ? selectedRoi.alertTypeKey
+      : criteriaAlertTypeKey;
     const base = {
       calibrationVersion: calibrationPublished.calibrationVersion,
       geometryId: geometryIdForRoi(selectedRoi),
       ruleId: ruleIdForRoi(selectedRoi),
       ruleName: activeRuleName.trim(),
-      ...(criteriaAlertTypeKey ? { alertTypeKey: criteriaAlertTypeKey } : {}),
+      ...(selectedAlertTypeKey ? { alertTypeKey: selectedAlertTypeKey } : {}),
       criteriaRevisionId: `criteria_${Date.now()}_${crypto.randomUUID()}`,
       criteriaHash: CRITERIA_HASH_PLACEHOLDER,
       active: true,
@@ -3143,8 +3308,8 @@ export default function VideoCanvasOverlay() {
       return {
         ...base,
         intent: activeRuleIntent,
-        queueDepthThreshold,
-        crowdThreshold,
+        ...(queueAlertMode !== 'crowd' ? { queueDepthThreshold } : {}),
+        ...(queueAlertMode !== 'queue' && crowdThreshold !== undefined ? { crowdThreshold } : {}),
         countBehavior: 'count_latest' as const,
       };
     }
@@ -3185,6 +3350,7 @@ export default function VideoCanvasOverlay() {
     contributesToOccupancy,
     criteriaSeverity,
     crowdThreshold,
+    queueAlertMode,
     dwellThresholdSeconds,
     gateFlowRole,
     minTrackConfidence,
@@ -3201,7 +3367,12 @@ export default function VideoCanvasOverlay() {
     if (!calibrationRegistryId || !canSaveCriteria) {
       toast({
         title: UI_TEXT.criteriaSaveFailed,
-        description: UI_TEXT.selectPublishedAdvancedRule,
+        description:
+          selectedRoi &&
+          calibrationPublished?.calibrationVersion &&
+          !selectedGeometryMatchesPublished
+            ? UI_TEXT.publishAreaBeforeSavingCriteria
+            : UI_TEXT.selectPublishedAdvancedRule,
         variant: 'destructive',
       });
       return;
@@ -3216,6 +3387,7 @@ export default function VideoCanvasOverlay() {
         ...previous.filter((criteria) => criteria.ruleId !== response.data.criteria.ruleId),
         response.data.criteria,
       ]);
+      queueCriteriaDraftsRef.current.delete(response.data.criteria.ruleId);
       toast({
         title: UI_TEXT.criteriaSaved,
         description: formatCanvasText(UI_TEXT.criteriaActiveDescription, {
@@ -3232,7 +3404,17 @@ export default function VideoCanvasOverlay() {
     } finally {
       setSavingCriteria(false);
     }
-  }, [UI_TEXT, buildCriteriaPayload, calibrationRegistryId, canSaveCriteria, intentLabel, toast]);
+  }, [
+    UI_TEXT,
+    buildCriteriaPayload,
+    calibrationPublished?.calibrationVersion,
+    calibrationRegistryId,
+    canSaveCriteria,
+    intentLabel,
+    selectedGeometryMatchesPublished,
+    selectedRoi,
+    toast,
+  ]);
 
   const handlePublishCalibration = useCallback(async () => {
     if (sourceType !== 'camera' || !calibrationRegistryId) {
@@ -3595,6 +3777,7 @@ export default function VideoCanvasOverlay() {
                   />
                   <canvas
                     ref={canvasRef}
+                    data-testid="drawing-interaction-canvas"
                     className="absolute inset-0 z-10 touch-none"
                     style={{
                       width: '100%',
@@ -3696,6 +3879,38 @@ export default function VideoCanvasOverlay() {
                 <span className="text-slate-400">{UI_TEXT.ruleId}</span>
                 <span className="truncate">{selectedRoi?.ruleId ?? 'R-AI-00047'}</span>
               </div>
+              {rois.filter((roi) => intentForRoi(roi) === 'queue_zone').length > 1 ? (
+                <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                  <span className="text-slate-400">{UI_TEXT.selectDrawingRule}</span>
+                  <select
+                    aria-label={UI_TEXT.selectDrawingRule}
+                    className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
+                    value={selectedRoiId ?? ''}
+                    onChange={(event) => setSelectedRoiId(event.target.value)}
+                  >
+                    {rois
+                      .filter((roi) => intentForRoi(roi) === 'queue_zone')
+                      .map((roi) => (
+                        <option key={roi.id} value={roi.id}>
+                          {roi.name || UI_TEXT.defaultZoneName} · {ruleIdForRoi(roi).slice(-8)}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              ) : null}
+              {selectedRoi && intentForRoi(selectedRoi) === 'queue_zone' ? (
+                <div className="space-y-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleDuplicateQueueRule}
+                  >
+                    {UI_TEXT.addIndependentQueueRule}
+                  </Button>
+                  <p className="text-xs text-slate-400">{UI_TEXT.duplicateQueueRuleDescription}</p>
+                </div>
+              ) : null}
               <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
                 <span className="text-slate-400">{UI_TEXT.intentName}</span>
                 <Input
@@ -3705,6 +3920,43 @@ export default function VideoCanvasOverlay() {
                   onChange={(event) => handleRuleNameChange(event.target.value)}
                 />
               </label>
+              {selectedRoi && activeRuleIntent !== 'ignore_region' ? (
+                <div className="space-y-2">
+                  <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.alertType}</span>
+                    <select
+                      aria-label={UI_TEXT.alertType}
+                      className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
+                      value={activeRuleAlertTypeKey}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        updateSelectedRoi({ alertTypeKey: value || null });
+                        setCriteriaAlertTypeKey(value);
+                      }}
+                    >
+                      <option value="">{UI_TEXT.legacyAlertType}</option>
+                      {activeRuleAlertTypeKey &&
+                      !alertTypes.some((row) => row.key === activeRuleAlertTypeKey) ? (
+                        <option value={activeRuleAlertTypeKey}>
+                          {activeRuleAlertTypeKey} ({UI_TEXT.unavailableAlertType})
+                        </option>
+                      ) : null}
+                      {alertTypes.map((row) => (
+                        <option key={row.key} value={row.key}>
+                          {row.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {!selectedRoi || !isAdvancedRuleSelected ? (
+                    <p className="text-xs text-slate-400">{UI_TEXT.alertTypeSupportedIntents}</p>
+                  ) : null}
+                  {alertTypesError ? <p role="alert">{UI_TEXT.alertTypesLoadFailed}</p> : null}
+                  {activeRuleAlertTypeKey ? (
+                    <p className="text-xs text-slate-400">{UI_TEXT.alertTypePolicy}</p>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
                 <span className="text-slate-400">{UI_TEXT.aiIntentLabel}</span>
                 <Select
@@ -3949,32 +4201,7 @@ export default function VideoCanvasOverlay() {
                   className="space-y-3 rounded border border-slate-800 bg-slate-950/40 p-3"
                   title={UI_TEXT.advancedCriteriaMeasurementHint}
                 >
-                  <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                    <span className="text-slate-400">{UI_TEXT.alertType}</span>
-                    <select
-                      aria-label={UI_TEXT.alertType}
-                      className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
-                      value={criteriaAlertTypeKey}
-                      onChange={(event) => setCriteriaAlertTypeKey(event.target.value)}
-                    >
-                      <option value="">{UI_TEXT.legacyAlertType}</option>
-                      {criteriaAlertTypeKey &&
-                      !alertTypes.some((row) => row.key === criteriaAlertTypeKey) ? (
-                        <option value={criteriaAlertTypeKey}>
-                          {criteriaAlertTypeKey} ({UI_TEXT.unavailableAlertType})
-                        </option>
-                      ) : null}
-                      {alertTypes.map((row) => (
-                        <option key={row.key} value={row.key}>
-                          {row.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {alertTypesError ? <p role="alert">{UI_TEXT.alertTypesLoadFailed}</p> : null}
-                  {criteriaAlertTypeKey ? (
-                    <p className="text-xs text-slate-400">{UI_TEXT.alertTypePolicy}</p>
-                  ) : (
+                  {!criteriaAlertTypeKey ? (
                     <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
                       <span className="text-slate-400">{UI_TEXT.alertSeverity}</span>
                       <Select
@@ -3994,7 +4221,7 @@ export default function VideoCanvasOverlay() {
                         </SelectContent>
                       </Select>
                     </div>
-                  )}
+                  ) : null}
                   <div className="space-y-2">
                     <span className="block text-slate-400">
                       {activeRuleIntent === 'restricted_zone'
@@ -4048,33 +4275,52 @@ export default function VideoCanvasOverlay() {
                   {activeRuleIntent === 'queue_zone' ? (
                     <>
                       <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.queueDepthThreshold}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={1}
-                          value={queueDepthThreshold}
+                        <span className="text-slate-400">{UI_TEXT.queueAlertMode}</span>
+                        <select
+                          aria-label={UI_TEXT.queueAlertMode}
+                          className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
+                          value={queueAlertMode}
                           onChange={(event) =>
-                            setQueueDepthThreshold(Math.max(1, Number(event.target.value) || 1))
+                            setQueueAlertMode(event.target.value as 'queue' | 'crowd' | 'both')
                           }
-                        />
+                        >
+                          <option value="queue">{UI_TEXT.queueOnly}</option>
+                          <option value="crowd">{UI_TEXT.crowdOnly}</option>
+                          <option value="both">{UI_TEXT.queueAndCrowd}</option>
+                        </select>
                       </label>
-                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.crowdThreshold}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={1}
-                          value={crowdThreshold ?? ''}
-                          onChange={(event) =>
-                            setCrowdThreshold(
-                              event.target.value === ''
-                                ? undefined
-                                : Math.max(1, Number(event.target.value) || 1),
-                            )
-                          }
-                        />
-                      </label>
+                      {queueAlertMode !== 'crowd' ? (
+                        <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                          <span className="text-slate-400">{UI_TEXT.queueDepthThreshold}</span>
+                          <Input
+                            className="h-8 bg-slate-950/60"
+                            type="number"
+                            min={1}
+                            value={queueDepthThreshold}
+                            onChange={(event) =>
+                              setQueueDepthThreshold(Math.max(1, Number(event.target.value) || 1))
+                            }
+                          />
+                        </label>
+                      ) : null}
+                      {queueAlertMode !== 'queue' ? (
+                        <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                          <span className="text-slate-400">{UI_TEXT.crowdThreshold}</span>
+                          <Input
+                            className="h-8 bg-slate-950/60"
+                            type="number"
+                            min={1}
+                            value={crowdThreshold ?? ''}
+                            onChange={(event) =>
+                              setCrowdThreshold(
+                                event.target.value === ''
+                                  ? undefined
+                                  : Math.max(1, Number(event.target.value) || 1),
+                              )
+                            }
+                          />
+                        </label>
+                      ) : null}
                     </>
                   ) : null}
                   {activeRuleIntent === 'dwell_zone' ? (

@@ -63,6 +63,57 @@ describe('dashboard stats scope', () => {
     ).toBeNull();
   });
 
+  it('keeps the staging estimate limited to the authenticated tenant and Aluva site', async () => {
+    const previous = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'gated-community:aluva-ekm';
+    const scopedIdentity = {
+      ...identity,
+      tenantId: 'gated-community',
+      sub: 'gated-community-admin',
+    };
+    const permissions = {
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      resolveAllowedCameraIds: jest
+        .fn()
+        .mockResolvedValue(['aluva-camera-1', 'other-site-camera']),
+    };
+    const authorizer = new DashboardStatsAuthorizer(
+      permissions as never,
+      { isRevoked: jest.fn().mockResolvedValue(false) } as never,
+    );
+    (authorizer as unknown as { topology: { send: jest.Mock } }).topology = {
+      send: jest.fn(() =>
+        of({
+          items: [
+            { id: 'aluva-camera-1', site: 'aluva-ekm' },
+            { id: 'other-site-camera', site: 'another-site' },
+          ],
+        }),
+      ),
+    };
+
+    try {
+      const scope = await authorizer.authorize(scopedIdentity, 'aluva-ekm', [
+        'site-estimate-history',
+      ]);
+
+      expect(scope?.tenantId).toBe('gated-community');
+      expect(scope?.siteId).toBe('aluva-ekm');
+      expect(scope?.camerasBySection['site-estimate-history']).toEqual([
+        'aluva-camera-1',
+      ]);
+      expect(
+        await authorizer.authorize(scopedIdentity, 'another-site', [
+          'site-estimate-history',
+        ]),
+      ).toBeNull();
+    } finally {
+      if (previous === undefined)
+        delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      else process.env.DASHBOARD_STATS_TRIAL_SCOPE = previous;
+    }
+  });
+
   it('buffers an invalidation until a complete snapshot, then sends a replacement before caught_up', async () => {
     process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
     const { DashboardStatsSubscriptions } = await import(

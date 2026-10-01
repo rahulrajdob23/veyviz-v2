@@ -139,12 +139,22 @@ const AiRuleCriteriaIdentitySchema = z
 export const AiRuleQueueCriteriaSchema = AiRuleCriteriaIdentitySchema.extend({
   intent: z.literal('queue_zone'),
   objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
-  queueDepthThreshold: z.number().int().positive(),
+  queueDepthThreshold: z.number().int().positive().optional(),
   crowdThreshold: z.number().int().positive().optional(),
   countBehavior: z
     .literal(CameraCalibrationRuleCountBehaviorSchema.Enum.count_latest)
     .default('count_latest'),
-}).strict();
+})
+  .strict()
+  .superRefine((criteria, ctx) => {
+    if (criteria.queueDepthThreshold === undefined && criteria.crowdThreshold === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'A queue-depth or crowd-size threshold is required',
+        path: ['queueDepthThreshold'],
+      });
+    }
+  });
 
 export const AiRuleCountCriteriaSchema = AiRuleCriteriaIdentitySchema.extend({
   intent: z.literal('count_zone'),

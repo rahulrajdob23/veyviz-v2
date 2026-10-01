@@ -22,6 +22,7 @@ const TENANT_FILTERED_COLLECTIONS = [
   'zones',
   'cameraCalibrations',
   'aiRuleCriteria',
+  'aiSyncReports',
   'topologySyncEvents',
   'drawingGeometryRevisions',
   'measurementBindingRevisions',
@@ -93,6 +94,7 @@ function buildService({
     models[9] as never,
     models[10] as never,
     models[11] as never,
+    models[12] as never,
     syncCounters as never,
     runtimeConfig as never,
   );

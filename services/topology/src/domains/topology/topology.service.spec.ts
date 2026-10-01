@@ -365,6 +365,35 @@ describe('TopologyDomainService retained responsibilities', () => {
     });
   });
 
+  it('adds current typed camera scope proof to the existing identity reference check', async () => {
+    const referenceValidation = {
+      validateIdentityMappings: jest.fn().mockResolvedValue({ valid: true }),
+      validateAiCameraScope: jest.fn().mockResolvedValue({ valid: true }),
+    };
+    const service = build({ referenceValidation });
+    const aiScopeCheck = {
+      cameraRef: 'camera-a',
+      connectorAgentId: 'agent-a',
+      scopeKind: 'zone',
+      scopeRef: 'zone-a',
+    };
+
+    await expect(
+      service.deviceIdentityReferencesValidate({
+        ...envelope,
+        body: {
+          agents: ['agent-a'],
+          cameras: [{ cameraId: 'camera-a', agentId: 'agent-a' }],
+          aiScopeCheck,
+        },
+      }),
+    ).resolves.toEqual({ valid: true, aiScopeValid: true });
+    expect(referenceValidation.validateAiCameraScope).toHaveBeenCalledWith(
+      'tenant-a',
+      aiScopeCheck,
+    );
+  });
+
   it('rebuilds only the requested tenant snapshot before requesting its MQTT ACL generation', async () => {
     const runtimeConfigRefresh = {
       requestAclRefresh: jest.fn().mockResolvedValue({ generation: 42 }),

@@ -30,6 +30,7 @@ data:
   ALERTS_DELIVERY_CALLBACK_V1_ENABLED: <provider-delivery-callback-v1-enabled>
   ALERTS_DELIVERY_CALLBACK_V1_KEY_ID: <provider-delivery-callback-v1-key-id>
   ALERTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS: <provider-delivery-callback-v1-max-skew-seconds>
+  META_WEBHOOK_ENABLED: <meta-webhook-enabled>
   MOBILE_PUSH_ENABLED: <mobile-push-enabled>
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: alerts-redis

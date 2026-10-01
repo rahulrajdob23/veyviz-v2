@@ -47,11 +47,15 @@ export class WsTicketService {
     }
 
     if (scope === 'dashboard-stats') {
-      const trialScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      const trialScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE?.trim();
+      const [trialTenantId, trialSiteId] = trialScope?.split(':') ?? [];
       if (
         !trialScope ||
+        trialScope !== process.env.DASHBOARD_STATS_TRIAL_SCOPE ||
+        !trialTenantId ||
+        !trialSiteId ||
         trialScope.split(':').length !== 2 ||
-        trialScope.split(':')[0] !== user.tenantId
+        trialTenantId !== user.tenantId
       )
         throw new ForbiddenException('dashboard stats access denied');
     }
@@ -65,32 +69,34 @@ export class WsTicketService {
       throw new UnauthorizedException('session revoked');
     }
 
+    if (scope === 'dashboard') {
+      await this.assertPermissionScopeAllowed(
+        user,
+        ['dashboard.events.read'],
+        'dashboard websocket access denied',
+        sourceIp,
+      );
+    }
+
     if (scope === 'sd') {
       return this.issueSdTicket(user, ttlMs, sourceIp, target);
     }
 
     if (scope === 'lnpr') {
-      await this.assertLnprScopeAllowed(user, sourceIp);
+      await this.assertPermissionScopeAllowed(
+        user,
+        ['analytics.lnpr.read'],
+        'lnpr websocket access denied',
+        sourceIp,
+      );
     }
     if (scope === 'dashboard-stats') {
-      const principals = Array.from(
-        new Set([user.sub, ...(user.principalIds ?? [])].filter(Boolean)),
+      await this.assertPermissionScopeAllowed(
+        user,
+        ['analytics.global_kpis.read', 'analytics.history.read'],
+        'dashboard stats access denied',
+        sourceIp,
       );
-      const allowed = (
-        await Promise.all(
-          principals.map((id) =>
-            this.permissionsResolver.hasAnyScopedPermission(
-              user.tenantId,
-              user.principalType ?? 'user',
-              id,
-              ['analytics.global_kpis.read'],
-              sourceIp,
-            ),
-          ),
-        )
-      ).some(Boolean);
-      if (!allowed)
-        throw new ForbiddenException('dashboard stats access denied');
     }
 
     const issue = await issueWsTicket(user, scope, ttlMs, sourceIp);
@@ -98,7 +104,12 @@ export class WsTicketService {
     return { ticket: issue.ticket, expiresInMs: issue.expiresInMs };
   }
 
-  private async assertLnprScopeAllowed(user: RequestUser, sourceIp?: string) {
+  private async assertPermissionScopeAllowed(
+    user: RequestUser,
+    permissionIds: string[],
+    deniedMessage: string,
+    sourceIp?: string,
+  ) {
     const principalIds = Array.from(
       new Set(
         [user.sub, ...(user.principalIds ?? [])]
@@ -107,7 +118,7 @@ export class WsTicketService {
       ),
     );
     if (!principalIds.length) {
-      throw new ForbiddenException('lnpr websocket access denied');
+      throw new ForbiddenException(deniedMessage);
     }
 
     const principalType = user.principalType ?? 'user';
@@ -118,7 +129,7 @@ export class WsTicketService {
             user.tenantId,
             principalType,
             principalId,
-            ['analytics.lnpr.read'],
+            permissionIds,
             sourceIp?.trim() || undefined,
           ),
         ),
@@ -126,7 +137,7 @@ export class WsTicketService {
     ).some(Boolean);
 
     if (!allowed) {
-      throw new ForbiddenException('lnpr websocket access denied');
+      throw new ForbiddenException(deniedMessage);
     }
   }
 

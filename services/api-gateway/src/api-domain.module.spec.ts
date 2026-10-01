@@ -147,4 +147,19 @@ describe('ApiDomainModule route wiring', () => {
       ]),
     );
   });
+
+  it('registers the internal Reports-to-Forensics bridge with the Forensics service', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'forensics';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildRouteBundle } = await import('./api-domain.module');
+    const bundle = buildRouteBundle(['forensics']);
+
+    expect(bundle.controllers.map((controller) => controller.name)).toContain(
+      'ForensicsReportSummaryInternalController',
+    );
+    expect(bundle.providers.map((provider) => provider.name)).toContain(
+      'ForensicsService',
+    );
+  });
 });

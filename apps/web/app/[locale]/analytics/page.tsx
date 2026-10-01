@@ -1250,7 +1250,6 @@ export default function AnalyticsPage() {
           ? analyticsCopy.leaderboards.labels.flow
           : analyticsCopy.leaderboards.labels.dwell;
   const formatLeaderboardValue = (item: LeaderboardItem) => {
-    if (leaderboardTab === 'dwell') return analyticsCopy.common.unavailable;
     const value = formatAnalyticsValue(item.value, locale);
     if (item.value === null || !Number.isFinite(item.value)) return value;
     if (item.unit === 'percent') return `${value}%`;
@@ -2186,9 +2185,7 @@ export default function AnalyticsPage() {
                     >
                       {leaderboardTab === 'direct'
                         ? analyticsCopy.leaderboards.directNotice
-                        : leaderboardTab === 'dwell'
-                          ? analyticsCopy.measurementTrust.rateUnavailable
-                          : analyticsCopy.leaderboards.sampledNotice}
+                        : analyticsCopy.leaderboards.sampledNotice}
                     </p>
 
                     <div className="bg-muted/30 border-border/50 flex-1 rounded-lg border p-4">
@@ -2200,9 +2197,7 @@ export default function AnalyticsPage() {
                             data-measurement-trust={
                               leaderboardTab === 'direct'
                                 ? 'direct_observation'
-                                : leaderboardTab === 'dwell'
-                                  ? 'unavailable'
-                                  : 'sampled_non_auditable'
+                                : 'sampled_non_auditable'
                             }
                             className="bg-card hover:bg-muted border-border/50 flex cursor-pointer items-center justify-between rounded-lg border p-4 transition-colors"
                           >
@@ -2455,7 +2450,7 @@ export default function AnalyticsPage() {
                             },
                             {
                               label: analyticsCopy.directory.estimatedDwell,
-                              value: analyticsCopy.common.unavailable,
+                              value: formatMinutes(s.dwellMinutes),
                             },
                           ]}
                           onClick={() => setSelectedEntity(s)}
@@ -2515,7 +2510,7 @@ export default function AnalyticsPage() {
                                 {formatAnalyticsValue(s.directReading, locale)}
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-amber-500 dark:text-amber-300">
-                                {analyticsCopy.common.unavailable}
+                                {formatMinutes(s.dwellMinutes)}
                               </td>
                               <td className="px-4 py-4 text-end">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">

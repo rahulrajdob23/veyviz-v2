@@ -25,6 +25,7 @@ import { CameraCalibrationFramesService } from './camera-calibration-frames.serv
 import { toTopologySyncCameraCalibration } from './topology-sync.utils';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { AiRuleCriteriaService } from './ai-rule-criteria.service';
+import { assertDrawingAlertTypeUsable, type ResolvedAlertType } from './drawing-revisions.service';
 
 type Actor = {
   actorId?: string;
@@ -120,7 +121,12 @@ export class CameraCalibrationsService {
     return { data: toTopologySyncCameraCalibration(saved) };
   }
 
-  async publishDraft(tenantId: string, registryId: string, actor: Actor = {}) {
+  async publishDraft(
+    tenantId: string,
+    registryId: string,
+    actor: Actor = {},
+    resolvedAlertTypes?: Record<string, ResolvedAlertType | null>,
+  ) {
     return this.topologySyncOutbox.withTransaction(
       'camera calibration publish',
       async (session) => {
@@ -131,6 +137,7 @@ export class CameraCalibrationsService {
         }
         const draftPayload = this.parseDraft(this.copyCalibrationPayload(draft));
         await this.assertMeasurementTargets(tenantId, camera.siteId, draftPayload);
+        this.assertDrawingAlertTypesUsable(draftPayload, camera, resolvedAlertTypes);
         this.assertPublishableDraft(draftPayload);
 
         const latest = await this.findLatestAnyVersion(tenantId, camera.id, session);
@@ -178,6 +185,7 @@ export class CameraCalibrationsService {
           latest?.status === 'published' ? latest.calibrationVersion : undefined,
           session,
           actor,
+          resolvedAlertTypes,
         );
         await this.topologySyncOutbox.appendCameraCalibrationUpsert(session, tenantId, published);
 
@@ -329,6 +337,20 @@ export class CameraCalibrationsService {
       draft.ignoreRegions.find((region) => !region.rule);
     if (missingRule) {
       throw new BadRequestException('camera calibration geometry requires AI rule metadata');
+    }
+  }
+
+  private assertDrawingAlertTypesUsable(
+    draft: CameraCalibrationDraftInput,
+    camera: CameraEntity,
+    resolvedAlertTypes?: Record<string, ResolvedAlertType | null>,
+  ) {
+    for (const geometry of [...draft.entranceLines, ...draft.perimeterPolygons]) {
+      const key = geometry.rule?.alertTypeKey;
+      if (typeof key === 'string' && key.trim()) {
+        const alertTypeKey = key.trim();
+        assertDrawingAlertTypeUsable(alertTypeKey, resolvedAlertTypes?.[alertTypeKey], camera);
+      }
     }
   }
 

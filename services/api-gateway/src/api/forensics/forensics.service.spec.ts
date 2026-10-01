@@ -186,6 +186,64 @@ describe('ForensicsService gateway adapter', () => {
     );
   });
 
+  it('mediates Reports summaries with a Gateway-signed fixed-purpose tenant token', async () => {
+    const { service, send } = setup();
+    const aggregate = { searches: { total: 2 }, resultCount: 1 };
+    send.mockReturnValue(of({ data: aggregate }));
+
+    await expect(
+      service.reportSiteSummary({
+        tenantId: 'tenant-a',
+        siteRef: 'site-a',
+        cameraRefs: ['camera-a'],
+        from: '2026-09-11T08:00:00.000Z',
+        to: '2026-09-12T08:00:00.000Z',
+      }),
+    ).resolves.toBe(aggregate);
+
+    const [pattern, payload] = send.mock.calls[0];
+    expect(pattern).toEqual({ cmd: 'forensics.report.site-summary' });
+    expect(payload).toEqual(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        siteRef: 'site-a',
+        cameraRefs: ['camera-a'],
+        from: '2026-09-11T08:00:00.000Z',
+        to: '2026-09-12T08:00:00.000Z',
+        internalToken: expect.any(String),
+      }),
+    );
+    expect(payload).not.toHaveProperty('command');
+    expect(payload).not.toHaveProperty('claims');
+    const claims = await verifyInternalServiceJwt({
+      token: payload.internalToken,
+      audience: 'veyviz-forensics-service',
+      issuer: 'veyviz-api-gateway',
+      subject: 'api-gateway',
+      expectedPurpose: 'forensics.report.site-summary',
+      secretsEnvKey: 'FORENSICS_SERVICE_JWT_SECRETS',
+    });
+    expect(claims.tenantId).toBe('tenant-a');
+    expect(claims.requestedBy).toEqual({
+      sub: 'reports-service',
+      principalType: 'client',
+    });
+  });
+
+  it('does not return an empty summary when the owner omitted aggregate data', async () => {
+    const { service, send } = setup();
+    send.mockReturnValue(of({}));
+    await expect(
+      service.reportSiteSummary({
+        tenantId: 'tenant-a',
+        siteRef: 'site-a',
+        cameraRefs: [],
+        from: '2026-09-11T08:00:00.000Z',
+        to: '2026-09-12T08:00:00.000Z',
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
   it('denies searches before owner dispatch when Forensics is disabled for the tenant', async () => {
     const { service, send } = setup();
     process.env.VV_TENANT_MENU_CONFIG_JSON = JSON.stringify({

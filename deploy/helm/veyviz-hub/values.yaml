@@ -1164,6 +1164,7 @@ runtimePlaceholders:
   tenant-realm-overlay: veyviz-prod
   keycloak-allowed-tenants-overlay: veyviz-prod
   topology-sync-outbox-non-transactional-fallback: 'false'
+  topology-sync-mqtt-enabled: 'false'
   runtime-config-refresh-wait-poll-ms: '500'
   runtime-config-refresh-wait-timeout-ms: '120000'
   alerts-gcs-bucket: veyviz-prod-alerts
@@ -1181,6 +1182,7 @@ runtimePlaceholders:
   report-summary-llm-base-url: ''
   report-summary-llm-model: ''
   report-summary-llm-provider: ''
+  reports-gateway-base-url: ''
   integration-sync-allowed-webhook-base-urls: ''
   topology-sync-allowed-webhook-base-urls: ''
   watchlist-sync-allowed-webhook-base-urls: ''
@@ -1189,6 +1191,7 @@ runtimePlaceholders:
   analytics-service-tls-enabled: 'true'
   lpr-service-authority-enabled: 'false'
   lpr-service-authority-fallback-to-analytics: 'false'
+  lpr-operations-ledger-enabled: 'false'
   lpr-service-tls-enabled: 'true'
   mobile-experience-service-tls-enabled: 'true'
   operations-ledger-service-tls-enabled: 'true'
@@ -1279,6 +1282,7 @@ runtimePlaceholders:
   provider-delivery-callback-v1-enabled: 'false'
   provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1
   provider-delivery-callback-v1-max-skew-seconds: '300'
+  meta-webhook-enabled: 'false'
   alerts-email-enabled: 'false'
   alerts-twilio-enabled: 'false'
   alerts-notification-provider-mode: ''

@@ -67,6 +67,19 @@ describe('ForensicsStore tenant boundary guards', () => {
     expect(sql).toContain('FROM forensics_callback_events WHERE tenant_id = $1 AND search_id = $2');
   });
 
+  it('locks the tenant-owned search before applying an AI result', async () => {
+    const query = jest.fn(async () => ({ rows: [] }));
+    const store = new ForensicsStore({} as never);
+
+    await expect(
+      store.getSearchForUpdateTx({ query } as never, 'tenant-a', 'search-1'),
+    ).resolves.toBeNull();
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE tenant_id=$1 AND search_id=$2 FOR UPDATE'),
+      ['tenant-a', 'search-1'],
+    );
+  });
+
   it('fails closed when an upsert hits another tenant row', async () => {
     const query = jest.fn(async () => ({ rows: [], rowCount: 0 }));
     const store = new ForensicsStore({} as never);

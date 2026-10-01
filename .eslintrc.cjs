@@ -11,6 +11,11 @@ module.exports = {
   env: {
     es2021: true,
   },
+  settings: {
+    next: {
+      rootDir: [require('node:path').join(__dirname, 'apps/web')],
+    },
+  },
   overrides: [
     {
       files: ['apps/web/**/*.{ts,tsx}'],
@@ -19,11 +24,6 @@ module.exports = {
       parserOptions: {
         project: 'apps/web/tsconfig.json',
         tsconfigRootDir: __dirname,
-      },
-      settings: {
-        next: {
-          rootDir: ['apps/web/'],
-        },
       },
       rules: {},
     },

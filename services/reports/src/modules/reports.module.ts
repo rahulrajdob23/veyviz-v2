@@ -21,12 +21,14 @@ import {
 } from '../services/tenant-report-catalog.reader';
 import { TenantCatalogStateEntity } from '../models/tenant-catalog-state.model';
 import { ReportsDeliveryMetricsController } from '../observability/delivery-metrics.controller';
+import { ReportIncidentProjectionService } from '../services/report-incident-projection.service';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [ReportsDomainController, ReportsHealthController, ReportsDeliveryMetricsController],
   providers: [
     ReportSnapshotsService,
+    ReportIncidentProjectionService,
     StorageService,
     ReportSettingsService,
     ReportSummaryLlmService,

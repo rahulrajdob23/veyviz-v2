@@ -20,6 +20,7 @@ import {
   normalizeLnprWatchlistStatus,
   resolveLprSpecialPolicy,
 } from '@/lib/lnpr';
+import { LNPR_MESSAGES } from '@/i18n/messages/lnpr';
 
 describe('lnpr helpers', () => {
   it('routes stored LPR evidence through the authenticated Product media proxy', () => {
@@ -254,6 +255,29 @@ describe('lnpr helpers', () => {
     expect(formatLprVisitDecisionLabel('false_read')).toBe('False read');
     expect(formatLprVisitDecisionLabel('escalated')).toBe('Escalated');
     expect(formatLprVisitDecisionLabel('resolved')).toBe('Resolved');
+  });
+
+  it('formats Inspector decisions through stable English and Arabic translation keys', () => {
+    const lookup = (locale: 'en' | 'ar', key: string) => {
+      let value: unknown = LNPR_MESSAGES[locale].lnpr;
+      for (const segment of key.split('.')) {
+        value = (value as Record<string, unknown>)[segment];
+      }
+      return value as string;
+    };
+    const english = (key: string) => lookup('en', key);
+    const arabic = (key: string) => lookup('ar', key);
+
+    expect(formatLprVisitDecisionLabel('denied_entry', english)).toBe('Denied entry');
+    expect(formatLprVisitDecisionLabel('denied_entry', arabic)).toBe('رفض الدخول');
+    expect(formatLprVisitDecisionLabel('authorized_once', arabic)).toBe('السماح لمرة واحدة');
+    expect(formatLprVisitDecisionLabel('resolved', arabic)).toBe('تم الحل');
+    expect(lookup('en', 'inspector.decisionDialog.storageRetryUnavailable')).toContain(
+      'No new request was sent',
+    );
+    expect(lookup('ar', 'inspector.decisionDialog.storageRetryUnavailable')).not.toBe(
+      lookup('en', 'inspector.decisionDialog.storageRetryUnavailable'),
+    );
   });
 
   it('maps policy modes to product-facing vehicle classifications', () => {
@@ -634,40 +658,47 @@ describe('lnpr helpers', () => {
       playable: true,
     });
   });
-  it.each(['restricted', 'processing', 'missing'])(
-    'honors owner %s media state even when an old proxy URL remains',
-    (state) => {
-      const result = normalizeLnprVisitLedgerResponse({
-        data: [
-          {
-            id: 'visit-media-state',
-            plateText: 'TEST1',
-            cameraId: 'cam-1',
-            agentId: 'agent-1',
-            entryAt: '2026-09-29T10:00:00Z',
-            snapshots: [
-              {
-                tag: 'entry',
-                occurredAt: '2026-09-29T10:00:00Z',
-                imageUrl: '/web-api/media/alerts/alert-1/preview',
-                media: { owner: 'alerts', state },
-              },
-            ],
-            recording: {
-              owner: 'recordings',
-              state,
-              url: '/web-api/media/recordings/recording-1/clip',
+  it.each([
+    ['restricted', 'restricted'],
+    ['processing', 'processing'],
+    ['missing', 'missing'],
+    ['expired', 'expired'],
+    ['unavailable', 'unavailable'],
+    ['owner_state_unknown', 'unavailable'],
+  ])('honors owner %s media state even when an old proxy URL remains', (state, expectedState) => {
+    const result = normalizeLnprVisitLedgerResponse({
+      data: [
+        {
+          id: 'visit-media-state',
+          plateText: 'TEST1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+          entryAt: '2026-09-29T10:00:00Z',
+          snapshots: [
+            {
+              tag: 'entry',
+              occurredAt: '2026-09-29T10:00:00Z',
+              imageUrl: '/web-api/media/alerts/alert-1/preview',
+              media: { owner: 'alerts', state },
             },
+          ],
+          recording: {
+            owner: 'recordings',
+            state,
+            url: '/web-api/media/recordings/recording-1/clip',
           },
-        ],
-      });
-      expect(result.data[0].snapshots[0]).toMatchObject({ imageUrl: '', mediaState: state });
-      expect(result.data[0].recording).toMatchObject({
-        url: '',
-        state,
-        playable: false,
-        downloadable: false,
-      });
-    },
-  );
+        },
+      ],
+    });
+    expect(result.data[0].snapshots[0]).toMatchObject({
+      imageUrl: '',
+      mediaState: expectedState,
+    });
+    expect(result.data[0].recording).toMatchObject({
+      url: '',
+      state: expectedState,
+      playable: false,
+      downloadable: false,
+    });
+  });
 });

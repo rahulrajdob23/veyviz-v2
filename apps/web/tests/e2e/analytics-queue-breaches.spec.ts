@@ -31,6 +31,110 @@ const analyticsAccess = createAccessSummary([
   'camera.streams.read',
 ]);
 
+type KnownQueueDetectionEvent = {
+  incidentId: string;
+  ts: number;
+  status: 'active' | 'new';
+  severity: string;
+  floorId: string;
+  floorName: string;
+  zoneId: string;
+  zoneName: string;
+  cameraId: string;
+  cameraName: string;
+  ruleId: string;
+  ruleName: string;
+  ruleIntent: string;
+  geometryId: string;
+  calibrationVersion: number;
+  criteriaHash: string;
+  queueDepth: number;
+  directReading: number;
+  subjectCount: number;
+};
+
+function queueDetection(
+  incidentId: string,
+  timestamp: string,
+  status: KnownQueueDetectionEvent['status'],
+  queueDepth: number,
+  directReading: number,
+  subjectCount: number,
+): KnownQueueDetectionEvent {
+  return {
+    incidentId,
+    ts: Date.parse(timestamp),
+    status,
+    severity: 'high',
+    floorId: 'floor-a',
+    floorName: 'Floor A',
+    zoneId: 'zone-east',
+    zoneName: 'Queue East',
+    cameraId: 'cam-queue-1',
+    cameraName: 'Queue Camera 1',
+    ruleId: 'rule-queue-1',
+    ruleName: 'Checkout Queue',
+    ruleIntent: 'queue_zone',
+    geometryId: 'geom-queue-1',
+    calibrationVersion: 12,
+    criteriaHash: 'sha256:queue',
+    queueDepth,
+    directReading,
+    subjectCount,
+  };
+}
+
+const knownQueueDetectionEvents: KnownQueueDetectionEvent[] = [
+  queueDetection('incident-queue-1', '2026-07-02T10:00:00.000Z', 'active', 7, 12, 8),
+  queueDetection('incident-queue-1', '2026-07-02T10:08:00.000Z', 'active', 8, 13, 9),
+  queueDetection('incident-queue-1', '2026-07-02T10:15:00.000Z', 'active', 9, 14, 10),
+  queueDetection('incident-queue-2', '2026-07-02T09:30:00.000Z', 'active', 7, 12, 8),
+  queueDetection('incident-queue-2', '2026-07-02T09:45:00.000Z', 'active', 8, 13, 9),
+  queueDetection('incident-queue-3', '2026-07-02T08:30:00.000Z', 'new', 7, 12, 8),
+];
+
+function buildKnownQueueBreachFixture() {
+  const detectionsByIncident = new Map<string, KnownQueueDetectionEvent[]>();
+  for (const event of knownQueueDetectionEvents) {
+    const events = detectionsByIncident.get(event.incidentId) ?? [];
+    events.push(event);
+    detectionsByIncident.set(event.incidentId, events);
+  }
+
+  const items = [...detectionsByIncident.entries()].map(([incidentId, detections]) => {
+    const latest = detections.reduce((current, event) => (event.ts > current.ts ? event : current));
+    const latestEvent = { ...latest };
+    delete latestEvent.incidentId;
+    return {
+      ...latestEvent,
+      id: incidentId,
+      latestDetectionAt: latest.ts,
+      detectionCountInRange: detections.length,
+    };
+  });
+  const incidentTotal = items.length;
+  const newTotal = items.filter((item) => item.status === 'new').length;
+  const ongoingTotal = items.filter((item) => item.status === 'active').length;
+  const facet = (id: string, name: string) => [{ id, name, count: incidentTotal }];
+
+  return {
+    total: incidentTotal,
+    detectionTotal: knownQueueDetectionEvents.length,
+    newTotal,
+    ongoingTotal,
+    openTotal: ongoingTotal,
+    metric: 'grouped_incidents',
+    timeBasis: 'detection_event_time',
+    from: Date.parse('2026-07-02T00:00:00.000Z'),
+    to: Date.parse('2026-07-02T11:00:00.000Z'),
+    byFloor: facet('floor-a', 'Floor A'),
+    byZone: facet('zone-east', 'Queue East'),
+    byCamera: facet('cam-queue-1', 'Queue Camera 1'),
+    byRule: facet('rule-queue-1', 'Checkout Queue'),
+    items,
+  };
+}
+
 async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Request) => void) {
   await page.route('**/web-api/legal/me', async (route) => {
     await route.fulfill({
@@ -134,13 +238,13 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        topStores: [],
+        topStores: [{ name: 'Shoe Store', value: 36, unit: 'crossings' }],
         directAreaReadings: [
           { name: 'Area zero', value: 0, unit: 'people' },
           { name: 'Area unavailable', value: null, unit: 'people' },
         ],
         topPassages: [],
-        topDwell: [],
+        topDwell: [{ name: 'Lift lobby', value: 1440, unit: 'minutes' }],
       }),
     });
   });
@@ -165,7 +269,7 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
             floor: 'Floor A',
             storeEntries: 0,
             directReading: 0,
-            dwellMinutes: null,
+            dwellMinutes: 125,
             cameraId: 'cam-queue-1',
           },
           {
@@ -217,44 +321,21 @@ async function mockAnalyticsWorkspace(page: Page, onQueueRequest: (request: Requ
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({
-        total: 3,
-        openTotal: 2,
-        from: Date.parse('2026-07-02T00:00:00.000Z'),
-        to: Date.parse('2026-07-02T11:00:00.000Z'),
-        byFloor: [{ id: 'floor-a', name: 'Floor A', count: 3 }],
-        byZone: [{ id: 'zone-east', name: 'Queue East', count: 3 }],
-        byCamera: [{ id: 'cam-queue-1', name: 'Queue Camera 1', count: 3 }],
-        byRule: [{ id: 'rule-queue-1', name: 'Checkout Queue', count: 3 }],
-        items: [
-          {
-            id: 'alert-queue-1',
-            ts: Date.parse('2026-07-02T10:15:00.000Z'),
-            status: 'open',
-            severity: 'high',
-            floorId: 'floor-a',
-            floorName: 'Floor A',
-            zoneId: 'zone-east',
-            zoneName: 'Queue East',
-            cameraId: 'cam-queue-1',
-            cameraName: 'Queue Camera 1',
-            ruleId: 'rule-queue-1',
-            ruleName: 'Checkout Queue',
-            ruleIntent: 'queue_zone',
-            geometryId: 'geom-queue-1',
-            calibrationVersion: 12,
-            criteriaHash: 'sha256:queue',
-            queueDepth: 9,
-            directReading: 14,
-            subjectCount: 10,
-          },
-        ],
-      }),
+      body: JSON.stringify(buildKnownQueueBreachFixture()),
     });
   });
 }
 
 test('Analytics shows entry-only history and source-backed queue breaches', async ({ page }) => {
+  const queueFixture = buildKnownQueueBreachFixture();
+  expect(queueFixture.total).toBe(3);
+  expect(queueFixture.detectionTotal).toBe(6);
+  expect(queueFixture.newTotal).toBe(1);
+  expect(queueFixture.ongoingTotal).toBe(2);
+  expect(queueFixture.detectionTotal).toBe(
+    queueFixture.items.reduce((total, item) => total + item.detectionCountInRange, 0),
+  );
+
   await seedLocalSession(page.context(), 'admin');
   await page.setViewportSize({ width: 1440, height: 900 });
   const queueRequests: Request[] = [];
@@ -266,9 +347,16 @@ test('Analytics shows entry-only history and source-backed queue breaches', asyn
   await expect(page.getByText('Avg Occupancy', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Avg Dwell Time', { exact: true })).toHaveCount(0);
   await expect(
-    page.getByRole('heading', { name: 'Queue breaches in selected range' }),
+    page.getByRole('heading', { name: 'Queue incidents in selected range' }),
   ).toBeVisible();
-  await expect(page.getByText('Open breaches')).toBeVisible();
+  const incidentMetric = page.getByText('Queue incidents', { exact: true }).locator('..');
+  await expect(incidentMetric).toContainText('3');
+  await expect(incidentMetric).toContainText('1 new · 2 ongoing');
+  await expect(page.getByText('Detections', { exact: true }).locator('..')).toContainText('6');
+  await expect(page.getByText('Cameras involved', { exact: true }).locator('..')).toContainText(
+    '1',
+  );
+  await expect(page.getByText('Rules involved', { exact: true }).locator('..')).toContainText('1');
   await expect(page.getByText('Checkout Queue').first()).toBeVisible();
   await expect(page.getByText('Queue depth 9')).toBeVisible();
   await expect(page.getByText('Direct reading 14 / Subjects 10')).toBeVisible();
@@ -284,21 +372,32 @@ test('Analytics shows entry-only history and source-backed queue breaches', asyn
   await expect(page.getByText('Area unavailable')).toBeVisible();
   await expect(page.getByTestId('leaderboard-direct-1')).toContainText('Unavailable');
 
+  await page.getByRole('button', { name: 'Top store entry crossings' }).click();
+  await expect(page.getByTestId('leaderboard-conversion-0')).toContainText('Shoe Store');
+  await expect(page.getByTestId('leaderboard-conversion-0')).toContainText('36');
+  await expect(page.getByTestId('leaderboard-conversion-0')).toContainText('Store entry crossings');
+
+  await page.getByRole('button', { name: 'Top dwell' }).click();
+  await expect(page.getByTestId('leaderboard-dwell-0')).toContainText('Lift lobby');
+  await expect(page.getByTestId('leaderboard-dwell-0')).toContainText('1,440');
+  await expect(page.getByTestId('leaderboard-dwell-0')).toContainText('min');
+
   await page.getByRole('button', { name: 'Stores' }).click();
   await expect(page.getByRole('table').getByText('Zero Store')).toBeVisible();
   await expect(page.getByRole('table').getByText('Unavailable Store')).toBeVisible();
   await expect(page.getByText('Monitored Density', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Occupancy', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('table').getByText('125 min')).toBeVisible();
 
   await page.getByRole('button', { name: 'Floor A' }).click();
   await page.getByRole('textbox', { name: 'Site' }).fill('site-1');
   await page.getByRole('textbox', { name: 'Zone' }).fill('zone-east');
   await page.getByRole('combobox', { name: 'Camera' }).selectOption('cam-queue-1');
-  await page.getByRole('textbox', { name: 'Rule intent' }).fill('queue_zone');
-  await page.getByRole('textbox', { name: 'Rule ID' }).fill('rule-queue-1');
-  await page.getByRole('textbox', { name: 'Geometry ID' }).fill('geom-queue-1');
-  await page.getByRole('textbox', { name: 'Calibration' }).fill('12');
-  await page.getByRole('button', { name: 'Apply queue filters' }).click();
+  await page.getByRole('textbox', { name: 'Rule type' }).fill('queue_zone');
+  await page.getByRole('textbox', { name: 'Rule', exact: true }).fill('rule-queue-1');
+  await page.getByRole('textbox', { name: 'Drawn area' }).fill('geom-queue-1');
+  await page.getByRole('textbox', { name: 'Calibration version' }).fill('12');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
 
   await expect.poll(() => queueRequests.length, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
 
@@ -317,24 +416,34 @@ test('Analytics shows entry-only history and source-backed queue breaches', asyn
 
 test('Arabic Analytics preserves zero and unavailable direct-reading states', async ({ page }) => {
   await seedLocalSession(page.context(), 'admin');
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 844 });
   await mockAnalyticsWorkspace(page, () => undefined);
 
   await page.goto('/ar/analytics', { waitUntil: 'domcontentloaded' });
 
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { name: 'مركز تحليلات العمليات' })).toBeVisible();
   await expect(page.getByText('قراءات المناطق المباشرة').first()).toBeVisible();
   await expect(page.getByText('٢ من ٣ قراءات حالية')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
   await page.screenshot({
     path: path.join(EVIDENCE_DIR, '04-after-ar-mobile.png'),
     fullPage: true,
   });
 
-  await page.getByRole('button', { name: 'أعلى القراءات المباشرة' }).click();
+  const topReadings = page.getByRole('button', { name: 'أعلى القراءات المباشرة' });
+  await topReadings.focus();
+  await expect(topReadings).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByTestId('leaderboard-direct-0')).toContainText('Area zero');
   await expect(page.getByTestId('leaderboard-direct-0')).toContainText('٠');
   await expect(page.getByTestId('leaderboard-direct-1')).toContainText('Area unavailable');
   await expect(page.getByTestId('leaderboard-direct-1')).toContainText('غير متاح');
   await expect(page.getByText('Monitored Density', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Occupancy', { exact: true })).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
 });

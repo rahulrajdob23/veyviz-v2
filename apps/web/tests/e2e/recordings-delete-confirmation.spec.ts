@@ -138,9 +138,12 @@ test.describe('recordings destructive actions', () => {
     await expect(page.getByText('Corridor - Camera 01')).toBeVisible();
     await expect(page.getByText('Corridoor')).toHaveCount(0);
     await expect(page.getByText('full-screen-cinemas-ground-cam-01')).toHaveCount(0);
-    await expect(page.getByLabel('Recording thumbnail')).toBeVisible();
+    await expect(page.getByText(/^recordings\.page\./)).toHaveCount(0);
+    await expect(page.getByLabel(/Recording thumbnail:/)).toBeVisible();
     await expect.poll(() => thumbnailRequests.length).toBeGreaterThan(0);
-    const recordingCard = page.getByRole('button', { name: /Open recording 0m 10s/i });
+    const recordingCard = page.getByRole('button', {
+      name: /Open recording: Recording segment \(0m 10s\)/i,
+    });
     await expect
       .poll(async () => (await recordingCard.boundingBox())?.height ?? 0)
       .toBeGreaterThan(110);
@@ -151,7 +154,7 @@ test.describe('recordings destructive actions', () => {
     await expect(page.getByText('cam-05')).toHaveCount(0);
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: /Open recording 0m 10s/i }).focus();
+    await recordingCard.focus();
     await page.keyboard.press('Enter');
     const recordingDialog = page.getByRole('dialog', { name: /Recording segment/i });
     await expect(recordingDialog).toBeVisible();

@@ -189,6 +189,319 @@ describe('PermissionsGuard', () => {
     ).rejects.toThrow('site scope mismatch');
   });
 
+  it.each([
+    [
+      'run body',
+      'POST',
+      '/api/reports/run',
+      'report.jobs.execute',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'summary body',
+      'POST',
+      '/api/reports/summary',
+      'report.summary.read',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'upload body',
+      'POST',
+      '/api/reports/upload',
+      'report.uploads.write',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'template-data POST body',
+      'POST',
+      '/api/reports/template-data',
+      'report.template_data.read',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'template-data GET query',
+      'GET',
+      '/api/reports/template-data',
+      'report.template_data.read',
+      { query: { site: 'site-b' } },
+    ],
+    [
+      'template-html POST body',
+      'POST',
+      '/api/reports/template-html',
+      'report.template_data.read',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'template-html GET query',
+      'GET',
+      '/api/reports/template-html',
+      'report.template_data.read',
+      { query: { site: 'site-b' } },
+    ],
+  ])(
+    'does not let a site-A Reports grant read site B through %s',
+    async (_label, method, path, permission, selectors) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+
+      await expect(
+        guard.canActivate(
+          createHttpContext({
+            user: baseUser(),
+            method,
+            url: path,
+            ...selectors,
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        expect.objectContaining({ siteId: 'site-b' }),
+        expect.any(String),
+      );
+    },
+  );
+
+  it('rejects conflicting Reports site selectors before permission resolution', async () => {
+    const conflicts = [
+      {
+        method: 'POST',
+        url: '/api/reports/run',
+        body: { site: 'site-a', siteId: 'site-b' },
+      },
+      {
+        method: 'POST',
+        url: '/api/reports/template-data',
+        body: { site: 'site-a', siteId: 'site-b' },
+      },
+      {
+        method: 'GET',
+        url: '/api/reports/template-html',
+        query: { site: 'site-a', siteId: 'site-b' },
+      },
+    ];
+
+    for (const conflict of conflicts) {
+      const { guard, resolver } = createGuard(['report.template_data.read']);
+      await expect(
+        guard.canActivate(createHttpContext({ user: baseUser(), ...conflict })),
+      ).rejects.toThrow('report site scope mismatch');
+      expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    {
+      label: 'POST template-data siteId with empty body',
+      method: 'POST',
+      url: '/api/reports/template-data?siteId=site-a',
+      query: { siteId: 'site-a' },
+      body: {},
+      permission: 'report.template_data.read',
+    },
+    {
+      label: 'GET template-data with omitted query.site and body.site',
+      method: 'GET',
+      url: '/api/reports/template-data',
+      query: {},
+      body: { site: 'site-a' },
+      permission: 'report.template_data.read',
+    },
+    {
+      label: 'run with omitted body.site and a competing siteId',
+      method: 'POST',
+      url: '/api/reports/run',
+      body: { siteId: 'site-a' },
+      permission: 'report.jobs.execute',
+    },
+  ])(
+    'does not let a site grant supply an omitted Reports canonical selector: $label',
+    async ({ method, url, query, body, permission }) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+
+      await expect(
+        guard.canActivate(
+          createHttpContext({ user: baseUser(), method, url, query, body }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+    },
+  );
+
+  it.each([
+    {
+      method: 'POST',
+      url: '/api/reports/template-data',
+      body: { site: 'all', siteId: 'site-a' },
+      permission: 'report.template_data.read',
+    },
+    {
+      method: 'GET',
+      url: '/api/reports/template-html',
+      query: { site: 'all', siteId: 'site-a' },
+      permission: 'report.template_data.read',
+    },
+    {
+      method: 'POST',
+      url: '/api/reports/run',
+      body: { siteId: 'site-a', site: 'all' },
+      permission: 'report.jobs.execute',
+    },
+  ])(
+    'keeps an explicit all-sites Reports request tenant-wide despite siteId: %j',
+    async ({ permission, ...request }) => {
+      const { guard, resolver } = createGuard([permission], [permission]);
+      await expect(
+        guard.canActivate(createHttpContext({ user: baseUser(), ...request })),
+      ).resolves.toBe(true);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+    },
+  );
+
+  it.each([
+    [
+      'recipients GET',
+      'GET',
+      '/api/reports/recipients?siteId=site-a',
+      'report.recipients.read',
+    ],
+    [
+      'recipients PUT',
+      'PUT',
+      '/api/reports/recipients?siteId=site-a',
+      'report.recipients.configure',
+    ],
+    [
+      'delivery retry',
+      'POST',
+      '/api/reports/report-1/deliveries/retry?siteId=site-a',
+      'report.jobs.execute',
+    ],
+    [
+      'delivery list',
+      'GET',
+      '/api/reports/report-1/deliveries?siteId=site-a',
+      'report.summary.read',
+    ],
+  ])(
+    'does not allow caller selectors to authorize tenant-wide report %s',
+    async (_label, method, url, permission) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+      await expect(
+        guard.canActivate(
+          createHttpContext({
+            user: baseUser(),
+            method,
+            url,
+            query: { siteId: 'site-a' },
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+    },
+  );
+
+  it.each([
+    ['list', 'GET', '/api/watchlist', 'watchlist.people.read'],
+    ['read', 'GET', '/api/watchlist/person-1', 'watchlist.people.read'],
+    ['manage', 'PATCH', '/api/watchlist/person-1', 'watchlist.people.write'],
+    [
+      'alert policy',
+      'PUT',
+      '/api/watchlist/alert-policy',
+      'watchlist.alerting.configure',
+    ],
+    ['sync snapshot', 'GET', '/api/watchlist/snapshot', 'watchlist.sync.read'],
+  ])(
+    'does not let a site-scoped grant authorize tenant-wide Watchlist %s',
+    async (_label, method, path, permission) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+
+      await expect(
+        guard.canActivate(
+          createHttpContext({
+            user: baseUser(),
+            method,
+            url: `${path}?siteId=site-a`,
+            query: { siteId: 'site-a' },
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps Watchlist tenant-wide when an unscoped grant is present and ignores site selectors', async () => {
+    const { guard, resolver } = createGuard(
+      ['watchlist.people.read'],
+      ['watchlist.people.read'],
+    );
+    await expect(
+      guard.canActivate(
+        createHttpContext({
+          user: baseUser(),
+          method: 'GET',
+          url: '/api/watchlist?siteId=site-a',
+          query: { siteId: 'site-a' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      undefined,
+      expect.any(String),
+    );
+  });
+
   it('resolves platform permissions in the operator realm, not the governance tenant', async () => {
     // Pins the deployment contract, and it is a contract other lanes have to build against:
     // resolution happens in the AUTHENTICATED realm. An operator signed into `veyviz-staging`
@@ -580,6 +893,37 @@ describe('PermissionsGuard', () => {
       ForbiddenException,
     );
     expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('keeps trusted source-IP context for tenant-wide Watchlist grants without site scope', async () => {
+    process.env.API_TRUSTED_PROXY_CIDRS = '10.0.0.0/8';
+    const { guard, resolver } = createGuard(['watchlist.people.read']);
+    jest
+      .mocked(resolver.resolvePermissions)
+      .mockImplementation(async (_tenant, _type, _id, scope) =>
+        scope?.sourceIp === '203.0.113.10' ? ['watchlist.people.read'] : [],
+      );
+
+    await expect(
+      guard.canActivate(
+        createHttpContext({
+          user: baseUser(),
+          method: 'GET',
+          url: '/api/watchlist?siteId=site-a',
+          query: { siteId: 'site-a' },
+          headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.2' },
+          socket: { remoteAddress: '10.1.2.3' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      { sourceIp: '203.0.113.10' },
+      expect.any(String),
+    );
     expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 

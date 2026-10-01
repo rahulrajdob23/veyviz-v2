@@ -286,7 +286,13 @@ export class AiInboxStore {
     });
   }
 
-  async recordResult(grant: AiInboxGrant, jobId: string, result: AiInboxResult, now: Date) {
+  async recordResult(
+    grant: AiInboxGrant,
+    jobId: string,
+    result: AiInboxResult,
+    now: Date,
+    apply: (client: PoolClient, request: AiInboxRequest) => Promise<void>,
+  ) {
     const hash = aiInboxHash(result);
     return this.db.transaction(async (client) => {
       const row = await this.lockJob(client, grant, jobId);
@@ -316,12 +322,18 @@ export class AiInboxStore {
           now,
         ],
       );
+      await apply(client, row.request_json);
+      await client.query(
+        `UPDATE forensics_ai_jobs SET application_state='applied',updated_at=$3
+        WHERE tenant_id=$1 AND job_id=$2`,
+        [grant.association.tenantId, jobId, now],
+      );
       return {
         accepted: true as const,
         jobId,
         resultId: result.boundary.resultId,
         status: 'accepted' as const,
-        applicationStatus: 'pending',
+        applicationStatus: 'applied',
         duplicate: false,
       };
     });

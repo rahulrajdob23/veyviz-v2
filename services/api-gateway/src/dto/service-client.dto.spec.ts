@@ -1,4 +1,5 @@
 import {
+  ServiceClientForensicsAiExecutionConfigSchema,
   ServiceClientRegistryCreateSchema,
   ServiceClientRegistryUpdateSchema,
 } from './service-client.dto';
@@ -28,6 +29,33 @@ describe('service-client registry schemas', () => {
     });
 
     expect('tailnetAddress' in updated).toBe(false);
+  });
+});
+
+describe('Forensics AI execution configuration boundary', () => {
+  it('requires explicit mode and immutable model references and rejects extra fields', () => {
+    const config = {
+      state: 'active',
+      mode: 'mock',
+      recipeRef: 'synthetic_recipe_1',
+      providerRef: 'mock_provider_1',
+      modelRef: 'mock_model_1',
+    };
+    expect(ServiceClientForensicsAiExecutionConfigSchema.parse(config)).toEqual(
+      config,
+    );
+    expect(
+      ServiceClientForensicsAiExecutionConfigSchema.safeParse({
+        ...config,
+        webhookUrl: 'https://example.test',
+      }).success,
+    ).toBe(false);
+    expect(
+      ServiceClientForensicsAiExecutionConfigSchema.safeParse({
+        ...config,
+        modelRef: 'mock:model',
+      }).success,
+    ).toBe(false);
   });
 });
 

@@ -47,6 +47,7 @@ import {
   FORENSICS_SEARCH_ACCESS,
   RECORDING_DELETE_ACCESS,
   RECORDING_EXPORT_ACCESS,
+  RECORDINGS_NAV_ACCESS,
   hasAccess,
   isForbiddenErrorMessage,
 } from '@/lib/access-control';
@@ -1012,6 +1013,7 @@ export default function RecordingsPage() {
           segment={activeSegment}
           canDelete={hasAccess(access, RECORDING_DELETE_ACCESS)}
           canExport={hasAccess(access, RECORDING_EXPORT_ACCESS)}
+          canPlayback={hasAccess(access, RECORDINGS_NAV_ACCESS)}
           canSendToForensics={canSendToForensics}
           isUnregisteredCamera={
             activeSegment
@@ -1137,6 +1139,7 @@ function RecordingDrawer({
   segment,
   canDelete,
   canExport,
+  canPlayback,
   canSendToForensics,
   isUnregisteredCamera,
   forensicsHref,
@@ -1146,6 +1149,7 @@ function RecordingDrawer({
   segment: RecordingSegment | null;
   canDelete: boolean;
   canExport: boolean;
+  canPlayback: boolean;
   canSendToForensics: boolean;
   isUnregisteredCamera: boolean;
   forensicsHref?: string | null;
@@ -1160,7 +1164,7 @@ function RecordingDrawer({
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmValue, setDeleteConfirmValue] = useState('');
-  const clipUrl = segment && canExport ? recordingClipUrl(segment.id) : null;
+  const clipUrl = segment && canPlayback ? recordingClipUrl(segment.id) : null;
 
   useEffect(() => {
     if (!segment) {
@@ -1168,7 +1172,7 @@ function RecordingDrawer({
       return;
     }
 
-    if (!canExport) {
+    if (!canPlayback) {
       setUrlError(t('playbackNotAllowed'));
       return;
     }
@@ -1179,10 +1183,9 @@ function RecordingDrawer({
     }
 
     setUrlError(null);
-  }, [canExport, segment, clipReloadToken, t]);
+  }, [canPlayback, segment, clipReloadToken, t]);
 
   useEffect(() => {
-    setUrlError(null);
     setClipReloadToken(0);
     setDeleteConfirmOpen(false);
     setDeleteConfirmValue('');

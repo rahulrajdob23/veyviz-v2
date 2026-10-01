@@ -132,6 +132,38 @@ export class WatchlistDomainService {
     requireInternalServiceToken(payload);
     return this.watchlist.listAlertMatchIds(this.requireTenant(payload), payload.limit);
   }
+
+  async reportSummary(
+    payload: InternalMessage & {
+      siteId?: string;
+      cameraIds?: string[];
+      from?: number;
+      to?: number;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (
+      !payload.siteId?.trim() ||
+      !Array.isArray(payload.cameraIds) ||
+      payload.cameraIds.length > 10_000 ||
+      payload.cameraIds.some((cameraId) => typeof cameraId !== 'string' || !cameraId.trim()) ||
+      !Number.isSafeInteger(payload.from) ||
+      !Number.isSafeInteger(payload.to) ||
+      Number(payload.from) >= Number(payload.to)
+    ) {
+      throw new BadRequestException(
+        'A valid site, camera scope, and [from, to) window are required',
+      );
+    }
+    return this.watchlist.summarizeReportScope(tenantId, {
+      siteId: payload.siteId.trim(),
+      cameraIds: [...new Set(payload.cameraIds.map((cameraId) => cameraId.trim()))].sort(),
+      from: Number(payload.from),
+      to: Number(payload.to),
+    });
+  }
+
   async ingestAlertMatch(payload: IngestAlertMatchMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);

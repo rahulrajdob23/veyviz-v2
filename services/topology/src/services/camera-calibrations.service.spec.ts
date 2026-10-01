@@ -115,6 +115,82 @@ describe('CameraCalibrationsService', () => {
     expect(outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();
   });
 
+  it('persists the selected Alert Type in the same drawing draft as its named rule', async () => {
+    const cameraModel = { findOne: jest.fn().mockReturnValue(query(camera)) };
+    const calibrationModel = {
+      findOne: jest.fn().mockReturnValue(query(null)),
+      findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)),
+    };
+    const service = new CameraCalibrationsService(
+      calibrationModel as any,
+      cameraModel as any,
+      { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
+      { appendCameraCalibrationUpsert: jest.fn() } as any,
+      { rebindForPublishedCalibration: jest.fn() } as any,
+    );
+
+    const input = {
+      ...draftInput,
+      entranceLines: [
+        {
+          ...draftInput.entranceLines[0],
+          name: 'Main resident entrance',
+          lineType: 'entrance',
+          enterFrom: 'bottom',
+          rule: {
+            ruleId: 'rule-main-entrance',
+            intent: 'entry_line',
+            alertTypeKey: 'after_hours_entry',
+            objectClass: 'person',
+            countBehavior: 'count_in',
+          },
+        },
+      ],
+    };
+    await service.saveDraft('tenant-a', 'agent-1-cam-01', input);
+
+    expect(calibrationModel.findOneAndUpdate.mock.calls[0][1].entranceLines[0]).toMatchObject({
+      name: 'Main resident entrance',
+      rule: { ruleId: 'rule-main-entrance', alertTypeKey: 'after_hours_entry' },
+    });
+  });
+
+  it('accepts an explicit legacy Alert Type clear marker in a drawing draft', async () => {
+    const cameraModel = { findOne: jest.fn().mockReturnValue(query(camera)) };
+    const calibrationModel = {
+      findOne: jest.fn().mockReturnValue(query(null)),
+      findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)),
+    };
+    const service = new CameraCalibrationsService(
+      calibrationModel as any,
+      cameraModel as any,
+      { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
+      { appendCameraCalibrationUpsert: jest.fn() } as any,
+      { rebindForPublishedCalibration: jest.fn() } as any,
+    );
+
+    await service.saveDraft('tenant-a', 'agent-1-cam-01', {
+      ...draftInput,
+      entranceLines: [
+        {
+          ...draftInput.entranceLines[0],
+          lineType: 'entrance',
+          rule: {
+            ruleId: 'rule-main-entrance',
+            intent: 'entry_line',
+            alertTypeKey: null,
+            objectClass: 'person',
+            countBehavior: 'count_in',
+          },
+        },
+      ],
+    });
+
+    expect(calibrationModel.findOneAndUpdate.mock.calls[0][1].entranceLines[0].rule).toMatchObject({
+      alertTypeKey: null,
+    });
+  });
+
   it('publishes a draft with the next calibration version and emits a sync event', async () => {
     const draft = {
       id: 'agent-1-cam-01:calibration:draft',
@@ -149,6 +225,7 @@ describe('CameraCalibrationsService', () => {
           rule: {
             ruleId: 'rule_count-zone',
             intent: 'count_zone',
+            alertTypeKey: 'queue_alert',
             objectClass: 'person',
             countBehavior: 'count_latest',
           },
@@ -199,9 +276,19 @@ describe('CameraCalibrationsService', () => {
       } as any,
     );
 
-    const result = await service.publishDraft('tenant-a', 'agent-1-cam-01', {
-      actorId: 'admin-user',
-    });
+    const resolvedAlertTypes = {
+      queue_alert: {
+        key: 'queue_alert',
+        enabled: true,
+        scope: { siteIds: ['site-1'] },
+      },
+    };
+    const result = await service.publishDraft(
+      'tenant-a',
+      'agent-1-cam-01',
+      { actorId: 'admin-user' },
+      resolvedAlertTypes,
+    );
 
     expect(result.data.status).toBe('published');
     expect(result.data.calibrationVersion).toBe(4);
@@ -217,7 +304,13 @@ describe('CameraCalibrationsService', () => {
     expect(outbox.appendCameraCalibrationUpsert).toHaveBeenCalledWith(
       'session',
       'tenant-a',
-      published,
+      expect.objectContaining({
+        perimeterPolygons: [
+          expect.objectContaining({
+            rule: expect.objectContaining({ alertTypeKey: 'queue_alert' }),
+          }),
+        ],
+      }),
     );
     expect((service as any).aiRuleCriteria.rebindForPublishedCalibration).toHaveBeenCalledWith(
       'tenant-a',
@@ -226,7 +319,64 @@ describe('CameraCalibrationsService', () => {
       3,
       'session',
       { actorId: 'admin-user' },
+      resolvedAlertTypes,
     );
+  });
+
+  it('rejects an out-of-scope Alert Type on first publication even without saved criteria', async () => {
+    const draft = {
+      ...draftInput,
+      entranceLines: [
+        {
+          ...draftInput.entranceLines[0],
+          lineType: 'entrance',
+          enterFrom: 'bottom',
+          rule: {
+            ruleId: 'rule-main-entrance',
+            intent: 'entry_line',
+            alertTypeKey: 'other_site_entry',
+            objectClass: 'person',
+            countBehavior: 'count_in',
+          },
+        },
+      ],
+      validationErrors: [],
+    };
+    const cameraModel = { findOne: jest.fn().mockReturnValue(query(camera)) };
+    const calibrationModel = {
+      findOne: jest.fn().mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(null)),
+      findOneAndUpdate: jest.fn(),
+    };
+    const outbox = {
+      withTransaction: jest
+        .fn()
+        .mockImplementation(async (_label, operation) => operation('session')),
+      appendCameraCalibrationUpsert: jest.fn(),
+    };
+    const service = new CameraCalibrationsService(
+      calibrationModel as any,
+      cameraModel as any,
+      { assertFrameReference: jest.fn() } as any,
+      outbox as any,
+      { rebindForPublishedCalibration: jest.fn() } as any,
+    );
+
+    await expect(
+      service.publishDraft(
+        'tenant-a',
+        'agent-1-cam-01',
+        {},
+        {
+          other_site_entry: {
+            key: 'other_site_entry',
+            enabled: true,
+            scope: { siteIds: ['another-site'] },
+          },
+        },
+      ),
+    ).rejects.toThrow('alert type other_site_entry is scoped to other sites');
+    expect(calibrationModel.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();
   });
 
   it('rejects publish when the persisted draft still has blocking rule validation errors', async () => {

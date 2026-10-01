@@ -251,12 +251,9 @@ async function expectWorkspaceName(page: Page) {
     .filter((name) => name && name !== expectedWorkspaceName);
 
   await navigateRoute(page, '/dashboard');
-  // exact: true - Playwright's default name match is a case-insensitive
-  // SUBSTRING, so display name "Sparemate" and realm slug "sparemate" were
-  // indistinguishable and a regression that rendered the internal identifier
-  // passed. The heading is <h1>{mall.name}</h1>, nothing appended.
+  // The workspace name lives in the top bar; the page heading is "Dashboard".
   await expect(
-    page.getByRole('heading', { name: expectedWorkspaceName, exact: true }).first(),
+    page.getByRole('banner').getByText(expectedWorkspaceName, { exact: true }).first(),
   ).toBeVisible({ timeout: 30_000 });
   // The generic fallback title apps/web renders when the workspace has no name
   // (lib/dashboard-workspace-title.ts). It is not another tenant's name, so it
@@ -298,7 +295,7 @@ function collectPageProblems(page: Page) {
   });
   page.on('response', async (response) => {
     const status = response.status();
-    if (status >= 500) {
+    if (status >= 500 || status === 403) {
       problems.push(`response:${status}:${response.url()}`);
     }
   });

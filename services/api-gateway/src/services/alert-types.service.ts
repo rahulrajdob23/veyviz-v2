@@ -1,6 +1,6 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import type { AlertTaxonomyEntry } from '@veyviz/shared';
+import type { AlertTypeDefinition } from '@veyviz/shared';
 import {
   CircuitBreaker,
   InternalRpcError,
@@ -36,9 +36,9 @@ export class AlertTypesService {
   async list(
     tenantId: string,
     options?: AlertTypesGatewayOptions,
-  ): Promise<AlertTaxonomyEntry[]> {
+  ): Promise<AlertTypeDefinition[]> {
     const resolvedTenantId = requireTenant(tenantId);
-    return this.sendAlertTypesRpc<AlertTaxonomyEntry[]>(
+    return this.sendAlertTypesRpc<AlertTypeDefinition[]>(
       'alert-types.list',
       resolvedTenantId,
       withInternalToken({

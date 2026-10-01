@@ -13,8 +13,16 @@ export type SiteReportFacts = {
   capturedAt: string;
   sources: Record<string, SiteReportSource>;
 };
+export type SiteCameraHealthSnapshot = {
+  capturedAt: string;
+  configuredCameras: number;
+  onlineCameras: number;
+  degradedCameras: number;
+  confirmedOfflineCameras: number;
+  unreportedCameras: number;
+};
 export type ReportOwnerRead = (
-  owner: 'lpr' | 'watchlist' | 'recordings' | 'alerts',
+  owner: 'lpr' | 'watchlist' | 'recordings' | 'alerts' | 'forensics',
   command: string,
   payload: Record<string, unknown>,
 ) => Promise<unknown>;
@@ -28,24 +36,105 @@ const visitSummary = z.object({
   restrictedHits: count,
   averageDwellMinutes: z.number().finite().nonnegative(),
 });
-const deliveries = z.object({
-  data: z.array(
-    z.object({
-      id: z.string().min(1),
-      tenantId: z.string(),
-      sourceDomain: z.literal('alerts'),
-      sourceId: z.string(),
-      state: z.enum(CUSTOMER_DELIVERY_STATES),
-      channel: z.enum(['email', 'whatsapp']),
-    }),
-  ),
+const reportScope = z.object({
+  tenantId: z.string().min(1),
+  siteId: z.string().min(1),
+  cameraIds: z.array(z.string().min(1)),
+  from: z.number().finite(),
+  to: z.number().finite(),
 });
+const decisionCounts = z.object({
+  matched: count,
+  belowThreshold: count,
+  indeterminate: count,
+  unknownDecision: count,
+});
+const deliveryStateCounts = z.record(z.enum(CUSTOMER_DELIVERY_STATES), count);
+const cameraHealthSnapshot = z.object({
+  capturedAt: z.string().datetime(),
+  configuredCameras: count,
+  onlineCameras: count,
+  degradedCameras: count,
+  confirmedOfflineCameras: count,
+  unreportedCameras: count,
+});
+const watchlistSummary = z.object({
+  scope: reportScope,
+  coverage: z.literal('retained_owner_records'),
+  counts: decisionCounts,
+});
+const notificationSummary = z.object({
+  scope: reportScope,
+  coverage: z.literal('retained_owner_records'),
+  sourceAlertCount: count,
+  unlinkedSourceAlerts: count,
+  deliveryJobs: count,
+  counts: deliveryStateCounts,
+  byChannel: z.object({ email: deliveryStateCounts, whatsapp: deliveryStateCounts }),
+});
+const forensicsSummary = z
+  .object({
+    tenantId: z.string().min(1),
+    siteRef: z.string().min(1),
+    cameraRefs: z.array(z.string().min(1)).max(100),
+    interval: z.object({ from: z.string().datetime(), to: z.string().datetime() }).strict(),
+    capturedAt: z.string().datetime(),
+    retainedCoverage: z
+      .object({
+        earliestEventAt: z.string().datetime().nullable(),
+        latestEventAt: z.string().datetime().nullable(),
+        basis: z.literal('retained_search_rows'),
+        complete: z.literal(false),
+      })
+      .strict(),
+    searches: z
+      .object({ total: count, queued: count, running: count, completed: count, failed: count })
+      .strict(),
+    personTasks: z
+      .object({
+        total: count,
+        pending: count,
+        completed: count,
+        failed: count,
+        completedWithResults: count,
+        completedWithoutResults: count,
+      })
+      .strict(),
+    resultCount: count,
+  })
+  .strict();
+
+function hasSameScope(actual: z.infer<typeof reportScope>, expected: SiteReportFacts['scope']) {
+  const actualCameraIds = [...new Set(actual.cameraIds)].sort();
+  const expectedCameraIds = [...new Set(expected.cameraIds)].sort();
+  return (
+    actual.tenantId === expected.tenantId &&
+    actual.siteId === expected.siteId &&
+    actual.from === expected.from &&
+    actual.to === expected.to &&
+    actualCameraIds.length === expectedCameraIds.length &&
+    actualCameraIds.every((cameraId, index) => cameraId === expectedCameraIds[index])
+  );
+}
+
+function sumCounts(counts: Record<string, number>) {
+  return Object.values(counts).reduce((sum, value) => sum + value, 0);
+}
+
+function sameCameraScope(actual: string[], expected: string[]) {
+  const actualIds = [...new Set(actual)].sort();
+  const expectedIds = [...new Set(expected)].sort();
+  return (
+    actualIds.length === expectedIds.length &&
+    actualIds.every((id, index) => id === expectedIds[index])
+  );
+}
 
 /** Retain aggregate evidence only; recipients, plates and watchlist identities never enter a report. */
 export async function readSiteReportFacts(
   scope: SiteReportFacts['scope'],
-  alertIds: string[],
   read: ReportOwnerRead,
+  cameraHealth?: SiteCameraHealthSnapshot,
 ): Promise<SiteReportFacts> {
   const sources: SiteReportFacts['sources'] = {};
   const capture = async (
@@ -65,19 +154,19 @@ export async function readSiteReportFacts(
       };
     }
   };
-  const uniqueAlertIds = [...new Set(alertIds)].sort();
   await Promise.all([
     capture(
       'lpr',
       'lpr.visit_summary',
-      'Visits whose entry time is within the inclusive report window.',
+      'Visits whose entry time falls in the half-open report window [from, to).',
       async () => {
         const { tenantId, ...metrics } = visitSummary.parse(
           await read('lpr', 'lpr.visit_summary', {
             tenantId: scope.tenantId,
             allowedCameraIds: scope.cameraIds,
             from: String(scope.from),
-            to: String(scope.to),
+            // LPR's owner API accepts an inclusive millisecond upper bound.
+            to: String(scope.to - 1),
           }),
         );
         if (tenantId !== scope.tenantId) throw new Error('LPR tenant mismatch');
@@ -93,7 +182,7 @@ export async function readSiteReportFacts(
     capture(
       'recordings',
       'recordings.list',
-      'Recording intervals overlapping the inclusive report window.',
+      'Recording intervals overlapping the half-open report window [from, to).',
       async () => {
         const result = z.object({ meta: z.object({ total: count }) }).parse(
           await read('recordings', 'recordings.list', {
@@ -103,7 +192,7 @@ export async function readSiteReportFacts(
               limit: 1,
               cameraIds: scope.cameraIds,
               from: scope.from,
-              to: scope.to,
+              to: scope.to - 1,
             },
           }),
         );
@@ -117,91 +206,176 @@ export async function readSiteReportFacts(
     ),
     capture(
       'watchlist',
-      'watchlist.alert_match_ids',
-      'Projected matches linked to scoped alert events in the report window.',
+      'watchlist.report_summary',
+      'Watchlist decision records in the half-open report window [from, to).',
       async () => {
-        const result = z.object({ alertIds: z.array(z.string()) }).parse(
-          await read('watchlist', 'watchlist.alert_match_ids', {
+        const result = watchlistSummary.parse(
+          await read('watchlist', 'watchlist.report_summary', {
             tenantId: scope.tenantId,
-            limit: 500,
+            siteId: scope.siteId,
+            cameraIds: scope.cameraIds,
+            from: scope.from,
+            to: scope.to,
           }),
         );
-        const scoped = new Set(uniqueAlertIds);
+        if (!hasSameScope(result.scope, scope)) throw new Error('Watchlist scope mismatch');
+        const { counts } = result;
         return {
-          status: 'partial',
+          status: scope.cameraIds.length === 0 ? 'available' : 'partial',
           metrics: {
-            confirmedLinkedMatchAlerts: new Set(result.alertIds.filter((id) => scoped.has(id)))
-              .size,
+            confirmedMatchAlerts: counts.matched,
+            belowThresholdMatchAlerts: counts.belowThreshold,
+            indeterminateMatchAlerts: counts.indeterminate,
+            unknownDecisionMatchAlerts: counts.unknownDecision,
           },
           reason:
-            'Lower bound from at most 500 tenant projection IDs intersected with scoped alert IDs. Zero does not prove no matches; projection completeness is unavailable.',
+            'Counts distinct Watchlist owner records by camera and [from, to). Only explicit matched decisions count as confirmed; below-threshold, indeterminate, and legacy or unknown decisions remain separate. Coverage is limited to records retained by the owner when this report ran.',
         };
       },
     ),
     capture(
       'notifications',
-      'notification-deliveries.list',
-      'Current delivery state for selected alert events in the report window, captured at report generation.',
+      'notification-deliveries.summary',
+      'Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.',
       async () => {
-        // ponytail: cap owner reads at 100 alerts; replace with an owner aggregate API for complete high-volume reports.
-        const selected = uniqueAlertIds.slice(0, 100);
-        const metrics: Record<string, number> = {
-          scopedAlertIds: uniqueAlertIds.length,
-          checkedAlertIds: 0,
-          deliveryJobs: 0,
-        };
-        for (const state of CUSTOMER_DELIVERY_STATES) metrics[state] = 0;
-        const seen = new Set<string>();
-        let failedReads = 0;
-        for (let start = 0; start < selected.length; start += 8) {
-          const checkedBefore = metrics.checkedAlertIds;
-          await Promise.all(
-            selected.slice(start, start + 8).map(async (sourceId) => {
-              try {
-                const result = deliveries.parse(
-                  await read('alerts', 'notification-deliveries.list', {
-                    tenantId: scope.tenantId,
-                    sourceDomain: 'alerts',
-                    sourceId,
-                  }),
-                );
-                if (
-                  result.data.some(
-                    (row) => row.tenantId !== scope.tenantId || row.sourceId !== sourceId,
-                  )
-                )
-                  throw new Error('Delivery scope mismatch');
-                metrics.checkedAlertIds++;
-                for (const row of result.data) {
-                  if (seen.has(row.id)) continue;
-                  seen.add(row.id);
-                  metrics.deliveryJobs++;
-                  metrics[row.state]++;
-                }
-              } catch {
-                failedReads++;
-              }
-            }),
-          );
-          // A failed batch is enough evidence of an outage; do not spend every report retrying it.
-          if (metrics.checkedAlertIds === checkedBefore) break;
+        const result = notificationSummary.parse(
+          await read('alerts', 'notification-deliveries.summary', {
+            tenantId: scope.tenantId,
+            siteId: scope.siteId,
+            cameraIds: scope.cameraIds,
+            from: scope.from,
+            to: scope.to,
+          }),
+        );
+        if (!hasSameScope(result.scope, scope)) throw new Error('Delivery summary scope mismatch');
+        if (
+          result.unlinkedSourceAlerts > result.sourceAlertCount ||
+          sumCounts(result.counts) !== result.deliveryJobs ||
+          CUSTOMER_DELIVERY_STATES.some(
+            (state) =>
+              (result.byChannel.email[state] ?? 0) + (result.byChannel.whatsapp[state] ?? 0) !==
+              (result.counts[state] ?? 0),
+          )
+        ) {
+          throw new Error('Delivery summary totals mismatch');
         }
-        if (selected.length && metrics.checkedAlertIds === 0)
-          throw new Error('Delivery reads unavailable');
+        const metrics: Record<string, number> = {
+          sourceAlerts: result.sourceAlertCount,
+          unlinkedSourceAlerts: result.unlinkedSourceAlerts,
+          deliveryJobs: result.deliveryJobs,
+        };
+        for (const state of CUSTOMER_DELIVERY_STATES) {
+          metrics[state] = result.counts[state] ?? 0;
+          metrics[`email_${state}`] = result.byChannel.email[state] ?? 0;
+          metrics[`whatsapp_${state}`] = result.byChannel.whatsapp[state] ?? 0;
+        }
         return {
-          status: 'partial',
+          status: scope.cameraIds.length === 0 ? 'available' : 'partial',
           metrics,
-          reason: `Linked alert evidence only, up to 100 scoped alert IDs; ${failedReads} owner reads failed. Submitted means provider acceptance, not delivery. Test-only jobs are separate. Report emails and unlinked jobs are excluded.`,
+          reason:
+            'Alert-owned delivery totals are scoped by tenant, camera, and [from, to). Submitted means provider acceptance, not delivery; authenticated callbacks establish delivery or read. Test-only, retrying, failed, and unlinked source alerts are counted separately. Totals cover retained owner records; report-email deliveries are excluded.',
+        };
+      },
+    ),
+    capture(
+      'forensics',
+      'forensics.report.site-summary',
+      'Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.',
+      async () => {
+        if (scope.cameraIds.length > 100)
+          throw new Error('Forensics summaries support at most 100 cameras');
+        const from = new Date(scope.from).toISOString();
+        const to = new Date(scope.to).toISOString();
+        const result = forensicsSummary.parse(
+          await read('forensics', 'forensics.report.site-summary', {
+            tenantId: scope.tenantId,
+            siteRef: scope.siteId,
+            cameraRefs: scope.cameraIds,
+            from,
+            to,
+          }),
+        );
+        if (
+          result.tenantId !== scope.tenantId ||
+          result.siteRef !== scope.siteId ||
+          !sameCameraScope(result.cameraRefs, scope.cameraIds) ||
+          result.interval.from !== from ||
+          result.interval.to !== to
+        ) {
+          throw new Error('Forensics summary scope mismatch');
+        }
+        const { searches, personTasks, retainedCoverage } = result;
+        if (
+          searches.queued + searches.running + searches.completed + searches.failed !==
+            searches.total ||
+          personTasks.pending + personTasks.completed + personTasks.failed !== personTasks.total ||
+          personTasks.completedWithResults + personTasks.completedWithoutResults !==
+            personTasks.completed ||
+          result.resultCount < personTasks.completedWithResults ||
+          (retainedCoverage.earliestEventAt === null) !==
+            (retainedCoverage.latestEventAt === null) ||
+          (retainedCoverage.earliestEventAt !== null &&
+            (retainedCoverage.earliestEventAt < from ||
+              retainedCoverage.latestEventAt! < retainedCoverage.earliestEventAt ||
+              retainedCoverage.latestEventAt! >= to))
+        ) {
+          throw new Error('Forensics summary totals or retained window mismatch');
+        }
+        return {
+          status: scope.cameraIds.length === 0 ? 'available' : 'partial',
+          metrics: {
+            searches_total: searches.total,
+            searches_queued: searches.queued,
+            searches_running: searches.running,
+            searches_completed: searches.completed,
+            searches_failed: searches.failed,
+            person_tasks_total: personTasks.total,
+            person_tasks_pending: personTasks.pending,
+            person_tasks_completed: personTasks.completed,
+            person_tasks_failed: personTasks.failed,
+            person_tasks_completed_with_results: personTasks.completedWithResults,
+            person_tasks_completed_without_results: personTasks.completedWithoutResults,
+            result_count: result.resultCount,
+          },
+          reason: `Forensics owner aggregates retained search rows only (${retainedCoverage.earliestEventAt ?? 'no retained rows'} to ${retainedCoverage.latestEventAt ?? 'no retained rows'}; captured ${result.capturedAt}). Completed-without-results counts only done tasks; pending and failed tasks are separate. Result totals include completed tasks only. Person identities, search/task IDs, evidence and URLs are excluded.`,
         };
       },
     ),
   ]);
-  sources.systemHealth = {
-    status: 'unavailable',
-    source: 'none',
-    timeBasis: 'No site-scoped health history.',
-    reason:
-      'Existing health APIs expose global current service readiness, which cannot establish site health or historical uptime.',
-  };
+  const parsedCameraHealth = cameraHealthSnapshot.safeParse(cameraHealth);
+  const validCameraHealth =
+    parsedCameraHealth.success &&
+    parsedCameraHealth.data.onlineCameras +
+      parsedCameraHealth.data.degradedCameras +
+      parsedCameraHealth.data.confirmedOfflineCameras +
+      parsedCameraHealth.data.unreportedCameras ===
+      parsedCameraHealth.data.configuredCameras
+      ? parsedCameraHealth.data
+      : undefined;
+  sources.systemHealth = validCameraHealth
+    ? {
+        status: validCameraHealth.unreportedCameras > 0 ? 'partial' : 'available',
+        source: 'topology.cameras + live_state.current_status',
+        timeBasis: `Current camera status snapshot captured at ${validCameraHealth.capturedAt}; historical uptime is unavailable.`,
+        metrics: {
+          configuredCameras: validCameraHealth.configuredCameras,
+          onlineCameras: validCameraHealth.onlineCameras,
+          degradedCameras: validCameraHealth.degradedCameras,
+          confirmedOfflineCameras: validCameraHealth.confirmedOfflineCameras,
+          unreportedCameras: validCameraHealth.unreportedCameras,
+        },
+        reason:
+          'Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This point-in-time snapshot does not establish historical uptime.',
+      }
+    : {
+        status: 'unavailable',
+        source: cameraHealth ? 'topology.cameras + live_state.current_status' : 'none',
+        timeBasis: cameraHealth
+          ? 'Current camera status snapshot was rejected; historical uptime is unavailable.'
+          : 'No site-scoped health history.',
+        reason: cameraHealth
+          ? 'Camera snapshot was invalid or its status counts did not sum to configured cameras.'
+          : 'Existing health APIs expose global current service readiness, which cannot establish site health or historical uptime.',
+      };
   return { scope, capturedAt: new Date().toISOString(), sources };
 }

@@ -34,7 +34,7 @@ import {
 } from '@/lib/alert-taxonomy';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
-import { DASHBOARD_NAV_ACCESS, hasDirectAccess } from '@/lib/access-control';
+import { hasDirectAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useFiltersStore } from '@/store/filters';
 
@@ -1143,7 +1143,9 @@ export function useZonesRegistry() {
 
 export function useDashboardSnapshot() {
   const { access, loading: accessLoading } = useEffectiveAccess();
-  const canUseRealtimeDashboard = hasDirectAccess(access, DASHBOARD_NAV_ACCESS);
+  const canUseRealtimeDashboard = hasDirectAccess(access, {
+    any: ['dashboard.events.read'],
+  });
   const scope = usePwaScope();
   const cacheKey = React.useMemo(() => buildReadCacheKey(scope, 'dashboard-snapshot'), [scope]);
   const request = React.useCallback(async (): Promise<MallOccupancySnapshot> => {

@@ -1665,10 +1665,14 @@ function wrapOptionalProviderBindings(dumped, document) {
     'SecretProviderClass/alerts-service-secret-manager-placeholder': [
       ['-alerts-twilio-auth-token/versions/', 'alerts-twilio-enabled'],
       ['-provider-delivery-callback-hmac-key/versions/', 'provider-delivery-callback-v1-enabled'],
+      ['-alerts-meta-app-secret/versions/', 'meta-webhook-enabled'],
+      ['-alerts-meta-webhook-verify-token/versions/', 'meta-webhook-enabled'],
     ],
     'Deployment/alerts-service': [
       ['name: TWILIO_AUTH_TOKEN_FILE', 'alerts-twilio-enabled'],
       ['name: ALERTS_DELIVERY_CALLBACK_V1_SECRET_FILE', 'provider-delivery-callback-v1-enabled'],
+      ['name: META_APP_SECRET_FILE', 'meta-webhook-enabled'],
+      ['name: META_WEBHOOK_VERIFY_TOKEN_FILE', 'meta-webhook-enabled'],
     ],
     'SecretProviderClass/forensics-service-secret-manager-placeholder': [
       ['key: FORENSICS_PROCESSOR_BEARER_TOKEN', 'forensics-processor-enabled'],

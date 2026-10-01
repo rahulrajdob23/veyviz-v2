@@ -137,6 +137,47 @@ describe('DeliveryOutboxService durable worker', () => {
     );
   });
 
+  it('records Meta delivery and clears the retained retry payload', async () => {
+    const { jobModel, service } = createHarness();
+    const job = claimedJob({
+      status: 'sent',
+      provider: 'meta',
+      channel: 'whatsapp',
+      providerMessageId: 'wamid-1',
+      deliveryState: 'accepted',
+    });
+    jobModel.find.mockReturnValueOnce(execResult([job]));
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(job));
+    const occurredAt = new Date('2026-07-04T09:30:00Z');
+
+    await expect(
+      service.recordMetaProviderCallback({
+        providerMessageId: 'wamid-1',
+        recipientId: '919876543210',
+        state: 'delivered',
+        occurredAt,
+      }),
+    ).resolves.toEqual({ applied: true });
+
+    expect(jobModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        providerCallbackState: { $exists: false },
+      }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'sent',
+          deliveryState: 'delivered',
+          providerCallbackAuthenticated: true,
+          providerCallbackState: 'delivered',
+          providerDeliveredAt: occurredAt,
+        }),
+        $unset: { payload: '', failureReason: '', failedAt: '' },
+      }),
+      { new: true },
+    );
+  });
+
   it.each([
     ['read', 'delivered', '2026-07-04T10:00:00Z'],
     ['delivered', 'failed', '2026-07-04T10:00:00Z'],
@@ -743,6 +784,86 @@ describe('DeliveryOutboxService durable worker', () => {
     expect(result[0]).not.toHaveProperty('providerRequestKey');
     expect(result[0].failureReason).not.toContain('private-value');
     expect(result[0].failureReason).not.toContain('+15550001111');
+  });
+
+  it('aggregates retained alert delivery truth by channel without the report 100 alert cap', async () => {
+    const { jobModel, service } = createHarness();
+    const batchSizes: number[] = [];
+    const rows = [
+      { channel: 'email', dryRun: true, status: 'sent' },
+      { channel: 'email', status: 'sent', providerAcceptanceState: 'accepted' },
+      {
+        channel: 'whatsapp',
+        status: 'sent',
+        providerCallbackAuthenticated: true,
+        providerCallbackState: 'delivered',
+        providerDeliveredAt: new Date('2026-07-04T09:00:00.000Z'),
+      },
+      { channel: 'whatsapp', status: 'retry_scheduled' },
+      { channel: 'email', status: 'failed' },
+    ];
+    jobModel.find.mockImplementation((filter: ModelRecord = {}) => {
+      const ids = filter.sourceId as { $in: string[] };
+      batchSizes.push(ids.$in.length);
+      const query = {
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(rows),
+      };
+      return query as any;
+    });
+
+    const result = await service.summarizeForSources({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceIds: Array.from({ length: 501 }, (_, index) => `alert-${index}`),
+    });
+
+    expect(batchSizes).toEqual([500, 1]);
+    expect(jobModel.find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceId: { $in: expect.any(Array) },
+    });
+    expect(result).toEqual({
+      deliveryJobs: 10,
+      counts: {
+        test_only: 2,
+        queued: 0,
+        sending: 0,
+        submitted: 2,
+        delivered: 2,
+        read: 0,
+        retrying: 2,
+        failed: 2,
+        unknown: 0,
+      },
+      byChannel: {
+        email: {
+          test_only: 2,
+          queued: 0,
+          sending: 0,
+          submitted: 2,
+          delivered: 0,
+          read: 0,
+          retrying: 0,
+          failed: 2,
+          unknown: 0,
+        },
+        whatsapp: {
+          test_only: 0,
+          queued: 0,
+          sending: 0,
+          submitted: 0,
+          delivered: 2,
+          read: 0,
+          retrying: 2,
+          failed: 0,
+          unknown: 0,
+        },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('recipient');
   });
 
   it('requires tenant-bound authenticated callback evidence for delivered truth', async () => {

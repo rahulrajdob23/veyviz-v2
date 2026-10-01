@@ -1,11 +1,37 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { assignmentVersion, auditAssignment } from '../domain/service-client-ai-assignment';
+import type { AiRequestAssignmentResolve } from '@veyviz/contracts';
 import type { PoolClient, QueryResultRow } from 'pg';
 import { DeviceIdentityPostgresService } from './device-identity-postgres.service';
 
 export type IdentitySubjectKind = 'device' | 'service_client';
 export type JsonRecord = Record<string, unknown>;
+
+function topologySyncAccessState(client: JsonRecord | undefined) {
+  const purposes = Array.isArray(client?.requestedPurposes) ? client.requestedPurposes : [];
+  return {
+    active: client?.adminStatus === 'active',
+    topologySync: purposes.includes('topology_sync'),
+    calibrationReadiness: purposes.includes('calibration_readiness'),
+  };
+}
+
+function nextTopologySyncAssociationVersion(current: JsonRecord, next: JsonRecord) {
+  const rawVersion = current.topologySyncAssociationVersion;
+  const version =
+    Number.isSafeInteger(rawVersion) && Number(rawVersion) > 0 ? Number(rawVersion) : 1;
+  const before = topologySyncAccessState(current);
+  const after = topologySyncAccessState(next);
+  const changed =
+    before.active !== after.active ||
+    before.topologySync !== after.topologySync ||
+    before.calibrationReadiness !== after.calibrationReadiness;
+  if (!changed) return version;
+  if (version >= Number.MAX_SAFE_INTEGER)
+    throw new ConflictException('topology sync association version exhausted');
+  return version + 1;
+}
 
 type DocumentRow = QueryResultRow & { document: JsonRecord };
 type CertificateRow = DocumentRow & { revoked_at?: Date | null };
@@ -283,7 +309,9 @@ export class DeviceIdentityStore {
        left join device_identity_service_clients registry on registry.tenant_id = $1 and registry.client_id = requested.client_id`,
       [tenantId, clientIds],
     );
-    return result.rows.filter(row => row.revoked_at).map(row => ({ clientId: row.client_id, revokedAt: new Date(row.revoked_at!).getTime() }));
+    return result.rows
+      .filter((row) => row.revoked_at)
+      .map((row) => ({ clientId: row.client_id, revokedAt: new Date(row.revoked_at!).getTime() }));
   }
 
   async listServiceClients(tenantId: string) {
@@ -303,6 +331,27 @@ export class DeviceIdentityStore {
       [tenantId],
     );
     return rows.rows.map((row) => row.document);
+  }
+
+  async listAiAssignmentCandidateIdsForRequest(request: AiRequestAssignmentResolve) {
+    const rows = await this.db.query<{ client_id: string }>(
+      `select client_id from device_identity_service_clients
+       where tenant_id = $1
+         and document->>'adminStatus' = 'active'
+         and document->'requestedPurposes' @> '["ai_jobs"]'::jsonb
+         and document->'aiWorkerAssignment'->>'state' = 'active'
+         and document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'
+         and document->'aiWorkerAssignment'->'grant'->'cameraRefs' @> jsonb_build_array($2::text)
+         and document->'aiWorkerAssignment'->'grant'->'scopeRefs' @> jsonb_build_array($3::text)
+         and document->'aiWorkerAssignment'->'grant'->'capabilities' ? $4
+         and document->'aiWorkerAssignment'->'grant'->'kinds' @> jsonb_build_array($5::text)
+         and document->'aiWorkerAssignment'->'scopeCameraRelations' @>
+             jsonb_build_array(jsonb_build_object('scopeRef', $3::text, 'cameraRef', $2::text))
+       order by client_id
+       limit 65`,
+      [request.tenantId, request.cameraRef, request.scopeRef, request.capability, request.kind],
+    );
+    return rows.rows.map((row) => row.client_id);
   }
 
   async getServiceClient(tenantId: string, clientId: string) {
@@ -346,23 +395,39 @@ export class DeviceIdentityStore {
       updatedAt: new Date().toISOString(),
     };
     // Merge in PostgreSQL so unrelated edits cannot restore a stale AI grant.
-    const merge = async (runner: {
-      query: (text: string, values: unknown[]) => Promise<{ rows: DocumentRow[] }>;
-    }) => {
+    const merge = async (
+      runner: {
+        query: (text: string, values: unknown[]) => Promise<{ rows: DocumentRow[] }>;
+      },
+      mergedPatch = patch,
+    ) => {
       const result = await runner.query(
         `update device_identity_service_clients set document = document || $3::jsonb, updated_at = now()
          where tenant_id = $1 and client_id = $2 returning document`,
         [
           tenantId,
           clientId,
-          JSON.stringify({ ...patch, tenantId, clientId, updatedAt: document.updatedAt }),
+          JSON.stringify({ ...mergedPatch, tenantId, clientId, updatedAt: document.updatedAt }),
         ],
       );
-      return result.rows[0]?.document ?? document;
+      return result.rows[0]?.document ?? { ...document, ...mergedPatch };
     };
     if ('adminStatus' in patch || 'requestedPurposes' in patch) {
       return this.db.transaction(async (client) => {
-        const saved = await merge(client);
+        const locked = await client.query<DocumentRow>(
+          'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
+          [tenantId, clientId],
+        );
+        const latest = locked.rows[0]?.document;
+        if (!latest) throw new NotFoundException('service client not found');
+        const accessPatch = {
+          ...patch,
+          topologySyncAssociationVersion: nextTopologySyncAssociationVersion(latest, {
+            ...latest,
+            ...patch,
+          }),
+        };
+        const saved = await merge(client, accessPatch);
         await this.scheduleRuntimeProjection(
           client,
           tenantId,
@@ -397,9 +462,13 @@ export class DeviceIdentityStore {
           assignmentVersion(assignment) !== expectedVersion + 1
         )
           throw new ConflictException('AI Connector assignment changed; reload before saving');
+        const nextClient = { ...current, ...patch };
         const document = {
           ...current,
           ...patch,
+          topologySyncAssociationVersion: current
+            ? nextTopologySyncAssociationVersion(current, nextClient)
+            : 1,
           tenantId,
           clientId,
           aiWorkerAssignment: assignment,

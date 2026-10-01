@@ -1254,6 +1254,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'forensicsOutbox',
     'forensicsAiJobs',
     'forensicsAiNotices',
+    'forensicsAiExecutionConfigs',
   ],
   'iam.tenant.purge': [
     'iam_principal_bindings',
@@ -1293,6 +1294,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'zones',
     'cameraCalibrations',
     'aiRuleCriteria',
+    'aiSyncReports',
     'topologySyncEvents',
     'syncCounters',
     // pack-14 Phase B, created in the change that declares them (R4).

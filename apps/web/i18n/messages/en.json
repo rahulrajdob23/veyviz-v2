@@ -326,7 +326,7 @@
       "sections": {
         "globalKpis": "Headline numbers",
         "infrastructure": "Site summary",
-        "trends": "Visitor trends",
+        "trends": "Sampled entry and exit crossings",
         "leaderboards": "Top performers",
         "hotColdZones": "Busiest and quietest areas",
         "directory": "Cameras, shops, walkways and areas"
@@ -338,12 +338,12 @@
       "infrastructure": {
         "floors": "Floors:",
         "stores": "Shops monitored:",
-        "alerts": "Alerts:",
-        "byFloor": "By floor",
-        "byZone": "By zone",
+        "alerts": "Alert incidents:",
+        "byFloor": "Incidents by floor",
+        "byZone": "Incidents by zone",
         "none": "None",
-        "floorsReporting": "{count, plural, one {# floor with alerts} other {# floors with alerts}}",
-        "zonesReporting": "{count, plural, one {# zone with alerts} other {# zones with alerts}}"
+        "floorsReporting": "{count, plural, one {# floor with incidents} other {# floors with incidents}}",
+        "zonesReporting": "{count, plural, one {# zone with incidents} other {# zones with incidents}}"
       },
       "queue": {
         "eyebrow": "Queue incidents",
@@ -430,13 +430,13 @@
       "leaderboards": {
         "title": "Top performers",
         "tabs": {
-          "conversion": "Best capture rate",
+          "conversion": "Most store entry crossings",
           "flow": "Busiest walkways",
           "density": "Most crowded",
           "dwell": "Longest stays"
         },
         "captions": {
-          "conversion": "Capture rate",
+          "conversion": "Store entry crossings · rolling 24h",
           "flow": "Total people",
           "density": "People now",
           "dwell": "Average stay"
@@ -936,7 +936,27 @@
         "loadingLinkedRecording": "Loading linked recording…",
         "retry": "Retry"
       },
+      "groups": {
+        "site": "Site",
+        "floor": "Floor",
+        "zone": "Zone"
+      },
+      "row": {
+        "cameraNotInList": "This camera is not in the camera list.",
+        "clipCount": "{count, plural, one {# clip} other {# clips}}",
+        "clipPreviewAria": "Recording thumbnail: {label}",
+        "defaultClipName": "Recording segment",
+        "openClipAria": "Open recording: {label} ({duration})"
+      },
       "drawer": {
+        "defaultClipName": "Recording segment",
+        "cameraNotInList": "This camera is not in the camera list.",
+        "tags": "Tags",
+        "playbackNotAllowed": "You do not have permission to play this recording.",
+        "playbackOffline": "Playback is unavailable while you are offline.",
+        "playbackUnavailable": "Playback is unavailable for this recording.",
+        "linkUnavailable": "A private playback link is not available.",
+        "refreshLink": "Refresh link",
         "deleteTitle": "Delete recording permanently",
         "deleteConfirmInstruction": "Type {token} to confirm. This removes the clip and associated metadata.",
         "confirmLabel": "Confirm recording delete",
@@ -947,7 +967,11 @@
         "privateClipLink": "Private clip link",
         "copyPrivateClipLink": "Copy private clip link",
         "deleteRecording": "Delete recording",
-        "close": "Close"
+        "close": "Close",
+        "deleteSuccessTitle": "Recording deleted",
+        "deleteSuccessMessage": "The recording and its details have been removed.",
+        "deleteErrorTitle": "Could not delete recording",
+        "deleteErrorMessage": "Try again. If the problem continues, ask your administrator for help."
       }
     }
   },
@@ -1841,6 +1865,47 @@
         "lastFailure": "Last failure: {reason}",
         "noDeliveryRecorded": "No delivery recorded"
       },
+      "forensicsAi": {
+        "title": "Forensics AI execution",
+        "description": "Assign the explicit recipe, provider, and model references used for face-search work on this service-client. No defaults are selected.",
+        "states": {
+          "active": "Active",
+          "disabled": "Disabled",
+          "revoked": "Revoked"
+        },
+        "revision": "Revision {revision}",
+        "liveReady": "Live configuration is active. This records configuration only; verify service readiness separately.",
+        "mockOnly": "Mock configuration. This does not count as live AI readiness.",
+        "liveUnavailable": "Live readiness is not confirmed.",
+        "notConfigured": "No execution configuration has been saved.",
+        "configurationState": "Configuration state",
+        "executionMode": "Execution mode",
+        "modePlaceholder": "Choose a mode",
+        "modes": {
+          "live": "Live",
+          "mock": "Mock"
+        },
+        "recipeRef": "Recipe reference",
+        "providerRef": "Provider reference",
+        "modelRef": "Model reference",
+        "referenceHint": "Enter the exact references supplied by the AI service. Mock references are for mock journeys only.",
+        "validationRequired": "Choose a mode and enter all three references.",
+        "save": "Save new revision",
+        "saving": "Saving...",
+        "revoke": "Revoke configuration",
+        "revokeConfirmTitle": "Revoke this AI configuration?",
+        "revokeConfirmDescription": "This permanently invalidates earlier pinned revisions for this service-client. New face-search requests will remain unavailable until a new configuration is saved.",
+        "confirmRevoke": "Revoke configuration",
+        "revoking": "Revoking...",
+        "errors": {
+          "permissionDenied": "You do not have permission to change this AI configuration. Ask a tenant administrator with service-client configuration access.",
+          "invalidConfiguration": "The AI configuration was not accepted. Check the mode and all three references, then try again.",
+          "configurationNotFound": "This service-client AI configuration could not be found. Refresh the page and try again.",
+          "configurationConflict": "This AI configuration changed or was revoked before the request completed. Refresh the page before trying again.",
+          "serviceUnavailable": "The Forensics AI configuration service is unavailable. Try again shortly.",
+          "generic": "We could not save this AI configuration change. Check your connection and try again."
+        }
+      },
       "detail": {
         "backToList": "Back to service clients",
         "certificateInventory": "Certificate inventory",
@@ -1960,6 +2025,72 @@
         "permissionsLabel": "Permissions it will hold",
         "title": "What this will be allowed to do"
       },
+      "purposeOptions": {
+        "alerts_ingest": {
+          "label": "Alerts ingest",
+          "description": "Write alert ingests from the external runtime."
+        },
+        "recordings_ingest": {
+          "label": "Recordings ingest",
+          "description": "Write recording ingests from the external runtime."
+        },
+        "lpr_recognitions_ingest": {
+          "label": "LPR recognitions ingest",
+          "description": "Receive LPR recognition ingests for the external runtime."
+        },
+        "watchlist_sync": {
+          "label": "Watchlist sync",
+          "description": "Read watchlist sync updates for the external runtime."
+        },
+        "topology_sync": {
+          "label": "Topology sync",
+          "description": "Read topology sync updates for the external runtime."
+        },
+        "calibration_readiness": {
+          "label": "Calibration readiness",
+          "description": "Write AI calibration readiness reports for cameras."
+        },
+        "ai_rule_measurements_ingest": {
+          "label": "AI rule measurements ingest",
+          "description": "Write AI rule measurement events for calibrated drawing rules."
+        },
+        "forensics_callbacks": {
+          "label": "Forensics callbacks",
+          "description": "Write forensics callbacks from the external runtime."
+        },
+        "self_cert_rotation": {
+          "label": "Self cert rotation",
+          "description": "Explicitly grants certificate rotation. Never auto-granted."
+        }
+      },
+      "permissionModels": {
+        "legacy_full_runtime_bundle_v1": {
+          "label": "Legacy full runtime bundle v1",
+          "description": "Back-compat bundle kept for existing clients that still depend on the broad runtime surface."
+        },
+        "scoped_runtime_bundle_v2": {
+          "label": "Scoped runtime bundle v2",
+          "description": "Least-privilege bundle derived from the requested capabilities."
+        }
+      },
+      "lifecycle": {
+        "onboarding": {
+          "not_onboarded": "Not onboarded",
+          "bootstrap_issued": "Bootstrap issued",
+          "certificate_active": "Certificate active",
+          "certificate_revoked": "Certificate revoked",
+          "certificate_expired": "Certificate expired"
+        },
+        "admin": {
+          "active": "Active",
+          "bootstrap_blocked": "Bootstrap blocked"
+        },
+        "certificate": {
+          "active": "Active",
+          "revoked": "Revoked",
+          "expired": "Expired"
+        }
+      },
       "states": {
         "active": "Active",
         "bootstrapBlocked": "Bootstrap blocked",
@@ -2006,6 +2137,10 @@
         "bootstrapIssuedDescription": "Copy the joining code now and send it to the person setting the system up. It works once.",
         "certificateRevokeFailed": "We could not withdraw the certificate",
         "certificateRevoked": "Certificate withdrawn",
+        "forensicsAiSaveFailed": "Unable to save Forensics AI configuration",
+        "forensicsAiSaved": "Forensics AI configuration revision saved",
+        "forensicsAiRevokeFailed": "Unable to revoke Forensics AI configuration",
+        "forensicsAiRevoked": "Forensics AI configuration revoked",
         "forensicsSaveFailed": "Unable to save forensics processor",
         "forensicsSaved": "Forensics processor saved",
         "newRequest": "New request",

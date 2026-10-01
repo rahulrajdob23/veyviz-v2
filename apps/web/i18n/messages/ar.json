@@ -326,7 +326,7 @@
       "sections": {
         "globalKpis": "الأرقام الرئيسية",
         "infrastructure": "ملخّص الموقع",
-        "trends": "اتجاهات الزوار",
+        "trends": "عبور الدخول والخروج بالعينة",
         "leaderboards": "الأفضل أداءً",
         "hotColdZones": "أكثر المناطق ازدحامًا وأهدؤها",
         "directory": "الكاميرات والمتاجر والممرات والمناطق"
@@ -338,12 +338,12 @@
       "infrastructure": {
         "floors": "الطوابق:",
         "stores": "المتاجر المراقَبة:",
-        "alerts": "التنبيهات:",
-        "byFloor": "حسب الطابق",
-        "byZone": "حسب المنطقة",
+        "alerts": "حوادث التنبيه:",
+        "byFloor": "الحوادث حسب الطابق",
+        "byZone": "الحوادث حسب المنطقة",
         "none": "لا شيء",
-        "floorsReporting": "{count, plural, one {طابق واحد به تنبيهات} two {طابقان بهما تنبيهات} few {# طوابق بها تنبيهات} many {# طابقًا بها تنبيهات} other {# طابق به تنبيهات}}",
-        "zonesReporting": "{count, plural, one {منطقة واحدة بها تنبيهات} two {منطقتان بهما تنبيهات} few {# مناطق بها تنبيهات} many {# منطقةً بها تنبيهات} other {# منطقة بها تنبيهات}}"
+        "floorsReporting": "{count, plural, one {طابق واحد به حوادث} two {طابقان بهما حوادث} few {# طوابق بها حوادث} many {# طابقًا بها حوادث} other {# طابق به حوادث}}",
+        "zonesReporting": "{count, plural, one {منطقة واحدة بها حوادث} two {منطقتان بهما حوادث} few {# مناطق بها حوادث} many {# منطقةً بها حوادث} other {# منطقة بها حوادث}}"
       },
       "queue": {
         "eyebrow": "حوادث الطوابير",
@@ -430,13 +430,13 @@
       "leaderboards": {
         "title": "الأفضل أداءً",
         "tabs": {
-          "conversion": "أعلى نسبة استقطاب",
+          "conversion": "أعلى عدد لعبور مداخل المتاجر",
           "flow": "أكثر الممرات ازدحامًا",
           "density": "الأكثر ازدحامًا",
           "dwell": "أطول مدة بقاء"
         },
         "captions": {
-          "conversion": "نسبة الاستقطاب",
+          "conversion": "عمليات عبور مداخل المتاجر · آخر ٢٤ ساعة",
           "flow": "إجمالي الأشخاص",
           "density": "الأشخاص الآن",
           "dwell": "متوسط مدة البقاء"
@@ -828,41 +828,65 @@
   },
   "recordings": {
     "page": {
-      "title": "Recordings",
-      "description": "Browse recorded clips and request short-lived playback links.",
+      "title": "التسجيلات",
+      "description": "استعرض المقاطع المسجلة واطلب روابط تشغيل مؤقتة.",
       "filters": {
-        "site": "Site",
-        "allSites": "All Sites",
-        "floor": "Floor",
-        "allFloors": "All floors",
-        "zone": "Zone",
-        "allZones": "All zones",
-        "camera": "Camera",
-        "allCameras": "All Cameras",
-        "labelContains": "Label contains",
-        "labelPlaceholder": "e.g. motion",
-        "reset": "Reset"
+        "site": "الموقع",
+        "allSites": "جميع المواقع",
+        "floor": "الطابق",
+        "allFloors": "جميع الطوابق",
+        "zone": "المنطقة",
+        "allZones": "جميع المناطق",
+        "camera": "الكاميرا",
+        "allCameras": "جميع الكاميرات",
+        "labelContains": "يحتوي التصنيف على",
+        "labelPlaceholder": "مثال: حركة",
+        "reset": "إعادة ضبط"
       },
       "states": {
-        "loading": "Loading recordings...",
-        "empty": "No recordings found for the selected filters.",
-        "loadError": "Unable to load recordings. Try adjusting your filters.",
+        "loading": "جارٍ تحميل التسجيلات...",
+        "empty": "لم يتم العثور على تسجيلات وفق عوامل التصفية المحددة.",
+        "loadError": "تعذّر تحميل التسجيلات. جرّب تغيير عوامل التصفية.",
         "loadWarning": "تعذّر تحميل التسجيلات، لذا فإن أعداد المقاطع أدناه ليست إجابة كاملة.",
         "loadingLinkedRecording": "جارٍ تحميل التسجيل المرتبط…",
         "retry": "إعادة المحاولة"
       },
+      "groups": {
+        "site": "الموقع",
+        "floor": "الطابق",
+        "zone": "المنطقة"
+      },
+      "row": {
+        "cameraNotInList": "هذه الكاميرا غير موجودة في قائمة الكاميرات.",
+        "clipCount": "{count, plural, zero {لا توجد مقاطع} one {مقطع واحد} two {مقطعان} few {# مقاطع} many {# مقطعًا} other {# مقطع}}",
+        "clipPreviewAria": "صورة معاينة التسجيل: {label}",
+        "defaultClipName": "مقطع تسجيل",
+        "openClipAria": "فتح التسجيل {label}، مدته {duration}"
+      },
       "drawer": {
-        "deleteTitle": "Delete recording permanently",
-        "deleteConfirmInstruction": "Type {token} to confirm. This removes the clip and associated metadata.",
-        "confirmLabel": "Confirm recording delete",
-        "cancel": "Cancel",
-        "deleting": "Deleting…",
-        "deletePermanently": "Delete permanently",
-        "sendToForensics": "Send to Forensics",
-        "privateClipLink": "Private clip link",
-        "copyPrivateClipLink": "Copy private clip link",
-        "deleteRecording": "Delete recording",
-        "close": "Close"
+        "defaultClipName": "مقطع تسجيل",
+        "cameraNotInList": "هذه الكاميرا غير موجودة في قائمة الكاميرات.",
+        "tags": "الوسوم",
+        "playbackNotAllowed": "ليس لديك صلاحية تشغيل هذا التسجيل.",
+        "playbackOffline": "التشغيل غير متاح دون اتصال بالإنترنت.",
+        "playbackUnavailable": "تشغيل هذا التسجيل غير متاح.",
+        "linkUnavailable": "رابط التشغيل الخاص غير متاح.",
+        "refreshLink": "تحديث الرابط",
+        "deleteTitle": "حذف التسجيل نهائيًا",
+        "deleteConfirmInstruction": "اكتب {token} للتأكيد. سيؤدي ذلك إلى إزالة المقطع والبيانات الوصفية المرتبطة به.",
+        "confirmLabel": "تأكيد حذف التسجيل",
+        "cancel": "إلغاء",
+        "deleting": "جارٍ الحذف…",
+        "deletePermanently": "حذف نهائي",
+        "sendToForensics": "إرسال إلى التحليل الجنائي",
+        "privateClipLink": "رابط المقطع الخاص",
+        "copyPrivateClipLink": "نسخ رابط المقطع الخاص",
+        "deleteRecording": "حذف التسجيل",
+        "close": "إغلاق",
+        "deleteSuccessTitle": "تم حذف التسجيل",
+        "deleteSuccessMessage": "تمت إزالة التسجيل وتفاصيله.",
+        "deleteErrorTitle": "تعذّر حذف التسجيل",
+        "deleteErrorMessage": "حاول مرة أخرى. إذا استمرت المشكلة، اطلب المساعدة من المسؤول."
       }
     }
   },
@@ -1773,6 +1797,72 @@
       }
     },
     "serviceClients": {
+      "purposeOptions": {
+        "alerts_ingest": {
+          "label": "إدخال التنبيهات",
+          "description": "إرسال بيانات التنبيهات من النظام الخارجي إلى Veyviz."
+        },
+        "recordings_ingest": {
+          "label": "إدخال التسجيلات",
+          "description": "إرسال بيانات التسجيلات من النظام الخارجي إلى Veyviz."
+        },
+        "lpr_recognitions_ingest": {
+          "label": "إدخال قراءات لوحات المركبات",
+          "description": "استقبال قراءات LPR من النظام الخارجي."
+        },
+        "watchlist_sync": {
+          "label": "مزامنة قائمة المراقبة",
+          "description": "قراءة تحديثات مزامنة قائمة المراقبة للنظام الخارجي."
+        },
+        "topology_sync": {
+          "label": "مزامنة الطوبولوجيا",
+          "description": "قراءة تحديثات الطوبولوجيا للنظام الخارجي."
+        },
+        "calibration_readiness": {
+          "label": "جاهزية المعايرة",
+          "description": "إرسال تقارير جاهزية معايرة الذكاء الاصطناعي للكاميرات."
+        },
+        "ai_rule_measurements_ingest": {
+          "label": "إدخال قياسات قواعد الذكاء الاصطناعي",
+          "description": "إرسال أحداث قياس قواعد الذكاء الاصطناعي لقواعد الرسم المعايرة."
+        },
+        "forensics_callbacks": {
+          "label": "استجابات التحقيقات",
+          "description": "إرسال استجابات التحقيقات من النظام الخارجي."
+        },
+        "self_cert_rotation": {
+          "label": "تدوير الشهادة الذاتي",
+          "description": "يمنح صلاحية تدوير الشهادة صراحةً. لا تُمنح تلقائياً."
+        }
+      },
+      "permissionModels": {
+        "legacy_full_runtime_bundle_v1": {
+          "label": "حزمة التشغيل الكاملة القديمة v1",
+          "description": "حزمة توافق قديمة للعملاء الذين ما زالوا يعتمدون على صلاحيات التشغيل الواسعة."
+        },
+        "scoped_runtime_bundle_v2": {
+          "label": "حزمة التشغيل محددة النطاق v2",
+          "description": "حزمة بأقل صلاحيات تُشتق من القدرات المطلوبة."
+        }
+      },
+      "lifecycle": {
+        "onboarding": {
+          "not_onboarded": "لم يبدأ الإعداد",
+          "bootstrap_issued": "تم إصدار حزمة الإعداد",
+          "certificate_active": "الشهادة نشطة",
+          "certificate_revoked": "تم إلغاء الشهادة",
+          "certificate_expired": "انتهت صلاحية الشهادة"
+        },
+        "admin": {
+          "active": "نشط",
+          "bootstrap_blocked": "الإعداد محظور"
+        },
+        "certificate": {
+          "active": "نشطة",
+          "revoked": "ملغاة",
+          "expired": "منتهية الصلاحية"
+        }
+      },
       "access": {
         "checking": "جارٍ التحقق من صلاحياتك...",
         "deniedAction": "العودة إلى لوحة المعلومات",
@@ -1840,6 +1930,47 @@
         "lastDelivery": "آخر إرسال: {value}",
         "lastFailure": "آخر إخفاق: {reason}",
         "noDeliveryRecorded": "لا يوجد إرسال مسجل"
+      },
+      "forensicsAi": {
+        "title": "إعداد تنفيذ الذكاء الاصطناعي للتحقيقات",
+        "description": "حدد مراجع الوصفة ومزود الذكاء الاصطناعي والنموذج المستخدمة في مهام البحث عن الوجوه لهذا العميل. لا يتم اختيار قيم افتراضية.",
+        "states": {
+          "active": "نشط",
+          "disabled": "معطل",
+          "revoked": "ملغى"
+        },
+        "revision": "المراجعة {revision}",
+        "liveReady": "إعداد التشغيل المباشر نشط. يسجل هذا الإعداد فقط؛ تحقق من جاهزية الخدمة بشكل منفصل.",
+        "mockOnly": "إعداد اختباري. لا يعد دليلا على جاهزية الذكاء الاصطناعي المباشرة.",
+        "liveUnavailable": "لم يتم تأكيد الجاهزية المباشرة.",
+        "notConfigured": "لم يتم حفظ إعداد للتشغيل بعد.",
+        "configurationState": "حالة الإعداد",
+        "executionMode": "وضع التشغيل",
+        "modePlaceholder": "اختر الوضع",
+        "modes": {
+          "live": "مباشر",
+          "mock": "اختباري"
+        },
+        "recipeRef": "مرجع الوصفة",
+        "providerRef": "مرجع المزود",
+        "modelRef": "مرجع النموذج",
+        "referenceHint": "أدخل المراجع الدقيقة التي توفرها خدمة الذكاء الاصطناعي. استخدم مراجع الاختبار لمسارات الاختبار فقط.",
+        "validationRequired": "اختر وضعا وأدخل المراجع الثلاثة.",
+        "save": "حفظ مراجعة جديدة",
+        "saving": "جارٍ الحفظ...",
+        "revoke": "إلغاء إعداد الذكاء الاصطناعي",
+        "revokeConfirmTitle": "إلغاء هذا الإعداد؟",
+        "revokeConfirmDescription": "سيؤدي ذلك إلى إبطال المراجعات المثبتة السابقة لهذا العميل نهائيا. ستظل طلبات البحث عن الوجوه غير متاحة حتى يتم حفظ إعداد جديد.",
+        "confirmRevoke": "إلغاء الإعداد",
+        "revoking": "جارٍ الإلغاء...",
+        "errors": {
+          "permissionDenied": "لا تملك صلاحية تغيير إعداد الذكاء الاصطناعي هذا. اطلب من مسؤول المستأجر الذي يملك صلاحية إعداد عملاء الخدمة تنفيذ ذلك.",
+          "invalidConfiguration": "لم يتم قبول إعداد الذكاء الاصطناعي. تحقق من الوضع والمراجع الثلاثة ثم أعد المحاولة.",
+          "configurationNotFound": "تعذر العثور على إعداد الذكاء الاصطناعي لعميل الخدمة هذا. حدّث الصفحة ثم أعد المحاولة.",
+          "configurationConflict": "تغير إعداد الذكاء الاصطناعي أو أُلغي قبل اكتمال الطلب. حدّث الصفحة قبل إعادة المحاولة.",
+          "serviceUnavailable": "خدمة إعداد الذكاء الاصطناعي للتحقيقات غير متاحة الآن. أعد المحاولة بعد قليل.",
+          "generic": "تعذر حفظ تغيير إعداد الذكاء الاصطناعي. تحقق من اتصالك ثم أعد المحاولة."
+        }
       },
       "detail": {
         "backToList": "العودة إلى عملاء الخدمة",
@@ -2006,6 +2137,10 @@
         "bootstrapIssuedDescription": "انسخ رمز الانضمام الآن وأرسله إلى الشخص الذي يتولى الإعداد. يعمل مرة واحدة فقط.",
         "certificateRevokeFailed": "تعذر سحب الشهادة",
         "certificateRevoked": "تم سحب الشهادة",
+        "forensicsAiSaveFailed": "تعذر حفظ إعداد الذكاء الاصطناعي للتحقيقات",
+        "forensicsAiSaved": "تم حفظ مراجعة إعداد الذكاء الاصطناعي للتحقيقات",
+        "forensicsAiRevokeFailed": "تعذر إلغاء إعداد الذكاء الاصطناعي للتحقيقات",
+        "forensicsAiRevoked": "تم إلغاء إعداد الذكاء الاصطناعي للتحقيقات",
         "forensicsSaveFailed": "تعذر حفظ معالج التحقيقات",
         "forensicsSaved": "تم حفظ معالج التحقيقات",
         "registered": "تمت إضافة عميل الخدمة",

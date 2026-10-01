@@ -604,13 +604,29 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * are remapped OR DEACTIVATED", so switching the rule off is one of the two ways out.
    */
   async listRulesReferencingAlertType(tenantId: string, alertTypeKey: string) {
-    const [rows, criteriaRows] = await Promise.all([
+    const [rows, criteriaRows, calibrations] = await Promise.all([
       this.ruleModel
         .find({ tenantId, active: true, withdrawn: false })
         .lean<DrawingRuleRevisionEntity[]>()
         .exec(),
       this.criteriaModel.find({ tenantId, active: true }).lean<AiRuleCriteriaEntity[]>().exec(),
+      this.calibrationModel
+        .find({ tenantId, status: { $in: ['draft', 'published'] } })
+        .select('registryId cameraId calibrationVersion status entranceLines perimeterPolygons')
+        .lean<CameraCalibrationEntity[]>()
+        .exec(),
     ]);
+    const latestPublished = new Map<string, CameraCalibrationEntity>();
+    for (const calibration of calibrations.filter((row) => row.status === 'published')) {
+      const current = latestPublished.get(calibration.registryId);
+      if (!current || (calibration.calibrationVersion ?? 0) > (current.calibrationVersion ?? 0)) {
+        latestPublished.set(calibration.registryId, calibration);
+      }
+    }
+    const currentCalibrations = [
+      ...calibrations.filter((row) => row.status === 'draft'),
+      ...latestPublished.values(),
+    ];
     return {
       data: [
         ...rows
@@ -629,6 +645,22 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
             registryId: row.registryId,
             name: row.criteria.ruleName ?? row.ruleId,
           })),
+        ...currentCalibrations.flatMap((calibration) =>
+          [...(calibration.entranceLines ?? []), ...(calibration.perimeterPolygons ?? [])].flatMap(
+            (geometry) =>
+              geometry.rule?.alertTypeKey === alertTypeKey
+                ? [
+                    {
+                      ruleId: geometry.rule.ruleId,
+                      ruleRevisionId: `${calibration.id}:v${calibration.calibrationVersion ?? 'draft'}`,
+                      registryId: calibration.registryId,
+                      name: geometry.name ?? geometry.id,
+                      status: calibration.status,
+                    },
+                  ]
+                : [],
+          ),
+        ),
       ],
     };
   }

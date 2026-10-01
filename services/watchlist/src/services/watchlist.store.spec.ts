@@ -699,6 +699,85 @@ describe('WatchlistStore sync views', () => {
     expect(redis.smembers).toHaveBeenCalledWith('tenant:tenant-a:watchlist:match-projection-ids');
   });
 
+  it('summarizes distinct retained decisions for the exact tenant, camera, and half-open window', async () => {
+    const aggregate = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue([
+        { _id: 'matched', count: 501 },
+        { _id: 'belowThreshold', count: 2 },
+        { _id: 'indeterminate', count: 1 },
+        { _id: 'unknownDecision', count: 3 },
+      ]),
+    });
+    const store = new WatchlistStore(undefined, { aggregate } as any);
+
+    await expect(
+      store.summarizeReportScope('tenant-a', {
+        siteId: 'site-a',
+        cameraIds: ['camera-b', 'camera-a', 'camera-a'],
+        from: 100,
+        to: 200,
+      }),
+    ).resolves.toMatchObject({
+      scope: {
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        cameraIds: ['camera-a', 'camera-b'],
+      },
+      coverage: 'retained_owner_records',
+      counts: { matched: 501, belowThreshold: 2, indeterminate: 1, unknownDecision: 3 },
+    });
+    expect(aggregate).toHaveBeenCalledWith([
+      {
+        $match: {
+          tenantId: 'tenant-a',
+          occurredAt: { $gte: new Date(100), $lt: new Date(200) },
+          $or: [
+            { 'match.cameraResourceId': { $in: ['camera-a', 'camera-b'] } },
+            { 'match.cameraId': { $in: ['camera-a', 'camera-b'] } },
+          ],
+        },
+      },
+      {
+        $group: {
+          _id: '$matchId',
+          decision: { $first: { $ifNull: ['$match.decision', 'unknown'] } },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            $switch: {
+              branches: [
+                { case: { $eq: ['$decision', 'matched'] }, then: 'matched' },
+                { case: { $eq: ['$decision', 'below_threshold'] }, then: 'belowThreshold' },
+                { case: { $eq: ['$decision', 'indeterminate'] }, then: 'indeterminate' },
+              ],
+              default: 'unknownDecision',
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+  });
+
+  it('returns a verified zero for an empty camera scope without querying tenant-wide data', async () => {
+    const aggregate = jest.fn();
+    const store = new WatchlistStore(undefined, { aggregate } as any);
+    await expect(
+      store.summarizeReportScope('tenant-a', {
+        siteId: 'site-empty',
+        cameraIds: [],
+        from: 100,
+        to: 200,
+      }),
+    ).resolves.toMatchObject({
+      scope: { tenantId: 'tenant-a', siteId: 'site-empty', cameraIds: [] },
+      counts: { matched: 0, belowThreshold: 0, indeterminate: 0, unknownDecision: 0 },
+    });
+    expect(aggregate).not.toHaveBeenCalled();
+  });
+
   it('persists person alert policy but redacts notification recipients from AI sync snapshot', async () => {
     const redis = {
       zrevrange: jest.fn().mockResolvedValue(['person-1']),

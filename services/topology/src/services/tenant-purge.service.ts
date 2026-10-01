@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { TENANT_PURGE_DELEGATED_MARKER, type TenantPurgeResult } from '@veyviz/contracts';
 import type { Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
+import { AiSyncReportEntity } from '../models/ai-sync-report.model';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraEntity } from '../models/camera.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
@@ -61,6 +62,7 @@ const PURGED_COLLECTIONS = [
   'zones',
   'cameraCalibrations',
   'aiRuleCriteria',
+  'aiSyncReports',
   'topologySyncEvents',
   // pack-14 Phase B. All four carry a plain `tenantId`, so they take the same `deleteMany` as the
   // seven above. They are registered under `topology.tenant.purge` in the same change that creates
@@ -99,6 +101,8 @@ export class TenantPurgeService {
     private readonly cameraCalibrations: Model<CameraCalibrationEntity>,
     @InjectModel(AiRuleCriteriaEntity.name)
     private readonly aiRuleCriteria: Model<AiRuleCriteriaEntity>,
+    @InjectModel(AiSyncReportEntity.name)
+    private readonly aiSyncReports: Model<AiSyncReportEntity>,
     @InjectModel(TopologySyncEventEntity.name)
     private readonly topologySyncEvents: Model<TopologySyncEventEntity>,
     @InjectModel(DrawingGeometryRevisionEntity.name)
@@ -194,6 +198,7 @@ export class TenantPurgeService {
       this.zones,
       this.cameraCalibrations,
       this.aiRuleCriteria,
+      this.aiSyncReports,
       this.topologySyncEvents,
       this.drawingGeometryRevisions,
       this.measurementBindingRevisions,

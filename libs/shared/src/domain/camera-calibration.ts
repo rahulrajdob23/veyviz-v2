@@ -166,6 +166,7 @@ export const CameraCalibrationLineRuleScheduleSchema = z.union([
 export const CameraCalibrationLineRuleMetadataSchema = z
   .object({
     ruleId: z.string().min(1),
+    alertTypeKey: z.string().trim().min(1).nullable().optional(),
     intent: z.enum(['entry_line', 'exit_line', 'passage_line']),
     objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
     countBehavior: z.enum(['count_in', 'count_out', 'count_net']).default('count_net'),
@@ -176,6 +177,7 @@ export const CameraCalibrationLineRuleMetadataSchema = z
 export const CameraCalibrationCountZoneRuleMetadataSchema = z
   .object({
     ruleId: z.string().min(1),
+    alertTypeKey: z.string().trim().min(1).nullable().optional(),
     intent: z.literal('count_zone'),
     objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
     countBehavior: z.literal('count_latest').default('count_latest'),
@@ -185,6 +187,7 @@ export const CameraCalibrationCountZoneRuleMetadataSchema = z
 export const CameraCalibrationQueueZoneRuleMetadataSchema = z
   .object({
     ruleId: z.string().min(1),
+    alertTypeKey: z.string().trim().min(1).nullable().optional(),
     intent: z.literal('queue_zone'),
     objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
     countBehavior: z.literal('count_latest').default('count_latest'),
@@ -194,6 +197,7 @@ export const CameraCalibrationQueueZoneRuleMetadataSchema = z
 export const CameraCalibrationDwellZoneRuleMetadataSchema = z
   .object({
     ruleId: z.string().min(1),
+    alertTypeKey: z.string().trim().min(1).nullable().optional(),
     intent: z.literal('dwell_zone'),
     objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
   })
@@ -202,6 +206,7 @@ export const CameraCalibrationDwellZoneRuleMetadataSchema = z
 export const CameraCalibrationRestrictedZoneRuleMetadataSchema = z
   .object({
     ruleId: z.string().min(1),
+    alertTypeKey: z.string().trim().min(1).nullable().optional(),
     intent: z.literal('restricted_zone'),
     objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
   })
@@ -210,6 +215,7 @@ export const CameraCalibrationRestrictedZoneRuleMetadataSchema = z
 export const CameraCalibrationLprGateRuleMetadataSchema = z
   .object({
     ruleId: z.string().min(1),
+    alertTypeKey: z.string().trim().min(1).nullable().optional(),
     intent: z.literal('lpr_gate'),
     objectClass: z.literal('vehicle').default('vehicle'),
     gateDirection: z.enum(['entry', 'exit', 'bidirectional']).default('bidirectional'),
@@ -246,10 +252,12 @@ export const CameraCalibrationRuleMetadataSchema = z.discriminatedUnion('intent'
 ]);
 
 // References existing Topology places. The camera's mounting location is not the measured place.
-export const CameraCalibrationMeasurementTargetSchema = z.object({
-  floorId: z.string().trim().min(1).max(256),
-  zoneId: z.string().trim().min(1).max(256).optional(),
-}).strict();
+export const CameraCalibrationMeasurementTargetSchema = z
+  .object({
+    floorId: z.string().trim().min(1).max(256),
+    zoneId: z.string().trim().min(1).max(256).optional(),
+  })
+  .strict();
 
 export const CameraCalibrationEntranceLineSchema = z
   .object({

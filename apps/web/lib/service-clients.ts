@@ -2,56 +2,74 @@ export const SERVICE_CLIENT_PURPOSE_OPTIONS = [
   {
     value: 'alerts_ingest',
     label: 'Alerts ingest',
+    labelKey: 'purposeOptions.alerts_ingest.label',
     capability: 'alerts.ingest.write',
     description: 'Write alert ingests from the external runtime.',
+    descriptionKey: 'purposeOptions.alerts_ingest.description',
   },
   {
     value: 'recordings_ingest',
     label: 'Recordings ingest',
+    labelKey: 'purposeOptions.recordings_ingest.label',
     capability: 'recordings.ingest.write',
     description: 'Write recording ingests from the external runtime.',
+    descriptionKey: 'purposeOptions.recordings_ingest.description',
   },
   {
     value: 'lpr_recognitions_ingest',
     label: 'LPR recognitions ingest',
+    labelKey: 'purposeOptions.lpr_recognitions_ingest.label',
     capability: 'lpr.recognitions.ingest',
     description: 'Receive LPR recognition ingests for the external runtime.',
+    descriptionKey: 'purposeOptions.lpr_recognitions_ingest.description',
   },
   {
     value: 'watchlist_sync',
     label: 'Watchlist sync',
+    labelKey: 'purposeOptions.watchlist_sync.label',
     capability: 'watchlist.sync.read',
     description: 'Read watchlist sync updates for the external runtime.',
+    descriptionKey: 'purposeOptions.watchlist_sync.description',
   },
   {
     value: 'topology_sync',
     label: 'Topology sync',
+    labelKey: 'purposeOptions.topology_sync.label',
     capability: 'topology.sync.read',
     description: 'Read topology sync updates for the external runtime.',
+    descriptionKey: 'purposeOptions.topology_sync.description',
   },
   {
     value: 'calibration_readiness',
     label: 'Calibration readiness',
+    labelKey: 'purposeOptions.calibration_readiness.label',
     capability: 'topology.calibration_readiness.write',
     description: 'Write AI calibration readiness reports for cameras.',
+    descriptionKey: 'purposeOptions.calibration_readiness.description',
   },
   {
     value: 'ai_rule_measurements_ingest',
     label: 'AI rule measurements ingest',
+    labelKey: 'purposeOptions.ai_rule_measurements_ingest.label',
     capability: 'topology.ai_rule_measurements.ingest',
     description: 'Write AI rule measurement events for calibrated drawing rules.',
+    descriptionKey: 'purposeOptions.ai_rule_measurements_ingest.description',
   },
   {
     value: 'forensics_callbacks',
     label: 'Forensics callbacks',
+    labelKey: 'purposeOptions.forensics_callbacks.label',
     capability: 'forensics.callbacks.write',
     description: 'Write forensics callbacks from the external runtime.',
+    descriptionKey: 'purposeOptions.forensics_callbacks.description',
   },
   {
     value: 'self_cert_rotation',
     label: 'Self cert rotation',
+    labelKey: 'purposeOptions.self_cert_rotation.label',
     capability: 'service_identity.cert_rotation.execute',
     description: 'Explicitly grants certificate rotation. Never auto-granted.',
+    descriptionKey: 'purposeOptions.self_cert_rotation.description',
   },
 ] as const;
 
@@ -59,12 +77,14 @@ export const SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS = [
   {
     value: 'legacy_full_runtime_bundle_v1',
     label: 'Legacy full runtime bundle v1',
+    labelKey: 'permissionModels.legacy_full_runtime_bundle_v1.label',
     description:
       'Back-compat bundle kept for existing clients that still depend on the broad runtime surface.',
   },
   {
     value: 'scoped_runtime_bundle_v2',
     label: 'Scoped runtime bundle v2',
+    labelKey: 'permissionModels.scoped_runtime_bundle_v2.label',
     description: 'Least-privilege bundle derived from the requested capabilities.',
   },
 ] as const;
@@ -171,11 +191,27 @@ export type ServiceClientMachinePrincipalOption = {
   description: string;
 };
 
+export type ServiceClientTranslator = (key: string) => string;
+
 export type ServiceClientDetail = ServiceClientSummary & {
   certificates: ServiceClientCertificate[];
   watchlistSync?: ServiceClientWatchlistSync | null;
   topologySync?: ServiceClientIntegrationSync | null;
   forensicsProcessor?: ServiceClientIntegrationSync | null;
+};
+
+export type ServiceClientForensicsAiExecutionConfig = {
+  tenantId: string;
+  serviceClientId: string;
+  revision: number;
+  state: 'active' | 'disabled' | 'revoked';
+  mode: 'live' | 'mock';
+  recipeRef: string;
+  providerRef: string;
+  modelRef: string;
+  updatedAt: string;
+  updatedBy: string;
+  liveReady: boolean;
 };
 
 export type BootstrapBundle = {
@@ -200,6 +236,7 @@ export type BootstrapBundle = {
 
 export function buildServiceClientMachinePrincipalOptions(
   clients: ServiceClientSummary[],
+  translate?: ServiceClientTranslator,
 ): ServiceClientMachinePrincipalOption[] {
   return clients
     .map((client) => {
@@ -211,8 +248,10 @@ export function buildServiceClientMachinePrincipalOptions(
       const details = [
         asString(client.vendor),
         asString(client.owner),
-        asString(client.adminStatus),
-        asString(client.onboardingState),
+        client.adminStatus ? formatAdminStatus(client.adminStatus, translate) : undefined,
+        client.onboardingState
+          ? formatOnboardingState(client.onboardingState, translate)
+          : undefined,
       ].filter(Boolean);
       return {
         value: clientId,
@@ -388,17 +427,21 @@ export function resolveServiceClientEffectiveRuntimePermissions(client: {
   return resolveServiceClientRequestedCapabilities(client.requestedPurposes ?? []);
 }
 
-export function formatPermissionModelLabel(value?: string | null): string {
+export function formatPermissionModelLabel(
+  value?: string | null,
+  translate?: ServiceClientTranslator,
+): string {
   const normalized = asString(value);
   if (!normalized) {
-    return 'Legacy full runtime bundle v1';
+    const fallback = SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS[0];
+    return translate?.(fallback.labelKey) ?? fallback.label;
   }
 
   const option = SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS.find(
     (entry) => entry.value === normalized,
   );
   if (option) {
-    return option.label;
+    return translate?.(option.labelKey) ?? option.label;
   }
 
   return titleCase(normalized);
@@ -656,6 +699,52 @@ export function normalizeIntegrationSync(value: unknown): ServiceClientIntegrati
   };
 }
 
+export function normalizeForensicsAiExecutionConfig(
+  value: unknown,
+): ServiceClientForensicsAiExecutionConfig | null {
+  const obj = unwrapRecord(value);
+  if (!obj) return null;
+  const state = asString(obj.state);
+  const mode = asString(obj.mode);
+  const revision = asNumber(obj.revision);
+  const tenantId = asString(obj.tenantId);
+  const serviceClientId = asString(obj.serviceClientId);
+  const recipeRef = asString(obj.recipeRef);
+  const providerRef = asString(obj.providerRef);
+  const modelRef = asString(obj.modelRef);
+  const updatedAt = asString(obj.updatedAt);
+  const updatedBy = asString(obj.updatedBy);
+  if (
+    !tenantId ||
+    !serviceClientId ||
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    !['active', 'disabled', 'revoked'].includes(state) ||
+    !['live', 'mock'].includes(mode) ||
+    !recipeRef ||
+    !providerRef ||
+    !modelRef ||
+    !updatedAt ||
+    !updatedBy
+  ) {
+    return null;
+  }
+  return {
+    tenantId,
+    serviceClientId,
+    revision,
+    state: state as ServiceClientForensicsAiExecutionConfig['state'],
+    mode: mode as ServiceClientForensicsAiExecutionConfig['mode'],
+    recipeRef,
+    providerRef,
+    modelRef,
+    updatedAt,
+    updatedBy,
+    liveReady: asBoolean(obj.liveReady),
+  };
+}
+
 export function normalizeWebhookPolicy(value: unknown): WebhookPolicyStatus {
   const obj = unwrapRecord(value) ?? {};
   return {
@@ -779,34 +868,53 @@ export function resolveIssueBootstrapDisabledReason(client: {
   return null;
 }
 
-export function formatOnboardingState(state?: string | null): string {
+export function formatOnboardingState(
+  state?: string | null,
+  translate?: ServiceClientTranslator,
+): string {
   const value = asString(state);
-  if (!value) return 'Not onboarded';
+  if (!value) return translate?.('lifecycle.onboarding.not_onboarded') ?? 'Not onboarded';
   const labels: Record<string, string> = {
     not_onboarded: 'Not onboarded',
     bootstrap_issued: 'Bootstrap issued',
     certificate_active: 'Certificate active',
     certificate_revoked: 'Certificate revoked',
     certificate_expired: 'Certificate expired',
+    active: 'Active',
+    revoked: 'Revoked',
+    expired: 'Expired',
   };
-  return labels[value] ?? titleCase(value);
+  const key =
+    ['not_onboarded', 'bootstrap_issued'].includes(value) || value.startsWith('certificate_')
+      ? `lifecycle.onboarding.${value}`
+      : ['active', 'revoked', 'expired'].includes(value)
+        ? `lifecycle.certificate.${value}`
+        : undefined;
+  return (key && translate?.(key)) || labels[value] || titleCase(value);
 }
 
-export function formatAdminStatus(status?: string | null): string {
+export function formatAdminStatus(
+  status?: string | null,
+  translate?: ServiceClientTranslator,
+): string {
   const value = asString(status);
-  if (!value) return 'Active';
+  if (!value) return translate?.('lifecycle.admin.active') ?? 'Active';
   const labels: Record<string, string> = {
     active: 'Active',
     bootstrap_blocked: 'Bootstrap blocked',
     suspended: 'Bootstrap blocked',
     blocked: 'Bootstrap blocked',
   };
-  return labels[value] ?? titleCase(value);
+  const key =
+    value in labels
+      ? 'lifecycle.admin.' + (value === 'active' ? 'active' : 'bootstrap_blocked')
+      : undefined;
+  return (key && translate?.(key)) || labels[value] || titleCase(value);
 }
 
-export function formatPurposeLabel(value: string): string {
+export function formatPurposeLabel(value: string, translate?: ServiceClientTranslator): string {
   const option = SERVICE_CLIENT_PURPOSE_OPTIONS.find((entry) => entry.value === value);
-  return option?.label ?? titleCase(value);
+  return option ? (translate?.(option.labelKey) ?? option.label) : titleCase(value);
 }
 
 export function buildBootstrapBundleFilename(clientId: string, issuedAt = new Date()): string {

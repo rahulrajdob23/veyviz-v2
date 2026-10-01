@@ -82,6 +82,13 @@ import { useAlertsStream } from '@/store/alertsStream';
 import { normalizeId } from '@/lib/normalize-id';
 import { isForbiddenErrorMessage } from '@/lib/access-control';
 import {
+  clearPreviousTenantAlertsUrl,
+  readRememberedAlertsUrl,
+  rememberAlertsUrl,
+  resolveAlertsSearch,
+  resolveAlertsTenant,
+} from '@/lib/alerts-url-state';
+import {
   sortAlertsForTable,
   type AlertsTableSortKey,
   type AlertsTableSortState,
@@ -307,16 +314,21 @@ const buildAlertWarnings = (alert: DisplayAlert, copy: AlertWarningCopy) => {
   return warnings;
 };
 
-function useAlertFilters(initialCameraId?: string, searchParams?: URLSearchParams | null) {
-  const router = useRouter();
-  const pathname = usePathname();
-
+function useAlertFilters(
+  initialCameraId?: string,
+  searchParams?: URLSearchParams | null,
+  onUpdate?: (patch: Partial<AlertFilterState>) => void,
+  onReset?: () => void,
+) {
   const makeState = useCallback(
     (camera?: string, params?: URLSearchParams | null): AlertFilterState => {
       const initialSeverity = params?.get('severity') ?? ALERT_FILTER_DEFAULT.severity;
       const initialType = params?.get('type') ?? ALERT_FILTER_DEFAULT.type;
       const categoryParam = params?.get('category');
       const cameraParam = camera ?? params?.get('cameraId') ?? undefined;
+      const normalizedCamera = cameraParam === undefined ? undefined : normalizeId(cameraParam);
+      const cameraFilter =
+        cameraParam === undefined ? 'all' : normalizedCamera || '__invalid_camera__';
       const paramFrom = params?.get('from');
       const paramTo = params?.get('to');
       const parseDate = (value: string | null | undefined, fallback: Date | null) => {
@@ -330,8 +342,8 @@ function useAlertFilters(initialCameraId?: string, searchParams?: URLSearchParam
 
       return {
         ...ALERT_FILTER_DEFAULT,
-        cameraKey: cameraParam ? normalizeId(cameraParam) || 'all' : 'all',
-        cameraId: cameraParam ? normalizeId(cameraParam) || 'all' : 'all',
+        cameraKey: cameraFilter,
+        cameraId: cameraFilter,
         siteId: normalizeId(params?.get('siteId')) || 'all',
         severity: initialSeverity,
         type: initialType,
@@ -352,69 +364,27 @@ function useAlertFilters(initialCameraId?: string, searchParams?: URLSearchParam
   const [filters, setFilters] = useState<AlertFilterState>(() =>
     makeState(initialCameraId, searchParams ?? undefined),
   );
-  const locationSearchRef = useRef(searchParams?.toString() ?? '');
-  const incomingLocationSearchRef = useRef<string | null>(null);
-  const pendingLocationWriteRef = useRef<string | null>(null);
+  const syncFromSearchParams = useCallback(
+    (camera?: string, params?: URLSearchParams | null) => {
+      setFilters(makeState(camera, params));
+    },
+    [makeState],
+  );
 
-  useEffect(() => {
-    const currentSearch = searchParams?.toString() ?? '';
-    if (pendingLocationWriteRef.current === currentSearch) {
-      pendingLocationWriteRef.current = null;
-      locationSearchRef.current = currentSearch;
-      return;
-    }
-    if (locationSearchRef.current === currentSearch) return;
-    locationSearchRef.current = currentSearch;
-    incomingLocationSearchRef.current = currentSearch;
-    setFilters(makeState(initialCameraId, searchParams ?? undefined));
-  }, [initialCameraId, makeState, searchParams]);
-
-  const update = useCallback((patch: Partial<AlertFilterState>) => {
-    setFilters((prev) => ({ ...prev, ...patch }));
-  }, []);
-
-  useEffect(() => {
-    const currentSearch = searchParams?.toString() ?? '';
-    if (incomingLocationSearchRef.current === currentSearch) {
-      incomingLocationSearchRef.current = null;
-      return;
-    }
-    const params = new URLSearchParams(searchParams?.toString() ?? '');
-    const setFilterParam = (key: string, value: string, defaultValue: string) => {
-      if (value && value !== defaultValue) params.set(key, value);
-      else params.delete(key);
-    };
-
-    setFilterParam('severity', filters.severity, ALERT_FILTER_DEFAULT.severity);
-    setFilterParam('type', filters.type, ALERT_FILTER_DEFAULT.type);
-    setFilterParam('category', filters.category, ALERT_FILTER_DEFAULT.category);
-    setFilterParam('cameraId', filters.cameraId, ALERT_FILTER_DEFAULT.cameraId);
-    setFilterParam('siteId', filters.siteId, ALERT_FILTER_DEFAULT.siteId);
-    setFilterParam('floorId', filters.floorId, ALERT_FILTER_DEFAULT.floorId);
-    setFilterParam('zoneId', filters.zoneId, ALERT_FILTER_DEFAULT.zoneId);
-    setFilterParam('tag', filters.tag, ALERT_FILTER_DEFAULT.tag);
-    setFilterParam('query', filters.query, ALERT_FILTER_DEFAULT.query);
-    if (filters.range.from) params.set('from', String(new Date(filters.range.from).getTime()));
-    else params.delete('from');
-    if (filters.range.to) params.set('to', String(new Date(filters.range.to).getTime()));
-    else params.delete('to');
-
-    const nextSearch = params.toString();
-    if (nextSearch !== currentSearch) {
-      pendingLocationWriteRef.current = nextSearch;
-      const nextPath = nextSearch ? `${pathname}?${nextSearch}` : pathname;
-      router.replace((nextPath as Route) ?? '/alerts', { scroll: false });
-    }
-  }, [filters, pathname, router, searchParams]);
+  const update = useCallback(
+    (patch: Partial<AlertFilterState>) => {
+      onUpdate?.(patch);
+      setFilters((prev) => ({ ...prev, ...patch }));
+    },
+    [onUpdate],
+  );
 
   const reset = useCallback(() => {
-    setFilters(makeState(initialCameraId));
-    // usePathname() returns a plain string; typedRoutes wants a Route. The value is the page we
-    // are already on, so it is a real route by construction — assert only that, not the whole call.
-    router.replace((pathname as Route) ?? '/alerts');
-  }, [initialCameraId, makeState, router, pathname]);
+    setFilters(makeState());
+    onReset?.();
+  }, [makeState, onReset]);
 
-  return { filters, update, reset };
+  return { filters, update, reset, syncFromSearchParams };
 }
 
 function filterAlerts(
@@ -801,6 +771,16 @@ function AlertFiltersContent({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('filters.allCameras')}</SelectItem>
+            {filtersState.filters.cameraId !== 'all' &&
+            !cameraOptionsMeta.some(
+              (meta) =>
+                meta.cameraId === filtersState.filters.cameraId ||
+                meta.key === filtersState.filters.cameraKey,
+            ) ? (
+              <SelectItem value={filtersState.filters.cameraKey}>
+                {filtersState.filters.cameraId}
+              </SelectItem>
+            ) : null}
             {cameraOptionsMeta.map((meta) => (
               <SelectItem key={meta.key} value={meta.key}>
                 {meta.label}
@@ -881,10 +861,21 @@ function AlertFiltersContent({
 }
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
+const ALERT_SORT_KEYS: AlertsTableSortKey[] = [
+  'time',
+  'camera',
+  'severity',
+  'category',
+  'snapshot',
+  'summary',
+];
 
 export default function AlertsPage() {
   const searchParams = useSearchParams();
   const initialCameraId = searchParams?.get('cameraId') ?? undefined;
+  const currentSearch = searchParams?.toString() ?? '';
+  const pathname = usePathname();
+  const router = useRouter();
   const tDashboard = useTranslations('dashboard');
   const t = useTranslations('alerts');
   const severityLabel = useSeverityLabel();
@@ -899,7 +890,8 @@ export default function AlertsPage() {
     summary: tDashboard('alertsPage.columns.summary'),
   };
 
-  useSession();
+  const { data: session } = useSession();
+  const tenantId = resolveAlertsTenant(session?.tenant);
 
   const [page, setPage] = useState(() => {
     const p = parseInt(searchParams?.get('page') ?? '1', 10);
@@ -910,25 +902,185 @@ export default function AlertsPage() {
     return PAGE_SIZE_OPTIONS.includes(l) ? l : 50;
   });
   const [sortState, setSortState] = useState<AlertsTableSortState>({
-    key: 'time',
-    direction: 'desc',
+    key: ALERT_SORT_KEYS.includes(searchParams?.get('sort') as AlertsTableSortKey)
+      ? (searchParams?.get('sort') as AlertsTableSortKey)
+      : 'time',
+    direction: searchParams?.get('sortDirection') === 'asc' ? 'asc' : 'desc',
   });
 
-  const filtersState = useAlertFilters(initialCameraId ?? undefined, searchParams ?? undefined);
+  const locationSearchRef = useRef(currentSearch);
+  const pendingLocationSearchRef = useRef<string | null>(null);
+  const currentTenantRef = useRef<string | null>(null);
+  const skipUrlWriteRef = useRef(false);
+  const resetUrlRef = useRef(false);
+  const navigationModeRef = useRef<'push' | 'replace'>('replace');
+  const [urlReady, setUrlReady] = useState(false);
+
+  const handleFilterUpdate = useCallback((patch: Partial<AlertFilterState>) => {
+    navigationModeRef.current =
+      Object.keys(patch).length === 1 && patch.query !== undefined ? 'replace' : 'push';
+    setPage(1);
+  }, []);
+  const handleFilterReset = useCallback(() => {
+    resetUrlRef.current = true;
+    navigationModeRef.current = 'replace';
+    setPage(1);
+    setLimit(50);
+    setSortState({ key: 'time', direction: 'desc' });
+    if (tenantId) rememberAlertsUrl(tenantId, '');
+  }, [tenantId]);
+  const filtersState = useAlertFilters(
+    initialCameraId ?? undefined,
+    searchParams ?? undefined,
+    handleFilterUpdate,
+    handleFilterReset,
+  );
+  const syncFiltersFromSearchParams = filtersState.syncFromSearchParams;
+
+  const applyLocationSearch = useCallback(
+    (search: string) => {
+      const params = new URLSearchParams(search);
+      const parsedPage = Number.parseInt(params.get('page') ?? '1', 10);
+      const parsedLimit = Number.parseInt(params.get('limit') ?? '50', 10);
+      const parsedSort = params.get('sort') as AlertsTableSortKey | null;
+      syncFiltersFromSearchParams(params.get('cameraId') ?? undefined, params);
+      setPage(Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1);
+      setLimit(PAGE_SIZE_OPTIONS.includes(parsedLimit) ? parsedLimit : 50);
+      setSortState({
+        key: parsedSort && ALERT_SORT_KEYS.includes(parsedSort) ? parsedSort : 'time',
+        direction: params.get('sortDirection') === 'asc' ? 'asc' : 'desc',
+      });
+    },
+    [syncFiltersFromSearchParams],
+  );
+
+  useEffect(() => {
+    if (!tenantId) return;
+    const previousTenant = currentTenantRef.current;
+    const tenantChanged = Boolean(previousTenant && previousTenant !== tenantId);
+    clearPreviousTenantAlertsUrl(tenantId);
+    currentTenantRef.current = tenantId;
+
+    if (previousTenant !== tenantId) {
+      const sourceSearch = tenantChanged ? '' : currentSearch;
+      const rememberedSearch = readRememberedAlertsUrl(tenantId);
+      const resolvedSearch = resolveAlertsSearch(sourceSearch, rememberedSearch);
+      if (resolvedSearch !== currentSearch) {
+        pendingLocationSearchRef.current = resolvedSearch;
+        setUrlReady(false);
+        const target = resolvedSearch ? `${pathname}?${resolvedSearch}` : pathname;
+        router.replace(target as Route, { scroll: false });
+        return;
+      }
+      locationSearchRef.current = currentSearch;
+      skipUrlWriteRef.current = true;
+      applyLocationSearch(currentSearch);
+      rememberAlertsUrl(tenantId, currentSearch);
+      setUrlReady(true);
+      return;
+    }
+
+    if (
+      pendingLocationSearchRef.current !== null &&
+      pendingLocationSearchRef.current !== currentSearch
+    ) {
+      pendingLocationSearchRef.current = null;
+    }
+
+    if (pendingLocationSearchRef.current === currentSearch) {
+      pendingLocationSearchRef.current = null;
+      locationSearchRef.current = currentSearch;
+      skipUrlWriteRef.current = true;
+      applyLocationSearch(currentSearch);
+      rememberAlertsUrl(tenantId, currentSearch);
+      setUrlReady(true);
+      return;
+    }
+
+    if (locationSearchRef.current !== currentSearch) {
+      locationSearchRef.current = currentSearch;
+      skipUrlWriteRef.current = true;
+      applyLocationSearch(currentSearch);
+      rememberAlertsUrl(tenantId, currentSearch);
+      setUrlReady(true);
+    }
+  }, [applyLocationSearch, currentSearch, pathname, router, tenantId]);
+
+  useEffect(() => {
+    if (!urlReady || !tenantId) return;
+    if (pendingLocationSearchRef.current !== null) return;
+    if (skipUrlWriteRef.current) {
+      skipUrlWriteRef.current = false;
+      return;
+    }
+
+    if (resetUrlRef.current) {
+      resetUrlRef.current = false;
+      if (currentSearch) {
+        pendingLocationSearchRef.current = '';
+        locationSearchRef.current = '';
+        router.replace(pathname as Route, { scroll: false });
+      }
+      return;
+    }
+
+    const params = new URLSearchParams(currentSearch);
+    const setFilterParam = (key: string, value: string, defaultValue: string) => {
+      if (value && value !== defaultValue) params.set(key, value);
+      else params.delete(key);
+    };
+    const filters = filtersState.filters;
+    setFilterParam('severity', filters.severity, ALERT_FILTER_DEFAULT.severity);
+    setFilterParam('type', filters.type, ALERT_FILTER_DEFAULT.type);
+    setFilterParam('category', filters.category, ALERT_FILTER_DEFAULT.category);
+    setFilterParam('cameraId', filters.cameraId, ALERT_FILTER_DEFAULT.cameraId);
+    setFilterParam('siteId', filters.siteId, ALERT_FILTER_DEFAULT.siteId);
+    setFilterParam('floorId', filters.floorId, ALERT_FILTER_DEFAULT.floorId);
+    setFilterParam('zoneId', filters.zoneId, ALERT_FILTER_DEFAULT.zoneId);
+    setFilterParam('tag', filters.tag, ALERT_FILTER_DEFAULT.tag);
+    setFilterParam('query', filters.query, ALERT_FILTER_DEFAULT.query);
+    if (filters.range.from) params.set('from', String(new Date(filters.range.from).getTime()));
+    else params.delete('from');
+    if (filters.range.to) params.set('to', String(new Date(filters.range.to).getTime()));
+    else params.delete('to');
+    setFilterParam('page', String(page), '1');
+    setFilterParam('limit', String(limit), '50');
+    setFilterParam('sort', sortState.key, 'time');
+    setFilterParam('sortDirection', sortState.direction, 'desc');
+
+    const nextSearch = params.toString();
+    rememberAlertsUrl(tenantId, nextSearch);
+    if (nextSearch === currentSearch) return;
+
+    pendingLocationSearchRef.current = nextSearch;
+    const target = nextSearch ? `${pathname}?${nextSearch}` : pathname;
+    if (navigationModeRef.current === 'push') {
+      router.push(target as Route, { scroll: false });
+    } else {
+      router.replace(target as Route, { scroll: false });
+    }
+    navigationModeRef.current = 'replace';
+  }, [
+    currentSearch,
+    filtersState.filters,
+    limit,
+    page,
+    pathname,
+    router,
+    sortState,
+    tenantId,
+    urlReady,
+  ]);
 
   const [bannerIndex, setBannerIndex] = useState(0);
 
   const handleSort = useCallback((key: AlertsTableSortKey) => {
+    navigationModeRef.current = 'push';
     setSortState((current) => ({
       key,
       direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc',
     }));
   }, []);
-
-  // Reset page when filters or limit change
-  useEffect(() => {
-    setPage(1);
-  }, [filtersState.filters, initialCameraId, limit]);
 
   const queryFilters: AlertsFilter = useMemo(
     () => ({
@@ -954,7 +1106,11 @@ export default function AlertsPage() {
   const { alerts, loading, error, total } = useAlerts(queryFilters);
   const { taxonomy, taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
   // Single source for inventory cameras — do NOT add a second useInventoryCameras() call
-  const { cameras: inventoryCameras } = useInventoryCameras();
+  const {
+    cameras: inventoryCameras,
+    loading: inventoryCamerasLoading,
+    error: inventoryCamerasError,
+  } = useInventoryCameras();
   const liveRows = useAlertsStream((state) => state.rows);
   const connect = useAlertsStream((state) => state.connect);
   const disconnect = useAlertsStream((state) => state.disconnect);
@@ -996,7 +1152,7 @@ export default function AlertsPage() {
    * Registry Data & Meta Mappings
    * ───────────────────────────────────────────────────────────────────────────── */
   // Reuse the single inventoryCameras fetch above — deduplication of useInventoryCameras()
-  const registryCameras = inventoryCameras;
+  const registryCameras = inventoryCameras.filter((camera) => camera.permitted !== false);
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();
 
@@ -1067,6 +1223,10 @@ export default function AlertsPage() {
     () => Array.from(registryCameraMap.values()),
     [registryCameraMap],
   );
+  const cameraFilterIsUnavailable =
+    filtersState.filters.cameraId !== 'all' &&
+    !inventoryCamerasLoading &&
+    !registryCameraMap.has(filtersState.filters.cameraId);
 
   const cameraNameMap = useMemo(() => {
     const entries = new Map<string, string>();
@@ -1602,6 +1762,12 @@ export default function AlertsPage() {
           </div>
         )}
 
+        {cameraFilterIsUnavailable && (
+          <p className="text-destructive text-sm" role="alert">
+            {filtersState.filters.cameraId}: {inventoryCamerasError ?? warningCopy.unknownCamera}
+          </p>
+        )}
+
         <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label={t('stats.matchingLabel')}
@@ -1679,6 +1845,7 @@ export default function AlertsPage() {
                   <Select
                     value={String(limit)}
                     onValueChange={(v) => {
+                      navigationModeRef.current = 'push';
                       setLimit(Number(v));
                       setPage(1);
                     }}
@@ -1982,7 +2149,10 @@ export default function AlertsPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      onClick={() => {
+                        navigationModeRef.current = 'push';
+                        setPage((p) => Math.max(1, p - 1));
+                      }}
                       disabled={page === 1 || loading}
                       className="h-8 min-w-[40px] px-2"
                       aria-label={t('table.previousPageAria')}
@@ -1993,7 +2163,10 @@ export default function AlertsPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPage((p) => p + 1)}
+                      onClick={() => {
+                        navigationModeRef.current = 'push';
+                        setPage((p) => p + 1);
+                      }}
                       disabled={
                         matchingAlertsTotal === 0 || page * limit >= matchingAlertsTotal || loading
                       }
@@ -2049,15 +2222,14 @@ function AlertSheet({
     ruleParams.set('cameraId', alert.cameraId);
   }
   if (alert?.siteId) {
+    cameraParams.set('siteId', alert.siteId);
     recordingParams.set('siteId', alert.siteId);
     ruleParams.set('siteId', alert.siteId);
   }
   if (alert) {
-    const eventTime = alert.recordingAt ?? alert.tsValue;
-    if (!recordingParams.has('from')) {
-      recordingParams.set('from', String(Math.max(0, eventTime - 90_000)));
-    }
-    if (!recordingParams.has('to')) recordingParams.set('to', String(eventTime + 90_000));
+    const eventTime = alert.tsValue;
+    recordingParams.set('from', String(Math.max(0, eventTime - 90_000)));
+    recordingParams.set('to', String(eventTime + 90_000));
   }
   if (rule.aiRuleId) ruleParams.set('ruleId', rule.aiRuleId);
   const cameraHref = `/live?${cameraParams.toString()}`;

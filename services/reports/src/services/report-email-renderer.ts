@@ -4,6 +4,7 @@ import { escapeHtml } from '../utils/html';
 import { compareText } from '../utils/sort';
 import { stabilizeReportPdfData } from './report-pdf';
 import type { ReportsService } from './reports.service';
+import type { SiteReportFacts } from './report-site-facts';
 
 export type CanonicalReportEmailData = Awaited<ReturnType<ReportsService['buildTemplateData']>>;
 
@@ -31,6 +32,18 @@ type CanonicalReportMeta = CanonicalReportEmailData['meta'] & {
   dateTo?: string;
   runContext?: ReportRunContext;
 };
+
+function getSystemHealthFacts(report: CanonicalReportEmailData) {
+  return (report as CanonicalReportEmailData & { siteFacts?: SiteReportFacts }).siteFacts?.sources
+    .systemHealth;
+}
+
+function systemUptime(report: CanonicalReportEmailData) {
+  return (
+    report.analytics.systemUptimePct ??
+    (getSystemHealthFacts(report) ? undefined : report.kpis.cameraHealth)
+  );
+}
 
 type EmailMetric = {
   label: string;
@@ -334,11 +347,7 @@ function buildMetrics(
   pushMetric(metrics, title.kpi.floorsMonitored, formatCount(report.kpis.floorsMonitored, i18n));
   pushMetric(metrics, title.kpi.activeZones, formatCount(report.kpis.activeZones, i18n));
   pushMetric(metrics, title.kpi.camerasOnline, formatCamerasOnline(report, i18n));
-  pushMetric(
-    metrics,
-    title.kpi.systemUptime,
-    formatPercent(report.analytics.systemUptimePct ?? report.kpis.cameraHealth, i18n),
-  );
+  pushMetric(metrics, title.kpi.systemUptime, formatPercent(systemUptime(report), i18n));
   pushMetric(metrics, title.labels.totalAlerts, i18n.formatCount(report.alerts.total, '0'));
 
   return metrics;
@@ -400,7 +409,7 @@ function buildRecommendedActionItems(
   const actions: string[] = [];
   const topAlert = selectTopAlert(report, title);
   const offlineCount = getDisplayableOfflineCameras(report).length;
-  const uptime = report.analytics.systemUptimePct ?? report.kpis.cameraHealth;
+  const uptime = systemUptime(report);
 
   if (selectPrimaryAnomaly(report)) {
     actions.push(title.email.actionInvestigateAnomalies);
@@ -897,6 +906,12 @@ function formatCamerasOnline(
   report: CanonicalReportEmailData,
   i18n: ReturnType<typeof createReportI18n>,
 ): string | null {
+  const health = getSystemHealthFacts(report);
+  if (health) {
+    const metrics = health.metrics;
+    if (!metrics || health.status === 'unavailable') return 'Unavailable';
+    return `${i18n.formatCount(metrics.onlineCameras, '0')} / ${i18n.formatCount(metrics.configuredCameras, '0')} online (${health.status}; ${i18n.formatCount(metrics.degradedCameras, '0')} degraded, ${i18n.formatCount(metrics.confirmedOfflineCameras, '0')} offline, ${i18n.formatCount(metrics.unreportedCameras, '0')} unreported)`;
+  }
   if (report.kpis.cameraTotal === undefined || report.kpis.cameraOffline === undefined) {
     return null;
   }
@@ -1045,7 +1060,7 @@ function buildSystemUptimeRiskItem(
   i18n: ReturnType<typeof createReportI18n>,
 ) {
   const title = i18n.strings;
-  const uptime = report.analytics.systemUptimePct ?? report.kpis.cameraHealth;
+  const uptime = systemUptime(report);
   if (uptime === undefined || Number.isNaN(uptime) || uptime >= 95) {
     return null;
   }

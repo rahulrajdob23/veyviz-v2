@@ -6,6 +6,8 @@ import {
   mockForensicsApis,
 } from './helpers/forensics-fixtures';
 
+test.use({ serviceWorkers: 'block' });
+
 test('opens an exact recording outside the list page and preserves camera/time scope', async ({
   page,
 }) => {

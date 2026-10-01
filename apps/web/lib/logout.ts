@@ -4,6 +4,7 @@ import { signOut } from 'next-auth/react';
 import { clearPwaStorage } from '@/lib/pwa/indexed-db';
 import { normalizeInternalRedirectPath } from '@/lib/auth/redirect';
 import { getBrowserLocale, localizePathname } from '@/lib/i18n';
+import { clearRememberedAlertsUrl } from '@/lib/alerts-url-state';
 
 const NEXTAUTH_COOKIE_NAMES = [
   'next-auth.state',
@@ -114,6 +115,17 @@ export async function performLogout({
   };
   const hardTimeout = window.setTimeout(finalizeLogout, 3000);
 
+  const rememberedAlertsTenant = tenant?.trim();
+  const cookieTenant = rememberedAlertsTenant ? undefined : readTenantFromCookie();
+  if (rememberedAlertsTenant) {
+    clearRememberedAlertsUrl(rememberedAlertsTenant);
+  } else if (cookieTenant) {
+    try {
+      clearRememberedAlertsUrl(decodeURIComponent(cookieTenant));
+    } catch {
+      clearRememberedAlertsUrl(cookieTenant);
+    }
+  }
   clearSessionHints();
   const pwaCleanup = clearPwaClientState().catch(() => {
     // keep logout best-effort

@@ -17,6 +17,7 @@ describe('ReportRecipientsSchema', () => {
     ).toBe('report-retry-123');
     expect(() => RunReportSchema.parse({ idempotencyKey: 'short' })).toThrow();
     expect(() => RunReportSchema.parse({ unknown: true })).toThrow();
+    expect(RunReportSchema.parse({ site: 'site-a' }).site).toBe('site-a');
   });
   it('keeps legacy emails-only payloads backward compatible', () => {
     expect(

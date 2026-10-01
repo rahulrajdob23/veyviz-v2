@@ -115,6 +115,12 @@ export const IAM_MESSAGES = {
       },
       roles: {
         builtInBadge: 'Built-in',
+        builtInNames: {
+          deviceRuntimePublisher: 'Device Runtime Publisher',
+          forensicsViewer: 'Forensics Viewer',
+          forensicsOperator: 'Forensics Operator',
+          forensicsAdmin: 'Forensics Admin',
+        },
         createCustomRole: 'Create custom role',
         managedBySystem: 'Managed by system',
         permissionCatalog: 'Permission catalog',
@@ -443,6 +449,12 @@ export const IAM_MESSAGES = {
       },
       roles: {
         builtInBadge: 'مدمج',
+        builtInNames: {
+          deviceRuntimePublisher: 'ناشر وقت تشغيل الجهاز',
+          forensicsViewer: 'عارض الأدلة الجنائية',
+          forensicsOperator: 'مشغل الأدلة الجنائية',
+          forensicsAdmin: 'مسؤول الأدلة الجنائية',
+        },
         createCustomRole: 'إنشاء دور مخصص',
         managedBySystem: 'يديره النظام',
         permissionCatalog: 'كتالوج الأذونات',

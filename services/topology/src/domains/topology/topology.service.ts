@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { TenantPurgeResult } from '@veyviz/contracts';
+import { AiCameraScopeCheckSchema } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
 import { FeaturesService } from '../../services/features.service';
@@ -108,6 +109,7 @@ type CameraCalibrationMessage = InternalMessage & {
   body?: Record<string, unknown>;
   actorId?: string;
   frameId?: string;
+  resolvedAlertTypes?: Record<string, ResolvedAlertType | null>;
 };
 
 type CameraCalibrationReadinessMessage = InternalMessage & {
@@ -565,9 +567,14 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
-    return this.cameraCalibrations.publishDraft(tenantId, registryId, {
-      actorId: payload.actorId,
-    });
+    return this.cameraCalibrations.publishDraft(
+      tenantId,
+      registryId,
+      {
+        actorId: payload.actorId,
+      },
+      payload.resolvedAlertTypes,
+    );
   }
 
   async cameraCalibrationDelete(payload: CameraCalibrationMessage) {
@@ -866,7 +873,16 @@ export class TopologyDomainService {
             typeof (value as { cameraId?: unknown }).cameraId === 'string',
         )
       : [];
-    return this.referenceValidation.validateIdentityMappings(tenantId, agents, cameras);
+    const result = await this.referenceValidation.validateIdentityMappings(
+      tenantId,
+      agents,
+      cameras,
+    );
+    if (body.aiScopeCheck === undefined) return result;
+    const scopeCheck = AiCameraScopeCheckSchema.safeParse(body.aiScopeCheck);
+    if (!scopeCheck.success) throw new BadRequestException('invalid AI camera scope check');
+    const scope = await this.referenceValidation.validateAiCameraScope(tenantId, scopeCheck.data);
+    return { ...result, aiScopeValid: scope.valid };
   }
 
   async runtimeConfigAclDeviceIdentityProjection(payload: DeviceMessage) {

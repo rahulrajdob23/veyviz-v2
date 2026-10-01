@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { useSession } from 'next-auth/react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import {
   ArrowLeft,
   ExternalLink,
@@ -62,6 +62,7 @@ import {
   normalizeServiceClientCollection,
   normalizeServiceClientDetail,
   normalizeIntegrationSync,
+  normalizeForensicsAiExecutionConfig,
   normalizeWatchlistSync,
   resolveIssueBootstrapDisabledReason,
   resolveServiceClientEffectiveRuntimePermissions,
@@ -73,9 +74,10 @@ import {
   type ServiceClientIntegrationSync,
   type ServiceClientSummary,
   type ServiceClientWatchlistSync,
+  type ServiceClientForensicsAiExecutionConfig,
   type WebhookPolicyStatus,
 } from '@/lib/service-clients';
-import { requestJson } from '@/lib/ops-console-request';
+import { OpsConsoleRequestError, requestJson } from '@/lib/ops-console-request';
 import { cn } from '@/lib/utils';
 
 const DEFAULT_BOOTSTRAP_TTL_MINUTES = 10;
@@ -102,6 +104,31 @@ type IntegrationSyncFormState = {
   signingSecretRef: string;
   clearSigningSecret: boolean;
 };
+
+type ForensicsAiExecutionConfigFormState = {
+  state: 'active' | 'disabled';
+  mode: '' | 'live' | 'mock';
+  recipeRef: string;
+  providerRef: string;
+  modelRef: string;
+};
+
+function emptyForensicsAiExecutionConfigForm(): ForensicsAiExecutionConfigFormState {
+  return { state: 'active', mode: '', recipeRef: '', providerRef: '', modelRef: '' };
+}
+
+function forensicsAiExecutionConfigFormFrom(
+  config: ServiceClientForensicsAiExecutionConfig | null,
+): ForensicsAiExecutionConfigFormState {
+  if (!config) return emptyForensicsAiExecutionConfigForm();
+  return {
+    state: config.state === 'revoked' ? 'disabled' : config.state,
+    mode: config.mode,
+    recipeRef: config.recipeRef,
+    providerRef: config.providerRef,
+    modelRef: config.modelRef,
+  };
+}
 
 function emptyForm(): ServiceClientFormState {
   return {
@@ -165,13 +192,16 @@ function renderPills(values: string[], emptyLabel: string) {
   );
 }
 
-function buildCapabilityLabels(client: {
-  requestedPurposes: string[];
-  requestedCapabilities?: string[];
-}) {
+function buildCapabilityLabels(
+  client: {
+    requestedPurposes: string[];
+    requestedCapabilities?: string[];
+  },
+  translate: (key: string) => string,
+) {
   return client.requestedPurposes.map((purpose, index) => {
     const capability = client.requestedCapabilities?.[index] ?? formatPurposeCapability(purpose);
-    return `${formatPurposeLabel(purpose)} (${capability})`;
+    return `${formatPurposeLabel(purpose, translate)} (${capability})`;
   });
 }
 
@@ -203,6 +233,52 @@ function describeRequestFailure(cause: unknown, copy: { generic: string; signedO
     return bareStatus[1] === '401' || bareStatus[1] === '403' ? copy.signedOut : copy.generic;
   }
   return raw || copy.generic;
+}
+
+function forensicsAiFailureKey(cause: unknown) {
+  const error = cause as { code?: unknown; status?: unknown; message?: unknown } | null;
+  const code = typeof error?.code === 'string' ? error.code.toUpperCase() : '';
+  const message = typeof error?.message === 'string' ? error.message.toLowerCase() : '';
+  if (
+    code === 'FORBIDDEN' ||
+    code === 'INSUFFICIENT_PERMISSION' ||
+    code === 'IAM_PERMISSION_DENIED' ||
+    error?.status === 401 ||
+    error?.status === 403 ||
+    /insufficient permission|forbidden resource/.test(message)
+  )
+    return 'permissionDenied';
+  if (
+    code === 'FORENSICS_AI_CONFIG_INVALID' ||
+    error?.status === 400 ||
+    /synthetic references are allowed only in mock mode|invalid forensics ai configuration/.test(
+      message,
+    )
+  )
+    return 'invalidConfiguration';
+  if (
+    code === 'FORENSICS_AI_CONFIG_NOT_FOUND' ||
+    error?.status === 404 ||
+    /forensics ai configuration not found|service client not found/.test(message)
+  )
+    return 'configurationNotFound';
+  if (
+    code === 'FORENSICS_AI_CONFIG_CONFLICT' ||
+    code === 'FORENSICS_TENANT_FENCED' ||
+    error?.status === 409 ||
+    /permanently fenced|revision limit reached|pinned forensics ai configuration/.test(message)
+  )
+    return 'configurationConflict';
+  if (
+    error?.status === 503 ||
+    /active forensics ai execution configuration is required/.test(message)
+  ) {
+    return 'serviceUnavailable';
+  }
+  if (cause instanceof OpsConsoleRequestError && (cause.status === 401 || cause.status === 403)) {
+    return 'permissionDenied';
+  }
+  return 'generic';
 }
 
 /** Renders a stored instant as a readable date and time, never as the raw stored value. */
@@ -248,6 +324,10 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
   const [watchlistSaving, setWatchlistSaving] = React.useState(false);
   const [topologySaving, setTopologySaving] = React.useState(false);
   const [forensicsSaving, setForensicsSaving] = React.useState(false);
+  const [forensicsAiSaving, setForensicsAiSaving] = React.useState(false);
+  const [forensicsAiRevoking, setForensicsAiRevoking] = React.useState(false);
+  const [forensicsAiRevokeOpen, setForensicsAiRevokeOpen] = React.useState(false);
+  const [forensicsAiFormError, setForensicsAiFormError] = React.useState<string | null>(null);
   const [watchlistForm, setWatchlistForm] = React.useState<IntegrationSyncFormState>(
     syncFormFromConfig(null),
   );
@@ -256,6 +336,11 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
   );
   const [forensicsForm, setForensicsForm] = React.useState<IntegrationSyncFormState>(
     syncFormFromConfig(null),
+  );
+  const [forensicsAiConfig, setForensicsAiConfig] =
+    React.useState<ServiceClientForensicsAiExecutionConfig | null>(null);
+  const [forensicsAiForm, setForensicsAiForm] = React.useState<ForensicsAiExecutionConfigFormState>(
+    emptyForensicsAiExecutionConfigForm(),
   );
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all');
@@ -283,58 +368,67 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
     });
   }, [onboardingFilter, searchTerm, serviceClients, statusFilter]);
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      if (isDetail && clientId) {
-        const [
-          policyPayload,
-          detailPayload,
-          certificatesPayload,
-          watchlistPayload,
-          topologyPayload,
-          forensicsPayload,
-        ] = await Promise.all([
-          requestJson<unknown>('/web-api/integrations/webhook-policy'),
-          requestJson<unknown>(`/web-api/service-clients/${clientId}`),
-          requestJson<unknown>(`/web-api/service-clients/${clientId}/certificates`),
-          requestJson<unknown>(`/web-api/service-clients/${clientId}/watchlist-sync`),
-          requestJson<unknown>(`/web-api/service-clients/${clientId}/topology-sync`),
-          requestJson<unknown>(`/web-api/service-clients/${clientId}/forensics-processor`),
-        ]);
-        const normalizedDetail = normalizeServiceClientDetail(detailPayload);
-        if (!normalizedDetail) {
-          throw new Error(t('errors.detailEmpty'));
+  const load = React.useCallback(
+    async (options: { quiet?: boolean } = {}) => {
+      const showLoadingState = !options.quiet;
+      if (showLoadingState) setLoading(true);
+      setError(null);
+      try {
+        if (isDetail && clientId) {
+          const [
+            policyPayload,
+            detailPayload,
+            certificatesPayload,
+            watchlistPayload,
+            topologyPayload,
+            forensicsPayload,
+            forensicsAiPayload,
+          ] = await Promise.all([
+            requestJson<unknown>('/web-api/integrations/webhook-policy'),
+            requestJson<unknown>(`/web-api/service-clients/${clientId}`),
+            requestJson<unknown>(`/web-api/service-clients/${clientId}/certificates`),
+            requestJson<unknown>(`/web-api/service-clients/${clientId}/watchlist-sync`),
+            requestJson<unknown>(`/web-api/service-clients/${clientId}/topology-sync`),
+            requestJson<unknown>(`/web-api/service-clients/${clientId}/forensics-processor`),
+            requestJson<unknown>(`/web-api/service-clients/${clientId}/forensics-ai-config`),
+          ]);
+          const normalizedDetail = normalizeServiceClientDetail(detailPayload);
+          if (!normalizedDetail) {
+            throw new Error(t('errors.detailEmpty'));
+          }
+          setWebhookPolicy(normalizeWebhookPolicy(policyPayload));
+          normalizedDetail.certificates = normalizeServiceClientCertificates(certificatesPayload);
+          normalizedDetail.watchlistSync = normalizeWatchlistSync(watchlistPayload);
+          normalizedDetail.topologySync = normalizeIntegrationSync(topologyPayload);
+          normalizedDetail.forensicsProcessor = normalizeIntegrationSync(forensicsPayload);
+          const executionConfig = normalizeForensicsAiExecutionConfig(forensicsAiPayload);
+          setDetail(normalizedDetail);
+          setWatchlistForm(syncFormFromConfig(normalizedDetail.watchlistSync));
+          setTopologyForm(syncFormFromConfig(normalizedDetail.topologySync));
+          setForensicsForm(syncFormFromConfig(normalizedDetail.forensicsProcessor));
+          setForensicsAiConfig(executionConfig);
+          setForensicsAiForm(forensicsAiExecutionConfigFormFrom(executionConfig));
+        } else {
+          const [policyPayload, payload] = await Promise.all([
+            requestJson<unknown>('/web-api/integrations/webhook-policy'),
+            requestJson<unknown>('/web-api/service-clients'),
+          ]);
+          setWebhookPolicy(normalizeWebhookPolicy(policyPayload));
+          setServiceClients(normalizeServiceClientCollection(payload));
         }
-        setWebhookPolicy(normalizeWebhookPolicy(policyPayload));
-        normalizedDetail.certificates = normalizeServiceClientCertificates(certificatesPayload);
-        normalizedDetail.watchlistSync = normalizeWatchlistSync(watchlistPayload);
-        normalizedDetail.topologySync = normalizeIntegrationSync(topologyPayload);
-        normalizedDetail.forensicsProcessor = normalizeIntegrationSync(forensicsPayload);
-        setDetail(normalizedDetail);
-        setWatchlistForm(syncFormFromConfig(normalizedDetail.watchlistSync));
-        setTopologyForm(syncFormFromConfig(normalizedDetail.topologySync));
-        setForensicsForm(syncFormFromConfig(normalizedDetail.forensicsProcessor));
-      } else {
-        const [policyPayload, payload] = await Promise.all([
-          requestJson<unknown>('/web-api/integrations/webhook-policy'),
-          requestJson<unknown>('/web-api/service-clients'),
-        ]);
-        setWebhookPolicy(normalizeWebhookPolicy(policyPayload));
-        setServiceClients(normalizeServiceClientCollection(payload));
+      } catch (loadError) {
+        setError(
+          describeRequestFailure(loadError, {
+            generic: t('errors.loadFailed'),
+            signedOut: t('errors.signedOut'),
+          }),
+        );
+      } finally {
+        if (showLoadingState) setLoading(false);
       }
-    } catch (loadError) {
-      setError(
-        describeRequestFailure(loadError, {
-          generic: t('errors.loadFailed'),
-          signedOut: t('errors.signedOut'),
-        }),
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [clientId, isDetail, t]);
+    },
+    [clientId, isDetail, t],
+  );
 
   React.useEffect(() => {
     if (status !== 'authenticated' || accessLoading) {
@@ -603,6 +697,62 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
     }
   };
 
+  const saveForensicsAiConfig = async () => {
+    if (!currentClient) return;
+    const body = {
+      state: forensicsAiForm.state,
+      mode: forensicsAiForm.mode,
+      recipeRef: forensicsAiForm.recipeRef.trim(),
+      providerRef: forensicsAiForm.providerRef.trim(),
+      modelRef: forensicsAiForm.modelRef.trim(),
+    };
+    if (!body.mode || !body.recipeRef || !body.providerRef || !body.modelRef) {
+      setForensicsAiFormError(t('forensicsAi.validationRequired'));
+      return;
+    }
+    setForensicsAiFormError(null);
+    setForensicsAiSaving(true);
+    try {
+      await requestJson(`/web-api/service-clients/${currentClient.clientId}/forensics-ai-config`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      toast({ title: t('toasts.forensicsAiSaved') });
+      await load({ quiet: true });
+    } catch (saveError) {
+      toast({
+        title: t('toasts.forensicsAiSaveFailed'),
+        description: t(`forensicsAi.errors.${forensicsAiFailureKey(saveError)}`),
+        variant: 'destructive',
+      });
+    } finally {
+      setForensicsAiSaving(false);
+    }
+  };
+
+  const revokeForensicsAiConfig = async () => {
+    if (!currentClient) return;
+    setForensicsAiRevoking(true);
+    try {
+      await requestJson(
+        `/web-api/service-clients/${currentClient.clientId}/forensics-ai-config/revoke`,
+        { method: 'POST' },
+      );
+      setForensicsAiRevokeOpen(false);
+      toast({ title: t('toasts.forensicsAiRevoked') });
+      await load({ quiet: true });
+    } catch (revokeError) {
+      toast({
+        title: t('toasts.forensicsAiRevokeFailed'),
+        description: t(`forensicsAi.errors.${forensicsAiFailureKey(revokeError)}`),
+        variant: 'destructive',
+      });
+    } finally {
+      setForensicsAiRevoking(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <header className="space-y-3">
@@ -664,11 +814,13 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
         {currentClient ? (
           <div className="flex flex-wrap gap-2">
             <Badge variant={stateBadgeVariant(currentClient.onboardingState)}>
-              {formatOnboardingState(currentClient.onboardingState)}
+              {formatOnboardingState(currentClient.onboardingState, (key) => t(key as never))}
             </Badge>
-            <Badge variant="outline">{formatAdminStatus(currentClient.adminStatus)}</Badge>
+            <Badge variant="outline">
+              {formatAdminStatus(currentClient.adminStatus, (key) => t(key as never))}
+            </Badge>
             <Badge variant={permissionModelVariant(currentClient.permissionModel)}>
-              {formatPermissionModelLabel(currentClient.permissionModel)}
+              {formatPermissionModelLabel(currentClient.permissionModel, (key) => t(key as never))}
             </Badge>
           </div>
         ) : null}
@@ -731,6 +883,12 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
           watchlistSaving={watchlistSaving}
           topologySaving={topologySaving}
           forensicsSaving={forensicsSaving}
+          forensicsAiConfig={forensicsAiConfig}
+          forensicsAiForm={forensicsAiForm}
+          forensicsAiSaving={forensicsAiSaving}
+          forensicsAiRevoking={forensicsAiRevoking}
+          forensicsAiRevokeOpen={forensicsAiRevokeOpen}
+          forensicsAiFormError={forensicsAiFormError}
           webhookPolicy={webhookPolicy}
           onWatchlistFormChange={setWatchlistForm}
           onTopologyFormChange={setTopologyForm}
@@ -738,6 +896,13 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
           onSaveWatchlist={saveWatchlistSync}
           onSaveTopology={saveTopologySync}
           onSaveForensics={saveForensicsProcessor}
+          onForensicsAiFormChange={(next) => {
+            setForensicsAiForm(next);
+            setForensicsAiFormError(null);
+          }}
+          onSaveForensicsAi={saveForensicsAiConfig}
+          onForensicsAiRevokeOpenChange={setForensicsAiRevokeOpen}
+          onRevokeForensicsAi={revokeForensicsAiConfig}
           onEdit={openEditDialog}
           onIssueBootstrap={openBootstrapDialog}
           onRevokeActiveCertificate={revokeActiveCertificate}
@@ -877,13 +1042,18 @@ function ServiceClientTable({
                     <div className="text-muted-foreground break-all text-xs">{client.clientId}</div>
                     <div className="mt-2 flex flex-wrap gap-1">
                       <Badge variant={stateBadgeVariant(client.onboardingState)}>
-                        {formatOnboardingState(client.onboardingState)}
+                        {formatOnboardingState(client.onboardingState, (key) => t(key as never))}
                       </Badge>
-                      <Badge variant="outline">{formatAdminStatus(client.adminStatus)}</Badge>
+                      <Badge variant="outline">
+                        {formatAdminStatus(client.adminStatus, (key) => t(key as never))}
+                      </Badge>
                     </div>
                   </td>
                   <td className="px-4 py-4 align-top">
-                    {renderPills(buildCapabilityLabels(client).slice(0, 3), t('common.none'))}
+                    {renderPills(
+                      buildCapabilityLabels(client, (key) => t(key as never)).slice(0, 3),
+                      t('common.none'),
+                    )}
                     {client.requestedPurposes.length > 3 ? (
                       <div className="text-muted-foreground mt-1 text-xs">
                         {t('table.moreCount', { count: client.requestedPurposes.length - 3 })}
@@ -895,7 +1065,9 @@ function ServiceClientTable({
                       className={cn('font-medium', toneClass(client.certificateSummary?.status))}
                     >
                       {client.certificateSummary?.status
-                        ? formatOnboardingState(client.certificateSummary.status)
+                        ? formatOnboardingState(client.certificateSummary.status, (key) =>
+                            t(key as never),
+                          )
                         : t('table.noCertificate')}
                     </div>
                     <div className="text-muted-foreground text-xs">
@@ -1007,6 +1179,12 @@ function ServiceClientDetailTabs({
   watchlistSaving,
   topologySaving,
   forensicsSaving,
+  forensicsAiConfig,
+  forensicsAiForm,
+  forensicsAiSaving,
+  forensicsAiRevoking,
+  forensicsAiRevokeOpen,
+  forensicsAiFormError,
   webhookPolicy,
   onWatchlistFormChange,
   onTopologyFormChange,
@@ -1014,6 +1192,10 @@ function ServiceClientDetailTabs({
   onSaveWatchlist,
   onSaveTopology,
   onSaveForensics,
+  onForensicsAiFormChange,
+  onSaveForensicsAi,
+  onForensicsAiRevokeOpenChange,
+  onRevokeForensicsAi,
   onEdit,
   onIssueBootstrap,
   onRevokeActiveCertificate,
@@ -1025,6 +1207,12 @@ function ServiceClientDetailTabs({
   watchlistSaving: boolean;
   topologySaving: boolean;
   forensicsSaving: boolean;
+  forensicsAiConfig: ServiceClientForensicsAiExecutionConfig | null;
+  forensicsAiForm: ForensicsAiExecutionConfigFormState;
+  forensicsAiSaving: boolean;
+  forensicsAiRevoking: boolean;
+  forensicsAiRevokeOpen: boolean;
+  forensicsAiFormError: string | null;
   webhookPolicy: WebhookPolicyStatus | null;
   onWatchlistFormChange: (next: IntegrationSyncFormState) => void;
   onTopologyFormChange: (next: IntegrationSyncFormState) => void;
@@ -1032,12 +1220,18 @@ function ServiceClientDetailTabs({
   onSaveWatchlist: () => Promise<void>;
   onSaveTopology: () => Promise<void>;
   onSaveForensics: () => Promise<void>;
+  onForensicsAiFormChange: (next: ForensicsAiExecutionConfigFormState) => void;
+  onSaveForensicsAi: () => Promise<void>;
+  onForensicsAiRevokeOpenChange: (open: boolean) => void;
+  onRevokeForensicsAi: () => Promise<void>;
   onEdit: (client: ServiceClientDetail) => void;
   onIssueBootstrap: (client: ServiceClientDetail) => void;
   onRevokeActiveCertificate: (client: ServiceClientDetail) => void;
 }) {
   const t = useTranslations('settings.serviceClients');
   const format = useFormatter();
+  const locale = useLocale();
+  const selectDirection = locale === 'ar' ? 'rtl' : 'ltr';
   return (
     <Tabs defaultValue="overview" className="space-y-4">
       <TabsList className="bg-card/60 h-auto w-full justify-start gap-2 overflow-x-auto p-1">
@@ -1077,14 +1271,17 @@ function ServiceClientDetailTabs({
               />
               <InfoField
                 label={t('fields.adminStatus')}
-                value={formatAdminStatus(client.adminStatus)}
+                value={formatAdminStatus(client.adminStatus, (key) => t(key as never))}
               />
             </div>
             <div className="space-y-2">
               <div className="text-muted-foreground text-xs">
                 {t('detail.requestedCapabilities')}
               </div>
-              {renderPills(buildCapabilityLabels(client), t('detail.noRequestedCapabilities'))}
+              {renderPills(
+                buildCapabilityLabels(client, (key) => t(key as never)),
+                t('detail.noRequestedCapabilities'),
+              )}
             </div>
             <div className="space-y-2">
               <div className="text-muted-foreground text-xs">
@@ -1122,7 +1319,7 @@ function ServiceClientDetailTabs({
           <CardContent className="grid gap-4 text-sm md:grid-cols-3">
             <InfoField
               label={t('fields.onboardingState')}
-              value={formatOnboardingState(client.onboardingState)}
+              value={formatOnboardingState(client.onboardingState, (key) => t(key as never))}
             />
             <InfoField
               label={t('fields.lastBootstrapIssued')}
@@ -1130,7 +1327,7 @@ function ServiceClientDetailTabs({
             />
             <InfoField
               label={t('fields.permissionModel')}
-              value={formatPermissionModelLabel(client.permissionModel)}
+              value={formatPermissionModelLabel(client.permissionModel, (key) => t(key as never))}
             />
           </CardContent>
         </Card>
@@ -1201,6 +1398,190 @@ function ServiceClientDetailTabs({
           onSave={onSaveForensics}
           saving={forensicsSaving}
         />
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('forensicsAi.title')}</CardTitle>
+            <CardDescription>{t('forensicsAi.description')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div
+              className="border-border/60 bg-muted/10 rounded-lg border p-3 text-sm"
+              role="status"
+              aria-live="polite"
+              data-testid="forensics-ai-config-status"
+            >
+              {forensicsAiConfig ? (
+                <>
+                  <span className="font-medium">
+                    {forensicsAiConfig.state === 'active'
+                      ? t('forensicsAi.states.active')
+                      : forensicsAiConfig.state === 'disabled'
+                        ? t('forensicsAi.states.disabled')
+                        : t('forensicsAi.states.revoked')}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {' '}
+                    · {t('forensicsAi.revision', { revision: forensicsAiConfig.revision })}
+                  </span>
+                  <div className="text-muted-foreground mt-1">
+                    {forensicsAiConfig.liveReady
+                      ? t('forensicsAi.liveReady')
+                      : forensicsAiConfig.mode === 'mock'
+                        ? t('forensicsAi.mockOnly')
+                        : t('forensicsAi.liveUnavailable')}
+                  </div>
+                </>
+              ) : (
+                <span className="text-muted-foreground">{t('forensicsAi.notConfigured')}</span>
+              )}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="forensics-ai-state">{t('forensicsAi.configurationState')}</Label>
+                <Select
+                  dir={selectDirection}
+                  value={forensicsAiForm.state}
+                  onValueChange={(value) =>
+                    onForensicsAiFormChange({
+                      ...forensicsAiForm,
+                      state: value as ForensicsAiExecutionConfigFormState['state'],
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    dir={selectDirection}
+                    id="forensics-ai-state"
+                    aria-label={t('forensicsAi.configurationState')}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent dir={selectDirection}>
+                    <SelectItem value="active">{t('forensicsAi.states.active')}</SelectItem>
+                    <SelectItem value="disabled">{t('forensicsAi.states.disabled')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="forensics-ai-mode">{t('forensicsAi.executionMode')}</Label>
+                <Select
+                  dir={selectDirection}
+                  value={forensicsAiForm.mode}
+                  onValueChange={(value) =>
+                    onForensicsAiFormChange({
+                      ...forensicsAiForm,
+                      mode: value as ForensicsAiExecutionConfigFormState['mode'],
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    dir={selectDirection}
+                    id="forensics-ai-mode"
+                    aria-label={t('forensicsAi.executionMode')}
+                  >
+                    <SelectValue placeholder={t('forensicsAi.modePlaceholder')} />
+                  </SelectTrigger>
+                  <SelectContent dir={selectDirection}>
+                    <SelectItem value="live">{t('forensicsAi.modes.live')}</SelectItem>
+                    <SelectItem value="mock">{t('forensicsAi.modes.mock')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {(
+                [
+                  {
+                    field: 'recipeRef',
+                    label: t('forensicsAi.recipeRef'),
+                    value: forensicsAiForm.recipeRef,
+                  },
+                  {
+                    field: 'providerRef',
+                    label: t('forensicsAi.providerRef'),
+                    value: forensicsAiForm.providerRef,
+                  },
+                  {
+                    field: 'modelRef',
+                    label: t('forensicsAi.modelRef'),
+                    value: forensicsAiForm.modelRef,
+                  },
+                ] as const
+              ).map(({ field, label, value }) => (
+                <div className="space-y-2" key={field}>
+                  <Label htmlFor={`forensics-ai-${field}`}>{label}</Label>
+                  <Input
+                    id={`forensics-ai-${field}`}
+                    aria-label={label}
+                    autoComplete="off"
+                    value={value}
+                    onChange={(event) =>
+                      onForensicsAiFormChange({ ...forensicsAiForm, [field]: event.target.value })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+            {forensicsAiFormError ? (
+              <p className="text-destructive text-sm" role="alert">
+                {forensicsAiFormError}
+              </p>
+            ) : null}
+            <p className="text-muted-foreground text-xs">{t('forensicsAi.referenceHint')}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => onForensicsAiRevokeOpenChange(true)}
+                disabled={
+                  !forensicsAiConfig || forensicsAiConfig.state === 'revoked' || forensicsAiRevoking
+                }
+              >
+                {forensicsAiRevoking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {t('forensicsAi.revoke')}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void onSaveForensicsAi()}
+                disabled={forensicsAiSaving}
+              >
+                {forensicsAiSaving ? (
+                  <Loader2 className="me-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="me-2 h-4 w-4" />
+                )}
+                {forensicsAiSaving ? t('forensicsAi.saving') : t('forensicsAi.save')}
+              </Button>
+            </div>
+            <Dialog open={forensicsAiRevokeOpen} onOpenChange={onForensicsAiRevokeOpenChange}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{t('forensicsAi.revokeConfirmTitle')}</DialogTitle>
+                </DialogHeader>
+                <p className="text-muted-foreground text-sm">
+                  {t('forensicsAi.revokeConfirmDescription')}
+                </p>
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onForensicsAiRevokeOpenChange(false)}
+                    disabled={forensicsAiRevoking}
+                  >
+                    {t('actions.cancel')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={() => void onRevokeForensicsAi()}
+                    disabled={forensicsAiRevoking}
+                  >
+                    {forensicsAiRevoking
+                      ? t('forensicsAi.revoking')
+                      : t('forensicsAi.confirmRevoke')}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </CardContent>
+        </Card>
         <div className="text-muted-foreground text-xs">{t('webhooks.signedPayloads')}</div>
       </TabsContent>
       <TabsContent value="delivery" className="space-y-4">
@@ -1471,7 +1852,7 @@ function CertificateRow({ certificate }: { certificate: ServiceClientCertificate
           </div>
         </div>
         <Badge variant={certificate.status === 'active' ? 'default' : 'outline'}>
-          {formatOnboardingState(certificate.status)}
+          {formatOnboardingState(certificate.status, (key) => t(key as never))}
         </Badge>
       </div>
       <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
@@ -1599,7 +1980,7 @@ function ClientFormDialog({
                 <SelectContent>
                   {SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {t(option.labelKey as never)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1642,12 +2023,12 @@ function ClientFormDialog({
                       }}
                     />
                     <span>
-                      <span className="font-medium">{option.label}</span>
+                      <span className="font-medium">{t(option.labelKey as never)}</span>
                       <span className="text-muted-foreground block text-xs">
                         {option.capability}
                       </span>
                       <span className="text-muted-foreground block text-xs">
-                        {option.description}
+                        {t(option.descriptionKey as never)}
                       </span>
                     </span>
                   </label>
@@ -1677,7 +2058,7 @@ function ClientFormDialog({
                     <div className="text-muted-foreground text-xs">{t('preview.description')}</div>
                   </div>
                   <Badge variant={permissionModelVariant(form.permissionModel)}>
-                    {formatPermissionModelLabel(form.permissionModel)}
+                    {formatPermissionModelLabel(form.permissionModel, (key) => t(key as never))}
                   </Badge>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1770,7 +2151,7 @@ function BootstrapDialog({
                 </div>
                 {client ? (
                   <Badge variant={permissionModelVariant(client.permissionModel)}>
-                    {formatPermissionModelLabel(client.permissionModel)}
+                    {formatPermissionModelLabel(client.permissionModel, (key) => t(key as never))}
                   </Badge>
                 ) : null}
               </div>

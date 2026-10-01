@@ -113,6 +113,25 @@ test('committed staging workloads never demand more strict zone domains than sta
   );
 });
 
+test('topology MQTT wake notices stay opt-in and reach topology plus the bridge', () => {
+  const defaults = renderHelmChart({ staging: true });
+  const enabled = renderHelmChart({
+    staging: true,
+    set: ['runtimePlaceholders.topology-sync-mqtt-enabled=true'],
+  });
+  for (const [documents, expected] of [
+    [defaults, 'false'],
+    [enabled, 'true'],
+  ]) {
+    for (const name of ['topology-service-config', 'mqtt-bridge-config']) {
+      const config = documents.find(
+        (document) => document.kind === 'ConfigMap' && document.metadata?.name === name,
+      );
+      assert.equal(config?.data?.TOPOLOGY_SYNC_MQTT_ENABLED, expected, `${name} default/override`);
+    }
+  }
+});
+
 test('reports can read analytics owner facts in the committed staging chart', () => {
   const documents = renderHelmChart({ staging: true });
   const reportsConfig = documents.find(
@@ -121,6 +140,7 @@ test('reports can read analytics owner facts in the committed staging chart', ()
   );
   assert.equal(reportsConfig?.data?.ANALYTICS_SERVICE_HOST, 'analytics-service');
   assert.equal(reportsConfig?.data?.ANALYTICS_SERVICE_PORT, '7001');
+  assert.equal(reportsConfig?.data?.REPORTS_GATEWAY_BASE_URL, 'https://staging.veyviz.com');
 
   const analyticsPolicy = documents.find(
     (document) =>
@@ -142,6 +162,7 @@ test('reports owner facts have matching staging transports, scoped ingress, and 
     const find = (kind, name) =>
       documents.find((document) => document.kind === kind && document.metadata?.name === name);
     const config = find('ConfigMap', 'reports-service-config').data;
+    assert.equal(config.REPORTS_GATEWAY_BASE_URL, 'https://staging.veyviz.com');
     for (const owner of ['alerts', 'lpr', 'recordings', 'watchlist']) {
       const prefix = owner.toUpperCase();
       assert.equal(config[`${prefix}_SERVICE_HOST`], `${owner}-service`);
@@ -236,6 +257,66 @@ test('staging Meta WhatsApp settings render and roll only the alerts service', (
       'checksum.veyviz.com/alerts-runtime'
     ],
   );
+});
+
+test('Meta delivery callbacks mount secret files only when enabled and never render secret values', () => {
+  const find = (documents, kind, name) =>
+    documents.find((document) => document?.kind === kind && document?.metadata?.name === name);
+  const alerts = (documents) =>
+    find(documents, 'Deployment', 'alerts-service').spec.template.spec.containers.find(
+      (container) => container.name === 'alerts-service',
+    );
+  const provider = (documents) =>
+    find(documents, 'SecretProviderClass', 'alerts-service-secret-manager-placeholder');
+  const config = (documents) => find(documents, 'ConfigMap', 'alerts-service-config').data;
+  const secretCanaries = ['META_APP_SECRET_CANARY_VALUE', 'META_WEBHOOK_VERIFY_TOKEN_CANARY_VALUE'];
+
+  for (const profile of ['default', 'cost-cell']) {
+    const disabled = renderHelmChart({
+      staging: true,
+      set: [`runtimeBundle.profile=${profile}`],
+    });
+    const enabled = renderHelmChart({
+      staging: true,
+      set: [
+        `runtimeBundle.profile=${profile}`,
+        'runtimePlaceholders.meta-webhook-enabled=true',
+        `runtimePlaceholders.meta-app-secret=${secretCanaries[0]}`,
+        `runtimePlaceholders.meta-webhook-verify-token=${secretCanaries[1]}`,
+      ],
+    });
+
+    assert.equal(config(disabled).META_WEBHOOK_ENABLED, 'false');
+    assert.equal(config(enabled).META_WEBHOOK_ENABLED, 'true');
+    for (const [documents, present] of [
+      [disabled, false],
+      [enabled, true],
+    ]) {
+      const container = alerts(documents);
+      const fileEnv = (name) => container.env.find((entry) => entry.name === name)?.value;
+      const secretList = provider(documents).spec.parameters.secrets;
+      for (const [name, path, secretName] of [
+        ['META_APP_SECRET_FILE', 'META_APP_SECRET', 'alerts-meta-app-secret'],
+        [
+          'META_WEBHOOK_VERIFY_TOKEN_FILE',
+          'META_WEBHOOK_VERIFY_TOKEN',
+          'alerts-meta-webhook-verify-token',
+        ],
+      ]) {
+        if (present) {
+          assert.equal(fileEnv(name), `/run/secrets/veyviz/${path}`);
+          assert.match(secretList, new RegExp(`${secretName}\\/versions\\/`));
+          assert.match(secretList, new RegExp(`path: "${path}"`));
+        } else {
+          assert.equal(fileEnv(name), undefined);
+          assert.doesNotMatch(secretList, new RegExp(secretName));
+        }
+      }
+    }
+    for (const canary of secretCanaries) {
+      assert.doesNotMatch(JSON.stringify(enabled), new RegExp(canary));
+    }
+  }
 });
 
 test('production keeps strict two-zone spread because its app pool spans two zones', () => {

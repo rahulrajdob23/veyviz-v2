@@ -19,6 +19,8 @@ import { AlertsMediaOwnerController } from '../domains/media-owner.controller';
 import { AlertsMediaOwnerService } from '../services/media-owner.service';
 import { AlertsWatchlistProjectionDispatcher } from '../services/alerts-watchlist-projection-dispatcher';
 import { WatchlistMatchReconciliationService } from '../services/watchlist-match-reconciliation.service';
+import { AlertsIncidentJournalService } from '../services/alerts-incident-journal.service';
+import { AlertsIncidentChangesService } from '../services/alerts-incident-changes.service';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -44,6 +46,8 @@ import { WatchlistMatchReconciliationService } from '../services/watchlist-match
     AlertsMediaOwnerService,
     AlertsWatchlistProjectionDispatcher,
     WatchlistMatchReconciliationService,
+    AlertsIncidentJournalService,
+    AlertsIncidentChangesService,
   ],
 })
 export class AlertsCoreModule {}

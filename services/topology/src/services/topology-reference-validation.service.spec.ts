@@ -1,0 +1,112 @@
+import { TopologyReferenceValidationService } from './topology-reference-validation.service';
+
+function model(result: unknown[]) {
+  const query = {
+    limit: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(result),
+  };
+  return { find: jest.fn().mockReturnValue(query), query };
+}
+
+function fixture(cameraRows = [{ id: 'camera-a', siteId: 'site-a', zoneId: 'zone-a' }]) {
+  const agents = model([{ id: 'agent-a' }]);
+  const cameras = model(cameraRows);
+  const sites = model([{ id: 'site-a' }]);
+  const zones = model([{ id: 'zone-a' }]);
+  return {
+    service: new TopologyReferenceValidationService(
+      agents as never,
+      cameras as never,
+      sites as never,
+      zones as never,
+    ),
+    agents,
+    cameras,
+    sites,
+    zones,
+  };
+}
+
+describe('TopologyReferenceValidationService AI camera scope proof', () => {
+  it('accepts only the unique current tenant camera and its existing site', async () => {
+    const f = fixture();
+    await expect(
+      f.service.validateAiCameraScope('tenant-a', {
+        cameraRef: 'camera-a',
+        connectorAgentId: 'agent-a',
+        scopeKind: 'site',
+        scopeRef: 'site-a',
+      }),
+    ).resolves.toEqual({ valid: true });
+    expect(f.cameras.find).toHaveBeenCalledWith(
+      {
+        tenantId: 'tenant-a',
+        agentId: 'agent-a',
+        $or: [{ id: 'camera-a' }, { cameraId: 'camera-a' }],
+      },
+      { id: 1, siteId: 1, zoneId: 1 },
+    );
+    expect(f.sites.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'site-a' }, { id: 1 });
+  });
+
+  it('accepts the camera current zone only when that tenant owns the zone', async () => {
+    const f = fixture();
+    await expect(
+      f.service.validateAiCameraScope('tenant-a', {
+        cameraRef: 'camera-a',
+        connectorAgentId: 'agent-a',
+        scopeKind: 'zone',
+        scopeRef: 'zone-a',
+      }),
+    ).resolves.toEqual({ valid: true });
+    expect(f.zones.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'zone-a' }, { id: 1 });
+  });
+
+  it('fails closed for stale, ambiguous, cross-tenant or missing scope references', async () => {
+    const wrongSite = fixture([{ id: 'camera-a', siteId: 'site-b', zoneId: 'zone-a' }]);
+    await expect(
+      wrongSite.service.validateAiCameraScope('tenant-a', {
+        cameraRef: 'camera-a',
+        connectorAgentId: 'agent-a',
+        scopeKind: 'site',
+        scopeRef: 'site-a',
+      }),
+    ).resolves.toEqual({ valid: false });
+
+    const ambiguous = fixture([
+      { id: 'camera-a', siteId: 'site-a', zoneId: 'zone-a' },
+      { id: 'camera-a-alias', siteId: 'site-a', zoneId: 'zone-a' },
+    ]);
+    await expect(
+      ambiguous.service.validateAiCameraScope('tenant-a', {
+        cameraRef: 'camera-a',
+        connectorAgentId: 'agent-a',
+        scopeKind: 'zone',
+        scopeRef: 'zone-a',
+      }),
+    ).resolves.toEqual({ valid: false });
+
+    const missingSite = fixture();
+    missingSite.sites.query.exec.mockResolvedValue([]);
+    await expect(
+      missingSite.service.validateAiCameraScope('tenant-a', {
+        cameraRef: 'camera-a',
+        connectorAgentId: 'agent-a',
+        scopeKind: 'site',
+        scopeRef: 'site-a',
+      }),
+    ).resolves.toEqual({ valid: false });
+
+    const missingZone = fixture();
+    missingZone.zones.query.exec.mockResolvedValue([]);
+    await expect(
+      missingZone.service.validateAiCameraScope('tenant-a', {
+        cameraRef: 'camera-a',
+        connectorAgentId: 'agent-a',
+        scopeKind: 'zone',
+        scopeRef: 'zone-a',
+      }),
+    ).resolves.toEqual({ valid: false });
+  });
+});

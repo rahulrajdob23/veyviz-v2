@@ -32,6 +32,7 @@ import {
 } from '../internal-auth';
 import { sanitizeObjectKey } from '../../utils/storage';
 import { AlertsOutboxStore } from '../../workflow/alerts-outbox.store';
+import { AlertsIncidentChangesService } from '../../services/alerts-incident-changes.service';
 
 type ListAlertsMessage = InternalMessage & {
   query: {
@@ -88,6 +89,20 @@ type StatsMessage = InternalMessage & {
   cameraIds?: string[];
   agentId?: string;
 };
+
+type IncidentJournalPageMessage = InternalMessage & {
+  afterRevision?: number;
+  limit?: number;
+  throughRevision?: number;
+};
+
+type IncidentChangePageMessage = InternalMessage & {
+  afterRevision?: number;
+  limit?: number;
+  throughRevision?: number;
+};
+
+type IncidentChangeSnapshotMessage = InternalMessage;
 
 type AlertObjectScopeMessage = InternalMessage & {
   id: string;
@@ -172,6 +187,8 @@ export class AlertsDomainService {
     @Optional()
     @InjectModel(AlertTypeEntity.name)
     private readonly alertTypeModel?: Model<AlertTypeEntity>,
+    @Optional()
+    private readonly incidentChanges?: AlertsIncidentChangesService,
   ) {}
 
   async create(payload: CreateMessage) {
@@ -283,6 +300,7 @@ export class AlertsDomainService {
         cameraIds: this.requireCameraScope(payload.cameraIds!),
         from: this.requireFiniteNumber(payload.from, 'from'),
         to: this.requireFiniteNumber(payload.to, 'to'),
+        severity: this.optionalString(payload.severity, 'severity', 500),
       };
       for (const key of [
         'siteId',
@@ -318,6 +336,59 @@ export class AlertsDomainService {
         ? payload.cameraIds
         : undefined,
     });
+  }
+
+  async incidentJournalPage(payload: IncidentJournalPageMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const afterRevision =
+      payload.afterRevision === undefined
+        ? 0
+        : this.requireFiniteNumber(payload.afterRevision, 'afterRevision');
+    const limit =
+      payload.limit === undefined
+        ? 100
+        : this.requireFiniteNumber(payload.limit, 'limit');
+    const throughRevision =
+      payload.throughRevision === undefined
+        ? undefined
+        : this.requireFiniteNumber(payload.throughRevision, 'throughRevision');
+    return this.appService.readIncidentJournalPage(
+      tenantId,
+      afterRevision,
+      limit,
+      throughRevision,
+    );
+  }
+
+  async incidentChangePage(payload: IncidentChangePageMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges) {
+      throw new ServiceUnavailableException(
+        'Alerts incident change journal is unavailable',
+      );
+    }
+    const afterRevision = payload.afterRevision ?? 0;
+    const limit = payload.limit ?? 100;
+    const throughRevision = payload.throughRevision;
+    return this.incidentChanges.readPage(
+      tenantId,
+      afterRevision,
+      limit,
+      throughRevision,
+    );
+  }
+
+  async incidentChangeSnapshot(payload: IncidentChangeSnapshotMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges) {
+      throw new ServiceUnavailableException(
+        'Alerts incident change journal is unavailable',
+      );
+    }
+    return this.incidentChanges.readSnapshot(tenantId);
   }
 
   async notify(payload: NotifyMessage) {
@@ -680,6 +751,84 @@ export class AlertsDomainService {
     };
   }
 
+  async summarizeNotificationDeliveries(
+    payload: InternalMessage & {
+      siteId?: string;
+      cameraIds?: string[];
+      from?: number;
+      to?: number;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const siteId = this.requireString(payload.siteId, 'siteId', 200);
+    if (
+      !Array.isArray(payload.cameraIds) ||
+      payload.cameraIds.length > 10_000
+    ) {
+      throw new BadRequestException(
+        'cameraIds must be an array of at most 10000 items',
+      );
+    }
+    const cameraIds = [
+      ...new Set(this.requireCameraScope(payload.cameraIds)),
+    ].sort();
+    const from = this.requireFiniteNumber(payload.from, 'from');
+    const to = this.requireFiniteNumber(payload.to, 'to');
+    if (from >= to)
+      throw new BadRequestException('Report window must use from < to');
+    const scope = { tenantId, siteId, cameraIds, from, to };
+    if (cameraIds.length === 0) {
+      return {
+        scope,
+        coverage: 'retained_owner_records' as const,
+        sourceAlertCount: 0,
+        unlinkedSourceAlerts: 0,
+        ...(await this.deliveryOutbox.summarizeForSources({
+          tenantId,
+          sourceDomain: 'alerts',
+          sourceIds: [],
+        })),
+      };
+    }
+    if (!this.alertModel) {
+      throw new ServiceUnavailableException(
+        'Alert owner storage is unavailable',
+      );
+    }
+    const alertRows = await this.alertModel
+      .find({
+        tenantId,
+        cameraId: { $in: cameraIds },
+        ts: { $gte: from, $lt: to },
+      })
+      .select({ id: 1, _id: 1 })
+      .lean()
+      .exec();
+    const sourceIds = new Set<string>();
+    let unlinkedSourceAlerts = 0;
+    for (const row of alertRows) {
+      const record = row as unknown as Record<string, unknown>;
+      const sourceId = String(record.id ?? record._id ?? '').trim();
+      if (!sourceId) {
+        unlinkedSourceAlerts++;
+      } else {
+        sourceIds.add(sourceId);
+      }
+    }
+    return {
+      scope,
+      coverage: 'retained_owner_records' as const,
+      sourceAlertCount: alertRows.length,
+      unlinkedSourceAlerts,
+      ...(await this.deliveryOutbox.summarizeForSources({
+        tenantId,
+        sourceDomain: 'alerts',
+        sourceIds: [...sourceIds],
+      })),
+    };
+  }
+
   async retryNotificationDeliveries(
     payload: InternalMessage & {
       sourceDomain?: 'alerts' | 'reports';
@@ -765,7 +914,7 @@ export class AlertsDomainService {
   }
 
   /**
-   * `alerts.tenant.purge` — deletes every `alerts` and `alert_types` row scoped to this tenant.
+   * `alerts.tenant.purge` — deletes tenant alerts, taxonomy rows and the owner change journal.
    *
    * `alertTypes.tenantId` is OPTIONAL on the model: global (non-tenant) alert type rows carry no
    * `tenantId` at all. `deleteMany({tenantId})` on an exact string only ever matches documents whose
@@ -780,9 +929,13 @@ export class AlertsDomainService {
     if (!this.alertModel || !this.alertTypeModel) {
       return { ok: false, reason: 'alerts_purge_service_not_wired' };
     }
+    if (!this.incidentChanges && process.env.NODE_ENV === 'production') {
+      return { ok: false, reason: 'alerts_purge_change_journal_not_wired' };
+    }
     const [alerts, alertTypes] = await Promise.all([
       this.alertModel.deleteMany({ tenantId }).exec(),
       this.alertTypeModel.deleteMany({ tenantId }).exec(),
+      this.incidentChanges?.purgeTenant(tenantId) ?? Promise.resolve(undefined),
     ]);
     return {
       ok: true,

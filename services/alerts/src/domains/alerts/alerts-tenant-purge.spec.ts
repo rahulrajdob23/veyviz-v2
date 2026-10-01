@@ -29,6 +29,7 @@ function buildService(
   options: {
     alertModel?: ReturnType<typeof fakeModel>;
     alertTypeModel?: ReturnType<typeof fakeModel>;
+    incidentChanges?: { purgeTenant: jest.Mock };
   } = {},
 ) {
   const alertModel = options.alertModel ?? fakeModel(0);
@@ -43,6 +44,7 @@ function buildService(
     undefined,
     alertModel as any,
     alertTypeModel as any,
+    options.incidentChanges as any,
   );
   return { service, alertModel, alertTypeModel };
 }
@@ -109,6 +111,26 @@ describe('alerts.tenant.purge', () => {
     });
     expect(result.ok).toBe(true);
     expect(result.ok && Object.keys(result.deleted).sort()).toEqual([
+      'alertTypes',
+      'alerts',
+    ]);
+  });
+
+  it('also clears the tenant change journal without changing the public purge result contract', async () => {
+    const incidentChanges = {
+      purgeTenant: jest.fn().mockResolvedValue({ events: 2, cursors: 1 }),
+    };
+    const { service } = buildService({ incidentChanges });
+    const result = await service.purgeTenant({
+      internalToken: 'internal-test-token',
+      tenantId: 'tenant-a',
+      purgeId: 'purge-1',
+    });
+
+    expect(incidentChanges.purgeTenant).toHaveBeenCalledWith('tenant-a');
+    expect(result).toMatchObject({ deleted: { alerts: 0, alertTypes: 0 } });
+    if (!result.ok) throw new Error('tenant purge failed');
+    expect(Object.keys(result.deleted).sort()).toEqual([
       'alertTypes',
       'alerts',
     ]);

@@ -47,6 +47,7 @@ import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
 import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
 import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
+import { extractAiRuleAlertExportFields } from '@/lib/ai-rule-alert-summary';
 import {
   buildDashboardActiveAlertFilters,
   buildDashboardIncidentHref,
@@ -159,6 +160,7 @@ type MallStats = {
 type DashboardAlert = {
   id: string;
   cameraId: string;
+  siteId?: string;
   cameraName: string;
   ts: string;
   severity: 'critical' | 'attention' | 'low' | 'medium';
@@ -541,11 +543,13 @@ function MallOccupancyCard({
   history,
   reconnecting,
   incomplete,
+  siteSelectionRequired,
 }: {
   current: number | null;
   history: MallEstimateHistoryPoint[];
   reconnecting: boolean;
   incomplete: boolean;
+  siteSelectionRequired: boolean;
 }) {
   const t = useTranslations('dashboard');
   const facts = useTranslations('analytics.operatorFacts');
@@ -578,18 +582,27 @@ function MallOccupancyCard({
           {incomplete && (
             <p className="text-muted-foreground text-xs">{t('stream.incompleteHistory')}</p>
           )}
-          <h2 className="text-foreground text-4xl font-bold tabular-nums leading-none">
-            {displayedCount === null
-              ? facts('unavailable')
-              : formatDashboardNumber(displayedCount, locale)}
+          <h2
+            className={cn(
+              'text-foreground text-4xl font-bold tabular-nums leading-none',
+              siteSelectionRequired && 'text-2xl leading-tight sm:text-3xl',
+            )}
+          >
+            {siteSelectionRequired
+              ? t('occupancy.selectSiteTitle')
+              : displayedCount === null
+                ? facts('unavailable')
+                : formatDashboardNumber(displayedCount, locale)}
           </h2>
           {current === null && (
             <p className="text-muted-foreground mt-2 text-xs">
-              {lastRecorded
-                ? t('occupancy.lastRecorded', {
-                    time: formatDashboardDateTime(lastRecorded.ts, locale),
-                  })
-                : t('occupancy.awaitingDataTitle')}
+              {siteSelectionRequired
+                ? t('occupancy.selectSiteDescription')
+                : lastRecorded
+                  ? t('occupancy.lastRecorded', {
+                      time: formatDashboardDateTime(lastRecorded.ts, locale),
+                    })
+                  : t('occupancy.awaitingDataTitle')}
             </p>
           )}
         </div>
@@ -603,7 +616,9 @@ function MallOccupancyCard({
           <OccupancyTrendChart data={chartData} from={from} to={to} />
         ) : (
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
-            {t('occupancy.awaitingDataTitle')}
+            {siteSelectionRequired
+              ? t('occupancy.selectSiteDescription')
+              : t('occupancy.awaitingDataTitle')}
           </p>
         )}
       </CardContent>
@@ -1327,11 +1342,13 @@ export function HubDashboardExperience() {
   } = useAlerts(dashboardAlertFilters);
   const { taxonomyByKey } = useAlertTaxonomy();
   const severityFilter = useMemo(() => ['critical', 'high'], []);
+  const attentionSeverityFilter = useMemo(() => ['medium'], []);
   const {
     stats: alertStats,
     error: alertStatsError,
     refetch: refetchAlertStats,
   } = useAlertsStats({
+    view: 'detections',
     from: startOfDay,
     to: nowMinute,
     severity: severityFilter,
@@ -1340,6 +1357,17 @@ export function HubDashboardExperience() {
   const { stats: incidentStats, refetch: refetchIncidentStats } = useAlertsStats({
     from: startOfDay,
     to: nowMinute,
+    view: 'incidents',
+    siteId: selectedSiteId,
+  });
+  const {
+    stats: attentionIncidentStats,
+    error: attentionIncidentStatsError,
+    refetch: refetchAttentionIncidentStats,
+  } = useAlertsStats({
+    from: startOfDay,
+    to: nowMinute,
+    severity: attentionSeverityFilter,
     view: 'incidents',
     siteId: selectedSiteId,
   });
@@ -1352,8 +1380,10 @@ export function HubDashboardExperience() {
     if (siteFilterId !== 'all') return siteFilterId;
     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
   }, [siteFilterId, sites]);
+  const siteSelectionRequired = siteFilterId === 'all' && sites.length > 1;
+  const canReadSiteEstimateHistory = hasAccess(access, { any: ['analytics.history.read'] });
   const estimateStream = useDashboardStatsStream(
-    operatorFactsSiteId,
+    canReadSiteEstimateHistory ? operatorFactsSiteId : null,
     { mode: 'rolling', durationMs: 24 * 60 * 60 * 1000 },
     'site-estimate-history',
   );
@@ -1390,6 +1420,7 @@ export function HubDashboardExperience() {
       Promise.resolve(refetchAlerts()),
       Promise.resolve(refetchAlertStats()),
       Promise.resolve(refetchIncidentStats()),
+      Promise.resolve(refetchAttentionIncidentStats()),
       Promise.resolve(refetchSnapshot()),
     ]).finally(() => {
       setRefreshingDashboard(false);
@@ -1398,6 +1429,7 @@ export function HubDashboardExperience() {
     refetchAgents,
     refetchAlertStats,
     refetchIncidentStats,
+    refetchAttentionIncidentStats,
     refetchAlerts,
     refetchInventory,
     refetchSnapshot,
@@ -1415,6 +1447,7 @@ export function HubDashboardExperience() {
       if (document.visibilityState === 'visible') {
         refetchAlertStats();
         refetchIncidentStats();
+        refetchAttentionIncidentStats();
       }
     };
     const timer = window.setInterval(() => {
@@ -1423,7 +1456,7 @@ export function HubDashboardExperience() {
     return () => {
       window.clearInterval(timer);
     };
-  }, [alertStatsError, refetchAlertStats, refetchIncidentStats]);
+  }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -1530,6 +1563,7 @@ export function HubDashboardExperience() {
             : 'low';
       items.push({
         ...alert,
+        siteId: camera.site,
         cameraName: camera.name || alert.cameraName,
         severity,
         floorId: camera.agentId ?? '',
@@ -1605,11 +1639,17 @@ export function HubDashboardExperience() {
   const estimateCapacityPct = mallEstimate === null ? null : pct(mallEstimate, mall.capacity);
   const offlineCameras = filteredCameras.filter((camera) => camera.streamStatus === 'down').length;
   const criticalAlertsToday = alertStats.total ?? 0;
+  const attentionIncidentsToday = attentionIncidentStats.total;
   // A null total means no answer has arrived — either the first request is still in flight or it
   // failed with nothing cached. A cached count is a real answer and is still worth showing; the
   // header banner already says it is the last synchronized copy.
   const alertCountTrusted = alertStats.total !== null;
-  const alertEvidenceAvailable = alertsAvailable && alertStatsError === null && alertCountTrusted;
+  const alertEvidenceAvailable =
+    alertsAvailable &&
+    alertStatsError === null &&
+    alertCountTrusted &&
+    attentionIncidentStatsError === null &&
+    attentionIncidentStats.total !== null;
   const floorCriticalMap = useMemo(() => {
     if (!alertStats.byFloor) {
       return null;
@@ -1634,19 +1674,20 @@ export function HubDashboardExperience() {
     return resolveDashboardConditionTone({
       alertEvidenceAvailable,
       criticalAlertsToday,
-      hasAttentionAlerts: alerts.some((alert) => alert.severity === 'attention'),
+      hasAttentionAlerts: attentionIncidentsToday !== null && attentionIncidentsToday > 0,
       estimateCapacityPct,
     });
-  }, [alertEvidenceAvailable, alerts, criticalAlertsToday, estimateCapacityPct]);
+  }, [alertEvidenceAvailable, attentionIncidentsToday, criticalAlertsToday, estimateCapacityPct]);
 
   const statusReason = useMemo(() => {
     const reasons: string[] = [];
 
     const criticalAlerts = criticalAlertsToday;
-    const attentionAlerts = alerts.filter((a) => a.severity === 'attention').length;
+    const attentionAlerts = attentionIncidentsToday;
 
     if (criticalAlerts > 0) reasons.push(t('header.criticalAlerts', { count: criticalAlerts }));
-    if (attentionAlerts > 0) reasons.push(t('header.attentionAlerts', { count: attentionAlerts }));
+    if (attentionAlerts !== null && attentionAlerts > 0)
+      reasons.push(t('header.attentionAlerts', { count: attentionAlerts }));
 
     if (estimateCapacityPct !== null && estimateCapacityPct >= 90)
       reasons.push(t('header.highOccupancy'));
@@ -1658,7 +1699,7 @@ export function HubDashboardExperience() {
         ? t('header.peopleEstimateUnavailable')
         : t('header.systemHealthy'))
     );
-  }, [alerts, criticalAlertsToday, estimateCapacityPct, t]);
+  }, [attentionIncidentsToday, criticalAlertsToday, estimateCapacityPct, t]);
   // A denial on one of these means the operator may not see the dashboard at all. The alert-stats
   // request is deliberately not one of them: it is a single widget, and a 403 on it alone used to
   // blank the whole page for someone who could otherwise work.
@@ -1674,10 +1715,10 @@ export function HubDashboardExperience() {
   // screen is stale rather than current. The card and the floor badges say so locally as well.
   const dashboardHeaderError = useMemo(
     () =>
-      [...coreDashboardErrors, alertStatsError].find(
+      [...coreDashboardErrors, alertStatsError, attentionIncidentStatsError].find(
         (error) => Boolean(error) && !isForbiddenErrorMessage(error),
       ) ?? undefined,
-    [alertStatsError, coreDashboardErrors],
+    [alertStatsError, attentionIncidentStatsError, coreDashboardErrors],
   );
 
   const openCamera = (cameraId: string, opts?: { selectFloor?: boolean }) => {
@@ -1826,6 +1867,7 @@ export function HubDashboardExperience() {
                 history={siteEstimateHistory?.points ?? []}
                 reconnecting={estimateStream.status === 'reconnecting'}
                 incomplete={siteEstimateHistory?.truncated ?? false}
+                siteSelectionRequired={siteSelectionRequired}
               />
             </div>
             <div className="flex flex-col gap-4">
@@ -1842,6 +1884,7 @@ export function HubDashboardExperience() {
                   from: startOfDay,
                   to: nowMinute,
                   siteId: selectedSiteId,
+                  locale,
                 })}
               />
             </div>
@@ -1976,14 +2019,7 @@ export function HubDashboardExperience() {
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />
 
-      <DashboardAlertSheet
-        alert={selectedDashAlert}
-        onClose={() => setSelectedDashAlert(null)}
-        onOpenLive={(cameraId) => {
-          setSelectedDashAlert(null);
-          openCamera(cameraId);
-        }}
-      />
+      <DashboardAlertSheet alert={selectedDashAlert} onClose={() => setSelectedDashAlert(null)} />
 
       {playerCamera && (
         <FloatingPlayer camera={playerCamera} onClose={() => setPlayerCamId(null)} />
@@ -2342,12 +2378,12 @@ function SideAlertsPanel({
                     type="button"
                     key={alert.id}
                     onClick={() => onAlertClick(alert)}
-                    className="border-border/70 bg-card/95 dark:bg-card/80 hover:border-border hover:bg-card dark:bg-card/80 group w-full rounded-xl border px-3 py-2 text-left transition"
+                    className="border-border/70 bg-card/95 dark:bg-card/80 hover:border-border hover:bg-card dark:bg-card/80 group w-full min-w-0 overflow-hidden rounded-xl border px-3 py-2 text-left transition"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                          'inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
                           sevBadge(alert.severity),
                         )}
                       >
@@ -2355,16 +2391,16 @@ function SideAlertsPanel({
                           `common.severity${alert.severity[0].toUpperCase()}${alert.severity.slice(1)}` as never,
                         )}
                       </span>
-                      <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] uppercase">
+                      <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-[10px] uppercase">
                         {formatAlertCategoryLabel(alert.category, t)}
                       </span>
-                      <span className="text-muted-foreground text-xs">{alert.cameraName}</span>
                       <span
-                        className={cn(
-                          'text-muted-foreground text-[10px]',
-                          isRtl ? 'mr-auto' : 'ml-auto',
-                        )}
+                        className="text-muted-foreground min-w-0 flex-1 truncate text-xs"
+                        title={alert.cameraName}
                       >
+                        {alert.cameraName}
+                      </span>
+                      <span className={cn('text-muted-foreground shrink-0 text-[10px]')}>
                         {formatDashboardTime(alert.ts, locale)}
                       </span>
                     </div>
@@ -2378,17 +2414,20 @@ function SideAlertsPanel({
                         fallbackLabel={t('alertsPanel.noImage')}
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-foreground text-sm font-medium" title={alert.type}>
+                        <div
+                          className="text-foreground min-w-0 break-words text-sm font-medium [overflow-wrap:anywhere]"
+                          title={alert.type}
+                        >
                           {formatAlertTypeLabel(alert.type, t)}
                         </div>
                         <div
-                          className="text-muted-foreground truncate text-xs"
+                          className="text-muted-foreground min-w-0 break-words text-xs [overflow-wrap:anywhere]"
                           title={alert.payloadShort || undefined}
                         >
                           {formatAlertPayloadShort(alert.payloadShort, t)}
                         </div>
                         {alert.detectionCount !== undefined && (
-                          <div className="text-muted-foreground mt-1 truncate text-[10px]">
+                          <div className="text-muted-foreground mt-1 break-words text-[10px] [overflow-wrap:anywhere]">
                             {t('alertSheet.detectionCount', {
                               count: alert.detectionCount,
                               from: formatDashboardTime(
@@ -2403,18 +2442,20 @@ function SideAlertsPanel({
                           </div>
                         )}
                         {alert.watchlistPersonId && (
-                          <div className="text-[11px] text-red-700 dark:text-red-300">
+                          <div className="break-all text-[11px] text-red-700 dark:text-red-300">
                             {t('alertsPanel.watchlistMatch')}: {alert.watchlistPersonId}
                           </div>
                         )}
                       </div>
                     </div>
                     <div className="text-muted-foreground mt-2 flex items-center justify-between text-[11px]">
-                      <div className="flex items-center gap-1">
+                      <div className="flex min-w-0 items-center gap-1">
                         <span className="bg-muted text-muted-foreground inline-flex h-6 w-6 items-center justify-center rounded text-xs">
                           <CamIcon className="h-3.5 w-3.5" />
                         </span>
-                        {alert.floorId || t('alertsPanel.unknownFloor')}
+                        <span className="min-w-0 truncate" title={alert.floorId || undefined}>
+                          {alert.floorId || t('alertsPanel.unknownFloor')}
+                        </span>
                       </div>
                       <button
                         type="button"
@@ -2450,11 +2491,9 @@ function SideAlertsPanel({
 function DashboardAlertSheet({
   alert,
   onClose,
-  onOpenLive,
 }: {
   alert: DashboardAlert | null;
   onClose(): void;
-  onOpenLive(cameraId: string): void;
 }) {
   const locale = useLocale();
   const t = useTranslations('dashboard');
@@ -2467,6 +2506,28 @@ function DashboardAlertSheet({
         ? 'default'
         : 'secondary';
   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
+  const rule = alert ? extractAiRuleAlertExportFields(alert.payload) : {};
+  const cameraParams = new URLSearchParams();
+  const recordingParams = new URLSearchParams();
+  const ruleParams = new URLSearchParams();
+  if (alert?.cameraId) {
+    cameraParams.set('cameraId', alert.cameraId);
+    recordingParams.set('cameraId', alert.cameraId);
+    ruleParams.set('cameraId', alert.cameraId);
+  }
+  if (alert?.siteId) {
+    recordingParams.set('siteId', alert.siteId);
+    ruleParams.set('siteId', alert.siteId);
+  }
+  if (alert) {
+    const eventTime = Date.parse(alert.ts);
+    recordingParams.set('from', String(Math.max(0, eventTime - 90_000)));
+    recordingParams.set('to', String(eventTime + 90_000));
+  }
+  if (rule.aiRuleId) ruleParams.set('ruleId', rule.aiRuleId);
+  const cameraHref = `/${locale}/live?${cameraParams.toString()}`;
+  const recordingHref = `/${locale}/recordings?${recordingParams.toString()}`;
+  const ruleHref = `/${locale}/admin/tools/drawing?${ruleParams.toString()}`;
 
   useEffect(() => {
     setMediaDialog(null);
@@ -2491,7 +2552,9 @@ function DashboardAlertSheet({
                   <Badge variant="secondary" className="uppercase">
                     {formatAlertCategoryLabel(alert.category, t)}
                   </Badge>
-                  <span>{formatAlertTypeLabel(alert.type, t)}</span>
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                    {formatAlertTypeLabel(alert.type, t)}
+                  </span>
                 </SheetTitle>
                 <SheetDescription className="text-muted-foreground text-sm">
                   {formatDashboardDateTime(alert.ts, locale)} {' | '} {alert.cameraName}
@@ -2501,13 +2564,15 @@ function DashboardAlertSheet({
                     {[alert.floorName, alert.zoneName].filter(Boolean).join(' / ')}
                   </p>
                 )}
-                <IncidentSummaryDetails
-                  summary={alert.incidentSummary ?? alert.payloadShort}
-                  detectionCount={alert.detectionCount}
-                  firstSeenAt={alert.firstSeenAt ?? Date.parse(alert.ts)}
-                  lastSeenAt={alert.lastSeenAt ?? Date.parse(alert.ts)}
-                  payload={alert.payload}
-                />
+                <div className="min-w-0 break-words [overflow-wrap:anywhere]">
+                  <IncidentSummaryDetails
+                    summary={alert.incidentSummary ?? alert.payloadShort}
+                    detectionCount={alert.detectionCount}
+                    firstSeenAt={alert.firstSeenAt ?? Date.parse(alert.ts)}
+                    lastSeenAt={alert.lastSeenAt ?? Date.parse(alert.ts)}
+                    payload={alert.payload}
+                  />
+                </div>
                 {alert.watchlistPersonId && (
                   <p className="text-xs text-red-400">{t('alertsPanel.watchlistMatch')}</p>
                 )}
@@ -2547,18 +2612,26 @@ function DashboardAlertSheet({
                   {t('alertSheet.viewRecordingClip')}
                 </button>
               )}
-              <SheetFooter className="flex-col gap-2 sm:flex-row">
-                <Button
-                  variant="default"
-                  className="w-full gap-2"
-                  onClick={() => {
-                    onClose();
-                    onOpenLive(alert.cameraId);
-                  }}
-                >
-                  <MonitorSmartphone className="h-4 w-4" />
-                  {t('alertSheet.openLiveFeed')}
-                </Button>
+              <div className="flex min-w-0 flex-wrap gap-2">
+                {alert.cameraId && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={cameraHref as Route}>{t('alertSheet.openLiveFeed')}</Link>
+                  </Button>
+                )}
+                {alert.cameraId && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={recordingHref as Route}>{t('alertSheet.openRecording')}</Link>
+                  </Button>
+                )}
+                {rule.aiRuleId && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={ruleHref as Route}>
+                      {rule.aiRuleName || t('alertSheet.openRule')}
+                    </Link>
+                  </Button>
+                )}
+              </div>
+              <SheetFooter>
                 <Button variant="secondary" onClick={onClose} className="w-full">
                   {t('alertSheet.close')}
                 </Button>

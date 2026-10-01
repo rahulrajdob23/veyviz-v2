@@ -28,6 +28,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { useInventoryCameras, useSites, useZonesRegistry } from '@/hooks/use-mock-data';
 import {
+  formatIamRoleDisplayName,
   formatIamBindingLabel,
   groupUserBindingsByPrincipal,
   listMachineBindings,
@@ -155,6 +156,7 @@ async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function IamPage() {
   const t = useTranslations('iam');
+  const tServiceClients = useTranslations('settings.serviceClients');
   const { data: session } = useSession();
   const { access } = useEffectiveAccessContext();
   const { cameras: inventoryCameras } = useInventoryCameras();
@@ -298,9 +300,14 @@ export function IamPage() {
 
   const roleNameById = useMemo(() => {
     const map = new Map<string, string>();
-    roles.forEach((role) => map.set(role.id, role.name));
+    roles.forEach((role) =>
+      map.set(
+        role.id,
+        formatIamRoleDisplayName(role, (key) => t(key as never)),
+      ),
+    );
     return map;
-  }, [roles]);
+  }, [roles, t]);
 
   const bindingLabelOptions = useMemo(
     () => ({
@@ -381,8 +388,11 @@ export function IamPage() {
   const machineBindings = useMemo(() => listMachineBindings(bindings), [bindings]);
 
   const serviceClientMachineOptions = useMemo(
-    () => buildServiceClientMachinePrincipalOptions(serviceClients),
-    [serviceClients],
+    () =>
+      buildServiceClientMachinePrincipalOptions(serviceClients, (key) =>
+        tServiceClients(key as never),
+      ),
+    [serviceClients, tServiceClients],
   );
 
   const filteredMachineCameras = useMemo(() => {
@@ -1443,7 +1453,9 @@ export function IamPage() {
                         <Shield size={24} />
                       </div>
                       <div className="space-y-1">
-                        <h3 className="text-lg font-semibold">{role.name}</h3>
+                        <h3 className="text-lg font-semibold">
+                          {formatIamRoleDisplayName(role, (key) => t(key as never))}
+                        </h3>
                         {role.builtIn ? (
                           <span className="bg-muted text-muted-foreground inline-flex rounded-full px-2 py-0.5 text-xs font-medium">
                             {t('roles.builtInBadge')}
@@ -1657,7 +1669,7 @@ export function IamPage() {
                     <option value="">{t('common.select.role')}</option>
                     {roles.map((role) => (
                       <option key={role.id} value={role.id}>
-                        {role.name} ({role.id})
+                        {formatIamRoleDisplayName(role, (key) => t(key as never))} ({role.id})
                       </option>
                     ))}
                   </select>
@@ -2146,7 +2158,7 @@ export function IamPage() {
                 <option value="">{t('common.select.role')}</option>
                 {roles.map((role) => (
                   <option key={role.id} value={role.id}>
-                    {role.name}
+                    {formatIamRoleDisplayName(role, (key) => t(key as never))}
                   </option>
                 ))}
               </select>

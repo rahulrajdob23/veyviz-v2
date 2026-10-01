@@ -26,3 +26,5 @@ export * from './billing-commands';
 export * from './measurement-v2-commands';
 export * from './operator-facts';
 export * from './ai-wakeup-v1';
+export * from './ai-assignment-resolution-v1';
+export * from './ai-scope-v1';

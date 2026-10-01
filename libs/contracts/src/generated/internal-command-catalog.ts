@@ -24,7 +24,10 @@ export const INTERNAL_COMMANDS = [
   'alerts.create',
   'alerts.detail',
   'alerts.incidents.camera_counts',
+  'alerts.incidents.changes.page.v2',
+  'alerts.incidents.changes.snapshot.v2',
   'alerts.incidents.detail',
+  'alerts.incidents.journal.page.v1',
   'alerts.ingest',
   'alerts.list',
   'alerts.media_metadata',
@@ -106,12 +109,33 @@ export const INTERNAL_COMMANDS = [
   'device_identity.ai-associations.runtime_snapshot',
   'device_identity.ai-notice.authorize',
   'device_identity.ai-request.authorize',
+  'device_identity.ai-request.resolve',
   'device_identity.ai-worker.resolve',
   'device-identity.references.validate',
   'device-identity.tenant.purge',
+  'device.bootstrap-cert',
   'device.bootstrap-token.issue',
+  'device.ca',
   'device.certificate.active',
+  'device.certificate.revoke-active',
+  'device.certificates.list',
+  'device.csr',
+  'device.delete',
+  'device.enroll',
+  'device.get',
+  'device.list',
+  'device.mappings.add-agents',
+  'device.mappings.add-cameras',
+  'device.mappings.conflicts',
+  'device.mappings.get',
+  'device.mappings.remove-agent',
+  'device.mappings.remove-camera',
+  'device.mappings.replace',
+  'device.mappings.resolve',
   'device.mappings.violations',
+  'device.rotate-cert',
+  'device.rtsp.publish-authorize',
+  'device.rtsp.publish-paths',
   'drawing-geometry.activate',
   'drawing-geometry.list',
   'drawing-rule.activate',
@@ -130,6 +154,10 @@ export const INTERNAL_COMMANDS = [
   'forensics.ai-jobs.result',
   'forensics.callbacks.ingest',
   'forensics.dependencies.execute',
+  'forensics.execution-config.current.get',
+  'forensics.execution-config.revise',
+  'forensics.execution-config.revoke',
+  'forensics.report.site-summary',
   'forensics.searches.get',
   'forensics.searches.start',
   'forensics.tenant.purge',
@@ -237,6 +265,7 @@ export const INTERNAL_COMMANDS = [
   'notification-deliveries.list',
   'notification-deliveries.resend',
   'notification-deliveries.retry',
+  'notification-deliveries.summary',
   'notification-routing.get',
   'notification-routing.set',
   'operations-ledger.tenant.purge',
@@ -320,7 +349,18 @@ export const INTERNAL_COMMANDS = [
   'reports.tenant.purge',
   'reports.upload',
   'runtime-config.acl.device-identity-projection',
+  'service-client.bootstrap-cert',
+  'service-client.bootstrap-token.issue',
+  'service-client.certificate.revoke-active',
+  'service-client.certificates.list',
+  'service-client.integration-subscription.get',
+  'service-client.integration-subscription.upsert',
+  'service-client.registry.create',
   'service-client.registry.get',
+  'service-client.registry.list',
+  'service-client.registry.update',
+  'service-client.rotate-cert',
+  'service-client.webhook-policy.get',
   'sites.delete',
   'sites.list',
   'sites.upsert',
@@ -341,6 +381,7 @@ export const INTERNAL_COMMANDS = [
   'tenancy.tenant.reactivate',
   'tenancy.tenant.retry',
   'tenancy.tenant.suspend',
+  'topology.ai-sync.report',
   'topology.iam-camera-references.list',
   'topology.operator_facts.configuration',
   'topology.operator_facts.configuration.admin.get',
@@ -359,6 +400,7 @@ export const INTERNAL_COMMANDS = [
   'watchlist.policy.get',
   'watchlist.policy.update',
   'watchlist.projection.health',
+  'watchlist.report_summary',
   'watchlist.snapshot',
   'watchlist.sync-config.get',
   'watchlist.sync-config.upsert',
@@ -477,7 +519,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.create',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'alerts.detail',
@@ -490,9 +532,24 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/live/live.service.ts'],
   },
   {
+    command: 'alerts.incidents.changes.page.v2',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.incidents.changes.snapshot.v2',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.incidents.detail',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.incidents.journal.page.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'alerts.ingest',
@@ -595,12 +652,12 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'analytics.dashboard.areas.history',
     handlers: ['services/analytics/src/dashboard-stream/dashboard-stream.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/ws/dashboard-stats-subscriptions.ts'],
   },
   {
     command: 'analytics.dashboard.site.history',
     handlers: ['services/analytics/src/dashboard-stream/dashboard-stream.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/ws/dashboard-stats-subscriptions.ts'],
   },
   {
     command: 'analytics.delete_perimeter',
@@ -650,27 +707,27 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'analytics.lnpr_events',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lnpr_stats',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_purposes.list',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_purposes.replace',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_recognitions.ingest',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_summary_facts.ingest',
@@ -685,52 +742,52 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'analytics.lpr_vehicle_policies.delete',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_vehicle_policies.list',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_vehicle_policies.upsert',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_visit_session',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_visit_sessions',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_visit_sessions.authority_flag',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_visit_sessions.decision',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_visit_sessions.rebuild',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_visit_sessions.visitor_log',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.lpr_visit_summary',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
   },
   {
     command: 'analytics.operator_facts.correct',
@@ -745,7 +802,10 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'analytics.operator_facts.current',
     handlers: ['services/analytics/src/operator-facts/operator-fact.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: [
+      'services/api-gateway/src/api/analytics/analytics.service.ts',
+      'services/api-gateway/src/ws/dashboard-stats-subscriptions.ts',
+    ],
   },
   {
     command: 'analytics.perimeters',
@@ -907,9 +967,14 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
-    command: 'device_identity.ai-worker.resolve',
+    command: 'device_identity.ai-request.resolve',
     handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-worker.resolve',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-sync.service.ts'],
   },
   {
     command: 'device-identity.references.validate',
@@ -922,18 +987,127 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'device.bootstrap-cert',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
     command: 'device.bootstrap-token.issue',
-    handlers: ['services/device-identity/src/device-identity-policy.controller.ts'],
-    gatewaySenders: [],
+    handlers: [
+      'services/device-identity/src/device-identity-policy.controller.ts',
+      'services/device-identity/src/domain/device-identity.controller.ts',
+    ],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.ca',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
   },
   {
     command: 'device.certificate.active',
-    handlers: ['services/device-identity/src/device-identity-policy.controller.ts'],
+    handlers: [
+      'services/device-identity/src/device-identity-policy.controller.ts',
+      'services/device-identity/src/domain/device-identity.controller.ts',
+    ],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.certificate.revoke-active',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.certificates.list',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.csr',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.delete',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.enroll',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.get',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
     gatewaySenders: [],
   },
   {
+    command: 'device.list',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.add-agents',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.add-cameras',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.conflicts',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.get',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.remove-agent',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.remove-camera',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.replace',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.mappings.resolve',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
     command: 'device.mappings.violations',
-    handlers: ['services/device-identity/src/device-identity-policy.controller.ts'],
+    handlers: [
+      'services/device-identity/src/device-identity-policy.controller.ts',
+      'services/device-identity/src/domain/device-identity.controller.ts',
+    ],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.rotate-cert',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.rtsp.publish-authorize',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
+  },
+  {
+    command: 'device.rtsp.publish-paths',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -994,27 +1168,27 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'forensics.ai-jobs.accept',
     handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
   },
   {
     command: 'forensics.ai-jobs.claim',
     handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
   },
   {
     command: 'forensics.ai-jobs.reject',
     handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
   },
   {
     command: 'forensics.ai-jobs.renew',
     handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
   },
   {
     command: 'forensics.ai-jobs.result',
     handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
   },
   {
     command: 'forensics.callbacks.ingest',
@@ -1025,6 +1199,26 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'forensics.dependencies.execute',
     handlers: ['services/forensics/src/dependencies/dependency-facade.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'forensics.execution-config.current.get',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
+  },
+  {
+    command: 'forensics.execution-config.revise',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
+  },
+  {
+    command: 'forensics.execution-config.revoke',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
+  },
+  {
+    command: 'forensics.report.site-summary',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
     command: 'forensics.searches.get',
@@ -1289,7 +1483,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'live.cameras',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/live/live.service.ts'],
   },
   {
     command: 'lpr.lnpr_events',
@@ -1552,7 +1746,10 @@ export const INTERNAL_COMMAND_SOURCES = [
       'services/alerts/src/domains/alerts/alerts.controller.ts',
       'services/reports/src/domains/reports/reports.controller.ts',
     ],
-    gatewaySenders: [],
+    gatewaySenders: [
+      'services/api-gateway/src/api/alerts/alerts.service.ts',
+      'services/api-gateway/src/services/reports.service.ts',
+    ],
   },
   {
     command: 'notification-deliveries.resend',
@@ -1568,6 +1765,11 @@ export const INTERNAL_COMMAND_SOURCES = [
       'services/alerts/src/domains/alerts/alerts.controller.ts',
       'services/reports/src/domains/reports/reports.controller.ts',
     ],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
+  },
+  {
+    command: 'notification-deliveries.summary',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1969,7 +2171,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'reports.run',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
   },
   {
     command: 'reports.send_attachment',
@@ -1984,17 +2186,17 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'reports.summary',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
   },
   {
     command: 'reports.template_data',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
   },
   {
     command: 'reports.template_html',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
   },
   {
     command: 'reports.tenant.purge',
@@ -2004,7 +2206,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'reports.upload',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
   },
   {
     command: 'runtime-config.acl.device-identity-projection',
@@ -2012,9 +2214,68 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'service-client.bootstrap-cert',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.bootstrap-token.issue',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.certificate.revoke-active',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.certificates.list',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.integration-subscription.get',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.integration-subscription.upsert',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.registry.create',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
     command: 'service-client.registry.get',
-    handlers: [],
-    gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [
+      'services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts',
+      'services/api-gateway/src/api/service-clients/service-clients.service.ts',
+      'services/api-gateway/src/api/topology/ai-sync.service.ts',
+    ],
+  },
+  {
+    command: 'service-client.registry.list',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.registry.update',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.rotate-cert',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
+  },
+  {
+    command: 'service-client.webhook-policy.get',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
   },
   {
     command: 'sites.delete',
@@ -2120,6 +2381,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'topology.ai-sync.report',
+    handlers: ['services/topology/src/domains/topology/ai-sync-report.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-sync.service.ts'],
+  },
+  {
     command: 'topology.iam-camera-references.list',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
@@ -2214,6 +2480,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'watchlist.projection.health',
     handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/health/gateway-health.controller.ts'],
+  },
+  {
+    command: 'watchlist.report_summary',
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'watchlist.snapshot',

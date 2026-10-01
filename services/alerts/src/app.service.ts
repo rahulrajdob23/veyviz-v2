@@ -11,6 +11,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
 import {
   FilterQuery,
+  ClientSession,
   Model,
   PipelineStage,
   Types,
@@ -61,6 +62,11 @@ import { WatchlistEventsService } from './services/watchlist-events.service';
 import { createAlertI18n } from './i18n/alert-i18n';
 import { createInternalTcpClient } from './common/internal-tcp-client';
 import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
+import { AlertsIncidentJournalService } from './services/alerts-incident-journal.service';
+import {
+  AlertsIncidentChangesService,
+  alertIncidentDetectionFacts,
+} from './services/alerts-incident-changes.service';
 import {
   ALERT_WATCHLIST_MATCH_REQUESTED_V2,
   resolveAlertWatchlistMatchDecision,
@@ -138,6 +144,7 @@ export type IncidentAnalyticsQuery = {
   cameraIds: string[];
   from: number;
   to: number;
+  severity?: string;
   siteId?: string;
   floorId?: string;
   agentId?: string;
@@ -484,6 +491,10 @@ export class AppService {
     @Optional()
     @InjectModel(AlertIncidentEntity.name)
     private readonly incidentModel?: Model<AlertIncidentEntity>,
+    @Optional()
+    private readonly incidentJournal?: AlertsIncidentJournalService,
+    @Optional()
+    private readonly incidentChanges?: AlertsIncidentChangesService,
   ) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
@@ -500,6 +511,62 @@ export class AppService {
     }
 
     this.redis = new Redis(this.redisUrl, { lazyConnect: true });
+  }
+
+  private mongoTransactionConnection():
+    | {
+        transaction?: <T>(
+          operation: (session: ClientSession) => Promise<T>,
+        ) => Promise<T>;
+        startSession?: () => Promise<ClientSession>;
+      }
+    | undefined {
+    const connection = (
+      this.alertModel as unknown as
+        | {
+            db?: {
+              transaction?: <T>(
+                operation: (session: ClientSession) => Promise<T>,
+              ) => Promise<T>;
+              startSession?: () => Promise<ClientSession>;
+            };
+          }
+        | undefined
+    )?.db;
+    return typeof connection?.transaction === 'function' ||
+      typeof connection?.startSession === 'function'
+      ? connection
+      : undefined;
+  }
+
+  private async withMongoTransaction<T>(
+    operation: (session?: ClientSession) => Promise<T>,
+  ): Promise<T> {
+    const connection = this.mongoTransactionConnection();
+    if (!connection) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+          'Mongo transactions are required for alert incident facts',
+        );
+      }
+      return operation();
+    }
+    if (typeof connection.transaction === 'function') {
+      return connection.transaction((session) => operation(session));
+    }
+    if (!connection.startSession) {
+      throw new Error('Mongo transaction connection cannot start a session');
+    }
+    const session = await connection.startSession();
+    try {
+      let result!: T;
+      await session.withTransaction(async () => {
+        result = await operation(session);
+      });
+      return result;
+    } finally {
+      await session.endSession();
+    }
   }
 
   async create(dto: AlertCreateInput, tenantId: string) {
@@ -868,8 +935,11 @@ export class AppService {
       // served is not served twice. Notification runs first because it is the
       // thing that was missed. alerts_daily is deliberately NOT touched here:
       // that counter belongs to the insert, and re-running it double-counts.
+      let existingIncident:
+        | Awaited<ReturnType<AppService['linkAlertToIncident']>>
+        | undefined;
       if (existingId) {
-        const incident = await this.linkAlertToIncident(
+        existingIncident = await this.linkAlertToIncident(
           existing,
           existingId,
           toPlainPayload(existing.payload),
@@ -883,11 +953,11 @@ export class AppService {
                 existingId,
                 toPlainPayload(existing.payload),
               ),
-              incident,
+              existingIncident,
             ),
           } as TenantAlertEvent['event'] & { tenantId: string },
           {
-            notify: incident?.shouldNotify ?? true,
+            notify: existingIncident?.shouldNotify ?? true,
           },
         );
       }
@@ -898,10 +968,18 @@ export class AppService {
             type: existing.type,
             category: existing.category,
             severity: existing.severity,
+            ...(existingIncident?.id
+              ? { incidentId: existingIncident.id }
+              : {}),
           }
-        : { id: existingId };
+        : {
+            id: existingId,
+            ...(existingIncident?.id
+              ? { incidentId: existingIncident.id }
+              : {}),
+          };
     }
-    const doc = new this.alertModel({
+    let doc = new this.alertModel({
       ...dto,
       tenantId,
       dedupeKey,
@@ -937,87 +1015,108 @@ export class AppService {
         ],
       notifications,
     });
+    const date = new Date(dto.ts);
+    const dayUtc = new Date(
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+    );
+    // Keep every downstream contract on the public/vendor alert id. The Mongo
+    // id is only the fallback for Product-created alerts without an explicit id.
+    const alertId = dto.id ?? doc._id?.toString?.() ?? `alert-${randomUUID()}`;
+    let incident: Awaited<ReturnType<AppService['linkAlertToIncident']>>;
+    const persistAlertFacts = () =>
+      this.withMongoTransaction(async (session) => {
+        await doc.save(session ? { session } : undefined);
+        await this.alertModel.db.collection('alerts_daily').updateOne(
+          { tenantId, cameraId: resolvedCameraId, day: dayUtc },
+          {
+            $setOnInsert: {
+              tenantId,
+              cameraId: resolvedCameraId,
+              day: dayUtc,
+            },
+            $inc: {
+              total: 1,
+              [`byType.${normalizedType}`]: 1,
+              [`byCategory.${category}`]: 1,
+            },
+          },
+          { upsert: true, ...(session ? { session } : {}) },
+        );
+        return this.linkAlertToIncident(
+          doc as unknown as AlertEntity,
+          alertId,
+          payload,
+          {},
+          session,
+        );
+      });
     try {
-      await doc.save();
+      incident = await persistAlertFacts();
     } catch (error) {
       const maybeMongo = error as { name?: string; code?: number };
-      if (
-        maybeMongo?.name === 'MongoServerError' &&
-        maybeMongo?.code === 11000
-      ) {
+      if (maybeMongo?.code === 11000) {
         const duplicate = (await this.alertModel
           .findOne({ tenantId, dedupeKey })
           .lean()
           .exec()) as
           | (AlertEntity & { _id?: { toString?: () => string } })
           | null;
-        const duplicateId =
-          duplicate?.id ?? duplicate?._id?.toString?.() ?? dto.id;
-        // Lost the insert race. The winner may itself have died before it
-        // notified, so re-drive delivery from the stored row (the outbox
-        // dedupes) and leave alerts_daily alone - the winning insert owns it.
-        if (duplicate && duplicateId) {
-          const incident = await this.linkAlertToIncident(
-            duplicate,
-            duplicateId,
-            toPlainPayload(duplicate.payload),
-          );
-          await this.handleAlert(
-            {
-              tenantId,
-              ...this.withIncidentSummary(
-                await this.toAlertEvent(
-                  duplicate,
-                  duplicateId,
-                  toPlainPayload(duplicate.payload),
+        if (!duplicate) {
+          // A concurrent incident opener can win the active-key index after
+          // our read. The aborted transaction removed this alert too; retry it
+          // from a fresh Mongoose document so the row and counters are restored.
+          doc = new this.alertModel(doc.toObject());
+          incident = await persistAlertFacts();
+        } else {
+          const duplicateId =
+            duplicate.id ?? duplicate._id?.toString?.() ?? alertId;
+          // The losing transaction rolls back its source row, daily count, and
+          // incident link together; only the winning insert owns those facts.
+          let duplicateIncident:
+            | Awaited<ReturnType<AppService['linkAlertToIncident']>>
+            | undefined;
+          if (duplicateId) {
+            duplicateIncident = await this.linkAlertToIncident(
+              duplicate,
+              duplicateId,
+              toPlainPayload(duplicate.payload),
+            );
+            await this.handleAlert(
+              {
+                tenantId,
+                ...this.withIncidentSummary(
+                  await this.toAlertEvent(
+                    duplicate,
+                    duplicateId,
+                    toPlainPayload(duplicate.payload),
+                  ),
+                  duplicateIncident,
                 ),
-                incident,
-              ),
-            } as TenantAlertEvent['event'] & { tenantId: string },
-            {
-              notify: incident?.shouldNotify ?? true,
-            },
-          );
-          await this.ensureAlertWorkflowEvents(duplicate, duplicateId);
+              } as TenantAlertEvent['event'] & { tenantId: string },
+              { notify: duplicateIncident?.shouldNotify ?? true },
+            );
+            await this.ensureAlertWorkflowEvents(duplicate, duplicateId);
+          }
+          return mappedAlertTypeKey
+            ? {
+                id: duplicateId,
+                type: duplicate.type,
+                category: duplicate.category,
+                severity: duplicate.severity,
+                ...(duplicateIncident?.id
+                  ? { incidentId: duplicateIncident.id }
+                  : {}),
+              }
+            : {
+                id: duplicateId,
+                ...(duplicateIncident?.id
+                  ? { incidentId: duplicateIncident.id }
+                  : {}),
+              };
         }
-        return mappedAlertTypeKey && duplicate
-          ? {
-              id: duplicateId,
-              type: duplicate.type,
-              category: duplicate.category,
-              severity: duplicate.severity,
-            }
-          : { id: duplicateId };
       }
-      throw error;
+      if (maybeMongo?.code !== 11000) throw error;
     }
-
-    const date = new Date(dto.ts);
-    const dayUtc = new Date(
-      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-    );
-
-    await this.alertModel.db.collection('alerts_daily').updateOne(
-      { tenantId, cameraId: resolvedCameraId, day: dayUtc },
-      {
-        $setOnInsert: { tenantId, cameraId: resolvedCameraId, day: dayUtc },
-        $inc: {
-          total: 1,
-          [`byType.${normalizedType}`]: 1,
-          [`byCategory.${category}`]: 1,
-        },
-      },
-      { upsert: true },
-    );
-
-    // Keep every downstream contract on the public/vendor alert id. The Mongo
-    // id is only the fallback for Product-created alerts without an explicit id.
-    const alertId = dto.id ?? doc._id?.toString?.() ?? `alert-${randomUUID()}`;
-    const incident = await this.linkAlertToIncident(
-      doc as unknown as AlertEntity,
-      alertId,
-      payload,
-    );
     const event = this.withIncidentSummary(
       await this.toAlertEvent(doc as unknown as AlertEntity, alertId, payload),
       incident,
@@ -1042,8 +1141,9 @@ export class AppService {
           type: normalizedType,
           category,
           severity,
+          ...(incident?.id ? { incidentId: incident.id } : {}),
         }
-      : { id: alertId };
+      : { id: alertId, ...(incident?.id ? { incidentId: incident.id } : {}) };
   }
 
   /**
@@ -1168,6 +1268,7 @@ export class AppService {
     alertId: string,
     payload: Record<string, unknown>,
     options: { suppressNotifications?: boolean } = {},
+    session?: ClientSession,
   ): Promise<
     | {
         id: string;
@@ -1183,9 +1284,41 @@ export class AppService {
     | undefined
   > {
     const model = this.incidentModel;
-    if (!model) return undefined;
+    if (!model) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error('Alerts incident model is required for journal writes');
+      }
+      return undefined;
+    }
+    if (
+      !session &&
+      (this.mongoTransactionConnection() ||
+        process.env.NODE_ENV === 'production')
+    ) {
+      try {
+        return await this.withMongoTransaction((transaction) =>
+          this.linkAlertToIncident(
+            alert,
+            alertId,
+            payload,
+            options,
+            transaction,
+          ),
+        );
+      } catch (error) {
+        if ((error as { code?: number } | null)?.code !== 11000) throw error;
+        return this.linkAlertToIncident(alert, alertId, payload, options);
+      }
+    }
     const eventTs = Number(alert.ts);
-    if (!Number.isFinite(eventTs)) return undefined;
+    if (!Number.isFinite(eventTs)) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+          'Alert event time is required for incident journal writes',
+        );
+      }
+      return undefined;
+    }
 
     const now = Date.now();
     const identity = buildIncidentIdentity({
@@ -1214,17 +1347,25 @@ export class AppService {
       },
     };
 
-    await this.closeStaleIncidents(alert.tenantId, now);
-    const linkedEvent = await model
-      .findOne({ tenantId: alert.tenantId, sourceEventIds: alertId })
-      .lean()
-      .exec();
+    await this.closeStaleIncidents(alert.tenantId, now, session);
+    const linkedEventQuery = model.findOne({
+      tenantId: alert.tenantId,
+      sourceEventIds: alertId,
+    });
+    if (session) linkedEventQuery.session(session);
+    const linkedEvent = await linkedEventQuery.lean().exec();
     if (linkedEvent) {
       const shouldNotify =
         !options.suppressNotifications &&
         linkedEvent.status === 'active' &&
         linkedEvent.lastNotificationEventId === alertId;
-      await this.storeAlertIncidentLink(alert, linkedEvent.id, shouldNotify);
+      await this.storeAlertIncidentLink(
+        alert,
+        alertId,
+        linkedEvent.id,
+        shouldNotify,
+        session,
+      );
       return {
         id: linkedEvent.id,
         status: linkedEvent.status,
@@ -1238,8 +1379,9 @@ export class AppService {
       };
     }
 
-    const existing = await model
-      .findOne(window)
+    const existingQuery = model.findOne(window);
+    if (session) existingQuery.session(session);
+    const existing = await existingQuery
       .sort({ lastSeenAt: -1, _id: -1 })
       .lean()
       .exec();
@@ -1249,7 +1391,13 @@ export class AppService {
           !options.suppressNotifications &&
           existing.status === 'active' &&
           existing.lastNotificationEventId === alertId;
-        await this.storeAlertIncidentLink(alert, existing.id, shouldNotify);
+        await this.storeAlertIncidentLink(
+          alert,
+          alertId,
+          existing.id,
+          shouldNotify,
+          session,
+        );
         return {
           id: existing.id,
           status: existing.status,
@@ -1376,7 +1524,7 @@ export class AppService {
               },
             },
           ],
-          { new: true },
+          { new: true, ...(session ? { session } : {}) },
         )
         .lean()
         .exec();
@@ -1385,8 +1533,10 @@ export class AppService {
           updated.lastNotificationEventId === alertId;
         await this.storeAlertIncidentLink(
           alert,
+          alertId,
           updated.id,
           notificationTriggered,
+          session,
         );
         return {
           id: updated.id,
@@ -1402,16 +1552,21 @@ export class AppService {
       }
 
       // The source-event set makes a retry harmless if another delivery won the update.
-      const raced = await model
-        .findOne({ ...window, sourceEventIds: alertId })
-        .lean()
-        .exec();
+      const racedQuery = model.findOne({ ...window, sourceEventIds: alertId });
+      if (session) racedQuery.session(session);
+      const raced = await racedQuery.lean().exec();
       if (raced) {
         const retryNotification =
           !options.suppressNotifications &&
           raced.status === 'active' &&
           raced.lastNotificationEventId === alertId;
-        await this.storeAlertIncidentLink(alert, raced.id, retryNotification);
+        await this.storeAlertIncidentLink(
+          alert,
+          alertId,
+          raced.id,
+          retryNotification,
+          session,
+        );
         return {
           id: raced.id,
           status: raced.status,
@@ -1466,8 +1621,14 @@ export class AppService {
       ...(!active ? { closedAt: eventTs + INCIDENT_QUIET_PERIOD_MS } : {}),
     });
     try {
-      await incident.save();
-      await this.storeAlertIncidentLink(alert, incident.id, active);
+      await incident.save(session ? { session } : undefined);
+      await this.storeAlertIncidentLink(
+        alert,
+        alertId,
+        incident.id,
+        active,
+        session,
+      );
       return {
         id: incident.id,
         status: incident.status,
@@ -1481,7 +1642,7 @@ export class AppService {
       };
     } catch (error) {
       const mongoError = error as { code?: number };
-      if (mongoError?.code !== 11000) throw error;
+      if (mongoError?.code !== 11000 || session) throw error;
       // Only one opener can own the unique active key; retry against the winner.
       return this.linkAlertToIncident(alert, alertId, payload, options);
     }
@@ -1489,29 +1650,110 @@ export class AppService {
 
   private async storeAlertIncidentLink(
     alert: AlertEntity,
+    alertId: string,
     incidentId: string,
     incidentNotification: boolean,
+    session?: ClientSession,
   ) {
-    await this.alertModel
-      .updateOne(
-        { tenantId: alert.tenantId, dedupeKey: alert.dedupeKey },
-        { $set: { incidentId, incidentNotification } },
-      )
-      .exec();
+    if (!session && process.env.NODE_ENV === 'production') {
+      throw new Error('Incident journal writes require a Mongo transaction');
+    }
+    const previousIncidentId =
+      typeof alert.incidentId === 'string' && alert.incidentId.trim()
+        ? alert.incidentId.trim()
+        : undefined;
+    let incidentJournalRevision = alert.incidentJournalRevision;
+    if (this.incidentJournal) {
+      const result = session
+        ? await this.incidentJournal.appendInSession(
+            {
+              tenantId: alert.tenantId,
+              sourceEventId: alertId,
+              incidentId,
+              occurredAt: Number(alert.ts),
+              cameraId: alert.cameraId,
+              siteId: alert.siteId,
+              floorId: alert.floorId,
+              floorName: alert.floorName,
+              zoneId: alert.zoneId,
+              zoneName: alert.zoneName,
+              type: alert.type,
+              category: alert.category,
+              severity: alert.severity,
+            },
+            session,
+          )
+        : await this.incidentJournal.append({
+            tenantId: alert.tenantId,
+            sourceEventId: alertId,
+            incidentId,
+            occurredAt: Number(alert.ts),
+            cameraId: alert.cameraId,
+            siteId: alert.siteId,
+            floorId: alert.floorId,
+            floorName: alert.floorName,
+            zoneId: alert.zoneId,
+            zoneName: alert.zoneName,
+            type: alert.type,
+            category: alert.category,
+            severity: alert.severity,
+          });
+      incidentJournalRevision = result.event.revision;
+    } else if (process.env.NODE_ENV === 'production') {
+      throw new Error('Alerts incident journal is required');
+    }
+    if (previousIncidentId !== incidentId) {
+      if (session && this.incidentChanges) {
+        await this.incidentChanges.appendInSession(
+          {
+            tenantId: alert.tenantId,
+            sourceEventId: alertId,
+            operation: previousIncidentId ? 'reassign' : 'create',
+            before: previousIncidentId
+              ? alertIncidentDetectionFacts(alert, alertId, previousIncidentId)
+              : null,
+            after: alertIncidentDetectionFacts(alert, alertId, incidentId),
+          },
+          session,
+        );
+      } else if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+          'Alerts incident change journal and Mongo transaction are required',
+        );
+      }
+    }
+    const filter = { tenantId: alert.tenantId, dedupeKey: alert.dedupeKey };
+    const update = {
+      $set: {
+        incidentId,
+        incidentNotification,
+        ...(incidentJournalRevision !== undefined
+          ? { incidentJournalRevision }
+          : {}),
+      },
+    };
+    const query = session
+      ? this.alertModel.updateOne(filter, update, { session })
+      : this.alertModel.updateOne(filter, update);
+    await query.exec();
   }
 
-  private async closeStaleIncidents(tenantId: string, now: number) {
+  private async closeStaleIncidents(
+    tenantId: string,
+    now: number,
+    session?: ClientSession,
+  ) {
     if (!this.incidentModel) return;
-    await this.incidentModel
-      .updateMany(
-        {
-          tenantId,
-          status: 'active',
-          lastSeenAt: { $lt: now - INCIDENT_QUIET_PERIOD_MS },
-        },
-        { $set: { status: 'closed', closedAt: now } },
-      )
-      .exec();
+    const filter = {
+      tenantId,
+      status: 'active',
+      lastSeenAt: { $lt: now - INCIDENT_QUIET_PERIOD_MS },
+    };
+    const update = { $set: { status: 'closed', closedAt: now } };
+    const query = session
+      ? this.incidentModel.updateMany(filter, update, { session })
+      : this.incidentModel.updateMany(filter, update);
+    await query.exec();
   }
 
   private async resolveAlertType(
@@ -2166,14 +2408,21 @@ export class AppService {
       1,
       Math.min(1000, Math.trunc(options.batchSize ?? 250)),
     );
-    const unlinkedFilter = {
+    const needsJournalRepairFilter = {
       tenantId: scopedTenantId,
-      $or: [{ incidentId: { $exists: false } }, { incidentId: null }],
+      $or: [
+        { incidentId: { $exists: false } },
+        { incidentId: null },
+        { incidentJournalRevision: { $exists: false } },
+        { incidentJournalRevision: null },
+      ],
     };
     const total = await this.alertModel
       .countDocuments({ tenantId: scopedTenantId })
       .exec();
-    const pending = await this.alertModel.countDocuments(unlinkedFilter).exec();
+    const pending = await this.alertModel
+      .countDocuments(needsJournalRepairFilter)
+      .exec();
     if (pending > total) {
       throw new Error('Alert count changed during incident backfill preflight');
     }
@@ -2192,7 +2441,7 @@ export class AppService {
     let processed = 0;
     for (;;) {
       const batch = await this.alertModel
-        .find(unlinkedFilter)
+        .find(needsJournalRepairFilter)
         .sort({ ts: 1, _id: 1 })
         .limit(batchSize)
         .lean()
@@ -2203,21 +2452,40 @@ export class AppService {
           (typeof alert.id === 'string' && alert.id.trim()) ||
           alert._id?.toString?.();
         if (!eventId) throw new Error('An alert has no source event ID');
-        const incident = await this.linkAlertToIncident(
-          alert as AlertEntity,
-          eventId,
-          toPlainPayload(alert.payload),
-          { suppressNotifications: true },
-        );
-        if (!incident) {
-          throw new Error(`Could not backfill alert ${eventId}`);
+        const alertEntity = alert as AlertEntity;
+        if (typeof alert.incidentId === 'string' && alert.incidentId.trim()) {
+          if (
+            alert.incidentJournalRevision === undefined ||
+            alert.incidentJournalRevision === null
+          ) {
+            const incidentId = alert.incidentId;
+            await this.withMongoTransaction((session) =>
+              this.storeAlertIncidentLink(
+                alertEntity,
+                eventId,
+                incidentId,
+                Boolean(alert.incidentNotification),
+                session,
+              ),
+            );
+          }
+        } else {
+          const incident = await this.linkAlertToIncident(
+            alertEntity,
+            eventId,
+            toPlainPayload(alert.payload),
+            { suppressNotifications: true },
+          );
+          if (!incident) {
+            throw new Error(`Could not backfill alert ${eventId}`);
+          }
         }
         processed += 1;
       }
     }
 
     const remaining = await this.alertModel
-      .countDocuments(unlinkedFilter)
+      .countDocuments(needsJournalRepairFilter)
       .exec();
     return {
       tenantId: scopedTenantId,
@@ -2481,6 +2749,7 @@ export class AppService {
     }
     const types = normalizedFilterList(params.type);
     if (types.length) match.type = { $in: types };
+    const severities = normalizedFilterList(params.severity);
 
     const breakdown = (
       field: 'floor' | 'zone' | 'camera' | 'rule',
@@ -2517,267 +2786,234 @@ export class AppService {
       'severity',
       'summary',
     ] as const;
-    const [facet = {}] =
-      await this.alertModel.aggregate<IncidentAnalyticsFacet>([
-        { $match: match },
-        { $sort: { ts: -1, _id: -1 } },
-        {
-          $group: {
-            _id: '$incidentId',
-            cameraId: { $first: '$cameraId' },
-            detectionCountInRange: { $sum: 1 },
-            latestDetectionAt: { $max: '$ts' },
-            latestAlert: { $first: '$$ROOT' },
-          },
+    const incidentLookup: PipelineStage[] = [
+      {
+        $lookup: {
+          from: 'alert_incidents',
+          let: { incidentId: '$incidentId', cameraId: '$cameraId' },
+          pipeline: [
+            {
+              $match: {
+                tenantId: params.tenantId,
+                $expr: {
+                  $and: [
+                    { $eq: ['$id', '$$incidentId'] },
+                    { $eq: ['$cameraId', '$$cameraId'] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 0,
+                id: 1,
+                status: 1,
+                ...Object.fromEntries(metadataFields.map((key) => [key, 1])),
+              },
+            },
+            { $limit: 1 },
+          ],
+          as: 'incident',
         },
-        {
-          $lookup: {
-            from: 'alert_incidents',
-            let: { incidentId: '$_id', cameraId: '$cameraId' },
-            pipeline: [
+      },
+      { $unwind: { path: '$incident', preserveNullAndEmptyArrays: true } },
+      ...(severities.length
+        ? [{ $match: { 'incident.severity': { $in: severities } } }]
+        : []),
+    ];
+    const incidentGroupingStages = (): PipelineStage.FacetPipelineStage[] => [
+      { $sort: { ts: -1, _id: -1 } },
+      {
+        $group: {
+          _id: '$incidentId',
+          cameraId: { $first: '$cameraId' },
+          detectionCountInRange: { $sum: 1 },
+          latestDetectionAt: { $max: '$ts' },
+          latestAlert: { $first: '$$ROOT' },
+          incident: { $first: '$incident' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          id: '$_id',
+          cameraId: 1,
+          detectionCountInRange: 1,
+          latestDetectionAt: 1,
+          ts: '$latestAlert.ts',
+          ruleIntent: '$latestAlert.payload.aiRule.intent',
+          geometryId: '$latestAlert.payload.aiRule.geometryId',
+          calibrationVersion: '$latestAlert.payload.aiRule.calibrationVersion',
+          criteriaHash: '$latestAlert.payload.aiRule.criteriaHash',
+          queueDepth: '$latestAlert.payload.aiRule.metrics.queueDepth',
+          directReading: '$latestAlert.payload.aiRule.metrics.occupancy',
+          subjectCount: '$latestAlert.payload.aiRule.metrics.subjectCount',
+          ...Object.fromEntries(
+            metadataFields
+              .filter((key) => key !== 'category' && key !== 'type')
+              .map((key) => [key, `$incident.${key}`]),
+          ),
+          category: {
+            $ifNull: ['$incident.category', '$latestAlert.category'],
+          },
+          type: { $ifNull: ['$incident.type', '$latestAlert.type'] },
+          status: {
+            $cond: [
               {
-                $match: {
-                  tenantId: params.tenantId,
-                  $expr: {
-                    $and: [
-                      { $eq: ['$id', '$$incidentId'] },
-                      { $eq: ['$cameraId', '$$cameraId'] },
+                $and: [
+                  { $eq: ['$incident.status', 'active'] },
+                  {
+                    $gte: [
+                      '$incident.lastSeenAt',
+                      now - INCIDENT_QUIET_PERIOD_MS,
                     ],
                   },
-                },
+                ],
               },
-              {
-                $project: {
-                  _id: 0,
-                  id: 1,
-                  status: 1,
-                  ...Object.fromEntries(metadataFields.map((key) => [key, 1])),
-                },
-              },
-              { $limit: 1 },
+              'active',
+              'closed',
             ],
-            as: 'incident',
+          },
+          metadataPresent: {
+            $ne: [{ $ifNull: ['$incident.id', null] }, null],
           },
         },
-        { $unwind: { path: '$incident', preserveNullAndEmptyArrays: true } },
-        {
-          $project: {
-            _id: 0,
-            id: '$_id',
-            cameraId: 1,
-            detectionCountInRange: 1,
-            latestDetectionAt: 1,
-            ts: '$latestAlert.ts',
-            ruleIntent: '$latestAlert.payload.aiRule.intent',
-            geometryId: '$latestAlert.payload.aiRule.geometryId',
-            calibrationVersion:
-              '$latestAlert.payload.aiRule.calibrationVersion',
-            criteriaHash: '$latestAlert.payload.aiRule.criteriaHash',
-            queueDepth: '$latestAlert.payload.aiRule.metrics.queueDepth',
-            directReading: '$latestAlert.payload.aiRule.metrics.occupancy',
-            subjectCount: '$latestAlert.payload.aiRule.metrics.subjectCount',
-            ...Object.fromEntries(
-              metadataFields
-                .filter((key) => key !== 'category' && key !== 'type')
-                .map((key) => [key, `$incident.${key}`]),
-            ),
-            category: {
-              $ifNull: ['$incident.category', '$latestAlert.category'],
-            },
-            type: { $ifNull: ['$incident.type', '$latestAlert.type'] },
-            status: {
+      },
+    ];
+    const incidentAggregation = (
+      ...stages: PipelineStage.FacetPipelineStage[]
+    ): PipelineStage.FacetPipelineStage[] => [
+      ...incidentGroupingStages(),
+      ...stages,
+    ];
+    const facet: Record<string, PipelineStage.FacetPipelineStage[]> = {
+      totals: incidentAggregation({
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          detectionTotal: { $sum: '$detectionCountInRange' },
+          newTotal: {
+            $sum: {
               $cond: [
                 {
                   $and: [
-                    { $eq: ['$incident.status', 'active'] },
-                    {
-                      $gte: [
-                        '$incident.lastSeenAt',
-                        now - INCIDENT_QUIET_PERIOD_MS,
-                      ],
-                    },
+                    '$metadataPresent',
+                    { $gte: ['$firstSeenAt', params.from] },
+                    { $lte: ['$firstSeenAt', params.to] },
                   ],
                 },
-                'active',
-                'closed',
+                1,
+                0,
               ],
             },
-            metadataPresent: {
-              $ne: [{ $ifNull: ['$incident.id', null] }, null],
+          },
+          ongoingTotal: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    '$metadataPresent',
+                    { $lt: ['$firstSeenAt', params.from] },
+                  ],
+                },
+                1,
+                0,
+              ],
             },
           },
+          openTotal: {
+            $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] },
+          },
+          missingMetadataTotal: {
+            $sum: { $cond: ['$metadataPresent', 0, 1] },
+          },
         },
+      }),
+      byFloor: incidentAggregation(...breakdown('floor')),
+      byZone: incidentAggregation(...breakdown('zone')),
+      byCamera: incidentAggregation(...breakdown('camera')),
+      byRule: incidentAggregation(...breakdown('rule')),
+      byCategory: incidentAggregation(
         {
-          $facet: {
-            totals: [
-              {
-                $group: {
-                  _id: null,
-                  total: { $sum: 1 },
-                  detectionTotal: { $sum: '$detectionCountInRange' },
-                  newTotal: {
-                    $sum: {
-                      $cond: [
-                        {
-                          $and: [
-                            '$metadataPresent',
-                            { $gte: ['$firstSeenAt', params.from] },
-                            { $lte: ['$firstSeenAt', params.to] },
-                          ],
-                        },
-                        1,
-                        0,
-                      ],
-                    },
-                  },
-                  ongoingTotal: {
-                    $sum: {
-                      $cond: [
-                        {
-                          $and: [
-                            '$metadataPresent',
-                            { $lt: ['$firstSeenAt', params.from] },
-                          ],
-                        },
-                        1,
-                        0,
-                      ],
-                    },
-                  },
-                  openTotal: {
-                    $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] },
-                  },
-                  missingMetadataTotal: {
-                    $sum: { $cond: ['$metadataPresent', 0, 1] },
-                  },
-                },
-              },
-            ],
-            byFloor: breakdown('floor'),
-            byZone: breakdown('zone'),
-            byCamera: breakdown('camera'),
-            byRule: breakdown('rule'),
-            byCategory: [
-              {
-                $group: {
-                  _id: { $ifNull: ['$category', 'unknown'] },
-                  count: { $sum: 1 },
-                },
-              },
-              { $sort: { count: -1, _id: 1 } },
-              { $project: { _id: 0, category: '$_id', count: 1 } },
-            ],
-            byType: [
-              {
-                $group: {
-                  _id: { $ifNull: ['$type', 'unknown'] },
-                  count: { $sum: 1 },
-                },
-              },
-              { $sort: { count: -1, _id: 1 } },
-              { $project: { _id: 0, type: '$_id', count: 1 } },
-            ],
-            items: [
-              { $sort: { latestDetectionAt: -1, id: 1 } },
-              { $limit: 50 },
-              { $project: { metadataPresent: 0 } },
-            ],
+          $group: {
+            _id: { $ifNull: ['$category', 'unknown'] },
+            count: { $sum: 1 },
           },
         },
-      ]);
-    const bucketFacet = params.includeBuckets
-      ? (
-          await this.alertModel.aggregate<{
-            hourly?: Array<{
-              from: number;
-              to: number;
-              incidentCount: number;
-              detectionCount: number;
-            }>;
-            daily?: Array<{
-              from: number;
-              to: number;
-              incidentCount: number;
-              detectionCount: number;
-            }>;
-          }>([
-            { $match: match },
-            {
-              $facet: {
-                hourly: [
-                  {
-                    $group: {
-                      _id: {
-                        bucket: {
-                          $dateTrunc: {
-                            date: { $toDate: '$ts' },
-                            unit: 'hour',
-                            timezone: 'UTC',
-                          },
-                        },
-                        incidentId: '$incidentId',
-                      },
-                      detections: { $sum: 1 },
-                    },
+        { $sort: { count: -1, _id: 1 } },
+        { $project: { _id: 0, category: '$_id', count: 1 } },
+      ),
+      byType: incidentAggregation(
+        {
+          $group: {
+            _id: { $ifNull: ['$type', 'unknown'] },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { count: -1, _id: 1 } },
+        { $project: { _id: 0, type: '$_id', count: 1 } },
+      ),
+      items: incidentAggregation(
+        { $sort: { latestDetectionAt: -1, id: 1 } },
+        { $limit: 50 },
+        { $project: { metadataPresent: 0 } },
+      ),
+    };
+    if (params.includeBuckets) {
+      for (const [key, unit, duration] of [
+        ['hourly', 'hour', 3_600_000],
+        ['daily', 'day', 86_400_000],
+      ] as const) {
+        facet[key] = [
+          {
+            $group: {
+              _id: {
+                bucket: {
+                  $dateTrunc: {
+                    date: { $toDate: '$ts' },
+                    unit,
+                    timezone: 'UTC',
                   },
-                  {
-                    $group: {
-                      _id: '$_id.bucket',
-                      incidentCount: { $sum: 1 },
-                      detectionCount: { $sum: '$detections' },
-                    },
-                  },
-                  { $sort: { _id: 1 } },
-                  {
-                    $project: {
-                      _id: 0,
-                      from: { $toLong: '$_id' },
-                      to: { $add: [{ $toLong: '$_id' }, 3_600_000] },
-                      incidentCount: 1,
-                      detectionCount: 1,
-                    },
-                  },
-                ],
-                daily: [
-                  {
-                    $group: {
-                      _id: {
-                        bucket: {
-                          $dateTrunc: {
-                            date: { $toDate: '$ts' },
-                            unit: 'day',
-                            timezone: 'UTC',
-                          },
-                        },
-                        incidentId: '$incidentId',
-                      },
-                      detections: { $sum: 1 },
-                    },
-                  },
-                  {
-                    $group: {
-                      _id: '$_id.bucket',
-                      incidentCount: { $sum: 1 },
-                      detectionCount: { $sum: '$detections' },
-                    },
-                  },
-                  { $sort: { _id: 1 } },
-                  {
-                    $project: {
-                      _id: 0,
-                      from: { $toLong: '$_id' },
-                      to: { $add: [{ $toLong: '$_id' }, 86_400_000] },
-                      incidentCount: 1,
-                      detectionCount: 1,
-                    },
-                  },
-                ],
+                },
+                incidentId: '$incidentId',
               },
+              detections: { $sum: 1 },
             },
-          ])
-        )[0]
-      : undefined;
-    const totals = facet.totals?.[0];
+          },
+          {
+            $group: {
+              _id: '$_id.bucket',
+              incidentCount: { $sum: 1 },
+              detectionCount: { $sum: '$detections' },
+            },
+          },
+          { $sort: { _id: 1 } },
+          {
+            $project: {
+              _id: 0,
+              from: { $toLong: '$_id' },
+              to: { $add: [{ $toLong: '$_id' }, duration] },
+              incidentCount: 1,
+              detectionCount: 1,
+            },
+          },
+        ];
+      }
+    }
+    const aggregationPipeline: PipelineStage[] = [
+      { $match: match },
+      ...incidentLookup,
+      {
+        $facet: {
+          ...facet,
+        },
+      },
+    ];
+    const [aggregation = {}] =
+      await this.alertModel.aggregate<IncidentAnalyticsFacet>(
+        aggregationPipeline,
+      );
+    const totals = aggregation.totals?.[0];
     return {
       tenantId: params.tenantId,
       from: params.from,
@@ -2793,16 +3029,52 @@ export class AppService {
       newTotal: totals?.newTotal ?? 0,
       ongoingTotal: totals?.ongoingTotal ?? 0,
       openTotal: totals?.openTotal ?? 0,
-      byFloor: facet.byFloor ?? [],
-      byZone: facet.byZone ?? [],
-      byCamera: facet.byCamera ?? [],
-      byRule: facet.byRule ?? [],
-      byCategory: facet.byCategory ?? [],
-      byType: facet.byType ?? [],
-      ...(bucketFacet
-        ? { hourly: bucketFacet.hourly ?? [], daily: bucketFacet.daily ?? [] }
+      byFloor: aggregation.byFloor ?? [],
+      byZone: aggregation.byZone ?? [],
+      byCamera: aggregation.byCamera ?? [],
+      byRule: aggregation.byRule ?? [],
+      byCategory: aggregation.byCategory ?? [],
+      byType: aggregation.byType ?? [],
+      ...(params.includeBuckets
+        ? { hourly: aggregation.hourly ?? [], daily: aggregation.daily ?? [] }
         : {}),
-      items: facet.items ?? [],
+      items: aggregation.items ?? [],
+    };
+  }
+
+  async readIncidentJournalPage(
+    tenantId: string,
+    afterRevision = 0,
+    limit = 100,
+    throughRevision?: number,
+  ) {
+    if (!this.incidentJournal) {
+      throw new Error('Alerts incident journal is unavailable');
+    }
+    const scopedTenantId = tenantId.trim();
+    const unjournaledAlertCount =
+      afterRevision === 0
+        ? await this.alertModel
+            .countDocuments({
+              tenantId: scopedTenantId,
+              $or: [
+                { incidentJournalRevision: { $exists: false } },
+                { incidentJournalRevision: null },
+              ],
+            })
+            .exec()
+        : undefined;
+    const page = await this.incidentJournal.readPage(
+      scopedTenantId,
+      afterRevision,
+      limit,
+      throughRevision,
+    );
+    return {
+      ...page,
+      ...(unjournaledAlertCount === undefined
+        ? {}
+        : { baselineComplete: unjournaledAlertCount === 0 }),
     };
   }
 

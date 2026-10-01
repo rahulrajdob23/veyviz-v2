@@ -5,6 +5,8 @@ import {
 } from '@/tests/e2e/helpers/enterprise-report-fixture';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 
+test.use({ serviceWorkers: 'block' });
+
 const fullHtml = `<!doctype html><html><body><main><h1>Veyviz Intelligence Report</h1><section>Executive Summary</section><section>Sampled Legacy Movement (Not Auditable)</section><section>Alerts, Anomalies & Infrastructure</section><section>Methodology & Caveats</section><div>${enterpriseReportFixture.meta.siteName}</div></main></body></html>`;
 const sparseHtml =
   '<!doctype html><html><body><main><h1>Veyviz Intelligence Report</h1><section>Methodology & Caveats</section></main></body></html>';
@@ -36,7 +38,9 @@ test.describe('enterprise report preview and output flows', () => {
     await page.goto('/en/reports/template?site=r1a-test-mall', {
       waitUntil: 'domcontentloaded',
     });
-    await expect(page.getByText('Enterprise HTML Preview')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'Report preview', level: 1 })).toBeVisible({
+      timeout: 60_000,
+    });
     await expect.poll(() => requestUrls.length).toBe(2);
 
     const initialRequests = requestUrls.slice(0, 2);
@@ -45,7 +49,7 @@ test.describe('enterprise report preview and output flows', () => {
       'r1a-test-mall',
     ]);
 
-    const siteInput = page.getByPlaceholder('Site (optional)');
+    const siteInput = page.getByPlaceholder('Site name (leave empty for every site)');
     await expect(siteInput).toHaveValue('r1a-test-mall');
     await siteInput.fill('manually-selected-site');
     await page.getByRole('button', { name: 'Refresh preview' }).click();
@@ -61,6 +65,39 @@ test.describe('enterprise report preview and output flows', () => {
   test('renders the enterprise HTML preview and review surfaces from canonical report data', async ({
     page,
   }) => {
+    const alertTotal = enterpriseReportFixture.alerts.total;
+    expect(enterpriseReportFixture.alerts.byCategory.reduce((sum, row) => sum + row.count, 0)).toBe(
+      alertTotal,
+    );
+    expect(enterpriseReportFixture.alerts.byType.reduce((sum, row) => sum + row.count, 0)).toBe(
+      alertTotal,
+    );
+    expect(enterpriseReportFixture.alerts.byZone.reduce((sum, row) => sum + row.count, 0)).toBe(
+      alertTotal,
+    );
+    expect(enterpriseReportFixture.alerts.byFloor!.reduce((sum, row) => sum + row.count, 0)).toBe(
+      alertTotal,
+    );
+    expect(
+      enterpriseReportFixture.analytics.footfall.entries!.reduce(
+        (sum, row) => sum + row.totalIn,
+        0,
+      ),
+    ).toBe(enterpriseReportFixture.analytics.footfall.totalIn);
+    expect(
+      enterpriseReportFixture.analytics.footfall.entries!.reduce(
+        (sum, row) => sum + row.totalOut,
+        0,
+      ),
+    ).toBe(enterpriseReportFixture.analytics.footfall.totalOut);
+    expect(enterpriseReportFixture.analytics.footfall.netTally).toBe(
+      enterpriseReportFixture.analytics.footfall.totalIn! -
+        enterpriseReportFixture.analytics.footfall.totalOut!,
+    );
+    expect(
+      enterpriseReportFixture.cameraHealthBreakdown.online +
+        enterpriseReportFixture.cameraHealthBreakdown.offline,
+    ).toBe(enterpriseReportFixture.kpis.cameraTotal);
     expect(enterpriseReportFixture.meta.reportId).toBe('enterprise-2026-09-07');
     expect(enterpriseReportFixture.meta.generatedAt).toBe('2026-09-08T02:00:00.000Z');
     expect(enterpriseReportFixture.meta.dateFrom).toBe('2026-09-07T01:30:00.000Z');
@@ -88,34 +125,40 @@ test.describe('enterprise report preview and output flows', () => {
 
     await page.goto('/en/reports/template?headless=1', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByText('Enterprise HTML Preview')).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page.getByRole('heading', { name: 'The report as it will be sent', level: 2 }),
+    ).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(enterpriseReportFixture.meta.reportId)).toBeVisible();
     await expect(
       page.getByText(`${enterpriseReportFixture.dataQuality.coveragePct}%`),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: /^print$/i })).toBeVisible();
-    await expect(page.locator('iframe[title="Enterprise report preview"]')).toBeVisible();
+    await expect(page.locator('iframe[title="Report preview"]')).toBeVisible();
 
-    const frame = page.frameLocator('iframe[title="Enterprise report preview"]');
+    const frame = page.frameLocator('iframe[title="Report preview"]');
     await expect(frame.getByText('Veyviz Intelligence Report')).toBeVisible();
     await expect(frame.getByText('Sampled Legacy Movement (Not Auditable)')).toBeVisible();
     await expect(frame.getByText('Alerts, Anomalies & Infrastructure')).toBeVisible();
     await expect(frame.getByText('Methodology & Caveats')).toBeVisible();
     await expect(frame.getByText(enterpriseReportFixture.meta.siteName)).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Review', exact: true }).click();
+    await page.getByRole('tab', { name: 'Check the figures', exact: true }).click();
     await expect(
       page.getByText(`${enterpriseReportFixture.dataQuality.coveragePct}%`),
     ).toBeVisible();
-    await expect(page.getByText('Top Alert')).toBeVisible();
-    await expect(page.getByText('Sampled top entry (not auditable)')).toBeVisible();
+    await expect(page.getByText('Most common alert')).toBeVisible();
+    await expect(page.getByText('Operational', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Busiest entrance')).toBeVisible();
+    await expect(page.getByText('Main Lobby', { exact: true })).toBeVisible();
     await expect(page.getByText(/Estimated people in this place/)).toBeVisible();
     await expect(page.getByTestId('report-mall-people-estimate')).toHaveText('128');
     await expect(page.getByText('Current Occupancy')).toHaveCount(0);
-    await expect(page.getByRole('tabpanel', { name: 'Review' })).not.toContainText(
+    await expect(page.getByRole('tabpanel', { name: 'Check the figures' })).not.toContainText(
       'totalOccupancy',
     );
-    await expect(page.getByRole('tabpanel', { name: 'Review' })).not.toContainText('avgOccupancy');
+    await expect(page.getByRole('tabpanel', { name: 'Check the figures' })).not.toContainText(
+      'avgOccupancy',
+    );
   });
 
   test('keeps sparse enterprise previews useful without empty placeholder sections', async ({
@@ -143,19 +186,21 @@ test.describe('enterprise report preview and output flows', () => {
 
     await page.goto('/en/reports/template?headless=1', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByText('Enterprise HTML Preview')).toBeVisible();
-    await expect(page.getByText('Coverage')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'The report as it will be sent', level: 2 }),
+    ).toBeVisible();
+    await expect(page.getByText('Data completeness')).toBeVisible();
     await expect(page.getByText(`${sparseFixture.dataQuality.coveragePct}%`)).toBeVisible();
-    await expect(page.locator('iframe[title="Enterprise report preview"]')).toBeVisible();
+    await expect(page.locator('iframe[title="Report preview"]')).toBeVisible();
 
-    const frame = page.frameLocator('iframe[title="Enterprise report preview"]');
+    const frame = page.frameLocator('iframe[title="Report preview"]');
     await expect(frame.getByText('Methodology & Caveats')).toBeVisible();
     await expect(frame.getByText('Sampled Legacy Movement (Not Auditable)')).toHaveCount(0);
     await expect(frame.getByText('Alerts, Anomalies & Infrastructure')).toHaveCount(0);
 
-    await page.getByRole('tab', { name: 'Review', exact: true }).click();
-    await expect(page.getByText('Top Alert')).toBeVisible();
-    await expect(page.getByText('Sampled top entry (not auditable)')).toBeVisible();
+    await page.getByRole('tab', { name: 'Check the figures', exact: true }).click();
+    await expect(page.getByText('Most common alert')).toBeVisible();
+    await expect(page.getByText('Busiest entrance')).toBeVisible();
   });
 
   test('submits report review and output requests with deterministic payloads', async ({
@@ -164,6 +209,14 @@ test.describe('enterprise report preview and output flows', () => {
     await seedLocalSession(page.context(), 'admin');
 
     const payloads: Array<{ path: string; body: Record<string, unknown> }> = [];
+
+    await page.route('**/web-api/reports/recipients', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ emails: ['report-qa@example.test'] }),
+      });
+    });
 
     await page.route('**/web-api/reports/run', async (route) => {
       const body = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>;
@@ -237,7 +290,7 @@ test.describe('enterprise report preview and output flows', () => {
     await expect(page.getByText('"email": true')).toHaveCount(0);
     await expect(page.getByText('Email — o***z@gmail.com')).toBeVisible();
     await expect(
-      page.locator('dd').filter({ hasText: 'Submitted to messaging service' }),
+      page.locator('dd').filter({ hasText: 'Sent — waiting for confirmation it arrived' }),
     ).toBeVisible();
     await expect(page.getByText(/smtp-report-1/)).toHaveCount(0);
     await expect(page.getByText('oarlanzeraz@gmail.com')).toHaveCount(0);
@@ -270,5 +323,78 @@ test.describe('enterprise report preview and output flows', () => {
         },
       },
     ]);
+  });
+
+  test('rechecks recipients before submit and prevents the empty-recipient email 400', async ({
+    page,
+  }) => {
+    await seedLocalSession(page.context(), 'admin');
+
+    let recipientChecks = 0;
+    let recipientsDisappearOnRefresh = false;
+    const runPayloads: Array<Record<string, unknown>> = [];
+    const runStatuses: number[] = [];
+    await page.route('**/web-api/reports/recipients', async (route) => {
+      recipientChecks += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          emails: recipientsDisappearOnRefresh ? [] : ['report-qa@example.test'],
+        }),
+      });
+    });
+    await page.route('**/web-api/reports/run', async (route) => {
+      const payload = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>;
+      runPayloads.push(payload);
+      const status = payload.email === true ? 400 : 200;
+      runStatuses.push(status);
+      await route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          status === 400
+            ? { message: 'Report email delivery requires at least one configured recipient' }
+            : {
+                reportId: 'report-empty-recipient-qa',
+                generatedAt: enterpriseReportFixture.meta.generatedAt,
+                email: false,
+              },
+        ),
+      });
+    });
+    await page.route('**/web-api/reports/report-empty-recipient-qa/deliveries', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
+    });
+
+    await page.goto('/en/reports', { waitUntil: 'domcontentloaded' });
+
+    const emailCheckbox = page.locator('form input[type="checkbox"]');
+    await expect(emailCheckbox).toBeEnabled();
+    await emailCheckbox.check();
+    const initialRecipientChecks = recipientChecks;
+    recipientsDisappearOnRefresh = true;
+    await page.getByRole('button', { name: /run/i }).click();
+
+    await expect.poll(() => recipientChecks).toBeGreaterThan(initialRecipientChecks);
+    await expect(
+      page.getByText(
+        'Email delivery is unavailable until at least one report recipient is configured.',
+      ),
+    ).toBeVisible();
+    await expect(emailCheckbox).toBeDisabled();
+    expect(runPayloads).toEqual([]);
+    expect(runStatuses).toEqual([]);
+
+    await page.getByRole('button', { name: /run/i }).click();
+    await expect.poll(() => runStatuses.length).toBe(1);
+    expect(runStatuses).toEqual([200]);
+    expect(runPayloads[0]).toMatchObject({ email: false, windowMs: 3_600_000 });
+    await page.getByText('Support details').click();
+    await expect(page.getByText('report-empty-recipient-qa')).toBeVisible();
   });
 });

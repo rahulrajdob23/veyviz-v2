@@ -305,6 +305,63 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     return ids.slice(0, safeLimit);
   }
 
+  async summarizeReportScope(
+    tenantId: string,
+    scope: { siteId: string; cameraIds: string[]; from: number; to: number },
+  ) {
+    const cameraIds = [...new Set(scope.cameraIds)].sort();
+    const counts = { matched: 0, belowThreshold: 0, indeterminate: 0, unknownDecision: 0 };
+    const reportScope = { tenantId, ...scope, cameraIds };
+    if (cameraIds.length === 0) {
+      return { scope: reportScope, coverage: 'retained_owner_records' as const, counts };
+    }
+
+    const model = this.requireMongoModel(
+      this.matchModel,
+      'summarizeReportScope',
+      WatchlistMatchEntity.name,
+    );
+    const rows = await model
+      .aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            tenantId,
+            occurredAt: { $gte: new Date(scope.from), $lt: new Date(scope.to) },
+            $or: [
+              { 'match.cameraResourceId': { $in: cameraIds } },
+              { 'match.cameraId': { $in: cameraIds } },
+            ],
+          },
+        },
+        {
+          $group: {
+            _id: '$matchId',
+            decision: { $first: { $ifNull: ['$match.decision', 'unknown'] } },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $switch: {
+                branches: [
+                  { case: { $eq: ['$decision', 'matched'] }, then: 'matched' },
+                  { case: { $eq: ['$decision', 'below_threshold'] }, then: 'belowThreshold' },
+                  { case: { $eq: ['$decision', 'indeterminate'] }, then: 'indeterminate' },
+                ],
+                default: 'unknownDecision',
+              },
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ])
+      .exec();
+    for (const row of rows) {
+      if (row._id in counts) counts[row._id as keyof typeof counts] = row.count;
+    }
+    return { scope: reportScope, coverage: 'retained_owner_records' as const, counts };
+  }
+
   async createPerson(
     tenantId: string,
     input: WatchlistCreateInput,

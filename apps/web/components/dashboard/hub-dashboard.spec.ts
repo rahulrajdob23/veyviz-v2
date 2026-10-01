@@ -2,13 +2,16 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 describe('HubDashboardExperience', () => {
-  const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8');
+  const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8').replace(
+    /\r\n/g,
+    '\n',
+  );
   const chartSource = readFileSync(path.join(__dirname, 'hub-dashboard-charts.tsx'), 'utf8');
 
   it('requests grouped incident totals for the card without restricting severity', () => {
     const request = source.slice(
       source.indexOf('const { stats: incidentStats'),
-      source.indexOf('const { snapshot, error: snapshotError'),
+      source.indexOf('stats: attentionIncidentStats,'),
     );
     expect(request).toContain("view: 'incidents'");
     expect(request).toContain('from: startOfDay');
@@ -17,7 +20,7 @@ describe('HubDashboardExperience', () => {
     expect(request).not.toContain('severity');
     expect(source).toContain('incidentCount={incidentStats.total}');
     expect(source).toContain(
-      'href={buildDashboardIncidentHref({\n                  from: startOfDay,\n                  to: nowMinute,\n                  siteId: selectedSiteId,\n                })}',
+      'href={buildDashboardIncidentHref({\n                  from: startOfDay,\n                  to: nowMinute,\n                  siteId: selectedSiteId,\n                  locale,\n                })}',
     );
     const hooks = readFileSync(path.join(__dirname, '../../hooks/use-mock-data.ts'), 'utf8');
     const statsHook = hooks.slice(hooks.indexOf('export function useAlertsStats('));
@@ -26,6 +29,104 @@ describe('HubDashboardExperience', () => {
     expect(statsHook).toContain(
       'filters?.siteId,\n    filters?.view,\n    filters?.includeBuckets,',
     );
+  });
+
+  it('labels detection totals separately from grouped incidents', () => {
+    const detectionRequest = source.slice(
+      source.indexOf('stats: alertStats'),
+      source.indexOf('const { stats: incidentStats'),
+    );
+    expect(detectionRequest).toContain("view: 'detections'");
+
+    const messages = readFileSync(path.join(__dirname, '../../i18n/messages/dashboard.ts'), 'utf8');
+    expect(messages).toContain("criticalAlerts: '{count} high/critical detections'");
+    expect(messages).toContain("attentionAlerts: '{count} attention incidents'");
+    expect(messages).toContain("alerts: '{count} high/critical detections'");
+  });
+
+  it('counts and opens the same all-severity incident window from System Alerts', () => {
+    const incidentRequest = source.slice(
+      source.indexOf('const { stats: incidentStats'),
+      source.indexOf('stats: attentionIncidentStats,'),
+    );
+    expect(incidentRequest).toContain("view: 'incidents'");
+    expect(incidentRequest).toContain('from: startOfDay');
+    expect(incidentRequest).toContain('to: nowMinute');
+    expect(incidentRequest).toContain('siteId: selectedSiteId');
+    expect(incidentRequest).not.toContain('severity');
+    expect(source).toContain('incidentCount={incidentStats.total}');
+    expect(source).toContain('href={buildDashboardIncidentHref({');
+  });
+
+  it('uses a grouped medium-severity incident total for attention instead of the 200-row feed', () => {
+    const attentionRequest = source.slice(
+      source.indexOf('stats: attentionIncidentStats,'),
+      source.indexOf('const { snapshot'),
+    );
+    expect(attentionRequest).toContain("view: 'incidents'");
+    expect(source).toContain("const attentionSeverityFilter = useMemo(() => ['medium'], []);");
+    expect(attentionRequest).toContain('severity: attentionSeverityFilter');
+    expect(source).toContain('const attentionIncidentsToday = attentionIncidentStats.total;');
+    expect(source).toContain('attentionIncidentStatsError === null');
+    expect(source).toContain('attentionIncidentStatsError].find(');
+    expect(source).toContain(
+      'hasAttentionAlerts: attentionIncidentsToday !== null && attentionIncidentsToday > 0',
+    );
+    expect(source).not.toContain("alerts.filter((a) => a.severity === 'attention').length");
+  });
+
+  it('keeps incoming category, severity, camera, site, and time filters on the Alerts route', () => {
+    const alertsPage = readFileSync(
+      path.join(__dirname, '../../app/[locale]/alerts/page.tsx'),
+      'utf8',
+    );
+    const filterHook = alertsPage.slice(
+      alertsPage.indexOf('function useAlertFilters'),
+      alertsPage.indexOf('function filterAlerts'),
+    );
+
+    for (const key of ['severity', 'category', 'cameraId', 'siteId', 'from', 'to']) {
+      expect(filterHook).toContain(`params?.get('${key}')`);
+    }
+    for (const key of ['severity', 'category', 'cameraId', 'siteId']) {
+      expect(alertsPage).toContain(`setFilterParam('${key}'`);
+    }
+    expect(alertsPage).toContain("params.set('from'");
+    expect(alertsPage).toContain("params.set('to'");
+    expect(alertsPage).toContain('new URLSearchParams(currentSearch)');
+
+    const requestFiltersStart = alertsPage.indexOf('const queryFilters: AlertsFilter');
+    const requestFilters = alertsPage.slice(
+      requestFiltersStart,
+      alertsPage.indexOf('const apiMembershipFilters =', requestFiltersStart),
+    );
+    expect(requestFilters).toContain('...filtersState.filters');
+    expect(requestFilters).toContain("view: searchParams?.get('alertId') ? 'events' : 'incidents'");
+    expect(requestFilters).toContain("searchParams?.get('timeBasis') === 'detection_event_time'");
+  });
+
+  it('uses the sole authorized site for All sites and asks for a site when All is ambiguous', () => {
+    const siteScope = source.slice(
+      source.indexOf('const operatorFactsSiteId'),
+      source.indexOf('const estimateStream'),
+    );
+    expect(siteScope).toContain('sites.length === 1 ? (sites[0]?.id ?? null) : null');
+    expect(siteScope).toContain("siteFilterId === 'all' && sites.length > 1");
+    expect(siteScope).toContain("hasAccess(access, { any: ['analytics.history.read'] })");
+    expect(source).toContain('canReadSiteEstimateHistory ? operatorFactsSiteId : null');
+    expect(source).toContain('siteSelectionRequired={siteSelectionRequired}');
+    expect(source).toContain("t('occupancy.selectSiteTitle')");
+    expect(source).toContain("t('occupancy.selectSiteDescription')");
+  });
+
+  it('shows bounded alert text and links incident details to camera, rule, and recording', () => {
+    expect(source).toContain('w-full min-w-0 overflow-hidden rounded-xl');
+    expect(source).toContain('[overflow-wrap:anywhere]');
+    expect(source).toContain('const cameraHref = `/${locale}/live?');
+    expect(source).toContain('const recordingHref = `/${locale}/recordings?');
+    expect(source).toContain('const ruleHref = `/${locale}/admin/tools/drawing?');
+    expect(source).toContain("t('alertSheet.openRecording')");
+    expect(source).toContain("t('alertSheet.openRule')");
   });
 
   it('keeps alert image and recording clip media inside app dialogs', () => {

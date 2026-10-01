@@ -29,6 +29,7 @@ import { ZonesService } from './api/zones/zones.service';
 import { WatchlistController } from './api/watchlist/watchlist.controller';
 import { WatchlistService } from './api/watchlist/watchlist.service';
 import { ForensicsController } from './api/forensics/forensics.controller';
+import { ForensicsReportSummaryInternalController } from './api/forensics/forensics-report-summary.internal.controller';
 import { ForensicsService } from './api/forensics/forensics.service';
 import { AiJobsController } from './api/ai-jobs/ai-jobs.controller';
 import { AiJobsService } from './api/ai-jobs/ai-jobs.service';
@@ -71,6 +72,7 @@ import { ServiceClientPrincipalGuard } from './auth/service-client-principal.gua
 import { DeviceController } from './api/device/device.controller';
 import { DeviceService } from './api/device/device.service';
 import { ServiceClientsController } from './api/service-clients/service-clients.controller';
+import { ForensicsAiConfigController } from './api/service-clients/forensics-ai-config.controller';
 import { ServiceClientsService } from './api/service-clients/service-clients.service';
 import { RedisPublishersController } from './api/redis-publishers/redis-publishers.controller';
 import { RedisPublishersService } from './api/redis-publishers/redis-publishers.service';
@@ -89,6 +91,8 @@ import { DrawingRevisionsController } from './api/topology/drawing-revisions.con
 import { DrawingRevisionsService } from './api/topology/drawing-revisions.service';
 import { AiRuleMeasurementsController } from './api/topology/ai-rule-measurements.controller';
 import { AiRuleMeasurementsService } from './api/topology/ai-rule-measurements.service';
+import { AiSyncController } from './api/topology/ai-sync.controller';
+import { AiSyncService } from './api/topology/ai-sync.service';
 import { InternalAuditController } from './api/internal/audit.controller';
 import { InternalIamBootstrapController } from './api/internal/iam-bootstrap.controller';
 import { LiveTranscoderInternalController } from './api/internal/live-transcoder.controller';
@@ -237,6 +241,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     AiRuleCriteriaController,
     DrawingRevisionsController,
     AiRuleMeasurementsController,
+    AiSyncController,
   ],
   providers: [
     AgentsService,
@@ -269,6 +274,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     // been resolved from its owner (pack-14 §2.1).
     AlertTypesService,
     AiRuleMeasurementsService,
+    AiSyncService,
     RtspAuthService,
   ],
 };
@@ -284,9 +290,15 @@ const WATCHLIST_BUNDLE: RouteBundle = {
 };
 
 const FORENSICS_BUNDLE: RouteBundle = {
-  controllers: [ForensicsController, AiJobsController],
+  controllers: [
+    ForensicsController,
+    ForensicsReportSummaryInternalController,
+    AiJobsController,
+    ForensicsAiConfigController,
+  ],
   providers: [
     ForensicsService,
+    ServiceClientsService,
     AiJobsService,
     ForensicsClientPrincipalGuard,
     RealtimeWsService,

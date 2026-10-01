@@ -933,6 +933,7 @@ runtimePlaceholders:
   report-summary-llm-enabled: 'false'
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
+  reports-gateway-base-url: https://staging.veyviz.com
   # WhatsApp uses Meta Cloud API and the approved image-header template.
   # Secret Manager supplies its token and phone-number ID to alerts-service;
   # snapshot attachment stays on because this template requires an image.

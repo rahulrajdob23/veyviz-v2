@@ -94,6 +94,9 @@ const PUBLIC_PATHS = new Set([
   '/api/reports/provider-delivery-callbacks/v1',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([
+  // Reports authenticates this exact HTTPS bridge with x-internal-token; the handler still
+  // enforces InternalServiceGuard because this path is reachable through public ingress.
+  '/api/internal/reports/forensics/site-summary',
   '/api/internal/live/ai-sessions/revoke',
   '/api/internal/audit',
   '/api/internal/iam/demo-access-bootstrap',
@@ -127,6 +130,7 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/topology/changes',
   '/api/topology/calibration-readiness',
   '/api/topology/ai-rule-measurements',
+  '/api/topology/ai-sync',
   '/api/live/rtsp-access',
   '/api/live/ai-sessions',
   '/api/forensics/webhook',

@@ -5,7 +5,7 @@ import { getLocalE2EUser, LOCAL_E2E_MAX_AGE_SECONDS } from '@/lib/auth/local-e2e
 export const TEST_BASE_URL = process.env.E2E_WEB_BASE_URL || 'http://127.0.0.1:3100';
 const TEST_AUTH_SECRET = process.env.NEXTAUTH_SECRET ?? 'playwright-smoke-secret-2026';
 
-export async function createLocalSession(role: 'admin' | 'operator') {
+export async function createLocalSession(role: 'admin' | 'operator' | 'viewer') {
   const user = getLocalE2EUser(role);
 
   if (!user) {
@@ -36,7 +36,7 @@ export async function createLocalSession(role: 'admin' | 'operator') {
 
 export async function seedLocalSession(
   context: BrowserContext,
-  role: 'admin' | 'operator',
+  role: 'admin' | 'operator' | 'viewer',
 ) {
   const { user, target, sessionToken } = await createLocalSession(role);
   const sessionCookie =
@@ -75,7 +75,7 @@ export async function seedLocalSession(
   return { user, target, sessionToken };
 }
 
-export async function signInAs(page: Page, role: 'admin' | 'operator') {
+export async function signInAs(page: Page, role: 'admin' | 'operator' | 'viewer') {
   await seedLocalSession(page.context(), role);
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page).not.toHaveURL(/\/login/);

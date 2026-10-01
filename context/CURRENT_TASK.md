@@ -1,3 +1,49 @@
+## 2026-10-01 — Continuation release candidate
+
+Branch `codex/release-v2`; all planned source changes are in the primary checkout, not yet
+committed or deployed. Baseline `2b8a633d8f1e293876d5426d6bdef229cd257692` matches staging
+Helm revision 138 (deployed 2026-09-29). The user authorized mock journeys, admin-only staging
+verification, controlled WhatsApp/email recipients, and post-deployment watch; the user
+requested a mock AI connection plus a click-by-click setup guide. Camera AI Reader remains
+separate.
+
+Implementation is present across the 11 requested work areas: Dashboard/Alerts navigation
+and counts; LPR decision persistence and UI; Drawing Alert Type publication; independent
+multi-rule alerting; Hub/AI cursor and readiness sync; delivery callback state/signatures;
+Watchlist/Recordings/Face Search test paths; incident-based Analytics; frozen-fact Reports;
+and IAM/i18n updates. Mock acceptance is recorded in the relevant focused suites below. The
+AI/worker measurement path is synthetic in this verification. Live AI setup is intentionally
+not claimed. Live WhatsApp/email delivery and callback behavior remain to be proven against
+the two operator-designated recipients after rollout. A viewer credential is not available,
+so staging role checks are admin-only as the user directed.
+
+Final Astra review found four defects; all are now fixed: `/reports/run` now authorizes the
+top-level `body.site` accepted by its strict schema; service-client onboarding states and
+built-in IAM labels localize; LPR notification history localizes known states while preserving
+raw API values. Jev independently selected `body.site` (95%, confidence 0.93). Focused
+verification: API Gateway guard/controller 79/79; service-client/IAM 25/25; LPR EN/AR browser
+cases 2/2. The final Web production build passes; Arabic-locale and hardcoded-string scanners
+pass; `git diff --check` passes (Git prints line-ending notices only).
+
+Broader mock checks already completed in this continuation: dashboard/journeys 102/102;
+Drawing publication/sync 9/9; AI sync 3/3; multi-rule 69/69; Analytics 565 passed/13 skipped;
+Reports 290/290 plus build; LPR authority 39/39; Forensics/AI and site/report summary 22/22;
+Alerts delivery/provider/callback suites 53/53. See the relevant test files and
+`docs/ai-worker-sync-operator-setup.md` for the AI setup walkthrough.
+
+Next: stage only intentional files (preserve `.next.codex-*` and canary scratch), reconcile
+this task record, create one commit on this branch, then deploy via the canonical staging
+wrapper. Run runtime smoke, auth entry and admin protected-route checks, verify Dashboard
+counts, exercise the designated delivery recipients, and run the approved post-deployment
+watch. Do not claim completion until those checks finish.
+
+Known local gate: `pnpm run release:docker:verify` previously could not run because Docker
+Desktop was stopped and `.env.local.vm` was absent. Do not fabricate the environment; report
+this red gate truthfully. GCloud staging access is configured and was verified; it is not a
+blocker. Preserve `.next.codex-*` and canary scratch artifacts and never stage them.
+
+---
+
 ## 2026-09-25 — Last recorded estimate correction completed
 
 Source `6cc314a7813b81fd2be9c24993b2303e9a2e6681` committed/pushed on `codex/release-v2` in `E:/vw/veyviz-mobile-app-v2`. Staging Helm124 deployed through canonical Runtime;330-second stability PASS with zero violations. Browser cold-load/reload and screenshot prove last count16, timestamp13:54:19, No recent updates, seven24-hour axis labels, retained graph/Floor Overview/alerts. Mock sender stays stopped. No further implementation/deployment pending for this request.
@@ -1588,6 +1634,7 @@ Until then: `investigated-and-unanswered`, red, and named.
   FCM/APNs. Push stays no-send; never claim a delivery.
 - `kgf-studio-admin@veyviz.com` should be rotated; the session token pasted in an old
   transcript should be invalidated.
+
 ## 2026-09-25 — Private LPR evidence fix deployed
 
 Product now accepts bucket/object-only LPR snapshots, retains the private GCS pointer, and serves snapshots through an authenticated tenant/camera-scoped Product media route. Source `149fd5523d3b71e2d10228354db3bdaec7a83a08`; staging Helm125. Terraform plan had no changes; Web, API Gateway and LPR digests were verified live. Runtime smoke passed. Release proof and rollback are in `artifacts/lpr-private-evidence-20260925/RELEASE.md`.

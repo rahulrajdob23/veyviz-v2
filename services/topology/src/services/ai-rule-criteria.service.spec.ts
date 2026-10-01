@@ -183,7 +183,14 @@ describe('AiRuleCriteriaService', () => {
   }
 
   it('saves a verified Alert Type and readable rule name in the hashed criteria', async () => {
-    const { service, criteriaModel } = makeService();
+    const mappedCalibration = {
+      ...publishedCalibration,
+      perimeterPolygons: publishedCalibration.perimeterPolygons.map((polygon) => ({
+        ...polygon,
+        rule: { ...polygon.rule, alertTypeKey: 'lobby_queue' },
+      })),
+    };
+    const { service, criteriaModel, outbox } = makeService({ publishedRow: mappedCalibration });
     await service.activateRevision(
       'tenant-a',
       'agent-1-cam-01',
@@ -200,6 +207,16 @@ describe('AiRuleCriteriaService', () => {
       ruleName: 'Lobby queue',
       criteriaHash: expect.stringMatching(/^sha256:/),
     });
+    expect(outbox.appendAiRuleCriteriaUpsert).toHaveBeenCalledWith(
+      null,
+      'tenant-a',
+      expect.objectContaining({
+        criteria: expect.objectContaining({
+          alertTypeKey: 'lobby_queue',
+          ruleName: 'Lobby queue',
+        }),
+      }),
+    );
   });
 
   it.each([
@@ -234,7 +251,12 @@ describe('AiRuleCriteriaService', () => {
       ...queueCriteria,
       createdAt: new Date(),
       updatedAt: new Date(),
-      criteria: { ...queueCriteria, objectClass: 'person', alertTypeKey: 'lobby_queue' },
+      criteria: {
+        ...queueCriteria,
+        objectClass: 'person',
+        alertTypeKey: 'lobby_queue',
+        ruleName: 'Lobby queue needs attention',
+      },
     };
     const { service, criteriaModel, outbox } = makeService({ listRows: [previous] });
     const session = {} as never;
@@ -244,18 +266,87 @@ describe('AiRuleCriteriaService', () => {
       {
         ...publishedCalibration,
         calibrationVersion: 13,
+        perimeterPolygons: publishedCalibration.perimeterPolygons.map((polygon) => ({
+          ...polygon,
+          rule: { ...polygon.rule, alertTypeKey: 'crowd_alert' },
+        })),
       } as never,
       12,
       session,
       { actorId: 'admin' },
+      { crowd_alert: { key: 'crowd_alert', enabled: true, scope: { siteIds: ['site-1'] } } },
     );
     const rebound = criteriaModel.create.mock.calls[0][0][0];
-    expect(rebound.criteria).toMatchObject({ calibrationVersion: 13, alertTypeKey: 'lobby_queue' });
+    expect(rebound.criteria).toMatchObject({
+      calibrationVersion: 13,
+      alertTypeKey: 'crowd_alert',
+      ruleName: 'Lobby queue needs attention',
+    });
     expect(rebound.criteriaRevisionId).not.toBe(previous.criteriaRevisionId);
     expect(rebound.criteriaHash).not.toBe(previous.criteriaHash);
     expect(criteriaModel.create.mock.calls[0][1]).toEqual({ session });
     expect(outbox.appendAiRuleCriteriaDelete).toHaveBeenCalledWith(session, 'tenant-a', previous);
     expect(outbox.appendAiRuleCriteriaUpsert).toHaveBeenCalledWith(session, 'tenant-a', rebound);
+  });
+
+  it('clears the active Alert Type when the published Drawing explicitly selects legacy behavior', async () => {
+    const previous = {
+      ...queueCriteria,
+      criteria: { ...queueCriteria, objectClass: 'person', alertTypeKey: 'lobby_queue' },
+    };
+    const { service, criteriaModel } = makeService({ listRows: [previous] });
+    await service.rebindForPublishedCalibration(
+      'tenant-a',
+      camera as never,
+      {
+        ...publishedCalibration,
+        calibrationVersion: 13,
+        perimeterPolygons: publishedCalibration.perimeterPolygons.map((polygon) => ({
+          ...polygon,
+          rule: { ...polygon.rule, alertTypeKey: null },
+        })),
+      } as never,
+      12,
+      null,
+    );
+
+    const rebound = criteriaModel.create.mock.calls[0][0][0];
+    expect(rebound.criteria.alertTypeKey).toBeUndefined();
+    expect(rebound.criteriaHash).not.toBe(previous.criteriaHash);
+  });
+
+  it('refuses to rebind a rule when its published Alert Type scope excludes the camera', async () => {
+    const previous = {
+      ...queueCriteria,
+      criteria: { ...queueCriteria, objectClass: 'person' },
+    };
+    const { service, criteriaModel, outbox } = makeService({ listRows: [previous] });
+    await expect(
+      service.rebindForPublishedCalibration(
+        'tenant-a',
+        camera as never,
+        {
+          ...publishedCalibration,
+          calibrationVersion: 13,
+          perimeterPolygons: publishedCalibration.perimeterPolygons.map((polygon) => ({
+            ...polygon,
+            rule: { ...polygon.rule, alertTypeKey: 'other_site_queue' },
+          })),
+        } as never,
+        12,
+        null,
+        {},
+        {
+          other_site_queue: {
+            key: 'other_site_queue',
+            enabled: true,
+            scope: { siteIds: ['another-site'] },
+          },
+        },
+      ),
+    ).rejects.toThrow('alert type other_site_queue is scoped to other sites');
+    expect(criteriaModel.create).not.toHaveBeenCalled();
+    expect(outbox.appendAiRuleCriteriaUpsert).not.toHaveBeenCalled();
   });
 
   it('rejects publication when a saved rule has lost its geometry without deactivating it', async () => {
@@ -351,6 +442,83 @@ describe('AiRuleCriteriaService', () => {
       ),
     ).rejects.toThrow(NotFoundException);
     expect(criteriaModel.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a crowd-only Alert Type on a second published geometry without metric contributions', async () => {
+    const originalPolygon = publishedCalibration.perimeterPolygons[0];
+    const secondPublishedCalibration = {
+      ...publishedCalibration,
+      perimeterPolygons: [
+        originalPolygon,
+        {
+          ...originalPolygon,
+          id: 'cal_poly_queue_2',
+          points: [
+            { x: 0.5, y: 0.1 },
+            { x: 0.8, y: 0.1 },
+            { x: 0.8, y: 0.4 },
+          ],
+          rule: {
+            ...originalPolygon.rule,
+            ruleId: 'rule_queue_2',
+            alertTypeKey: 'crowd_alert',
+          },
+        },
+      ],
+    };
+    const crowdOnlyCriteria = JSON.parse(
+      JSON.stringify({
+        ...queueCriteria,
+        geometryId: 'cal_poly_queue_2',
+        ruleId: 'rule_queue_2',
+        criteriaRevisionId: 'crit-crowd-2',
+        queueDepthThreshold: undefined,
+        crowdThreshold: 25,
+        alertTypeKey: 'crowd_alert',
+        contributesToAnalytics: false,
+        contributesToOccupancy: false,
+      }),
+    );
+    const { service, criteriaModel } = makeService({
+      publishedRow: secondPublishedCalibration,
+    });
+
+    await service.activateRevision(
+      'tenant-a',
+      'agent-1-cam-01',
+      crowdOnlyCriteria,
+      { actorId: 'admin-user' },
+      { key: 'crowd_alert', enabled: true, scope: { siteIds: ['site-1'] } },
+    );
+
+    expect(criteriaModel.create).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          geometryId: 'cal_poly_queue_2',
+          ruleId: 'rule_queue_2',
+          criteria: expect.objectContaining({
+            crowdThreshold: 25,
+            contributesToAnalytics: false,
+            contributesToOccupancy: false,
+          }),
+        }),
+      ],
+      {},
+    );
+    const stored = criteriaModel.create.mock.calls[0][0][0] as {
+      criteria: Record<string, unknown>;
+    };
+    expect(stored.criteria).not.toHaveProperty('queueDepthThreshold');
+
+    await expect(
+      service.activateRevision(
+        'tenant-a',
+        'agent-1-cam-01',
+        { ...crowdOnlyCriteria, crowdThreshold: undefined },
+        { actorId: 'admin-user' },
+        { key: 'crowd_alert', enabled: true, scope: { siteIds: ['site-1'] } },
+      ),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('rejects URL-like and credential-like fields before storing criteria', async () => {

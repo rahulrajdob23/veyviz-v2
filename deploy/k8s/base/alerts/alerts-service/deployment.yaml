@@ -81,6 +81,10 @@ spec:
               value: /run/secrets/veyviz/META_WHATSAPP_TOKEN
             - name: META_PHONE_NUMBER_ID_FILE
               value: /run/secrets/veyviz/META_PHONE_NUMBER_ID
+            - name: META_APP_SECRET_FILE
+              value: /run/secrets/veyviz/META_APP_SECRET
+            - name: META_WEBHOOK_VERIFY_TOKEN_FILE
+              value: /run/secrets/veyviz/META_WEBHOOK_VERIFY_TOKEN
             - name: TWILIO_AUTH_TOKEN_FILE
               value: /run/secrets/veyviz/TWILIO_AUTH_TOKEN
             - name: SMTP_PASSWORD_FILE

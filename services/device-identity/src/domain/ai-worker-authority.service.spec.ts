@@ -24,7 +24,12 @@ function fixture() {
     clientId: 'ai-1',
     adminStatus: 'active',
     requestedPurposes: ['ai_jobs'],
-    aiWorkerAssignment: { connectorDeviceId: 'device-1', grant },
+    aiWorkerAssignment: {
+      connectorDeviceId: 'device-1',
+      state: 'active',
+      scopeCameraRelations: [{ scopeRef: 'zone-1', cameraRef: 'camera-1' }],
+      grant,
+    },
   };
   const cert: Record<string, any> = {
     tenantId: 'tenant-a',
@@ -44,6 +49,7 @@ function fixture() {
   const reads: unknown[][] = [];
   const store = {
     listAiAssignmentCandidates: async () => [client],
+    listAiAssignmentCandidateIdsForRequest: async () => ['ai-1'],
     getServiceClient: async (tenant: string, id: string) => {
       reads.push(['client', tenant, id]);
       return client;
@@ -60,7 +66,7 @@ function fixture() {
   const topology = {
     validateMappings: async (...args: unknown[]) => {
       reads.push(['topology', ...args]);
-      return { valid: true };
+      return { valid: true, aiScopeValid: true };
     },
   };
   const service = new AiWorkerAuthorityService(store as never, topology as never);
@@ -80,6 +86,7 @@ function fixture() {
       enabled: undefined,
       jobId: 'job-1',
       cameraRef: 'camera-1',
+      scopeKind: 'zone',
       scopeRef: 'zone-1',
       sourceEpoch: 'epoch-1',
       configurationRevision: 'config-1',
@@ -142,6 +149,7 @@ test('resolves only the persisted own worker grant and validates current topolog
       'tenant-a',
       ['agent-1'],
       [{ agentId: 'agent-1', cameraId: 'camera-1', siteId: 'site-1' }],
+      undefined,
     ],
   );
 });
@@ -235,6 +243,89 @@ test('source request authorization enforces camera, scope, capability, kind and 
   }
 });
 
+test('keeps typed scope additive for AI request kinds that predate the scope field', async () => {
+  const f = fixture();
+  const { scopeKind: _scopeKind, ...binding } = f.request.binding;
+  assert.deepEqual(
+    await f.service.authorizeRequest({
+      tenantId: 'tenant-a',
+      request: { ...f.request, binding },
+    }),
+    { data: f.grant },
+  );
+  assert.equal(
+    f.reads.some((row) => row[0] === 'topology' && row[4] !== undefined),
+    false,
+  );
+});
+
+test('resolves exactly one current owner assignment for a typed camera scope', async () => {
+  const f = fixture();
+  assert.deepEqual(
+    await f.service.resolveRequestAssignment({
+      tenantId: 'tenant-a',
+      cameraRef: 'camera-1',
+      scopeKind: 'zone',
+      scopeRef: 'zone-1',
+      capability: 'picture_review',
+      kind: 'observation_analysis',
+    }),
+    {
+      data: {
+        tenantId: 'tenant-a',
+        serviceClientId: 'ai-1',
+        connectorAgentId: 'agent-1',
+        associationVersion: 2,
+      },
+    },
+  );
+  const currentScopeCheck = f.reads.find(
+    (row) => row[0] === 'topology' && (row[1] as string) === 'tenant-a' && row.length === 5,
+  );
+  assert.deepEqual(currentScopeCheck?.[4], {
+    cameraRef: 'camera-1',
+    scopeKind: 'zone',
+    scopeRef: 'zone-1',
+    connectorAgentId: 'agent-1',
+  });
+});
+
+test('refuses missing, stale, ambiguous, oversized and topology-unavailable assignment lookups', async () => {
+  const request = {
+    tenantId: 'tenant-a',
+    cameraRef: 'camera-1',
+    scopeKind: 'zone',
+    scopeRef: 'zone-1',
+    capability: 'picture_review',
+    kind: 'observation_analysis',
+  };
+  const missing = fixture();
+  missing.store.listAiAssignmentCandidateIdsForRequest = async () => [];
+  await assert.rejects(missing.service.resolveRequestAssignment(request));
+
+  const stale = fixture();
+  stale.client.aiWorkerAssignment.scopeCameraRelations = [];
+  await assert.rejects(stale.service.resolveRequestAssignment(request));
+
+  const ambiguous = fixture();
+  ambiguous.store.listAiAssignmentCandidateIdsForRequest = async () => ['ai-1', 'ai-1'];
+  await assert.rejects(ambiguous.service.resolveRequestAssignment(request));
+
+  const oversized = fixture();
+  oversized.store.listAiAssignmentCandidateIdsForRequest = async () => Array(65).fill('ai-1');
+  await assert.rejects(
+    oversized.service.resolveRequestAssignment(request),
+    (error: any) => error.getStatus() === 503,
+  );
+
+  const topologyUnavailable = fixture();
+  topologyUnavailable.topology.validateMappings = async () => ({
+    valid: true,
+    aiScopeValid: false,
+  });
+  await assert.rejects(topologyUnavailable.service.resolveRequestAssignment(request));
+});
+
 test('notice authorization rejects stale, future, revoked or disabled MQTT assignments', async () => {
   const f = fixture();
   assert.deepEqual(await f.service.authorizeNotice({ tenantId: 'tenant-a', notice: f.notice }), {
@@ -258,7 +349,7 @@ test('notice authorization rejects stale, future, revoked or disabled MQTT assig
 
 test('missing or unavailable topology proof cannot authorize the worker', async () => {
   const f = fixture();
-  f.topology.validateMappings = async () => ({ valid: false });
+  f.topology.validateMappings = async () => ({ valid: false, aiScopeValid: false });
   await assert.rejects(f.service.resolve({ tenantId: 'tenant-a', identity: f.identity }));
   f.topology.validateMappings = async () => {
     throw new Error('topology unavailable');

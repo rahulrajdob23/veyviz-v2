@@ -69,6 +69,37 @@ describe('ForensicsDependencyFacadeService', () => {
     ).rejects.toThrow();
     expect(send).toHaveBeenCalledTimes(1);
   });
+  it('resolves only an exact camera/site-or-zone assignment through current identity', async () => {
+    const { service, send } = aiSetup();
+    send.mockReturnValueOnce(
+      of({
+        data: {
+          tenantId: 'tenant-a',
+          serviceClientId: 'client-a',
+          connectorAgentId: 'agent-a',
+          associationVersion: 2,
+        },
+      }),
+    );
+    const command = 'device_identity.ai-request.resolve';
+    const input = {
+      tenantId: 'tenant-a',
+      cameraRef: 'camera-a',
+      scopeKind: 'zone',
+      scopeRef: 'zone-a',
+      capability: 'forensics.face_search.v1',
+      kind: 'read_investigation',
+    };
+    await service.execute(await aiRequest(command, input));
+    expect(send).toHaveBeenCalledWith(
+      { cmd: command },
+      { ...input, internalToken: 'v41_publisher_identity' },
+    );
+    await expect(
+      service.execute(await aiRequest(command, { ...input, scopeKind: 'camera' })),
+    ).rejects.toThrow(/Invalid AI dependency request/);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
   it('rechecks current association before wake publication and refuses revoked grants', async () => {
     const { service, send } = aiSetup();
     const publish = jest

@@ -1,5 +1,6 @@
 import {
   buildBootstrapBundleFilename,
+  formatAdminStatus,
   formatPermissionModelLabel,
   formatOnboardingState,
   formatPurposeLabel,
@@ -13,13 +14,41 @@ import {
   resolveServiceClientRequestedCapabilities,
   resolveIssueBootstrapDisabledReason,
   buildServiceClientMachinePrincipalOptions,
+  SERVICE_CLIENT_PURPOSE_OPTIONS,
+  type ServiceClientSummary,
 } from './service-clients';
+import enMessages from '@/i18n/messages/en.json';
+import arMessages from '@/i18n/messages/ar.json';
+
+function catalogTranslator(messages: unknown) {
+  return (key: string) => {
+    let value = messages;
+    for (const segment of key.split('.')) {
+      value = (value as Record<string, unknown>)[segment];
+    }
+    if (typeof value !== 'string') throw new Error(`Missing catalog value: ${key}`);
+    return value;
+  };
+}
 
 describe('service-client helpers', () => {
   it('formats onboarding states with truthful labels', () => {
     expect(formatOnboardingState('certificate_active')).toBe('Certificate active');
     expect(formatOnboardingState('bootstrap_issued')).toBe('Bootstrap issued');
     expect(formatOnboardingState('')).toBe('Not onboarded');
+    expect(formatOnboardingState('active')).toBe('Active');
+    expect(formatOnboardingState('revoked')).toBe('Revoked');
+    expect(formatOnboardingState('expired')).toBe('Expired');
+  });
+
+  it('localizes explicit onboarding lifecycle states', () => {
+    const en = catalogTranslator(enMessages.settings.serviceClients);
+    const ar = catalogTranslator(arMessages.settings.serviceClients);
+
+    for (const state of ['not_onboarded', 'bootstrap_issued']) {
+      expect(formatOnboardingState(state, en)).toBe(en(`lifecycle.onboarding.${state}`));
+      expect(formatOnboardingState(state, ar)).toBe(ar(`lifecycle.onboarding.${state}`));
+    }
   });
 
   it('derives bootstrap disabled reasons from the active certificate and blocked states', () => {
@@ -74,6 +103,33 @@ describe('service-client helpers', () => {
     expect(formatPurposeLabel('self_cert_rotation')).toBe('Self cert rotation');
   });
 
+  it('localizes capability labels, descriptions, and lifecycle states without changing IDs', () => {
+    const en = catalogTranslator(enMessages.settings.serviceClients);
+    const ar = catalogTranslator(arMessages.settings.serviceClients);
+    const topologySync = SERVICE_CLIENT_PURPOSE_OPTIONS.find(
+      (option) => option.value === 'topology_sync',
+    );
+
+    expect(topologySync?.capability).toBe('topology.sync.read');
+    expect(formatPurposeLabel('topology_sync', en)).toBe('Topology sync');
+    expect(formatPurposeLabel('topology_sync', ar)).toBe('مزامنة الطوبولوجيا');
+    expect(en(topologySync!.descriptionKey)).toBe(
+      'Read topology sync updates for the external runtime.',
+    );
+    expect(ar(topologySync!.descriptionKey)).toBe('قراءة تحديثات الطوبولوجيا للنظام الخارجي.');
+    expect(formatPermissionModelLabel('scoped_runtime_bundle_v2', ar)).toBe(
+      'حزمة التشغيل محددة النطاق v2',
+    );
+    expect(formatOnboardingState('certificate_active', ar)).toBe('الشهادة نشطة');
+    expect(formatOnboardingState('active', en)).toBe('Active');
+    expect(formatOnboardingState('revoked', en)).toBe('Revoked');
+    expect(formatOnboardingState('expired', en)).toBe('Expired');
+    expect(formatOnboardingState('active', ar)).toBe('نشطة');
+    expect(formatOnboardingState('revoked', ar)).toBe('ملغاة');
+    expect(formatOnboardingState('expired', ar)).toBe('منتهية الصلاحية');
+    expect(formatAdminStatus('bootstrap_blocked', ar)).toBe('الإعداد محظور');
+  });
+
   it('exposes AI rule measurements as a scoped runtime capability', () => {
     expect(resolveServiceClientRequestedCapabilities(['ai_rule_measurements_ingest'])).toEqual([
       'topology.ai_rule_measurements.ingest',
@@ -105,9 +161,32 @@ describe('service-client helpers', () => {
       {
         value: 'kgf-ai-vendor',
         label: 'KGF AI Vendor (kgf-ai-vendor)',
-        description: 'Vendor Co · Operations · active · certificate_active',
+        description: 'Vendor Co · Operations · Active · Certificate active',
       },
     ]);
+  });
+
+  it('localizes machine-principal onboarding and admin details', () => {
+    const en = catalogTranslator(enMessages.settings.serviceClients);
+    const ar = catalogTranslator(arMessages.settings.serviceClients);
+    const client: ServiceClientSummary = {
+      clientId: 'kgf-ai-vendor',
+      displayName: 'KGF AI Vendor',
+      adminStatus: 'active',
+      onboardingState: 'certificate_active',
+      requestedPurposes: [],
+      requestedCapabilities: [],
+      watchlistSyncEnabled: false,
+      grantedRuntimePermissions: [],
+      effectiveRuntimePermissions: [],
+    };
+
+    expect(buildServiceClientMachinePrincipalOptions([client], en)[0]?.description).toBe(
+      'Active · Certificate active',
+    );
+    expect(buildServiceClientMachinePrincipalOptions([client], ar)[0]?.description).toBe(
+      'نشط · الشهادة نشطة',
+    );
   });
 
   it('normalizes bootstrap bundle payloads', () => {

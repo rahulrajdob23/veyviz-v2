@@ -59,6 +59,53 @@ test('sends tenant-scoped reference validation through the topology inventory co
   }
 });
 
+test('sends typed AI camera scope on the existing tenant-scoped topology validation command', async () => {
+  process.env.NODE_ENV = 'test';
+  process.env.INTERNAL_SERVICE_TOKEN = 'internal-token';
+  const calls: unknown[][] = [];
+  const originalCreate = ClientProxyFactory.create;
+  (ClientProxyFactory as unknown as { create: (value: unknown) => unknown }).create = () => ({
+    send: (...args: unknown[]) => {
+      calls.push(args);
+      return of({ valid: true, aiScopeValid: true });
+    },
+    close: async () => undefined,
+  });
+  try {
+    const client = new TopologyIdentityDependenciesClient();
+    await client.validateMappings(
+      'tenant-a',
+      ['agent-a'],
+      [{ cameraId: 'camera-a', agentId: 'agent-a' }],
+      {
+        cameraRef: 'camera-a',
+        connectorAgentId: 'agent-a',
+        scopeKind: 'zone',
+        scopeRef: 'zone-a',
+      },
+    );
+    assert.deepEqual(calls[0], [
+      { cmd: 'device-identity.references.validate' },
+      {
+        tenantId: 'tenant-a',
+        internalToken: 'internal-token',
+        body: {
+          agents: ['agent-a'],
+          cameras: [{ cameraId: 'camera-a', agentId: 'agent-a' }],
+          aiScopeCheck: {
+            cameraRef: 'camera-a',
+            connectorAgentId: 'agent-a',
+            scopeKind: 'zone',
+            scopeRef: 'zone-a',
+          },
+        },
+      },
+    ]);
+  } finally {
+    (ClientProxyFactory as unknown as { create: typeof originalCreate }).create = originalCreate;
+  }
+});
+
 test('sends a tenant and event scoped runtime ACL projection request', async () => {
   process.env.NODE_ENV = 'test';
   process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'device-identity-token';

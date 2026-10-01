@@ -115,6 +115,14 @@ export class WatchlistService {
     const alertIds = await this.store.listProjectedAlertIds(tenantId, limit);
     return { alertIds };
   }
+
+  async summarizeReportScope(
+    tenantId: string,
+    scope: { siteId: string; cameraIds: string[]; from: number; to: number },
+  ) {
+    return this.store.summarizeReportScope(tenantId, scope);
+  }
+
   async ingestAlertMatch(tenantId: string, params: WatchlistAlertMatchIngest) {
     const projectionStatus = await this.store.ingestAlertMatch(tenantId, params);
     if (

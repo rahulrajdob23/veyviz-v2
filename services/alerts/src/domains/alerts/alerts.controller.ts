@@ -51,6 +51,27 @@ export class AlertsDomainController {
     return this.alertsService.stats(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.incidents.journal.page.v1' })
+  incidentJournalPage(
+    @Payload() payload: AlertsControllerPayload<'incidentJournalPage'>,
+  ) {
+    return this.alertsService.incidentJournalPage(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.changes.page.v2' })
+  incidentChangePage(
+    @Payload() payload: AlertsControllerPayload<'incidentChangePage'>,
+  ) {
+    return this.alertsService.incidentChangePage(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.changes.snapshot.v2' })
+  incidentChangeSnapshot(
+    @Payload() payload: AlertsControllerPayload<'incidentChangeSnapshot'>,
+  ) {
+    return this.alertsService.incidentChangeSnapshot(payload);
+  }
+
   @MessagePattern({ cmd: 'alerts.notify' })
   notify(@Payload() payload: AlertsControllerPayload<'notify'>) {
     return this.alertsService.notify(payload);
@@ -155,6 +176,14 @@ export class AlertsDomainController {
     @Payload() payload: AlertsControllerPayload<'listNotificationDeliveries'>,
   ) {
     return this.alertsService.listNotificationDeliveries(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.summary' })
+  summarizeNotificationDeliveries(
+    @Payload()
+    payload: AlertsControllerPayload<'summarizeNotificationDeliveries'>,
+  ) {
+    return this.alertsService.summarizeNotificationDeliveries(payload);
   }
 
   @MessagePattern({ cmd: 'notification-deliveries.retry' })

@@ -203,6 +203,10 @@ function mergeReportStrings(fallback: ReportStrings, localized: ReportStrings): 
       ...fallback.summary,
       ...localized.summary,
     },
+    incidentHistory: {
+      ...fallback.incidentHistory,
+      ...localized.incidentHistory,
+    },
     section: {
       ...fallback.section,
       ...localized.section,

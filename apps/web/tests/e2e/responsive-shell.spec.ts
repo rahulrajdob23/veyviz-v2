@@ -11,6 +11,25 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 async function openAuthenticatedPage(page: Page, path: string) {
   await seedLocalSession(page.context(), 'admin');
+  await page.route('**/web-api/iam/me**', (route) => {
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        principalType: 'user',
+        principalIds: ['responsive-admin@example.test'],
+        roles: ['admin'],
+        permissions: [
+          'dashboard.snapshots.read',
+          'alerts.alerts.read',
+          'analytics.history.read',
+          'analytics.global_kpis.read',
+          'topology.agents.read',
+        ],
+        scopedPermissions: [],
+      }),
+    });
+  });
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('domcontentloaded').catch(() => undefined);
   await expect(page).not.toHaveURL(/\/login/);
@@ -24,7 +43,7 @@ test.describe('responsive shell regression', () => {
   }) => {
     await openAuthenticatedPage(page, '/');
 
-    await expect(page.getByRole('heading', { name: 'Veyviz Mall' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     const viewportWidth = page.viewportSize()?.width ?? 0;
@@ -64,14 +83,32 @@ test.describe('responsive shell regression', () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test('desktop navigation leaves page controls clickable after route change', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) !== 1366);
+  test('desktop navigation leaves Analytics controls clickable at common desktop widths', async ({
+    page,
+  }) => {
     await openAuthenticatedPage(page, '/alerts');
 
-    const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    await nav.getByRole('link', { name: 'Dashboard' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await page.locator('main').click({ position: { x: 300, y: 100 }, timeout: 3_000 });
+    for (const width of [1366, 1536]) {
+      await page.setViewportSize({ width, height: 900 });
+
+      const nav = page.getByRole('navigation', { name: 'Main navigation' });
+      if (!(await nav.isVisible().catch(() => false))) {
+        await page.getByLabel('Toggle navigation').click();
+      }
+      await nav.getByRole('link', { name: 'Analytics' }).click();
+      await expect(page).toHaveURL(/\/analytics(?:[?#]|$)/, { timeout: 15_000 });
+      await expectNoHorizontalOverflow(page);
+
+      const weekRange = page.getByRole('button', { name: 'Last 7 days' });
+      await expect(weekRange).toBeVisible();
+      await weekRange.click();
+      await expect(weekRange).toHaveClass(/bg-primary/);
+
+      if (width !== 1536) {
+        await nav.getByRole('link', { name: 'Alert Notifications' }).click();
+        await expect(page).toHaveURL(/\/alerts(?:[?#]|$)/, { timeout: 15_000 });
+      }
+    }
   });
 
   test('settings scope dialog closes cleanly and restores focus to the trigger', async ({

@@ -30,14 +30,14 @@ export const exemptionsPath = path.join(
 /**
  * WHY THIS FILE REFUSES RATHER THAN PRINTS.
  *
- * The catalog is derived by scanning source for two literal shapes: `@MessagePattern({cmd: '…'})`
- * for handlers and `.send({cmd: '…'})` for gateway senders. Anything that reaches the same wire by
- * another route is INVISIBLE to it, and until now the only consequence was a smaller number in a
- * line of output nobody reads. 267 commands record `gatewaySenders: []` with every gate green, and
- * three record no handler at all while being served in production — `dashboard.snapshot`,
- * `dashboard.history` and `dashboard.events` are registered as
- * `@MessagePattern({cmd: DASHBOARD_READ_MODEL_COMMANDS[0]})`, an indexed constant the scanner
- * cannot resolve.
+ * The catalog scans `@MessagePattern({cmd: ...})` handlers and Gateway client sends, resolving
+ * exported command constants plus the source-local forwarding helpers and dynamic command choices
+ * that have been audited in the inventory scanner. Other transport abstractions can still be
+ * invisible, so no-sender exemptions remain explicit and ratcheted. 267 commands recorded
+ * `gatewaySenders: []` when this gate was created, and three recorded no handler while being
+ * served — `dashboard.snapshot`, `dashboard.history` and `dashboard.events` are registered as
+ * `@MessagePattern({cmd: DASHBOARD_READ_MODEL_COMMANDS[0]})`, an indexed constant the scanner does
+ * not resolve.
  *
  * So "the gateway is the only caller of this command" was a check that had nothing to check with:
  * a command whose sender the scanner could not see looked exactly like a command nothing calls.

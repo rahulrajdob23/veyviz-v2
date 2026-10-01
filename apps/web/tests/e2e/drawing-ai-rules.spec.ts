@@ -12,7 +12,7 @@ const drawingAccess = {
 async function mockDrawingToolApis(
   page: Page,
   options?: {
-    onCalibrationWrite?(method: string): void;
+    onCalibrationWrite?(method: string, payload?: Record<string, unknown>): void;
     calibrationState?: Record<string, unknown>;
     calibrationReadiness?: Record<string, unknown>;
     operationsAreas?: Array<Record<string, unknown>>;
@@ -87,7 +87,10 @@ async function mockDrawingToolApis(
   await page.route('**/web-api/topology/cameras/camera-registry-1/calibration', async (route) => {
     const method = route.request().method();
     if (method !== 'GET') {
-      options?.onCalibrationWrite?.(method);
+      options?.onCalibrationWrite?.(
+        method,
+        method === 'GET' ? undefined : (route.request().postDataJSON() as Record<string, unknown>),
+      );
     }
     await route.fulfill({
       status: 200,
@@ -182,6 +185,18 @@ function calibrationModel(overrides: Record<string, unknown>) {
   };
 }
 
+type CalibrationModel = ReturnType<typeof calibrationModel>;
+type MutableCalibration = Omit<CalibrationModel, 'frame' | 'perimeterPolygons'> & {
+  frame: CalibrationModel['frame'] & { sourceFrameId?: string };
+  perimeterPolygons: Array<
+    Omit<CalibrationModel['perimeterPolygons'][number], 'rule'> & {
+      rule: CalibrationModel['perimeterPolygons'][number]['rule'] & {
+        alertTypeKey?: string | null;
+      };
+    }
+  >;
+};
+
 async function expectWeekdaySelectorContained(page: Page, testId: string) {
   const layout = await page.getByTestId(testId).evaluate((element) => {
     const container = element.getBoundingClientRect();
@@ -251,7 +266,7 @@ test('drawing tool exposes AI rule intents and ASVS-scoped camera calibration co
   await expect(page.getByText('Intent Name')).toBeVisible();
   await expect(page.getByLabel('AI intent')).toBeVisible();
   await expect(page.getByLabel('Object class')).toBeVisible();
-  await expect(page.getByText('Direction')).toBeVisible();
+  await expect(page.getByText('Direction', { exact: true })).toBeVisible();
   await expect(page.getByText('Counting mode')).toBeVisible();
   await expect(page.getByText('Counting / alert schedule')).toBeVisible();
   await expect(page.getByLabel('Counting schedule mode')).toContainText(
@@ -359,6 +374,7 @@ test('drawing tool exposes AI rule intents and ASVS-scoped camera calibration co
     'title',
     /measurements and alerts/,
   );
+  await page.getByLabel('Queue rule triggers').selectOption('both');
   await expect(page.getByText('Queue depth threshold (people)')).toBeVisible();
   await expect(page.getByText('Crowd threshold (people)')).toBeVisible();
   await expect(page.getByText('Send measurements to occupancy')).toBeVisible();
@@ -515,7 +531,7 @@ test('intent shortcut badges activate tools and line mode finishes after two poi
   await expect(page.getByLabel('Rule name')).toHaveValue('line_main_entry');
   await expect(page.getByText('Counting / alert schedule')).toBeVisible();
 
-  const canvas = page.locator('canvas').first();
+  const canvas = page.getByTestId('drawing-interaction-canvas');
   await expect(canvas).toBeVisible();
   await canvas.click({ position: { x: 120, y: 120 } });
   await canvas.click({ position: { x: 320, y: 120 } });
@@ -660,6 +676,78 @@ test('drawing tool localizes AI rule intent controls in Arabic', async ({ page }
   await expect(page.getByText('Downstream Impact')).toHaveCount(0);
 });
 
+test('Arabic Drawing keeps Alert Type keyboard-operable and saves it with the named rule', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  const published = calibrationModel({
+    status: 'published',
+    calibrationVersion: 8,
+  }) as MutableCalibration;
+  published.perimeterPolygons[0].rule.alertTypeKey = 'queue_alert';
+  await mockDrawingToolApis(page, {
+    calibrationState: {
+      data: {
+        draft: null,
+        published,
+      },
+    },
+  });
+  await page.route('**/web-api/iam/me', (route) =>
+    route.fulfill({
+      json: {
+        ...drawingAccess,
+        permissions: [...drawingAccess.permissions, 'topology.ai_rule_criteria.write'],
+      },
+    }),
+  );
+  await page.route('**/web-api/alert-types', (route) =>
+    route.fulfill({
+      json: [
+        { key: 'queue_alert', label: 'تنبيه الطابور', category: 'operational', enabled: true },
+      ],
+    }),
+  );
+
+  let saved: Record<string, unknown> | undefined;
+  await page.route('**/web-api/topology/cameras/camera-registry-1/ai-rule-criteria**', (route) => {
+    if (route.request().method() === 'POST') {
+      saved = route.request().postDataJSON();
+      return route.fulfill({ json: { data: { criteria: saved } } });
+    }
+    return route.fulfill({ json: { data: [] } });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/ar/admin/tools/drawing?cameraId=camera-registry-1&ruleId=rule_queue_1');
+
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByText('اسم الغرض', { exact: true })).toBeVisible();
+  const ruleName = page.getByLabel('اسم القاعدة', { exact: true });
+  await expect(ruleName).toHaveValue('Queue zone');
+  const alertType = page.getByLabel('نوع التنبيه', { exact: true });
+  await expect(alertType).toBeVisible();
+  await expect(alertType).toHaveValue('queue_alert');
+
+  await ruleName.focus();
+  await ruleName.press('ControlOrMeta+A');
+  await ruleName.pressSequentially('تنبيه مدخل الطابور');
+  await alertType.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(alertType).toHaveValue('');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(alertType).toHaveValue('queue_alert');
+
+  const saveCriteria = page.getByRole('button', { name: 'حفظ المعايير', exact: true });
+  await expect(saveCriteria).toBeEnabled();
+  await saveCriteria.focus();
+  await expect(saveCriteria).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => saved?.alertTypeKey).toBe('queue_alert');
+  expect(saved?.ruleName).toBe('تنبيه مدخل الطابور');
+});
+
 test('drawing calibration draft save requires a real captured frame before persisting', async ({
   page,
 }) => {
@@ -676,7 +764,7 @@ test('drawing calibration draft save requires a real captured frame before persi
   await page.getByRole('option', { name: 'Main Entry Camera' }).click();
   await page.getByRole('button', { name: /Entry Line/ }).click();
 
-  const canvas = page.locator('canvas').first();
+  const canvas = page.getByTestId('drawing-interaction-canvas');
   await expect(canvas).toBeVisible();
   await canvas.click({ position: { x: 120, y: 120 } });
   await canvas.click({ position: { x: 320, y: 120 } });
@@ -784,7 +872,7 @@ test('measurement review preserves disabled scope across draft save and reload',
   await expect(review).toContainText('Previous version report: v7');
   await expect(review).toContainText('No matching per-measurement report');
   await page.getByRole('button', { name: 'Select', exact: true }).click();
-  const canvas = page.locator('canvas').first();
+  const canvas = page.getByTestId('drawing-interaction-canvas');
   const bounds = await canvas.boundingBox();
   await canvas.click({ position: { x: bounds!.width * 0.4, y: bounds!.height * 0.5 } });
   await expect(page.getByTestId('measurement-classification')).toBeVisible();
@@ -816,11 +904,19 @@ test('alert deep link selects the rule and saves readable Intent Name separately
   page,
 }) => {
   await seedLocalSession(page.context(), 'admin');
+  const mappedCalibration = calibrationModel({
+    status: 'published',
+    calibrationVersion: 8,
+  }) as MutableCalibration;
+  mappedCalibration.perimeterPolygons[0].rule = {
+    ...mappedCalibration.perimeterPolygons[0].rule,
+    alertTypeKey: 'lobby_queue',
+  };
   await mockDrawingToolApis(page, {
     calibrationState: {
       data: {
         draft: null,
-        published: calibrationModel({ status: 'published', calibrationVersion: 8 }),
+        published: mappedCalibration,
       },
     },
   });
@@ -851,6 +947,23 @@ test('alert deep link selects the rule and saves readable Intent Name separately
   await page.goto('/en/admin/tools/drawing?cameraId=camera-registry-1&ruleId=rule_queue_1');
   await expect(page.getByLabel('Rule name')).toHaveValue('Queue zone');
   await expect(page.getByText('Intent Name', { exact: true })).toBeVisible();
+  const alertType = page.getByLabel('Alert Type', { exact: true });
+  await expect(alertType).toHaveCount(1);
+  await expect(alertType).toBeVisible();
+  await expect(alertType).toBeEnabled();
+  expect(
+    await page
+      .getByLabel('Rule name')
+      .evaluate((input) =>
+        input
+          .closest('label')
+          ?.nextElementSibling?.querySelector('select')
+          ?.getAttribute('aria-label'),
+      ),
+  ).toBe('Alert Type');
+  await expect(
+    page.getByTestId('advanced-rule-criteria').getByLabel('Alert Type', { exact: true }),
+  ).toHaveCount(0);
   await page.getByLabel('Rule name').fill('Lobby queue needs attention');
   await page.getByLabel('Alert Type', { exact: true }).selectOption('lobby_queue');
   await expect(
@@ -860,4 +973,224 @@ test('alert deep link selects the rule and saves readable Intent Name separately
   await expect.poll(() => saved?.alertTypeKey).toBe('lobby_queue');
   expect(saved?.ruleName).toBe('Lobby queue needs attention');
   expect(saved?.ruleId).toBe('rule_queue_1');
+  await page.getByLabel('AI intent', { exact: true }).click();
+  await page.getByRole('option', { name: 'Count Zone', exact: true }).click();
+  await expect(alertType).toBeVisible();
+  await expect(alertType).toBeEnabled();
+  await expect(alertType).toHaveValue('lobby_queue');
+});
+
+test('keeps the selected Alert Type separate from the named Drawing rule', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDrawingToolApis(page, {
+    calibrationState: {
+      data: {
+        draft: null,
+        published: calibrationModel({ status: 'published', calibrationVersion: 8 }),
+      },
+    },
+  });
+  await page.route('**/web-api/alert-types', (route) =>
+    route.fulfill({
+      json: [
+        { key: 'lobby_queue', label: 'Lobby Attention', category: 'operational', enabled: true },
+      ],
+    }),
+  );
+
+  await page.goto('/en/admin/tools/drawing?cameraId=camera-registry-1&ruleId=rule_queue_1');
+  const intentName = page.getByLabel('Rule name', { exact: true });
+  const alertType = page.getByLabel('Alert Type', { exact: true });
+  await expect(intentName).toHaveValue('Queue zone');
+  await expect(alertType).toBeVisible();
+  await page.getByLabel('Alert Type', { exact: true }).selectOption('lobby_queue');
+  await expect(alertType).toHaveValue('lobby_queue');
+  await expect(intentName).toHaveValue('Queue zone');
+});
+
+test('clearing an Alert Type publishes a legacy rule without restoring the previous mapping', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  const initial = calibrationModel({
+    status: 'published',
+    calibrationVersion: 8,
+  }) as MutableCalibration;
+  initial.frame.sourceFrameId = 'frame-existing';
+  initial.perimeterPolygons[0].rule = {
+    ...initial.perimeterPolygons[0].rule,
+    alertTypeKey: 'queue_alert',
+  };
+  let published: MutableCalibration = initial;
+  let draft: MutableCalibration | null = null;
+  let saved: MutableCalibration | undefined;
+  const criteriaMapping: string | undefined = 'queue_alert';
+
+  await mockDrawingToolApis(page, {
+    calibrationState: { data: { draft: null, published: initial } },
+  });
+  await page.route('**/web-api/iam/me', (route) =>
+    route.fulfill({
+      json: {
+        ...drawingAccess,
+        permissions: [...drawingAccess.permissions, 'topology.ai_rule_criteria.write'],
+      },
+    }),
+  );
+  await page.route('**/web-api/alert-types', (route) =>
+    route.fulfill({
+      json: [{ key: 'queue_alert', label: 'Queue alert', category: 'operational', enabled: true }],
+    }),
+  );
+  await page.route('**/web-api/topology/cameras/camera-registry-1/calibration', async (route) => {
+    if (route.request().method() === 'PUT') {
+      saved = route.request().postDataJSON() as MutableCalibration;
+      draft = { ...published, ...saved, status: 'draft' };
+      return route.fulfill({ json: { data: draft } });
+    }
+    return route.fulfill({ json: { data: { draft, published } } });
+  });
+  await page.route(
+    '**/web-api/topology/cameras/camera-registry-1/calibration/publish',
+    async (route) => {
+      if (!draft) return route.fulfill({ status: 409, json: { message: 'draft required' } });
+      published = { ...published, ...draft, status: 'published', calibrationVersion: 9 };
+      draft = null;
+      return route.fulfill({ json: { data: published } });
+    },
+  );
+  await page.route(
+    '**/web-api/topology/cameras/camera-registry-1/ai-rule-criteria**',
+    async (route) =>
+      route.fulfill({
+        json: {
+          data: criteriaMapping
+            ? [
+                {
+                  criteria: {
+                    ruleId: 'rule_queue_1',
+                    intent: 'queue_zone',
+                    alertTypeKey: criteriaMapping,
+                    schedule: { mode: 'always_active', timezone: 'UTC' },
+                  },
+                },
+              ]
+            : [],
+        },
+      }),
+  );
+
+  await page.goto('/en/admin/tools/drawing?cameraId=camera-registry-1&ruleId=rule_queue_1');
+  const alertType = page.getByLabel('Alert Type', { exact: true });
+  await expect(alertType).toHaveValue('queue_alert');
+  await alertType.selectOption('');
+  await expect(alertType).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Save Criteria', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Save Draft', exact: true }).click();
+  await expect.poll(() => saved).toBeTruthy();
+  const savedDraft = saved!;
+  const draftPolygons = savedDraft.perimeterPolygons;
+  expect(draftPolygons[0].rule).toHaveProperty('alertTypeKey', null);
+  await page.getByRole('button', { name: 'Publish Calibration', exact: true }).click();
+  await expect.poll(() => draft).toBeNull();
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Alert Type', { exact: true })).toHaveValue('');
+});
+
+test('independent queue and crowd rules keep separate settings while criteria awaits publication', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  const initial = calibrationModel({
+    status: 'published',
+    calibrationVersion: 8,
+    frame: {
+      streamVariant: 'sd',
+      width: 1280,
+      height: 720,
+      rotationDegrees: 0,
+      mirrored: false,
+      capturedAt: '2026-07-06T07:50:00.000Z',
+      sourceFrameId: 'frame-existing',
+    },
+  });
+  let published = initial;
+  let draft: Record<string, unknown> | null = null;
+  await mockDrawingToolApis(page, {
+    calibrationState: { data: { draft: null, published: initial } },
+  });
+  await page.route('**/web-api/iam/me', (route) =>
+    route.fulfill({
+      json: {
+        ...drawingAccess,
+        permissions: [...drawingAccess.permissions, 'topology.ai_rule_criteria.write'],
+      },
+    }),
+  );
+  await page.route('**/web-api/topology/cameras/camera-registry-1/calibration', async (route) => {
+    if (route.request().method() === 'PUT') {
+      draft = {
+        ...published,
+        ...(route.request().postDataJSON() as Record<string, unknown>),
+        status: 'draft',
+      };
+      return route.fulfill({ json: { data: draft } });
+    }
+    return route.fulfill({ json: { data: { draft, published } } });
+  });
+  await page.route(
+    '**/web-api/topology/cameras/camera-registry-1/calibration/publish',
+    async (route) => {
+      if (!draft) return route.fulfill({ status: 409, json: { message: 'draft required' } });
+      published = { ...published, ...draft, status: 'published' };
+      draft = null;
+      return route.fulfill({ json: { data: { ...published, calibrationVersion: 9 } } });
+    },
+  );
+  await page.route('**/web-api/alert-types', (route) =>
+    route.fulfill({
+      json: [
+        { key: 'queue_alert', label: 'Queue alert', category: 'operational', enabled: true },
+        { key: 'crowd_alert', label: 'Crowd alert', category: 'operational', enabled: true },
+      ],
+    }),
+  );
+  await page.route('**/web-api/topology/cameras/camera-registry-1/ai-rule-criteria**', (route) => {
+    return route.fulfill({ json: { data: [] } });
+  });
+
+  await page.goto('/en/admin/tools/drawing?cameraId=camera-registry-1&ruleId=rule_queue_1');
+  await page.getByLabel('Alert Type', { exact: true }).selectOption('queue_alert');
+  await page
+    .getByRole('button', { name: 'Duplicate this area as an independent queue rule' })
+    .click();
+
+  const ruleSelector = page.getByLabel('Select drawing rule');
+  const optionRows = await ruleSelector.locator('option').evaluateAll((options) =>
+    options.map((option) => ({
+      value: (option as HTMLOptionElement).value,
+      label: option.textContent ?? '',
+    })),
+  );
+  const cloneOption = optionRows.find((option) => option.label.includes('additional rule'));
+  const originalOption = optionRows.find((option) => !option.label.includes('additional rule'));
+  expect(cloneOption).toBeTruthy();
+  expect(originalOption).toBeTruthy();
+
+  await expect(page.getByLabel('Queue rule triggers')).toHaveValue('crowd');
+  await expect(page.getByLabel('Send measurements to analytics')).not.toBeChecked();
+  await expect(page.getByLabel('Send measurements to occupancy')).not.toBeChecked();
+  await page.getByLabel('Alert Type', { exact: true }).selectOption('crowd_alert');
+  await page.getByLabel('Crowd threshold (people)').fill('33');
+  await ruleSelector.selectOption(originalOption!.value);
+  await expect(page.getByLabel('Queue rule triggers')).toHaveValue('queue');
+  await expect(page.getByLabel('Alert Type', { exact: true })).toHaveValue('queue_alert');
+  await ruleSelector.selectOption(cloneOption!.value);
+  await expect(page.getByLabel('Queue rule triggers')).toHaveValue('crowd');
+  await expect(page.getByLabel('Crowd threshold (people)')).toHaveValue('33');
+  await expect(page.getByLabel('Alert Type', { exact: true })).toHaveValue('crowd_alert');
+
+  const saveCriteria = page.getByRole('button', { name: 'Save Criteria', exact: true });
+  await expect(saveCriteria).toBeDisabled();
 });

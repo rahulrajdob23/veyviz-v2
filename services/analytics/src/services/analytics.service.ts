@@ -1368,6 +1368,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       )
       .digest('hex');
     let matchedExistingEvent = false;
+    let persisted = false;
 
     if (
       event.intent === 'count_zone' ||
@@ -1482,6 +1483,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       } else {
         projected = await persistObservation();
       }
+      persisted = !matchedExistingEvent;
       if (
         !matchedExistingEvent &&
         projected?.lastUpdated === ts &&
@@ -1513,7 +1515,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     await this.createAiRuleThresholdAlert(event, camera, criteria);
     return {
       data: {
-        persisted: !matchedExistingEvent,
+        persisted,
         eventId: event.eventId,
         downstream: ['analytics'],
       },
@@ -1720,7 +1722,13 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       },
     };
     const created = await firstValueFrom(
-      this.alertsClient.send<{ id: string; type: string; category?: string; severity: string }>(
+      this.alertsClient.send<{
+        id: string;
+        type: string;
+        category?: string;
+        severity: string;
+        incidentId?: string;
+      }>(
         { cmd: 'alerts.create' },
         withInternalToken({
           tenantId: event.tenantId,
@@ -1731,6 +1739,10 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     if (criteria.alertTypeKey && (!created?.type || !created?.severity)) {
       throw new Error('Alert owner did not return the persisted taxonomy facts; retry required');
     }
+    const incidentId =
+      typeof created?.incidentId === 'string' && created.incidentId.trim()
+        ? created.incidentId.trim()
+        : undefined;
     await this.alertModel?.updateOne(
       { tenantId: event.tenantId, id: alertId },
       {
@@ -1739,6 +1751,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
           ...(criteria.alertTypeKey
             ? { type: created.type, category: created.category, severity: created.severity }
             : {}),
+          ...(incidentId ? { incidentId } : {}),
           tenantId: event.tenantId,
           status: 'new',
         },
@@ -4211,6 +4224,9 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     const ledger = this.operationsLedger as OperationsLedgerService & {
       publishLprVisitDecision?: (input: typeof decision) => Promise<unknown>;
     };
+    if (process.env.LPR_OPERATIONS_LEDGER_ENABLED?.trim().toLowerCase() !== 'true') {
+      return { skipped: 'operations_ledger_disabled' };
+    }
     if (typeof ledger?.publishLprVisitDecision === 'function') {
       return ledger.publishLprVisitDecision(decision);
     }

@@ -135,6 +135,9 @@ export class AiRuleCriteriaService {
       parsed.calibrationVersion,
     );
     const geometry = this.findRuleGeometry(published, parsed);
+    if ((geometry.geometry.rule?.alertTypeKey ?? undefined) !== parsed.alertTypeKey) {
+      throw new ConflictException('Alert Type changed; publish the Drawing before saving criteria');
+    }
     this.assertCameraAssignedIntent(camera, parsed);
     this.assertLprCapabilities(camera, parsed);
 
@@ -205,6 +208,7 @@ export class AiRuleCriteriaService {
     previousVersion: number | undefined,
     session: ClientSession | null,
     actor: Actor = {},
+    resolvedAlertTypes?: Record<string, ResolvedAlertType | null>,
   ) {
     if (!previousVersion) return;
     const previous = await this.criteriaModel
@@ -231,9 +235,22 @@ export class AiRuleCriteriaService {
           'Saved criteria must be reviewed after moving the camera to another site',
         );
       }
+      const geometryRule = geometry.geometry.rule;
+      const hasGeometryAlertType =
+        geometryRule !== undefined &&
+        Object.prototype.hasOwnProperty.call(geometryRule, 'alertTypeKey');
+      const alertTypeKey = hasGeometryAlertType
+        ? (geometryRule.alertTypeKey ?? undefined)
+        : row.criteria.alertTypeKey;
+      if (alertTypeKey) {
+        assertDrawingAlertTypeUsable(alertTypeKey, resolvedAlertTypes?.[alertTypeKey], camera);
+      }
       const now = new Date();
       const criteria: AiRuleCriteria = {
         ...row.criteria,
+        ...(geometry.geometry.rule && 'alertTypeKey' in geometry.geometry.rule
+          ? { alertTypeKey: geometry.geometry.rule.alertTypeKey ?? undefined }
+          : {}),
         calibrationVersion: published.calibrationVersion!,
         criteriaRevisionId: `criteria_${randomUUID()}`,
         ...(geometry.geometry.name ? { ruleName: geometry.geometry.name } : {}),

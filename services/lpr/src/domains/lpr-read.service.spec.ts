@@ -170,6 +170,11 @@ describe('LprReadService', () => {
         'tenant-a|agent=floor-a|camera=CAM-1|allowed=cam-1|from=2026-06-10T00:00:00.000Z|to=2026-06-10T23:59:59.999Z',
       payload: summary,
     });
+    const pipeline = visitSessionModel.aggregate.mock.calls[0][0];
+    expect(pipeline[0].$match.entryAt).toEqual({
+      $gte: Date.parse('2026-06-10T00:00:00.000Z'),
+      $lte: Date.parse('2026-06-10T23:59:59.999Z'),
+    });
   });
 
   it('rejects blank tenant ids before querying native LPR read models', async () => {

@@ -50,6 +50,38 @@ test('saves a device mapping and tenant runtime projection request in one transa
   assert.equal(outbox.values[2], 'device_identity.mappings_replaced.v1');
 });
 
+test('bounds AI assignment candidate lookup to an exact tenant and capability request', async () => {
+  const calls: Array<{ sql: string; values: unknown[] }> = [];
+  const store = new DeviceIdentityStore({
+    query: async (sql: string, values: unknown[] = []) => {
+      calls.push({ sql, values });
+      return { rows: [{ client_id: 'ai-1' }] };
+    },
+  } as never);
+
+  assert.deepEqual(
+    await store.listAiAssignmentCandidateIdsForRequest({
+      tenantId: 'tenant-a',
+      cameraRef: 'camera-a',
+      scopeKind: 'zone',
+      scopeRef: 'zone-a',
+      capability: 'face_search',
+      kind: 'read_investigation',
+    }),
+    ['ai-1'],
+  );
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /tenant_id = \$1/);
+  assert.match(calls[0].sql, /limit 65/);
+  assert.deepEqual(calls[0].values, [
+    'tenant-a',
+    'camera-a',
+    'zone-a',
+    'face_search',
+    'read_investigation',
+  ]);
+});
+
 test('deleting a device atomically schedules the same tenant ACL projection', async () => {
   const statements: Array<{ sql: string; values: unknown[] }> = [];
   const db = {
@@ -394,6 +426,9 @@ test('purpose and status changes atomically merge into current document and sche
             tenantId: 'tenant-a',
             clientId: 'ai-1',
             aiWorkerAssignment: { state: 'active' },
+            adminStatus: 'active',
+            requestedPurposes: ['topology_sync'],
+            topologySyncAssociationVersion: 3,
           },
         },
       ],
@@ -403,16 +438,22 @@ test('purpose and status changes atomically merge into current document and sche
       return work({
         query: async (sql: string, values: unknown[]) => {
           calls.push({ sql, values });
+          const document = sql.startsWith('select')
+            ? {
+                tenantId: 'tenant-a',
+                clientId: 'ai-1',
+                adminStatus: 'active',
+                requestedPurposes: ['topology_sync'],
+                topologySyncAssociationVersion: 3,
+              }
+            : {
+                tenantId: 'tenant-a',
+                clientId: 'ai-1',
+                adminStatus: 'bootstrap_blocked',
+                topologySyncAssociationVersion: 4,
+              };
           return {
-            rows: [
-              {
-                document: {
-                  tenantId: 'tenant-a',
-                  clientId: 'ai-1',
-                  adminStatus: 'bootstrap_blocked',
-                },
-              },
-            ],
+            rows: [{ document }],
           };
         },
       });
@@ -422,11 +463,98 @@ test('purpose and status changes atomically merge into current document and sche
     adminStatus: 'bootstrap_blocked',
   });
   assert.equal(transactions, 1);
-  assert.match(calls[0].sql, /document = document \|\| \$3::jsonb/);
-  assert.equal(JSON.parse(String(calls[0].values[2])).aiWorkerAssignment, undefined);
+  const update = calls.find((call) => call.sql.includes('document = document ||'));
+  assert.ok(update);
+  assert.equal(JSON.parse(String(update.values[2])).aiWorkerAssignment, undefined);
+  assert.equal(JSON.parse(String(update.values[2])).topologySyncAssociationVersion, 4);
   assert.ok(
     calls.some((call) => call.values.includes('device_identity.service_client_access_changed.v1')),
   );
+});
+
+test('unrelated service-client edits preserve the topology sync association version', async () => {
+  const updatePatches: Record<string, unknown>[] = [];
+  const current = {
+    tenantId: 'tenant-a',
+    clientId: 'sync-1',
+    displayName: 'Before',
+    adminStatus: 'active',
+    requestedPurposes: ['topology_sync'],
+    topologySyncAssociationVersion: 9,
+  };
+  const db: any = {
+    query: async () => ({ rows: [{ document: current }] }),
+    transaction: async (work: any) =>
+      work({
+        query: async (sql: string, values: unknown[]) => {
+          if (sql.startsWith('select')) return { rows: [{ document: current }] };
+          if (sql.includes('runtime_projection_outbox')) return { rows: [] };
+          updatePatches.push(JSON.parse(String(values[2])));
+          return { rows: [{ document: { ...current, ...updatePatches[0] } }] };
+        },
+      }),
+  };
+
+  await new DeviceIdentityStore(db).updateServiceClient('tenant-a', 'sync-1', {
+    displayName: 'After',
+    requestedPurposes: ['topology_sync'],
+  });
+
+  assert.equal(updatePatches[0].topologySyncAssociationVersion, 9);
+});
+
+test('topology sync capability changes advance the owner version under the row lock', async () => {
+  const updatePatches: Record<string, unknown>[] = [];
+  const current = {
+    tenantId: 'tenant-a',
+    clientId: 'sync-1',
+    adminStatus: 'active',
+    requestedPurposes: ['ai_rule_measurements_ingest'],
+    topologySyncAssociationVersion: 9,
+  };
+  const db: any = {
+    query: async () => ({ rows: [{ document: current }] }),
+    transaction: async (work: any) =>
+      work({
+        query: async (sql: string, values: unknown[]) => {
+          if (sql.startsWith('select')) return { rows: [{ document: current }] };
+          if (sql.includes('runtime_projection_outbox')) return { rows: [] };
+          updatePatches.push(JSON.parse(String(values[2])));
+          return { rows: [{ document: { ...current, ...updatePatches[0] } }] };
+        },
+      }),
+  };
+
+  await new DeviceIdentityStore(db).updateServiceClient('tenant-a', 'sync-1', {
+    requestedPurposes: ['ai_rule_measurements_ingest', 'topology_sync'],
+  });
+
+  assert.equal(updatePatches[0].topologySyncAssociationVersion, 10);
+});
+
+test('assignment updates that also change sync access advance the same owner version', async () => {
+  const current = {
+    tenantId: 'tenant-a',
+    clientId: 'ai-1',
+    adminStatus: 'active',
+    requestedPurposes: ['ai_jobs'],
+    topologySyncAssociationVersion: 2,
+  };
+  const f = assignmentStoreFixture(current);
+  await f.store.saveServiceClientAssignment(
+    'tenant-a',
+    'ai-1',
+    { requestedPurposes: ['ai_jobs', 'topology_sync'] },
+    0,
+    pendingAssignment,
+    'admin-1',
+    false,
+  );
+  const update = f.statements.find((s) =>
+    s.sql.includes('update device_identity_service_clients'),
+  )!;
+  const saved = JSON.parse(String(update.values[2]));
+  assert.equal(saved.topologySyncAssociationVersion, 3);
 });
 test('failed grant invalidation cannot acknowledge a purpose change', async () => {
   let committed = false;

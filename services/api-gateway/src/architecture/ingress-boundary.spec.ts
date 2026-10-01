@@ -5,6 +5,7 @@ const SRC_ROOT = path.resolve(__dirname, '..');
 const ALLOWED_REDIS_FILES = new Set([
   path.normalize('auth/iam-authorization-revocation-subscriber.service.ts'),
   path.normalize('common/rate-limit.service.ts'),
+  path.normalize('ws/dashboard-stats-subscriptions.ts'),
   path.normalize('ws/realtime-ws.service.ts'),
   path.normalize('ws/ws-ticket-store.ts'),
 ]);

@@ -36,6 +36,12 @@ describe('dashboard side alert count', () => {
     });
   });
 
+  it('keeps the dashboard incident link inside the active locale route', () => {
+    expect(buildDashboardIncidentHref({ from: 1000, to: 2000, locale: 'en' })).toBe(
+      '/en/alerts?view=incidents&timeBasis=detection_event_time&from=1000&to=2000',
+    );
+  });
+
   it('counts the visible alert rows instead of the critical-only stats total', () => {
     const visibleAlerts = [
       { id: 'operational-1', category: 'operational', severity: 'medium' },

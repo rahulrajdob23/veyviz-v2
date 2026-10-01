@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -11,6 +11,10 @@ import type { AlertCategory } from '@veyviz/shared';
 import { AlertDocument, AlertEntity } from '../models/alert.model';
 import { AlertTypeDocument, AlertTypeEntity } from '../models/alert-type.model';
 import { AlertTypesService } from './alert-types.service';
+import {
+  AlertsIncidentChangesService,
+  alertIncidentDetectionFacts,
+} from './alerts-incident-changes.service';
 
 type BackfillOptions = {
   dryRun?: boolean;
@@ -45,6 +49,8 @@ export class AlertTaxonomyMaintenanceService {
     @InjectModel(AlertEntity.name)
     private readonly alertModel: Model<AlertDocument>,
     private readonly alertTypes: AlertTypesService,
+    @Optional()
+    private readonly incidentChanges?: AlertsIncidentChangesService,
   ) {}
 
   async loadDefaults(
@@ -129,12 +135,7 @@ export class AlertTaxonomyMaintenanceService {
       if (currentCategory !== targetCategory) {
         alertsUpdated += 1;
         if (!dryRun) {
-          alertUpdates.push(
-            this.alertModel.updateOne(
-              { tenantId, dedupeKey: alert.dedupeKey },
-              { $set: { category: targetCategory } },
-            ),
-          );
+          alertUpdates.push(this.updateAlertCategory(alert, targetCategory));
         }
       }
 
@@ -178,6 +179,91 @@ export class AlertTaxonomyMaintenanceService {
       rollupsUpdated,
       unresolvedAlertTypes: Array.from(unresolvedAlertTypes).sort(),
     };
+  }
+
+  private async updateAlertCategory(
+    alert: Pick<
+      AlertEntity,
+      | 'id'
+      | 'incidentId'
+      | 'tenantId'
+      | 'dedupeKey'
+      | 'ts'
+      | 'cameraId'
+      | 'siteId'
+      | 'floorId'
+      | 'floorName'
+      | 'zoneId'
+      | 'zoneName'
+      | 'type'
+      | 'category'
+      | 'severity'
+    > & { _id?: { toString?: () => string } },
+    targetCategory: AlertCategory,
+  ) {
+    const incidentId =
+      typeof alert.incidentId === 'string' && alert.incidentId.trim()
+        ? alert.incidentId.trim()
+        : undefined;
+    const sourceEventId =
+      (typeof alert.id === 'string' && alert.id.trim()) ||
+      alert._id?.toString?.();
+    if (!incidentId || !sourceEventId) {
+      return this.alertModel.updateOne(
+        { tenantId: alert.tenantId, dedupeKey: alert.dedupeKey },
+        { $set: { category: targetCategory } },
+      );
+    }
+
+    const connection = (
+      this.alertModel as unknown as {
+        db?: { startSession?: () => Promise<import('mongoose').ClientSession> };
+      }
+    ).db;
+    if (!connection?.startSession || !this.incidentChanges) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+          'Taxonomy corrections require the Alerts change journal transaction',
+        );
+      }
+      return this.alertModel.updateOne(
+        { tenantId: alert.tenantId, dedupeKey: alert.dedupeKey },
+        { $set: { category: targetCategory } },
+      );
+    }
+    const session = await connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const result = await this.alertModel
+          .updateOne(
+            { tenantId: alert.tenantId, dedupeKey: alert.dedupeKey },
+            { $set: { category: targetCategory } },
+            { session },
+          )
+          .exec();
+        if (result.modifiedCount === 0) return;
+        await this.incidentChanges!.appendInSession(
+          {
+            tenantId: alert.tenantId,
+            sourceEventId,
+            operation: 'correct',
+            before: alertIncidentDetectionFacts(
+              alert,
+              sourceEventId,
+              incidentId,
+            ),
+            after: {
+              ...alertIncidentDetectionFacts(alert, sourceEventId, incidentId),
+              category: targetCategory,
+            },
+          },
+          session,
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
+    return undefined;
   }
 
   async collectTenantIds() {

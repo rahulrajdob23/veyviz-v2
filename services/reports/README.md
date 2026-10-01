@@ -1,4 +1,4 @@
-﻿# Alerts Microservice (`services/alerts`)
+# Alerts Microservice (`services/alerts`)
 
 Everything you need to understand, run, and edit the alert-processing worker.
 
@@ -98,17 +98,21 @@ Reports saves the selected figures and the exact summary-model input in its owne
 `reportRuns` collection before requesting an explanation. The unique
 `(tenantId, reportRunId)` index and insert-only snapshot update make concurrent
 retries use the same figures. Reusing a run key with a different site, window
-length, or locale returns a conflict. The explanation is persisted once too.
+length, absolute time interval, or locale returns a conflict. The explanation
+is persisted once too.
 The existing tenant-purge handler includes this collection.
 
-Incident metrics come from `alerts.stats` with `view=incidents` and
-`includeBuckets=true`, using the report tenant, site, camera scope and time window.
-Reports needs the existing internal token, TLS trust and network access to the
-Alerts service on `ALERTS_SERVICE_HOST:ALERTS_SERVICE_PORT` (default
-`alerts-service:7001`). Missing or invalid incident owner facts fail generation;
-they are never replaced with detection counts. Optional hourly/daily buckets are
-stored with each run and rendered in UTC. A spanning incident counts once in each
-bucket, so bucket totals are not additive across the report window.
+Incident metrics consume `alerts.incidents.changes.page.v2`. Alerts appends each
+create, correction, reassignment or deletion with full before/after detection facts
+in the same Mongo transaction as the source mutation. Reports persists an owner
+revision cursor, deduplication receipts and the current detection projection in its
+own transaction. A cursor gap triggers a consistent owner snapshot; snapshot
+recovery is bounded to 5,000 tenant alerts and fails closed above that limit.
+Unlinked legacy alerts keep coverage partial. Hourly and daily UTC summaries are
+cached by report scope and owner revision, and every incident mutation invalidates
+the tenant's cached summaries. Each run freezes the derived counts, buckets,
+watermark and coverage status in `reportRuns`. A spanning incident counts once in
+each bucket, so bucket totals are not additive across the report window.
 
 LPR, Watchlist, notification and historical system-health report facts still need
 owner aggregation contracts. These sources appear as unavailable in report

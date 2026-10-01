@@ -2,7 +2,7 @@ import { createReportI18n } from '../i18n/report-i18n';
 import { escapeHtml } from '../utils/html';
 import { stabilizeReportPdfData, type ReportLocaleInput, type ReportPdfData } from './report-pdf';
 import type { ReportOperatorFactValue, ReportOperatorFacts } from './report-metrics';
-import type { ReportIncidentFacts } from './report-incident-facts';
+import type { ReportIncidentFacts, ReportIncidentSnapshot } from './report-incident-facts';
 import type { SiteReportFacts } from './report-site-facts';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
@@ -40,26 +40,149 @@ function siteFactsSection(report: Report, i18n: I18n) {
   );
 }
 
+function getSystemHealthFacts(report: Report) {
+  return (report as Report & { siteFacts?: SiteReportFacts }).siteFacts?.sources.systemHealth;
+}
+
+function systemUptime(report: Report) {
+  const historical = report.analytics.systemUptimePct;
+  return historical ?? (getSystemHealthFacts(report) ? undefined : report.kpis.cameraHealth);
+}
+
+function cameraOnlineMetric(report: Report, i18n: I18n) {
+  const health = getSystemHealthFacts(report);
+  if (health) {
+    const metrics = health.metrics;
+    if (!metrics || health.status === 'unavailable') {
+      return {
+        value: 'Unavailable',
+        hint: 'Site camera health was unavailable when this report ran.',
+      };
+    }
+    return {
+      value: `${count(i18n, metrics.onlineCameras)} / ${count(i18n, metrics.configuredCameras)}`,
+      hint: `${human(health.status)} snapshot: ${count(i18n, metrics.degradedCameras)} degraded, ${count(i18n, metrics.confirmedOfflineCameras)} confirmed offline, ${count(i18n, metrics.unreportedCameras)} unreported.`,
+    };
+  }
+  return {
+    value: `${count(i18n, Math.max(0, (report.kpis.cameraTotal ?? 0) - (report.kpis.cameraOffline ?? 0)))} / ${count(i18n, report.kpis.cameraTotal)}`,
+    hint: 'Legacy camera summary; current site health was not captured.',
+  };
+}
+
 function incidentHistory(report: Report, i18n: I18n) {
-  const facts = (report as Report & { incidentFacts?: ReportIncidentFacts }).incidentFacts;
+  const facts = (
+    report as Report & {
+      incidentFacts?: ReportIncidentFacts & { reportSnapshot?: ReportIncidentSnapshot };
+    }
+  ).incidentFacts;
   if (!facts) return '';
-  return (['hourly', 'daily'] as const)
-    .map((period) => {
-      const rows = facts[period];
-      if (!rows) return '';
-      return panel(
-        `${period === 'hourly' ? 'Hourly' : 'Daily'} incidents and detections (UTC)`,
-        `<p>Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the distinct window total.</p>${renderTable(
-          ['UTC bucket start', 'Incidents', 'Detections'],
-          rows.map((row) => [
-            new Date(row.from).toISOString(),
-            count(i18n, row.incidentCount),
-            count(i18n, row.detectionCount),
-          ]),
-        )}`,
-      );
-    })
-    .join('');
+  const snapshot = facts.reportSnapshot;
+  const timezone = snapshot?.timezone ?? facts.timezone ?? 'UTC';
+  const labels = i18n.strings.incidentHistory;
+  const dateTime = new Intl.DateTimeFormat(i18n.localeTag, {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'longOffset',
+  });
+  const formatTimestamp = (value: number) => dateTime.format(new Date(value));
+  const freshness = snapshot?.freshness;
+  const snapshotRows = snapshot
+    ? [
+        [
+          labels.alertsSnapshot,
+          snapshot.completeness === 'complete' ? labels.complete : labels.partial,
+        ],
+        [
+          labels.capturedAt,
+          snapshot.capturedAt && !Number.isNaN(Date.parse(snapshot.capturedAt))
+            ? formatTimestamp(Date.parse(snapshot.capturedAt))
+            : labels.timeNotSupplied,
+        ],
+        [labels.reportTimezone, timezone],
+        [
+          labels.window,
+          `${formatTimestamp(snapshot.scope.from)} – ${formatTimestamp(snapshot.scope.to)}`,
+        ],
+        [labels.cameras, count(i18n, snapshot.scope.cameraIds.length)],
+        [
+          labels.hourlyBuckets,
+          snapshot.buckets.hourly === 'available' ? labels.available : labels.unavailable,
+        ],
+        [
+          labels.dailyBuckets,
+          snapshot.buckets.daily === 'available' ? labels.available : labels.unavailable,
+        ],
+        [
+          labels.frozenRevisions,
+          i18n.formatMessage(labels.revisionRange, {
+            from: count(i18n, snapshot.journalCursor.fromRevision),
+            through: count(i18n, snapshot.journalCursor.throughRevision),
+          }),
+        ],
+        [
+          labels.legacyAlertCoverage,
+          snapshot.journalCursor.baselineComplete
+            ? labels.baselineComplete
+            : labels.baselineIncomplete,
+        ],
+        [
+          labels.projectionFreshness,
+          freshness
+            ? freshness.status === 'current'
+              ? labels.current
+              : labels.recomputed
+            : labels.freshnessUnavailable,
+        ],
+        [
+          labels.checkedAt,
+          freshness
+            ? formatTimestamp(Date.parse(freshness.checkedAt))
+            : labels.freshnessUnavailable,
+        ],
+        [
+          labels.ownerRevision,
+          freshness ? count(i18n, freshness.ownerRevision) : labels.freshnessUnavailable,
+        ],
+        [
+          labels.recoveryReason,
+          freshness
+            ? freshness.recoveryReason
+              ? labels.bucketProjectionMismatch
+              : labels.noRecovery
+            : labels.freshnessUnavailable,
+        ],
+        ...(snapshot.missingData?.includes('alerts_baseline_incomplete')
+          ? [[labels.missingData, labels.alertsBaselineIncomplete]]
+          : []),
+      ]
+    : [];
+  const snapshotNote = snapshot ? renderTable([labels.field, labels.value], snapshotRows) : '';
+  return (
+    snapshotNote +
+    (['hourly', 'daily'] as const)
+      .map((period) => {
+        const rows = facts[period];
+        if (!rows) return '';
+        return panel(
+          `${labels[period]} (${timezone})`,
+          `<p>${escapeHtml(labels.distinctIncidentNote)}</p>${renderTable(
+            [labels.bucketStart, labels.incidents, labels.detections],
+            rows.map((row) => [
+              formatTimestamp(row.from),
+              count(i18n, row.incidentCount),
+              count(i18n, row.detectionCount),
+            ]),
+          )}`,
+        );
+      })
+      .join('')
+  );
 }
 type I18n = ReturnType<typeof createReportI18n>;
 type Metric = { label: string; value: string; hint: string };
@@ -180,6 +303,7 @@ function renderActions(items: Array<{ action: string; owner: string; priority: s
 
 function buildMetrics(report: Report, i18n: I18n): Metric[] {
   const boundary = (report as ReportWithOperatorFacts).operatorFacts?.boundaries[0];
+  const cameraOnline = cameraOnlineMetric(report, i18n);
   return [
     {
       label: i18n.locale === 'ar' ? 'دخول يوم التقارير' : 'Reporting-day entries',
@@ -204,13 +328,13 @@ function buildMetrics(report: Report, i18n: I18n): Metric[] {
     },
     {
       label: i18n.strings.kpi.camerasOnline,
-      value: `${count(i18n, Math.max(0, (report.kpis.cameraTotal ?? 0) - (report.kpis.cameraOffline ?? 0)))} / ${count(i18n, report.kpis.cameraTotal)}`,
-      hint: 'Across the monitored camera estate',
+      value: cameraOnline.value,
+      hint: cameraOnline.hint,
     },
     {
       label: i18n.strings.kpi.systemUptime,
-      value: pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct),
-      hint: 'Across the monitored camera estate',
+      value: pct(i18n, systemUptime(report)),
+      hint: 'Historical uptime; unavailable without historical data',
     },
   ];
 }
@@ -360,7 +484,7 @@ function alertSummary(report: Report, i18n: I18n) {
 
 function infrastructureSummary(report: Report, i18n: I18n, rowsOffline: string[][]) {
   const offline = report.analytics.offlineCameras ?? [];
-  const uptime = report.analytics.systemUptimePct ?? report.kpis.cameraHealth;
+  const uptime = systemUptime(report);
   if (offline.length) {
     return `${count(i18n, offline.length)} cameras are offline. First affected asset: ${rowsOffline[0]?.[0] ?? normalize(offline[0].location) ?? human(offline[0].cameraId)}.`;
   }
@@ -504,7 +628,26 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
       `<div class="grid-2">${[
         panel(
           'Camera Availability Summary',
-          `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${[compactMetric('Online', count(i18n, Math.max(0, (report.kpis.cameraTotal ?? 0) - (report.kpis.cameraOffline ?? 0))), 'Cameras currently healthy'), compactMetric('Offline', count(i18n, report.kpis.cameraOffline), 'Requires operator attention'), compactMetric('Availability', pct(i18n, report.analytics.systemUptimePct ?? report.kpis.cameraHealth), 'Across all cameras in scope')].join('')}</div>`,
+          `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${[
+            (() => {
+              const online = cameraOnlineMetric(report, i18n);
+              return compactMetric('Online', online.value, online.hint);
+            })(),
+            compactMetric(
+              'Offline',
+              count(
+                i18n,
+                getSystemHealthFacts(report)?.metrics?.confirmedOfflineCameras ??
+                  (getSystemHealthFacts(report) ? undefined : report.kpis.cameraOffline),
+              ),
+              'Confirmed offline in the captured site snapshot',
+            ),
+            compactMetric(
+              'Historical uptime',
+              pct(i18n, systemUptime(report)),
+              'Unavailable without historical uptime data',
+            ),
+          ].join('')}</div>`,
         ),
         panel(
           'Operator Note',

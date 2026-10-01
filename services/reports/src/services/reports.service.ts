@@ -39,10 +39,16 @@ import { StorageService } from './storage.service';
 import { ReportSettingsService, type ReportSettingsValue } from './report-settings.service';
 import { ReportSummaryLlmService, type GenerateSummaryInput } from './report-summary-llm.service';
 import { ReportSnapshotsService } from './report-snapshots.service';
-import { ReportIncidentFactsSchema } from './report-incident-facts';
+import {
+  deriveReportIncidentFacts,
+  materializeReportIncidentFacts,
+  ReportIncidentJournalPageSchema,
+  type ReportIncidentFactsWithSnapshot,
+} from './report-incident-facts';
 import {
   readSiteReportFacts,
   type ReportOwnerRead,
+  type SiteCameraHealthSnapshot,
   type SiteReportFacts,
 } from './report-site-facts';
 import type { ReportRunEntity } from '../models/report-run.model';
@@ -73,6 +79,7 @@ import {
   type TenantReportCatalogReader,
 } from './tenant-report-catalog.reader';
 import { createReportDeliveryFailureMetric } from '../observability/report-delivery-observability';
+import { ReportIncidentProjectionService } from './report-incident-projection.service';
 
 type SiteScope = {
   agents: AgentEntity[];
@@ -86,7 +93,6 @@ type SiteScope = {
 };
 
 const CAMERA_HEALTH_ONLINE_STATUSES = new Set(['online', 'up', 'healthy']);
-const SYSTEM_UPTIME_ONLINE_STATUSES = new Set(['online', 'degraded']);
 const REPORT_IDENTITY_FIELD_MAX_LENGTH = 160;
 const MINUTE_MS = 60 * 1000;
 // Long enough for a full generate-render-store-enqueue pass on a slow tenant, short
@@ -104,8 +110,11 @@ type OfflineCameraEntry = NonNullable<TemplateData['analytics']['offlineCameras'
 type ReportLiveStateSummary = {
   cameraTotal: number;
   cameraOnline: number;
+  cameraDegraded: number;
+  cameraOffline: number;
+  cameraUnknown: number;
   cameraHealth?: number;
-  systemUptimePct: number;
+  systemUptimePct?: number;
   offlineCameras: OfflineCameraEntry[];
 };
 
@@ -188,6 +197,11 @@ type TemplateDataWithOperatorFacts = TemplateData & {
   siteFacts?: SiteReportFacts;
 };
 
+function normalizeReportTimezone(value?: string) {
+  return new Intl.DateTimeFormat('en-US', { timeZone: value?.trim() || 'UTC' }).resolvedOptions()
+    .timeZone;
+}
+
 @Injectable()
 export class ReportsService implements OnModuleDestroy {
   private readonly logger = new Logger(ReportsService.name);
@@ -234,6 +248,8 @@ export class ReportsService implements OnModuleDestroy {
     @Optional()
     @Inject(TENANT_REPORT_CATALOG_READER)
     private readonly tenantCatalog?: TenantReportCatalogReader,
+    @Optional()
+    private readonly incidentProjection?: ReportIncidentProjectionService,
   ) {
     if (this.deliveryOutbox) {
       this.deliveryOutbox.registerAdapter(
@@ -254,6 +270,47 @@ export class ReportsService implements OnModuleDestroy {
   }
 
   private readSiteOwner: ReportOwnerRead = async (owner, command, payload) => {
+    if (owner === 'forensics') {
+      if (command !== 'forensics.report.site-summary') {
+        throw new Error(`Unsupported Forensics report command: ${command}`);
+      }
+      const configuredBase = process.env.REPORTS_GATEWAY_BASE_URL?.trim();
+      if (!configuredBase) {
+        throw new Error('REPORTS_GATEWAY_BASE_URL is required for Forensics summaries.');
+      }
+      const base = new URL(configuredBase);
+      if (
+        base.protocol !== 'https:' ||
+        base.username ||
+        base.password ||
+        base.pathname !== '/' ||
+        base.search ||
+        base.hash
+      ) {
+        throw new Error('REPORTS_GATEWAY_BASE_URL must be an HTTPS origin.');
+      }
+      const internalToken = this.resolveSecretEnv(
+        ['INTERNAL_SERVICE_TOKEN'],
+        ['INTERNAL_SERVICE_TOKEN_FILE'],
+      );
+      if (!internalToken)
+        throw new Error('INTERNAL_SERVICE_TOKEN is required for Forensics reports.');
+      const response = await fetch(new URL('/api/internal/reports/forensics/site-summary', base), {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(OPERATOR_FACT_READ_TIMEOUT_MS),
+        headers: {
+          'content-type': 'application/json',
+          'x-internal-token': internalToken,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        throw new Error(`Forensics summary gateway returned HTTP ${response.status}.`);
+      }
+      return response.json();
+    }
+
     let client = owner === 'alerts' ? this.alertsFactsClient : this.siteFactsClients.get(owner);
     if (!client) {
       const prefix = owner.toUpperCase();
@@ -290,7 +347,11 @@ export class ReportsService implements OnModuleDestroy {
     cameraIds: string[],
     from: number,
     to: number,
-  ) {
+    timezone: string,
+  ): Promise<ReportIncidentFactsWithSnapshot> {
+    if (to <= from) {
+      throw new Error('Incident facts require a non-empty report time range');
+    }
     const host = process.env.ALERTS_SERVICE_HOST?.trim() || 'alerts-service';
     this.alertsFactsClient ??= ClientProxyFactory.create({
       transport: Transport.TCP,
@@ -300,31 +361,149 @@ export class ReportsService implements OnModuleDestroy {
         tlsOptions: this.internalTlsOptions(host, ['ALERTS_SERVICE_TLS_ENABLED']),
       },
     });
-    const raw = await firstValueFrom(
-      this.alertsFactsClient
-        .send(
-          { cmd: 'alerts.stats' },
-          {
-            internalToken: this.resolveSecretEnv(
-              ['INTERNAL_SERVICE_TOKEN'],
-              ['INTERNAL_SERVICE_TOKEN_FILE'],
+    if (this.incidentProjection) {
+      return this.incidentProjection.readFacts(
+        { tenantId, siteId: site, cameraIds, from, to, timezone },
+        new Date().toISOString(),
+        {
+          readPage: (input) =>
+            firstValueFrom(
+              this.alertsFactsClient!.send(
+                { cmd: 'alerts.incidents.changes.page.v2' },
+                {
+                  ...input,
+                  internalToken: this.resolveSecretEnv(
+                    ['INTERNAL_SERVICE_TOKEN'],
+                    ['INTERNAL_SERVICE_TOKEN_FILE'],
+                  ),
+                },
+              ).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
             ),
-            tenantId,
-            view: 'incidents',
-            includeBuckets: true,
-            siteId: site === 'all' ? undefined : site,
-            cameraIds,
-            from,
-            to,
-          },
-        )
-        .pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
-    );
-    const facts = ReportIncidentFactsSchema.parse(raw);
-    if (facts.tenantId !== tenantId || facts.from !== from || facts.to !== to) {
-      throw new Error('Incident facts do not match the requested report scope');
+          readSnapshot: (ownerTenantId) =>
+            firstValueFrom(
+              this.alertsFactsClient!.send(
+                { cmd: 'alerts.incidents.changes.snapshot.v2' },
+                {
+                  tenantId: ownerTenantId,
+                  internalToken: this.resolveSecretEnv(
+                    ['INTERNAL_SERVICE_TOKEN'],
+                    ['INTERNAL_SERVICE_TOKEN_FILE'],
+                  ),
+                },
+              ).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
+            ),
+        },
+      );
     }
-    return facts;
+    // ponytail: replay the full tenant journal per run; persist a Reports cursor and
+    // bucket projection if repeated scans become too costly.
+    const readAll = async () => {
+      const events: Array<{
+        tenantId: string;
+        revision: number;
+        sourceEventId: string;
+        incidentId: string;
+        occurredAt: number;
+        cameraId: string;
+        siteId?: string;
+        floorId?: string;
+        floorName?: string;
+        zoneId?: string;
+        zoneName?: string;
+        type: string;
+        category?: string;
+        severity: string;
+      }> = [];
+      let afterRevision = 0;
+      let throughRevision: number | undefined;
+      let baselineComplete: boolean | undefined;
+      for (;;) {
+        const raw = await firstValueFrom(
+          this.alertsFactsClient!.send(
+            { cmd: 'alerts.incidents.journal.page.v1' },
+            {
+              internalToken: this.resolveSecretEnv(
+                ['INTERNAL_SERVICE_TOKEN'],
+                ['INTERNAL_SERVICE_TOKEN_FILE'],
+              ),
+              tenantId,
+              afterRevision,
+              limit: 250,
+              ...(throughRevision === undefined ? {} : { throughRevision }),
+            },
+          ).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
+        );
+        const page = ReportIncidentJournalPageSchema.parse(raw);
+        if (page.resetRequired) return undefined;
+        if (page.afterRevision !== afterRevision) {
+          throw new Error('Alerts journal page does not match the requested cursor');
+        }
+        if (page.events.some((event) => event.tenantId !== tenantId)) {
+          throw new Error('Alerts journal returned an event from a different tenant');
+        }
+        if (
+          page.events.some((event, index) => event.revision !== afterRevision + index + 1) ||
+          page.nextCursor !== (page.events.at(-1)?.revision ?? afterRevision)
+        ) {
+          return undefined;
+        }
+        if (throughRevision === undefined) {
+          throughRevision = page.highWatermark;
+          baselineComplete = page.baselineComplete;
+          if (baselineComplete === undefined) {
+            throw new Error('Alerts journal omitted legacy coverage status');
+          }
+        } else if (page.highWatermark !== throughRevision) {
+          throw new Error('Alerts journal watermark changed during report read');
+        }
+        if (page.nextCursor > throughRevision) {
+          throw new Error('Alerts journal cursor exceeded its fixed watermark');
+        }
+        events.push(...page.events);
+        if (!page.hasMore) {
+          if (page.nextCursor < throughRevision) return undefined;
+          return { events, throughRevision, baselineComplete };
+        }
+        if (page.nextCursor <= afterRevision) {
+          throw new Error('Alerts journal page did not advance its cursor');
+        }
+        afterRevision = page.nextCursor;
+      }
+    };
+
+    let journal: Awaited<ReturnType<typeof readAll>>;
+    for (let replay = 0; replay < 2; replay += 1) {
+      journal = await readAll();
+      if (journal) break;
+    }
+    if (!journal) {
+      throw new Error('Alerts journal cursor gap persisted after full replay');
+    }
+    const facts = deriveReportIncidentFacts({
+      events: journal.events,
+      generatedAt: new Date().toISOString(),
+      journalCursor: {
+        fromRevision: 0,
+        throughRevision: journal.throughRevision,
+        baselineComplete: journal.baselineComplete ?? false,
+      },
+      scope: {
+        tenantId,
+        siteId: site,
+        cameraIds,
+        from,
+        to,
+        timezone,
+      },
+    });
+    return materializeReportIncidentFacts(facts, {
+      tenantId,
+      siteId: site,
+      cameraIds,
+      from,
+      to,
+      timezone,
+    });
   }
 
   private analyticsOwnerClient(): ClientProxy {
@@ -814,41 +993,58 @@ export class ReportsService implements OnModuleDestroy {
     const cameraNamesById = new Map(
       cameras.map((camera) => [camera.cameraId, camera.name ?? camera.cameraId] as const),
     );
+    const configuredCameraIds = [...new Set(cameras.map((camera) => camera.cameraId))];
+    const configuredCameraIdSet = new Set(configuredCameraIds);
+    const latestStateByCamera = new Map<string, LiveStateSnapshot>();
+    for (const state of states) {
+      if (!configuredCameraIdSet.has(state.cameraId)) continue;
+      const previous = latestStateByCamera.get(state.cameraId);
+      if (!previous || state.updatedAt >= previous.updatedAt) {
+        latestStateByCamera.set(state.cameraId, state);
+      }
+    }
     let cameraOnline = 0;
-    let uptimeOnlineCount = 0;
-    const offlineCameras = states
-      .filter((state) => {
-        const normalizedStatus =
-          typeof state.status === 'string' ? state.status.trim().toLowerCase() : '';
-        if (CAMERA_HEALTH_ONLINE_STATUSES.has(normalizedStatus)) {
-          cameraOnline += 1;
-        }
-        if (SYSTEM_UPTIME_ONLINE_STATUSES.has(normalizedStatus)) {
-          uptimeOnlineCount += 1;
-        }
-        return normalizedStatus === 'offline';
-      })
-      .map((state) => ({
-        cameraId: state.cameraId,
-        location: cameraNamesById.get(state.cameraId) ?? state.cameraId,
-        lastHeartbeat: state.updatedAt
-          ? new Date(state.updatedAt).toISOString().replace('T', ' ').slice(0, 19)
-          : 'Unknown',
-      }))
-      .sort(
-        (left, right) =>
-          left.location.localeCompare(right.location) ||
-          left.cameraId.localeCompare(right.cameraId),
-      );
+    let cameraDegraded = 0;
+    let cameraOffline = 0;
+    let cameraUnknown = 0;
+    const offlineCameras: OfflineCameraEntry[] = [];
+    for (const cameraId of configuredCameraIds) {
+      const state = latestStateByCamera.get(cameraId);
+      const normalizedStatus =
+        typeof state?.status === 'string' ? state.status.trim().toLowerCase() : '';
+      if (CAMERA_HEALTH_ONLINE_STATUSES.has(normalizedStatus)) {
+        cameraOnline += 1;
+      } else if (normalizedStatus === 'degraded') {
+        cameraDegraded += 1;
+      } else if (normalizedStatus === 'offline') {
+        cameraOffline += 1;
+        offlineCameras.push({
+          cameraId,
+          location: cameraNamesById.get(cameraId) ?? cameraId,
+          lastHeartbeat: state?.updatedAt
+            ? new Date(state.updatedAt).toISOString().replace('T', ' ').slice(0, 19)
+            : 'Unknown',
+        });
+      } else {
+        cameraUnknown += 1;
+      }
+    }
+    offlineCameras.sort(
+      (left, right) =>
+        left.location.localeCompare(right.location) || left.cameraId.localeCompare(right.cameraId),
+    );
 
     const template = {
-      cameraTotal: states.length,
+      cameraTotal: configuredCameraIds.length,
       cameraOnline,
-      cameraHealth: states.length
-        ? Number(((cameraOnline / states.length) * 100).toFixed(1))
-        : undefined,
-      systemUptimePct:
-        states.length > 0 ? Math.round((uptimeOnlineCount / states.length) * 1000) / 10 : 100,
+      cameraDegraded,
+      cameraOffline,
+      cameraUnknown,
+      cameraHealth:
+        configuredCameraIds.length > 0 && cameraUnknown === 0
+          ? Number(((cameraOnline / configuredCameraIds.length) * 100).toFixed(1))
+          : undefined,
+      systemUptimePct: undefined,
       offlineCameras,
     };
     return template;
@@ -1298,7 +1494,7 @@ export class ReportsService implements OnModuleDestroy {
     // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
     // RPC per window across every caller, not one per report.
     await this.tenantCatalog?.refresh();
-    const context =
+    const unnormalizedContext =
       executionContext ??
       this.buildExecutionContext({
         windowMs,
@@ -1307,22 +1503,36 @@ export class ReportsService implements OnModuleDestroy {
         localeInput,
         reportRunId: `${this.createReportId(tenantId, Date.now())}-${randomUUID()}`,
       });
+    const context = {
+      ...unnormalizedContext,
+      timezone: normalizeReportTimezone(unnormalizedContext.timezone),
+    };
+    const now = context.to ? Date.parse(context.to) : 0;
+    const from = context.from ? Date.parse(context.from) : now - windowMs;
     const snapshotScope = JSON.stringify({
       site,
       windowMs,
       locale: createReportI18n(localeInput ?? context).locale,
+      timezone: context.timezone,
+      from,
+      to: now,
     });
     const saved = context.reportRunId
       ? await this.reportSnapshots.read(tenantId, context.reportRunId, snapshotScope)
       : null;
     if (saved) return this.renderFrozenSnapshot(saved);
-    const now = context.to ? Date.parse(context.to) : 0;
-    const from = context.from ? Date.parse(context.from) : now - windowMs;
     const i18n = createReportI18n(localeInput ?? context);
     const tenantFilter = { tenantId };
     const scope = await this.resolveSiteScope(site, tenantId);
     const { agents, agentIds, cameraIds } = scope;
-    const incidentFacts = await this.readIncidentFacts(tenantId, site, cameraIds, from, now);
+    const incidentFacts = await this.readIncidentFacts(
+      tenantId,
+      site,
+      cameraIds,
+      from,
+      now,
+      context.timezone,
+    );
     const reportIdentity = this.resolveTenantReportIdentity({
       tenantId,
       agents,
@@ -1383,16 +1593,10 @@ export class ReportsService implements OnModuleDestroy {
             ],
           };
     const alerts = await this.alertModel
-      .find({ ...tenantFilter, ...alertMatch, ts: { $gte: from, $lte: now } })
+      .find({ ...tenantFilter, ...alertMatch, ts: { $gte: from, $lt: now } })
       .select('id zoneName zoneId floorName category severity message type ts cameraId payload')
       .lean()
       .exec();
-
-    const siteFacts = await readSiteReportFacts(
-      { tenantId, siteId: site, cameraIds, from, to: now },
-      alerts.map((alert) => String(alert.id ?? alert._id ?? '')).filter(Boolean),
-      this.readSiteOwner,
-    );
 
     const liveStates = await this.liveStateModel
       .find(site === 'all' ? { tenantId } : { tenantId, cameraId: { $in: cameraIds } })
@@ -1400,6 +1604,19 @@ export class ReportsService implements OnModuleDestroy {
       .lean()
       .exec();
     const liveStateSummary = this.summarizeLiveStates(liveStates, scope.cameras);
+    const cameraHealth: SiteCameraHealthSnapshot = {
+      capturedAt: new Date().toISOString(),
+      configuredCameras: liveStateSummary.cameraTotal,
+      onlineCameras: liveStateSummary.cameraOnline,
+      degradedCameras: liveStateSummary.cameraDegraded,
+      confirmedOfflineCameras: liveStateSummary.cameraOffline,
+      unreportedCameras: liveStateSummary.cameraUnknown,
+    };
+    const siteFacts = await readSiteReportFacts(
+      { tenantId, siteId: site, cameraIds, from, to: now },
+      this.readSiteOwner,
+      cameraHealth,
+    );
 
     const occupancyMetrics = buildWindowScopedOccupancyMetrics({
       window: { from, to: now },
@@ -1432,7 +1649,7 @@ export class ReportsService implements OnModuleDestroy {
     );
     const queueBreaches = this.buildQueueBreachReportEntries(alerts);
 
-    const { cameraTotal, cameraOnline, cameraHealth } = liveStateSummary;
+    const { cameraTotal, cameraOffline, cameraHealth: currentCameraHealth } = liveStateSummary;
 
     const analyticsBase = await this.buildAnalyticsSection(
       from,
@@ -1489,8 +1706,8 @@ export class ReportsService implements OnModuleDestroy {
               kpis: {
                 totalEntries: ownerDayEntries,
                 mallPeopleEstimate: ownerMallEstimate,
-                cameraHealth,
-                cameraOffline: cameraTotal ? cameraTotal - cameraOnline : undefined,
+                cameraHealth: currentCameraHealth,
+                cameraOffline: cameraTotal ? cameraOffline : undefined,
                 floorsMonitored: agents.length || undefined,
                 activeZones:
                   analyticsSection.perimeters.length + analyticsSection.footfall.entries.length ||
@@ -1539,9 +1756,9 @@ export class ReportsService implements OnModuleDestroy {
         peakOccupancy: undefined,
         peakTime: undefined,
         avgDwellTime: undefined,
-        cameraHealth,
+        cameraHealth: currentCameraHealth,
         cameraTotal,
-        cameraOffline: cameraTotal ? cameraTotal - cameraOnline : undefined,
+        cameraOffline: cameraTotal ? cameraOffline : undefined,
         totalEntries: ownerDayEntries,
         floorsMonitored: agents.length || undefined,
         activeZones:

@@ -125,6 +125,200 @@ test('preserves generatedAt when inventory content is unchanged', async () => {
   assert.equal(second.generatedAt, '2000-01-01T00:00:00.000Z');
 });
 
+test('resolves nested command constants without leaf collisions and preserves unresolved references', async () => {
+  const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(
+    path.join(repoRoot, 'libs/contracts/src/nested-commands.ts'),
+    [
+      'export const API_GATEWAY_INTERNAL_COMMANDS = {',
+      '  forensics: {',
+      '    executionConfig: {',
+      "      currentGet: 'forensics.execution-config.current.get',",
+      "      revise: 'forensics.execution-config.revise',",
+      '      unresolved: MISSING_INTERNAL_COMMANDS.ownerRead,',
+      '    },',
+      '  },',
+      "  first: { detail: 'first.detail' },",
+      "  second: { detail: 'second.detail' },",
+      '  alerts: { detail: ALERTS_OBJECT_INTERNAL_COMMANDS.detail },',
+      '} as const;',
+      '',
+    ].join('\n'),
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/api-gateway/src/nested.service.ts'),
+    [
+      "import { API_GATEWAY_INTERNAL_COMMANDS } from '@veyviz/contracts';",
+      'client.send({ cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.currentGet, }, payload);',
+      'client.send({ cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise, }, payload);',
+      'client.send({ cmd: API_GATEWAY_INTERNAL_COMMANDS.first.detail }, payload);',
+      'client.send({ cmd: API_GATEWAY_INTERNAL_COMMANDS.second.detail }, payload);',
+      'client.send({ cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.detail }, payload);',
+      'client.send({ cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.unresolved }, payload);',
+      'client.send({ cmd: UNDECLARED_INTERNAL_COMMANDS.ownerRead }, payload);',
+      'client.send({ cmd: unresolvedCommand }, payload);',
+      '',
+    ].join('\n'),
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/alerts/src/nested.controller.ts'),
+    [
+      "import { MessagePattern } from '@nestjs/microservices';",
+      "import { API_GATEWAY_INTERNAL_COMMANDS } from '@veyviz/contracts';",
+      'class NestedController {',
+      '  @MessagePattern({ cmd: API_GATEWAY_INTERNAL_COMMANDS',
+      '    .forensics.executionConfig.currentGet, })',
+      '  current() { return null; }',
+      '  @MessagePattern({ cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.unresolved })',
+      '  unresolved() { return null; }',
+      '}',
+      '',
+    ].join('\n'),
+  );
+
+  const inventory = await buildArchitectureInventory(repoRoot);
+  const gatewayCommands = inventory.gatewayClientSends
+    .filter((item) => item.file === 'services/api-gateway/src/nested.service.ts')
+    .map((item) => item.command);
+  assert.deepEqual(
+    gatewayCommands,
+    [
+      'alerts.detail',
+      'first.detail',
+      'forensics.execution-config.current.get',
+      'forensics.execution-config.revise',
+      'second.detail',
+    ].sort((left, right) => left.localeCompare(right)),
+  );
+  assert.deepEqual(
+    inventory.messagePatterns
+      .filter((item) => item.file === 'services/alerts/src/nested.controller.ts')
+      .map((item) => item.command),
+    ['forensics.execution-config.current.get'],
+  );
+  assert.deepEqual(
+    inventory.unresolvedCommandReferences.filter(
+      (item) => item.file === 'services/api-gateway/src/nested.service.ts',
+    ),
+    [
+      {
+        file: 'services/api-gateway/src/nested.service.ts',
+        source: 'gatewayClientSend',
+        reference: 'API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.unresolved',
+        unresolvedTarget: 'MISSING_INTERNAL_COMMANDS.ownerRead',
+      },
+      {
+        file: 'services/api-gateway/src/nested.service.ts',
+        source: 'gatewayClientSend',
+        reference: 'UNDECLARED_INTERNAL_COMMANDS.ownerRead',
+        unresolvedTarget: undefined,
+      },
+      {
+        file: 'services/api-gateway/src/nested.service.ts',
+        source: 'gatewayClientSend',
+        reference: 'unresolvedCommand',
+        unresolvedTarget: undefined,
+      },
+    ],
+  );
+  assert.deepEqual(
+    inventory.unresolvedCommandReferences.filter(
+      (item) => item.file === 'services/alerts/src/nested.controller.ts',
+    ),
+    [
+      {
+        file: 'services/alerts/src/nested.controller.ts',
+        source: 'messagePattern',
+        reference: 'API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.unresolved',
+        unresolvedTarget: 'MISSING_INTERNAL_COMMANDS.ownerRead',
+      },
+    ],
+  );
+});
+
+test('resolves Gateway helper forwarding, local command choices, and typed command templates', async () => {
+  const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/api-gateway/src/api/device/device.service.ts'),
+    [
+      'class DeviceGateway {',
+      '  rawSendTopology(cmd: string, payload: unknown) { return this.identityClient.send({ cmd }, payload); }',
+      '  sendTopology(cmd: string, payload: unknown) { return this.rawSendTopology(cmd, payload); }',
+      "  enroll() { return this.sendTopology('device.enroll', {}); }",
+      "  bootstrapToken() { return this.sendTopology<{ data: Record<string, unknown> }>('device.bootstrap-token.issue', {}); }",
+      '}',
+      '',
+    ].join('\n'),
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/api-gateway/src/api/service-clients/service-clients.service.ts'),
+    [
+      'class ServiceClientsGateway {',
+      '  sendIdentity(cmd: string, payload: unknown) {',
+      '    return sendNestTcpInternalRpc(this.identityClient, { tenantId: "tenant-a", command: cmd, payload });',
+      '  }',
+      "  list() { return this.sendIdentity('service-client.registry.list', {}); }",
+      "  bootstrapToken() { return this.sendIdentity<{ data: Record<string, unknown> }>('service-client.bootstrap-token.issue', {}); }",
+      '}',
+      '',
+    ].join('\n'),
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'),
+    [
+      "type AiJobAction = 'claim' | 'result';",
+      'class AiJobsGateway {',
+      '  execute(action: AiJobAction) {',
+      '    const purpose = `forensics.ai-jobs.${action}`;',
+      '    return this.inbox.send({ cmd: purpose }, {});',
+      '  }',
+      '}',
+      '',
+    ].join('\n'),
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/api-gateway/src/ws/dashboard-stats-subscriptions.ts'),
+    [
+      'class DashboardGateway {',
+      "  stats(section: 'area-history' | 'site-estimate-history') {",
+      "    const command = section === 'area-history' ? 'analytics.dashboard.areas.history' : 'analytics.dashboard.site.history';",
+      '    return this.owner.send({ cmd: command }, {});',
+      '  }',
+      '}',
+      '',
+    ].join('\n'),
+  );
+
+  const inventory = await buildArchitectureInventory(repoRoot);
+  const helperCommands = inventory.gatewayClientSends
+    .filter(
+      (item) =>
+        item.file === 'services/api-gateway/src/api/device/device.service.ts' ||
+        item.file === 'services/api-gateway/src/api/service-clients/service-clients.service.ts' ||
+        item.file === 'services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts' ||
+        item.file === 'services/api-gateway/src/ws/dashboard-stats-subscriptions.ts',
+    )
+    .map((item) => item.command);
+  assert.deepEqual(helperCommands, [
+    'analytics.dashboard.areas.history',
+    'analytics.dashboard.site.history',
+    'device.bootstrap-token.issue',
+    'device.enroll',
+    'forensics.ai-jobs.claim',
+    'forensics.ai-jobs.result',
+    'service-client.bootstrap-token.issue',
+    'service-client.registry.list',
+  ]);
+  assert.ok(
+    inventory.unresolvedCommandReferences.some(
+      (item) =>
+        item.file === 'services/api-gateway/src/api/device/device.service.ts' &&
+        item.reference === 'cmd',
+    ),
+    'the helper implementation parameter remains visible as unresolved source evidence',
+  );
+});
+
 async function makeFixtureRepo() {
   const repoRoot = await mkdtemp(path.join(os.tmpdir(), 'veyviz-architecture-inventory-'));
 

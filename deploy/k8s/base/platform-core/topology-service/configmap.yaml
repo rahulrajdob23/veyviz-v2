@@ -69,4 +69,5 @@ data:
   RUNTIME_CONFIG_REFRESH_WAIT_TIMEOUT_MS: <runtime-config-refresh-wait-timeout-ms>
   RUNTIME_CONFIG_TRAFFIC_SWITCHED: 'true'
   TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <topology-sync-allowed-webhook-base-urls>
+  TOPOLOGY_SYNC_MQTT_ENABLED: <topology-sync-mqtt-enabled>
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <watchlist-sync-allowed-webhook-base-urls>

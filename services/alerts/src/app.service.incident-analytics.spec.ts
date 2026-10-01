@@ -61,16 +61,18 @@ describe('Alerts-owned grouped incident analytics', () => {
       items: [{ id: 'incident-a', detectionCountInRange: 74 }],
     });
     const pipeline = aggregate.mock.calls[0][0];
-    expect(pipeline[2]).toEqual({
+    const facets = pipeline.at(-1).$facet;
+    expect(facets.items[1]).toEqual({
       $group: {
         _id: '$incidentId',
         cameraId: { $first: '$cameraId' },
         detectionCountInRange: { $sum: 1 },
         latestDetectionAt: { $max: '$ts' },
         latestAlert: { $first: '$$ROOT' },
+        incident: { $first: '$incident' },
       },
     });
-    expect(pipeline.at(-1).$facet.totals[0].$group).toMatchObject({
+    expect(facets.totals[3].$group).toMatchObject({
       total: { $sum: 1 },
       detectionTotal: { $sum: '$detectionCountInRange' },
       newTotal: {
@@ -98,49 +100,58 @@ describe('Alerts-owned grouped incident analytics', () => {
         },
       },
     });
-    expect(pipeline.at(-1).$facet.items).toContainEqual({ $limit: 50 });
-    expect(pipeline.at(-1).$facet.byCategory[0].$group._id).toEqual({
+    expect(facets.items).toContainEqual({ $limit: 50 });
+    expect(facets.byCategory[3].$group._id).toEqual({
       $ifNull: ['$category', 'unknown'],
     });
-    expect(pipeline.at(-1).$facet.byType[0].$group._id).toEqual({
+    expect(facets.byType[3].$group._id).toEqual({
       $ifNull: ['$type', 'unknown'],
     });
     expect(
       pipeline.slice(0, -1).some((stage: object) => '$limit' in stage),
     ).toBe(false);
+    expect(Object.keys(facets)).not.toEqual(
+      expect.arrayContaining(['incidents', 'buckets']),
+    );
+    expect(facets).not.toHaveProperty('hourly');
+    expect(facets).not.toHaveProperty('daily');
+    expect(pipeline.filter((stage: object) => '$facet' in stage)).toHaveLength(
+      1,
+    );
+    expect(
+      Object.values(facets).some((branch) =>
+        (branch as object[]).some((stage: object) => '$facet' in stage),
+      ),
+    ).toBe(false);
     expect(aggregate).toHaveBeenCalledTimes(1);
   });
 
   it('adds UTC hour and day buckets only when requested and counts each incident once per bucket', async () => {
-    aggregate
-      .mockResolvedValueOnce([
-        {
-          totals: [
-            {
-              total: 1,
-              detectionTotal: 2,
-              newTotal: 1,
-              ongoingTotal: 0,
-              openTotal: 1,
-              missingMetadataTotal: 0,
-            },
-          ],
-        },
-      ])
-      .mockResolvedValueOnce([
-        {
-          hourly: [
-            { from: 0, to: 3_600_000, incidentCount: 1, detectionCount: 2 },
-          ],
-          daily: [
-            { from: 0, to: 86_400_000, incidentCount: 1, detectionCount: 2 },
-          ],
-        },
-      ]);
+    aggregate.mockResolvedValueOnce([
+      {
+        totals: [
+          {
+            total: 1,
+            detectionTotal: 2,
+            newTotal: 1,
+            ongoingTotal: 0,
+            openTotal: 1,
+            missingMetadataTotal: 0,
+          },
+        ],
+        hourly: [
+          { from: 0, to: 3_600_000, incidentCount: 1, detectionCount: 2 },
+        ],
+        daily: [
+          { from: 0, to: 86_400_000, incidentCount: 1, detectionCount: 2 },
+        ],
+      },
+    ]);
 
     const result = await service.incidentAnalytics({
       ...query,
       siteId: 'site-a',
+      severity: 'medium',
       includeBuckets: true,
     });
 
@@ -150,19 +161,30 @@ describe('Alerts-owned grouped incident analytics', () => {
     expect(result.daily).toEqual([
       { from: 0, to: 86_400_000, incidentCount: 1, detectionCount: 2 },
     ]);
-    const bucketPipeline = aggregate.mock.calls[1][0];
-    expect(bucketPipeline[0].$match).toMatchObject({
+    expect(aggregate).toHaveBeenCalledTimes(1);
+    const pipeline = aggregate.mock.calls[0][0];
+    expect(pipeline[0].$match).toMatchObject({
       tenantId: 'tenant-a',
       siteId: 'site-a',
       ts: { $gte: 100, $lte: 200 },
     });
-    expect(bucketPipeline[1].$facet.hourly[0].$group._id).toMatchObject({
+    expect(pipeline).toContainEqual({
+      $match: { 'incident.severity': { $in: ['medium'] } },
+    });
+    const facets = pipeline.at(-1).$facet;
+    expect(facets.hourly[0].$group._id).toMatchObject({
       incidentId: '$incidentId',
       bucket: { $dateTrunc: { unit: 'hour', timezone: 'UTC' } },
     });
+    expect(facets.daily[0].$group._id.bucket.$dateTrunc.unit).toBe('day');
+    expect(Object.keys(facets)).toEqual(
+      expect.arrayContaining(['totals', 'items', 'hourly', 'daily']),
+    );
     expect(
-      bucketPipeline[1].$facet.daily[0].$group._id.bucket.$dateTrunc.unit,
-    ).toBe('day');
+      Object.values(facets).some((branch) =>
+        (branch as object[]).some((stage: object) => '$facet' in stage),
+      ),
+    ).toBe(false);
   });
 
   it('applies every event filter before grouping, and scopes the metadata join', async () => {
@@ -197,7 +219,7 @@ describe('Alerts-owned grouped incident analytics', () => {
         type: { $in: ['ai_rule_queue_threshold'] },
       },
     });
-    expect(pipeline[3].$lookup.pipeline[0]).toEqual({
+    expect(pipeline[1].$lookup.pipeline[0]).toEqual({
       $match: {
         tenantId: 'tenant-a',
         $expr: {
@@ -208,6 +230,16 @@ describe('Alerts-owned grouped incident analytics', () => {
         },
       },
     });
+  });
+
+  it('filters grouped incidents by the persisted incident severity', async () => {
+    await service.incidentAnalytics({ ...query, severity: 'medium,high' });
+
+    const pipeline = aggregate.mock.calls[0][0];
+    expect(pipeline).toContainEqual({
+      $match: { 'incident.severity': { $in: ['medium', 'high'] } },
+    });
+    expect(pipeline.at(-1).$facet.totals[3].$group.total).toEqual({ $sum: 1 });
   });
 
   it.each([
@@ -248,7 +280,7 @@ describe('Alerts-owned grouped incident analytics', () => {
       completeness: 'partial',
     });
     expect(
-      aggregate.mock.calls[0][0][4].$unwind.preserveNullAndEmptyArrays,
+      aggregate.mock.calls[0][0][2].$unwind.preserveNullAndEmptyArrays,
     ).toBe(true);
   });
 

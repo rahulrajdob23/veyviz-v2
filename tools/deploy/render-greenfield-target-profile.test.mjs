@@ -411,6 +411,11 @@ test('Meta WhatsApp uses source-owned settings and mounted credentials', async (
 
   assert.deepEqual(helm.alertsRuntime, { whatsappProvider: 'meta', attachImage: 'true' });
   assert.equal(helm.runtimePlaceholders['alerts-whatsapp-provider'], 'meta');
+  assert.equal(
+    helm.runtimePlaceholders['reports-gateway-base-url'],
+    `https://${environmentInput.hubDomain}`,
+  );
+  assert.equal(helm.runtimePlaceholders['lpr-operations-ledger-enabled'], undefined);
   assert.equal(tfvars.enable_secret_manager_rotation, true);
   assert.ok(tfvars.secret_names.includes(tokenName));
   assert.ok(tfvars.secret_names.includes(phoneName));

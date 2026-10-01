@@ -128,6 +128,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       authorizeSourceRequest: jest.fn(async () => grant),
       authorizeNotice: jest.fn(async () => grant.association.enabled),
       validateResult: jest.fn(async () => undefined),
+      applyResult: jest.fn(async () => undefined),
     };
     publisher = { publish: jest.fn(async () => undefined) };
     store = new AiInboxStore(adapter(db));
@@ -234,9 +235,17 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       accepted: true,
       jobId: job.jobId,
       resultId: output.boundary.resultId,
-      applicationStatus: 'pending',
+      applicationStatus: 'applied',
       duplicate: false,
     });
+    expect(authority.applyResult).toHaveBeenCalledTimes(1);
+    expect(
+      (
+        await db.query('SELECT application_state FROM forensics_ai_jobs WHERE job_id=$1', [
+          job.jobId,
+        ])
+      ).rows[0].application_state,
+    ).toBe('applied');
     now = new Date(now.getTime() + 60000); // Lost reply can be retried after lease expiry; no second analysis.
     expect(await service.result(identity, job.jobId, output)).toMatchObject({
       accepted: true,
@@ -249,6 +258,30 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       (await db.query('SELECT count(*) FROM forensics_ai_jobs WHERE result_id IS NOT NULL')).rows[0]
         .count,
     ).toBe(1);
+  });
+
+  it('rolls back the saved AI result when owner application fails, allowing a safe retry', async () => {
+    await service.submit(request());
+    const job = (await service.claim(identity, claim)).jobs[0];
+    const output = result(job);
+    (authority.applyResult as jest.Mock).mockRejectedValueOnce(new Error('owner write failed'));
+
+    await expect(service.result(identity, job.jobId, output)).rejects.toThrow(/owner write failed/);
+    expect(
+      (
+        await db.query(
+          'SELECT result_id,application_state FROM forensics_ai_jobs WHERE job_id=$1',
+          [job.jobId],
+        )
+      ).rows[0],
+    ).toEqual({ result_id: null, application_state: null });
+
+    await expect(service.result(identity, job.jobId, output)).resolves.toMatchObject({
+      accepted: true,
+      applicationStatus: 'applied',
+      duplicate: false,
+    });
+    expect(authority.applyResult).toHaveBeenCalledTimes(2);
   });
 
   it('MQ-22 expired leases redeliver with fencing; old worker cannot accept renew or result', async () => {

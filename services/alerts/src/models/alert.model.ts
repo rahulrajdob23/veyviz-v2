@@ -31,6 +31,9 @@ export class AlertEntity {
   @Prop()
   incidentNotification?: boolean;
 
+  @Prop()
+  incidentJournalRevision?: number;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 

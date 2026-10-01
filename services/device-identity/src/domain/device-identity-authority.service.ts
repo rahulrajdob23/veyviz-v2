@@ -399,6 +399,7 @@ export class DeviceIdentityAuthorityService {
       ...this.copyAllowed(body, ['description', 'vendor', 'owner', 'contactEmail', 'environment']),
       ...this.tailnetAddressPatch(body),
       requestedPurposes: this.strings(body.requestedPurposes),
+      topologySyncAssociationVersion: 1,
       permissionModel: 'scoped_runtime_bundle_v2',
       adminStatus: this.optional(body.adminStatus) || 'active',
       createdBy: actorId,
@@ -796,10 +797,25 @@ export class DeviceIdentityAuthorityService {
         : row.lastBootstrapIssuedAt
           ? 'bootstrap_issued'
           : 'not_onboarded';
+    const { topologySyncAssociationVersion, ...publicRow } = row;
+    const version =
+      Number.isSafeInteger(topologySyncAssociationVersion) &&
+      Number(topologySyncAssociationVersion) > 0
+        ? Number(topologySyncAssociationVersion)
+        : 1;
     return {
-      ...row,
+      ...publicRow,
       requestedPurposes,
       requestedCapabilities,
+      topologySyncAssociation: {
+        tenantId,
+        serviceClientId: clientId,
+        associationVersion: version,
+        enabled:
+          row.adminStatus === 'active' &&
+          (requestedPurposes.includes('topology_sync') ||
+            requestedPurposes.includes('calibration_readiness')),
+      },
       permissionModel: 'scoped_runtime_bundle_v2',
       permissionModelLabel: 'Scoped runtime bundle (v2)',
       permissionModelState: 'scoped',

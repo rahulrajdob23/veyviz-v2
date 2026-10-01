@@ -28,6 +28,8 @@ describe('logout helper', () => {
   it('uses Keycloak logout by default when an ID token is available', async () => {
     const replace = jest.fn();
     const assign = jest.fn();
+    const removeLocal = jest.fn();
+    const removeSession = jest.fn();
 
     process.env = {
       ...originalEnv,
@@ -51,8 +53,11 @@ describe('logout helper', () => {
       setTimeout: jest.fn(() => 1),
       dispatchEvent: jest.fn(),
     });
-    setGlobal('localStorage', { removeItem: jest.fn() });
-    setGlobal('sessionStorage', { removeItem: jest.fn() });
+    setGlobal('localStorage', { removeItem: removeLocal });
+    setGlobal('sessionStorage', {
+      getItem: jest.fn().mockReturnValue('demo'),
+      removeItem: removeSession,
+    });
 
     await performLogout({
       tenant: 'demo',
@@ -60,6 +65,8 @@ describe('logout helper', () => {
     });
 
     expect(signOut).toHaveBeenCalledWith({ redirect: false });
+    expect(removeLocal).toHaveBeenCalledWith('veyviz:alerts:last-url:demo');
+    expect(removeSession).toHaveBeenCalledWith('veyviz:alerts:active-tenant');
     expect(replace).not.toHaveBeenCalled();
     expect(assign).toHaveBeenCalledTimes(1);
 

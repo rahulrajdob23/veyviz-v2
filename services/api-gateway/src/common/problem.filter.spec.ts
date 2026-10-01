@@ -330,7 +330,10 @@ describe('the wire shape a suspended customer produces', () => {
     const rendered = `${JSON.stringify(body, null, 2)}\n`;
     // Regenerate with: node -e "..." — or simply copy the received value into the file. The point
     // of the comparison is that it CANNOT be regenerated silently: the signaling test reads the
-    // same bytes, so a shape change has to be accepted on both sides in one commit.
-    expect(rendered).toBe(readFileSync(artifactPath, 'utf8'));
+    // same shape, so a schema change has to be accepted on both sides in one commit. Normalize
+    // checkout-specific CRLF conversion so Windows does not report a false artifact mismatch.
+    expect(rendered.replace(/\r\n/g, '\n')).toBe(
+      readFileSync(artifactPath, 'utf8').replace(/\r\n/g, '\n'),
+    );
   });
 });

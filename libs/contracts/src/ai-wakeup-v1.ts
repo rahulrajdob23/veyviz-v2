@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AiScopeKindSchema } from './ai-scope-v1';
 
 /** Additive target contract. No route, broker ACL, provider or installed-box qualification implied. */
 export const AI_WAKE_CONTRACT_STATUS = 'TARGET_NOT_DEPLOYED' as const;
@@ -221,6 +222,7 @@ export const AiResultBindingSchema = z
     jobId: AiRouteIdSchema,
     cameraRef: AiRouteIdSchema,
     scopeRef: AiRouteIdSchema,
+    scopeKind: AiScopeKindSchema.optional(),
     subjectRef: AiRouteIdSchema.optional(),
     sourceEpoch: AiRouteIdSchema,
     configurationRevision: AiRouteIdSchema,
@@ -392,6 +394,43 @@ export const AiInboxResultSchema = z
   })
   .strict();
 export type AiInboxResult = z.infer<typeof AiInboxResultSchema>;
+
+const aiWorkerMediaUrl = z
+  .string()
+  .trim()
+  .url()
+  .max(4096)
+  .refine((value) => {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  }, 'AI media input must be an HTTPS URL without credentials');
+
+/** Optional owner-authorized source material; wake notices and generic jobs never carry media. */
+export const AiForensicsFaceSearchInputSchema = z
+  .object({
+    schemaVersion: z.literal('veyviz.forensics.face-search-input.v1'),
+    source: z
+      .object({
+        type: z.literal('registered_recording'),
+        recordingId: AiRouteIdSchema,
+        cameraRef: AiRouteIdSchema,
+        scopeRef: AiRouteIdSchema,
+        scopeKind: AiScopeKindSchema,
+        url: aiWorkerMediaUrl,
+        interval: AiObservedIntervalSchema,
+      })
+      .strict(),
+    subject: z
+      .object({
+        personRef: AiRouteIdSchema,
+        faceUrl: aiWorkerMediaUrl,
+        minimumConfidence: z.number().min(0).max(1),
+      })
+      .strict(),
+  })
+  .strict();
+export type AiForensicsFaceSearchInput = z.infer<typeof AiForensicsFaceSearchInputSchema>;
+
 export type AiClaimedJob = {
   schemaVersion: 'veyviz.ai-job.v1.target';
   jobId: string;
@@ -402,6 +441,8 @@ export type AiClaimedJob = {
   deadlineAt: string;
   costBudget: AiInboxRequest['costBudget'];
   lease: AiWorkerLease & { leaseUntil: string };
+  /** Present only for owner-authorized capabilities that need source media. */
+  input?: AiForensicsFaceSearchInput;
 };
 export const AiWorkerResolveRequestSchema = z
   .object({ tenantId: AiRouteIdSchema, identity: AiWorkerIdentitySchema })

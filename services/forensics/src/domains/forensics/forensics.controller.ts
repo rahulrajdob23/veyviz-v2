@@ -35,4 +35,32 @@ export class ForensicsDomainController {
   ): Promise<TenantPurgeResult> {
     return this.forensicsService.purgeTenant(payload);
   }
+
+  @MessagePattern({ cmd: 'forensics.execution-config.current.get' })
+  getAiExecutionConfig(
+    @Payload() payload: Parameters<ForensicsDomainService['getAiExecutionConfig']>[0],
+  ) {
+    return this.forensicsService.getAiExecutionConfig(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.execution-config.revise' })
+  reviseAiExecutionConfig(
+    @Payload() payload: Parameters<ForensicsDomainService['reviseAiExecutionConfig']>[0],
+  ) {
+    return this.forensicsService.reviseAiExecutionConfig(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.execution-config.revoke' })
+  revokeAiExecutionConfig(
+    @Payload() payload: Parameters<ForensicsDomainService['revokeAiExecutionConfig']>[0],
+  ) {
+    return this.forensicsService.revokeAiExecutionConfig(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.report.site-summary' })
+  reportSiteSummary(
+    @Payload() payload: Parameters<ForensicsDomainService['reportSiteSummary']>[0],
+  ) {
+    return this.forensicsService.reportSiteSummary(payload);
+  }
 }

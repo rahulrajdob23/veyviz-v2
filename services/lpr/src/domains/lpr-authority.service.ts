@@ -83,6 +83,7 @@ export class LprAuthorityService {
       .lean();
     const toggles = this.resolvePolicyToggleState(input, existing);
     const mode = this.deriveLegacyPolicyMode(toggles);
+    const actorDisplayName = this.nonEmpty(input.actorDisplayName);
     const update = {
       tenantId,
       plateText,
@@ -102,8 +103,7 @@ export class LprAuthorityService {
       severity: this.nonEmpty(input.severity)?.toLowerCase(),
       notes: this.nonEmpty(input.notes),
       expiresAt: input.expiresAt ? Date.parse(String(input.expiresAt)) : undefined,
-      createdBy: this.nonEmpty(input.actorDisplayName),
-      updatedBy: this.nonEmpty(input.actorDisplayName),
+      updatedBy: actorDisplayName,
     };
 
     const doc = await this.vehiclePolicyModel
@@ -111,7 +111,7 @@ export class LprAuthorityService {
         id ? { tenantId, $or: this.buildIdOr(id) } : { tenantId, normalizedPlateText },
         {
           $set: update,
-          $setOnInsert: { createdBy: update.createdBy },
+          $setOnInsert: { createdBy: actorDisplayName },
         },
         {
           new: true,

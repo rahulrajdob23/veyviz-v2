@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import * as React from 'react';
 import {
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { normalizePlateText as normalizePlateSearchText, type AlertListItem } from '@veyviz/shared';
 import { useLocale, useTranslations } from 'next-intl';
+import { useSession } from 'next-auth/react';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { TimeRangePicker, type TimeRangeValue } from '@/components/atoms/time-range-picker';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
@@ -26,6 +27,7 @@ import SDPreviewCanvas from '@/components/SDPreviewCanvas';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -86,6 +88,7 @@ import {
   hasLnprDetectionBBox,
   isLnprCameraEnabled,
   normalizeLnprCameraId,
+  normalizeLnprInspectorResponse,
   type LnprCameraRecord,
   type LnprDetection,
   type LnprPolicyRecord,
@@ -127,6 +130,66 @@ const LPR_VISIT_DECISION_ACTIONS: LprVisitDecisionValue[] = [
   'escalated',
   'resolved',
 ];
+
+type PendingVisitDecision = {
+  visitId: string;
+  principalId: string;
+  decision: LprVisitDecisionValue;
+  idempotencyKey: string;
+  approvalNote: string;
+};
+
+type VisitDecisionFeedback = {
+  visitId: string;
+  principalId: string;
+  decision: LprVisitDecisionValue;
+  idempotencyKey: string;
+  approvalNote: string;
+  status:
+    | 'saving'
+    | 'checking'
+    | 'saved'
+    | 'savedUnavailable'
+    | 'retryAvailable'
+    | 'unavailable'
+    | 'rejected';
+  savedDecision?: LprVisitDecision;
+  rejectionMessage?: string;
+};
+
+const DECISION_STORAGE_ERROR = 'inspector.decisionDialog.storageRetryUnavailable';
+
+function readPendingVisitDecisions(
+  storageKey: string,
+  principalId: string,
+): PendingVisitDecision[] {
+  const value: unknown = JSON.parse(window.sessionStorage.getItem(storageKey) ?? '[]');
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (entry) =>
+        entry &&
+        typeof entry.visitId === 'string' &&
+        entry.visitId.trim() &&
+        (entry.principalId === undefined || entry.principalId === principalId) &&
+        LPR_VISIT_DECISION_ACTIONS.includes(entry.decision) &&
+        typeof entry.idempotencyKey === 'string' &&
+        entry.idempotencyKey.length >= 8 &&
+        entry.idempotencyKey.length <= 200 &&
+        (entry.approvalNote === undefined ||
+          (typeof entry.approvalNote === 'string' && entry.approvalNote.length <= 1000)),
+    )
+  )
+    throw new Error(DECISION_STORAGE_ERROR);
+  return value.map(({ visitId, principalId: ownerId, decision, idempotencyKey, approvalNote }) => ({
+    visitId,
+    principalId: ownerId ?? principalId,
+    decision,
+    idempotencyKey,
+    approvalNote:
+      typeof approvalNote === 'string' ? approvalNote : formatLprVisitDecisionLabel(decision),
+  }));
+}
 
 type PolicyDraft = {
   id?: string;
@@ -215,6 +278,12 @@ function formatLocalTime(value: string | undefined, locale: string) {
 
 function formatConfidence(value?: number) {
   return typeof value === 'number' ? `${Math.round(value * 100)}%` : '--';
+}
+
+function formatNotificationStatus(status: string, t: TranslationFn) {
+  if (status === 'pending') return t('inspector.notificationStatuses.pending');
+  if (status === 'processing') return t('inspector.notificationStatuses.processing');
+  return status;
 }
 
 /** The three words `formatDuration` needs. Three components on this screen ask for the same set. */
@@ -530,21 +599,22 @@ function formatPurposeLabel(
   return fallbackLabel?.trim() || value?.trim() || t('inspector.visitRecordFallback');
 }
 
-function formatLnprEvidenceSummary(entry: LnprVisitLedgerEntry, locale: string, t: TranslationFn) {
-  const parts = [
-    entry.entrySnapshot ? t('evidence.entrySnapshot') : null,
-    entry.exitSnapshot ? t('evidence.exitSnapshot') : null,
-    entry.recording ? t('evidence.recording') : null,
-    entry.visitorLog.length
-      ? entry.visitorLog.length === 1
-        ? t('inspector.visitLogOne', { count: entry.visitorLog.length })
-        : t('inspector.visitLogOther', { count: entry.visitorLog.length })
-      : null,
-  ].filter((value): value is string => Boolean(value));
-
-  return parts.length
-    ? new Intl.ListFormat(locale, { style: 'short', type: 'conjunction' }).format(parts)
-    : t('evidence.noEvidenceAttachments');
+function evidenceLabel(
+  state: string | undefined,
+  url: string | undefined,
+  allowed: boolean,
+  t: TranslationFn,
+  imageFailed = false,
+) {
+  if (!allowed || state === 'restricted') return t('evidence.restricted');
+  if (state === 'processing') return t('evidence.processing');
+  if (state === 'expired') return t('evidence.expired');
+  if (state === 'unavailable') return t('evidence.unavailable');
+  if (imageFailed) return t('evidence.unavailable');
+  if (state === 'missing' || !url) return t('evidence.missing');
+  return state === 'available' || state === undefined
+    ? t('evidence.available')
+    : t('evidence.unavailable');
 }
 
 function hasAiRuleContext(entry: LnprVisitLedgerEntry) {
@@ -622,12 +692,17 @@ async function sendJson(
       method,
       headers: Object.keys(headers).length ? headers : undefined,
       cache: 'no-store',
+      signal: options?.idempotencyKey ? AbortSignal.timeout(20_000) : undefined,
       body: body ? JSON.stringify(sanitizeLnprMutationBody(body)) : undefined,
     },
   );
   const text = await response.text();
   if (!response.ok) {
-    throw new Error(text || `Request failed with status ${response.status}`);
+    const error = new Error(text || `Request failed with status ${response.status}`) as Error & {
+      status: number;
+    };
+    error.status = response.status;
+    throw error;
   }
   return text ? JSON.parse(text) : null;
 }
@@ -640,12 +715,13 @@ function LprSnapshotImage({
   fallbackClassName,
   imageClassName,
   canView = true,
+  onImageFailure,
 }: {
   snapshot?: {
     imageUrl: string;
     tag: string;
     ts: string;
-    mediaState?: 'available' | 'restricted' | 'missing' | 'processing';
+    mediaState?: 'available' | 'restricted' | 'missing' | 'processing' | 'expired' | 'unavailable';
     mediaReason?: string;
   } | null;
   plateText: string;
@@ -654,6 +730,7 @@ function LprSnapshotImage({
   fallbackClassName?: string;
   imageClassName?: string;
   canView?: boolean;
+  onImageFailure?: () => void;
 }) {
   const t = useTranslations('lnpr') as TranslationFn;
   const [failed, setFailed] = React.useState(false);
@@ -662,15 +739,25 @@ function LprSnapshotImage({
     setFailed(false);
   }, [snapshot?.imageUrl]);
 
-  const stateLabel = !canView
-    ? t('evidence.restricted')
-    : snapshot?.mediaState === 'processing'
-      ? t('evidence.processing')
-      : snapshot?.mediaState === 'missing'
-        ? t('evidence.missing')
-        : fallbackLabel;
+  const stateLabel =
+    !canView || snapshot?.mediaState === 'restricted'
+      ? t('evidence.restricted')
+      : snapshot?.mediaState === 'processing'
+        ? t('evidence.processing')
+        : snapshot?.mediaState === 'expired'
+          ? t('evidence.expired')
+          : snapshot?.mediaState === 'unavailable'
+            ? t('evidence.unavailable')
+            : snapshot?.mediaState === 'missing'
+              ? t('evidence.missing')
+              : fallbackLabel;
 
-  if (!canView || !snapshot?.imageUrl || failed) {
+  if (
+    !canView ||
+    !snapshot?.imageUrl ||
+    (snapshot.mediaState && snapshot.mediaState !== 'available') ||
+    failed
+  ) {
     return (
       <div
         className={cn(
@@ -679,7 +766,9 @@ function LprSnapshotImage({
         )}
       >
         {snapshot
-          ? (stateLabel ?? t('ledger.snapshotUnavailable'))
+          ? failed
+            ? t('evidence.unavailable')
+            : (stateLabel ?? t('ledger.snapshotUnavailable'))
           : (noImageLabel ?? t('ledger.noImage'))}
       </div>
     );
@@ -694,7 +783,10 @@ function LprSnapshotImage({
           snapshot.tag === 'exit' ? t('evidence.exitSnapshot') : t('evidence.entrySnapshot')
         }`}
         className={cn('h-full w-full object-cover', imageClassName)}
-        onError={() => setFailed(true)}
+        onError={() => {
+          setFailed(true);
+          onImageFailure?.();
+        }}
       />
     </>
   );
@@ -705,6 +797,19 @@ export default function LnprPage() {
   const isRtl = isRtlLocale(locale);
   const t = useTranslations('lnpr') as TranslationFn;
   const { access, loading: accessLoading } = useEffectiveAccess();
+  const { data: session, status: sessionStatus } = useSession();
+  const authenticatedPrincipalId =
+    sessionStatus === 'authenticated' && access?.principalType === 'user'
+      ? (access.principalIds[0] ?? null)
+      : null;
+  const decisionStorageKey =
+    sessionStatus === 'authenticated' &&
+    session?.tenant &&
+    !accessLoading &&
+    authenticatedPrincipalId
+      ? // IAM returns the authenticated subject first; aliases must not change retry scope.
+        `veyviz.lpr.pending-decisions:${JSON.stringify([session.tenant, authenticatedPrincipalId])}`
+      : null;
   const canRead = hasAccess(access, LNPR_NAV_ACCESS);
   const canReadPolicies =
     canRead && hasAccess(access, { all: ['lpr.policies.read', 'lpr.purposes.read'] });
@@ -742,11 +847,58 @@ export default function LnprPage() {
   const [policyOpen, setPolicyOpen] = React.useState(false);
   const [visitOpen, setVisitOpen] = React.useState(false);
   const visitDecisionKeys = React.useRef(new Map<string, string>());
+  const visitDecisionNotes = React.useRef(new Map<string, string>());
   const [flagAuthoritiesPending, setFlagAuthoritiesPending] = React.useState(false);
-  const [visitDecisionPending, setVisitDecisionPending] =
-    React.useState<LprVisitDecisionValue | null>(null);
+  const [decisionFeedback, setDecisionFeedback] = React.useState<VisitDecisionFeedback | null>(
+    null,
+  );
+  const [decisionReadbackVisit, setDecisionReadbackVisit] = React.useState<{
+    visit: LnprVisitLedgerEntry;
+    principalId: string;
+    idempotencyKey: string;
+  } | null>(null);
+  const [visitDecisionPending, setVisitDecisionPending] = React.useState<{
+    visitId: string;
+    principalId: string;
+    idempotencyKey: string;
+    decision: LprVisitDecisionValue;
+  } | null>(null);
   const decisionInFlight = React.useRef(false);
-  const [decisionRetry, setDecisionRetry] = React.useState<string | null>(null);
+  const [decisionRetries, setDecisionRetries] = React.useState<
+    Record<string, LprVisitDecisionValue>
+  >({});
+  const [loadedDecisionStorageKey, setLoadedDecisionStorageKey] = React.useState<string | null>(
+    null,
+  );
+  const [decisionStorageError, setDecisionStorageError] = React.useState<string | null>(null);
+  const decisionStorageReady = Boolean(
+    decisionStorageKey && loadedDecisionStorageKey === decisionStorageKey && !decisionStorageError,
+  );
+
+  React.useEffect(() => {
+    visitDecisionKeys.current.clear();
+    visitDecisionNotes.current.clear();
+    setDecisionRetries({});
+    setLoadedDecisionStorageKey(null);
+    setDecisionStorageError(null);
+    setDecisionFeedback(null);
+    setDecisionReadbackVisit(null);
+    if (!decisionStorageKey) return;
+    try {
+      if (!authenticatedPrincipalId) throw new Error(DECISION_STORAGE_ERROR);
+      const pending = readPendingVisitDecisions(decisionStorageKey, authenticatedPrincipalId);
+      for (const entry of pending) {
+        visitDecisionKeys.current.set(`${entry.visitId}:${entry.decision}`, entry.idempotencyKey);
+        visitDecisionNotes.current.set(`${entry.visitId}:${entry.decision}`, entry.approvalNote);
+      }
+      setDecisionRetries(
+        Object.fromEntries(pending.map((entry) => [entry.visitId, entry.decision])),
+      );
+      setLoadedDecisionStorageKey(decisionStorageKey);
+    } catch {
+      setDecisionStorageError(t(DECISION_STORAGE_ERROR));
+    }
+  }, [authenticatedPrincipalId, decisionStorageKey, t]);
   const [policyDraft, setPolicyDraft] = React.useState<PolicyDraft>(emptyPolicy);
   const [visitDraft, setVisitDraft] = React.useState<VisitLogDraft>(emptyVisit());
   const [range, setRange] = React.useState<TimeRangeValue>(createDefaultLprRange);
@@ -851,6 +1003,14 @@ export default function LnprPage() {
     [eventsWithCurrentPolicy, policyFilter, sortState],
   );
 
+  const selectVisit = React.useCallback(
+    (visitId: string | null) => {
+      if (visitId !== selectedVisitId) setDecisionReadbackVisit(null);
+      setSelectedVisitId(visitId);
+    },
+    [selectedVisitId],
+  );
+
   const handleLedgerSort = React.useCallback((key: LnprTableSortKey) => {
     setSortState((current) => ({
       key,
@@ -860,21 +1020,52 @@ export default function LnprPage() {
 
   React.useEffect(() => {
     if (!visibleEvents.length) {
-      setSelectedVisitId(null);
+      selectVisit(null);
       return;
     }
     if (!selectedVisitId || !visibleEvents.some((row) => row.id === selectedVisitId)) {
-      setSelectedVisitId(visibleEvents[0].id);
+      selectVisit(visibleEvents[0].id);
     }
-  }, [visibleEvents, selectedVisitId]);
+  }, [selectVisit, visibleEvents, selectedVisitId]);
 
   const inspector = useLnprInspector({
     enabled: filters.enabled && Boolean(selectedVisitId),
     visitId: selectedVisitId ?? undefined,
   });
+  const refetchInspector = inspector.refetch;
+  const refreshSelectedVisit = React.useCallback(() => {
+    setDecisionReadbackVisit(null);
+    setDecisionFeedback((current) =>
+      current?.principalId === authenticatedPrincipalId &&
+      current.visitId === selectedVisitId &&
+      current.status === 'unavailable'
+        ? null
+        : current,
+    );
+    refetchInspector();
+  }, [authenticatedPrincipalId, refetchInspector, selectedVisitId]);
+  React.useEffect(() => {
+    if (
+      decisionReadbackVisit &&
+      (decisionReadbackVisit.visit.id !== selectedVisitId ||
+        decisionReadbackVisit.principalId !== authenticatedPrincipalId)
+    ) {
+      setDecisionReadbackVisit(null);
+    }
+  }, [authenticatedPrincipalId, decisionReadbackVisit, selectedVisitId]);
+  const principalReadbackVisit =
+    decisionReadbackVisit?.visit.id === selectedVisitId &&
+    decisionReadbackVisit.principalId === authenticatedPrincipalId &&
+    decisionFeedback?.principalId === authenticatedPrincipalId &&
+    decisionFeedback.idempotencyKey === decisionReadbackVisit.idempotencyKey
+      ? decisionReadbackVisit.visit
+      : null;
   const selectedVisit = React.useMemo(() => {
     const rawVisit =
-      inspector.inspector ?? visibleEvents.find((row) => row.id === selectedVisitId) ?? null;
+      principalReadbackVisit ??
+      inspector.inspector ??
+      visibleEvents.find((row) => row.id === selectedVisitId) ??
+      null;
     if (!rawVisit) {
       return null;
     }
@@ -882,7 +1073,88 @@ export default function LnprPage() {
       rawVisit,
       policyMap.get(normalizePlateSearchText(rawVisit.plateText)),
     );
-  }, [inspector.inspector, policyMap, selectedVisitId, visibleEvents]);
+  }, [inspector.inspector, policyMap, principalReadbackVisit, selectedVisitId, visibleEvents]);
+  const pendingEscalation =
+    selectedVisit?.latestVisitDecision?.decision === 'escalated' &&
+    ['pending', 'processing'].includes(selectedVisit.latestVisitDecision.notificationStatus ?? '')
+      ? selectedVisit.latestVisitDecision
+      : undefined;
+  const canRetryPendingEscalation = Boolean(
+    decisionStorageReady &&
+      authenticatedPrincipalId &&
+      pendingEscalation?.createdBySubject === authenticatedPrincipalId &&
+      pendingEscalation.idempotencyKey,
+  );
+  const pendingEscalationByAnotherPrincipal = Boolean(
+    pendingEscalation && !canRetryPendingEscalation,
+  );
+  const retryDecision = selectedVisit
+    ? pendingEscalation
+      ? canRetryPendingEscalation
+        ? pendingEscalation.decision
+        : undefined
+      : decisionStorageReady
+        ? decisionRetries[selectedVisit.id]
+        : undefined
+    : undefined;
+
+  React.useEffect(() => {
+    const visit = inspector.inspector;
+    if (
+      !visit ||
+      inspector.loading ||
+      inspector.error ||
+      !decisionStorageReady ||
+      !decisionStorageKey ||
+      !authenticatedPrincipalId
+    )
+      return;
+    const decision = decisionRetries[visit.id];
+    if (!decision) return;
+    const key = visitDecisionKeys.current.get(`${visit.id}:${decision}`);
+    const saved = visit.visitDecisions.find(
+      (entry) =>
+        key && entry.idempotencyKey === key && entry.createdBySubject === authenticatedPrincipalId,
+    );
+    if (!saved || !key) return;
+    try {
+      window.sessionStorage.setItem(
+        decisionStorageKey,
+        JSON.stringify(
+          readPendingVisitDecisions(decisionStorageKey, authenticatedPrincipalId).filter(
+            (entry) => entry.visitId !== visit.id || entry.idempotencyKey !== key,
+          ),
+        ),
+      );
+    } catch {
+      setDecisionStorageError(t('inspector.decisionDialog.storageRetryUpdateFailed'));
+      return;
+    }
+    visitDecisionKeys.current.delete(`${visit.id}:${decision}`);
+    visitDecisionNotes.current.delete(`${visit.id}:${decision}`);
+    setDecisionFeedback((current) =>
+      current?.principalId === authenticatedPrincipalId &&
+      current.visitId === visit.id &&
+      current.idempotencyKey === key
+        ? { ...current, status: 'saved', savedDecision: saved }
+        : current,
+    );
+    setDecisionRetries((current) => {
+      const next = { ...current };
+      delete next[visit.id];
+      return next;
+    });
+  }, [
+    decisionRetries,
+    decisionStorageReady,
+    decisionStorageKey,
+    authenticatedPrincipalId,
+    inspector.inspector,
+    inspector.loading,
+    inspector.error,
+    setDecisionFeedback,
+    t,
+  ]);
   const purposes = policy.policy.purposes.length
     ? policy.policy.purposes.map((purpose) => ({
         ...purpose,
@@ -1062,7 +1334,7 @@ export default function LnprPage() {
     ledger.refetch();
     summary.refetch();
     policy.refetch();
-    inspector.refetch();
+    refreshSelectedVisit();
   };
 
   const resetRange = React.useCallback(() => {
@@ -1105,19 +1377,22 @@ export default function LnprPage() {
 
   const openVisit = (entry?: LnprVisitLedgerEntry | null) => {
     if (entry?.id) {
-      setSelectedVisitId(entry.id);
+      selectVisit(entry.id);
     }
     setVisitDraft(emptyVisit(purposes[0]?.id));
     setVisitOpen(true);
   };
 
-  const openInspector = React.useCallback((entry?: LnprVisitLedgerEntry | null) => {
-    if (!entry?.id) {
-      return;
-    }
-    setSelectedVisitId(entry.id);
-    setInspectorOpen(true);
-  }, []);
+  const openInspector = React.useCallback(
+    (entry?: LnprVisitLedgerEntry | null) => {
+      if (!entry?.id) {
+        return;
+      }
+      selectVisit(entry.id);
+      setInspectorOpen(true);
+    },
+    [selectVisit],
+  );
 
   const openBannerAlert = React.useCallback(
     (alert: DisplayAlert | null) => {
@@ -1126,7 +1401,7 @@ export default function LnprPage() {
       }
       const sessionId = readAlertSessionId(alert);
       if (sessionId) {
-        setSelectedVisitId(sessionId);
+        selectVisit(sessionId);
         setInspectorOpen(true);
         return;
       }
@@ -1135,7 +1410,7 @@ export default function LnprPage() {
         (entry) => normalizePlateSearchText(entry.plateText) === plateText,
       );
       if (matchingVisit) {
-        setSelectedVisitId(matchingVisit.id);
+        selectVisit(matchingVisit.id);
         setInspectorOpen(true);
         return;
       }
@@ -1144,7 +1419,7 @@ export default function LnprPage() {
         description: t('toasts.alertFoundDescription'),
       });
     },
-    [ledger.events, t, toast],
+    [ledger.events, selectVisit, t, toast],
   );
 
   const savePolicy = async () => {
@@ -1215,7 +1490,7 @@ export default function LnprPage() {
       });
       setVisitOpen(false);
       ledger.refetch();
-      inspector.refetch();
+      refreshSelectedVisit();
     } catch (error) {
       toast({
         title: t('toasts.visitFailedTitle'),
@@ -1241,7 +1516,7 @@ export default function LnprPage() {
         }),
       });
       ledger.refetch();
-      inspector.refetch();
+      refreshSelectedVisit();
     } catch (error) {
       toast({
         title: t('toasts.authorityFailedTitle'),
@@ -1252,87 +1527,296 @@ export default function LnprPage() {
     } finally {
       setFlagAuthoritiesPending(false);
     }
-  }, [canAuthorities, flagAuthoritiesPending, inspector, ledger, selectedVisit, t, toast]);
+  }, [
+    canAuthorities,
+    flagAuthoritiesPending,
+    ledger,
+    refreshSelectedVisit,
+    selectedVisit,
+    t,
+    toast,
+  ]);
 
   const recordVisitDecision = React.useCallback(
-    async (decision: LprVisitDecisionValue) => {
+    async (decision: LprVisitDecisionValue, note: string) => {
       if (
         !selectedVisit?.id ||
         !canAnnotate ||
+        !decisionStorageReady ||
+        !decisionStorageKey ||
+        !authenticatedPrincipalId ||
         decisionInFlight.current ||
+        (retryDecision && retryDecision !== decision) ||
+        (pendingEscalationByAnotherPrincipal && decision === 'escalated') ||
         inspector.loading ||
         inspector.error ||
         !inspector.inspector
       ) {
         return;
       }
-      if (
-        !window.confirm(
-          t('inspector.confirmDecision', {
-            decision: formatLprVisitDecisionLabel(decision),
-            plate: selectedVisit.plateText,
-          }),
-        )
-      )
-        return;
       const intent = `${selectedVisit.id}:${decision}`;
+      let pending: PendingVisitDecision[];
+      try {
+        pending = readPendingVisitDecisions(decisionStorageKey, authenticatedPrincipalId);
+      } catch {
+        setDecisionStorageError(t(DECISION_STORAGE_ERROR));
+        return;
+      }
+      const pendingIntent = pending.find((entry) => entry.visitId === selectedVisit.id);
+      if (pendingIntent && pendingIntent.decision !== decision) return;
+      if (
+        pendingEscalation &&
+        pendingEscalation.decision === decision &&
+        (!canRetryPendingEscalation ||
+          !pendingEscalation.idempotencyKey ||
+          (pendingIntent && pendingIntent.idempotencyKey !== pendingEscalation.idempotencyKey))
+      ) {
+        return;
+      }
+      const keyCollision = pendingIntent
+        ? selectedVisit.visitDecisions.find(
+            (entry) =>
+              entry.idempotencyKey === pendingIntent.idempotencyKey &&
+              entry.createdBySubject !== authenticatedPrincipalId,
+          )
+        : undefined;
+      if (keyCollision) return;
+      const savedDecision = pendingIntent
+        ? selectedVisit.visitDecisions.find(
+            (entry) =>
+              entry.idempotencyKey === pendingIntent.idempotencyKey &&
+              entry.createdBySubject === authenticatedPrincipalId,
+          )
+        : selectedVisit.latestVisitDecision?.decision === decision &&
+            selectedVisit.latestVisitDecision.createdBySubject === authenticatedPrincipalId &&
+            selectedVisit.latestVisitDecision.idempotencyKey
+          ? selectedVisit.latestVisitDecision
+          : undefined;
       let idempotencyKey =
-        visitDecisionKeys.current.get(intent) ??
-        (selectedVisit.latestVisitDecision?.decision === decision
-          ? selectedVisit.latestVisitDecision.idempotencyKey
-          : undefined);
+        pendingEscalation?.decision === decision && canRetryPendingEscalation
+          ? pendingEscalation.idempotencyKey
+          : (visitDecisionKeys.current.get(intent) ??
+            pendingIntent?.idempotencyKey ??
+            (savedDecision?.decision === decision ? savedDecision.idempotencyKey : undefined));
       if (!idempotencyKey) {
         idempotencyKey = `lnpr-visit-decision:${crypto.randomUUID()}`;
-        visitDecisionKeys.current.set(intent, idempotencyKey);
       }
+      const approvalNote =
+        (pendingEscalation?.decision === decision && canRetryPendingEscalation
+          ? pendingEscalation.approvalNote
+          : undefined) ??
+        pendingIntent?.approvalNote ??
+        visitDecisionNotes.current.get(intent) ??
+        (savedDecision?.decision === decision ? savedDecision.approvalNote : undefined) ??
+        note.trim();
+      try {
+        if (
+          pending.some(
+            (entry) =>
+              entry.visitId === selectedVisit.id && entry.idempotencyKey !== idempotencyKey,
+          )
+        ) {
+          throw new Error(DECISION_STORAGE_ERROR);
+        }
+        window.sessionStorage.setItem(
+          decisionStorageKey,
+          JSON.stringify([
+            ...pending.filter((entry) => entry.visitId !== selectedVisit.id),
+            {
+              visitId: selectedVisit.id,
+              principalId: authenticatedPrincipalId,
+              decision,
+              idempotencyKey,
+              approvalNote,
+            },
+          ]),
+        );
+      } catch {
+        setDecisionStorageError(t(DECISION_STORAGE_ERROR));
+        return;
+      }
+      visitDecisionKeys.current.set(intent, idempotencyKey);
+      visitDecisionNotes.current.set(intent, approvalNote);
 
       decisionInFlight.current = true;
-      setVisitDecisionPending(decision);
-      setDecisionRetry(null);
-      try {
-        const receipt = await sendJson(
-          `/api/lpr/visit-sessions/${selectedVisit.id}/decision`,
-          'POST',
-          {
-            decision,
-            approvalNote:
-              selectedVisit.latestVisitDecision?.idempotencyKey === idempotencyKey
-                ? selectedVisit.latestVisitDecision.approvalNote
-                : formatLprVisitDecisionLabel(decision),
-          },
-          { idempotencyKey },
-        );
-        for (const key of visitDecisionKeys.current.keys()) {
-          if (key.startsWith(`${selectedVisit.id}:`) && key !== intent)
-            visitDecisionKeys.current.delete(key);
+      setVisitDecisionPending({
+        visitId: selectedVisit.id,
+        principalId: authenticatedPrincipalId,
+        idempotencyKey,
+        decision,
+      });
+      setDecisionRetries((current) => ({ ...current, [selectedVisit.id]: decision }));
+      setDecisionFeedback({
+        visitId: selectedVisit.id,
+        principalId: authenticatedPrincipalId,
+        decision,
+        idempotencyKey,
+        approvalNote,
+        status: 'saving',
+      });
+      const clearPendingDecision = () => {
+        try {
+          window.sessionStorage.setItem(
+            decisionStorageKey,
+            JSON.stringify(
+              readPendingVisitDecisions(decisionStorageKey, authenticatedPrincipalId).filter(
+                (entry) =>
+                  entry.visitId !== selectedVisit.id || entry.idempotencyKey !== idempotencyKey,
+              ),
+            ),
+          );
+        } catch {
+          setDecisionStorageError(t('inspector.decisionDialog.storageRetryClearFailed'));
         }
-        if (
-          receipt?.notificationStatus === 'pending' ||
-          receipt?.notificationStatus === 'processing'
-        )
-          setDecisionRetry(selectedVisit.id);
-        toast({
-          title: t('toasts.visitDecisionSavedTitle'),
-          description: t('toasts.visitDecisionSavedDescription', {
-            plate: selectedVisit.plateText,
-          }),
+        visitDecisionKeys.current.delete(intent);
+        visitDecisionNotes.current.delete(intent);
+        setDecisionRetries((current) => {
+          const next = { ...current };
+          delete next[selectedVisit.id];
+          return next;
         });
+      };
+      const readVisit = async () => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 5_000);
+        try {
+          const response = await fetch(
+            `/web-api/lpr/visit-sessions/${encodeURIComponent(selectedVisit.id)}`,
+            { cache: 'no-store', signal: controller.signal },
+          );
+          if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+          const visit = normalizeLnprInspectorResponse(await response.json());
+          if (!visit || visit.id !== selectedVisit.id)
+            throw new Error('Visit readback was incomplete');
+          return visit;
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      };
+      const reconcileReadback = (visit: LnprVisitLedgerEntry) => {
+        const saved = visit.visitDecisions.find(
+          (entry) =>
+            entry.idempotencyKey === idempotencyKey &&
+            entry.createdBySubject === authenticatedPrincipalId,
+        );
+        if (!saved) return false;
+        setDecisionReadbackVisit({
+          visit,
+          principalId: authenticatedPrincipalId,
+          idempotencyKey,
+        });
+        setDecisionFeedback({
+          visitId: selectedVisit.id,
+          principalId: authenticatedPrincipalId,
+          decision,
+          idempotencyKey,
+          approvalNote,
+          status: 'saved',
+          savedDecision: saved,
+        });
+        clearPendingDecision();
+        for (const key of visitDecisionKeys.current.keys()) {
+          if (key.startsWith(`${selectedVisit.id}:`) && key !== intent) {
+            visitDecisionKeys.current.delete(key);
+            visitDecisionNotes.current.delete(key);
+          }
+        }
+        return true;
+      };
+      try {
+        let receipt: { status?: string; visitId?: string; actionId?: string } | null = null;
+        try {
+          receipt = await sendJson(
+            `/api/lpr/visit-sessions/${selectedVisit.id}/decision`,
+            'POST',
+            { decision, approvalNote },
+            { idempotencyKey },
+          );
+        } catch (error) {
+          const status = (error as Error & { status?: number }).status;
+          if (status === 404) {
+            clearPendingDecision();
+            setDecisionFeedback({
+              visitId: selectedVisit.id,
+              principalId: authenticatedPrincipalId,
+              decision,
+              idempotencyKey,
+              approvalNote,
+              status: 'unavailable',
+            });
+            return;
+          }
+          if (
+            status !== undefined &&
+            status >= 400 &&
+            status < 500 &&
+            ![408, 409, 425, 429].includes(status)
+          ) {
+            clearPendingDecision();
+            setDecisionFeedback({
+              visitId: selectedVisit.id,
+              principalId: authenticatedPrincipalId,
+              decision,
+              idempotencyKey,
+              approvalNote,
+              status: 'rejected',
+            });
+            return;
+          }
+        }
+        setVisitDecisionPending(null);
+        setDecisionFeedback((current) =>
+          current?.principalId === authenticatedPrincipalId &&
+          current.visitId === selectedVisit.id &&
+          current.idempotencyKey === idempotencyKey
+            ? { ...current, status: 'checking' }
+            : current,
+        );
         ledger.refetch();
-        inspector.refetch();
-      } catch (error) {
-        setDecisionRetry(selectedVisit.id);
-        toast({
-          title: t('toasts.visitDecisionFailedTitle'),
-          description:
-            error instanceof Error ? error.message : t('toasts.visitDecisionRejectedDescription'),
-          variant: 'destructive',
+        let readback: LnprVisitLedgerEntry | null = null;
+        try {
+          readback = await readVisit();
+        } catch {
+          // The receipt decides whether this is a saved-but-unavailable state or an uncertain write.
+        }
+        const receiptAccepted =
+          receipt?.status === 'recorded' &&
+          receipt.visitId === selectedVisit.id &&
+          Boolean(receipt.actionId);
+        if (readback && reconcileReadback(readback)) return;
+        setDecisionFeedback({
+          visitId: selectedVisit.id,
+          principalId: authenticatedPrincipalId,
+          decision,
+          idempotencyKey,
+          approvalNote,
+          status: receiptAccepted ? 'savedUnavailable' : 'retryAvailable',
         });
+        for (const key of visitDecisionKeys.current.keys()) {
+          if (key.startsWith(`${selectedVisit.id}:`) && key !== intent) {
+            visitDecisionKeys.current.delete(key);
+            visitDecisionNotes.current.delete(key);
+          }
+        }
       } finally {
         decisionInFlight.current = false;
         setVisitDecisionPending(null);
       }
     },
-    [canAnnotate, inspector, ledger, selectedVisit, t, toast],
+    [
+      canAnnotate,
+      authenticatedPrincipalId,
+      canRetryPendingEscalation,
+      decisionStorageReady,
+      decisionStorageKey,
+      inspector,
+      ledger,
+      selectedVisit,
+      retryDecision,
+      pendingEscalation,
+      pendingEscalationByAnotherPrincipal,
+      t,
+    ],
   );
 
   const exportVisibleLedger = React.useCallback(() => {
@@ -1540,7 +2024,7 @@ export default function LnprPage() {
           canEvidence={canEvidence}
           canWatchlistDetails={canWatchlistDetails}
           selectedVisitId={selectedVisitId}
-          summary={summary.summary}
+          summary={summary}
           ledger={ledger}
           bannerAlert={bannerAlert}
           limit={limit}
@@ -1568,11 +2052,44 @@ export default function LnprPage() {
           canAuthorities={canAuthorities}
           flagAuthoritiesPending={flagAuthoritiesPending}
           onFlagAuthorities={flagAuthorities}
-          visitDecisionPending={visitDecisionPending}
-          stale={Boolean(inspector.error) || !inspector.inspector}
+          principalId={authenticatedPrincipalId}
+          pendingEscalationByAnotherPrincipal={pendingEscalationByAnotherPrincipal}
+          decisionBusy={
+            Boolean(
+              visitDecisionPending?.principalId === authenticatedPrincipalId &&
+                visitDecisionPending?.visitId === selectedVisit?.id,
+            ) ||
+            (decisionFeedback?.principalId === authenticatedPrincipalId &&
+              decisionFeedback?.visitId === selectedVisit?.id &&
+              decisionFeedback?.status === 'checking') ||
+            !decisionStorageReady
+          }
+          decisionStorageError={decisionStorageError}
+          decisionFeedback={
+            decisionFeedback?.principalId === authenticatedPrincipalId ? decisionFeedback : null
+          }
+          retryDecisionNote={
+            selectedVisit && retryDecision
+              ? (visitDecisionNotes.current.get(`${selectedVisit.id}:${retryDecision}`) ??
+                selectedVisit.latestVisitDecision?.approvalNote ??
+                '')
+              : ''
+          }
+          visitDecisionPending={
+            visitDecisionPending?.principalId === authenticatedPrincipalId &&
+            visitDecisionPending?.visitId === selectedVisit?.id &&
+            decisionFeedback?.principalId === authenticatedPrincipalId &&
+            decisionFeedback.idempotencyKey === visitDecisionPending.idempotencyKey
+              ? (visitDecisionPending?.decision ?? null)
+              : null
+          }
+          stale={
+            Boolean(inspector.error && !principalReadbackVisit) ||
+            (!principalReadbackVisit && !inspector.inspector)
+          }
           refreshing={inspector.loading}
-          retryNeeded={decisionRetry === selectedVisit?.id}
-          onRefresh={inspector.refetch}
+          retryDecision={retryDecision}
+          onRefresh={refreshSelectedVisit}
           onRecordVisitDecision={recordVisitDecision}
           policyOpen={openPolicy}
           visitOpen={openVisit}
@@ -1639,7 +2156,7 @@ type LprDashboardProps = {
   canEvidence: boolean;
   canWatchlistDetails: boolean;
   selectedVisitId: string | null;
-  summary: ReturnType<typeof useLprVisitSummary>['summary'];
+  summary: ReturnType<typeof useLprVisitSummary>;
   ledger: ReturnType<typeof useLnprVisitLedger>;
   bannerAlert: DisplayAlert | null;
   limit: number;
@@ -1691,10 +2208,10 @@ function LprDashboard({
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
   const t = useTranslations('lnpr') as TranslationFn;
-  const pageCount = Math.max(
-    1,
-    Math.ceil((ledger.meta.total || 0) / Math.max(1, ledger.meta.limit)),
-  );
+  const pageCount =
+    (ledger.loading || ledger.error) && !ledger.lastSuccessfulAt
+      ? null
+      : Math.max(1, Math.ceil(ledger.meta.total / Math.max(1, ledger.meta.limit)));
 
   if (!camerasLoading && !lprCameras.length) {
     return (
@@ -1713,7 +2230,80 @@ function LprDashboard({
 
   return (
     <>
-      <LprMetricCards summary={summary} visibleEvents={visibleEvents} />
+      {summary.loading && (
+        <div role="status" className={cn('text-sm', lprSubtleTextClass)}>
+          {summary.lastSuccessfulAt
+            ? t('dashboard.metrics.refreshingSummary', {
+                time: formatLocalTime(new Date(summary.lastSuccessfulAt).toISOString(), locale),
+              })
+            : t('dashboard.metrics.loadingSummary')}
+        </div>
+      )}
+      {summary.error && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>
+            {summary.lastSuccessfulAt
+              ? t('dashboard.metrics.summaryStale', {
+                  time: formatLocalTime(new Date(summary.lastSuccessfulAt).toISOString(), locale),
+                })
+              : t('dashboard.metrics.summaryUnavailable')}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-10 shrink-0 self-start sm:self-auto"
+            disabled={summary.loading}
+            onClick={() => void summary.refetch()}
+          >
+            {t('dashboard.metrics.retrySummary')}
+          </Button>
+        </div>
+      )}
+      {ledger.loading && visibleEvents.length > 0 && (
+        <div role="status" className={cn('text-sm', lprSubtleTextClass)}>
+          {t('ledger.refreshing')}
+          {ledger.lastSuccessfulAt
+            ? ` ${t('ledger.lastUpdated', {
+                time: formatLocalTime(new Date(ledger.lastSuccessfulAt).toISOString(), locale),
+              })}`
+            : ''}
+        </div>
+      )}
+      {ledger.error && visibleEvents.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>
+            {t('ledger.staleResults')}
+            {ledger.lastSuccessfulAt
+              ? ` ${t('ledger.lastUpdated', {
+                  time: formatLocalTime(new Date(ledger.lastSuccessfulAt).toISOString(), locale),
+                })}`
+              : ''}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-10 shrink-0 self-start sm:self-auto"
+            disabled={ledger.loading}
+            onClick={() => void ledger.refetch()}
+          >
+            {t('ledger.retry')}
+          </Button>
+        </div>
+      )}
+      <LprMetricCards
+        summary={summary}
+        visibleEvents={visibleEvents}
+        ledgerLoading={ledger.loading}
+        ledgerError={ledger.error}
+      />
       <Card className={lprSurfaceClass}>
         <CardContent className="flex flex-col gap-3 p-3 sm:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -1858,6 +2448,9 @@ function LprDashboard({
             page={page}
             setPage={setPage}
             pageCount={pageCount}
+            loading={ledger.loading}
+            error={ledger.error}
+            onRetry={() => void ledger.refetch()}
             policyOpen={policyOpen}
             visitOpen={visitOpen}
           />
@@ -1870,9 +2463,13 @@ function LprDashboard({
 function LprMetricCards({
   summary,
   visibleEvents,
+  ledgerLoading,
+  ledgerError,
 }: {
-  summary: ReturnType<typeof useLprVisitSummary>['summary'];
+  summary: ReturnType<typeof useLprVisitSummary>;
   visibleEvents: LnprVisitLedgerEntry[];
+  ledgerLoading: boolean;
+  ledgerError: string | null;
 }) {
   const locale = useLocale();
   const t = useTranslations('lnpr') as TranslationFn;
@@ -1885,6 +2482,17 @@ function LprMetricCards({
   ).length;
   const openCount = visibleEvents.filter((entry) => entry.status === 'open').length;
   const exitedCount = visibleEvents.filter((entry) => entry.status === 'exited').length;
+  const showSummary = (!summary.loading && !summary.error) || Boolean(summary.lastSuccessfulAt);
+  const showPageMetrics = !ledgerLoading && !ledgerError;
+  const pageMetric = (value: number) => (showPageMetrics ? value : ledgerLoading ? '…' : '—');
+  const averageDwellMinutes = summary.summary.averageDwellMinutes;
+  const averageDwellValue = showSummary
+    ? Number.isFinite(averageDwellMinutes)
+      ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(averageDwellMinutes)}${durationLabels.minutesShort}`
+      : '—'
+    : summary.loading
+      ? '…'
+      : '—';
 
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -1899,7 +2507,10 @@ function LprMetricCards({
             {t('dashboard.metrics.totalVisits')}
           </div>
           <div className="text-foreground mt-2 text-2xl font-semibold dark:text-slate-100">
-            {summary.totalVisits}
+            {showSummary ? summary.summary.totalVisits : summary.loading ? '…' : '—'}
+          </div>
+          <div className={cn('mt-1 text-[11px]', lprSubtleTextClass)}>
+            {t('dashboard.metrics.totalVisitsScope')}
           </div>
         </CardContent>
       </Card>
@@ -1914,7 +2525,7 @@ function LprMetricCards({
             {t('dashboard.metrics.monitored')}
           </div>
           <div className="mt-2 text-2xl font-semibold text-amber-700 dark:text-amber-300">
-            {monitoredCount}
+            {pageMetric(monitoredCount)}
           </div>
         </CardContent>
       </Card>
@@ -1929,7 +2540,7 @@ function LprMetricCards({
             {t('dashboard.metrics.allowed')}
           </div>
           <div className="mt-2 text-2xl font-semibold text-emerald-700 dark:text-emerald-300">
-            {allowedCount}
+            {pageMetric(allowedCount)}
           </div>
         </CardContent>
       </Card>
@@ -1944,10 +2555,10 @@ function LprMetricCards({
             {t('dashboard.metrics.restricted')}
           </div>
           <div className="mt-2 text-2xl font-semibold text-rose-700 dark:text-rose-300">
-            {restrictedCount}
+            {pageMetric(restrictedCount)}
           </div>
           <div className={cn('mt-1 text-[11px]', lprSubtleTextClass)}>
-            {t('dashboard.metrics.policyActiveHint', { count: policyActiveCount })}
+            {t('dashboard.metrics.policyActiveHint', { count: pageMetric(policyActiveCount) })}
           </div>
         </CardContent>
       </Card>
@@ -1962,18 +2573,11 @@ function LprMetricCards({
             {t('dashboard.metrics.openSessions')}
           </div>
           <div className="text-foreground mt-2 text-2xl font-semibold dark:text-slate-100">
-            {openCount}
+            {pageMetric(openCount)}
           </div>
           <div className={cn('mt-1 text-[11px]', lprSubtleTextClass)}>
-            {t('dashboard.metrics.exitedSummary', { count: exitedCount })} •{' '}
-            {t('dashboard.metrics.averageDwell')}{' '}
-            {formatDuration(
-              summary.averageDwellMinutes
-                ? Math.round(summary.averageDwellMinutes * 60)
-                : undefined,
-              locale,
-              durationLabels,
-            )}
+            {t('dashboard.metrics.exitedSummary', { count: pageMetric(exitedCount) })} •{' '}
+            {t('dashboard.metrics.averageDwell')} {averageDwellValue}
           </div>
         </CardContent>
       </Card>
@@ -1997,7 +2601,10 @@ type LprVisitLedgerTableProps = {
   setLimit: (value: number) => void;
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
-  pageCount: number;
+  pageCount: number | null;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
   policyOpen: (entry?: LnprVisitLedgerEntry | null, preset?: PolicyPreset) => void;
   visitOpen: (entry?: LnprVisitLedgerEntry | null) => void;
 };
@@ -2057,6 +2664,9 @@ function LprVisitLedgerTable({
   page,
   setPage,
   pageCount,
+  loading,
+  error,
+  onRetry,
   policyOpen,
   visitOpen,
 }: LprVisitLedgerTableProps) {
@@ -2086,7 +2696,7 @@ function LprVisitLedgerTable({
             <p className={cn('text-sm', lprMutedTextClass)}>{t('ledger.description')}</p>
           </div>
           <div className={cn('text-xs', lprSubtleTextClass)}>
-            {t('ledger.pageLabel', { page, pageCount })}
+            {pageCount === null ? null : t('ledger.pageLabel', { page, pageCount })}
           </div>
         </div>
 
@@ -2354,6 +2964,30 @@ function LprVisitLedgerTable({
               </table>
             </div>
           </div>
+        ) : loading ? (
+          <div
+            role="status"
+            className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-8 text-sm dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500"
+          >
+            {t('ledger.loading')}
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="border-border bg-card text-muted-foreground flex flex-col gap-3 rounded-2xl border border-dashed p-8 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500"
+          >
+            <span>{t('ledger.loadFailed')}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-10 shrink-0 self-start sm:self-auto"
+              disabled={loading}
+              onClick={onRetry}
+            >
+              {t('ledger.retry')}
+            </Button>
+          </div>
         ) : (
           <div className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-8 text-sm dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500">
             {t('ledger.noSessions')}
@@ -2405,8 +3039,8 @@ function LprVisitLedgerTable({
               variant="outline"
               size="sm"
               className={lprActionButtonClass}
-              disabled={page >= pageCount}
-              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+              disabled={pageCount === null || page >= pageCount}
+              onClick={() => setPage((current) => Math.min(pageCount ?? current, current + 1))}
             >
               {t('ledger.next')}
               {isRtl ? (
@@ -2435,10 +3069,16 @@ function LprVisitInspector({
   canAuthorities,
   flagAuthoritiesPending,
   onFlagAuthorities,
+  principalId,
+  pendingEscalationByAnotherPrincipal,
   visitDecisionPending,
+  decisionBusy,
+  decisionStorageError,
+  decisionFeedback,
+  retryDecisionNote,
   stale,
   refreshing,
-  retryNeeded,
+  retryDecision,
   onRefresh,
   onRecordVisitDecision,
   policyOpen,
@@ -2461,12 +3101,18 @@ function LprVisitInspector({
   canAuthorities: boolean;
   flagAuthoritiesPending: boolean;
   onFlagAuthorities: () => void;
+  principalId: string | null;
+  pendingEscalationByAnotherPrincipal: boolean;
   visitDecisionPending: LprVisitDecisionValue | null;
+  decisionBusy: boolean;
+  decisionStorageError: string | null;
+  decisionFeedback: VisitDecisionFeedback | null;
+  retryDecisionNote: string;
   stale: boolean;
   refreshing: boolean;
-  retryNeeded: boolean;
+  retryDecision?: LprVisitDecisionValue;
   onRefresh: () => void;
-  onRecordVisitDecision: (decision: LprVisitDecisionValue) => void;
+  onRecordVisitDecision: (decision: LprVisitDecisionValue, note: string) => void;
   policyOpen: (entry?: LnprVisitLedgerEntry | null, preset?: PolicyPreset) => void;
   visitOpen: (entry?: LnprVisitLedgerEntry | null) => void;
   openLiveView: (cameraId?: string | null) => void;
@@ -2475,6 +3121,24 @@ function LprVisitInspector({
   const isRtl = isRtlLocale(locale);
   const t = useTranslations('lnpr') as TranslationFn;
   const durationLabels = useDurationLabels(t);
+  const [decisionConfirmation, setDecisionConfirmation] = React.useState<{
+    visitId: string;
+    decision: LprVisitDecisionValue;
+    note: string;
+  } | null>(null);
+  const confirmationVisitId = selectedVisit?.id;
+  React.useEffect(() => {
+    if (
+      decisionConfirmation &&
+      (!open || !confirmationVisitId || decisionConfirmation.visitId !== confirmationVisitId)
+    ) {
+      setDecisionConfirmation(null);
+    }
+  }, [confirmationVisitId, decisionConfirmation, open]);
+  const visitDecisionFeedback =
+    decisionFeedback?.principalId === principalId && decisionFeedback?.visitId === selectedVisit?.id
+      ? decisionFeedback
+      : null;
   const snapshots = selectedVisit
     ? selectedVisit.snapshots.length
       ? selectedVisit.snapshots
@@ -2482,6 +3146,16 @@ function LprVisitInspector({
           (snapshot): snapshot is NonNullable<typeof snapshot> => Boolean(snapshot),
         )
     : [];
+  const [failedSnapshotEvidence, setFailedSnapshotEvidence] = React.useState<Record<string, true>>(
+    {},
+  );
+  React.useEffect(() => setFailedSnapshotEvidence({}), [selectedVisit?.id]);
+  const snapshotEvidenceKey = (snapshot: NonNullable<typeof selectedVisit>['snapshots'][number]) =>
+    selectedVisit
+      ? JSON.stringify([selectedVisit.id, snapshot.tag, snapshot.ts, snapshot.imageUrl])
+      : '';
+  const snapshotImageFailed = (snapshot: NonNullable<typeof selectedVisit>['snapshots'][number]) =>
+    Boolean(failedSnapshotEvidence[snapshotEvidenceKey(snapshot)]);
   const policyState = selectedVisit
     ? {
         alertOnDetection:
@@ -2505,394 +3179,133 @@ function LprVisitInspector({
   const isMonitoredPolicy =
     policyState.alertOnDetection && !policyState.automateGateAccess && !policyState.restrictEntry;
   const policyButtonClass = `${lprActionButtonClass} disabled:cursor-not-allowed disabled:opacity-60`;
+  const confirmationFeedback =
+    decisionConfirmation && visitDecisionFeedback?.decision === decisionConfirmation.decision
+      ? visitDecisionFeedback
+      : null;
+  const confirmationRetrying = Boolean(
+    decisionConfirmation && retryDecision === decisionConfirmation.decision,
+  );
+  const confirmationSaving = Boolean(
+    decisionConfirmation && visitDecisionPending === decisionConfirmation.decision,
+  );
+  const confirmationChecking = confirmationFeedback?.status === 'checking';
+  const confirmationUnavailable = confirmationFeedback?.status === 'unavailable';
+  const confirmationSaved = confirmationFeedback?.status === 'saved' && !confirmationRetrying;
+  const confirmationDone = confirmationSaved || confirmationUnavailable;
+  const decisionUnavailable = visitDecisionFeedback?.status === 'unavailable';
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={isRtl ? 'left' : 'right'}
-        className="border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100"
-      >
-        <div className="min-w-0 space-y-4 p-4 sm:p-5">
-          {(stale || refreshing || retryNeeded) && (
-            <div role="status" className="rounded-lg border p-3 text-sm">
-              {refreshing
-                ? t('inspector.refreshing')
-                : stale
-                  ? t('inspector.stale')
-                  : t('inspector.retryDecision')}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onRefresh}
-                disabled={refreshing}
-                className="mt-2 w-full"
-              >
-                {t('inspector.refresh')}
-              </Button>
-            </div>
-          )}
-          <SheetHeader className="space-y-1 text-start">
-            <SheetTitle className="text-foreground text-lg font-semibold dark:text-slate-100">
-              {t('inspector.title')}
-            </SheetTitle>
-            <SheetDescription className={cn('text-sm', lprMutedTextClass)}>
-              {t('inspector.description')}
-            </SheetDescription>
-          </SheetHeader>
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent
+          side={isRtl ? 'left' : 'right'}
+          className="border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100"
+        >
+          <div className="min-w-0 space-y-4 break-words p-4 sm:p-5">
+            {decisionStorageError && (
+              <div role="alert" className="border-destructive rounded-lg border p-3 text-sm">
+                {decisionStorageError}
+              </div>
+            )}
+            {(stale || refreshing || retryDecision || decisionUnavailable) && (
+              <div role="status" className="rounded-lg border p-3 text-sm">
+                {visitDecisionPending
+                  ? t('inspector.savingDecision')
+                  : refreshing
+                    ? t('inspector.refreshing')
+                    : stale
+                      ? t('inspector.stale')
+                      : decisionUnavailable
+                        ? t('inspector.decisionDialog.unavailable')
+                        : t('inspector.retryDecision')}
+                {retryDecision && (
+                  <div className="mt-1 font-medium">
+                    {formatLprVisitDecisionLabel(retryDecision, (key) => t(key))}
+                  </div>
+                )}
+                {stale && selectedVisit?.updatedAt && (
+                  <div className={cn('mt-1 text-xs', lprSubtleTextClass)}>
+                    {t('inspector.lastUpdated', {
+                      time: formatLocalTime(selectedVisit?.updatedAt ?? '', locale),
+                    })}
+                  </div>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onRefresh}
+                  disabled={refreshing || decisionBusy}
+                  className="mt-2 w-full"
+                >
+                  {t('inspector.refresh')}
+                </Button>
+              </div>
+            )}
+            <SheetHeader className="space-y-1 text-start">
+              <SheetTitle className="text-foreground text-lg font-semibold dark:text-slate-100">
+                {t('inspector.title')}
+              </SheetTitle>
+              <SheetDescription className={cn('text-sm', lprMutedTextClass)}>
+                {t('inspector.description')}
+              </SheetDescription>
+            </SheetHeader>
 
-          {selectedVisit ? (
-            <>
-              <div className="border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div
-                      className={cn(
-                        'inline-flex rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em]',
-                        lprPlateChipClass,
-                      )}
-                    >
-                      {selectedVisit.plateText}
-                    </div>
-                    <div className={cn('mt-2 text-sm', lprMutedTextClass)}>
-                      {selectedVisit.cameraName || selectedVisit.cameraId}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge
-                      className={cn(
-                        'border',
-                        getLnprStatusClassName(
-                          canWatchlistDetails ? selectedVisit.watchlistStatus : 'unknown',
-                        ),
-                      )}
-                    >
-                      {canWatchlistDetails
-                        ? formatWatchlistStatus(selectedVisit.watchlistStatus, t)
-                        : t('evidence.restricted')}
-                    </Badge>
-                    <Badge
-                      className={cn('border', getLprPolicyClassName(selectedVisit.policyStatus))}
-                    >
-                      {formatPolicyStatus(selectedVisit.policyStatus, t)}
-                    </Badge>
-                    <Badge className={cn('border', getLnprSessionClassName(selectedVisit.status))}>
-                      {formatSessionStatus(selectedVisit.status, t)}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-4">
-                  <div className={cn('rounded-xl border p-3', lprInsetClass)}>
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.sessionState')}
-                    </div>
-                    <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
-                      {formatVisitSessionLabel(selectedVisit, t)}
-                    </div>
-                  </div>
-                  <div className={cn('rounded-xl border p-3', lprInsetClass)}>
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.entry')}
-                    </div>
-                    <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
-                      {formatLocalTime(selectedVisit.entryAt, locale)}
-                    </div>
-                  </div>
-                  <div className={cn('rounded-xl border p-3', lprInsetClass)}>
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.exit')}
-                    </div>
-                    <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
-                      {formatLocalTime(selectedVisit.exitAt, locale)}
-                    </div>
-                  </div>
-                  <div className={cn('rounded-xl border p-3', lprInsetClass)}>
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.duration')}
-                    </div>
-                    <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
-                      {formatDuration(selectedVisit.durationSeconds, locale, durationLabels)}
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]">
-                  <div
-                    className={cn(
-                      'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                      lprSubtleTextClass,
-                    )}
-                  >
-                    {t('inspector.evidenceTrail')}
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Badge
-                      variant="outline"
-                      className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
-                    >
-                      {selectedVisit.entrySnapshot
-                        ? t('inspector.entrySnapshotAttached')
-                        : t('inspector.noEntrySnapshot')}
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
-                    >
-                      {selectedVisit.exitSnapshot
-                        ? t('inspector.exitSnapshotAttached')
-                        : t('inspector.noExitSnapshot')}
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
-                    >
-                      {selectedVisit.recording
-                        ? t('inspector.recordingAttached')
-                        : t('inspector.noRecordingAttached')}
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
-                    >
-                      {selectedVisit.visitorLog.length
-                        ? selectedVisit.visitorLog.length === 1
-                          ? t('inspector.visitLogOne', { count: selectedVisit.visitorLog.length })
-                          : t('inspector.visitLogOther', { count: selectedVisit.visitorLog.length })
-                        : t('inspector.noVisitLogs')}
-                    </Badge>
-                  </div>
-                  <div className={cn('mt-2 text-xs', lprSubtleTextClass)}>
-                    {formatLnprEvidenceSummary(selectedVisit, locale, t)}
-                  </div>
-                </div>
-                {hasAiRuleContext(selectedVisit) ? (
-                  <div className="mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]">
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.aiRuleContext')}
-                    </div>
-                    <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
-                      {selectedVisit.aiRuleId ? (
-                        <div>
-                          <span className={lprSubtleTextClass}>{t('inspector.aiRule')}: </span>
-                          <span className="font-mono">{selectedVisit.aiRuleId}</span>
-                        </div>
-                      ) : null}
-                      {selectedVisit.aiRuleGeometryId ? (
-                        <div>
-                          <span className={lprSubtleTextClass}>{t('inspector.aiGeometry')}: </span>
-                          <span className="font-mono">{selectedVisit.aiRuleGeometryId}</span>
-                        </div>
-                      ) : null}
-                      {selectedVisit.criteriaHash || selectedVisit.criteriaRevisionId ? (
-                        <div>
-                          <span className={lprSubtleTextClass}>{t('inspector.criteria')}: </span>
-                          <span className="font-mono">
-                            {shortAiRuleToken(
-                              selectedVisit.criteriaHash ?? selectedVisit.criteriaRevisionId,
-                            )}
-                          </span>
-                        </div>
-                      ) : null}
-                      {selectedVisit.calibrationVersion !== undefined ||
-                      selectedVisit.topologyCursor ? (
-                        <div>
-                          <span className={lprSubtleTextClass}>{t('inspector.calibration')}: </span>
-                          <span className="font-mono">
-                            {[
-                              selectedVisit.calibrationVersion !== undefined
-                                ? `v${selectedVisit.calibrationVersion}`
-                                : null,
-                              selectedVisit.topologyCursor,
-                            ]
-                              .filter(Boolean)
-                              .join(' / ')}
-                          </span>
-                        </div>
-                      ) : null}
-                      {selectedVisit.sourceEventId ? (
-                        <div>
-                          <span className={lprSubtleTextClass}>{t('inspector.sourceEvent')}: </span>
-                          <span className="font-mono">
-                            {shortAiRuleToken(selectedVisit.sourceEventId)}
-                          </span>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
-                <div className="mt-4 space-y-4">
-                  <div
-                    className={cn(
-                      'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                      lprSubtleTextClass,
-                    )}
-                  >
-                    {t('inspector.actions')}
-                  </div>
-                  <div className="space-y-2">
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.vehiclePolicyActions')}
+            {selectedVisit ? (
+              <>
+                <div className="border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]">
+                  <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+                    <div className="min-w-0 max-w-full">
+                      <div
+                        className={cn(
+                          'inline-flex max-w-full break-all rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em]',
+                          lprPlateChipClass,
+                        )}
+                      >
+                        {selectedVisit.plateText}
+                      </div>
+                      <div className={cn('mt-2 text-sm', lprMutedTextClass)}>
+                        {selectedVisit.cameraName || selectedVisit.cameraId}
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className={cn(
-                          policyButtonClass,
-                          isMonitoredPolicy &&
-                            'border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-200',
-                        )}
-                        onClick={() => policyOpen(selectedVisit, 'monitor')}
-                        disabled={!canPolicies}
-                      >
-                        {t('inspector.alertOnDetection')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className={cn(
-                          policyButtonClass,
-                          policyState.automateGateAccess &&
-                            'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300',
-                        )}
-                        onClick={() => policyOpen(selectedVisit, 'auto_allow')}
-                        disabled={!canPolicies}
-                      >
-                        {t('inspector.allowEntry')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className={cn(
-                          policyButtonClass,
-                          policyState.restrictEntry &&
-                            'border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300',
-                        )}
-                        onClick={() => policyOpen(selectedVisit, 'restrict')}
-                        disabled={!canPolicies}
-                      >
-                        {t('inspector.restrictEntry')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className={policyButtonClass}
-                        onClick={() => policyOpen(selectedVisit, 'configure')}
-                        disabled={!canPolicies}
-                      >
-                        {t('inspector.configurePolicy')}
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.escalationActions')}
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300"
-                      onClick={onFlagAuthorities}
-                      disabled={!canAuthorities || flagAuthoritiesPending}
-                    >
-                      <ShieldAlert className={cn('h-4 w-4', isRtl ? 'ml-2' : 'mr-2')} />
-                      {flagAuthoritiesPending
-                        ? t('inspector.flagging')
-                        : t('inspector.flagAuthorities')}
-                    </Button>
-                  </div>
-                  <div className="space-y-2">
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.visitRecordActions')}
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className={policyButtonClass}
-                      onClick={() => visitOpen(selectedVisit)}
-                      disabled={!canAnnotate}
-                    >
-                      {t('inspector.addEntry')}
-                    </Button>
-                  </div>
-                  <div className="space-y-2">
-                    <div
-                      className={cn(
-                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
-                        lprSubtleTextClass,
-                      )}
-                    >
-                      {t('inspector.visitDecisionActions')}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
                       <Badge
-                        variant="outline"
-                        className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
+                        className={cn(
+                          'border',
+                          getLnprStatusClassName(
+                            canWatchlistDetails ? selectedVisit.watchlistStatus : 'unknown',
+                          ),
+                        )}
                       >
-                        {formatLprVisitDecisionLabel(selectedVisit.latestVisitDecision?.decision)}
+                        {canWatchlistDetails
+                          ? formatWatchlistStatus(selectedVisit.watchlistStatus, t)
+                          : t('evidence.restricted')}
                       </Badge>
-                      {LPR_VISIT_DECISION_ACTIONS.map((decision) => (
-                        <Button
-                          key={decision}
-                          type="button"
-                          variant="outline"
-                          className={policyButtonClass}
-                          onClick={() => onRecordVisitDecision(decision)}
-                          disabled={
-                            !canAnnotate ||
-                            Boolean(visitDecisionPending) ||
-                            refreshing ||
-                            stale ||
-                            (selectedVisit.latestVisitDecision?.decision === decision &&
-                              !retryNeeded &&
-                              !['pending', 'processing'].includes(
-                                selectedVisit.latestVisitDecision.notificationStatus ?? '',
-                              ))
-                          }
-                        >
-                          {visitDecisionPending === decision
-                            ? t('inspector.savingDecision')
-                            : formatLprVisitDecisionLabel(decision)}
-                        </Button>
-                      ))}
+                      <Badge
+                        className={cn('border', getLprPolicyClassName(selectedVisit.policyStatus))}
+                      >
+                        {formatPolicyStatus(selectedVisit.policyStatus, t)}
+                      </Badge>
+                      <Badge
+                        className={cn('border', getLnprSessionClassName(selectedVisit.status))}
+                      >
+                        {formatSessionStatus(selectedVisit.status, t)}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    <div className={cn('rounded-xl border p-3', lprInsetClass)}>
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.sessionState')}
+                      </div>
+                      <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
+                        {formatVisitSessionLabel(selectedVisit, t)}
+                      </div>
                     </div>
                     <div className={cn('rounded-xl border p-3', lprInsetClass)}>
                       <div
@@ -2901,235 +3314,726 @@ function LprVisitInspector({
                           lprSubtleTextClass,
                         )}
                       >
-                        {t('inspector.decisionHistory')}
+                        {t('inspector.entry')}
                       </div>
-                      {selectedVisit.visitDecisions.length ? (
-                        <div className="mt-3 space-y-2">
-                          {selectedVisit.visitDecisions.map((decision) => (
-                            <div
-                              key={decision.id}
-                              className="flex min-w-0 flex-col gap-2 break-words text-xs sm:flex-row sm:justify-between"
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="text-foreground font-medium dark:text-slate-100">
-                                  {formatLprVisitDecisionLabel(decision.decision)}
-                                </div>
-                                <div className={lprSubtleTextClass}>
-                                  {decision.approvalNote ?? decision.notes ?? '--'}
-                                  {decision.notificationStatus && (
-                                    <div>
-                                      {decision.notificationStatus === 'emitted'
-                                        ? t('inspector.escalationAccepted')
-                                        : t('inspector.escalationPending')}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                              <div className={cn('min-w-0 sm:text-end', lprSubtleTextClass)}>
-                                <div>{formatLocalTime(decision.createdAt, locale)}</div>
-                                <div>{decision.approvedByName ?? decision.createdBy ?? '--'}</div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className={cn('mt-3 text-xs', lprSubtleTextClass)}>
-                          {t('inspector.noDecisionHistory')}
-                        </div>
-                      )}
+                      <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
+                        {formatLocalTime(selectedVisit.entryAt, locale)}
+                      </div>
+                    </div>
+                    <div className={cn('rounded-xl border p-3', lprInsetClass)}>
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.exit')}
+                      </div>
+                      <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
+                        {formatLocalTime(selectedVisit.exitAt, locale)}
+                      </div>
+                    </div>
+                    <div className={cn('rounded-xl border p-3', lprInsetClass)}>
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.duration')}
+                      </div>
+                      <div className="text-foreground mt-2 text-sm font-medium dark:text-slate-100">
+                        {formatDuration(selectedVisit.durationSeconds, locale, durationLabels)}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <SheetFooter className="mt-4 flex-row justify-start">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
-                    onClick={() => openLiveView(selectedVisit.cameraId)}
-                  >
-                    <Eye className={cn('h-4 w-4', isRtl ? 'ml-2' : 'mr-2')} />
-                    {t('inspector.viewLive')}
-                  </Button>
-                </SheetFooter>
-              </div>
-
-              <div className="space-y-3">
-                <div
-                  className={cn(
-                    'text-xs font-semibold uppercase tracking-[0.18em]',
-                    lprSubtleTextClass,
-                  )}
-                >
-                  {t('inspector.snapshots')}
-                </div>
-                <div className="flex gap-3 overflow-x-auto pb-1">
-                  {snapshots.map((snapshot) => (
+                  <div className="mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]">
                     <div
-                      key={`${snapshot.tag}-${snapshot.ts}-${snapshot.imageUrl}`}
-                      className="border-border bg-card min-w-[220px] overflow-hidden rounded-2xl border dark:border-[#1e2d3e] dark:bg-[#111820]"
+                      className={cn(
+                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                        lprSubtleTextClass,
+                      )}
                     >
-                      <div className="bg-muted/60 aspect-video overflow-hidden dark:bg-[#1a2435]">
-                        <LprSnapshotImage
-                          canView={canEvidence}
-                          snapshot={snapshot}
-                          plateText={selectedVisit.plateText}
-                          fallbackClassName={cn(
-                            'bg-muted/60 dark:bg-[#1a2435]',
-                            lprSubtleTextClass,
-                          )}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-3 p-3">
-                        <Badge
-                          variant="outline"
-                          className="border-border bg-muted/60 text-foreground px-2 py-0.5 text-[10px] capitalize dark:border-[#2a3f56] dark:bg-[#151d28] dark:text-slate-200"
-                        >
-                          {snapshot.tag === 'exit'
-                            ? t('ledger.snapshotTags.exit')
-                            : t('ledger.snapshotTags.entry')}
-                        </Badge>
-                        <div className={cn('text-xs', lprSubtleTextClass)}>
-                          {formatLocalTime(snapshot.ts, locale)}
-                        </div>
-                      </div>
+                      {t('inspector.evidenceTrail')}
                     </div>
-                  ))}
-                  {!snapshots.length ? (
-                    <div className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-6 text-sm dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500">
-                      {t('inspector.noSnapshots')}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Badge
+                        variant="outline"
+                        className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
+                      >
+                        {t('evidence.entrySnapshot')}:{' '}
+                        {evidenceLabel(
+                          selectedVisit.entrySnapshot?.mediaState,
+                          selectedVisit.entrySnapshot?.imageUrl,
+                          canEvidence,
+                          t,
+                          selectedVisit.entrySnapshot
+                            ? snapshotImageFailed(selectedVisit.entrySnapshot)
+                            : false,
+                        )}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
+                      >
+                        {t('evidence.exitSnapshot')}:{' '}
+                        {evidenceLabel(
+                          selectedVisit.exitSnapshot?.mediaState,
+                          selectedVisit.exitSnapshot?.imageUrl,
+                          canEvidence,
+                          t,
+                          selectedVisit.exitSnapshot
+                            ? snapshotImageFailed(selectedVisit.exitSnapshot)
+                            : false,
+                        )}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
+                      >
+                        {t('evidence.recording')}:{' '}
+                        {evidenceLabel(
+                          selectedVisit.recording?.state,
+                          selectedVisit.recording?.url,
+                          canRecordings,
+                          t,
+                        )}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
+                      >
+                        {!canAnnotate
+                          ? t('evidence.restricted')
+                          : selectedVisit.visitorLog.length
+                            ? selectedVisit.visitorLog.length === 1
+                              ? t('inspector.visitLogOne', {
+                                  count: selectedVisit.visitorLog.length,
+                                })
+                              : t('inspector.visitLogOther', {
+                                  count: selectedVisit.visitorLog.length,
+                                })
+                            : t('inspector.noVisitLogs')}
+                      </Badge>
+                    </div>
+                  </div>
+                  {hasAiRuleContext(selectedVisit) ? (
+                    <div className="mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]">
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.aiRuleContext')}
+                      </div>
+                      <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                        {selectedVisit.aiRuleId ? (
+                          <div>
+                            <span className={lprSubtleTextClass}>{t('inspector.aiRule')}: </span>
+                            <span className="font-mono">{selectedVisit.aiRuleId}</span>
+                          </div>
+                        ) : null}
+                        {selectedVisit.aiRuleGeometryId ? (
+                          <div>
+                            <span className={lprSubtleTextClass}>
+                              {t('inspector.aiGeometry')}:{' '}
+                            </span>
+                            <span className="font-mono">{selectedVisit.aiRuleGeometryId}</span>
+                          </div>
+                        ) : null}
+                        {selectedVisit.criteriaHash || selectedVisit.criteriaRevisionId ? (
+                          <div>
+                            <span className={lprSubtleTextClass}>{t('inspector.criteria')}: </span>
+                            <span className="font-mono">
+                              {shortAiRuleToken(
+                                selectedVisit.criteriaHash ?? selectedVisit.criteriaRevisionId,
+                              )}
+                            </span>
+                          </div>
+                        ) : null}
+                        {selectedVisit.calibrationVersion !== undefined ||
+                        selectedVisit.topologyCursor ? (
+                          <div>
+                            <span className={lprSubtleTextClass}>
+                              {t('inspector.calibration')}:{' '}
+                            </span>
+                            <span className="font-mono">
+                              {[
+                                selectedVisit.calibrationVersion !== undefined
+                                  ? `v${selectedVisit.calibrationVersion}`
+                                  : null,
+                                selectedVisit.topologyCursor,
+                              ]
+                                .filter(Boolean)
+                                .join(' / ')}
+                            </span>
+                          </div>
+                        ) : null}
+                        {selectedVisit.sourceEventId ? (
+                          <div>
+                            <span className={lprSubtleTextClass}>
+                              {t('inspector.sourceEvent')}:{' '}
+                            </span>
+                            <span className="font-mono">
+                              {shortAiRuleToken(selectedVisit.sourceEventId)}
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                   ) : null}
-                </div>
-              </div>
-
-              <div className="border-border bg-card space-y-3 rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]">
-                <div
-                  className={cn(
-                    'flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]',
-                    lprSubtleTextClass,
-                  )}
-                >
-                  <Camera className="h-4 w-4" />
-                  {t('inspector.recordings')}
-                </div>
-                {selectedVisit.recording &&
-                selectedVisit.recording.state === 'available' &&
-                selectedVisit.recording.url &&
-                canRecordings ? (
-                  <div className="space-y-3">
-                    <div className={cn('text-sm', lprMutedTextClass)}>
-                      {t('inspector.recordingDescription')}
+                  <div className="mt-4 space-y-4">
+                    <div
+                      className={cn(
+                        'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                        lprSubtleTextClass,
+                      )}
+                    >
+                      {t('inspector.actions')}
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedVisit.recording.playable ? (
-                        <Button type="button" variant="outline" asChild>
-                          <a href={selectedVisit.recording.url} target="_blank" rel="noreferrer">
-                            {t('inspector.playRecording')}
-                          </a>
+                    <div className="space-y-2">
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.vehiclePolicyActions')}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            policyButtonClass,
+                            isMonitoredPolicy &&
+                              'border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-200',
+                          )}
+                          onClick={() => policyOpen(selectedVisit, 'monitor')}
+                          disabled={!canPolicies}
+                        >
+                          {t('inspector.alertOnDetection')}
                         </Button>
-                      ) : null}
-                      {selectedVisit.recording.downloadable ? (
-                        <Button type="button" variant="outline" asChild>
-                          <a href={selectedVisit.recording.url} download>
-                            {t('inspector.downloadRecording')}
-                          </a>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            policyButtonClass,
+                            policyState.automateGateAccess &&
+                              'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300',
+                          )}
+                          onClick={() => policyOpen(selectedVisit, 'auto_allow')}
+                          disabled={!canPolicies}
+                        >
+                          {t('inspector.allowEntry')}
                         </Button>
-                      ) : null}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            policyButtonClass,
+                            policyState.restrictEntry &&
+                              'border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300',
+                          )}
+                          onClick={() => policyOpen(selectedVisit, 'restrict')}
+                          disabled={!canPolicies}
+                        >
+                          {t('inspector.restrictEntry')}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={policyButtonClass}
+                          onClick={() => policyOpen(selectedVisit, 'configure')}
+                          disabled={!canPolicies}
+                        >
+                          {t('inspector.configurePolicy')}
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.escalationActions')}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300"
+                        onClick={onFlagAuthorities}
+                        disabled={!canAuthorities || flagAuthoritiesPending}
+                      >
+                        <ShieldAlert className={cn('h-4 w-4', isRtl ? 'ml-2' : 'mr-2')} />
+                        {flagAuthoritiesPending
+                          ? t('inspector.flagging')
+                          : t('inspector.flagAuthorities')}
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.visitRecordActions')}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className={policyButtonClass}
+                        onClick={() => visitOpen(selectedVisit)}
+                        disabled={!canAnnotate}
+                      >
+                        {t('inspector.addEntry')}
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      <div
+                        className={cn(
+                          'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                          lprSubtleTextClass,
+                        )}
+                      >
+                        {t('inspector.visitDecisionActions')}
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <Badge
+                          variant="outline"
+                          className="border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]"
+                        >
+                          {formatLprVisitDecisionLabel(
+                            selectedVisit.latestVisitDecision?.decision,
+                            (key) => t(key),
+                          )}
+                        </Badge>
+                        {LPR_VISIT_DECISION_ACTIONS.map((decision) => (
+                          <Button
+                            key={decision}
+                            type="button"
+                            variant="outline"
+                            className={cn(
+                              policyButtonClass,
+                              'h-auto min-h-11 whitespace-normal px-3 py-2',
+                            )}
+                            aria-busy={visitDecisionPending === decision}
+                            onClick={() =>
+                              setDecisionConfirmation({
+                                visitId: selectedVisit.id,
+                                decision,
+                                note:
+                                  retryDecision === decision
+                                    ? retryDecisionNote ||
+                                      selectedVisit.latestVisitDecision?.approvalNote ||
+                                      ''
+                                    : '',
+                              })
+                            }
+                            disabled={
+                              !canAnnotate ||
+                              decisionUnavailable ||
+                              decisionBusy ||
+                              (decision === 'escalated' && pendingEscalationByAnotherPrincipal) ||
+                              Boolean(retryDecision && retryDecision !== decision) ||
+                              refreshing ||
+                              stale ||
+                              (selectedVisit.latestVisitDecision?.decision === decision &&
+                                !retryDecision &&
+                                !['pending', 'processing'].includes(
+                                  selectedVisit.latestVisitDecision.notificationStatus ?? '',
+                                ))
+                            }
+                          >
+                            {visitDecisionPending === decision
+                              ? t('inspector.savingDecision')
+                              : formatLprVisitDecisionLabel(decision, (key) => t(key))}
+                          </Button>
+                        ))}
+                      </div>
+                      {visitDecisionFeedback && (
+                        <div role="status" className="rounded-xl border p-3 text-sm">
+                          <div className="font-medium">
+                            {t(`inspector.decisionDialog.${visitDecisionFeedback.status}`)}
+                          </div>
+                        </div>
+                      )}
+                      <div className={cn('rounded-xl border p-3', lprInsetClass)}>
+                        <div
+                          className={cn(
+                            'text-[10px] font-semibold uppercase tracking-[0.18em]',
+                            lprSubtleTextClass,
+                          )}
+                        >
+                          {t('inspector.decisionHistory')}
+                        </div>
+                        {selectedVisit.visitDecisions.length ? (
+                          <div className="mt-3 space-y-2">
+                            {selectedVisit.visitDecisions.map((decision) => (
+                              <div
+                                key={decision.id}
+                                className="flex min-w-0 flex-col gap-2 break-words text-xs sm:flex-row sm:justify-between"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-foreground font-medium dark:text-slate-100">
+                                    {formatLprVisitDecisionLabel(decision.decision, (key) =>
+                                      t(key),
+                                    )}
+                                  </div>
+                                  <div className={lprSubtleTextClass}>
+                                    {decision.approvalNote ?? decision.notes ?? '--'}
+                                    {decision.notificationStatus && (
+                                      <div
+                                        data-raw-notification-status={decision.notificationStatus}
+                                      >
+                                        {decision.notificationStatus === 'emitted'
+                                          ? t('inspector.escalationAccepted')
+                                          : decision.decision === 'escalated' &&
+                                              retryDecision === 'escalated' &&
+                                              decision.idempotencyKey ===
+                                                selectedVisit.latestVisitDecision?.idempotencyKey &&
+                                              decision.createdBySubject === principalId
+                                            ? t('inspector.escalationPending')
+                                            : t('inspector.decisionDialog.delivery', {
+                                                status: formatNotificationStatus(
+                                                  decision.notificationStatus,
+                                                  t,
+                                                ),
+                                              })}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className={cn('min-w-0 sm:text-end', lprSubtleTextClass)}>
+                                  <div>{formatLocalTime(decision.createdAt, locale)}</div>
+                                  <div>{decision.approvedByName ?? decision.createdBy ?? '--'}</div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className={cn('mt-3 text-xs', lprSubtleTextClass)}>
+                            {t('inspector.noDecisionHistory')}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  <div className={cn('text-sm', lprSubtleTextClass)}>
-                    {!canRecordings
-                      ? t('inspector.recordingUnauthorized')
-                      : selectedVisit.recording?.state === 'processing'
-                        ? t('evidence.processing')
-                        : selectedVisit.recording?.state === 'restricted'
-                          ? t('evidence.restricted')
-                          : t('inspector.noRecording')}
-                  </div>
-                )}
-              </div>
+                  <SheetFooter className="mt-4 flex-row justify-start">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
+                      onClick={() => openLiveView(selectedVisit.cameraId)}
+                    >
+                      <Eye className={cn('h-4 w-4', isRtl ? 'ml-2' : 'mr-2')} />
+                      {t('inspector.viewLive')}
+                    </Button>
+                  </SheetFooter>
+                </div>
 
-              <div className="border-border bg-card space-y-3 rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]">
-                <div className="flex items-center justify-between gap-3">
+                <div className="space-y-3">
                   <div
                     className={cn(
                       'text-xs font-semibold uppercase tracking-[0.18em]',
                       lprSubtleTextClass,
                     )}
                   >
-                    {t('inspector.passengerDetails')}
+                    {t('inspector.snapshots')}
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className={policyButtonClass}
-                    onClick={() => visitOpen(selectedVisit)}
-                    disabled={!canAnnotate}
-                  >
-                    {t('inspector.addEntry')}
-                  </Button>
-                </div>
-                {canAnnotate && selectedVisit.visitorLog.length ? (
-                  <div className="space-y-3">
-                    {selectedVisit.visitorLog.map((log) => (
-                      <div key={log.id} className={cn('rounded-xl border p-3', lprInsetClass)}>
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="text-foreground font-medium dark:text-slate-100">
-                              {formatPurposeLabel(log.purpose, log.purposeLabel, t)}
-                            </div>
-                            <div className={cn('text-xs', lprSubtleTextClass)}>
-                              {log.destination || t('inspector.noDestinationRecorded')}
-                            </div>
-                          </div>
+                  <div className="flex gap-3 overflow-x-auto pb-1">
+                    {snapshots.map((snapshot) => (
+                      <div
+                        key={`${selectedVisit.id}-${snapshot.tag}-${snapshot.ts}-${snapshot.imageUrl}`}
+                        className="border-border bg-card min-w-[220px] overflow-hidden rounded-2xl border dark:border-[#1e2d3e] dark:bg-[#111820]"
+                      >
+                        <div className="bg-muted/60 aspect-video overflow-hidden dark:bg-[#1a2435]">
+                          <LprSnapshotImage
+                            canView={canEvidence}
+                            snapshot={snapshot}
+                            plateText={selectedVisit.plateText}
+                            onImageFailure={() => {
+                              const key = snapshotEvidenceKey(snapshot);
+                              setFailedSnapshotEvidence((current) => ({ ...current, [key]: true }));
+                            }}
+                            fallbackClassName={cn(
+                              'bg-muted/60 dark:bg-[#1a2435]',
+                              lprSubtleTextClass,
+                            )}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-3 p-3">
+                          <Badge
+                            variant="outline"
+                            className="border-border bg-muted/60 text-foreground px-2 py-0.5 text-[10px] capitalize dark:border-[#2a3f56] dark:bg-[#151d28] dark:text-slate-200"
+                          >
+                            {snapshot.tag === 'exit'
+                              ? t('ledger.snapshotTags.exit')
+                              : t('ledger.snapshotTags.entry')}
+                          </Badge>
                           <div className={cn('text-xs', lprSubtleTextClass)}>
-                            {formatLocalTime(log.ts, locale)}
+                            {formatLocalTime(snapshot.ts, locale)}
                           </div>
                         </div>
-                        <div
-                          className={cn(
-                            'mt-3 grid gap-2 text-xs sm:grid-cols-2',
-                            lprSubtleTextClass,
-                          )}
-                        >
-                          <div>
-                            {t('inspector.passengersLabel')} {log.passengerCount ?? '--'}
-                          </div>
-                          <div>
-                            {t('inspector.expectedDurationLabel')} {log.expectedDuration || '--'}
-                          </div>
-                          <div>
-                            {t('inspector.contactLabel')} {log.contactName || '--'}
-                          </div>
-                          <div>
-                            {t('inspector.phoneLabel')} {log.contactPhone || '--'}
-                          </div>
-                        </div>
-                        {log.notes ? (
-                          <div className="text-foreground mt-3 text-sm dark:text-slate-200">
-                            {log.notes}
-                          </div>
-                        ) : null}
                       </div>
                     ))}
+                    {!snapshots.length ? (
+                      <div className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-6 text-sm dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500">
+                        {t('inspector.noSnapshots')}
+                      </div>
+                    ) : null}
                   </div>
-                ) : (
-                  <div className={cn('text-sm', lprSubtleTextClass)}>
-                    {canAnnotate ? t('inspector.noVisitDetails') : t('evidence.restricted')}
+                </div>
+
+                <div className="border-border bg-card space-y-3 rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]">
+                  <div
+                    className={cn(
+                      'flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]',
+                      lprSubtleTextClass,
+                    )}
+                  >
+                    <Camera className="h-4 w-4" />
+                    {t('inspector.recordings')}
                   </div>
-                )}
+                  {selectedVisit.recording &&
+                  selectedVisit.recording.state === 'available' &&
+                  selectedVisit.recording.url &&
+                  canRecordings ? (
+                    <div className="space-y-3">
+                      <div className={cn('text-sm', lprMutedTextClass)}>
+                        {t('inspector.recordingDescription')}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedVisit.recording.playable ? (
+                          <Button type="button" variant="outline" asChild>
+                            <a href={selectedVisit.recording.url} target="_blank" rel="noreferrer">
+                              {t('inspector.playRecording')}
+                            </a>
+                          </Button>
+                        ) : null}
+                        {selectedVisit.recording.downloadable ? (
+                          <Button type="button" variant="outline" asChild>
+                            <a href={selectedVisit.recording.url} download>
+                              {t('inspector.downloadRecording')}
+                            </a>
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={cn('text-sm', lprSubtleTextClass)}>
+                      {!canRecordings
+                        ? t('inspector.recordingUnauthorized')
+                        : selectedVisit.recording?.state === 'processing'
+                          ? t('evidence.processing')
+                          : selectedVisit.recording?.state === 'expired'
+                            ? t('evidence.expired')
+                            : selectedVisit.recording?.state === 'unavailable'
+                              ? t('evidence.unavailable')
+                              : selectedVisit.recording?.state === 'restricted'
+                                ? t('evidence.restricted')
+                                : t('inspector.noRecording')}
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-border bg-card space-y-3 rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]">
+                  <div className="flex items-center justify-between gap-3">
+                    <div
+                      className={cn(
+                        'text-xs font-semibold uppercase tracking-[0.18em]',
+                        lprSubtleTextClass,
+                      )}
+                    >
+                      {t('inspector.passengerDetails')}
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className={policyButtonClass}
+                      onClick={() => visitOpen(selectedVisit)}
+                      disabled={!canAnnotate}
+                    >
+                      {t('inspector.addEntry')}
+                    </Button>
+                  </div>
+                  {canAnnotate && selectedVisit.visitorLog.length ? (
+                    <div className="space-y-3">
+                      {selectedVisit.visitorLog.map((log) => (
+                        <div key={log.id} className={cn('rounded-xl border p-3', lprInsetClass)}>
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="text-foreground font-medium dark:text-slate-100">
+                                {formatPurposeLabel(log.purpose, log.purposeLabel, t)}
+                              </div>
+                              <div className={cn('text-xs', lprSubtleTextClass)}>
+                                {log.destination || t('inspector.noDestinationRecorded')}
+                              </div>
+                            </div>
+                            <div className={cn('text-xs', lprSubtleTextClass)}>
+                              {formatLocalTime(log.ts, locale)}
+                            </div>
+                          </div>
+                          <div
+                            className={cn(
+                              'mt-3 grid gap-2 text-xs sm:grid-cols-2',
+                              lprSubtleTextClass,
+                            )}
+                          >
+                            <div>
+                              {t('inspector.passengersLabel')} {log.passengerCount ?? '--'}
+                            </div>
+                            <div>
+                              {t('inspector.expectedDurationLabel')} {log.expectedDuration || '--'}
+                            </div>
+                            <div>
+                              {t('inspector.contactLabel')} {log.contactName || '--'}
+                            </div>
+                            <div>
+                              {t('inspector.phoneLabel')} {log.contactPhone || '--'}
+                            </div>
+                          </div>
+                          {log.notes ? (
+                            <div className="text-foreground mt-3 text-sm dark:text-slate-200">
+                              {log.notes}
+                            </div>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className={cn('text-sm', lprSubtleTextClass)}>
+                      {canAnnotate ? t('inspector.noVisitDetails') : t('evidence.restricted')}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-8 text-sm dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500">
+                {t('inspector.emptySelection')}
               </div>
-            </>
-          ) : (
-            <div className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-8 text-sm dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500">
-              {t('inspector.emptySelection')}
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Dialog
+        open={Boolean(decisionConfirmation && selectedVisit?.id === decisionConfirmation.visitId)}
+        onOpenChange={(next) => {
+          if (!next && !decisionBusy) setDecisionConfirmation(null);
+        }}
+      >
+        {decisionConfirmation && selectedVisit?.id === decisionConfirmation.visitId && (
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{t('inspector.decisionDialog.title')}</DialogTitle>
+              <DialogDescription>{t('inspector.decisionDialog.description')}</DialogDescription>
+            </DialogHeader>
+            <dl className="grid gap-3 rounded-xl border p-3 text-sm sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className={lprSubtleTextClass}>{t('inspector.decisionDialog.plate')}</dt>
+                <dd className="break-all font-mono">{selectedVisit.plateText}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className={lprSubtleTextClass}>{t('inspector.decisionDialog.visit')}</dt>
+                <dd className="break-all">{selectedVisit.id}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className={lprSubtleTextClass}>{t('inspector.decisionDialog.decision')}</dt>
+                <dd>
+                  {formatLprVisitDecisionLabel(decisionConfirmation.decision, (key) => t(key))}
+                </dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className={lprSubtleTextClass}>{t('inspector.decisionDialog.consequence')}</dt>
+                <dd>
+                  {t(`inspector.decisionDialog.consequences.${decisionConfirmation.decision}`)}
+                </dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className={lprSubtleTextClass}>{t('inspector.decisionDialog.scope')}</dt>
+                <dd>{t('inspector.decisionDialog.scopeDescription')}</dd>
+              </div>
+            </dl>
+            <div className="space-y-2">
+              <Label htmlFor="lpr-visit-decision-note">{t('inspector.decisionDialog.note')}</Label>
+              <Textarea
+                id="lpr-visit-decision-note"
+                value={decisionConfirmation.note}
+                onChange={(event) =>
+                  setDecisionConfirmation((current) =>
+                    current ? { ...current, note: event.target.value } : current,
+                  )
+                }
+                placeholder={t('inspector.decisionDialog.notePlaceholder')}
+                maxLength={1000}
+                readOnly={confirmationRetrying}
+                disabled={decisionBusy}
+                rows={3}
+              />
+              {confirmationRetrying && (
+                <p className={cn('text-xs', lprSubtleTextClass)}>
+                  {t('inspector.decisionDialog.retryNote')}
+                </p>
+              )}
             </div>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
+            {confirmationFeedback && (
+              <div role="status" className="rounded-lg border p-3 text-sm">
+                {confirmationSaving
+                  ? t('inspector.decisionDialog.saving')
+                  : confirmationChecking
+                    ? t('inspector.decisionDialog.checking')
+                    : t(`inspector.decisionDialog.${confirmationFeedback.status}`)}
+              </div>
+            )}
+            <DialogFooter>
+              {confirmationDone ? (
+                <Button type="button" onClick={() => setDecisionConfirmation(null)}>
+                  {t('inspector.decisionDialog.done')}
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={decisionBusy}
+                    onClick={() => setDecisionConfirmation(null)}
+                  >
+                    {t('inspector.decisionDialog.cancel')}
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={decisionBusy || !canAnnotate || stale || refreshing}
+                    onClick={() => {
+                      if (decisionConfirmation.visitId !== selectedVisit.id) {
+                        setDecisionConfirmation(null);
+                        return;
+                      }
+                      onRecordVisitDecision(
+                        decisionConfirmation.decision,
+                        decisionConfirmation.note,
+                      );
+                    }}
+                  >
+                    {confirmationSaving
+                      ? t('inspector.savingDecision')
+                      : confirmationChecking
+                        ? t('inspector.decisionDialog.checking')
+                        : confirmationRetrying
+                          ? t('inspector.decisionDialog.retry')
+                          : t('inspector.decisionDialog.confirm')}
+                  </Button>
+                </>
+              )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+    </>
   );
 }
 

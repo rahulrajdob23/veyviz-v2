@@ -15,7 +15,11 @@ describe('ForensicsDispatchOutboxStore', () => {
     const sql = String(query.mock.calls[0][0]).replace(/\s+/g, ' ');
     expect(sql).toContain('RETURNING outbox.outbox_id, outbox.tenant_id');
     expect(sql).not.toMatch(/RETURNING\s+outbox_id,/);
+    expect(sql).toContain("COALESCE(request_json->>'target', 'processor') = ANY($3::text[])");
     expect(claimed[0]?.id).toBe(row.outbox_id);
+    // Persisted pre-variant rows still resolve to processor.
+    expect(claimed[0]?.request.target).toBe('processor');
+    expect(query.mock.calls[0]?.[1]).toEqual([1, expect.any(Number), ['processor', 'ai_inbox']]);
   });
 
   it('tenant-qualifies dispatch terminal state transitions', async () => {
@@ -65,6 +69,7 @@ function buildDispatchRecord() {
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     request: {
+      target: 'processor' as const,
       searchId: 'search-1',
       taskId: 'task-1',
       tenantId: 'tenant-demo',

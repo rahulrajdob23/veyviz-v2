@@ -768,19 +768,33 @@ describe('AnalyticsQueriesService LNPR', () => {
       floors: 1,
       stores: 1,
       storesPerFloor: 1,
+      alertCountMetric: 'grouped_incidents',
       alertsByFloor: [{ name: 'Floor A', count: 2, category: 'suspicious' }],
       alertsByZone: [{ name: 'Zone A', count: 1, category: 'operational' }],
     });
+    const [floorPipeline, zonePipeline] = alertModel.aggregate.mock.calls.map(
+      ([pipeline]) => pipeline,
+    );
+    expect(floorPipeline[2].$group._id).toEqual({
+      $cond: [
+        {
+          $and: [{ $eq: [{ $type: '$incidentId' }, 'string'] }, { $ne: ['$incidentId', ''] }],
+        },
+        { $concat: ['incident:', '$incidentId'] },
+        { $concat: ['alert:', { $toString: { $ifNull: ['$id', '$_id'] } }] },
+      ],
+    });
+    expect(zonePipeline[2].$group._id).toEqual(floorPipeline[2].$group._id);
   });
 
   it('returns source-backed queue breach totals with rule provenance filters and camera scope', async () => {
     const alertModel = {
       aggregate: jest.fn().mockResolvedValue([
         {
-          totals: [{ total: 2, openTotal: 1 }],
-          byFloor: [{ id: 'floor-a', name: 'Floor A', count: 2 }],
-          byZone: [{ id: 'zone-1', name: 'Queue Zone', count: 2 }],
-          byCamera: [{ id: 'cam-1', name: 'Gate Cam', count: 2 }],
+          totals: [{ total: 1, detectionTotal: 2, newTotal: 0, ongoingTotal: 1, openTotal: 1 }],
+          byFloor: [{ id: 'floor-a', name: 'Floor A', count: 1 }],
+          byZone: [{ id: 'zone-1', name: 'Queue Zone', count: 1 }],
+          byCamera: [{ id: 'cam-1', name: 'Gate Cam', count: 1 }],
           byRule: [
             {
               ruleId: 'rule-queue-1',
@@ -788,12 +802,14 @@ describe('AnalyticsQueriesService LNPR', () => {
               ruleIntent: 'queue_zone',
               geometryId: 'geom-queue-1',
               calibrationVersion: 12,
-              count: 2,
+              count: 1,
             },
           ],
           items: [
             {
-              id: 'alert-1',
+              id: 'incident-queue-1',
+              incidentId: 'incident-queue-1',
+              detectionCountInRange: 2,
               ts: 1_772_481_600_000,
               status: 'open',
               severity: 'high',
@@ -856,13 +872,18 @@ describe('AnalyticsQueriesService LNPR', () => {
         ['cam-1'],
       ),
     ).resolves.toEqual({
-      total: 2,
+      total: 1,
+      detectionTotal: 2,
+      newTotal: 0,
+      ongoingTotal: 1,
       openTotal: 1,
+      metric: 'grouped_incidents',
+      timeBasis: 'detection_event_time',
       from: 1_772_481_600_000,
       to: 1_772_567_999_999,
-      byFloor: [{ id: 'floor-a', name: 'Floor A', count: 2 }],
-      byZone: [{ id: 'zone-1', name: 'Queue Zone', count: 2 }],
-      byCamera: [{ id: 'cam-1', name: 'Gate Cam', count: 2 }],
+      byFloor: [{ id: 'floor-a', name: 'Floor A', count: 1 }],
+      byZone: [{ id: 'zone-1', name: 'Queue Zone', count: 1 }],
+      byCamera: [{ id: 'cam-1', name: 'Gate Cam', count: 1 }],
       byRule: [
         {
           ruleId: 'rule-queue-1',
@@ -870,12 +891,14 @@ describe('AnalyticsQueriesService LNPR', () => {
           ruleIntent: 'queue_zone',
           geometryId: 'geom-queue-1',
           calibrationVersion: 12,
-          count: 2,
+          count: 1,
         },
       ],
       items: [
         expect.objectContaining({
-          id: 'alert-1',
+          id: 'incident-queue-1',
+          incidentId: 'incident-queue-1',
+          detectionCountInRange: 2,
           ruleIntent: 'queue_zone',
           ruleId: 'rule-queue-1',
           geometryId: 'geom-queue-1',
@@ -1601,7 +1624,7 @@ describe('AnalyticsQueriesService direct-reading availability', () => {
 
     const result = await service.getHotColdZones('tenant-a');
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       hot: null,
       cold: null,
       crossingTotals: {
@@ -1741,5 +1764,69 @@ describe('AnalyticsQueriesService direct-reading availability', () => {
         { time: '10:00', averageDirectReading: null },
       ],
     });
+  });
+
+  it('keeps crossing-only occupancy unavailable and observed empty areas at zero', async () => {
+    const eventModel = {
+      aggregate: jest
+        .fn()
+        .mockResolvedValueOnce([
+          { _id: 9, entries: 2, exits: 1 },
+          { _id: 10, entries: 0, exits: 0 },
+        ])
+        .mockResolvedValueOnce([{ _id: 10, avg_occupancy: 0, peak_occupancy: 0 }]),
+    };
+    const service = serviceWithModels({ perimeterModel: {}, eventModel });
+    const result = await service.getTrends('tenant-a', 'day', 'line-a');
+    expect(result.data).toEqual([
+      { _id: 9, entries: 2, exits: 1, avg_occupancy: null, peak_occupancy: null },
+      { _id: 10, entries: 0, exits: 0, avg_occupancy: 0, peak_occupancy: 0 },
+    ]);
+  });
+
+  it('keeps camera history access scoped when no perimeter rows exist', async () => {
+    const eventModel = { aggregate: jest.fn().mockResolvedValue([]) };
+    const perimeterModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue([]),
+      }),
+    };
+    const cameraModel = {
+      findOne: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue(null),
+      }),
+    };
+    const service = serviceWithModels({ perimeterModel, eventModel, cameraModel });
+    await service.getUnitHistory('tenant-a', 'restricted-camera', 'day', 'camera', [
+      'allowed-camera',
+    ]);
+    for (const [pipeline] of eventModel.aggregate.mock.calls) {
+      expect(pipeline[0].$match).toMatchObject({ tenantId: 'tenant-a', cameraId: { $in: [] } });
+    }
+  });
+
+  it('keeps separate calendar dates at the ends of a rolling week', async () => {
+    const eventModel = {
+      aggregate: jest
+        .fn()
+        .mockResolvedValueOnce([
+          { _id: '2026-09-23', entries: 2, exits: 0 },
+          { _id: '2026-09-30', entries: 5, exits: 1 },
+        ])
+        .mockResolvedValueOnce([]),
+    };
+    const service = serviceWithModels({ perimeterModel: {}, eventModel });
+    const result = await service.getTrends('tenant-a', 'week', 'line-a');
+    expect(result.data.map((row) => [row._id, row.entries])).toEqual([
+      ['2026-09-23', 2],
+      ['2026-09-30', 5],
+    ]);
+    for (const [pipeline] of eventModel.aggregate.mock.calls) {
+      expect(pipeline[1].$group._id).toEqual({
+        $dateToString: { format: '%Y-%m-%d', date: '$tsDate' },
+      });
+    }
   });
 });

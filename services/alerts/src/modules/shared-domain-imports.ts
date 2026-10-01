@@ -7,6 +7,18 @@ import {
   AlertIncidentSchema,
 } from '../models/alert-incident.model';
 import {
+  AlertsIncidentJournalCursorEntity,
+  AlertsIncidentJournalCursorSchema,
+  AlertsIncidentJournalEntity,
+  AlertsIncidentJournalSchema,
+} from '../models/alerts-incident-journal.model';
+import {
+  AlertsIncidentChangeCursorEntity,
+  AlertsIncidentChangeCursorSchema,
+  AlertsIncidentChangeEntity,
+  AlertsIncidentChangeSchema,
+} from '../models/alerts-incident-change.model';
+import {
   AlertsOutboxEventEntity,
   AlertsOutboxEventSchema,
 } from '../models/alerts-outbox-event.model';
@@ -34,6 +46,19 @@ import {
 const MODEL_DEFINITIONS = [
   { name: AlertEntity.name, schema: AlertSchema },
   { name: AlertIncidentEntity.name, schema: AlertIncidentSchema },
+  {
+    name: AlertsIncidentJournalEntity.name,
+    schema: AlertsIncidentJournalSchema,
+  },
+  {
+    name: AlertsIncidentJournalCursorEntity.name,
+    schema: AlertsIncidentJournalCursorSchema,
+  },
+  { name: AlertsIncidentChangeEntity.name, schema: AlertsIncidentChangeSchema },
+  {
+    name: AlertsIncidentChangeCursorEntity.name,
+    schema: AlertsIncidentChangeCursorSchema,
+  },
   { name: AlertsOutboxEventEntity.name, schema: AlertsOutboxEventSchema },
   { name: CameraEntity.name, schema: CameraSchema },
   { name: ZoneEntity.name, schema: ZoneSchema },

@@ -1,18 +1,34 @@
 import {
   BadRequestException,
+  ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import {
+  AiInboxRequestSchema,
+  AiObservedIntervalSchema,
+  AiRouteIdSchema,
+  type AiInboxRequest,
+} from '@veyviz/contracts';
 import { aggregateForensicsStatus, flattenForensicsResults } from '../../services/forensics.store';
-import { ForensicsDispatchOutboxStore } from '../../orchestrator/forensics-outbox.store';
+import {
+  ForensicsDispatchOutboxStore,
+  type ForensicsDispatchRequest,
+} from '../../orchestrator/forensics-outbox.store';
 import {
   mapInternalTaskStatusToPublicStatus,
   normalizeInternalTaskStatus,
 } from '../../orchestrator/forensics-state-machine';
-import { ForensicsProcessorAdapterService } from '../../services/processor-adapter.service';
+import {
+  ForensicsProcessorAdapterService,
+  assertRecordingSourceUrl,
+} from '../../services/processor-adapter.service';
 import {
   buildForensicsCallbackHistoryItem,
   buildForensicsCallbackDedupeKey,
@@ -41,11 +57,81 @@ import type { InternalServiceJwtClaims } from '../internal-service-jwt';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { ForensicsStore } from '../../services/forensics.store';
 import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
+import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
+import {
+  ForensicsAiExecutionConfigInputSchema,
+  ForensicsAiExecutionConfigService,
+} from '../../services/forensics-ai-execution-config.service';
+import { AiInboxRuntimeAuthority } from '../../services/ai-inbox.runtime';
 import {
   ForensicsOwnerFacade,
   type ForensicsPrincipalContext,
   type ForensicsPublicProjection,
 } from './forensics-owner.facade';
+
+export const FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER =
+  'FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER';
+
+const ForensicsAiReferenceSchema = AiRouteIdSchema;
+
+export const ForensicsAiFaceSearchConfigurationSchema = z
+  .object({
+    tenantId: ForensicsAiReferenceSchema,
+    serviceClientId: ForensicsAiReferenceSchema,
+    recordingId: ForensicsAiReferenceSchema,
+    cameraRef: ForensicsAiReferenceSchema,
+    scopeKind: z.enum(['site', 'zone']),
+    scopeRef: ForensicsAiReferenceSchema,
+    subjectRef: ForensicsAiReferenceSchema,
+    sourceEpoch: ForensicsAiReferenceSchema,
+    configurationRevision: ForensicsAiReferenceSchema,
+    recipeVersion: ForensicsAiReferenceSchema,
+    providerVersion: ForensicsAiReferenceSchema,
+    modelGeneration: ForensicsAiReferenceSchema,
+    executionMode: z.enum(['live', 'mock']),
+    requestedInterval: AiObservedIntervalSchema,
+  })
+  .strict();
+
+export type ForensicsAiFaceSearchConfiguration = z.infer<
+  typeof ForensicsAiFaceSearchConfigurationSchema
+>;
+
+export type ForensicsAiFaceSearchConfigurationQuery = Pick<
+  ForensicsAiFaceSearchConfiguration,
+  | 'tenantId'
+  | 'serviceClientId'
+  | 'recordingId'
+  | 'cameraRef'
+  | 'scopeKind'
+  | 'scopeRef'
+  | 'subjectRef'
+> & { searchId: string; taskId: string; faceAttachmentId: string; faceUrl: string };
+
+export interface ForensicsAiFaceSearchConfigurationReader {
+  readCommitted(
+    query: ForensicsAiFaceSearchConfigurationQuery,
+  ): Promise<ForensicsAiFaceSearchConfiguration>;
+  readRevision(
+    query: ForensicsAiFaceSearchConfigurationQuery,
+    configurationRevision: string,
+  ): Promise<ForensicsAiFaceSearchConfiguration>;
+}
+
+/** No configuration owner is wired in this deployment; never invent revision values. */
+export const unconfiguredForensicsAiFaceSearchConfigurationReader: ForensicsAiFaceSearchConfigurationReader =
+  {
+    async readCommitted() {
+      throw new ServiceUnavailableException(
+        'Forensics AI submission requires committed recipe, provider, model and configuration revisions',
+      );
+    },
+    async readRevision() {
+      throw new ServiceUnavailableException(
+        'Forensics AI submission requires committed recipe, provider, model and configuration revisions',
+      );
+    },
+  };
 
 type StartSearchMessage = InternalMessage & {
   body?: unknown;
@@ -73,6 +159,30 @@ type TenantPurgeMessage = InternalMessage & {
   purgeId?: string;
 };
 
+type ExecutionConfigMessage = InternalMessage & {
+  serviceClientId?: string;
+  body?: unknown;
+};
+
+const ForensicsSiteSummaryQuerySchema = z
+  .object({
+    siteRef: z.string().trim().min(1).max(180),
+    cameraRefs: z
+      .array(ForensicsAiReferenceSchema)
+      .max(100)
+      .refine((values) => new Set(values).size === values.length, 'cameraRefs must be unique'),
+    from: z.string().datetime({ offset: true }),
+    to: z.string().datetime({ offset: true }),
+  })
+  .strict();
+
+type ForensicsSiteSummaryMessage = InternalMessage & {
+  siteRef?: string;
+  cameraRefs?: string[];
+  from?: string;
+  to?: string;
+};
+
 @Injectable()
 export class ForensicsDomainService {
   private readonly logger = new Logger(ForensicsDomainService.name);
@@ -82,7 +192,89 @@ export class ForensicsDomainService {
     private readonly dispatchOutbox: ForensicsDispatchOutboxStore,
     private readonly facade: ForensicsOwnerFacade,
     private readonly tenantPurge: ForensicsTenantPurgeService,
+    @Optional()
+    private readonly executionConfig?: ForensicsAiExecutionConfigService,
+    @Optional()
+    @Inject(AiInboxRuntimeAuthority)
+    private readonly aiInboxAuthority?: Pick<AiInboxRuntimeAuthority, 'resolveRequestAssignment'>,
+    @Optional()
+    @Inject(FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER)
+    private readonly aiFaceSearchConfigurationReader?: ForensicsAiFaceSearchConfigurationReader,
+    @Optional()
+    @Inject(ForensicsDependencyClient)
+    private readonly dependencyClient?: ForensicsDependencyClient,
   ) {}
+
+  async getAiExecutionConfig(payload: ExecutionConfigMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.execution-config.current.get',
+    });
+    const { tenantId } = this.bindVerifiedContext(payload, claims);
+    return {
+      data: await this.requireExecutionConfigService().getCurrent(
+        tenantId,
+        this.requireServiceClientId(payload),
+      ),
+    };
+  }
+
+  async reviseAiExecutionConfig(payload: ExecutionConfigMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.execution-config.revise',
+    });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    return {
+      data: await this.requireExecutionConfigService().revise(
+        tenantId,
+        this.requireServiceClientId(payload),
+        ForensicsAiExecutionConfigInputSchema.parse(payload.body),
+        principal.sub,
+      ),
+    };
+  }
+
+  async revokeAiExecutionConfig(payload: ExecutionConfigMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.execution-config.revoke',
+    });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    return {
+      data: await this.requireExecutionConfigService().revoke(
+        tenantId,
+        this.requireServiceClientId(payload),
+        principal.sub,
+      ),
+    };
+  }
+
+  async reportSiteSummary(payload: ForensicsSiteSummaryMessage) {
+    const claims = await requireInternalServiceJwt(payload, {
+      expectedPurpose: 'forensics.report.site-summary',
+    });
+    const { tenantId } = this.bindVerifiedContext(payload, claims);
+    const query = ForensicsSiteSummaryQuerySchema.parse({
+      siteRef: payload.siteRef,
+      cameraRefs: payload.cameraRefs,
+      from: payload.from,
+      to: payload.to,
+    });
+    const from = new Date(query.from);
+    const to = new Date(query.to);
+    const span = to.getTime() - from.getTime();
+    if (span <= 0 || span > 366 * 24 * 60 * 60 * 1000) {
+      throw new BadRequestException('Forensics summary interval must be within 366 days');
+    }
+    await this.assertSummaryScopeExists(tenantId, query.siteRef, query.cameraRefs);
+    return {
+      data: await this.store.getSiteSummary({
+        tenantId,
+        siteRef: query.siteRef,
+        cameraRefs: query.cameraRefs,
+        from: from.toISOString(),
+        to: to.toISOString(),
+      }),
+    };
+  }
 
   async startSearch(payload: StartSearchMessage): Promise<{ data: ForensicsPublicProjection }> {
     const claims = await requireInternalServiceJwt(payload, {
@@ -90,8 +282,9 @@ export class ForensicsDomainService {
     });
     const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
     const rawBody = payload.body;
+    const target = configuredForensicsDispatchTarget();
     this.rejectPrincipalMismatch(extractStartPrincipal(rawBody), principal);
-    const body = await this.prepareStartRequest(rawBody, tenantId, principal, payload);
+    const body = await this.prepareStartRequest(rawBody, tenantId, principal, payload, target);
     const searchId = this.store.createSearchId();
     const nowIso = new Date().toISOString();
     const search: SearchRecord = ForensicsSearchRecordSchema.parse({
@@ -109,22 +302,39 @@ export class ForensicsDomainService {
       errors: [],
     });
 
-    if (!this.processor.isEnabled()) {
+    if (target === 'processor' && !this.processor.isEnabled()) {
       throw new ServiceUnavailableException(
         'Forensics processor integration is not configured yet.',
       );
     }
 
-    const callbackUrl = this.processor.buildCallbackUrl();
-    const dispatchRequests = search.people.map((person, index) => ({
-      searchId: search.id,
-      taskId: search.tasks[index]?.taskId ?? randomUUID(),
-      tenantId,
-      source: body.source,
-      person,
-      callbackUrl,
-      requestId: body.requestId ?? payload.requestId,
-    }));
+    const callbackUrl = target === 'processor' ? this.processor.buildCallbackUrl() : undefined;
+    const dispatchRequests: ForensicsDispatchRequest[] = await Promise.all(
+      search.people.map(async (person, index) => {
+        const task = search.tasks[index];
+        if (!task) throw new Error('Forensics search task is missing for a selected person');
+        const common = {
+          searchId: search.id,
+          taskId: task.taskId,
+          tenantId,
+          source: body.source,
+          person,
+          requestId: body.requestId ?? payload.requestId,
+        };
+        if (target === 'processor') {
+          return {
+            ...common,
+            target,
+            callbackUrl: callbackUrl!,
+          };
+        }
+        return {
+          ...common,
+          target,
+          aiRequest: await this.buildAiInboxRequest(search, task, person, nowIso),
+        };
+      }),
+    );
 
     const persisted = await this.dispatchOutbox.persistSearchAndDispatches(
       search,
@@ -163,6 +373,7 @@ export class ForensicsDomainService {
     tenantId: string,
     principal: ForensicsPrincipalContext,
     payload: StartSearchMessage,
+    target: 'processor' | 'ai_inbox',
   ) {
     const prepared = isOwnerStartInput(body)
       ? await this.facade.hydrateStart(tenantId, {
@@ -173,13 +384,137 @@ export class ForensicsDomainService {
         })
       : this.parseLegacyStart(body);
     try {
-      this.processor.assertSourceAllowed(prepared.source);
+      if (target === 'ai_inbox') {
+        if (prepared.source.type !== 'recording') {
+          throw new Error('AI face search supports registered recordings only');
+        }
+        const allowedHosts = (process.env.FORENSICS_ALLOWED_SOURCE_HOSTS ?? '')
+          .split(',')
+          .map((host) => host.trim())
+          .filter(Boolean);
+        assertRecordingSourceUrl(prepared.source.url ?? '', allowedHosts);
+      } else {
+        this.processor.assertSourceAllowed(prepared.source);
+      }
     } catch (error) {
       throw new BadRequestException(
         error instanceof Error ? error.message : 'forensics source is not allowed',
       );
     }
     return prepared;
+  }
+
+  private async buildAiInboxRequest(
+    search: SearchRecord,
+    task: ForensicsSearchTask,
+    person: ForensicsSearchPerson,
+    createdAt: string,
+  ): Promise<AiInboxRequest> {
+    const source = search.source;
+    const scopeKind = source.type === 'recording' && source.siteId ? 'site' : 'zone';
+    const scopeRef = source.type === 'recording' ? (source.siteId ?? source.zoneId) : undefined;
+    const cameraRef = source.type === 'recording' ? source.cameraId : undefined;
+    if (
+      source.type !== 'recording' ||
+      !source.recordingId ||
+      !cameraRef ||
+      !scopeRef ||
+      !search.requestedBy?.sub ||
+      (search.requestedBy.principalType && search.requestedBy.principalType !== 'user')
+    ) {
+      throw new ForbiddenException(
+        'AI face search requires a user-owned, registered recording with committed camera scope',
+      );
+    }
+    const faceRefs = Array.isArray(person.faceReferences)
+      ? person.faceReferences.filter(isRecord)
+      : [];
+    const face = faceRefs.find(
+      (item) => typeof item.attachmentId === 'string' && typeof item.faceUrl === 'string',
+    );
+    if (!face || typeof face.attachmentId !== 'string' || typeof face.faceUrl !== 'string') {
+      throw new ForbiddenException('AI face search requires a committed Watchlist face attachment');
+    }
+    if (!this.aiInboxAuthority || !this.aiFaceSearchConfigurationReader) {
+      throw new ServiceUnavailableException('Forensics AI owner configuration is not registered');
+    }
+
+    const assignment = await this.aiInboxAuthority.resolveRequestAssignment({
+      tenantId: search.tenantId,
+      cameraRef,
+      scopeKind,
+      scopeRef,
+      capability: 'forensics.face_search.v1',
+      kind: 'read_investigation',
+    });
+    if (assignment.tenantId !== search.tenantId) {
+      throw new ForbiddenException('AI assignment tenant does not match the committed search');
+    }
+
+    const query: ForensicsAiFaceSearchConfigurationQuery = {
+      tenantId: search.tenantId,
+      searchId: search.id,
+      taskId: task.taskId,
+      recordingId: source.recordingId,
+      cameraRef,
+      scopeKind,
+      scopeRef,
+      subjectRef: person.personId,
+      faceAttachmentId: face.attachmentId,
+      faceUrl: face.faceUrl,
+      serviceClientId: assignment.serviceClientId,
+    };
+    let configuration: ForensicsAiFaceSearchConfiguration;
+    try {
+      configuration = ForensicsAiFaceSearchConfigurationSchema.parse(
+        await this.aiFaceSearchConfigurationReader.readCommitted(query),
+      );
+    } catch {
+      throw new ServiceUnavailableException(
+        'Committed Forensics AI source and configuration references are unavailable or invalid',
+      );
+    }
+    if (
+      configuration.tenantId !== query.tenantId ||
+      configuration.serviceClientId !== query.serviceClientId ||
+      configuration.recordingId !== query.recordingId ||
+      configuration.cameraRef !== query.cameraRef ||
+      configuration.scopeKind !== query.scopeKind ||
+      configuration.scopeRef !== query.scopeRef ||
+      configuration.subjectRef !== query.subjectRef
+    ) {
+      throw new ForbiddenException('Committed AI configuration does not match the search source');
+    }
+
+    const createdAtMs = Date.parse(createdAt);
+    return AiInboxRequestSchema.parse({
+      schemaVersion: 'veyviz.ai-job.v1.target',
+      requestId: `forensics-${task.taskId}`,
+      kind: 'read_investigation',
+      binding: {
+        tenantId: assignment.tenantId,
+        serviceClientId: assignment.serviceClientId,
+        connectorAgentId: assignment.connectorAgentId,
+        associationVersion: assignment.associationVersion,
+        jobId: task.taskId,
+        cameraRef,
+        scopeRef,
+        scopeKind,
+        subjectRef: person.personId,
+        sourceEpoch: configuration.sourceEpoch,
+        configurationRevision: configuration.configurationRevision,
+        recipeVersion: configuration.recipeVersion,
+        providerVersion: configuration.providerVersion,
+        modelGeneration: configuration.modelGeneration,
+      },
+      capability: 'forensics.face_search.v1',
+      requestedInterval: configuration.requestedInterval,
+      createdAt,
+      deadlineAt: new Date(createdAtMs + 60_000).toISOString(),
+      priority: 1,
+      costBudget: { maxRuntimeMs: 60_000 },
+      requester: { owner: 'forensics', referenceId: search.id, generation: 1 },
+    });
   }
 
   async getSearch(
@@ -409,6 +744,48 @@ export class ForensicsDomainService {
       throw new BadRequestException('tenantId is required');
     }
     return tenantId;
+  }
+
+  private requireServiceClientId(payload: ExecutionConfigMessage): string {
+    return AiRouteIdSchema.parse(payload.serviceClientId);
+  }
+
+  private requireExecutionConfigService(): ForensicsAiExecutionConfigService {
+    if (!this.executionConfig) {
+      throw new ServiceUnavailableException('Forensics AI configuration owner is unavailable');
+    }
+    return this.executionConfig;
+  }
+
+  private async assertSummaryScopeExists(tenantId: string, siteRef: string, cameraRefs: string[]) {
+    if (!this.dependencyClient) {
+      throw new ServiceUnavailableException('Forensics topology scope validation is unavailable');
+    }
+    const [sitesReply, camerasReply] = await Promise.all([
+      this.dependencyClient.send<unknown>('sites.list', { tenantId }),
+      this.dependencyClient.send<unknown>('cameras.registry', { tenantId }),
+    ]);
+    const sites = extractRecordArray(sitesReply, 'data');
+    const cameras = extractRecordArray(camerasReply, 'items');
+    if (
+      siteRef !== 'all' &&
+      !sites.some((site) => site.id === siteRef && site.tenantId === tenantId)
+    ) {
+      throw new NotFoundException('Forensics summary site was not found in this tenant');
+    }
+    const registered = new Map(
+      cameras
+        .filter((camera) => camera.tenantId === tenantId && typeof camera.id === 'string')
+        .map((camera) => [camera.id as string, camera]),
+    );
+    for (const cameraRef of cameraRefs) {
+      const camera = registered.get(cameraRef);
+      if (!camera || (siteRef !== 'all' && camera.site !== siteRef)) {
+        throw new NotFoundException(
+          'Forensics summary camera was not found in this tenant and site',
+        );
+      }
+    }
   }
 
   private bindVerifiedContext(payload: InternalMessage, claims: InternalServiceJwtClaims) {
@@ -854,4 +1231,29 @@ function collectSearchErrors(tasks: SearchRecord['tasks']): SearchRecord['errors
     errors.push(entry);
   }
   return errors;
+}
+
+function configuredForensicsDispatchTarget(): 'processor' | 'ai_inbox' {
+  const configured = process.env.FORENSICS_DISPATCH_TARGET?.trim();
+  const target = configured || 'processor';
+  if (target !== 'processor' && target !== 'ai_inbox') {
+    throw new ServiceUnavailableException('FORENSICS_DISPATCH_TARGET is invalid');
+  }
+
+  if (
+    target === 'ai_inbox' &&
+    !['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')
+  ) {
+    throw new ServiceUnavailableException('Forensics AI Inbox target is disabled');
+  }
+  return target;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function extractRecordArray(value: unknown, key: string): Record<string, unknown>[] {
+  if (!isRecord(value) || !Array.isArray(value[key])) return [];
+  return value[key].filter(isRecord);
 }

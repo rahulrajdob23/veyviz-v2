@@ -1612,6 +1612,46 @@ describe('DrawingRevisionsService', () => {
     ]);
   });
 
+  it('reports Alert Types saved with the current published Drawing rules', async () => {
+    const harness = build();
+    const active = harness.store.calibrations.find(
+      (row) => row.tenantId === TENANT && row.status === 'published',
+    )!;
+    (active.perimeterPolygons as Row[])[0].name = 'Queue at east lobby';
+    (active.perimeterPolygons as Row[])[0].rule = {
+      ruleId: 'queue-east',
+      alertTypeKey: 'queue_alert',
+    };
+    seedCalibration(harness.store, TENANT, 11);
+    const older = harness.store.calibrations.find((row) => row.calibrationVersion === 11)!;
+    (older.perimeterPolygons as Row[])[0].rule = {
+      ruleId: 'retired-queue-rule',
+      alertTypeKey: 'retired_type',
+    };
+    seedCalibration(harness.store, 'tenant-b', 12);
+    const otherTenant = harness.store.calibrations.find((row) => row.tenantId === 'tenant-b')!;
+    (otherTenant.perimeterPolygons as Row[])[0].rule = {
+      ruleId: 'other-tenant-queue',
+      alertTypeKey: 'queue_alert',
+    };
+
+    await expect(
+      harness.service.listRulesReferencingAlertType(TENANT, 'queue_alert'),
+    ).resolves.toMatchObject({
+      data: [
+        {
+          ruleId: 'queue-east',
+          registryId: REGISTRY,
+          name: 'Queue at east lobby',
+          status: 'published',
+        },
+      ],
+    });
+    await expect(
+      harness.service.listRulesReferencingAlertType(TENANT, 'retired_type'),
+    ).resolves.toMatchObject({ data: [] });
+  });
+
   // --- count_zone, the owner ruling -----------------------------------------
 
   it('a count_zone threshold rule is persistable and reaches the projection', async () => {

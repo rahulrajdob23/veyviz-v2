@@ -65,6 +65,12 @@ export class WatchlistDomainController {
   listAlertMatchIds(@Payload() payload: WatchlistControllerPayload<'listAlertMatchIds'>) {
     return this.watchlistService.listAlertMatchIds(payload);
   }
+
+  @MessagePattern({ cmd: 'watchlist.report_summary' })
+  reportSummary(@Payload() payload: Parameters<WatchlistDomainService['reportSummary']>[0]) {
+    return this.watchlistService.reportSummary(payload);
+  }
+
   @MessagePattern({ cmd: 'watchlist.ingest_alert_match' })
   ingestAlertMatch(@Payload() payload: WatchlistControllerPayload<'ingestAlertMatch'>) {
     return this.watchlistService.ingestAlertMatch(payload);

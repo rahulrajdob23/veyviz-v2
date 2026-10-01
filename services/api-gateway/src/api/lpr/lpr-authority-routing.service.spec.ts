@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { of, throwError } from 'rxjs';
 import { LprAuthorityRoutingService } from './lpr-authority-routing.service';
 
@@ -111,6 +115,40 @@ describe('LprAuthorityRoutingService owner boundary', () => {
         internalToken: 'test-internal-token',
       },
     );
+  });
+
+  it('does not dispatch a visit decision when the annotate permission is denied', async () => {
+    const { service, permissionsResolver, nativeClient } = makeService();
+    const permissionError = new ForbiddenException(
+      'lpr.visits.annotate is required',
+    );
+    permissionsResolver.resolveAllowedCameraIds.mockRejectedValue(
+      permissionError,
+    );
+    const user = {
+      sub: 'operator-1',
+      principalType: 'user',
+      principalIds: ['principal-1'],
+    };
+
+    await expect(
+      service.recordLprVisitDecision(
+        'tenant-a',
+        'visit-1',
+        { decision: 'denied_entry' },
+        user as never,
+        '10.0.0.5',
+      ),
+    ).rejects.toBe(permissionError);
+
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      ['operator-1', 'principal-1'],
+      'lpr.visits.annotate',
+      '10.0.0.5',
+    );
+    expect(nativeClient.send).not.toHaveBeenCalled();
   });
 
   it('rejects invalid payloads before owner dispatch', async () => {

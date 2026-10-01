@@ -4,14 +4,112 @@ import type { ReportOperatorFacts } from './report-metrics';
 
 it('labels grouped incident buckets separately from detections and exposes unavailable coverage', () => {
   const data = Object.assign(createReportFixture(), {
-    incidentFacts: { hourly: [{ from: 0, to: 3600000, incidentCount: 2, detectionCount: 9 }] },
+    incidentFacts: {
+      hourly: [{ from: 0, to: 3600000, incidentCount: 2, detectionCount: 9 }],
+      reportSnapshot: {
+        schemaVersion: 'reports.incident-summary.v1',
+        source: 'alerts.incidents.journal.page.v1',
+        scope: {
+          tenantId: 'tenant-a',
+          siteId: 'site-a',
+          cameraIds: ['camera-a'],
+          from: 0,
+          to: 3600000,
+        },
+        metric: 'grouped_incidents',
+        timeBasis: 'detection_event_time',
+        timezone: 'UTC',
+        dimensions: [],
+        buckets: { hourly: 'available', daily: 'unavailable' },
+        capturedAt: '1970-01-01T01:00:00.000Z',
+        journalCursor: { fromRevision: 0, throughRevision: 12, baselineComplete: false },
+        completeness: 'partial',
+      },
+    },
     sourceAvailability: { lpr: 'unavailable' },
   });
   const html = renderEnterpriseReportHtml({ data });
   expect(html).toContain('Hourly incidents and detections (UTC)');
   expect(html).toContain('bucket totals may exceed the distinct window total');
+  expect(html).toContain('Alerts journal snapshot');
+  expect(html).toContain('01/01/1970, 01:00 GMT+00:00');
+  expect(html).toContain('Hourly buckets');
+  expect(html).toContain('Daily buckets');
+  expect(html).toContain('Frozen revisions');
+  expect(html).toContain('0 through 12');
+  expect(html).toContain('Legacy alert coverage');
+  expect(html).toContain('incomplete');
+  expect(html).toContain('Projection freshness');
+  expect(html).toContain('Checked at');
+  expect(html).toContain('Owner revision');
+  expect(html).toContain('Recovery reason');
+  expect(html).toContain('Local bucket start (UTC offset)');
+  expect(html).toContain('Projection freshness');
+  expect(html).toContain('unavailable');
   expect(html).toContain('Report coverage');
   expect(html).toContain('Unavailable');
+});
+
+it('renders elapsed-hour starts and projection freshness in the frozen timezone with an offset', () => {
+  const data = Object.assign(createReportFixture(), {
+    incidentFacts: {
+      hourly: [
+        {
+          from: Date.parse('2026-04-04T14:00:00.000Z'),
+          to: Date.parse('2026-04-04T15:00:00.000Z'),
+          incidentCount: 1,
+          detectionCount: 2,
+        },
+        {
+          from: Date.parse('2026-04-04T15:00:00.000Z'),
+          to: Date.parse('2026-04-04T16:00:00.000Z'),
+          incidentCount: 1,
+          detectionCount: 1,
+        },
+      ],
+      reportSnapshot: {
+        schemaVersion: 'reports.incident-summary.v2',
+        source: 'alerts.incidents.changes.page.v2',
+        scope: {
+          tenantId: 'tenant-a',
+          siteId: 'site-a',
+          cameraIds: ['camera-a'],
+          from: Date.parse('2026-04-04T14:00:00.000Z'),
+          to: Date.parse('2026-04-04T16:00:00.000Z'),
+        },
+        metric: 'grouped_incidents',
+        timeBasis: 'detection_event_time',
+        timezone: 'Australia/Lord_Howe',
+        dimensions: [],
+        buckets: { hourly: 'available', daily: 'unavailable' },
+        capturedAt: '2026-04-04T16:00:00.000Z',
+        journalCursor: { fromRevision: 0, throughRevision: 12, baselineComplete: true },
+        completeness: 'complete',
+        freshness: {
+          status: 'recomputed',
+          checkedAt: '2026-04-04T16:00:00.000Z',
+          ownerRevision: 12,
+          recoveryReason: 'bucket_projection_mismatch',
+        },
+      },
+    },
+  });
+
+  const html = renderEnterpriseReportHtml({ data });
+  expect(html).toContain('Hourly incidents and detections (Australia/Lord_Howe)');
+  expect(html).toContain('01:00 GMT+11:00');
+  expect(html).toContain('01:30 GMT+10:30');
+  expect(html).toContain('Projection freshness');
+  expect(html).toContain('recomputed');
+  expect(html).toContain('Owner revision');
+  expect(html).toContain('Recovery reason');
+  expect(html).toContain('bucket projection mismatch');
+
+  const arabic = renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } });
+  expect(arabic).toContain('المنطقة الزمنية للتقرير');
+  expect(arabic).toContain('بداية الكتلة بالتوقيت المحلي');
+  expect(arabic).toContain('حالة تحديث الإسقاط');
+  expect(arabic).toContain('عدم تطابق إسقاط الكتل');
 });
 
 it('renders frozen site facts with their scope and partial-evidence caveats', () => {
@@ -28,10 +126,34 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
       sources: {
         watchlist: {
           status: 'partial',
-          source: 'watchlist.alert_match_ids',
-          metrics: { confirmedLinkedMatchAlerts: 2 },
-          reason: 'Lower bound; zero does not prove no matches.',
-          timeBasis: 'Linked events in the report window.',
+          source: 'watchlist.report_summary',
+          metrics: {
+            confirmedMatchAlerts: 2,
+            belowThresholdMatchAlerts: 3,
+            unknownDecisionMatchAlerts: 1,
+          },
+          reason: 'Counts cover retained owner records only.',
+          timeBasis: 'Distinct Watchlist records in [from, to).',
+        },
+        notifications: {
+          status: 'partial',
+          source: 'notification-deliveries.summary',
+          metrics: { email_submitted: 1, whatsapp_delivered: 1, test_only: 0 },
+          reason: 'Alert deliveries only; report email jobs are separate.',
+          timeBasis: 'Alert source events in [from, to).',
+        },
+        systemHealth: {
+          status: 'partial',
+          source: 'topology.cameras + live_state.current_status',
+          metrics: {
+            configuredCameras: 4,
+            onlineCameras: 1,
+            degradedCameras: 1,
+            confirmedOfflineCameras: 1,
+            unreportedCameras: 1,
+          },
+          reason: 'Missing state is unreported, not offline; historical uptime is unavailable.',
+          timeBasis: 'Current camera status snapshot captured at 2026-03-25T12:00:00.000Z.',
         },
       },
     },
@@ -40,7 +162,16 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   expect(html).toContain('Site-wide source facts');
   expect(html).toContain('Site &lt;site-a&gt;; 1 registered cameras');
   expect(html).toContain('Partial');
-  expect(html).toContain('zero does not prove no matches');
+  expect(html).toContain('Confirmed Match Alerts');
+  expect(html).toContain('Below Threshold Match Alerts');
+  expect(html).toContain('Unknown Decision Match Alerts');
+  expect(html).toContain('Email Submitted');
+  expect(html).toContain('Alert deliveries only');
+  expect(html).toContain('Unreported Cameras');
+  expect(html).toContain('<div class="value">1 / 4</div>');
+  expect(html).toContain('Partial snapshot: 1 degraded, 1 confirmed offline, 1 unreported.');
+  expect(html).toContain('2026-03-25T12:00:00.000Z');
+  expect(html).toContain('historical uptime is unavailable');
   expect(html).not.toContain('<site-a>');
 });
 

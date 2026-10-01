@@ -35,6 +35,11 @@ type PrincipalContext = {
   jti?: string;
 };
 
+const REPORTS_SERVICE_PRINCIPAL: PrincipalContext = {
+  sub: 'reports-service',
+  principalType: 'client',
+};
+
 @Injectable()
 export class ForensicsService {
   private readonly client: ClientProxy;
@@ -135,6 +140,115 @@ export class ForensicsService {
     return status;
   }
 
+  async getAiExecutionConfig(
+    serviceClientId: string,
+    tenantId: string,
+    user?: RequestUser,
+  ): Promise<unknown> {
+    const principal = this.requirePrincipal(user);
+    const command =
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.currentGet;
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, serviceClientId },
+      command,
+      principal,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    return this.sendExecutionConfigResponse(
+      firstValueFrom(
+        this.client.send<unknown>(
+          {
+            cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig
+              .currentGet,
+          },
+          validated,
+        ),
+      ),
+    );
+  }
+
+  async reviseAiExecutionConfig(
+    serviceClientId: string,
+    tenantId: string,
+    body: Record<string, unknown>,
+    user?: RequestUser,
+  ): Promise<unknown> {
+    const principal = this.requirePrincipal(user);
+    const command =
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise;
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, serviceClientId, body },
+      command,
+      principal,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    return this.sendExecutionConfigResponse(
+      firstValueFrom(
+        this.client.send<unknown>(
+          {
+            cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise,
+          },
+          validated,
+        ),
+      ),
+    );
+  }
+
+  async revokeAiExecutionConfig(
+    serviceClientId: string,
+    tenantId: string,
+    user?: RequestUser,
+  ): Promise<unknown> {
+    const principal = this.requirePrincipal(user);
+    const command =
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revoke;
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, serviceClientId },
+      command,
+      principal,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    return this.sendExecutionConfigResponse(
+      firstValueFrom(
+        this.client.send<unknown>(
+          {
+            cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revoke,
+          },
+          validated,
+        ),
+      ),
+    );
+  }
+
+  async reportSiteSummary(input: {
+    tenantId: string;
+    siteRef: string;
+    cameraRefs: string[];
+    from: string;
+    to: string;
+  }): Promise<unknown> {
+    this.requireTenantForensics(input.tenantId, false);
+    const command = API_GATEWAY_INTERNAL_COMMANDS.forensics.siteSummary;
+    const payload = await this.withForensicsServiceJwt(
+      input,
+      command,
+      REPORTS_SERVICE_PRINCIPAL,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    const response = (await firstValueFrom(
+      this.client.send<unknown>(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.siteSummary },
+        validated,
+      ),
+    )) as { data?: unknown } | null;
+    if (!response || response.data === undefined || response.data === null) {
+      throw new ServiceUnavailableException(
+        'Forensics report summary owner returned no aggregate data',
+      );
+    }
+    return response.data;
+  }
+
   private async sendPublicStatus(
     command: InternalCommandName,
     payload: Record<string, unknown>,
@@ -147,6 +261,13 @@ export class ForensicsService {
       throw new NotFoundException('Forensics search record not found');
     }
     return response.data;
+  }
+
+  private async sendExecutionConfigResponse(
+    operation: Promise<unknown>,
+  ): Promise<unknown> {
+    const response = (await operation) as { data?: unknown } | null;
+    return response?.data ?? null;
   }
 
   private async withForensicsServiceJwt<T extends Record<string, unknown>>(

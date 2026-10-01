@@ -1,6 +1,7 @@
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { HealthController } from '../api/health/health.controller';
 import { InternalIamBootstrapController } from '../api/internal/iam-bootstrap.controller';
+import { ForensicsReportSummaryInternalController } from '../api/forensics/forensics-report-summary.internal.controller';
 
 describe('OidcGuard', () => {
   it('allows the exact signed Meta callback route without a human session, while protecting adjacent routes', async () => {
@@ -667,6 +668,41 @@ describe('OidcGuard', () => {
     ).resolves.toBe(true);
   });
 
+  it('bypasses OIDC only for the internal Reports-to-Forensics bridge route', async () => {
+    const guard = await createGuard();
+    const controllerPrefix =
+      (Reflect.getMetadata(
+        PATH_METADATA,
+        ForensicsReportSummaryInternalController,
+      ) as string | undefined) ?? '';
+    const handlerPath =
+      (Reflect.getMetadata(
+        PATH_METADATA,
+        ForensicsReportSummaryInternalController.prototype.siteSummary,
+      ) as string | undefined) ?? '';
+    const route = `/${[controllerPrefix, handlerPath]
+      .join('/')
+      .split('/')
+      .filter(Boolean)
+      .join('/')}`.toLowerCase();
+
+    expect(route).toBe('/api/internal/reports/forensics/site-summary');
+    await expect(
+      guard.canActivate(
+        createContext({ method: 'POST', url: route, headers: {} }) as never,
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      guard.canActivate(
+        createContext({
+          method: 'POST',
+          url: `${route}/extra`,
+          headers: {},
+        }) as never,
+      ),
+    ).rejects.toMatchObject({ name: 'UnauthorizedException' });
+  });
+
   it('keeps public bypass routes exact and exposes only the read-only legal document endpoint', async () => {
     const guard = await createGuard();
 
@@ -1220,6 +1256,71 @@ describe('OidcGuard', () => {
       guard.canActivate(createContext(request) as never),
     ).rejects.toBeDefined();
     expect(request.user).toBeUndefined();
+  });
+
+  it('accepts AI synchronization reports through the trusted service-client mTLS ingress', async () => {
+    process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
+    process.env.INGEST_API_BASE =
+      'https://ingest-staging.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    await stubCatalogRealms();
+    const { OidcGuard } = await import('./oidc.guard');
+    const certificateStatus = {
+      assertServiceClientCertificateActive: jest
+        .fn()
+        .mockResolvedValue(['ai.jobs.execute']),
+    };
+    const guard = new OidcGuard(
+      { isRevoked: jest.fn() } as never,
+      { recordAuditEvent: jest.fn() } as never,
+      { verifyAssertion: jest.fn() } as never,
+      certificateStatus as never,
+    );
+    const request: Record<string, any> = {
+      method: 'POST',
+      url: '/api/topology/ai-sync/applied',
+      headers: {
+        host: 'ingest-staging.veyviz.com',
+        'x-veyviz-ingest-edge-proof': 'edge-proof-test',
+        'x-client-cert-verified': 'SUCCESS',
+        'x-client-cert-fingerprint': 'AA:BB:CC',
+        'x-client-cert-tenant': 'tenant-a',
+        'x-client-cert-subject': 'CN=ai-worker,O=Veyviz',
+      },
+    };
+
+    await expect(
+      guard.canActivate(createContext(request) as never),
+    ).resolves.toBe(true);
+    expect(request.user).toMatchObject({
+      sub: 'ai-worker',
+      tenantId: 'tenant-a',
+      principalType: 'client',
+      authnMethod: 'service-client-mtls',
+      permissions: ['ai.jobs.execute'],
+    });
+    expect(
+      certificateStatus.assertServiceClientCertificateActive,
+    ).toHaveBeenCalled();
+  });
+
+  it('rejects AI synchronization reports without verified service-client mTLS', async () => {
+    process.env.INGEST_API_BASE =
+      'https://ingest-staging.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    const guard = await createGuard();
+    const request = {
+      method: 'POST',
+      url: '/api/topology/ai-sync/applied',
+      headers: {
+        host: 'ingest-staging.veyviz.com',
+        'x-veyviz-ingest-edge-proof': 'edge-proof-test',
+      },
+    };
+
+    await expect(
+      guard.canActivate(createContext(request) as never),
+    ).rejects.toMatchObject({ name: 'UnauthorizedException' });
   });
 
   it('rejects spoofed AI work certificate headers at the browser host', async () => {

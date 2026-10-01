@@ -356,6 +356,56 @@ export class PermissionsGuard implements CanActivate {
     // made `/api/topology/cameras/` miss, which skipped the camera-scope mismatch check below —
     // a body `cameraId` disagreeing with the one in the path stopped being a 403.
     const path = readRequestPath(req) ?? '';
+    if (this.isTenantWideWatchlistRoute(path)) {
+      // Watchlist owner routes are tenant-wide. Ignore site selectors here so a
+      // site-scoped binding cannot turn a tenant-wide response into an allow.
+      const sourceIp = this.resolveSourceIp(req);
+      return sourceIp ? { sourceIp } : undefined;
+    }
+    if (this.isTenantWideReportRoute(path, req.method)) {
+      const sourceIp = this.resolveSourceIp(req);
+      return sourceIp ? { sourceIp } : undefined;
+    }
+    const reportSelector = this.reportSiteSelector(path, req.method);
+    if (reportSelector) {
+      const body = this.asObject(req.body);
+      const query = this.asObject(req.query);
+      const context = this.asObject(body?.context);
+      const canonicalSelector =
+        reportSelector === 'query' ? query?.site : body?.site;
+      // Only the selector consumed by the handler can create site scope. An absent
+      // selector or the explicit `all` value remains tenant-wide even if an ignored
+      // siteId points at a site the caller can access.
+      if (canonicalSelector === undefined) {
+        const sourceIp = this.resolveSourceIp(req);
+        return sourceIp ? { sourceIp } : undefined;
+      }
+      if (typeof canonicalSelector !== 'string' || !canonicalSelector.trim()) {
+        throw new ForbiddenException('report site scope mismatch');
+      }
+      const siteId = canonicalSelector.trim();
+      if (siteId.toLowerCase() === 'all') {
+        const sourceIp = this.resolveSourceIp(req);
+        return sourceIp ? { sourceIp } : undefined;
+      }
+
+      const competingSiteIds =
+        reportSelector === 'query'
+          ? [query?.siteId]
+          : [body?.siteId, context?.siteId, query?.siteId];
+      for (const selector of competingSiteIds) {
+        if (selector === undefined) continue;
+        if (
+          typeof selector !== 'string' ||
+          !selector.trim() ||
+          selector.trim() !== siteId
+        ) {
+          throw new ForbiddenException('report site scope mismatch');
+        }
+      }
+      const sourceIp = this.resolveSourceIp(req);
+      return { siteId, sourceIp };
+    }
     const isSiteTarget = /^\/api\/sites\/[^/]+\/?$/i.test(path);
     if (
       isSiteTarget ||
@@ -450,6 +500,51 @@ export class PermissionsGuard implements CanActivate {
       cameraId: resolvedCameraId,
       sourceIp,
     };
+  }
+
+  private isTenantWideWatchlistRoute(path: string): boolean {
+    const normalized = path.replace(/\/$/, '').toLowerCase();
+    return (
+      normalized === '/api/watchlist' ||
+      normalized.startsWith('/api/watchlist/')
+    );
+  }
+
+  private reportSiteSelector(
+    path: string,
+    method?: string,
+  ): 'body' | 'query' | undefined {
+    const normalizedPath = path.replace(/\/$/, '').toLowerCase();
+    const normalizedMethod = method?.toUpperCase();
+    if (normalizedPath === '/api/reports/run') {
+      return normalizedMethod === 'POST' ? 'body' : undefined;
+    }
+    if (
+      normalizedPath === '/api/reports/upload' ||
+      normalizedPath === '/api/reports/summary'
+    ) {
+      return normalizedMethod === 'POST' ? 'body' : undefined;
+    }
+    if (
+      normalizedPath === '/api/reports/template-data' ||
+      normalizedPath === '/api/reports/template-html'
+    ) {
+      if (normalizedMethod === 'GET') return 'query';
+      if (normalizedMethod === 'POST') return 'body';
+    }
+    return undefined;
+  }
+
+  private isTenantWideReportRoute(path: string, method?: string): boolean {
+    const normalizedPath = path.replace(/\/$/, '').toLowerCase();
+    const normalizedMethod = method?.toUpperCase();
+    if (normalizedPath === '/api/reports/recipients') {
+      return normalizedMethod === 'GET' || normalizedMethod === 'PUT';
+    }
+    return (
+      /^\/api\/reports\/[^/]+\/deliveries(?:\/retry)?$/.test(normalizedPath) &&
+      (normalizedMethod === 'GET' || normalizedMethod === 'POST')
+    );
   }
 
   private resolveSourceIp(req: PermissionRequest): string | undefined {

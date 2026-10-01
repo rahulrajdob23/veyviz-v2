@@ -204,6 +204,7 @@ describe('report-email-renderer', () => {
     expect(rendered.html).toContain('Top Risks');
     expect(rendered.html).toContain('Recommended Actions');
     expect(rendered.html).toContain('Door &lt;left&gt; open');
+    expect(rendered.text).toContain('Cameras Online: 10 / 12');
     expect(rendered.html).toContain(
       'Alert Summary: 3 Suspicious alert events in this reporting window.',
     );
@@ -238,6 +239,37 @@ describe('report-email-renderer', () => {
     expect(rendered.text).toContain('https://example.com/report?token=abc&tenant=1');
     expect(rendered.html).not.toContain('cam-&lt;1&gt;');
     expect(rendered.text).not.toContain('cam-<1>');
+  });
+
+  it('uses frozen site camera counts and labels partial coverage without deriving uptime', () => {
+    const report = createReportFixture();
+    report.analytics.systemUptimePct = undefined;
+    Object.assign(report, {
+      siteFacts: {
+        sources: {
+          systemHealth: {
+            status: 'partial',
+            source: 'topology.cameras + live_state.current_status',
+            metrics: {
+              configuredCameras: 4,
+              onlineCameras: 1,
+              degradedCameras: 1,
+              confirmedOfflineCameras: 1,
+              unreportedCameras: 1,
+            },
+            reason: 'One camera is unreported.',
+            timeBasis: 'Captured site snapshot.',
+          },
+        },
+      },
+    });
+
+    const rendered = renderReportDeliveryEmail({ report });
+
+    expect(rendered.text).toContain(
+      'Cameras Online: 1 / 4 online (partial; 1 degraded, 1 offline, 1 unreported)',
+    );
+    expect(rendered.text).not.toMatch(/System Uptime:\s*83\.3%/);
   });
 
   it('omits unsafe links and renders clean fallback sections when optional fields are missing', () => {
