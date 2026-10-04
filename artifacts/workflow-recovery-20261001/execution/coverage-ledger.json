@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-04T09:45:45.072Z",
+  "generatedAt": "2026-10-04T15:28:48.270Z",
   "items": [
     {
       "id": "B01",
@@ -5798,13 +5798,19 @@
         "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
       },
       "evidence": [],
-      "reason": "Complete family acceptance pending; 1 narrower evidence records exist. Not run refers to the full family, not absence of work.",
+      "reason": "Native stale display repair verified by root. Full family remains pending: unsupported-metric native case unreachable and complete UI/PDF parity unproven.",
       "executionStatus": "In progress",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/reports-connected-ui.json",
           "observation": "Compiled Web to actual Gateway/Alerts/Reports and Mongo passes lost committed response, delayed same-key frozen retry after later source observation, changed scope/new key, real409, and Arabic mobile rendered HTML with unavailable forecast.",
           "limitations": "Local identity/IAM fixture seams; no signed artifact, provider, complete accessibility/PDF or staging acceptance."
+        },
+        {
+          "kind": "Verified native stale display repair, not full family",
+          "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R08-root-verification.json",
+          "observation": "Two-file shared formatter fix; complete renderer suite8/8; canonicalReports build76pairs; actual retained native English/Arabic main and independent cold preserve stale, unavailable and numeric zero with original warnings/inputs unchanged.",
+          "limitations": "Unsupported-metric native path is unreachable; full R08 browser/PDF parity is not established. No fixture states manufactured or deployment/messages."
         }
       ]
     },

@@ -1,0 +1,118 @@
+{
+  "mode": "consolidated_remaining_actual_HTML_assertion_inventory_no_execution",
+  "nativeExit": 1,
+  "tests": {
+    "passed": 7,
+    "failed": 1,
+    "newStaleLegacyRegression": "passed"
+  },
+  "assertions": [
+    {
+      "line": 162,
+      "expected": "Site-wide source facts",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 163,
+      "expected": "Site &lt;site-a&gt;; camera inventory: 4.",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 164,
+      "expected": "Partial",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 165,
+      "expected": "Confirmed Match Alerts",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 166,
+      "expected": "Below Threshold Match Alerts",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 167,
+      "expected": "Unknown Decision Match Alerts",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 168,
+      "expected": "Email Submitted",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 169,
+      "expected": "Alert deliveries only",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 170,
+      "expected": "Unreported Cameras",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 171,
+      "expected": "<div class=\"value\">1 / 4</div>",
+      "negative": false,
+      "presentInActualHTML": false,
+      "passes": false
+    },
+    {
+      "line": 172,
+      "expected": "Partial snapshot: 1 degraded, 1 confirmed offline, 1 unreported.",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 173,
+      "expected": "2026-03-25T12:00:00.000Z",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 174,
+      "expected": "historical uptime is unavailable",
+      "negative": false,
+      "presentInActualHTML": true,
+      "passes": true
+    },
+    {
+      "line": 175,
+      "expected": "<site-a>",
+      "negative": true,
+      "presentInActualHTML": false,
+      "passes": true
+    }
+  ],
+  "onlyFailure": {
+    "line": 171,
+    "expected": "<div class=value>1 / 4</div>",
+    "actual": "<div class=value><bdi dir=ltr style=unicode-bidi:isolate-override>1 / 4</bdi></div>",
+    "proposed": "expect(html).toMatch(/<bdi dir=\"ltr\"[^>]*>1 \\/ 4<\\/bdi>/);",
+    "meaning": "Preserve exact native online1/configured4 ratio and explicit left-to-right isolation; permit actual isolation element."
+  },
+  "sourceEvidence": "buildMetrics cameraOnline valueDir=ltr predates R08; formatter-only source diff cannot alter health ratio or isolation. All other remaining assertions evaluated against full retained actual HTML, excluding printed assertion context.",
+  "held": "No next invocation/canonical build; first failure retained."
+}

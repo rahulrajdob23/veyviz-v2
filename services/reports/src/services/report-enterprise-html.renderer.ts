@@ -401,11 +401,9 @@ function buildMetrics(report: Report, i18n: I18n): Metric[] {
 }
 
 function operatorFactValue(fact: ReportOperatorFactValue | undefined, i18n: I18n) {
-  return fact?.status === 'available' && fact.value !== null
-    ? count(i18n, fact.value)
-    : i18n.locale === 'ar'
-      ? 'غير متاح'
-      : 'Unavailable';
+  if (fact?.status === 'available' && fact.value !== null) return count(i18n, fact.value);
+  if (fact?.provenance?.quality?.state === 'stale') return i18n.locale === 'ar' ? 'قديم' : 'Stale';
+  return i18n.locale === 'ar' ? 'غير متاح' : 'Unavailable';
 }
 
 function operatorFactsSection(report: Report, i18n: I18n) {

@@ -1,0 +1,3 @@
+undefined
+E:\vw\veyviz-mobile-app-v2\services\reports:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --runInBand --runTestsByPath src/services/report-html.renderer.spec.ts

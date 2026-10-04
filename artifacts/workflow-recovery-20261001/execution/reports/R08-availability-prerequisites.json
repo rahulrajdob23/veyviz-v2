@@ -1,0 +1,166 @@
+{
+  "mode": "filesystem_only_R08_preparation_no_native_runtime_or_acceptance",
+  "inputs": [
+    {
+      "path": "R09-original-six-before.ejson",
+      "sha256": "191a2b29136c8e2cbd835153c1dfb813c4fd7c309c604e4d5aa76b29a110f0ca"
+    },
+    {
+      "path": "R09-retained-graph-before.ejson",
+      "sha256": "44ec7059e11f58ba390222318072221c9e2eea975f817ec26e41383984301640"
+    },
+    {
+      "path": "R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+      "sha256": "7fca5d1a60410f61b80050bd4ab0c26cf85346eaed760eac764322f3c8f7dd69"
+    },
+    {
+      "path": "reports-connected-ui.json",
+      "sha256": "dbf8cd1ae4ed64f133a2f31107105cd9a396ce7199fdb9b991455058d7a02995"
+    },
+    {
+      "path": "R05-aligned-after-facts-2026-10-02T22-48-56.322Z-dcc064fe-0338-4756-8de8-8dde6ec333d6.json",
+      "sha256": "29a3ab9d36b69292682bd838531f7c5df3968430f5d08565abc56f15cf82e6c7"
+    }
+  ],
+  "verifiedRendererSourceDistPins": [
+    {
+      "dist": "services/reports/dist/services/reports/src/services/report-enterprise-html.renderer.js",
+      "distSHA": "cbcb1b5e4646dbc46a9fbca39350dadebb6618aec3161b7442992a1fcff2dae5",
+      "source": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "sourceSHA": "acf99312ec61d79d1a9b050b10425221a67689bd05ff7b8f42c463bf1a8615b8"
+    },
+    {
+      "dist": "services/reports/dist/services/reports/src/services/report-forecast.js",
+      "distSHA": "7af533fb9701a44895a859086e33f9cfaa76f06f86f9f960fe176ddd43b5a664",
+      "source": "services/reports/src/services/report-forecast.ts",
+      "sourceSHA": "53b1147dde8b59482331dd63906e35e52e1169d128377f4e8945a1936d1a8c8f"
+    },
+    {
+      "dist": "services/reports/dist/services/reports/src/services/report-html.renderer.js",
+      "distSHA": "b4d3fb3327ea8b1a78960328c742ae375975945e189e75d84b3b4cbe41abd3aa",
+      "source": "services/reports/src/services/report-html.renderer.ts",
+      "sourceSHA": "e0dabfb7424344d1dd015bc8a4b0bdfeff66fcd60099f6fdd3e1d9e20cf34528"
+    },
+    {
+      "dist": "services/reports/dist/services/reports/src/services/report-metrics.js",
+      "distSHA": "f7f57823cd4267d1f3aecefe04d4f3a7017dedb1f1296cdfd8c63ca2fe9acda8",
+      "source": "services/reports/src/services/report-metrics.ts",
+      "sourceSHA": "81b5adee0e17f12e6424f75459351798f0e0b7e483cf7dac11c17349e21ef7a4"
+    },
+    {
+      "dist": "services/reports/dist/services/reports/src/services/report-pdf.renderer.js",
+      "distSHA": "9c14691fd87f0117d926039a36cb2fe4248a74e415b9ba8bf8e72364eacd4620",
+      "source": "services/reports/src/services/report-pdf.renderer.ts",
+      "sourceSHA": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c"
+    },
+    {
+      "dist": "services/reports/dist/services/reports/src/services/report-site-facts.js",
+      "distSHA": "9589c027e3472206e8ee019f73f82dbd7ab2be1c8a5be01398a5feb3ceadd6be",
+      "source": "services/reports/src/services/report-site-facts.ts",
+      "sourceSHA": "4b453daef12e360c623b2c65d8f4c482394e24f16a9500e6a60cbede1bed7a01"
+    },
+    {
+      "dist": "services/reports/dist/services/reports/src/services/reports.service.js",
+      "distSHA": "1e75605db2629b96e725661cbd01d35f32742be9631ecb2e40e21f6be2cfdea5",
+      "source": "services/reports/src/services/reports.service.ts",
+      "sourceSHA": "c51439b7961b334a8756e7b9d8d5936b208b2f8e38d136cdb7cb3036fdcee37a"
+    }
+  ],
+  "cases": [
+    {
+      "state": "missing_owner",
+      "nativeReceipt": "R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+      "pointer": "ownerResponses.coldNativeRow.snapshot.template.siteFacts.sources.lpr",
+      "observable": "unavailable; optional RPC handler genuinely absent, no canned success"
+    },
+    {
+      "state": "valid_zero",
+      "nativeReceipt": "R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+      "pointer": "ownerResponses.coldNativeRow.snapshot.template.incidentFacts",
+      "observable": "total=0; completeness=complete; baselineComplete=true; not missing owner"
+    },
+    {
+      "state": "stale_owner",
+      "nativeReceipt": "R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+      "pointer": "ownerResponses.coldNativeRow.snapshot.template.operatorFacts.areas[0].currentPeople",
+      "observable": "unavailable/null; direct_reading_stale; provenance.quality.state=stale"
+    },
+    {
+      "state": "unsupported_metric",
+      "nativeReceipt": null,
+      "observable": "No unsupported_metric among retained non-synthetic snapshots; forecast history_owner_unavailable is different. Native Reports path cannot reach guard: adapter hardcodes daily_detection_count/detections.",
+      "trigger": "None exposed; request metric/unit has no native input hook. Direct builder cast or snapshot edit would be synthetic."
+    },
+    {
+      "state": "partial_retained_history",
+      "nativeReceipt": "R05-aligned-after-facts-2026-10-02T22-48-56.322Z-dcc064fe-0338-4756-8de8-8dde6ec333d6.json",
+      "pointer": "reportFacts.sources.watchlist",
+      "observable": "partial; retained_owner_records; 2 confirmed/1 below/1 indeterminate/0 unknown; no completeness watermark",
+      "dbName": "workflow_R05_fc12d87c049948778b3548aeafc355dd",
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "retainedSnapshotSha256": "7b31f23830655496964cb8253be962375fe048422562bb0af2e062110ec11176",
+      "trigger": "Read existing frozen Reports run in the exact retained R05 database, identify snapshot by this hash then native ReportSnapshotsService.readRun. No R05 replay. If new isolated clone is required, native watchlist.report_summary with nonempty resolved cameras yields matches.completeness partial; existing Mongo models + actual native Topology scope + internal token + real Redis retained stream. No row injection."
+    }
+  ],
+  "renderParity": {
+    "enterprise": "ReportsService HTML and Chromium PDF both call shared renderEnterpriseReportHtml; preserve that path.",
+    "PDFKit": "reduced fidelity only; cannot establish enterprise/browser parity",
+    "staleCandidate": "report-enterprise-html.renderer.ts:403-408 drops reason/quality to plain Unavailable. Confirm actual retained-row runtime output before repair.",
+    "possibleSourceLeaseAfterFailure": [
+      "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "services/reports/src/services/report-html.renderer.spec.ts"
+    ]
+  },
+  "sourceHooks": [
+    {
+      "path": "services/reports/src/services/report-forecast-owner-adapter.ts",
+      "lines": [
+        28,
+        31,
+        50
+      ],
+      "meaning": "Every builder caller sets supported metric/unit"
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "lines": [
+        541,
+        548
+      ],
+      "meaning": "Native caller feeds owner-history adapter, no metric request"
+    },
+    {
+      "path": "services/reports/src/services/report-forecast.ts",
+      "lines": [
+        154,
+        155
+      ],
+      "meaning": "unsupported guard only sees incompatible direct helper input"
+    },
+    {
+      "path": "services/watchlist/src/domains/watchlist/watchlist.service.ts",
+      "lines": [
+        146,
+        163
+      ],
+      "meaning": "Actual internal-token and Topology scoped owner summary"
+    },
+    {
+      "path": "services/watchlist/src/services/watchlist.store.ts",
+      "lines": [
+        380,
+        499,
+        500
+      ],
+      "meaning": "Partial retained matches and real Redis synchronization history"
+    }
+  ],
+  "readiness": "No complete five-state native main/cold executor assembled. D07 exclusively owns runtime. First prerequisite: decide actual customer-visible unsupported metric input; current public native request cannot produce it. Partial retained history can reuse existing R05 frozen native run rather than fabricate data.",
+  "checks": "Python native JSON parse; non-synthetic case assertions; seven existing R09 renderer source/dist pairs hash exact. All streams native shell exit0.",
+  "planClause": "DYNAMIC-ACCEPTANCE-MATRIX.md:R08; FIX-E09.md:E09-T08 requires coverage/source state; five states must differ and UI/PDF warnings agree.",
+  "limits": [
+    "No owner imports, browser, clone, identity, grants, source edits, ledger edits or acceptance change.",
+    "Source-only stale rendering defect candidate; unexecuted and not proof.",
+    "Inventory commands do not substitute for native UI/PDF workflow main and independent cold receipt."
+  ]
+}

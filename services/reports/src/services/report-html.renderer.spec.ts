@@ -160,7 +160,7 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   });
   const html = renderEnterpriseReportHtml({ data });
   expect(html).toContain('Site-wide source facts');
-  expect(html).toContain('Site &lt;site-a&gt;; 1 registered cameras');
+  expect(html).toContain('Site &lt;site-a&gt;; camera inventory: 4.');
   expect(html).toContain('Partial');
   expect(html).toContain('Confirmed Match Alerts');
   expect(html).toContain('Below Threshold Match Alerts');
@@ -168,7 +168,7 @@ it('renders frozen site facts with their scope and partial-evidence caveats', ()
   expect(html).toContain('Email Submitted');
   expect(html).toContain('Alert deliveries only');
   expect(html).toContain('Unreported Cameras');
-  expect(html).toContain('<div class="value">1 / 4</div>');
+  expect(html).toMatch(/<bdi dir="ltr"[^>]*>1 \/ 4<\/bdi>/);
   expect(html).toContain('Partial snapshot: 1 degraded, 1 confirmed offline, 1 unreported.');
   expect(html).toContain('2026-03-25T12:00:00.000Z');
   expect(html).toContain('historical uptime is unavailable');
@@ -315,11 +315,11 @@ describe('report-html.renderer', () => {
     const second = renderEnterpriseReportHtml({ data: report, charts });
 
     expect(first).toBe(second);
-    expect(first).toContain('Veyviz Intelligence Report');
+    expect(first).toContain('VEYVIZ INTELLIGENCE REPORT');
     expect(first).toContain('Executive Summary');
     expect(first).toContain('Verified people counts');
     expect(first).toContain('Alerts, Anomalies &amp; Infrastructure');
-    expect(first).toContain('Methodology & Caveats');
+    expect(first).toContain('Methodology &amp; Caveats');
     expect(first).toContain('Mall &lt;North&gt;');
     expect(first).toContain('Food Court');
     expect(first).toContain('Door &lt;left&gt; open');
@@ -371,6 +371,39 @@ describe('report-html.renderer', () => {
     expect(arabic).toContain('غير متاحة');
   });
 
+  it('keeps owner-provenance stale facts distinct from missing facts and valid zero in every shared formatter', () => {
+    const report = withOperatorFacts(createReportFixture()) as ReportPdfData & { operatorFacts: ReportOperatorFacts };
+    const stale: ReportOperatorFacts['areas'][number]['currentPeople'] = {
+      status: 'unavailable', value: null, observedAt: '2026-04-17T12:00:00.000Z', reason: 'direct_reading_stale',
+      provenance: {
+        responseVersion: 'operator.fact.v1', contractVersion: 2, metric: 'area_people_count', unit: 'people',
+        calculation: 'direct_reading', scope: { kind: 'named_area', id: 'food-court', label: 'Food Court' },
+        quality: { state: 'stale' }, source: null,
+      },
+    };
+    const missing = { status: 'unavailable' as const, value: null, observedAt: null };
+    report.operatorFacts.areas[0].currentPeople = stale;
+    report.operatorFacts.areas.push({ id: 'missing-area', label: 'Missing Area', currentPeople: missing });
+    const legacy = { ...missing, provenance: { responseVersion: 'legacy' } } as unknown as typeof stale;
+    report.operatorFacts.areas.push({ id: 'legacy-area', label: 'Legacy Area', currentPeople: legacy });
+    Object.assign(report.operatorFacts.boundaries[0], {
+      mallEstimate: stale, latestEntries: stale, latestExits: missing, dayEntries: stale,
+      dayExits: report.operatorFacts.areas[1].currentPeople,
+    });
+    const before = JSON.stringify(report);
+    for (const [locale, staleLabel, unavailableLabel] of [['en', 'Stale', 'Unavailable'], ['ar', 'قديم', 'غير متاح']]) {
+      const html = renderEnterpriseReportHtml({ data: report, localeInput: { locale } });
+      expect(html).toContain(`class="mm-value">${staleLabel}<`);
+      expect(html).toContain(`class="mm-value">${unavailableLabel}<`);
+      expect(html).toMatch(/class="mm-value">(?:0|٠)</);
+      expect(html).toContain(locale === 'en'
+        ? 'Latest movement: Stale entries and Unavailable exits.'
+        : 'أحدث حركة: دخول قديم وخروج غير متاح.');
+      expect(html).toContain(locale === 'en' ? 'Entries Stale · Exits 0' : 'دخول قديم · خروج ٠');
+      expect(JSON.stringify(report)).toBe(before);
+    }
+  });
+
   it('hides empty charts and empty detail sections', () => {
     const report = createReportFixture();
     report.summary.text = '';
@@ -391,6 +424,6 @@ describe('report-html.renderer', () => {
     expect(rendered).not.toContain('Top Risks & Exceptions');
     expect(rendered).not.toContain('Recommended Actions');
     expect(rendered).not.toContain('<h2>Offline Cameras</h2>');
-    expect(rendered).toContain('Methodology & Caveats');
+    expect(rendered).toContain('Methodology &amp; Caveats');
   });
 });

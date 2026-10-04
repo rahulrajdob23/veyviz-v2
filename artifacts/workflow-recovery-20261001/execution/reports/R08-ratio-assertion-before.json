@@ -1,0 +1,5 @@
+{
+  "source": "services\\reports\\src\\services\\report-html.renderer.spec.ts",
+  "beforeCopy": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-ratio-assertion-before.spec.ts",
+  "sha256": "35b31ed9626c4b90269a85ac0c489d395ac18932dea22e93ad6643d8329eed2f"
+}

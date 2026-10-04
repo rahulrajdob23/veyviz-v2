@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const root=process.cwd(),base='artifacts/workflow-recovery-20261001',out=base+'/execution/baseline';
-const git=(args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024});
+const git=(args)=>execFileSync('git',['-c','core.longpaths=true',...args],{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024});
 const changed=[...new Set(git(['ls-files','-m','-d','--others','--exclude-standard','-z']).split('\0').filter(Boolean))];
 const files=new Set(changed),excluded=[],findings=[];
 const skipDirs=new Set(['node_modules','.git','.next','.cache','.pnpm-store','.archex','.tokensave','dependency-workspace','e2e-db-mongo']);
