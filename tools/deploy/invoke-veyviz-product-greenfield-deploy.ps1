@@ -118,6 +118,8 @@ param(
   # a committed input manifest that no longer matches the Dockerfiles, or a digest that cannot
   # be proven to still exist in Artifact Registry.
   [switch]$IncrementalBuilds,
+  # Optional reviewed set: abort before submission if incremental selection changes or falls back.
+  [string]$ExpectedBuildImages = '',
   # Staging's focused release path does not require per-image signing. The build digest and
   # source provenance gates remain mandatory; this switch only skips the expensive signing,
   # SBOM-attestation and verification fan-out and the matching Runtime assertion.
@@ -2442,6 +2444,14 @@ foreach ($currentPhase in $selectedPhases) {
       # $null means the full committed config, which is what has always shipped and what
       # -IncrementalBuilds off always produces.
       $imageBuildSet = Get-ImageBuildSet -SourceRevision $sourceRevision
+      if ($ExpectedBuildImages) {
+        $expectedImages = @($ExpectedBuildImages.Split(',') | ForEach-Object { $_.Trim() } | Sort-Object)
+        $actualImages = if ($imageBuildSet) { @($imageBuildSet.build | Sort-Object) } else { @() }
+        if (-not $imageBuildSet -or $imageBuildSet.fullRebuild -or
+            ($expectedImages -join ',') -cne ($actualImages -join ',')) {
+          throw "Build image set differs from reviewed set '$ExpectedBuildImages'; no build submitted."
+        }
+      }
       $submittedConfigPath = $firstPartyCloudBuildConfigPath
       $submittedBuildPath = $firstPartyBuildPath
       if ($imageBuildSet) {

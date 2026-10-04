@@ -2639,3 +2639,37 @@ test('runtime overlay selection and contents bind release provenance', () => {
  assert.match(source, /\$selection = if \(\$RuntimeValuesPath\) \{ Get-Sha256Digest -Path \$RuntimeValuesPath \} else \{ 'none' \}/);
  assert.match(source, /path = 'runtime-values-selection'; sha256 = Get-TextSha256Digest -Value \$selection/);
 });
+
+test('reviewed build image set stops fallback or changed scope before any submission', () => {
+  const start = source.indexOf('      $imageBuildSet = Get-ImageBuildSet -SourceRevision $sourceRevision');
+  const end = source.indexOf('      if ($imageBuildSet) {', source.indexOf(') -OutputPath $submittedBuildPath', start));
+  assert.ok(start >= 0 && end > start);
+  const chunk = source.slice(start, end);
+  for (const [expected, plan, submissions] of [
+    ['iam-service,tenancy-service', { build: ['tenancy-service', 'iam-service'], fullRebuild: false }, 1],
+    ['iam-service,tenancy-service', null, 0],
+    ['iam-service,tenancy-service', { build: ['iam-service', 'tenancy-service'], fullRebuild: true }, 0],
+    ['iam-service,tenancy-service', { build: ['iam-service', 'tenancy-service', 'web'], fullRebuild: false }, 0],
+    ['iam-service,tenancy-service', { build: ['iam-service'], fullRebuild: false }, 0],
+    ['iam-service,tenancy-service', { build: ['iam-service', 'web'], fullRebuild: false }, 0],
+    ['', null, 1],
+  ]) {
+    const script = `
+$ErrorActionPreference='Stop'
+$ExpectedBuildImages='${expected}';$fixture='${JSON.stringify(plan)}' | ConvertFrom-Json
+$sourceRevision='revision';$repoRoot='repo';$currentPhase='Builds';$firstPartyCloudBuildConfigPath='full';$firstPartyBuildPath='full-result';$narrowCloudBuildConfigPath='narrow';$narrowFirstPartyBuildPath='narrow-result';$imageBuildSetPath='plan';$firstPartySource='source';$project='project';$region='region';$releaseServiceAccount='account';$firstPartySourceArguments=@();$firstPartySubstitutions='';$gcloudCommand='gcloud';$script:submits=0
+function Get-ImageBuildSet { param($SourceRevision) return $fixture }
+function Invoke-NativeCommand { param($Stage,$FilePath,$Arguments) }
+function Invoke-NativeCapture { param($Stage,$FilePath,$Arguments,$OutputPath) $script:submits++ }
+$failure=$null
+try { ${chunk} } catch { $failure=$_.Exception.Message }
+@{submissions=$script:submits;failure=$failure} | ConvertTo-Json -Compress
+`;
+    const result = spawnSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const parsed = JSON.parse(result.stdout);
+    assert.equal(parsed.submissions, submissions, JSON.stringify({ expected, plan, parsed }));
+    if (!submissions) assert.match(parsed.failure, /differs from reviewed set.*no build submitted/);
+    else assert.equal(parsed.failure, null);
+  }
+});
