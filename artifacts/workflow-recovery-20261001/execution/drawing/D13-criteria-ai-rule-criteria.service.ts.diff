@@ -1,0 +1,16 @@
+Index: services/topology/src/services/ai-rule-criteria.service.ts
+===================================================================
+--- services/topology/src/services/ai-rule-criteria.service.ts
++++ services/topology/src/services/ai-rule-criteria.service.ts
+@@ -141,8 +141,11 @@
+       throw new ConflictException('Alert Type changed; publish the Drawing before saving criteria');
+     }
+     this.assertCameraAssignedIntent(camera, parsed);
+     this.assertLprCapabilities(camera, parsed);
++    if (['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'].includes(parsed.intent) && !parsed.alertTypeKey) {
++      throw new BadRequestException('Alert Type is required for edited alert criteria');
++    }
+ 
+     const now = new Date();
+     const criteriaHash = this.hashCriteria(parsed);
+     const criteria: AiRuleCriteria = {

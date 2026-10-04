@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-03T04:01:52.647Z",
+  "hashes": {
+    "DA05-media-linked-owner.cjs": "85195d4b5087286aad08f616b135ba23d6198d64fb9c65900a7b2d1be5c1a279",
+    "DA05-media-linked-support.cjs": "2a58b3df1058cff33d504885b1e874930092ae2c25bd86f694edf22386474c24",
+    "DA05-media-linked-browser.cjs": "858829a39ec613fe90fd686c2351c9ea9a6e909a802e913c88ed904fb9daf214",
+    "DA05-media-linked-fault-support.cjs": "055e94380b0494501abfa514072c0bc0b4f81c4e8d30de2684268af813b610c5",
+    "DA05-media-AI-compatible-native-pins.json": "9b560aa3db80a2fcf092ffabb3dabc760bf32423da3efd360b2fe7a9095109f1",
+    "DA05-detail-after-Web-pins.json": "e7ddff9321f5729f1a4963bf02c7f06f6f98732be240b890b480dede44190a57"
+  },
+  "declaredOccurrenceInput": "Seven supported native media ingestion input timestamps are180000ms apart; native distinct incident count must be7. Deep-link uses exact intended source alert ID, matching current list projection for a single-member incident.",
+  "externalBudget": 256,
+  "priorFailurePreserved": "DA05-media-native-2026-10-03T03-55-08.161Z-fe6a6745-ec65-4646-9aa7-3a58718ba9c7.json",
+  "openHandoffGap": "Older source alertId cannot match current combined latest-source row; Watchlist emits source alert IDs. This is not waived by isolated fault inputs.",
+  "productResponsesFulfilled": 0
+}

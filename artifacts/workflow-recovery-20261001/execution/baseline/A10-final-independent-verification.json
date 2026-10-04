@@ -1,0 +1,32 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "name": "Retained five native race checks and seven new keyboard checks; original global failures preserved",
+      "pass": true
+    },
+    {
+      "name": "Only exact aborted auth/socket setup requests; no fulfilled responses or business writes",
+      "pass": true
+    },
+    {
+      "name": "Separate cold exact whole pre-tail owner state and native 26/0 admission",
+      "pass": true
+    },
+    {
+      "name": "Sixty current native source/dist pairs and four Web files at keyboard build",
+      "pass": true
+    }
+  ],
+  "main": "A10-keyboard-native-tail-2026-10-04T03-35-34.663Z-6ca8d167-c71c-4563-aaec-7dc94eefa84c.json",
+  "cold": "A10-keyboard-native-tail-2026-10-04T03-35-34.663Z-6ca8d167-c71c-4563-aaec-7dc94eefa84c-retained-core-independent-cold.json",
+  "qualification": "A10-keyboard-aborted-auth-only-qualification.json",
+  "mainSHA": "7ee6778ed7363222bbc93434bbae8eddf75379765fda8b5a5fe89f39e7e87c80",
+  "coldSHA": "6ae06ec20984e67f69f6a4476abd28525415311f953247692984a80f4c777733",
+  "raceBuild": "PHv4HRyfDblV6aSF3A27o",
+  "keyboardBuild": "FGrcIRfyh3CPVyDe0vUP_",
+  "limits": [
+    "Race proof retained at PHv4 build; minimum focus/inert change verified at FGrcIR build. No claim all variants replayed on the new build.",
+    "Local controlled human/owner inputs; no Android, real OIDC, deployment or external message proof."
+  ]
+}

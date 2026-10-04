@@ -1,0 +1,88 @@
+{
+  "checks": [
+    {
+      "name": "segment-a product drawer decodes native media and visible controls seek beginning/end/overlap/bucket offsets",
+      "passed": true
+    }
+  ],
+  "observations": [
+    {
+      "id": "segment-a",
+      "requestedLocalOffset": 0.2,
+      "actualLocalOffset": 0,
+      "control": "native video seek bar real mouse click",
+      "decodedFrames": 9
+    },
+    {
+      "id": "segment-a",
+      "requestedLocalOffset": 35,
+      "actualLocalOffset": 35.401785,
+      "control": "native video seek bar real mouse click",
+      "decodedFrames": 15
+    },
+    {
+      "id": "segment-a",
+      "requestedLocalOffset": 39,
+      "actualLocalOffset": 39.508928,
+      "control": "native video seek bar real mouse click",
+      "decodedFrames": 20
+    },
+    {
+      "id": "segment-a",
+      "control": "focused native player ArrowLeft",
+      "before": 39.508928,
+      "after": 39.1089
+    }
+  ],
+  "requests": [
+    {
+      "path": "/web-api/media/recordings/segment-a/clip",
+      "status": 206,
+      "range": "bytes=0-",
+      "contentRange": "bytes 0-1137482/1137483"
+    },
+    {
+      "path": "/web-api/media/recordings/segment-missing/thumbnail",
+      "status": 500,
+      "range": null,
+      "contentRange": null
+    },
+    {
+      "path": "/web-api/media/recordings/segment-b/thumbnail",
+      "status": 500,
+      "range": null,
+      "contentRange": null
+    },
+    {
+      "path": "/web-api/media/recordings/segment-a/thumbnail",
+      "status": 404,
+      "range": null,
+      "contentRange": null
+    }
+  ],
+  "errors": [],
+  "limits": [
+    "Actual product segment selection and Chromium native video controls; manual segment/local offset only, no automatic global timeline switching. Synthetic human JWE and grants are input seams."
+  ],
+  "failureVideo": {
+    "currentTime": 39.1089,
+    "duration": 40,
+    "paused": true,
+    "readyState": 4,
+    "frames": 24,
+    "src": "/web-api/media/recordings/segment-a/clip"
+  },
+  "status": "failed",
+  "error": {
+    "name": "Error",
+    "message": "locator.click: Error: strict mode violation: getByRole('button', { name: 'Close', exact: true }) resolved to 2 elements:\n    1) <button type=\"button\" class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 h-10 px-4 py-2\">",
+    "stack": [
+      "locator.click: Error: strict mode violation: getByRole('button', { name: 'Close', exact: true }) resolved to 2 elements:",
+      "    1) <button type=\"button\" class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 h-10 px-4 py-2\">Close</button> aka getByRole('button', { name: 'Close' }).first()",
+      "    2) <button type=\"button\" class=\"text-muted-foreground hover:bg-muted/50 focus-visible:ring-ring absolute right-4 top-4 rounded-full p-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2\">…</button> aka getByRole('button', { name: 'Close' }).nth(1)",
+      ""
+    ]
+  },
+  "cleanupClosed": true,
+  "capturedAt": "2026-10-03T02:37:08.685Z"
+}

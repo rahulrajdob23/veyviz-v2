@@ -30,6 +30,7 @@ import {
   RecordingMediaUploadUrlSchema,
 } from '../../dto/media.dto';
 import { MediaService } from './media.service';
+import { ForensicsMediaPathSchema } from '@veyviz/contracts';
 
 type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>>;
 
@@ -37,6 +38,20 @@ type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>>;
 @Controller('api/media')
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
+
+  @Get('forensics/:searchId/evidence')
+  @Roles('admin', 'viewer')
+  @RequirePermission('forensics.searches.read')
+  async streamForensicsEvidence(@Param('searchId') searchId: string, @Query('path') path: string,
+    @Tenant() tenantId: string, @Req() req: Request & {user?:RequestUser}, @Res() res:Response) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(path); } catch { throw new BadRequestException('Invalid Forensics evidence path'); }
+    const mediaPath = ForensicsMediaPathSchema.safeParse(parsed);
+    if (!mediaPath.success) throw new BadRequestException('Invalid Forensics evidence path');
+    const result = await this.mediaService.streamForensicsEvidence({searchId, mediaPath:mediaPath.data,
+      tenantId, user:req.user, sourceIp:req.ip ?? req.socket?.remoteAddress, rangeHeader:req.headers.range});
+    this.pipeMediaResult(res, result);
+  }
 
   @Get('alerts/:alertId/preview')
   @Roles('admin', 'viewer')

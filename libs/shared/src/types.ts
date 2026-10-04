@@ -708,6 +708,9 @@ export type ForensicsSearchRequest = {
   source: ForensicsSearchSource;
 };
 
+export type ForensicsCancelRequest = { reason?: string };
+export type ForensicsRetryRequest = { retryKey: string };
+
 export type ForensicsResultItem = {
   id: string;
   taskId?: string;
@@ -760,7 +763,17 @@ export type ForensicsSearchStatus = {
   updatedAt?: string;
   requestId?: string;
   completedAt?: string;
-  source: ForensicsSearchSource;
+  cancellation?: {
+    code: 'user_cancelled';
+    cancelledAt: string;
+    cancelledBy: string;
+    reason?: string;
+    cancelledTaskCount: number;
+  };
+  predecessorSearchId?: string;
+  source: ForensicsSearchSource & {
+    recordingInterval?: { from: string; to: string; basis: 'recordings_owner' };
+  };
   requestedBy?: {
     sub: string;
     email?: string;

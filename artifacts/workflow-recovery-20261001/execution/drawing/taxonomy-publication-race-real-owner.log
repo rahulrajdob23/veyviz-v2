@@ -1,0 +1,1 @@
+{"status":"failed","database":"workflow_d19_50ae296cc8424213ae7777ac51448f57","checks":[],"error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"stale_compiled_owner:alerts/domains/alerts/alerts.service"},"artifact":"taxonomy-publication-race-real-owner.json"}

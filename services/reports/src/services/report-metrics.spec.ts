@@ -101,6 +101,15 @@ describe('report-metrics', () => {
       timePolicyVersion: 1,
     });
     expect(result.areas.map((area) => area.currentPeople.value)).toEqual([87, 0, null]);
+    expect(result.boundaries[0].dayEntries.provenance).toEqual({
+      responseVersion: 'operator.fact.v1', contractVersion: 2,
+      metric: 'entry_crossings', unit: 'crossings', calculation: 'direct_reading',
+      scope: boundaryScope, quality: { state: 'good' },
+      source: { perimeterOrBoundaryIds: ['main-door'], methodVersion: 'fixture-v1', exactness: 'exact_post_cutover' },
+    });
+    expect(result.areas[2].currentPeople.provenance).toMatchObject({
+      metric: 'area_people_count', unit: 'people', quality: { state: 'unknown' }, source: null,
+    });
     expect(result.areas[1].currentPeople.timePolicyVersion).toBeUndefined();
     expect(result.boundaries[0]).toMatchObject({
       latestEntries: { value: 3 },
@@ -673,4 +682,21 @@ describe('report-metrics', () => {
       expect.objectContaining({ label: '10:00', count: 0, sampleCount: 1 }),
     ]);
   });
+});
+
+it('retains validated stale owner provenance without restoring a reading or incoherent calendar metadata', () => {
+  const stale={responseVersion:'operator.fact.v1',contractVersion:2,tenantId:'tenant-a',metric:'area_people_count',unit:'people',calculation:'direct_reading',
+    scope:{kind:'named_area',id:'area-a',label:'Area A'},status:'unavailable',value:null,observedAt:'2026-10-02T23:38:30.500Z',
+    businessDate:'2026-10-02',timezone:'UTC',timePolicyVersion:1,quality:{state:'stale'},reason:'direct_reading_stale',
+    source:{perimeterOrBoundaryIds:['area-a'],methodVersion:'analytics.direct-area.area-a',exactness:'direct_observation'}};
+  const read=(fact:unknown)=>normalizeReportOperatorFacts({responseVersion:'operator.site-facts.v1',tenantId:'tenant-a',siteId:'site-a',siteLabel:'Site A',
+    reportingTime:{status:'available',ianaTimezone:'UTC',businessDayStartsAt:'00:00',window:{businessDate:'2026-10-04',startInclusive:'2026-10-04T00:00:00.000Z',endExclusive:'2026-10-05T00:00:00.000Z',timezone:'UTC',timePolicyVersion:1}},areas:[fact],boundaries:[]},{tenantId:'tenant-a',siteId:'site-a'}).areas[0].currentPeople;
+  const good=read(stale);
+  expect(good).toMatchObject({status:'unavailable',value:null,reason:'direct_reading_stale',observedAt:stale.observedAt,
+    businessDate:'2026-10-02',timezone:'UTC',timePolicyVersion:1,provenance:{source:stale.source,quality:{state:'stale'}}});
+  expect(good).not.toHaveProperty('calculatedAt');expect(good).not.toHaveProperty('dataThrough');
+  const malformed=read({...stale,businessDate:'2026-02-31',source:{...stale.source,methodVersion:'',perimeterOrBoundaryIds:['area-a',null]}});
+  expect(malformed).toMatchObject({status:'unavailable',value:null,reason:'direct_reading_stale',provenance:{source:null,quality:{state:'stale'}}});
+  for(const field of ['businessDate','timezone','timePolicyVersion'])expect(malformed).not.toHaveProperty(field);
+  expect(stale.source.perimeterOrBoundaryIds).toEqual(['area-a']);
 });

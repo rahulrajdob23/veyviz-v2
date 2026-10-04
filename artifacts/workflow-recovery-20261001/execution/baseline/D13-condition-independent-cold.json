@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-10-03T05:46:50.998Z",
+  "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d12-d13-2026-10-03T05-40-32.839Z-f35be0c8-9a40-4a0b-b44a-3919b37ce9c6.json",
+  "artifactSha256": "ddf688bb8a13493f63ba7f0b772f1e9fe4319d4e5b695cda4919c3c01c444820",
+  "independentColdWholeRowsEqual": true,
+  "counts": {
+    "calibrations": 2,
+    "criteria": 1,
+    "events": 2
+  },
+  "wholeSha256": "db497bcbdae130df97ce1621b2f771e564c3bba23c3f0abd680895a43b2bd397",
+  "limits": "Scoped native compatibility/refusal/count-only proof; browser/new-edited mapping/full D13 acceptance pending."
+}

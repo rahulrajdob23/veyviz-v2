@@ -1,0 +1,96 @@
+--- apps/web/components/dashboard/hub-dashboard.tsx (before)
++++ apps/web/components/dashboard/hub-dashboard.tsx (after)
+@@ -7,6 +7,8 @@
+ import Link from 'next/link';
+ import dynamic from 'next/dynamic';
+ import type { Route } from 'next';
++import { useSearchParams } from 'next/navigation';
++import { readIncidentPeriod, type IncidentPeriod } from '@/lib/incident-period';
+ import { useLocale, useTranslations } from 'next-intl';
+ import {
+   AlertTriangle,
+@@ -627,7 +629,7 @@
+   );
+ }
+ 
+-function SystemAlertsCard({ incidentCount, href }: { incidentCount: number | null; href: string }) {
++function SystemAlertsCard({ incidentCount, href, periodLabel }: { incidentCount: number | null; href: string; periodLabel?: string }) {
+   const t = useTranslations('dashboard');
+   // null means the count never arrived. A green "0 / All clear" from a failed request is the
+   // worst thing this card can say, so it withholds the number instead of inventing a calm one.
+@@ -646,8 +648,8 @@
+   const message = unknown
+     ? t('systemAlerts.countUnavailable')
+     : hasIncidents
+-      ? t('systemAlerts.thresholdBreached')
+-      : t('systemAlerts.noActiveAlerts');
++      ? t(periodLabel ? 'incidentPeriod.detected' : 'systemAlerts.thresholdBreached')
++      : t(periodLabel ? 'incidentPeriod.none' : 'systemAlerts.noActiveAlerts');
+ 
+   return (
+     <Link
+@@ -678,6 +680,7 @@
+           </div>
+         </CardHeader>
+         <CardContent className="pt-0">
++          {periodLabel && <p className="text-muted-foreground mb-3 text-xs"><bdi>{periodLabel}</bdi></p>}
+           <div className="flex items-center gap-4">
+             <div
+               className={cn(
+@@ -1272,6 +1275,19 @@
+ }
+ 
+ export function HubDashboardExperience() {
++  const query = useSearchParams();
++  const t = useTranslations('dashboard');
++  const selection = readIncidentPeriod(query);
++  if (selection.status === 'pending') {
++    return <p role="status" className="p-6">{t('incidentPeriod.pending')}</p>;
++  }
++  if (selection.status === 'invalid') {
++    return <p role="alert" className="p-6">{t('incidentPeriod.invalid')}</p>;
++  }
++  return <HubDashboardContent fixedPeriod={selection.status === 'fixed' ? selection.period : undefined} />;
++}
++
++function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
+   const locale = useLocale();
+   const t = useTranslations('dashboard');
+   const isRtl = isRtlLocale(locale);
+@@ -1324,6 +1340,7 @@
+     d.setHours(0, 0, 0, 0);
+     return d.getTime();
+   }, [nowMinute]);
++  const incidentRange = fixedPeriod ?? { from: startOfDay, to: nowMinute };
+   const dashboardAlertFilters = useMemo(
+     () => ({
+       ...buildDashboardActiveAlertFilters({
+@@ -1356,8 +1373,8 @@
+     siteId: selectedSiteId,
+   });
+   const { stats: incidentStats, refetch: refetchIncidentStats } = useAlertsStats({
+-    from: startOfDay,
+-    to: nowMinute,
++    from: incidentRange.from,
++    to: incidentRange.to,
+     view: 'incidents',
+     siteId: selectedSiteId,
+   });
+@@ -1898,10 +1915,15 @@
+                 siteSelected={Boolean(operatorFactsSiteId)}
+               />
+               <SystemAlertsCard
++                periodLabel={fixedPeriod ? t('incidentPeriod.fixed', {
++                  from: new Date(fixedPeriod.from).toISOString(),
++                  to: new Date(fixedPeriod.to).toISOString(),
++                  site: selectedSiteId ?? t('incidentPeriod.allSites'),
++                }) : undefined}
+                 incidentCount={incidentStats.total}
+                 href={buildDashboardIncidentHref({
+-                  from: startOfDay,
+-                  to: nowMinute,
++                  from: incidentRange.from,
++                  to: incidentRange.to,
+                   siteId: selectedSiteId,
+                   locale,
+                 })}

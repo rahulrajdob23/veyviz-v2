@@ -1,0 +1,31 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/reports/R05-after-actor-before-profile-report-summary-facts.spec.ts b/services/reports/src/services/report-summary-facts.spec.ts
+index af18fca58..5a9543824 100644
+--- a/artifacts/workflow-recovery-20261001/execution/reports/R05-after-actor-before-profile-report-summary-facts.spec.ts
++++ b/services/reports/src/services/report-summary-facts.spec.ts
+@@ -98,3 +98,26 @@ it.each(['en', 'ar'] as const)('renders count-only actors and the unsupported po
+   expect(html).toContain(locale === 'ar' ? 'أحداث بهوية مشغل غير معروفة' : 'Unknown Actor Events');
+   expect(html).not.toContain('undefined');
+ });
++
++it.each(['en', 'ar'] as const)('renders retained tenant-wide profile sync events without complete mutation or site claims (%s)', async locale => {
++  const fixture = createReportsServiceFixture();
++  Object.assign(fixture.service, { readSiteOwner: async (_owner: string, command: string, payload: Record<string, unknown>) => {
++    const result = reportOwnerSummaryFixture(command, payload);
++    if (command !== 'watchlist.report_summary') return result;
++    return { ...result, profileChanges: { capturedAt: result.matches.capturedAt, dataThrough: null,
++      completeness: 'partial', basis: 'retained_profile_sync_events', attribution: 'tenant_wide',
++      reason: 'Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.', total: 4, upserted: 4, deleted: 0 } };
++  } });
++  const data = await fixture.service.buildTemplateData(FIXED_NOW - FIXED_FROM, 'site-a', 'tenant-1', { locale },
++    { tenantId: 'tenant-1', site: 'site-a', timezone: 'UTC', locale,
++      from: new Date(FIXED_FROM).toISOString(), to: new Date(FIXED_NOW).toISOString(), generatedAt: new Date(FIXED_NOW).toISOString() });
++  const sentence = buildSummaryCatalogue(data)['S-watchlistProfileChanges'];
++  expect(sentence).toContain(locale === 'ar' ? 'المحتفظ بها على مستوى المستأجر' : 'Retained tenant-wide');
++  expect(sentence).toContain(locale === 'ar' ? 'فجوات الإسقاط' : 'projection gaps');
++  expect(sentence).toContain(locale === 'ar' ? 'لا توجد نسبة للموقع' : 'selected-site attribution is unavailable');
++  expect(sentence).toContain(new Date(data.siteFacts!.scope.from).toISOString());
++  const html = renderEnterpriseReportHtml({ data, localeInput: { locale, timezone: 'UTC' } });
++  expect(html).toContain(locale === 'ar' ? 'أحداث مزامنة الملفات المحتفظ بها' : 'Profile Change Events');
++  data.siteFacts!.sources.watchlistProfileChanges = { ...data.siteFacts!.sources.watchlistProfileChanges, status: 'unavailable', metrics: undefined };
++  expect(buildSummaryCatalogue(data)).not.toHaveProperty('S-watchlistProfileChanges');
++});

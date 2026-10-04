@@ -1,0 +1,11 @@
+{
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100",
+  "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+  "reportId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-accepted",
+  "filename": "Veyviz_Report_RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-accepted.pdf",
+  "version": "098ea82d6ad9b1032de8863092a1f28e24fb513b1fb8c3440d3ed650fab819c9",
+  "sizeBytes": 4458,
+  "leafControl": "6e8871d9-41df-40da-a084-11a916d3cda0",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\artifact-history-browser-2026-10-02T11-47-23.197Z-9d21340b-dc53-48a4-b716-b1226d53f7c1"
+}

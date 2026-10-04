@@ -1,0 +1,11 @@
+{
+  "capturedAt": "2026-10-02T23:40:57.503Z",
+  "parent": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R15-R16-expanded-real-analytics.cjs",
+  "parentSha256": "2defbe654c5e4be2833c145925a62087c9ab89db0f2959f0bc458a5676efc4cd",
+  "driver": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R15-R16-cross-locale-real-analytics.cjs",
+  "driverSha256": "b2facb15b8793882d8c6e7f17a9866ab5c947c216c89998bed4d815562d770ef",
+  "extraCase": "Valid actual frozen catalogue IDs plus English model-generated commentary/cause/forecast; strict rejection and deterministic localized fallback in both locales",
+  "originalGoldensPreserved": true,
+  "nativePins": 396,
+  "modelTransport": "Capped loopback fault input; actual native Reports freeze/validation/coldHTML"
+}

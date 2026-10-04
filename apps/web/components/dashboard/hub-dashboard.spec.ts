@@ -8,19 +8,30 @@ describe('HubDashboardExperience', () => {
   );
   const chartSource = readFileSync(path.join(__dirname, 'hub-dashboard-charts.tsx'), 'utf8');
 
+  it('rejects invalid URL periods before the metric-hook content mounts and preserves current defaults', () => {
+    const gate = source.slice(source.indexOf('export function HubDashboardExperience'), source.indexOf('function HubDashboardContent'));
+    expect(gate).toContain("selection.status === 'invalid'");
+    expect(gate).toContain("selection.status === 'pending'");
+    expect(gate).toContain('role="status"');
+    expect(gate).toContain('role="alert"');
+    expect(gate).not.toContain('useAlertsStats');
+    expect(source).toContain('fixedPeriod ?? { from: startOfDay, to: nowMinute }');
+    expect(source).toContain('periodLabel={fixedPeriod');
+  });
+
   it('requests grouped incident totals for the card without restricting severity', () => {
     const request = source.slice(
       source.indexOf('const { stats: incidentStats'),
       source.indexOf('stats: attentionIncidentStats,'),
     );
     expect(request).toContain("view: 'incidents'");
-    expect(request).toContain('from: startOfDay');
-    expect(request).toContain('to: nowMinute');
+    expect(request).toContain('from: incidentRange.from');
+    expect(request).toContain('to: incidentRange.to');
     expect(request).toContain('siteId: selectedSiteId');
     expect(request).not.toContain('severity');
     expect(source).toContain('incidentCount={incidentStats.total}');
     expect(source).toContain(
-      'href={buildDashboardIncidentHref({\n                  from: startOfDay,\n                  to: nowMinute,\n                  siteId: selectedSiteId,\n                  locale,\n                })}',
+      'href={buildDashboardIncidentHref({\n                  from: incidentRange.from,\n                  to: incidentRange.to,\n                  siteId: selectedSiteId,\n                  locale,\n                })}',
     );
     const hooks = readFileSync(path.join(__dirname, '../../hooks/use-mock-data.ts'), 'utf8');
     const statsHook = hooks.slice(hooks.indexOf('export function useAlertsStats('));
@@ -50,8 +61,8 @@ describe('HubDashboardExperience', () => {
       source.indexOf('stats: attentionIncidentStats,'),
     );
     expect(incidentRequest).toContain("view: 'incidents'");
-    expect(incidentRequest).toContain('from: startOfDay');
-    expect(incidentRequest).toContain('to: nowMinute');
+    expect(incidentRequest).toContain('from: incidentRange.from');
+    expect(incidentRequest).toContain('to: incidentRange.to');
     expect(incidentRequest).toContain('siteId: selectedSiteId');
     expect(incidentRequest).not.toContain('severity');
     expect(source).toContain('incidentCount={incidentStats.total}');
@@ -112,7 +123,10 @@ describe('HubDashboardExperience', () => {
     );
     expect(siteScope).toContain('sites.length === 1 ? (sites[0]?.id ?? null) : null');
     expect(siteScope).toContain("siteFilterId === 'all' && sites.length > 1");
-    expect(siteScope).toContain("hasAccess(access, { any: ['analytics.history.read'] })");
+    expect(siteScope).toContain('canReadDashboardStatsForSite(access, operatorFactsSiteId)');
+    const accessSource = readFileSync(path.join(__dirname, '../../lib/access-control.ts'), 'utf8');
+    expect(accessSource).toContain("hasAccess(access, { any: ['analytics.history.read'] })");
+    expect(accessSource).toContain('access?.runtimeCapabilities?.dashboardStatsSiteId === siteId');
     expect(source).toContain('canReadSiteEstimateHistory ? operatorFactsSiteId : null');
     expect(source).toContain('siteSelectionRequired={siteSelectionRequired}');
     expect(source).toContain("t('occupancy.selectSiteTitle')");

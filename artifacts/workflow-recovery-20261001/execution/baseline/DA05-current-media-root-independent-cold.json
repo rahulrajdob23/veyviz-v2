@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-10-03T06:05:59.662Z",
+  "artifact": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-linked-read-ready-after-native-2026-10-03T06-01-14.339Z-709d5338-6e27-4bfc-a517-7b5314450135.json",
+  "artifactSha256": "2c18f0d5ed1f0678f4c32cda5ce5abcf1eef7e81d9b3f8f03e5b9f737aaea52c",
+  "nativePairs": 306,
+  "webRecords": 30,
+  "nativeChecks": 18,
+  "wholeIndependentColdEqual": true,
+  "counts": {
+    "sources": 6,
+    "incidents": 3,
+    "history": 8,
+    "journal": 6,
+    "daily": 1
+  },
+  "mediaCount": 7,
+  "wholeSha256": "3276b16f8375d89f0e4a21c63350a98397372811a8b6cd6e3876e9dceb0d4010",
+  "limits": "Controlled external object transport; actual native owners and compiled browser. Complete DA05 oracle mapping and DA08 destination workflows require separate assessment."
+}

@@ -1,0 +1,95 @@
+{
+  "capturedUtc": "2026-10-03T01:01:12.8127157Z",
+  "cFreeBytes": 2136338432,
+  "hostFreeBytes": 423370752,
+  "hostReadError": null,
+  "dockerMemAvailableBytes": 5896261632,
+  "dockerMemError": null,
+  "containerInventoryExit": 0,
+  "containers": [
+    "cb14618c0d64fa162319655a19570ed9fb67283eae66ae604c57d7eabc050bc6|workflow-watchlist-redis-20261002|redis:7-alpine|Up 8 hours",
+    "605fcfb735644907c209f1419787259b7a8eae60108783b7d746ac87775cc7f8|workflow-forensics-pg-20261002|postgres:15-alpine|Up 8 hours",
+    "ca4023366819c6fa368d2fa9b84dfbcb3923b5035f5ecd0e7d26909f35fa2e33|veyviz-desktop-ai-rtsp|bluenviron/mediamtx@sha256:59aaad04627c7c8f40ceb01a5ff1c43f91e01939da147c3419f1aaa0c78d6cf5|Up 8 hours"
+  ],
+  "volumeInventoryExit": 0,
+  "volumes": [
+    "00c41a968979878fdfdc410b46e2093ba81a455a3e7d922ecbd5fe9460c3a61a",
+    "1a26ceb6cc139148ab4c7b8b5b4ac13cce07d4f486bcadd47953a59cca8cf4ff",
+    "3b36c58f2ec6e87993eac0fbb76df3eaacc152c3b824671683f50ea5fcfbc836",
+    "865a87a8f6abc4c2e8e03ecb05602075bb01e5b42535a3cd316147d731402812",
+    "35255e72d374f5ce518b8d5862e894bb72dcab71a7cac1d38f7333ad71820e27",
+    "a1d3973074ea37a7f17a1a8403f407c5564b34e4ae2e26e6c9965b1d0052ff14",
+    "af9655defdc1b79b57b9c0ab7768d5d9ae3e1ed6c6e92872ca69b178492dfc26",
+    "df5953c856a2aa28efe63bb1e4299d41f828c586dd057d7a148c6db1895d965c"
+  ],
+  "dockerDfExit": 0,
+  "dockerDf": [
+    "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE",
+    "Images          25        3         9.516GB   3.892GB (40%)",
+    "Containers      3         3         28.67kB   0B (0%)",
+    "Local Volumes   8         2         1.459GB   680.7MB (46%)",
+    "Build Cache     84        0         5.79GB    1.211GB"
+  ],
+  "candidateProcesses": [
+    {
+      "ProcessName": "com.docker.backend",
+      "Id": 10580,
+      "CPU": 1486.125
+    },
+    {
+      "ProcessName": "com.docker.backend",
+      "Id": 20744,
+      "CPU": 42.859375
+    },
+    {
+      "ProcessName": "com.docker.build",
+      "Id": 29220,
+      "CPU": 24.421875
+    },
+    {
+      "ProcessName": "Docker Desktop",
+      "Id": 15120,
+      "CPU": 1.734375
+    },
+    {
+      "ProcessName": "Docker Desktop",
+      "Id": 26276,
+      "CPU": 5.1875
+    },
+    {
+      "ProcessName": "Docker Desktop",
+      "Id": 26584,
+      "CPU": 1802.015625
+    },
+    {
+      "ProcessName": "Docker Desktop",
+      "Id": 32696,
+      "CPU": 131.609375
+    },
+    {
+      "ProcessName": "docker-sandbox",
+      "Id": 15376,
+      "CPU": 0.53125
+    }
+  ],
+  "sourceHashes": [
+    {
+      "path": "services/analytics/Dockerfile",
+      "sha256": "ca36065ad81fc09524108f78c7597e11a32278940b17bfd450e3b936e5450e31"
+    },
+    {
+      "path": "services/analytics/src",
+      "fileCount": 135,
+      "sha256": "60d169ee8537439fc05151ce1a9e1ffab9b438c3767213672c636e2c218f4844"
+    },
+    {
+      "path": "libs/contracts/src/report-owner-summary.ts",
+      "sha256": "e5dcb78bde6506f2654ec13e91a6f76cc512e7e6db2ac602c176b6856a226dad"
+    },
+    {
+      "path": "libs/shared/src",
+      "fileCount": 62,
+      "sha256": "8bacd449dbdc6968883eaa52dcc4deda0e7d2628c168d2f5c49fb885b4b776a6"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+type Request = {
+  tenantId: string; siteId: string; cameraIds: string[]; allowedCameraIds: string[];
+  from: number; to: number;
+};
+type Lookup = (command: 'sites.list' | 'cameras.list', payload: Record<string, unknown>) => Promise<unknown>;
+const record = (value: unknown): Record<string, unknown> => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid topology reply');
+  return value as Record<string, unknown>;
+};
+const identifier = (value: unknown): string => {
+  if (typeof value !== 'string' || !value.trim() || value !== value.trim()) throw new Error('Invalid topology identifier');
+  return value;
+};
+
+/** Membership proof only: the authenticated caller must provide the actual permission subset. */
+export async function listReportSiteCameras(request: Pick<Request, 'tenantId' | 'siteId'>, lookup: Lookup) {
+  const sites = record(await lookup('sites.list', { tenantId: request.tenantId }));
+  if (!Array.isArray(sites.data) || sites.data.length > 10_000) throw new Error('Invalid/bounded site inventory');
+  let siteFound = false;
+  const siteIds = new Set<string>();
+  for (const raw of sites.data) {
+    const site = record(raw);
+    const siteId = identifier(site.id);
+    if (identifier(site.tenantId) !== request.tenantId || siteIds.has(siteId)) throw new Error('Foreign/duplicate site');
+    siteIds.add(siteId);
+    if (siteId === request.siteId) siteFound = true;
+  }
+  if (!siteFound) throw new Error('Site is not in tenant scope');
+  const aliases = new Map<string, string>();
+  const keys = new Map<string, string[]>();
+  const seenIds = new Set<string>();
+  {
+    let exhausted = false;
+    // ponytail: bounded enumeration; add a direct owner resolver if sites exceed 800 cameras.
+    for (let page = 1; page <= 4; page++) {
+      const reply = record(await lookup('cameras.list', {
+        tenantId: request.tenantId, query: { page, limit: 200 },
+      }));
+      const meta = record(reply.meta);
+      if (meta.page !== page || meta.limit !== 200 || !Array.isArray(reply.data) || reply.data.length > 200) {
+        throw new Error('Invalid topology pagination');
+      }
+      for (const raw of reply.data) {
+        const camera = record(raw);
+        const canonicalId = identifier(camera.id);
+        const localId = identifier(camera.cameraId);
+        const cameraSite = identifier(camera.siteId);
+        if (identifier(camera.tenantId) !== request.tenantId || !siteIds.has(cameraSite) || seenIds.has(canonicalId)) {
+          throw new Error('Foreign/duplicate camera');
+        }
+        seenIds.add(canonicalId);
+        const cameraKeys = [...new Set([canonicalId, localId])];
+        for (const key of cameraKeys) {
+          if (aliases.has(key) && aliases.get(key) !== canonicalId) throw new Error('Ambiguous camera alias');
+          aliases.set(key, canonicalId);
+        }
+        if (cameraSite === request.siteId) keys.set(canonicalId, cameraKeys);
+      }
+      if (reply.data.length < 200) { exhausted = true; break; }
+    }
+    if (!exhausted) throw new Error('Topology camera enumeration truncated');
+  }
+  return { aliases: new Map([...aliases].filter(([, id]) => keys.has(id))), keys };
+}
+
+export async function resolveReportOwnerScope(request: Request, lookup: Lookup) {
+  const { aliases, keys } = await listReportSiteCameras(request, lookup);
+  const canonical = (values: string[]) => [...new Set(values.map((id) => {
+    const resolved = aliases.get(id);
+    if (!resolved) throw new Error('Camera is not in tenant/site scope');
+    return resolved;
+  }))].sort();
+  const cameraIds = canonical(request.cameraIds);
+  const allowed = new Set(canonical(request.allowedCameraIds));
+  if (cameraIds.length > 500 || cameraIds.some((id) => !allowed.has(id))) throw new Error('Camera is outside permission scope');
+  return {
+    scope: { tenantId: request.tenantId, siteId: request.siteId, cameraIds, from: request.from, to: request.to },
+    cameraKeys: cameraIds.flatMap((id) => keys.get(id) ?? []),
+    canonicalByKey: Object.fromEntries([...aliases].filter(([, id]) => cameraIds.includes(id))),
+  };
+}

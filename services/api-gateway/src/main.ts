@@ -16,6 +16,7 @@ import { RequestTracingInterceptor } from './common/request-tracing.interceptor'
 import { metricsRegistry } from './common/metrics';
 import { createProtectedMetricsHandler } from './common/metrics-endpoint';
 import { RevocationsResolverService } from './auth/revocations-resolver.service';
+import { PermissionsResolverService } from './auth/permissions-resolver.service';
 import { authorizeWsTicket } from './auth/tenant-state-ws-gate';
 import { closeSocketWhenTicketExpires } from '@veyviz/shared/dist/ws/socket-expiry';
 import { AppI18nService } from './i18n/app-i18n.service';
@@ -44,6 +45,7 @@ type AuthenticatedUpgradeRequest = IncomingMessage & {
   __principalIds?: string[];
   __sourceIp?: string;
   __ticketExpiresAt?: number;
+  __permissionCameraIds?: TenantWebSocket['permissionCameraIds'];
 };
 
 async function bootstrap() {
@@ -192,6 +194,7 @@ async function bootstrap() {
   const revocationsResolver = app.get(RevocationsResolverService);
 
   if (enableRealtimeWs) {
+    const permissionsResolver = app.get(PermissionsResolverService);
     const server = app.getHttpServer();
     const wsAllowedOrigins = allowedOrigins.map((origin) =>
       normalizeOrigin(origin),
@@ -266,7 +269,38 @@ async function bootstrap() {
                 return;
               }
               const consumedTenantId = authorized.tenantId;
+              const principalIds = Array.from(
+                new Set(
+                  [consumed.sub, ...(consumed.principalIds ?? [])]
+                    .map((id) => id.trim())
+                    .filter(Boolean),
+                ),
+              );
+              const cameraPermissions: (keyof NonNullable<
+                TenantWebSocket['permissionCameraIds']
+              >)[] =
+                consumed.scope === 'dashboard'
+                  ? ['alerts.alerts.read', 'dashboard.events.read']
+                  : consumed.scope === 'alerts'
+                    ? ['alerts.alerts.read']
+                    : consumed.scope === 'lnpr'
+                      ? ['analytics.lnpr.read']
+                      : [];
+              const permissionCameraIds: TenantWebSocket['permissionCameraIds'] =
+                {};
+              for (const permission of cameraPermissions) {
+                permissionCameraIds[permission] = new Set(
+                  await permissionsResolver.resolveAllowedCameraIds(
+                    consumedTenantId,
+                    'user',
+                    principalIds,
+                    permission,
+                    consumed.sourceIp,
+                  ),
+                );
+              }
               const upgradeReq = info.req as AuthenticatedUpgradeRequest;
+              upgradeReq.__permissionCameraIds = permissionCameraIds;
               upgradeReq.__tenantId = consumedTenantId;
               upgradeReq.__sessionSid = consumed.sid;
               upgradeReq.__sessionJti = consumed.jti;
@@ -315,6 +349,11 @@ async function bootstrap() {
       ws.sessionJti = upgradeReq.__sessionJti;
       ws.ticketScope = upgradeReq.__ticketScope;
       ws.principalSub = upgradeReq.__principalSub;
+      ws.principalIds = new Set([
+        ws.principalSub ?? '',
+        ...(upgradeReq.__principalIds ?? []),
+      ]);
+      ws.permissionCameraIds = upgradeReq.__permissionCameraIds;
       ws.isAuthenticated = true;
       const ticketExpiresAt = upgradeReq.__ticketExpiresAt;
       if (ws.ticketScope === 'dashboard-stats') {

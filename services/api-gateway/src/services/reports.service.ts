@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -15,7 +16,11 @@ import {
   withInternalToken,
   withContractPayload,
 } from '../common/internal-payload';
-import { requireTenant } from '../common/request-principal';
+import { requireTenant, getPrincipalIds, resolvePrincipalCameraScope } from '../common/request-principal';
+import { PermissionsResolverService } from '../auth/permissions-resolver.service';
+import type { RequestUser } from '../auth/types';
+import { REPORT_ARTIFACT_COMMANDS, reportArtifactReadRequestSchema, reportArtifactHistoryRequestSchema,
+  reportArtifactReadResponseSchema, reportArtifactHistoryResponseSchema, MAX_REPORT_ARTIFACT_BYTES } from '@veyviz/contracts/dist/report-artifact-access';
 import type { ProviderCallbackEnvelope } from '../common/provider-callback-transport';
 
 type InternalMessage = {
@@ -39,6 +44,7 @@ export type ReportRunContextPayload = {
 };
 
 export type ReportRunPayload = {
+  timezone?: string;
   idempotencyKey?: string;
   windowMs?: number;
   site?: string;
@@ -52,8 +58,10 @@ export type ReportWindowPayload = {
   windowMs?: number;
   site?: string;
 };
+type ReportPreviewPayload = ReportWindowPayload & { idempotencyKey?: string; timezone?: string };
 
 type ReportsRunMessage = InternalMessage & {
+  timezone?: string;
   idempotencyKey?: string;
   tenantId: string;
   windowMs?: number;
@@ -71,6 +79,8 @@ type ReportsSummaryMessage = InternalMessage & {
 };
 
 type ReportTemplateMessage = InternalMessage & {
+  timezone?: string;
+  idempotencyKey?: string;
   tenantId: string;
   windowMs?: number;
   site?: string;
@@ -101,11 +111,47 @@ export type ReportUploadPayload = {
 export class ReportsService {
   private readonly alertsClient: ClientProxy;
 
-  constructor(private readonly appI18n: AppI18nService) {
+  constructor(private readonly appI18n: AppI18nService,
+    @Optional() private readonly permissionsResolver?: PermissionsResolverService) {
     this.alertsClient = createInternalTcpClient({
       hostEnvKeys: ['REPORTS_SERVICE_HOST', 'REPORTS_HOST'],
       portEnvKeys: ['REPORTS_SERVICE_PORT', 'REPORTS_PORT'],
     });
+  }
+
+  private async artifactCameraScope(tenantId: string, user?: RequestUser, sourceIp?: string) {
+    requireTenant(tenantId);
+    if (!user?.sub || !getPrincipalIds(user).length || !this.permissionsResolver)
+      throw new UnauthorizedException('Report access authority is unavailable');
+    const cameras = await resolvePrincipalCameraScope(this.permissionsResolver, tenantId, 'report.summary.read', user, sourceIp);
+    if (!cameras) throw new UnauthorizedException('Report access authority is unavailable');
+    return [...new Set(cameras)];
+  }
+
+  async artifactHistory(tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const allowedCameraIds = await this.artifactCameraScope(tenantId, user, sourceIp);
+    const payload = reportArtifactHistoryRequestSchema.parse(withInternalToken({tenantId, allowedCameraIds}));
+    return reportArtifactHistoryResponseSchema.parse(await firstValueFrom(
+      this.alertsClient.send({cmd: REPORT_ARTIFACT_COMMANDS.history}, payload)));
+  }
+
+  async artifactRead(tenantId: string, reportRunId: string, includeBytes: boolean, user?: RequestUser, sourceIp?: string) {
+    const allowedCameraIds = await this.artifactCameraScope(tenantId, user, sourceIp);
+    const payload = reportArtifactReadRequestSchema.parse(withInternalToken({tenantId, reportRunId, includeBytes, allowedCameraIds}));
+    try {
+      const value = reportArtifactReadResponseSchema.parse(await firstValueFrom(
+        this.alertsClient.send({cmd: REPORT_ARTIFACT_COMMANDS.read}, payload)));
+      if (value.reportId !== reportRunId) throw new Error();
+      if (!includeBytes) {
+        if (value.bytesBase64 !== undefined) throw new Error();
+        return value;
+      }
+      const bytes = Buffer.from(value.bytesBase64 ?? '', 'base64');
+      if (bytes.length !== value.sizeBytes || bytes.length > MAX_REPORT_ARTIFACT_BYTES ||
+        bytes.toString('base64') !== value.bytesBase64 || bytes.subarray(0, 5).toString() !== '%PDF-' ||
+        createHash('sha256').update(bytes).digest('hex') !== value.version) throw new Error();
+      return {...value, bytes};
+    } catch { throw new NotFoundException('Report artifact is unavailable'); }
   }
 
   ingestProviderDeliveryCallback(input: ProviderCallbackEnvelope) {
@@ -123,6 +169,7 @@ export class ReportsService {
       {
         tenantId: requireTenant(tenantId),
         idempotencyKey: input.idempotencyKey,
+        timezone: input.timezone,
         windowMs: input.windowMs,
         site: input.site,
         email: input.email,
@@ -185,11 +232,13 @@ export class ReportsService {
     return this.summary(tenantId, { windowMs, site });
   }
 
-  buildTemplateData(tenantId: string, input: ReportWindowPayload) {
+  buildTemplateData(tenantId: string, input: ReportPreviewPayload) {
     const payload: ReportTemplateMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
       windowMs: input.windowMs,
       site: input.site,
+      idempotencyKey: input.idempotencyKey,
+      timezone: input.timezone,
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
@@ -207,15 +256,19 @@ export class ReportsService {
     windowMs: number | undefined,
     site: string | undefined,
     tenantId: string,
+    idempotencyKey?: string,
+    timezone?: string,
   ) {
-    return this.buildTemplateData(tenantId, { windowMs, site });
+    return this.buildTemplateData(tenantId, { windowMs, site, idempotencyKey, timezone });
   }
 
-  buildTemplateHtml(tenantId: string, input: ReportWindowPayload) {
+  buildTemplateHtml(tenantId: string, input: ReportPreviewPayload) {
     const payload: ReportTemplateMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
       windowMs: input.windowMs,
       site: input.site,
+      idempotencyKey: input.idempotencyKey,
+      timezone: input.timezone,
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
@@ -233,8 +286,10 @@ export class ReportsService {
     windowMs: number | undefined,
     site: string | undefined,
     tenantId: string,
+    idempotencyKey?: string,
+    timezone?: string,
   ) {
-    return this.buildTemplateHtml(tenantId, { windowMs, site });
+    return this.buildTemplateHtml(tenantId, { windowMs, site, idempotencyKey, timezone });
   }
 
   upload(tenantId: string, body: ReportUploadPayload) {

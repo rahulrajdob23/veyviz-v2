@@ -16,6 +16,48 @@ describe('Alerts-owned grouped incident analytics', () => {
 
   beforeEach(() => aggregate.mockReset().mockResolvedValue([]));
 
+  it('groups floor/category and zone/category by incident before counting, without the item limit', async () => {
+    const byFloorCategory = [
+      { floorId: 'floor-a', floorName: 'Floor A', category: 'operational', count: 74 },
+      { floorId: 'floor-a', floorName: 'Floor A', category: 'suspicious', count: 3 },
+    ];
+    const byZoneCategory = [
+      { zoneId: 'zone-a', zoneName: 'Zone A', category: 'operational', count: 74 },
+    ];
+    aggregate.mockResolvedValue([{ byFloorCategory, byZoneCategory, items: [] }]);
+    expect(await service.incidentAnalytics(query)).toMatchObject({ byFloorCategory, byZoneCategory });
+    const facets = aggregate.mock.calls[0][0].at(-1).$facet;
+    for (const [facet, field] of [['byFloorCategory', 'floor'], ['byZoneCategory', 'zone']] as const) {
+      expect(facets[facet][1].$group._id).toBe('$incidentId');
+      expect(facets[facet][3].$group).toEqual({
+        _id: {
+          id: { $ifNull: [`$${field}Id`, 'unknown'] },
+          category: { $ifNull: ['$category', 'unknown'] },
+        },
+        name: { $first: `$${field}Name` },
+        count: { $sum: 1 },
+      });
+      expect(facets[facet]).toContainEqual({
+        $project: {
+          _id: 0,
+          [`${field}Id`]: '$_id.id',
+          [`${field}Name`]: '$name',
+          category: '$_id.category',
+          count: 1,
+        },
+      });
+      expect(facets[facet].some((stage: object) => '$limit' in stage)).toBe(false);
+    }
+  });
+
+  it('returns authoritative empty crossgroups when no incidents match', async () => {
+    expect(await service.incidentAnalytics({ ...query, cameraIds: [] })).toMatchObject({
+      byFloorCategory: [],
+      byZoneCategory: [],
+    });
+    expect(aggregate.mock.calls[0][0][0].$match.cameraId).toEqual({ $in: [] });
+  });
+
   it('counts a group of 74 detections as one incident and 74 detections', async () => {
     // Mongo's facet result: the pipeline shape below pins the real grouping operation.
     aggregate.mockResolvedValue([
@@ -82,7 +124,7 @@ describe('Alerts-owned grouped incident analytics', () => {
               $and: [
                 '$metadataPresent',
                 { $gte: ['$firstSeenAt', 100] },
-                { $lte: ['$firstSeenAt', 200] },
+                { $lt: ['$firstSeenAt', 200] },
               ],
             },
             1,
@@ -166,17 +208,19 @@ describe('Alerts-owned grouped incident analytics', () => {
     expect(pipeline[0].$match).toMatchObject({
       tenantId: 'tenant-a',
       siteId: 'site-a',
-      ts: { $gte: 100, $lte: 200 },
-    });
-    expect(pipeline).toContainEqual({
-      $match: { 'incident.severity': { $in: ['medium'] } },
+      ts: { $gte: 100, $lt: 200 },
     });
     const facets = pipeline.at(-1).$facet;
-    expect(facets.hourly[0].$group._id).toMatchObject({
+    for (const [name, branch] of Object.entries(facets)) {
+      if (name !== 'missingMetadata') expect((branch as object[])[0]).toEqual({
+        $match: { 'incident.severity': { $in: ['medium'] } },
+      });
+    }
+    expect(facets.hourly[1].$group._id).toMatchObject({
       incidentId: '$incidentId',
       bucket: { $dateTrunc: { unit: 'hour', timezone: 'UTC' } },
     });
-    expect(facets.daily[0].$group._id.bucket.$dateTrunc.unit).toBe('day');
+    expect(facets.daily[1].$group._id.bucket.$dateTrunc.unit).toBe('day');
     expect(Object.keys(facets)).toEqual(
       expect.arrayContaining(['totals', 'items', 'hourly', 'daily']),
     );
@@ -206,7 +250,7 @@ describe('Alerts-owned grouped incident analytics', () => {
       $match: {
         tenantId: 'tenant-a',
         cameraId: { $in: ['camera-a'] },
-        ts: { $gte: 100, $lte: 200 },
+        ts: { $gte: 100, $lt: 200 },
         incidentId: { $type: 'string', $ne: '' },
         siteId: 'site-a',
         floorId: 'floor-a',
@@ -236,10 +280,32 @@ describe('Alerts-owned grouped incident analytics', () => {
     await service.incidentAnalytics({ ...query, severity: 'medium,high' });
 
     const pipeline = aggregate.mock.calls[0][0];
-    expect(pipeline).toContainEqual({
+    expect(pipeline.at(-1).$facet.totals[0]).toEqual({
       $match: { 'incident.severity': { $in: ['medium', 'high'] } },
     });
-    expect(pipeline.at(-1).$facet.totals[3].$group.total).toEqual({ $sum: 1 });
+    expect(pipeline.at(-1).$facet.totals[4].$group.total).toEqual({ $sum: 1 });
+  });
+
+  it('reports pre-severity missing metadata without adding it to filtered counts', async () => {
+    aggregate.mockResolvedValue([{ totals: [{ total: 1, detectionTotal: 2, missingMetadataTotal: 0 }],
+      missingMetadata: [{ missing: true }], items: [{ id: 'known-medium' }] }]);
+    expect(await service.incidentAnalytics({ ...query, severity: 'medium', includeBuckets: true }))
+      .toMatchObject({ total: 1, detectionTotal: 2, completeness: 'partial', items: [{ id: 'known-medium' }] });
+    const pipeline = aggregate.mock.calls[0][0];
+    expect(pipeline).not.toContainEqual({ $match: { 'incident.severity': { $in: ['medium'] } } });
+    expect(pipeline.at(-1).$facet.missingMetadata).toEqual([
+      { $match: { 'incident.id': { $exists: false } } },
+      { $limit: 1 },
+      { $project: { _id: 0, missing: { $literal: true } } },
+    ]);
+    for (const [name, branch] of Object.entries(pipeline.at(-1).$facet)) {
+      if (name !== 'missingMetadata') expect((branch as object[])[0]).toEqual({
+        $match: { 'incident.severity': { $in: ['medium'] } },
+      });
+    }
+    aggregate.mockResolvedValue([{ missingMetadata: [{ missing: true }] }]);
+    expect(await service.incidentAnalytics({ ...query, severity: 'high' }))
+      .toMatchObject({ total: 0, detectionTotal: 0, completeness: 'partial', items: [] });
   });
 
   it.each([
@@ -294,7 +360,7 @@ describe('Alerts-owned grouped incident analytics', () => {
     expect(aggregate).not.toHaveBeenCalled();
   });
 
-  it('uses detection timestamps for a matching incident-list drilldown', async () => {
+  it('uses a half-open detection interval for a matching incident-list drilldown', async () => {
     const distinct = jest.fn(() => ({
       exec: jest.fn().mockResolvedValue(['incident-a']),
     }));
@@ -334,7 +400,7 @@ describe('Alerts-owned grouped incident analytics', () => {
       tenantId: 'tenant-a',
       cameraId: { $in: ['camera-a'] },
       siteId: 'site-a',
-      ts: { $gte: 100, $lte: 200 },
+      ts: { $gte: 100, $lt: 200 },
       incidentId: { $type: 'string', $ne: '' },
     });
     expect(countDocuments).toHaveBeenCalledWith(

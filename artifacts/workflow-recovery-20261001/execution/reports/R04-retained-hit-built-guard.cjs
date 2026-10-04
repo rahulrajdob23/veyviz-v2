@@ -1,0 +1,8 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const root=process.cwd(),dir=__dirname,hash=p=>createHash('sha256').update(fs.readFileSync(path.join(root,p))).digest('hex');
+const old=JSON.parse(fs.readFileSync(path.join(dir,'R04-actor-count-after-profile-2026-10-02T23-19-45.614Z-08d83c0f-ce06-44f7-8a13-11e8f66b596c.json'))),pins=JSON.parse(fs.readFileSync(path.join(dir,'R04-retained-hit-after-reviewed-native-pins.json')));
+const pairs=old.sources.map(x=>{const sourceSha256=hash(x.source),distSha256=hash(x.dist),advanced=Object.hasOwn(pins,x.source);assert.equal(sourceSha256,advanced?pins[x.source]:x.sourceSha256);assert.ok(fs.statSync(x.dist).mtimeMs>=fs.statSync(x.source).mtimeMs,'stale '+x.dist);if(!advanced)assert.equal(distSha256,x.distSha256);return{before:x,after:{...x,sourceSha256,distSha256},advanced};});
+assert.equal(pairs.filter(x=>x.advanced).length,8);assert.equal(pairs.filter(x=>!x.advanced).length,25);
+const freeze=JSON.parse(fs.readFileSync(path.join(dir,'R04-HIT-FOCUSED-SOURCE-FREEZE.json')));for(const x of freeze.sources)assert.equal(hash(x.path),x.afterSha256);for(const x of freeze.frozen)assert.equal(hash(x.path),x.sha256);
+const proof={checkedAt:new Date().toISOString(),sourceDistPairs:pairs,reviewedAdvancedPairs:8,unchangedFreshPairs:25,harnessSha256:hash(path.relative(root,path.join(dir,'R04-retained-hit-after-native.cjs')))};
+fs.writeFileSync(path.join(dir,'R04-RETAINED-HIT-BUILT-GUARD.json'),JSON.stringify(proof,null,2)+'\n');console.log(JSON.stringify({reviewedAdvancedPairs:8,unchangedFreshPairs:25,harnessSha256:proof.harnessSha256}));

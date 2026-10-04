@@ -1,0 +1,30 @@
+diff --git a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-hit-before-services-reports-src-services-report-enterprise-html.renderer.ts b/services/reports/src/services/report-enterprise-html.renderer.ts
+index e7360561c..79075edb7 100644
+--- a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-hit-before-services-reports-src-services-report-enterprise-html.renderer.ts
++++ b/services/reports/src/services/report-enterprise-html.renderer.ts
+@@ -24,13 +24,15 @@ function siteFactsSection(report: Report, i18n: I18n) {
+   const ar = i18n.locale === 'ar';
+   const labels: Record<string,string> = {
+     lpr:'زيارات المركبات حسب وقت الدخول',lprPolicies:'مخزون سياسات المركبات على مستوى المستأجر',lprDecisions:'قرارات المشغل حسب وقت القرار',
+-    lprActors:'هويات المشغلين الموثقة حسب وقت القرار',lprPolicyHits:'دليل تطبيق السياسات التاريخي',
++    lprActors:'هويات المشغلين الموثقة حسب وقت القرار',lprPolicyHits:'السياسات المرصودة عند المعالجة الأولى لقراءات المركبات',
+     watchlist:'مطابقات قائمة المراقبة المحتفظ بها',watchlistProfiles:'مخزون ملفات قائمة المراقبة على مستوى المستأجر',
+     watchlistProfileChanges:'أحداث مزامنة الملفات المحتفظ بها على مستوى المستأجر',
+     recordings:'تغطية التسجيلات المفهرسة',recordingMedia:'توافر وسائط التسجيل المؤكد',recordingPlayback:'دليل تشغيل التسجيلات',
+     notifications:'تسليم الإشعارات',forensics:'حقائق البحث الجنائي',systemHealth:'لقطة حالة الكاميرات',
+     totalVisits:'عدد الزيارات',policyInventory:'عدد السياسات الحالي',decisionEvents:'عدد أحداث القرار',distinctDecidedVisits:'عدد الزيارات ذات القرارات',
+     distinctActors:'عدد هويات المشغلين الموثقة المختلفة',unknownActorEvents:'أحداث بهوية مشغل غير معروفة',
++    recognitionEvents:'سجلات قراءة المركبات المحتفظ بها',evaluatedRecognitionEvents:'سجلات ذات ملاحظة سياسة موثقة',
++    policyHitEvents:'ملاحظات تطابق سياسة',noPolicyMatchEvents:'ملاحظات دون تطابق سياسة',unknownPolicyEvaluationEvents:'سجلات بتقييم سياسة غير معروف',
+     profileInventory:'عدد الملفات الحالي',recordingSegments:'عدد المقاطع المفهرسة',indexedCoverageMs:'التغطية المفهرسة (ثواني كاميرا)',indexedGapsMs:'الفجوات المفهرسة (ثواني كاميرا)',
+     profileChangeEvents:'عدد أحداث مزامنة الملفات المحتفظ بها',profileUpserts:'عمليات إضافة أو تحديث الملفات مجمعة',profileDeletions:'عمليات حذف الملفات',
+     mediaCoverageMs:'تغطية الوسائط المؤكدة (ثواني كاميرا)',mediaGapsMs:'الفجوات في الوسائط المؤكدة (ثواني كاميرا)',
+@@ -52,7 +54,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
+       Object.entries(facts.sources)
+         .map(
+           ([name, source]) =>
+-            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p>${escapeHtml(source.reason)} ${escapeHtml(source.timeBasis)}</p>` +
++            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p>${escapeHtml(source.reason)} ${escapeHtml(name === 'lprPolicyHits' && ar ? `سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom ?? 'غير معروف'} حتى ${source.evaluatedThrough ?? 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.` : source.timeBasis)}</p>` +
+             (source.capturedAt ? `<p>${escapeHtml(ar ? `وقت الالتقاط ${source.capturedAt}؛ البيانات حتى ${source.dataThrough ?? 'غير مثبت'}؛ أساس الحساب ${source.basis}.` : `Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${source.basis}.`)}</p>` : '') +
+             (source.metrics
+               ? renderTable(

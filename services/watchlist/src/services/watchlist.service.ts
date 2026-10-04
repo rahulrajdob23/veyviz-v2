@@ -14,6 +14,7 @@ import type {
   WatchlistUpdateInput,
 } from '../dto/watchlist.dto';
 import { StorageService } from './storage.service';
+import { validateUploadDataUrl } from './upload-security';
 import {
   WatchlistStore,
   type StoredSyncConfig,
@@ -118,7 +119,7 @@ export class WatchlistService {
 
   async summarizeReportScope(
     tenantId: string,
-    scope: { siteId: string; cameraIds: string[]; from: number; to: number },
+    scope: { siteId: string; cameraIds: string[]; from: number; to: number; cameraKeys?: string[] },
   ) {
     return this.store.summarizeReportScope(tenantId, scope);
   }
@@ -282,6 +283,18 @@ export class WatchlistService {
     tenantId: string,
     personId?: string,
   ) {
+    for (const face of faces) {
+      if (!/^data:/i.test(face.dataUrl)) continue;
+      try {
+        validateUploadDataUrl(face.dataUrl, undefined, {
+          allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        });
+      } catch (error) {
+        throw new BadRequestException(
+          error instanceof Error ? error.message : 'Invalid watchlist photo',
+        );
+      }
+    }
     const bucket = process.env.GCS_WATCHLIST_BUCKET?.trim();
     if (!bucket || !this.storage.isEnabled()) {
       return faces.map((face) => this.stripClientStorageReference(face));

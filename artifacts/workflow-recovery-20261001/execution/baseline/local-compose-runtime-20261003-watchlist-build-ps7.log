@@ -1,0 +1,308 @@
+{
+  "capturedAt": "2026-10-02T21:27:06.290Z",
+  "evidence": "resolved_configuration_only_no_build_or_start",
+  "checks": {
+    "originalServicesPreserved": true,
+    "currentOwnersPresent": true,
+    "hubInternal": true,
+    "pkiDefaultNetworkOnly": true,
+    "pkiDefaultNetworkEgress": true,
+    "onlyPkiUsesExternalNetwork": true,
+    "caddyLocalIssuer": true,
+    "noTailscaleSocket": true,
+    "optionalProfiles": true,
+    "iamTls": true,
+    "forensicsOwnerTls": true,
+    "facadeCurrentWire": true,
+    "fullCoreRoutes": true,
+    "iamTokenMatched": true,
+    "forensicsJwtMatched": true,
+    "facadeJwtMatched": true,
+    "bootstrapPlatformTokenMatched": true,
+    "deviceIdentityTokenMatched": true,
+    "ownerPostgresTls": true,
+    "actualDeviceSchemaMigration": true,
+    "auditReadyBeforeIam": true,
+    "nativeLprCurrentWire": true,
+    "nativeLprOwnMongoAuthority": true,
+    "nativeLprOutboundTls": true,
+    "nativeLprSyntheticProofsDisabled": true,
+    "messageSendersDisabled": true,
+    "activeBindsPresent": true
+  },
+  "serviceCount": 52,
+  "activeServiceCount": 48,
+  "optionalServices": [
+    "forensics-mock-processor",
+    "promtail",
+    "redis-telemetry-trimmer",
+    "runtime-config-refresher"
+  ],
+  "missingActiveBinds": [],
+  "warningVariables": [],
+  "endpointChecks": {
+    "API_BASE_INTERNAL": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    },
+    "API_BASE_CORE": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    },
+    "API_BASE_ALERTS": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    },
+    "API_BASE_TOPOLOGY": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    },
+    "API_BASE_REPORTS": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    },
+    "NEXTAUTH_URL": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    },
+    "KEYCLOAK_BASE_URL": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    },
+    "KEYCLOAK_ISSUER": {
+      "present": true,
+      "containerTarget": true,
+      "protocol": "https:"
+    }
+  },
+  "remainingAbsentOwners": [
+    "tenancy-service"
+  ],
+  "pass": true,
+  "serialBuildServices": [
+    "alerts-service",
+    "analytics-service",
+    "api-gateway-alerts",
+    "api-gateway-core",
+    "cloud-processor",
+    "device-identity-migrate",
+    "device-identity-service",
+    "forensics-dependency-facade",
+    "forensics-migrate",
+    "forensics-service",
+    "iam-service",
+    "integration-dispatcher",
+    "live-transcoder",
+    "lpr-service",
+    "mobile-experience-service",
+    "mqtt-bridge",
+    "policy-audit-service",
+    "recordings-service",
+    "reports-service",
+    "signaling",
+    "topology-service",
+    "watchlist-service",
+    "web"
+  ],
+  "activeMemoryLimitMiB": 16160
+}
+ Image workflow-recovery-local-watchlist-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 684B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.73kB 0.0s done
+#2 DONE 0.1s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.8s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 1.4s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.21kB done
+#6 DONE 0.0s
+
+#7 [runner 1/5] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#7 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.0s done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 297.60kB 0.1s done
+#8 DONE 0.2s
+
+#9 [builder  2/14] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  3/14] WORKDIR /app
+#10 CACHED
+
+#11 [builder  4/14] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  5/14] COPY services/watchlist/package.json services/watchlist/package.json
+#12 DONE 0.3s
+
+#13 [builder  6/14] COPY libs/contracts/package.json libs/contracts/package.json
+#13 DONE 0.2s
+
+#14 [builder  7/14] COPY libs/shared/package.json libs/shared/package.json
+#14 DONE 0.1s
+
+#15 [builder  8/14] COPY tsconfig.base.json ./tsconfig.base.json
+#15 DONE 0.1s
+
+#16 [builder  9/14] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile --config.auto-install-peers=false --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/watchlist...
+#16 1.862 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#16 4.768 Scope: 3 of 4 workspace projects
+#16 5.698 
+#16 5.698    ╭──────────────────────────────────────────────────────────────────╮
+#16 5.698    │                                                                  │
+#16 5.698    │                Update available! 9.12.3 → 12.8.1.                │
+#16 5.698    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#16 5.698    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#16 5.698    │                                                                  │
+#16 5.698    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#16 5.698    │                                                                  │
+#16 5.698    ╰──────────────────────────────────────────────────────────────────╯
+#16 5.698 
+#16 5.734 Progress: resolved 0, reused 1, downloaded 0, added 0
+#16 5.935 services/watchlist                       |  WARN  deprecated eslint@8.57.1
+#16 6.737 Progress: resolved 356, reused 353, downloaded 1, added 0
+#16 7.737 Progress: resolved 811, reused 808, downloaded 1, added 0
+#16 8.720  WARN  8 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2, uuid@8.3.2, uuid@9.0.1
+#16 8.766 .                                        | +810 ++++++++++++++++++++++++++++++++
+#16 9.184 Progress: resolved 811, reused 808, downloaded 1, added 1
+#16 10.19 Progress: resolved 811, reused 808, downloaded 1, added 271
+#16 11.19 Progress: resolved 811, reused 808, downloaded 1, added 422
+#16 12.19 Progress: resolved 811, reused 808, downloaded 1, added 640
+#16 13.19 Progress: resolved 811, reused 808, downloaded 1, added 805
+#16 13.60 Progress: resolved 811, reused 808, downloaded 1, added 810, done
+#16 14.90 . prepare$ husky install
+#16 15.10 . prepare: husky - install command is DEPRECATED
+#16 15.11 . prepare: HUSKY=0 skip install
+#16 15.11 . prepare: Done
+#16 15.14 Done in 10.9s
+#16 DONE 15.8s
+
+#17 [builder 10/14] COPY libs/contracts ./libs/contracts
+#17 DONE 0.6s
+
+#18 [builder 11/14] COPY libs/shared ./libs/shared
+#18 DONE 0.2s
+
+#19 [builder 12/14] COPY services/watchlist ./services/watchlist
+#19 DONE 0.1s
+
+#20 [builder 13/14] RUN pnpm --filter @veyviz/contracts build   && pnpm --filter @veyviz/shared build   && pnpm --filter @veyviz/watchlist build
+#20 1.126 
+#20 1.126 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 1.126 > tsc -p tsconfig.build.json
+#20 1.126 
+#20 8.231 
+#20 8.231 > @veyviz/shared@0.0.1 build /app/libs/shared
+#20 8.231 > tsc -p tsconfig.build.json
+#20 8.231 
+#20 14.31 
+#20 14.31 > @veyviz/watchlist@0.0.1 build /app/services/watchlist
+#20 14.31 > nest build
+#20 14.31 
+#20 DONE 22.3s
+
+#21 [builder 14/14] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --config.auto-install-peers=false --filter @veyviz/watchlist deploy --prod /out   && sh /prune-node-runtime.sh /out
+#21 1.125 Packages are copied from the content-addressable store to the virtual store.
+#21 1.125   Content-addressable store is at: /pnpm/store/v3
+#21 1.125   Virtual store is at:             ../out/node_modules/.pnpm
+#21 1.227 Progress: resolved 1, reused 0, downloaded 0, added 0
+#21 2.233 Progress: resolved 10, reused 2, downloaded 8, added 0
+#21 2.510 services/watchlist                       |  WARN  deprecated eslint@8.57.1
+#21 3.233 Progress: resolved 23, reused 2, downloaded 21, added 0
+#21 4.233 Progress: resolved 39, reused 2, downloaded 37, added 0
+#21 5.233 Progress: resolved 44, reused 2, downloaded 42, added 0
+#21 6.241 Progress: resolved 52, reused 2, downloaded 50, added 0
+#21 7.245 Progress: resolved 99, reused 2, downloaded 97, added 0
+#21 8.246 Progress: resolved 157, reused 2, downloaded 155, added 0
+#21 9.247 Progress: resolved 204, reused 2, downloaded 202, added 0
+#21 10.25 Progress: resolved 280, reused 2, downloaded 278, added 0
+#21 11.25 Progress: resolved 406, reused 2, downloaded 403, added 0
+#21 12.25 Progress: resolved 505, reused 2, downloaded 502, added 0
+#21 13.25 Progress: resolved 648, reused 2, downloaded 643, added 0
+#21 14.25 Progress: resolved 775, reused 2, downloaded 771, added 0
+#21 14.76  WARN  8 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2, uuid@8.3.2, uuid@9.0.1
+#21 14.80 .                                        | +187 +++++++++++++++++++
+#21 15.25 Progress: resolved 813, reused 2, downloaded 809, added 185
+#21 15.64 Progress: resolved 813, reused 2, downloaded 809, added 187, done
+#21 15.74 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#21 16.22 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#21 16.22 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#21 16.22 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#21 16.22 .../node_modules/@nestjs/core postinstall:                                          
+#21 16.22 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#21 16.22 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#21 16.28 .../node_modules/@nestjs/core postinstall:                              Annual budget: $124,113
+#21 16.28 .../node_modules/@nestjs/core postinstall:                              Current balance: $20,833
+#21 16.28 .../node_modules/@nestjs/core postinstall:                                          
+#21 16.28 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#21 16.28 .../node_modules/@nestjs/core postinstall:                                          
+#21 16.29 .../node_modules/@nestjs/core postinstall: Done
+#21 16.56 . prepare$ husky install
+#21 16.63 . prepare: husky - install command is DEPRECATED
+#21 16.64 . prepare: HUSKY=0 skip install
+#21 16.64 . prepare: Done
+#21 16.64  WARN  Issues with peer dependencies found
+#21 16.64 .
+#21 16.64 └─┬ @commitlint/cli 19.8.1
+#21 16.64   └─┬ @commitlint/load 19.8.1
+#21 16.64     └─┬ cosmiconfig-typescript-loader 6.2.0
+#21 16.64       └── ✕ missing peer @types/node@"*"
+#21 16.64 Peer dependencies that should be installed:
+#21 16.64   @types/node@"*"
+#21 16.64 
+#21 16.64 services/watchlist
+#21 16.64 └─┬ ts-loader 9.5.4
+#21 16.64   └── ✕ missing peer webpack@5.104.1
+#21 16.64 Peer dependencies that should be installed:
+#21 16.64   webpack@5.104.1
+#21 16.64 
+#21 DONE 17.3s
+
+#22 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#22 CACHED
+
+#23 [runner 3/5] WORKDIR /app
+#23 CACHED
+
+#24 [runner 4/5] COPY --from=builder /out ./
+#24 DONE 1.4s
+
+#25 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#25 DONE 0.7s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 1.9s done
+#26 exporting manifest sha256:a2c36927179b059c6fbec32454c96ba454b438bf125be75e862bc348c641ab6e 0.0s done
+#26 exporting config sha256:13ae66d064b3e092eae935f95556ca9ca2a5f76a0a6889779a23837c8964ed8c 0.0s done
+#26 exporting attestation manifest sha256:b649db3b18345cfdc2716eb2d852afc70fa84ce91db27841bb0e8dbbcf69951c 0.0s done
+#26 exporting manifest list sha256:de0225840503823d47a5f2b1608f48e83e38ddf234bd0817f508921d1d615488 0.0s done
+#26 naming to docker.io/library/workflow-recovery-local-watchlist-service:latest done
+#26 unpacking to docker.io/library/workflow-recovery-local-watchlist-service:latest
+#26 unpacking to docker.io/library/workflow-recovery-local-watchlist-service:latest 1.4s done
+#26 DONE 3.4s
+
+#27 resolving provenance for metadata file
+#27 DONE 0.1s
+ Image workflow-recovery-local-watchlist-service Built 

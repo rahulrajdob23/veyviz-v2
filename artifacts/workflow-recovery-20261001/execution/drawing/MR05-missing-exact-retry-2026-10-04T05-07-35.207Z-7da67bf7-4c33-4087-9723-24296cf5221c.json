@@ -1,0 +1,47 @@
+{
+  "completed": true,
+  "main": "MR05-native-tail-2026-10-04T05-02-42.805Z-d69a05a2-8504-4253-910c-59aeb5ab9e45.json",
+  "mainSHA": "5bb3e75c07bce8e538c4ad7c6ecd90baf0a2d9f8c01f3bb4b1d8f1171b7cfba5",
+  "deltaSHA": "522000b5efaf8fb7453185a9c1f7fe77d2cced7fbfe5c32753b7c93b7ae55a39",
+  "helperSHA": "7ee66be3a83fc52ab4096106d28037950288cd151160d2b57049dca3eb3add57",
+  "dbName": "workflow_mr05_clone_7f15bac94e3c40a581720cc14e0aa40b",
+  "originalDB": "workflow_two_rules_5be1d8b5559745dfa74667d30ce8ead7",
+  "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+  "checks": [
+    {
+      "name": "actual-same-delayed-frame-exact-retry-original-outcome-reason-retained",
+      "pass": true,
+      "actual": {
+        "data": {
+          "eventId": "MR05-delayed-e4145869-3892-4eda-a39e-9d63d6ad5d6f",
+          "result": "duplicate",
+          "reason": "stale_replay"
+        }
+      }
+    },
+    {
+      "name": "whole-clone-original-unchanged-current-source-and-failed-main-custody",
+      "pass": true,
+      "pairs": 36
+    }
+  ],
+  "limits": [
+    "Original main EXIT1 retained; seven completed native prefix checks retained. Only missing exact delayed retry on SAME clone; no ingestion replay or new identity/clone.",
+    "Omitted executionFence control allowance qualified by source71/current typed1→3; full intermediate pre-delayed raw snapshot absent and not reconstructed.",
+    "Current whole baseline from stopped-failure read retained. New duplicate expected to carry original stale_replay reason unchanged; no product source/clock changes."
+  ],
+  "cloneBeforeRaw": "MR05-missing-exact-retry-2026-10-04T05-07-35.207Z-7da67bf7-4c33-4087-9723-24296cf5221c-clone-before.ejson",
+  "originalBeforeRaw": "MR05-missing-exact-retry-2026-10-04T05-07-35.207Z-7da67bf7-4c33-4087-9723-24296cf5221c-original-before.ejson",
+  "actualResult": {
+    "data": {
+      "eventId": "MR05-delayed-e4145869-3892-4eda-a39e-9d63d6ad5d6f",
+      "result": "duplicate",
+      "reason": "stale_replay"
+    }
+  },
+  "cloneAfterSHA": "170c9c172bba2611e94d6882db4dcdbb49c80856b4641cfd7105c5d8c968fb8d",
+  "originalAfterSHA": "42f11d1ec3e79929ffa0ae03215c74482c3504e69cdeb25f041b9cdf06848b1d",
+  "cloneAfterRaw": "MR05-missing-exact-retry-2026-10-04T05-07-35.207Z-7da67bf7-4c33-4087-9723-24296cf5221c-clone-after.ejson",
+  "originalAfterRaw": "MR05-missing-exact-retry-2026-10-04T05-07-35.207Z-7da67bf7-4c33-4087-9723-24296cf5221c-original-after.ejson",
+  "connectionsClosed": true
+}

@@ -1,0 +1,9 @@
+{
+  "hostMiB": 1374.0,
+  "vmMiB": 5806.0,
+  "hostRequired": 1536,
+  "vmRequired": 1536,
+  "heapMiB": 1024,
+  "admitted": false,
+  "at": "2026-10-04T09:57:34.6056278Z"
+}

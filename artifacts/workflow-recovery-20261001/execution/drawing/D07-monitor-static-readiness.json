@@ -1,0 +1,33 @@
+{
+  "syntax": [
+    {
+      "syntaxPassed": true,
+      "name": "D07-isolated-focused-monitor.ps1"
+    },
+    {
+      "syntaxPassed": true,
+      "name": "D07-isolated-focused-runner.ps1"
+    }
+  ],
+  "pnpm": {
+    "path": "C:\\Users\\rahul\\AppData\\Roaming\\npm\\pnpm.ps1",
+    "entryExists": true,
+    "nativeEntryPoint": "C:\\Users\\rahul\\AppData\\Roaming\\npm\\node_modules\\pnpm\\bin\\pnpm.cjs",
+    "sha256": "59594c46807b49decad66d206c94b5d2eb1fbb2de4b6615f04707abdbba4f7fe",
+    "commandType": "ExternalScript"
+  },
+  "heavyTrialHeld": true,
+  "node": {
+    "path": "C:\\Program Files\\nodejs\\node.exe",
+    "fileVersion": "25.9.0"
+  },
+  "unchangedProfile": {
+    "heapMiB": 512,
+    "hostFreeMiB": 400,
+    "consecutiveSamples": 2,
+    "elapsedSeconds": 120,
+    "rssMiB": 850
+  },
+  "emptyLogParserFailsClosed": true,
+  "runtimeExecuted": false
+}

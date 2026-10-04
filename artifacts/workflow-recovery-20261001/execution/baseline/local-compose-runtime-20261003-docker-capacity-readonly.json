@@ -1,0 +1,36 @@
+{
+  "capturedUtc": "2026-10-02T22:39:16.6003072Z",
+  "dockerInfoSafeFields": "/var/lib/docker|overlayfs|Docker Desktop|8126664704|16",
+  "dockerSystemDf": [
+    "{\"Active\":\"3\",\"Reclaimable\":\"12.08GB (69%)\",\"Size\":\"17.39GB\",\"TotalCount\":\"23\",\"Type\":\"Images\"}",
+    "{\"Active\":\"3\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"28.67kB\",\"TotalCount\":\"3\",\"Type\":\"Containers\"}",
+    "{\"Active\":\"2\",\"Reclaimable\":\"680.7MB (49%)\",\"Size\":\"1.372GB\",\"TotalCount\":\"8\",\"Type\":\"Local Volumes\"}",
+    "{\"Active\":\"0\",\"Reclaimable\":\"9.399GB\",\"Size\":\"13.92GB\",\"TotalCount\":\"202\",\"Type\":\"Build Cache\"}"
+  ],
+  "buildxBuilders": null,
+  "localImageTagsAndSizes": [
+    "workflow-recovery-local-web:latest|329MB|185b5ac02c8f",
+    "workflow-recovery-local-api-gateway-alerts:latest|348MB|a6954b024b9e",
+    "workflow-recovery-local-api-gateway-core:latest|348MB|328ae07a9ed3",
+    "workflow-recovery-local-alerts-service:latest|325MB|8fdcb2a5025d",
+    "workflow-recovery-local-forensics-service:latest|292MB|78397d71ab17",
+    "workflow-recovery-local-watchlist-service:latest|311MB|de0225840503",
+    "workflow-recovery-local-reports-service:latest|1.48GB|eec4459306de",
+    "workflow-recovery-local-recordings-service:latest|495MB|ff6d0d2a7f60",
+    "workflow-recovery-local-policy-audit-service:latest|305MB|4bd3a0dc3829",
+    "workflow-recovery-local-mqtt-bridge:latest|274MB|0cb78c1ea2ec",
+    "workflow-recovery-local-mobile-experience-service:latest|317MB|a412990d6f4b",
+    "workflow-recovery-local-lpr-service:latest|317MB|134c3c7c567e",
+    "workflow-recovery-local-live-transcoder:latest|1.24GB|f09ed8cfc6a5",
+    "workflow-recovery-local-integration-dispatcher:latest|293MB|2094f3cc8421",
+    "workflow-recovery-local-iam-service:latest|317MB|17ff5dd2898c",
+    "workflow-recovery-local-forensics-dependency-facade:latest|292MB|549a7a86207b",
+    "workflow-recovery-local-forensics-migrate:latest|292MB|9b2d1c4381bf",
+    "workflow-recovery-local-device-identity-migrate:latest|310MB|d78e70b623e1",
+    "workflow-recovery-local-device-identity-service:latest|310MB|ddacf7a81723",
+    "workflow-recovery-local-cloud-processor:latest|1.71GB|72070e4cd148",
+    "redis:7-alpine|57.8MB|858f009f9709",
+    "postgres:15-alpine|417MB|f7d23353e1b1",
+    "bluenviron/mediamtx:1.15.5|71.9MB|59aaad04627c"
+  ]
+}

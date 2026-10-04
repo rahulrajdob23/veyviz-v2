@@ -35,6 +35,7 @@ export type ReportDeliveryVerdict =
   | 'test_mode'
   | 'submitted'
   | 'delivered'
+  | 'unknown'
   | 'failed';
 
 function normalizedState(delivery: ReportDeliveryProof) {
@@ -57,6 +58,11 @@ export function resolveReportDeliveryVerdict(
   const statuses = deliveries.map((delivery) => delivery.status?.trim().toLowerCase() ?? '');
   const states = deliveries.map(normalizedState);
 
+  if (deliveries.every(hasAuthenticatedDeliveryCallback)) return 'delivered';
+  // An ambiguous provider acknowledgement must not become "failed" from retry_dead.
+  if (deliveries.some(delivery => normalizedState(delivery) === 'unknown' ||
+    delivery.providerAcceptanceState === 'indeterminate')) return 'unknown';
+
   if (
     states.some((state) => state === 'failed') ||
     statuses.some((status) => status === 'failed' || status === 'retry_dead')
@@ -71,7 +77,6 @@ export function resolveReportDeliveryVerdict(
     deliveries.every((delivery, index) => delivery.dryRun === true || states[index] === 'test_mode')
   )
     return 'test_mode';
-  if (deliveries.every(hasAuthenticatedDeliveryCallback)) return 'delivered';
   if (
     deliveries.every((delivery, index) => {
       const state = states[index];
@@ -102,11 +107,31 @@ export type DashboardReportFetch = (
   json(): Promise<unknown>;
 }>;
 
+/** Initial run results can refuse delivery before any job exists. Never poll an invented queue. */
+export function resolveReportInitialDelivery(payload: unknown): {
+  state: 'generated' | 'queued' | 'submitted' | 'delivered' | 'retrying' | 'test_mode' | 'failed' | 'unknown';
+  poll: boolean;
+} {
+  const email = (payload as { delivery?: { email?: {
+    requested?: boolean; status?: string; jobs?: ReportDeliveryProof[];
+  } } } | null)?.delivery?.email;
+  if (email?.requested === false || email?.status === 'not_requested') return { state: 'generated', poll: false };
+  if (Array.isArray(email?.jobs) && email.jobs.length > 0) {
+    const verdict = resolveReportDeliveryVerdict(email.jobs);
+    if (verdict === 'pending' && !email.jobs.every(job => ['queued', 'sending'].includes(job.state ?? '') ||
+      ['queued', 'sending'].includes(job.status ?? ''))) return { state: 'unknown', poll: false };
+    return { state: verdict === 'pending' ? 'queued' : verdict,
+      poll: verdict === 'pending' || verdict === 'retrying' || verdict === 'submitted' };
+  }
+  return { state: email?.status === 'failed' ? 'failed' : 'unknown', poll: false };
+}
+
 export async function requestDashboardReport(input: {
   fetcher: DashboardReportFetch;
   payload: Record<string, unknown>;
   missingReportIdMessage: string;
   onQueued?: (reportId: string) => void;
+  onDelivery?: (reportId: string, outcome: ReturnType<typeof resolveReportInitialDelivery>) => void;
 }): Promise<string> {
   const response = await input.fetcher('/web-api/reports/run', {
     method: 'POST',
@@ -119,7 +144,9 @@ export async function requestDashboardReport(input: {
     throw new Error(input.missingReportIdMessage);
   }
   const reportId = payload.reportId.trim();
-  input.onQueued?.(reportId);
+  const outcome = resolveReportInitialDelivery(payload);
+  if (outcome.state === 'queued' && outcome.poll) input.onQueued?.(reportId);
+  input.onDelivery?.(reportId, outcome);
   return reportId;
 }
 
@@ -135,6 +162,7 @@ export async function pollDashboardReportDelivery(
     onSubmitted?: () => void;
     onDelivered?: () => void;
     onFailed?: () => void;
+    onUnknown?: () => void;
   },
 ): Promise<ReportDeliveryVerdict | 'stopped'> {
   const delaysMs = input.delaysMs ?? [
@@ -166,6 +194,10 @@ export async function pollDashboardReportDelivery(
     }
     const payload = (await response.json()) as { data?: ReportDeliveryProof[] };
     const verdict = resolveReportDeliveryVerdict(Array.isArray(payload.data) ? payload.data : []);
+    if (verdict === 'unknown') {
+      input.onUnknown?.();
+      return verdict;
+    }
     if (verdict === 'test_mode') {
       input.onTestMode?.();
       return verdict;

@@ -1,0 +1,16 @@
+{
+  "preparedAt": "2026-10-03T05:53:32.039Z",
+  "files": {
+    "DA05-media-mapped-anonymous-ready-after-owner.cjs": "9a755755d71bbc4b82268cd0648962fb7d05dc84fd885374040b1617fd3b3474",
+    "DA05-media-mapped-anonymous-ready-after-support.cjs": "b15db76ebc1c4176082ed29914884f46a5de216ad440127b609fcd137a338550",
+    "DA05-media-mapped-anonymous-ready-after-independent-audit.cjs": "d10f806cc1139f736c68f8921d4b6d89a93cfb07aba7df1477580a3ffa42b1ca",
+    "DA05-media-mapped-authority-after-browser.cjs": "ad9d72684900546f6d21a9ef5df5a8ac9184171ae77eda2f6307ed80bd8ee3b2",
+    "DA05-media-mapped-authority-after-fault-support.cjs": "a3c85132cb6d1bb5e3dafd624dc97a746a0b13f25a0bc1c866febf605205ea87",
+    "DA05-media-mapped-authority-after-native-pins.json": "7fb6937dedcdff8a92d3053edd5a8420fc8081426f79853852d963db0fc608ab",
+    "DA05-media-mapped-authority-after-Web-pins.json": "b6879f3c0a1bf69f9f37c5ceee1db0a89a5f64a4cf2ccb8cb25b8569d15617ab"
+  },
+  "nativePairs": 306,
+  "WebRecords": 30,
+  "buildId": "FK7_CfQ1UmOataQrIIxVS",
+  "change": "Artifact startup-only actual NextAuth anonymous200{} readiness2s,45sdeadline unchanged; diagnostic tracing/native10s unchanged; original18 native+all9 browser variants/canonical/fault/cache/focus/cold oracles unchanged; failed receipts retained."
+}

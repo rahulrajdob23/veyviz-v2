@@ -1,0 +1,35 @@
+PASS apps/web/lib/report-delivery-status.spec.ts
+  resolveReportDeliveryVerdict
+    √ keeps missing, queued, and sending deliveries pending (2 ms)
+    √ reports dry runs as test mode even when their state says accepted
+    √ reports submitted, accepted, and legacy sent records as submitted only
+    √ requires authenticated callback evidence before reporting delivered
+    √ reports retry and terminal failure truthfully (1 ms)
+    √ preserves indeterminate acceptance above a dead retry and stops polling without a failure claim (5 ms)
+    customer report lifecycle wording
+      √ covers generation, submission, delivery, retry, failure, and test-only truth (14 ms)
+  dashboard Send Report lifecycle
+    √ posts immediately, returns the report id, and does not perform a recipient preflight (2 ms)
+    √ retains saved report identity but suppresses queue callbacks/polling when failed has no jobs (2 ms)
+    √ retains saved report identity but suppresses queue callbacks/polling when unknown has no jobs (1 ms)
+    √ retains saved report identity but suppresses queue callbacks/polling when queued has no jobs (1 ms)
+    √ retains saved report identity but suppresses queue callbacks/polling when provider_accepted has no jobs (1 ms)
+    √ uses real initial job truth instead of the aggregate delivery label
+    √ uses real initial job truth instead of the aggregate delivery label
+    √ uses real initial job truth instead of the aggregate delivery label (1 ms)
+    √ uses real initial job truth instead of the aggregate delivery label
+    √ uses real initial job truth instead of the aggregate delivery label (1 ms)
+    √ uses real initial job truth instead of the aggregate delivery label
+    √ keeps email-off generation successful without delivery polling (1 ms)
+    √ notifies submission once and continues to authenticated delivery (3 ms)
+    √ reports test mode without claiming a message was sent (1 ms)
+    √ reports delivered only from authenticated callback evidence (1 ms)
+    √ returns a terminal failure without misreporting delivery (1 ms)
+    √ notifies legacy submission once and continues to terminal failure (1 ms)
+    √ stops an indefinitely pending tracker only after explicit abort (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       25 passed, 25 total
+Snapshots:   0 total
+Time:        1.493 s
+Ran all test suites within paths "apps/web/lib/report-delivery-status.spec.ts".

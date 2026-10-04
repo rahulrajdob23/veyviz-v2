@@ -5,7 +5,7 @@ it('writes the v2 creation change and incident link with the same Mongo session'
   const updateOne = jest.fn(() => ({
     exec: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
   }));
-  const appendLegacy = jest.fn(async () => ({
+  const appendLegacy = jest.fn(async (_input: unknown, _session: unknown) => ({
     event: { revision: 8 },
   }));
   const appendChange = jest.fn(async () => ({ eventId: 'mutation-1' }));

@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "target": "veyviz-staging",
+  "checks": [
+    "IAM TLS owner host/port",
+    "dedicated token mount/reference",
+    "paired restricted network doors",
+    "existing IAM secret accessor caller"
+  ],
+  "deployed": false
+}

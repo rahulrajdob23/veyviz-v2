@@ -1,0 +1,57 @@
+{
+  "buildId": "48f2KkSWM-nEEIJr7ygqm",
+  "records": [
+    {
+      "path": "apps/web/middleware.ts",
+      "sha256": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74"
+    },
+    {
+      "path": "apps/web/next.config.mjs",
+      "sha256": "a0a09bf79c82106383048a52fc39262b8e2dc19dcee9976974b05b58db83d92c"
+    },
+    {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "sha256": "e36066bd1da427f640edbfc1ccad168ae76f08239fe556baf7bd2233ed027670"
+    },
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "sha256": "36509e4c9252b754fdfbde4d02df315343975fe5603d7767eafeb543baca689f"
+    },
+    {
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "sha256": "ab7a64aec20b7c9733bcd1df99ce8652efc31bc5c66a53e94518854b0b130ff3"
+    },
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "sha256": "289fb4d26f6620b297ade3ee38fb6cf5160909001bbe3c0f36a56740cdd69a70"
+    },
+    {
+      "path": "apps/web/components/alerts/incident-summary-details.tsx",
+      "sha256": "ec8ab21dfaaf7b641a1fe9590e2e729657c60a34c12c92aad39b5bb847903860"
+    },
+    {
+      "path": "apps/web/components/alerts/incident-event-history.tsx",
+      "sha256": "86e633fff203679affa99d34d1281637d2bcb160205731d6ceec52e44267087d"
+    },
+    {
+      "path": "apps/web/lib/dashboard-alert-count.ts",
+      "sha256": "706b76bc96b41bb1b1c4af1d96c22179d285e5ceb83cbef796cf79891f329acc"
+    },
+    {
+      "path": "apps/web/lib/server/upstream-policy.ts",
+      "sha256": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99"
+    },
+    {
+      "path": "apps/web/tests/e2e/helpers/local-auth.ts",
+      "sha256": "318771f71e0b3dea1aa356d9fec70df99ec842afded8ab9f674ab2a4998c799e"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "sha256": "6f6eb10d2aea53df0903f284d05ad302027442fa6210de0f8e81fd6a7a012e60"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "sha256": "930db7fde1033b252eac4fa98c8e27e80dc47ba228fc00f920c14a186f77440b"
+    }
+  ]
+}

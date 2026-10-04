@@ -1,0 +1,938 @@
+{
+  "completed": true,
+  "checks": [
+    {
+      "name": "Native same incident detail contains exact three source events",
+      "passed": true
+    },
+    {
+      "name": "Actual repeated incident count, visible owner12/limit11 and initially collapsed technical IDs",
+      "passed": true
+    },
+    {
+      "name": "Long camera/rule detail content fits without horizontal clipping",
+      "passed": true
+    },
+    {
+      "name": "Owner refresh after failed detail history reads exact intended incident sources",
+      "passed": true
+    },
+    {
+      "name": "Keyboard Escape closes and returns focus to intended incident trigger",
+      "passed": true
+    },
+    {
+      "name": "Phone English/Arabic RTL and 200 percent CSS zoom detail remains readable, same owner sources, camera/window action URLs and keyboard focus",
+      "passed": true
+    }
+  ],
+  "reads": [
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?from=1790997428668&to=1790997628668&siteId=site-O1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&limit=200",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&siteId=site-O1&from=1790997428668&to=1790997628668",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/ai-rule%3AE-Q1%3Aqueue-rule%3Aai_rule_queue_threshold/deliveries",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/ai-rule%3AE-Q1%3Aqueue-rule%3Aai_rule_queue_threshold/deliveries",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&siteId=site-O1&from=1790997428668&to=1790997628668",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/ai-rule%3AE-Q1%3Aqueue-rule%3Aai_rule_queue_threshold/deliveries",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&siteId=site-O1&from=1790997428668&to=1790997628668",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/ai-rule%3AE-Q1%3Aqueue-rule%3Aai_rule_queue_threshold/deliveries",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&siteId=site-O1&from=1790997428668&to=1790997628668",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/ai-rule%3AE-Q1%3Aqueue-rule%3Aai_rule_queue_threshold/deliveries",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "query": "",
+      "status": 200,
+      "method": "GET"
+    }
+  ],
+  "faults": [
+    {
+      "path": "/web-api/alerts/incidents/716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "kind": "connectionfailed",
+      "at": "2026-10-03T03:21:19.792Z"
+    }
+  ],
+  "productResponsesFulfilled": 0,
+  "scope": {
+    "tenantId": "tenant-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+    "registryId": "registry-o1",
+    "cameraId": "video-o1"
+  },
+  "declaredInputs": "Synthetic initial signed human JWT/grants; long native camera and published geometry names; one browser transport abort of an actual incident-detail read. No fulfilled product response.",
+  "incidentId": "716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+  "authoritativeDetail": {
+    "status": 200,
+    "body": {
+      "id": "716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "tenantId": "tenant-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+      "status": "closed",
+      "severity": "medium",
+      "type": "ai_rule_queue_threshold",
+      "category": "operational",
+      "ruleId": "queue-rule",
+      "ruleVersion": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+      "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+      "siteId": "site-o1",
+      "cameraId": "registry-o1",
+      "cameraName": "Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces",
+      "floorId": "agent-O1",
+      "floorName": "agent-O1",
+      "zoneId": "queue-geometry",
+      "firstSeenAt": 1790997438668,
+      "lastSeenAt": 1790997478668,
+      "detectionCount": 3,
+      "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+      "sourceEventIds": [
+        "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+      ],
+      "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+      "sourceEvents": [
+        {
+          "id": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+          "ts": 1790997438668,
+          "type": "ai_rule_queue_threshold",
+          "severity": "medium",
+          "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q1",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-o1",
+              "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+              "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+          "ts": 1790997458668,
+          "type": "ai_rule_queue_threshold",
+          "severity": "medium",
+          "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q2",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-o1",
+              "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+              "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+          "ts": 1790997478668,
+          "type": "ai_rule_queue_threshold",
+          "severity": "medium",
+          "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q3",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-o1",
+              "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+              "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "blockedWrites": [
+    {
+      "path": "/web-api/ws-ticket",
+      "method": "POST"
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "method": "POST"
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "method": "POST"
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "method": "POST"
+    }
+  ],
+  "authoritativeListRow": {
+    "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+    "incidentId": "716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+    "incidentStatus": "closed",
+    "tenantId": "tenant-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+    "cameraId": "registry-o1",
+    "cameraName": "Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces",
+    "siteId": "site-o1",
+    "floorId": "agent-O1",
+    "floorName": "agent-O1",
+    "zoneId": "queue-geometry",
+    "ts": 1790997478668,
+    "firstSeenAt": 1790997438668,
+    "lastSeenAt": 1790997478668,
+    "type": "ai_rule_queue_threshold",
+    "category": "operational",
+    "severity": "medium",
+    "status": "closed",
+    "ruleId": "queue-rule",
+    "ruleVersion": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+    "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+    "detectionCount": 3,
+    "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+    "sourceEventIds": [
+      "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+      "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+      "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+    ],
+    "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+    "latestImage": null,
+    "payloadShort": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+    "alertTags": [],
+    "payload": {
+      "aiRule": {
+        "eventId": "E-Q3",
+        "intent": "queue_zone",
+        "ruleId": "queue-rule",
+        "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+        "geometryId": "queue-geometry",
+        "sourceCameraId": "video-o1",
+        "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+        "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+        "calibrationVersion": 1,
+        "topologyCursor": "3",
+        "metrics": {
+          "queueDepth": 12,
+          "occupancy": 0,
+          "subjectCount": 12
+        },
+        "thresholds": {
+          "queueDepthThreshold": 11
+        },
+        "thresholdType": "ai_rule_queue_threshold"
+      }
+    }
+  },
+  "detailText": "MEDIUM\nOPERATIONAL\nQueue threshold exceeded\n\n03/10/2026, 08:47:58 - Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces\n\nOwned O1 floor · Queue Geometry\n\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\n\n3 detections · 08:47 AM–08:47 AM\n\nQueue depth: 12 · Limit: 11\n\nTechnical details\n\nThe zone named on this alert is not in your site plan.\n\nDetection history · 3\nOpen Live Feed\nFind recording near this alert\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\nDelivery\n\nLoading delivery proof...\n\nClose\nClose",
+  "actions": [
+    {
+      "text": "Open Live Feed",
+      "href": "/en/live?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1"
+    },
+    {
+      "text": "Find recording near this alert",
+      "href": "/en/recordings?from=1790997388668&to=1790997568668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1"
+    },
+    {
+      "text": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+      "href": "/en/admin/tools/drawing?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&ruleId=queue-rule"
+    }
+  ],
+  "metrics": {
+    "eventId": "E-Q3",
+    "intent": "queue_zone",
+    "ruleId": "queue-rule",
+    "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+    "geometryId": "queue-geometry",
+    "sourceCameraId": "video-o1",
+    "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+    "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+    "calibrationVersion": 1,
+    "topologyCursor": "3",
+    "metrics": {
+      "queueDepth": 12,
+      "occupancy": 0,
+      "subjectCount": 12
+    },
+    "thresholds": {
+      "queueDepthThreshold": 11
+    },
+    "thresholdType": "ai_rule_queue_threshold"
+  },
+  "primaryValuesAndLimit": {
+    "ownerValue": 12,
+    "ownerLimit": 11,
+    "summaryText": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+    "valueShown": false,
+    "limitShown": false
+  },
+  "technicalText": "Rule\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName (queue-rule)\nIntent\nqueue_zone\nGeometry\nqueue-geometry\nCalibration\nv1\nCriteria\nsha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb\nQueue depth\n12\nOccupancy\n0\nSubjects\n12",
+  "measurementText": "Queue depth: 12 · Limit: 11",
+  "layout": {
+    "width": 447,
+    "scrollWidth": 447,
+    "height": 900,
+    "scrollHeight": 900,
+    "description": {
+      "text": "03/10/2026, 08:47:58 - Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces",
+      "width": 399,
+      "scrollWidth": 399,
+      "overflowWrap": "anywhere"
+    },
+    "links": [
+      {
+        "text": "Open Live Feed",
+        "width": 128.265625,
+        "parentWidth": 399,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Find recording near this alert",
+        "width": 216.890625,
+        "parentWidth": 399,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+        "width": 399,
+        "parentWidth": 399,
+        "whiteSpace": "normal"
+      }
+    ]
+  },
+  "keyboardBeforeFault": {
+    "escapeClosed": true,
+    "focusReturned": true
+  },
+  "afterTransportRecovery": {
+    "status": 200,
+    "body": {
+      "id": "716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "tenantId": "tenant-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+      "status": "closed",
+      "severity": "medium",
+      "type": "ai_rule_queue_threshold",
+      "category": "operational",
+      "ruleId": "queue-rule",
+      "ruleVersion": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+      "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+      "siteId": "site-o1",
+      "cameraId": "registry-o1",
+      "cameraName": "Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces",
+      "floorId": "agent-O1",
+      "floorName": "agent-O1",
+      "zoneId": "queue-geometry",
+      "firstSeenAt": 1790997438668,
+      "lastSeenAt": 1790997478668,
+      "detectionCount": 3,
+      "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+      "sourceEventIds": [
+        "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+      ],
+      "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+      "sourceEvents": [
+        {
+          "id": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+          "ts": 1790997438668,
+          "type": "ai_rule_queue_threshold",
+          "severity": "medium",
+          "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q1",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-o1",
+              "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+              "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+          "ts": 1790997458668,
+          "type": "ai_rule_queue_threshold",
+          "severity": "medium",
+          "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q2",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-o1",
+              "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+              "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+          "ts": 1790997478668,
+          "type": "ai_rule_queue_threshold",
+          "severity": "medium",
+          "summary": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q3",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "ruleName": "Queue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-o1",
+              "criteriaHash": "sha256:51a93c50d7efceaa709cabee2b1e5cf99209507515e70cd7e0f737c9c14decfb",
+              "criteriaRevisionId": "criteria-0-19c39b26-6d6f-42b1-875d-c0a577628c4c",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "retryControls": 1,
+  "errorText": "MEDIUM\nOPERATIONAL\nQueue threshold exceeded\n\n03/10/2026, 08:47:58 - Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces\n\nOwned O1 floor · Queue Geometry\n\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\n\n3 detections · 08:47 AM–08:47 AM\n\nQueue depth: 12 · Limit: 11\n\nTechnical details\n\nThe zone named on this alert is not in your site plan.\n\nDetection history · 3\n\nDetection history could not be loaded.\n\nRetry\nOpen Live Feed\nFind recording near this alert\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\nDelivery\n\nNo delivery configured.\n\nClose\nClose",
+  "responsive": [
+    {
+      "variant": {
+        "name": "English phone",
+        "locale": "en",
+        "width": 390,
+        "height": 844,
+        "zoom": 1
+      },
+      "observation": {
+        "width": 389,
+        "scrollWidth": 389,
+        "htmlDir": "ltr",
+        "zoom": "1",
+        "text": "MEDIUM\nOPERATIONAL\nQueue threshold exceeded\n\n03/10/2026, 08:47:58 - Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces\n\nOwned O1 floor · Queue Geometry\n\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\n\n3 detections · 08:47 AM–08:47 AM\n\nQueue depth: 12 · Limit: 11\n\nTechnical details\n\nThe zone named on this alert is not in your site plan.\n\nDetection history · 3\nOpen Live Feed\nFind recording near this alert\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\nDelivery\n\nLoading delivery proof...\n\nClose\nClose",
+        "description": {
+          "width": 341,
+          "scrollWidth": 341
+        },
+        "links": [
+          {
+            "href": "/en/live?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1",
+            "width": 128.265625,
+            "parentWidth": 341
+          },
+          {
+            "href": "/en/recordings?from=1790997388668&to=1790997568668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1",
+            "width": 216.890625,
+            "parentWidth": 341
+          },
+          {
+            "href": "/en/admin/tools/drawing?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&ruleId=queue-rule",
+            "width": 341,
+            "parentWidth": 341
+          }
+        ],
+        "recordingAnchor": {
+          "from": 1790997388668,
+          "to": 1790997568668,
+          "anchor": 1790997478668,
+          "ownerFirstSeenAt": 1790997438668,
+          "ownerLastSeenAt": 1790997478668,
+          "sourceTimestamps": [
+            1790997438668,
+            1790997458668,
+            1790997478668
+          ]
+        }
+      },
+      "sourceFilterSiteId": "site-O1",
+      "ownerAlertSiteId": "site-o1",
+      "actualOwnerId": "716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "exactSourceIds": [
+        "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+      ],
+      "escapeClosed": true,
+      "focusReturned": true,
+      "actionReached": true,
+      "qualification": "Actual viewport and localized product route."
+    },
+    {
+      "variant": {
+        "name": "Arabic RTL phone",
+        "locale": "ar",
+        "width": 390,
+        "height": 844,
+        "zoom": 1
+      },
+      "observation": {
+        "width": 389,
+        "scrollWidth": 389,
+        "htmlDir": "rtl",
+        "zoom": "1",
+        "text": "متوسط\nتشغيلية\nتجاوز حد الطابور\n\n03/10/2026, 08:47:58 - Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces\n\nOwned O1 floor · Queue Geometry\n\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\n\nاكتشافات: 3 · 08:47 ص–08:47 ص\n\nطول الطابور: 12 · الحد: 11\n\nتفاصيل تقنية\n\nالمنطقة المذكورة في هذا التنبيه غير موجودة في مخطط الموقع لديك.\n\nسجل الاكتشافات · 3\nفتح البث المباشر\nابحث عن تسجيل قريب من هذا التنبيه\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\nالتسليم\n\nلا يوجد تسليم مكوّن.\n\nإغلاق\nClose",
+        "description": {
+          "width": 341,
+          "scrollWidth": 341
+        },
+        "links": [
+          {
+            "href": "/ar/live?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1",
+            "width": 103.46875,
+            "parentWidth": 341
+          },
+          {
+            "href": "/ar/recordings?from=1790997388668&to=1790997568668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1",
+            "width": 199.34375,
+            "parentWidth": 341
+          },
+          {
+            "href": "/ar/admin/tools/drawing?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&ruleId=queue-rule",
+            "width": 341,
+            "parentWidth": 341
+          }
+        ],
+        "recordingAnchor": {
+          "from": 1790997388668,
+          "to": 1790997568668,
+          "anchor": 1790997478668,
+          "ownerFirstSeenAt": 1790997438668,
+          "ownerLastSeenAt": 1790997478668,
+          "sourceTimestamps": [
+            1790997438668,
+            1790997458668,
+            1790997478668
+          ]
+        }
+      },
+      "sourceFilterSiteId": "site-O1",
+      "ownerAlertSiteId": "site-o1",
+      "actualOwnerId": "716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "exactSourceIds": [
+        "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+      ],
+      "escapeClosed": true,
+      "focusReturned": true,
+      "actionReached": true,
+      "qualification": "Actual viewport and localized product route."
+    },
+    {
+      "variant": {
+        "name": "English 200 percent CSS zoom",
+        "locale": "en",
+        "width": 1366,
+        "height": 900,
+        "zoom": 2
+      },
+      "observation": {
+        "width": 447,
+        "scrollWidth": 447,
+        "htmlDir": "ltr",
+        "zoom": "2",
+        "text": "MEDIUM\nOPERATIONAL\nQueue threshold exceeded\n\n03/10/2026, 08:47:58 - Owned camera with a very long reception and service queue location name — NorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpacesNorthReceptionWithoutSpaces\n\nOwned O1 floor · Queue Geometry\n\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\n\n3 detections · 08:47 AM–08:47 AM\n\nQueue depth: 12 · Limit: 11\n\nTechnical details\n\nThe zone named on this alert is not in your site plan.\n\nDetection history · 3\nOpen Live Feed\nFind recording near this alert\nQueue monitoring of the exceptionally long reception waiting area LongRuleNameLongRuleNameLongRuleNameLongRuleName\nDelivery\n\nNo delivery configured.\n\nClose\nClose",
+        "description": {
+          "width": 399,
+          "scrollWidth": 399
+        },
+        "links": [
+          {
+            "href": "/en/live?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1",
+            "width": 128.265625,
+            "parentWidth": 399
+          },
+          {
+            "href": "/en/recordings?from=1790997388668&to=1790997568668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1",
+            "width": 216.890625,
+            "parentWidth": 399
+          },
+          {
+            "href": "/en/admin/tools/drawing?from=1790997428668&to=1790997628668&siteId=site-o1&view=incidents&timeBasis=detection_event_time&cameraId=registry-o1&ruleId=queue-rule",
+            "width": 399,
+            "parentWidth": 399
+          }
+        ],
+        "recordingAnchor": {
+          "from": 1790997388668,
+          "to": 1790997568668,
+          "anchor": 1790997478668,
+          "ownerFirstSeenAt": 1790997438668,
+          "ownerLastSeenAt": 1790997478668,
+          "sourceTimestamps": [
+            1790997438668,
+            1790997458668,
+            1790997478668
+          ]
+        }
+      },
+      "sourceFilterSiteId": "site-O1",
+      "ownerAlertSiteId": "site-o1",
+      "actualOwnerId": "716b0999-e2d5-46e3-bb38-2a05bdf1fb08",
+      "exactSourceIds": [
+        "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+        "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+      ],
+      "escapeClosed": true,
+      "focusReturned": true,
+      "actionReached": true,
+      "qualification": "Actual CSS zoom=2 in Chromium; browser-menu zoom is not claimed."
+    }
+  ]
+}

@@ -1,4 +1,9 @@
 import { z } from 'zod';
+export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
+  .regex(/^[A-Za-z0-9_-]+$/)
+  .refine(key => !['__proto__', 'prototype', 'constructor', 'rawSnapshot', 'storageKey'].includes(key)))
+  .min(1).max(12);
+export type ForensicsMediaPath = z.infer<typeof ForensicsMediaPathSchema>;
 import { AiRouteIdSchema } from './ai-wakeup-v1';
 import type { InternalCommandName } from './generated/internal-command-catalog';
 import { isInternalCommandName } from './generated/internal-command-catalog';
@@ -95,9 +100,19 @@ const reportWindowSchema = internalRpcEnvelopeSchema.extend({
   site: optionalStringSchema,
   locale: optionalStringSchema,
 });
+const reportTimezoneSchema = z.string().trim().min(1).max(120).refine(value => {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; }
+  catch { return false; }
+}, 'A valid IANA timezone is required').optional();
+
+const reportPreviewSchema = reportWindowSchema.extend({
+  timezone: reportTimezoneSchema,
+  idempotencyKey: z.string().trim().min(8).max(200).optional(),
+});
 
 const reportRunSchema = internalRpcEnvelopeSchema
   .extend({
+    timezone: reportTimezoneSchema,
     windowMs: z.number().int().positive().optional(),
     site: optionalStringSchema,
     email: z.boolean().optional(),
@@ -119,6 +134,22 @@ const reportUploadSchema = reportRunSchema.extend({
 });
 
 const forensicsCallbackStatusSchema = z.enum(['queued', 'running', 'done', 'error']);
+
+export const ForensicsCancelRequestSchema = z
+  .object({
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict();
+export const ForensicsRetryRequestSchema = z
+  .object({
+    retryKey: z.string().trim().min(1).max(128),
+  })
+  .strict();
+
+const forensicsSearchMutationSchema = internalRpcEnvelopeSchema.extend({
+  id: nonEmptyStringSchema,
+  internalToken: z.string().trim().min(1).max(8192),
+});
 
 const forensicsCallbackSchema = internalRpcEnvelopeSchema.extend({
   body: z
@@ -589,6 +620,8 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
   forensics: {
     searchesStart: 'forensics.searches.start',
     searchesGet: 'forensics.searches.get',
+    searchesCancel: 'forensics.searches.cancel',
+    searchesRetry: 'forensics.searches.retry',
     callbacksIngest: 'forensics.callbacks.ingest',
     executionConfig: {
       currentGet: 'forensics.execution-config.current.get',
@@ -675,6 +708,8 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.currentGet,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise,
@@ -801,6 +836,13 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart]: forensicsStartSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet]: internalRpcEnvelopeSchema.extend({
     id: nonEmptyStringSchema,
+    mediaPath: ForensicsMediaPathSchema.optional(),
+  }),
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel]: forensicsSearchMutationSchema.extend({
+    body: ForensicsCancelRequestSchema,
+  }),
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry]: forensicsSearchMutationSchema.extend({
+    body: ForensicsRetryRequestSchema,
   }),
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest]: forensicsCallbackSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.currentGet]:
@@ -815,8 +857,8 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.reports.run]: reportRunSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment]: reportAttachmentSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.summary]: reportWindowSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateData]: reportWindowSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml]: reportWindowSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateData]: reportPreviewSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml]: reportPreviewSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.upload]: reportUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.create]: alertPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.detail]: alertObjectScopeSchema.extend({

@@ -1,0 +1,43 @@
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+PASS services/alerts/src/app.service.create-redrive.spec.ts (8.475 s)
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Skipped snapshot signing for alert alert-1: object key is outside tenant scope
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+PASS services/alerts/src/app.service.incident-analytics.spec.ts
+PASS services/alerts/src/app.service.incidents.spec.ts
+PASS services/alerts/src/app.service.mobile-alert-query.spec.ts
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 31472  - 03/10/2026, 12:05:44 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+PASS services/alerts/src/app.service.stats.spec.ts
+PASS services/alerts/src/app.service.alert-list.spec.ts
+PASS services/alerts/src/services/media-owner.service.spec.ts
+
+Test Suites: 7 passed, 7 total
+Tests:       59 passed, 59 total
+Snapshots:   0 total
+Time:        10.68 s, estimated 14 s
+Ran all test suites within paths "services/alerts/src/app.service.create-redrive.spec.ts", "services/alerts/src/app.service.alert-list.spec.ts", "services/alerts/src/app.service.stats.spec.ts", "services/alerts/src/app.service.incident-analytics.spec.ts", "services/alerts/src/app.service.incidents.spec.ts", "services/alerts/src/app.service.mobile-alert-query.spec.ts", "services/alerts/src/services/media-owner.service.spec.ts".

@@ -1,0 +1,20 @@
+{
+  "beforeSpec": {
+    "path": "apps/web/tests/e2e/drawing-inputs-connected-owner.spec.ts",
+    "sha": "3c263190f8568ee9a3acf605eea49d269c9011a23b1de889fc86cccf390c9fe3"
+  },
+  "beforeRunner": {
+    "path": "artifacts/workflow-recovery-20261001/execution/drawing/D20-inputs-connected-browser.cjs",
+    "sha": "16a3aa109516d13006b46a4ea8207e11226e8bf10bc984648e5812f6208cac3c"
+  },
+  "afterSpec": {
+    "path": "apps/web/tests/e2e/drawing-localized-inputs-connected-owner.spec.ts",
+    "sha": "5551d944a17e56437dc726c7f2dc54cb54c75fe9de70e0ffaa829e6f4856250d"
+  },
+  "afterRunner": {
+    "path": "artifacts/workflow-recovery-20261001/execution/drawing/D20-localized-inputs-connected-browser.cjs",
+    "sha": "7ebe16a339e261fb4a66130819a2912299f1066665372771a0faffd70246b4ce"
+  },
+  "retainedFailure": "drawing-inputs-2026-10-02T22-43-59.228Z-ae1a70cd-0c72-4025-846e-da4a1260bbde.json",
+  "reason": "Actual Arabic UI correctly uses نشر المعايرة and حفظ المسودة from i18n/messages/drawing.ts; English-only test locator failed. Preserve all input/geometry/cold/write oracles. Wait for actual keyboard PUT200 before cold read."
+}

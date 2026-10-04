@@ -1,0 +1,21 @@
+{
+  "createdAt": "2026-10-03T16:35:54.314Z",
+  "records": [
+    {
+      "file": "services/topology/src/services/camera-calibrations.service.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D16-owner-noop-before\\camera-calibrations.service.ts",
+      "sha256": "57520165d6096b271d9ce705c6159ed8fb58858f9e0ee54431d8dbc6153f623d",
+      "bytes": 25543,
+      "crlf": 0,
+      "lf": 703
+    },
+    {
+      "file": "services/topology/src/services/camera-calibrations.service.spec.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D16-owner-noop-before\\camera-calibrations.service.spec.ts",
+      "sha256": "e374db06acd79ce435e7de2096b99dc963c15c644a2e59c1895a303421b4af3d",
+      "bytes": 30723,
+      "crlf": 0,
+      "lf": 850
+    }
+  ]
+}

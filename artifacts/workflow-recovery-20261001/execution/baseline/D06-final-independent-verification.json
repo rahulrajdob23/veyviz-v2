@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "family": "D06",
+  "mainReceipt": "artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-resume-2026-10-03T16-16-40.168Z-0427f92c-2628-472e-a6dd-0df00703409e.json",
+  "mainSha": "915738392cf02e502cbcc15da0e417b215ff2001b4ac6a0523cddf30474c64d5",
+  "independentCold": "artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-independent-cold-2026-10-03T16-19-01.344Z-57eebcff-eadd-4fcf-b3db-60026be71075.json",
+  "coldSha": "c8caf920577e5314a2b0f0efdf4796cfd6c6e2287a97675fd674e189909ab5fd",
+  "retainedMandatoryChecks": 6,
+  "nativePairs": 70,
+  "sourceFiles": 382,
+  "webFiles": 9,
+  "buildId": "6X1gp20FVY5TWcQdT_cOv",
+  "qualification": "Actual browser/native duplication, selected-copy correction, deletion, publication and reopen; one independent cold. Original successful duplication actions retained, no redraw or repeated duplication. Earlier product/setup failures retained. Local controlled identity/frame inputs; no inference, deployment or external sends."
+}

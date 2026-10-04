@@ -19,6 +19,7 @@ import {
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { BILLING_RECOVERY_ROUTE, isPayOnlyAccess, isPayOnlyExemptPath } from '@/lib/menu-config';
 import { useGlobalSiteOptionsSync } from '@/hooks/use-global-site-options';
+import { useShellStore } from '@/store/shell';
 
 // `/billing` joins these because a lapsed customer has no enabled menus: rendering the sidebar
 // and top bar around them would offer navigation to screens their subscription no longer buys.
@@ -69,6 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     session?.authMode ?? '',
   ].join(':');
   const [expanded, setExpanded] = React.useState(false);
+  const setSidebarOpen = useShellStore((state) => state.setSidebarOpen);
   const hoverTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useGlobalSiteOptionsSync({
@@ -241,7 +243,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar routeContext={routeContext} sidebarNavContent={<SidebarNav />} />
+          <TopBar
+            routeContext={routeContext}
+            sidebarNavContent={<SidebarNav onNavigate={() => setSidebarOpen(false)} />}
+          />
           <main className="flex-1 overflow-y-auto overflow-x-hidden">
             <div className="app-page-padding safe-px">{children}</div>
           </main>

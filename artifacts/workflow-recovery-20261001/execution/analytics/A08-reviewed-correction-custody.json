@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-03T14:05:02.076Z",
+  "review": "gen-dec-1791036107-yIOwSgktDALk3M6T7BzC",
+  "change": "Remove unnecessary newly added session mutation only; helper receipt names distinguish reviewed execution.",
+  "original": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A08-socket-native.cjs",
+    "sha256": "9f58ca7917fe92a6c3b8cf1ffd46a0c25465ff48db108112d005c5e8af1a5563"
+  },
+  "corrected": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/A08-socket-reviewed.cjs",
+    "sha256": "a4c90e2991ebdfef5650dcb4faa96fd198094ea737d1533e209a3f751a0547b5"
+  },
+  "failedReceipt": "A08-socket-seam-2026-10-03T13-57-49.247Z-fa35bf18e6c347e2bdcfdcf46972cb8f.json"
+}

@@ -40,6 +40,12 @@ type DependencyRequest = {
 
 @Injectable()
 export class ForensicsDependencyFacadeService implements OnModuleDestroy {
+  private readonly iam = createInternalTcpClient({
+    hostEnvKeys: ['IAM_SERVICE_HOST'],
+    portEnvKeys: ['IAM_SERVICE_PORT'],
+    defaultHost: 'iam-service',
+    defaultPort: 7013,
+  });
   private readonly topology = createInternalTcpClient({
     hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
     portEnvKeys: ['TOPOLOGY_SERVICE_PORT'],
@@ -70,6 +76,7 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
 
   async onModuleDestroy() {
     await Promise.all([
+      this.iam.close(),
       this.topology.close(),
       this.watchlist.close(),
       this.recordings.close(),
@@ -129,9 +136,11 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
       ...payload,
       tenantId,
       internalToken:
-        command === 'integration.subscription.active'
-          ? readDeviceIdentityToken()
-          : readPlatformToken(),
+        command === 'iam.allowed_cameras.resolve'
+          ? readSecretValue('IAM_INTERNAL_SERVICE_TOKEN', 'IAM_INTERNAL_SERVICE_TOKEN_FILE')
+          : command === 'integration.subscription.active'
+            ? readDeviceIdentityToken()
+            : readPlatformToken(),
     };
     return firstValueFrom(this.clientFor(command).send({ cmd: command }, sanitized));
   }
@@ -192,6 +201,7 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
   }
 
   private clientFor(command: string): ClientProxy {
+    if (command === 'iam.allowed_cameras.resolve') return this.iam;
     if (command === 'iam.audit.record') return this.policyAudit;
     if (command === 'integration.subscription.active') return this.deviceIdentity;
     if (command === 'watchlist.get') return this.watchlist;

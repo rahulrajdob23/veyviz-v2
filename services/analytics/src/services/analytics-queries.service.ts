@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage } from 'mongoose';
 import { randomUUID } from 'node:crypto';
@@ -12,6 +12,8 @@ import { LprPurposeEntity } from '../models/lpr-purpose.model';
 import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { AnalyticsService } from './analytics.service';
+import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
+import {MeasurementV2Service} from './measurement-v2.service';
 import { normalizeId } from '../utils/normalize';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -204,6 +206,8 @@ export class AnalyticsQueriesService {
     @InjectModel(LprPurposeEntity.name)
     private readonly lprPurposeModel: Model<LprPurposeEntity>,
     private readonly analyticsService: AnalyticsService,
+    @Optional() private readonly measurementConfiguration?: MeasurementConfigProjectionService,
+    @Optional() private readonly measurementV2?: MeasurementV2Service,
   ) {}
   async listPerimeters(
     tenantId: string,
@@ -2948,13 +2952,18 @@ export class AnalyticsQueriesService {
    * meant to stay stale, then either retire the models or declare them under their own key names.
    */
   async purgeTenant(tenantId: string) {
-    const [perimeters, perimeterEvents] = await Promise.all([
+    if (!this.measurementConfiguration) throw new Error('Measurement projection purge owner is unavailable');
+    if (!this.measurementV2) throw new Error('Measurement V2 purge owner is unavailable');
+    const [perimeters, perimeterEvents, measurementConfigProjections] = await Promise.all([
       this.perimeterModel.deleteMany({ tenantId }).exec(),
       this.eventModel.deleteMany({ tenantId }).exec(),
+      this.measurementConfiguration.purgeTenant(tenantId),
     ]);
     return {
       perimeters: perimeters?.deletedCount ?? 0,
       perimeterEvents: perimeterEvents?.deletedCount ?? 0,
+      measurementConfigProjections,
+      ...await this.measurementV2.purgeTenant(tenantId),
     };
   }
 }

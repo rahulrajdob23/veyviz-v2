@@ -1,0 +1,36 @@
+{
+  "status": "source_prepared_build_held",
+  "gate": {
+    "hostMiB": 1374,
+    "required": 1536,
+    "vmMiB": 5806
+  },
+  "before": "D07-source-before/custody.json",
+  "current": "D07-source-prepared-custody.json",
+  "diff": "D07-minimum-source.diff",
+  "query": "includeMeasurementConfig=true on existing snapshot/changes",
+  "compiledSource": "Exact native publishCalibrationRuleSet return persisted with published calibration in same transaction; draft and default serializers unchanged",
+  "defaultLegacy": "strict CameraCalibrationSchema unchanged; durable outbox carries compiled metadata, default changes strip only that field",
+  "independentMutationFence": "all activation/withdrawal paths reject independent edits for published drawingRuleSet; deleted/nonpublished excluded or tombstoned",
+  "consumer": "strict schema+every applicable nested scope/version+complete reference maps; durable whole-set apply; shared canReportApplied gates success ack/readiness and upgrade snapshot fallback",
+  "finiteNext": [
+    "Fresh admitted Shared build",
+    "Affected existing focused suites and active-config.selfcheck.cjs",
+    "Topology build",
+    "Gateway build",
+    "Current source/dist custody to W06/root"
+  ],
+  "nativeStillMissing": [
+    "Actual issued worker certificate snapshot/changes apply and native Applied ack for published one-rule withdrawal",
+    "Actual native stale identity denial before effects and replacement accepted",
+    "ONE independent cold"
+  ],
+  "noAcceptance": true,
+  "reviewCorrections": {
+    "nestedScope": true,
+    "upgradeSuccessGate": true,
+    "legacyCheckpointReset": false
+  },
+  "syntaxChecks": 3,
+  "assertionsExecuted": false
+}

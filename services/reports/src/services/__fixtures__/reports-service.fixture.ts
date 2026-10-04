@@ -492,6 +492,9 @@ export function createScheduledTickStore() {
         if ('$lte' in condition) {
           return doc[field] !== undefined && doc[field] <= condition.$lte;
         }
+        if ('$gt' in condition) {
+          return doc[field] !== undefined && doc[field] > condition.$gt;
+        }
       }
       return doc[field] === condition;
     });
@@ -506,6 +509,29 @@ export function createScheduledTickStore() {
     docs,
     createIndexes: jest.fn(async () => {
       indexBuilt = true;
+    }),
+    find: jest.fn((filter: AnyDoc) => {
+      let order: AnyDoc = {}, limit = Number.MAX_SAFE_INTEGER;
+      type TickQuery = {
+        sort: (value: AnyDoc) => TickQuery;
+        limit: (value: number) => TickQuery;
+        lean: () => TickQuery;
+        exec: () => Promise<AnyDoc[]>;
+      };
+      const chain: TickQuery = {
+        sort: jest.fn((value) => { order = value; return chain; }),
+        limit: jest.fn((value) => { limit = value; return chain; }),
+        lean: () => chain,
+        exec: async () => Array.from(docs.values()).filter(doc => matchesTick(doc, filter))
+          .sort((left, right) => {
+            for (const [field, direction] of Object.entries(order)) {
+              if (left[field] < right[field]) return -Number(direction);
+              if (left[field] > right[field]) return Number(direction);
+            }
+            return 0;
+          }).slice(0, limit).map(doc => ({ ...doc })),
+      };
+      return chain;
     }),
     findOneAndUpdate: jest.fn((filter: AnyDoc, update: AnyDoc, options?: AnyDoc) => {
       const key = keyOf(filter);
@@ -625,6 +651,7 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
   const scheduledTicks = options.scheduledTicks ?? createScheduledTickStore();
   const snapshots = new Map<string, AnyDoc>();
   const reportSnapshots = {
+    readRun: jest.fn(async (tenantId:string, reportRunId:string) => snapshots.get(`${tenantId}:${reportRunId}`)),
     read: jest.fn(async (tenantId: string, reportRunId: string, scope: string) => {
       const row = snapshots.get(`${tenantId}:${reportRunId}`);
       if (row && row.scope !== scope)
@@ -664,6 +691,11 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     undefined,
     options.tenantCatalog as any,
   );
+  (service as unknown as {resolveAuthoritativeCameras:(site:string,tenantId:string)=>Promise<unknown>}).resolveAuthoritativeCameras = jest.fn(async (site,tenantId)=>{
+    const selected = cameraDocs.filter(camera=>camera.tenantId===tenantId && (site==='all' || camera.siteId===site));
+    return {aliases:new Map(selected.map(camera=>[camera.cameraId,camera.cameraId])),
+      keys:new Map(selected.map(camera=>[camera.cameraId,[camera.cameraId]]))};
+  });
   const operatorFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
     if (options.operatorFactsError) {
       return throwError(() => options.operatorFactsError);

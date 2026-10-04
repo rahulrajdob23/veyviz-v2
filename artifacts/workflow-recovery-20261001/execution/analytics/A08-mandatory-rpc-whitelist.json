@@ -1,0 +1,130 @@
+{
+  "fixtureExplicitCommands": [
+    "iam.allowed_cameras.resolve",
+    "analytics.lpr_recognitions.ingest"
+  ],
+  "calls": [
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "source": "services/iam/src/iam.controller.ts",
+      "line": 356,
+      "safeKeys": [
+        "tenantId",
+        "internalToken",
+        "body.principalType",
+        "body.principalIds",
+        "body.permissionId",
+        "body.sourceIp"
+      ],
+      "purpose": "scope preflight and raw upgrade"
+    },
+    {
+      "cmd": "topology.iam-camera-references.list",
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "line": 323,
+      "safeKeys": [
+        "tenantId",
+        "internalToken"
+      ],
+      "purpose": "IAM native camera authority"
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "source": "services/iam/src/iam.controller.ts",
+      "line": 289,
+      "safeKeys": [
+        "tenantId",
+        "requestId",
+        "internalToken",
+        "body.principalType",
+        "body.principalId",
+        "body.context"
+      ],
+      "purpose": "HTTP ticket permission guard"
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "source": "services/iam/src/iam.controller.ts",
+      "line": 329,
+      "safeKeys": [
+        "tenantId",
+        "requestId",
+        "internalToken",
+        "body.principalType",
+        "body.principalId",
+        "body.requiredPermissions",
+        "body.sourceIp"
+      ],
+      "purpose": "HTTP ticket scoped admission"
+    },
+    {
+      "cmd": "iam.revocations.check",
+      "source": "services/iam/src/iam.controller.ts",
+      "line": 482,
+      "safeKeys": [
+        "tenantId",
+        "internalToken",
+        "body.sid",
+        "body.jti"
+      ],
+      "purpose": "existing issuance/upgrade read gate; no mutation"
+    },
+    {
+      "cmd": "tenancy.catalog.get",
+      "source": "services/tenancy/src/tenancy-command.controller.ts",
+      "line": 146,
+      "safeKeys": [
+        "internalToken"
+      ],
+      "purpose": "existing compiled bootstrap catalog gate"
+    },
+    {
+      "cmd": "analytics.lpr_recognitions.ingest",
+      "source": "services/analytics/src/domains/lpr/lpr.controller.ts",
+      "line": 124,
+      "safeKeys": [
+        "tenantId",
+        "internalToken",
+        "body.sourceEventId",
+        "body.timestamp",
+        "body.camera",
+        "body.agent",
+        "body.plate",
+        "body.bbox",
+        "body.watchlistStatus"
+      ],
+      "purpose": "ONE actual Analytics observation/publication"
+    },
+    {
+      "cmd": "policy-audit.record",
+      "source": "services/policy-audit/src/policy-audit.controller.ts",
+      "line": 21,
+      "safeKeys": [
+        "tenantId",
+        "internalToken",
+        "body"
+      ],
+      "purpose": "automatic native best-effort audit; owned unused dynamic endpoint; no success claim"
+    },
+    {
+      "cmd": "lpr.recognitions.ingest",
+      "source": "services/lpr/src/domains/lpr-write.controller.ts",
+      "line": 197,
+      "safeKeys": [
+        "tenantId",
+        "internalToken",
+        "sourceEventId",
+        "cameraId",
+        "registryId",
+        "siteId",
+        "agentId",
+        "plateText",
+        "confidence",
+        "direction",
+        "ts"
+      ],
+      "purpose": "automatic native non-authoritative mirror; owned unused dynamic endpoint; no completion claim"
+    }
+  ],
+  "excluded": "No session mutation or added revocation controls; internalToken credentials process-only."
+}

@@ -10,6 +10,7 @@ import {
   type CameraCalibrationReadinessIngestInput,
 } from '@veyviz/shared/dist/domain/camera-calibration';
 import type { Model } from 'mongoose';
+import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { CameraEntity } from '../models/camera.model';
@@ -33,6 +34,8 @@ export class CameraCalibrationReadinessService {
     private readonly calibrationModel: Model<CameraCalibrationEntity>,
     @InjectModel(TopologySyncEventEntity.name)
     private readonly syncEventModel: Model<TopologySyncEventEntity>,
+    @InjectModel(AiRuleCriteriaEntity.name)
+    private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
   ) {}
 
   async ingest(tenantId: string, input: unknown) {
@@ -59,6 +62,48 @@ export class CameraCalibrationReadinessService {
     }
     const published = await this.findLatestPublished(tenantId, camera.id);
     this.assertReadinessReport(body, published);
+    const identifiedRules = (body.ruleReadiness ?? []).filter(
+      (rule) =>
+        rule.status === 'ready' &&
+        (rule.criteriaRevisionId !== undefined || rule.criteriaHash !== undefined),
+    );
+    if (identifiedRules.length) {
+      const criteria = await this.criteriaModel
+        .find({
+          tenantId,
+          siteId: camera.siteId,
+          registryId: camera.id,
+          cameraId: camera.cameraId,
+          calibrationVersion: body.calibrationVersion,
+          active: true,
+          $or: identifiedRules.map(({ ruleId, geometryId, intent }) => ({
+            ruleId,
+            geometryId,
+            intent,
+          })),
+        })
+        .limit(500)
+        .lean<AiRuleCriteriaEntity[]>()
+        .exec();
+      for (const rule of identifiedRules) {
+        const owner = criteria.find(
+          (row) =>
+            row.ruleId === rule.ruleId &&
+            row.geometryId === rule.geometryId &&
+            row.intent === rule.intent,
+        );
+        if (
+          !owner ||
+          (rule.criteriaRevisionId !== undefined &&
+            rule.criteriaRevisionId !== owner.criteriaRevisionId) ||
+          (rule.criteriaHash !== undefined && rule.criteriaHash !== owner.criteriaHash)
+        ) {
+          throw new BadRequestException(
+            'Ready rule criteria identity must match the active owner criteria; refresh criteria before reporting ready',
+          );
+        }
+      }
+    }
     if (body.appliedAt) {
       const cursor = Number(body.topologyCursor);
       const publication =

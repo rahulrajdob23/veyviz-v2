@@ -1,0 +1,25 @@
+{
+  "workflow": "D07",
+  "phase": "fresh_actual_VM_resource_admission",
+  "status": "blocked_before_native_launch",
+  "acceptance": false,
+  "nativeMainLaunched": false,
+  "runtimeMutations": 0,
+  "cloneCreated": false,
+  "serverLeafCreated": false,
+  "leaseReceipt": "D07-native-monitor-main-20261004T133422673-lease.json",
+  "hostFreeMiB": 1383,
+  "VMFreeMiB": null,
+  "dockerNativeExit": 1,
+  "error": "Existing workflow-forensics-pg-20261002 container is not running",
+  "readOnlyDiagnosis": {
+    "activeContext": "desktop-linux",
+    "defaultEndpoint": "npipe:////./pipe/docker_engine",
+    "desktopLinuxEndpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+    "bothRunningInventories": ["ca4023366819 veyviz-desktop-ai-rtsp"],
+    "boundedTCP": [{"port":51469,"open":true},{"port":51470,"open":false},{"port":51471,"open":false}],
+    "conclusion": "Identity PostgreSQL authority is currently unavailable. Earlier authority check passed and PG/Redis were initially running; their intervening stop is unexplained. Context mismatch hypothesis was disproved."
+  },
+  "stop": "No automatic retry, database/container restart, authority recreation or cold promotion.",
+  "neededDecision": "Root/Astra disposition of existing stopped local PostgreSQL authority before a fresh D07 resource/main admission."
+}

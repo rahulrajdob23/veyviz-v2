@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
+import { CameraCalibrationPublishInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -55,8 +61,12 @@ export class CameraCalibrationsService {
     });
   }
 
-  get(tenantId: string, registryId: string) {
-    const payload = withInternalToken({ tenantId, registryId });
+  get(tenantId: string, registryId: string, publishRequestId?: string) {
+    const payload = withInternalToken({
+      tenantId,
+      registryId,
+      ...(publishRequestId ? { publishRequestId } : {}),
+    });
     return sendNestTcpInternalRpc(
       this.topologyClient,
       {
@@ -93,12 +103,43 @@ export class CameraCalibrationsService {
     });
   }
 
-  async publish(tenantId: string, registryId: string, actorId?: string) {
+  async publish(
+    tenantId: string,
+    registryId: string,
+    actorId?: string,
+    input?: unknown,
+  ) {
+    const parsed = CameraCalibrationPublishInputSchema.safeParse(input);
+    if (!parsed.success)
+      throw new BadRequestException(
+        'Reviewed draft timestamp and publication request ID are required',
+      );
+    const body = parsed.data;
     const current = this.objectField(
-      await this.get(tenantId, registryId),
+      await this.get(tenantId, registryId, body.publishRequestId),
       'data',
     );
+    const publication = this.objectField(current, 'publication');
+    if (publication) {
+      const reviewed = this.objectField(publication, 'reviewedPublication');
+      if (
+        reviewed?.expectedDraftUpdatedAt !== body.expectedDraftUpdatedAt ||
+        (reviewed?.changeReason ?? '') !== (body.changeReason ?? '')
+      ) {
+        throw new ConflictException(
+          'Publication request ID was used for a different reviewed draft',
+        );
+      }
+      const result = { data: this.objectField(publication, 'result') };
+      return result;
+    }
     const draft = this.objectField(current, 'draft');
+    const audit = this.objectField(draft, 'audit');
+    if (audit?.updatedAt !== body.expectedDraftUpdatedAt) {
+      throw new ConflictException(
+        'Drawing draft changed; reload before publishing',
+      );
+    }
     const resolvedAlertTypes = await this.resolveAlertTypes(
       tenantId,
       draft ?? {},
@@ -108,6 +149,7 @@ export class CameraCalibrationsService {
       registryId,
       actorId,
       resolvedAlertTypes,
+      body,
     });
     const result = await sendNestTcpInternalRpc(
       this.topologyClient,

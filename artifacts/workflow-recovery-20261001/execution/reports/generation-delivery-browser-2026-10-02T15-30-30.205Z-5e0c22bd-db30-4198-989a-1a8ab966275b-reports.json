@@ -1,0 +1,89 @@
+{
+  "passed": true,
+  "response": {
+    "reportId": "RPT-generation-IDEM-07353417df599758e9df7853",
+    "delivery": {
+      "email": {
+        "requested": true,
+        "status": "failed",
+        "retryable": false,
+        "recipientCount": 0,
+        "jobs": [],
+        "semantics": "Report generated; email delivery was refused or failed"
+      }
+    }
+  },
+  "row": {
+    "reportId": "RPT-generation-IDEM-07353417df599758e9df7853",
+    "filename": "Veyviz_Report_RPT-generation-IDEM-07353417df599758e9df7853.pdf",
+    "version": "43a0143e6c0811a40c744897584d30dc97ee6f9a9f247b183575f9cfed13f7be",
+    "sizeBytes": 4372,
+    "frozenHash": "2e8dafff903b25161126ee7c67086407bffa232eae3e893498406adc70d0b01d",
+    "objectHash": "f3b030c154cb99edddb7c2bfbb41acdeed91033574585414d839be5fd6b69dca",
+    "pdfSha256": "43a0143e6c0811a40c744897584d30dc97ee6f9a9f247b183575f9cfed13f7be",
+    "scope": {
+      "basis": "topology_owner_v1",
+      "tenantId": "generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b",
+      "siteId": "siteA",
+      "cameraIds": [
+        "registryA"
+      ]
+    }
+  },
+  "cold": {
+    "armed": null,
+    "barriers": [
+      {
+        "caseName": "reports",
+        "reportId": "RPT-generation-IDEM-07353417df599758e9df7853",
+        "version": "43a0143e6c0811a40c744897584d30dc97ee6f9a9f247b183575f9cfed13f7be",
+        "frozenHash": "2e8dafff903b25161126ee7c67086407bffa232eae3e893498406adc70d0b01d",
+        "objectHash": "f3b030c154cb99edddb7c2bfbb41acdeed91033574585414d839be5fd6b69dca",
+        "assignment": [
+          "siteB"
+        ],
+        "scope": {
+          "basis": "topology_owner_v1",
+          "tenantId": "generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b",
+          "siteId": "siteA",
+          "cameraIds": [
+            "registryA"
+          ]
+        }
+      }
+    ],
+    "effects": {
+      "writes": 1,
+      "signs": 1,
+      "renders": 1,
+      "smtpConnections": 0
+    },
+    "rows": [
+      {
+        "reportId": "RPT-generation-IDEM-07353417df599758e9df7853",
+        "filename": "Veyviz_Report_RPT-generation-IDEM-07353417df599758e9df7853.pdf",
+        "version": "43a0143e6c0811a40c744897584d30dc97ee6f9a9f247b183575f9cfed13f7be",
+        "sizeBytes": 4372,
+        "frozenHash": "2e8dafff903b25161126ee7c67086407bffa232eae3e893498406adc70d0b01d",
+        "objectHash": "f3b030c154cb99edddb7c2bfbb41acdeed91033574585414d839be5fd6b69dca",
+        "pdfSha256": "43a0143e6c0811a40c744897584d30dc97ee6f9a9f247b183575f9cfed13f7be",
+        "scope": {
+          "basis": "topology_owner_v1",
+          "tenantId": "generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b",
+          "siteId": "siteA",
+          "cameraIds": [
+            "registryA"
+          ]
+        }
+      }
+    ],
+    "counts": {
+      "runs": 1,
+      "objects": 1,
+      "jobs": 0,
+      "attempts": 0
+    }
+  },
+  "noDeliveryReads": [],
+  "barrier": "Actual native assignment siteA→siteB after committed original artifact"
+}

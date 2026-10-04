@@ -14,6 +14,7 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
+import { resolveDashboardStatsTrialSite } from '../../ws/dashboard-stats-trial-scope';
 import { expandPermissionAliases } from '../../auth/permission-aliases';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { Tenant } from '../../auth/tenant.decorator';
@@ -145,6 +146,9 @@ export class IamController {
       roles: user.roles ?? [],
       permissions,
       scopedPermissions,
+      runtimeCapabilities: {
+        dashboardStatsSiteId: resolveDashboardStatsTrialSite(tenantId),
+      },
     };
   }
 

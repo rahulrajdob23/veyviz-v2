@@ -1,0 +1,149 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\index.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\types.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\agent.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\camera.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\camera-calibration.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\timezone.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\recording.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\alert.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\site.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\heartbeat.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\livestate.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\pagination.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\dashboard.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\config\dashboard.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\zone.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\config\timeline.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\config\service-mongo.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\history.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\permission-catalog.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\operations-ledger.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\report-run-context.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\report-contract.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\i18n.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\tenant-workspace-catalog.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\tenant-catalog-projection.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\integration-providers.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\redis-publisher.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\ai-rule-criteria.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\ai-rule-measurements.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\measurement-v2.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\measurement-v2-flags.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\plate-text.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+[Nest] 26856  - 03/10/2026, 6:43:38 am   ERROR [NotificationService] WhatsApp delivery blocked: durable outbox or tenant context unavailable
+[Nest] 26856  - 03/10/2026, 6:43:38 am   ERROR [NotificationService] whatsapp/aisensy dispatch failed errorType=DeliveryProviderError
+PASS src/notification.service.spec.ts (12.495 s)
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:2dc141d13366c95a snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am    WARN [NotificationService] Snapshot download is not JPEG snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:2dc141d13366c95a snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am    WARN [NotificationService] Snapshot download is not JPEG snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:2dc141d13366c95a snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am    WARN [NotificationService] Snapshot download is not JPEG snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:2dc141d13366c95a snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:2dc141d13366c95a snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:2dc141d13366c95a snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am    WARN [NotificationService] Snapshot download is not JPEG snapshot=present;scheme:https;host:storage.googleapis.com;pathHash:1ed034ef7654e932
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am    WARN [NotificationService] Twilio account SID must start with AC; Twilio WhatsApp unavailable
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] Twilio WhatsApp client initialized
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] Twilio WhatsApp client initialized
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] WhatsApp alert queued whatsappRecipients=count:1;hashes:4226a656a35704f2 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] WhatsApp alert sent provider=aisensy whatsappRecipient=hash:5b5afe5ca65ef91f providerMessageId=aisensy-msg-1
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] WhatsApp alert queued whatsappRecipients=count:1;hashes:4226a656a35704f2 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] WhatsApp alert dry-run provider=aisensy dryRun=true campaignName=veyviz_critical_alert_v1 recipient=whatsappRecipient=hash:4226a656a35704f2 alertId=alert-1
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] WhatsApp alert sent provider=aisensy whatsappRecipient=hash:5b5afe5ca65ef91f
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] WhatsApp alert queued whatsappRecipients=count:1;hashes:4226a656a35704f2 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] Twilio WhatsApp client initialized
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] WhatsApp alert queued whatsappRecipients=count:1;hashes:4226a656a35704f2 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] WhatsApp alert sent provider=twilio whatsappRecipient=hash:5b5afe5ca65ef91f providerMessageId=SM123
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:af3c82544f648b38 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:af3c82544f648b38 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:af3c82544f648b38 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am    WARN [NotificationService] ALERTS_EMAIL_ENABLED is true but SMTP config incomplete; email notifications disabled
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] Email alert queued emailRecipients=count:1;hashes:af3c82544f648b38 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am VERBOSE [NotificationService] WhatsApp alert queued whatsappRecipients=count:1;hashes:4226a656a35704f2 snapshot=absent
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] Twilio WhatsApp client initialized
+[Nest] 26856  - 03/10/2026, 6:43:38 am     LOG [NotificationService] SMTP mailer initialized for alert emails
+[Nest] 26856  - 03/10/2026, 6:43:38 am    WARN [NotificationService] ALERTS_EMAIL_ENABLED is true but SMTP config incomplete; email notifications disabled
+FAIL src/notification.provider-switch.spec.ts
+  ● Test suite failed to run
+
+    ENOENT: no such file or directory, open 'E:\vw\veyviz-mobile-app-v2\services\alerts\src\notification.provider-switch.spec.ts'
+
+      at runTestInternal (../../../node_modules/jest-runner/build/runTest.js:170:27)
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       42 passed, 42 total
+Snapshots:   0 total
+Time:        14.975 s
+Ran all test suites within paths "src/notification.service.spec.ts", "src/notification.provider-switch.spec.ts".

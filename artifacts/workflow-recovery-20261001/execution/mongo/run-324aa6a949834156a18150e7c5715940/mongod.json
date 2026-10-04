@@ -1,0 +1,26 @@
+{
+    "systemLog":  {
+                      "destination":  "file",
+                      "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\mongo\\run-324aa6a949834156a18150e7c5715940\\mongod.log",
+                      "logAppend":  true
+                  },
+    "net":  {
+                "port":  51469,
+                "bindIp":  "127.0.0.1"
+            },
+    "storage":  {
+                    "dbPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\mongo\\run-324aa6a949834156a18150e7c5715940\\data",
+                    "wiredTiger":  {
+                                       "engineConfig":  {
+                                                            "cacheSizeGB":  0.25
+                                                        }
+                                   }
+                },
+    "setParameter":  {
+                         "diagnosticDataCollectionEnabled":  false
+                     },
+    "replication":  {
+                        "replSetName":  "workflowRecoveryLocal",
+                        "oplogSizeMB":  128
+                    }
+}

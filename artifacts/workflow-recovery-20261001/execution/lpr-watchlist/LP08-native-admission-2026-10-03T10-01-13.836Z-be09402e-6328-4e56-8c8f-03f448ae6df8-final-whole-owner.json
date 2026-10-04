@@ -1,0 +1,709 @@
+{
+  "lpr_purposes": [],
+  "lpr_workflow_outbox": [],
+  "lpr_vehicle_policies": [],
+  "sites": [
+    {
+      "_id": "6ac0d26af609d75afd1957e8",
+      "id": "lp08-site",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "name": "LP08 owned site"
+    }
+  ],
+  "lpr_outbox_events": [
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd76",
+      "idempotencyKey": "lpr.recognition:lp08-historical-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "lp08-historical-254b658bb29b4f40bf65a1b4005ff860",
+      "aggregateType": "lpr.recognition",
+      "attemptCount": 0,
+      "eventId": "78281efd-b1ad-485b-ac1c-6139331eaec5",
+      "eventType": "lpr.recognition.ingest.requested",
+      "maxAttempts": 5,
+      "metadata": {
+        "command": "lpr.recognitions.ingest",
+        "source": "lpr-write-controller"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:14.543Z",
+      "occurredAt": "2026-10-03T10:01:14.543Z",
+      "payload": {
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceEventId": "lp08-historical-254b658bb29b4f40bf65a1b4005ff860",
+        "cameraId": "lp08-camera",
+        "registryId": "lp08-camera",
+        "siteId": "lp08-site",
+        "agentId": "lp08-floor",
+        "plateText": "LP08001",
+        "confidence": 0.98,
+        "direction": "entry",
+        "ts": 1791016274540
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd78",
+      "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:78281efd-b1ad-485b-ac1c-6139331eaec5",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "8b29f59b6849023122fb570dd3ba549f4b560b8eda83e6a0991e73b3bd617567",
+      "aggregateType": "lpr.recognition",
+      "attemptCount": 0,
+      "eventId": "8405bddf-6ed3-4c9d-8caf-d449df8555a4",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "maxAttempts": 5,
+      "metadata": {
+        "contract": "lpr.analytics-summary-fact.v1",
+        "consumer": "analytics-service",
+        "source": "lpr-service"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:14.585Z",
+      "occurredAt": "2026-10-03T10:01:14.585Z",
+      "payload": {
+        "factId": "3f65a47d0431680e315bac512fa013b1fd625e29649c600df4e8a767d7088ec2",
+        "factType": "lpr.analytics-summary-fact.v1",
+        "schemaVersion": 1,
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceService": "lpr-service",
+        "consumerService": "analytics-service",
+        "occurredAt": "2026-10-03T10:01:14.585Z",
+        "causationEventId": "78281efd-b1ad-485b-ac1c-6139331eaec5",
+        "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:78281efd-b1ad-485b-ac1c-6139331eaec5",
+        "aggregate": {
+          "type": "lpr.recognition",
+          "id": "8b29f59b6849023122fb570dd3ba549f4b560b8eda83e6a0991e73b3bd617567"
+        },
+        "summary": {
+          "command": "lpr.recognitions.ingest",
+          "materialized": true,
+          "sourceEventIdHash": "2c8dd2e5",
+          "lnprUpserted": 1,
+          "visitSessionUpserted": 1,
+          "cameraId": "lp08-camera",
+          "siteId": "lp08-site"
+        }
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd79",
+      "idempotencyKey": "lpr.recognition:lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+      "aggregateType": "lpr.recognition",
+      "attemptCount": 0,
+      "eventId": "ba96f190-0486-4d13-aa1b-1b1e76baa503",
+      "eventType": "lpr.recognition.ingest.requested",
+      "maxAttempts": 5,
+      "metadata": {
+        "command": "lpr.recognitions.ingest",
+        "source": "lpr-write-controller"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:14.599Z",
+      "occurredAt": "2026-10-03T10:01:14.599Z",
+      "payload": {
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceEventId": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+        "cameraId": "lp08-camera",
+        "registryId": "lp08-camera",
+        "siteId": "lp08-site",
+        "agentId": "lp08-floor",
+        "plateText": "LP08002",
+        "confidence": 0.98,
+        "direction": "entry",
+        "ts": 1791021614540
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd7b",
+      "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:ba96f190-0486-4d13-aa1b-1b1e76baa503",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "baca2819e5dd3e410deb2f02a47069fa8848ebfaaa1f427b170992fae9e87fec",
+      "aggregateType": "lpr.recognition",
+      "attemptCount": 0,
+      "eventId": "9387f2d5-e4f6-4fb0-822a-360c2a9f1233",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "maxAttempts": 5,
+      "metadata": {
+        "contract": "lpr.analytics-summary-fact.v1",
+        "consumer": "analytics-service",
+        "source": "lpr-service"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:14.623Z",
+      "occurredAt": "2026-10-03T10:01:14.623Z",
+      "payload": {
+        "factId": "8769a6d205405c9b7d73b68b1873f97c90aeab9dd661402380bd7b22d16729c6",
+        "factType": "lpr.analytics-summary-fact.v1",
+        "schemaVersion": 1,
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceService": "lpr-service",
+        "consumerService": "analytics-service",
+        "occurredAt": "2026-10-03T10:01:14.623Z",
+        "causationEventId": "ba96f190-0486-4d13-aa1b-1b1e76baa503",
+        "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:ba96f190-0486-4d13-aa1b-1b1e76baa503",
+        "aggregate": {
+          "type": "lpr.recognition",
+          "id": "baca2819e5dd3e410deb2f02a47069fa8848ebfaaa1f427b170992fae9e87fec"
+        },
+        "summary": {
+          "command": "lpr.recognitions.ingest",
+          "materialized": true,
+          "sourceEventIdHash": "476e4ee4",
+          "lnprUpserted": 1,
+          "visitSessionUpserted": 1,
+          "cameraId": "lp08-camera",
+          "siteId": "lp08-site"
+        }
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd7c",
+      "idempotencyKey": "lpr.recognition:lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+      "aggregateType": "lpr.recognition",
+      "attemptCount": 0,
+      "eventId": "fb89f98f-e497-45f9-8b0e-25eb0366af5e",
+      "eventType": "lpr.recognition.ingest.requested",
+      "maxAttempts": 5,
+      "metadata": {
+        "command": "lpr.recognitions.ingest",
+        "source": "lpr-write-controller"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:14.634Z",
+      "occurredAt": "2026-10-03T10:01:14.634Z",
+      "payload": {
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceEventId": "lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+        "cameraId": "lp08-camera",
+        "registryId": "lp08-camera",
+        "siteId": "lp08-site",
+        "agentId": "lp08-floor",
+        "plateText": "LP08003",
+        "confidence": 0.98,
+        "direction": "entry",
+        "ts": 1791021614540
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd7e",
+      "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:fb89f98f-e497-45f9-8b0e-25eb0366af5e",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "6cdcbd43f6d3d8023d1ab747e8721e76c6874ff8b530306569155d359400276d",
+      "aggregateType": "lpr.recognition",
+      "attemptCount": 0,
+      "eventId": "7e65ab7b-df6d-4486-9255-3acb6e66f617",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "maxAttempts": 5,
+      "metadata": {
+        "contract": "lpr.analytics-summary-fact.v1",
+        "consumer": "analytics-service",
+        "source": "lpr-service"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:14.658Z",
+      "occurredAt": "2026-10-03T10:01:14.658Z",
+      "payload": {
+        "factId": "f0a9c9e5d300df2e651f51270057a92e743590d27d8df0c2966501296723a710",
+        "factType": "lpr.analytics-summary-fact.v1",
+        "schemaVersion": 1,
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceService": "lpr-service",
+        "consumerService": "analytics-service",
+        "occurredAt": "2026-10-03T10:01:14.658Z",
+        "causationEventId": "fb89f98f-e497-45f9-8b0e-25eb0366af5e",
+        "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:fb89f98f-e497-45f9-8b0e-25eb0366af5e",
+        "aggregate": {
+          "type": "lpr.recognition",
+          "id": "6cdcbd43f6d3d8023d1ab747e8721e76c6874ff8b530306569155d359400276d"
+        },
+        "summary": {
+          "command": "lpr.recognitions.ingest",
+          "materialized": true,
+          "sourceEventIdHash": "b7a14ac3",
+          "lnprUpserted": 1,
+          "visitSessionUpserted": 1,
+          "cameraId": "lp08-camera",
+          "siteId": "lp08-site"
+        }
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26bdc7de3b2ec05dd80",
+      "idempotencyKey": "lpr.visit_sessions.decision:action:3bf3c918-4b43-42ef-9d98-47e17b9a8e1f",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+      "aggregateType": "lpr.visit-session",
+      "attemptCount": 0,
+      "eventId": "48c0d6b8-082c-4350-9fcb-60c3738d4fc9",
+      "eventType": "lpr.visit-session.decision.requested",
+      "maxAttempts": 5,
+      "metadata": {
+        "command": "lpr.visit_sessions.decision",
+        "source": "lpr-write-controller"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:15.275Z",
+      "occurredAt": "2026-10-03T10:01:15.275Z",
+      "payload": {
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "allowedCameraIds": [
+          "lp08-camera"
+        ],
+        "id": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+        "body": {
+          "decision": "authorized_once",
+          "approvalNote": "",
+          "actorId": "e2e-admin",
+          "actorDisplayName": "e2e-admin"
+        },
+        "principalId": "e2e-admin",
+        "idempotencyKey": "lp08-584f39c9-bf20-44cf-866d-2487309eb4b9"
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26bdc7de3b2ec05dd81",
+      "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:48c0d6b8-082c-4350-9fcb-60c3738d4fc9",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "44965fea62ba25f4912050e4972f3170c4d79dfed45f4fb5d1d72f644b820017",
+      "aggregateType": "lpr.visit-session",
+      "attemptCount": 0,
+      "eventId": "dbda24c4-3fea-45cf-a469-c88b036a6f40",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "maxAttempts": 5,
+      "metadata": {
+        "contract": "lpr.analytics-summary-fact.v1",
+        "consumer": "analytics-service",
+        "source": "lpr-service"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:15.284Z",
+      "occurredAt": "2026-10-03T10:01:15.284Z",
+      "payload": {
+        "factId": "a9467cf2f89b2573b6e1dda9a49aeb790c1fe8d35d88188c0c3b4b4cdc747a04",
+        "factType": "lpr.analytics-summary-fact.v1",
+        "schemaVersion": 1,
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceService": "lpr-service",
+        "consumerService": "analytics-service",
+        "occurredAt": "2026-10-03T10:01:15.284Z",
+        "causationEventId": "48c0d6b8-082c-4350-9fcb-60c3738d4fc9",
+        "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:48c0d6b8-082c-4350-9fcb-60c3738d4fc9",
+        "aggregate": {
+          "type": "lpr.visit-session",
+          "id": "44965fea62ba25f4912050e4972f3170c4d79dfed45f4fb5d1d72f644b820017"
+        },
+        "summary": {
+          "command": "lpr.visit_sessions.decision",
+          "status": "recorded",
+          "decision": "authorized_once"
+        }
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26bdc7de3b2ec05dd82",
+      "idempotencyKey": "lpr.visit_sessions.decision:action:b232a924-3baa-4479-baa2-32200ee637ce",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+      "aggregateType": "lpr.visit-session",
+      "attemptCount": 0,
+      "eventId": "0844e2d7-7519-44a8-876f-700633df9556",
+      "eventType": "lpr.visit-session.decision.requested",
+      "maxAttempts": 5,
+      "metadata": {
+        "command": "lpr.visit_sessions.decision",
+        "source": "lpr-write-controller"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:15.304Z",
+      "occurredAt": "2026-10-03T10:01:15.304Z",
+      "payload": {
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "allowedCameraIds": [
+          "lp08-camera"
+        ],
+        "id": "lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+        "body": {
+          "decision": "authorized_once",
+          "approvalNote": "تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المش",
+          "actorId": "e2e-admin",
+          "actorDisplayName": "e2e-admin"
+        },
+        "principalId": "e2e-admin",
+        "idempotencyKey": "lp08-21405074-61ea-4946-9a89-76af18a59931"
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26bdc7de3b2ec05dd83",
+      "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:0844e2d7-7519-44a8-876f-700633df9556",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "11eb4972cfa7105f54ae2dd5fa7e42158dd393b864868245f9bf5e851479d21e",
+      "aggregateType": "lpr.visit-session",
+      "attemptCount": 0,
+      "eventId": "72eb12f8-499e-464f-82ae-05ecd1e3836a",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "maxAttempts": 5,
+      "metadata": {
+        "contract": "lpr.analytics-summary-fact.v1",
+        "consumer": "analytics-service",
+        "source": "lpr-service"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:15.309Z",
+      "occurredAt": "2026-10-03T10:01:15.309Z",
+      "payload": {
+        "factId": "aa09be7c861a55c3a1459c73957ba448896fd29db7dccd01d4225244f2781162",
+        "factType": "lpr.analytics-summary-fact.v1",
+        "schemaVersion": 1,
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceService": "lpr-service",
+        "consumerService": "analytics-service",
+        "occurredAt": "2026-10-03T10:01:15.309Z",
+        "causationEventId": "0844e2d7-7519-44a8-876f-700633df9556",
+        "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:0844e2d7-7519-44a8-876f-700633df9556",
+        "aggregate": {
+          "type": "lpr.visit-session",
+          "id": "11eb4972cfa7105f54ae2dd5fa7e42158dd393b864868245f9bf5e851479d21e"
+        },
+        "summary": {
+          "command": "lpr.visit_sessions.decision",
+          "status": "recorded",
+          "decision": "authorized_once"
+        }
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26bdc7de3b2ec05dd84",
+      "idempotencyKey": "lpr.visit_sessions.decision:action:248466eb-b7de-4cb0-9f0d-18156868e985",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+      "aggregateType": "lpr.visit-session",
+      "attemptCount": 0,
+      "eventId": "a5b8bdcf-3cec-4bc7-afdb-2a5a5abf178e",
+      "eventType": "lpr.visit-session.decision.requested",
+      "maxAttempts": 5,
+      "metadata": {
+        "command": "lpr.visit_sessions.decision",
+        "source": "lpr-write-controller"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:15.338Z",
+      "occurredAt": "2026-10-03T10:01:15.338Z",
+      "payload": {
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "allowedCameraIds": [
+          "lp08-camera"
+        ],
+        "id": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+        "body": {
+          "decision": "authorized_once",
+          "approvalNote": "",
+          "notes": "LP08 separate decision notes; never approval note",
+          "actorId": "e2e-admin",
+          "actorDisplayName": "e2e-admin"
+        },
+        "principalId": "e2e-admin",
+        "idempotencyKey": "lp08-404ad493-e9d7-4c28-ae2b-702c58d96c09"
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    },
+    {
+      "_id": "6ac0d26bdc7de3b2ec05dd85",
+      "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:a5b8bdcf-3cec-4bc7-afdb-2a5a5abf178e",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "aggregateId": "44965fea62ba25f4912050e4972f3170c4d79dfed45f4fb5d1d72f644b820017",
+      "aggregateType": "lpr.visit-session",
+      "attemptCount": 0,
+      "eventId": "3903bbe8-7194-42e8-a540-4e521f55231c",
+      "eventType": "lpr.analytics-summary-fact.v1",
+      "maxAttempts": 5,
+      "metadata": {
+        "contract": "lpr.analytics-summary-fact.v1",
+        "consumer": "analytics-service",
+        "source": "lpr-service"
+      },
+      "nextAttemptAt": "2026-10-03T10:01:15.342Z",
+      "occurredAt": "2026-10-03T10:01:15.342Z",
+      "payload": {
+        "factId": "ec1e66bca42df987982798e56a30d4320756a27269e3dd2764cde4fa61676385",
+        "factType": "lpr.analytics-summary-fact.v1",
+        "schemaVersion": 1,
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "sourceService": "lpr-service",
+        "consumerService": "analytics-service",
+        "occurredAt": "2026-10-03T10:01:15.342Z",
+        "causationEventId": "a5b8bdcf-3cec-4bc7-afdb-2a5a5abf178e",
+        "idempotencyKey": "lpr:analytics-summary:v1:workflow-lp08-254b658bb29b:a5b8bdcf-3cec-4bc7-afdb-2a5a5abf178e",
+        "aggregate": {
+          "type": "lpr.visit-session",
+          "id": "44965fea62ba25f4912050e4972f3170c4d79dfed45f4fb5d1d72f644b820017"
+        },
+        "summary": {
+          "command": "lpr.visit_sessions.decision",
+          "status": "recorded",
+          "decision": "authorized_once"
+        }
+      },
+      "schemaVersion": 1,
+      "status": "pending"
+    }
+  ],
+  "lpr_visit_sessions": [
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd77",
+      "sourceEventId": "lp08-historical-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "agentId": "lp08-floor",
+      "alertOnDetection": false,
+      "automateGateAccess": false,
+      "cameraId": "lp08-camera",
+      "confidence": 0.98,
+      "detectionCount": 1,
+      "direction": "entry",
+      "entryAt": 1791016274540,
+      "firstDetectionAt": 1791016274540,
+      "id": "lp08-historical-254b658bb29b4f40bf65a1b4005ff860",
+      "latestDetectionAt": 1791016274540,
+      "normalizedPlateText": "LP08001",
+      "operatorActions": [],
+      "plateText": "LP08001",
+      "policyStatus": "unconfigured",
+      "registryId": "lp08-camera",
+      "restrictEntry": false,
+      "siteId": "lp08-site",
+      "snapshots": [],
+      "status": "open",
+      "vehicleClass": "vehicle",
+      "visitorLog": [],
+      "watchlistStatus": "unknown"
+    },
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd7a",
+      "sourceEventId": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "agentId": "lp08-floor",
+      "alertOnDetection": false,
+      "automateGateAccess": false,
+      "cameraId": "lp08-camera",
+      "confidence": 0.98,
+      "detectionCount": 1,
+      "direction": "entry",
+      "entryAt": 1791021614540,
+      "firstDetectionAt": 1791021614540,
+      "id": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+      "latestDetectionAt": 1791021614540,
+      "normalizedPlateText": "LP08002",
+      "operatorActions": [
+        {
+          "id": "3bf3c918-4b43-42ef-9d98-47e17b9a8e1f",
+          "action": "visit_decision",
+          "decision": "authorized_once",
+          "principalId": "e2e-admin",
+          "idempotencyKey": "lp08-584f39c9-bf20-44cf-866d-2487309eb4b9",
+          "idempotencyPayloadHash": "3f77e3350d73111de3414e1964c17b4d9c413f306ae567ea62d10111920b28ca",
+          "status": "recorded",
+          "createdAt": 1791021675266,
+          "createdBy": "e2e-admin",
+          "createdBySubject": "e2e-admin"
+        },
+        {
+          "id": "248466eb-b7de-4cb0-9f0d-18156868e985",
+          "action": "visit_decision",
+          "decision": "authorized_once",
+          "principalId": "e2e-admin",
+          "idempotencyKey": "lp08-404ad493-e9d7-4c28-ae2b-702c58d96c09",
+          "idempotencyPayloadHash": "3f77e3350d73111de3414e1964c17b4d9c413f306ae567ea62d10111920b28ca",
+          "status": "recorded",
+          "notes": "LP08 separate decision notes; never approval note",
+          "createdAt": 1791021675330,
+          "createdBy": "e2e-admin",
+          "createdBySubject": "e2e-admin"
+        }
+      ],
+      "plateText": "LP08002",
+      "policyStatus": "unconfigured",
+      "registryId": "lp08-camera",
+      "restrictEntry": false,
+      "siteId": "lp08-site",
+      "snapshots": [],
+      "status": "open",
+      "vehicleClass": "vehicle",
+      "visitorLog": [],
+      "watchlistStatus": "unknown",
+      "disposition": "authorized_once"
+    },
+    {
+      "_id": "6ac0d26adc7de3b2ec05dd7d",
+      "sourceEventId": "lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "agentId": "lp08-floor",
+      "alertOnDetection": false,
+      "automateGateAccess": false,
+      "cameraId": "lp08-camera",
+      "confidence": 0.98,
+      "detectionCount": 1,
+      "direction": "entry",
+      "entryAt": 1791021614540,
+      "firstDetectionAt": 1791021614540,
+      "id": "lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+      "latestDetectionAt": 1791021614540,
+      "normalizedPlateText": "LP08003",
+      "operatorActions": [
+        {
+          "id": "b232a924-3baa-4479-baa2-32200ee637ce",
+          "action": "visit_decision",
+          "decision": "authorized_once",
+          "principalId": "e2e-admin",
+          "idempotencyKey": "lp08-21405074-61ea-4946-9a89-76af18a59931",
+          "idempotencyPayloadHash": "9ee8e9b11e07fb7cb9f5ecad61f055ad355ee246ab46673c636e97015c383d33",
+          "status": "recorded",
+          "approvalNote": "تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المشرف المسؤول. تمت مراجعة دخول المركبة بحضور المش",
+          "createdAt": 1791021675298,
+          "createdBy": "e2e-admin",
+          "createdBySubject": "e2e-admin"
+        }
+      ],
+      "plateText": "LP08003",
+      "policyStatus": "unconfigured",
+      "registryId": "lp08-camera",
+      "restrictEntry": false,
+      "siteId": "lp08-site",
+      "snapshots": [],
+      "status": "open",
+      "vehicleClass": "vehicle",
+      "visitorLog": [],
+      "watchlistStatus": "unknown",
+      "disposition": "authorized_once"
+    }
+  ],
+  "lnpr_events": [
+    {
+      "_id": "6ac0d26af609d75afd1957f3",
+      "sourceEventId": "lp08-historical-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "agentId": "lp08-floor",
+      "cameraId": "lp08-camera",
+      "confidence": 0.98,
+      "direction": "entry",
+      "normalizedPlateText": "LP08001",
+      "plateText": "LP08001",
+      "policyEvaluation": {
+        "schemaVersion": 1,
+        "basis": "current_policy_at_first_recognition_commit",
+        "scopeBasis": "topology_at_first_processing",
+        "evaluatedAt": "2026-10-03T10:01:14.568Z",
+        "inputDigest": "b1329158fe52f250373f4aff3797883eb5c8539c4db691df1342bf22fd9d9c8c",
+        "outcome": "no_match",
+        "policyStatus": "unconfigured",
+        "alertOnDetection": false,
+        "automateGateAccess": false,
+        "restrictEntry": false
+      },
+      "registryId": "lp08-camera",
+      "siteId": "lp08-site",
+      "ts": 1791016274540,
+      "vehicleClass": "vehicle",
+      "watchlistStatus": "unknown"
+    },
+    {
+      "_id": "6ac0d26af609d75afd1957fe",
+      "sourceEventId": "lp08-empty-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "agentId": "lp08-floor",
+      "cameraId": "lp08-camera",
+      "confidence": 0.98,
+      "direction": "entry",
+      "normalizedPlateText": "LP08002",
+      "plateText": "LP08002",
+      "policyEvaluation": {
+        "schemaVersion": 1,
+        "basis": "current_policy_at_first_recognition_commit",
+        "scopeBasis": "topology_at_first_processing",
+        "evaluatedAt": "2026-10-03T10:01:14.612Z",
+        "inputDigest": "b8902ba5503150058da950ebbcfcbfe8996dae64bdf4bad36f01a11c0664e9bb",
+        "outcome": "no_match",
+        "policyStatus": "unconfigured",
+        "alertOnDetection": false,
+        "automateGateAccess": false,
+        "restrictEntry": false
+      },
+      "registryId": "lp08-camera",
+      "siteId": "lp08-site",
+      "ts": 1791021614540,
+      "vehicleClass": "vehicle",
+      "watchlistStatus": "unknown"
+    },
+    {
+      "_id": "6ac0d26af609d75afd195809",
+      "sourceEventId": "lp08-arabic-254b658bb29b4f40bf65a1b4005ff860",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "agentId": "lp08-floor",
+      "cameraId": "lp08-camera",
+      "confidence": 0.98,
+      "direction": "entry",
+      "normalizedPlateText": "LP08003",
+      "plateText": "LP08003",
+      "policyEvaluation": {
+        "schemaVersion": 1,
+        "basis": "current_policy_at_first_recognition_commit",
+        "scopeBasis": "topology_at_first_processing",
+        "evaluatedAt": "2026-10-03T10:01:14.644Z",
+        "inputDigest": "ae0dfff062232c694396cc9a76c5134c071d40ebcb4271a70230e2f62342dcbf",
+        "outcome": "no_match",
+        "policyStatus": "unconfigured",
+        "alertOnDetection": false,
+        "automateGateAccess": false,
+        "restrictEntry": false
+      },
+      "registryId": "lp08-camera",
+      "siteId": "lp08-site",
+      "ts": 1791021614540,
+      "vehicleClass": "vehicle",
+      "watchlistStatus": "unknown"
+    }
+  ],
+  "cameras": [
+    {
+      "_id": "6ac0d26af609d75afd1957ea",
+      "id": "lp08-camera",
+      "cameraId": "lp08-camera",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "siteId": "lp08-site",
+      "site": "lp08-site",
+      "agentId": "lp08-floor",
+      "name": "LP08 owned gate camera",
+      "lnprEnabled": true
+    }
+  ],
+  "lpr_read_model_projections": [
+    {
+      "_id": "6ac0d26bdc7de3b2ec05dd7f",
+      "tenantId": "workflow-lp08-254b658bb29b",
+      "projectionKey": "lpr.visit-summary",
+      "createdAt": "2026-10-03T10:01:15.211Z",
+      "payload": {
+        "tenantId": "workflow-lp08-254b658bb29b",
+        "totalVisits": 3,
+        "uniqueVehicles": 3,
+        "monitoredHits": 0,
+        "restrictedHits": 0,
+        "averageDwellMinutes": 0
+      },
+      "rebuiltAt": "2026-10-03T10:01:15.210Z",
+      "sourceCursor": "workflow-lp08-254b658bb29b|agent=*|camera=*|allowed=lp08-camera|from=*|to=*",
+      "updatedAt": "2026-10-03T10:01:15.211Z"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-10-03T09:10:17.496Z",
+  "status": "failed",
+  "matrix": {
+    "id": "D19",
+    "literal": "Taxonomy disable races publication; concurrent publish requests same revision",
+    "oracle": "Reference validation and publication remain consistent; safe conflict or defined winner; no orphan references or duplicate revisions/effects."
+  },
+  "receipts": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/workflow_d19_aa8320ce0dd241ffadd02e0b872c1fb3.json",
+      "sha256": "a1e6bc44cbab641b961203d2bcc69bab80df082952de0323dc776232427ac5c2"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/workflow_d19_recovery_c423eed698b44caca272fbeb516aee6e.json",
+      "sha256": "d434210be0c417f22b743e345625bf777d136bef3e8ad6764d7e88e38b45be34"
+    }
+  ],
+  "sourceCustody": [],
+  "checks": [
+    {
+      "name": "original native receipts passed six race and eleven recovery checks",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "Read-only existing local databases; no replay, service startup, mutation, compile, deployment or external send.",
+    "Original native Gateway and owner race/recovery execution is retained; this audit validates its payload custody and current source applicability.",
+    "No HTTP/IAM/browser, external worker application, inference, notification or Operations Ledger effect claim."
+  ],
+  "error": {
+    "name": "AssertionError",
+    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'operatorFactConfiguration'\n-   'operatorFactConfigurationRead'\n  ]\n"
+  },
+  "finishedAt": "2026-10-03T09:10:17.918Z",
+  "auditSha256": "c08c187193cc1b99011787d5469118e73ff6618329b3cd1215096d41aeadf971"
+}

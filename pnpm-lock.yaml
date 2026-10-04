@@ -583,6 +583,9 @@ importers:
       ws:
         specifier: ^8.18.2
         version: 8.18.3
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
     devDependencies:
       '@nestjs/cli':
         specifier: ^10.4.5

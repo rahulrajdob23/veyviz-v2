@@ -1,0 +1,224 @@
+{
+  "rows": [
+    {
+      "cmd": "live.cameras",
+      "registeredSource": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "live.cameras",
+        "keys": [
+          "authContext",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "cameras.registry",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "cameras.registry",
+        "keys": [
+          "authContext",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "sites.list",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "sites.list",
+        "keys": [
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "agents.list",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "agents.list",
+        "keys": [
+          "authContext",
+          "query",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "zones.list",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "zones.list",
+        "keys": [
+          "authContext",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "camera-calibration.get",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "camera-calibration.get",
+        "keys": [
+          "registryId",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "analytics.measurement-capabilities.read",
+      "registeredSource": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "analytics.measurement-capabilities.read",
+        "keys": [
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "camera-calibration-frame.get",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "camera-calibration-frame.get",
+        "keys": [
+          "frameId",
+          "registryId",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "camera-calibration-frame.image",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "camera-calibration-frame.image",
+        "keys": [
+          "frameId",
+          "registryId",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "camera-calibration-readiness.get",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "camera-calibration-readiness.get",
+        "keys": [
+          "registryId",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "ai-rule-criteria.list",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "ai-rule-criteria.list",
+        "keys": [
+          "calibrationVersion",
+          "registryId",
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "alert-types.list",
+      "registeredSource": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "alert-types.list",
+        "keys": [
+          "tenantId"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "camera-calibration.draft.save",
+      "registeredSource": "services/topology/src/domains/topology/topology.controller.ts",
+      "registered": true,
+      "shape": {
+        "cmd": "camera-calibration.draft.save",
+        "keys": [
+          "actorId",
+          "body",
+          "registryId",
+          "tenantId"
+        ],
+        "bodyKeys": [
+          "detectionGate",
+          "entranceLines",
+          "expectedDraftUpdatedAt",
+          "frame",
+          "ignoreRegions",
+          "perimeterPolygons",
+          "schemaVersion",
+          "validationErrors"
+        ]
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "analytics.measurement-config.project",
+      "registeredSource": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "registered": true,
+      "shape": {
+        "keys": [
+          "tenantId",
+          "projection",
+          "internalToken"
+        ],
+        "projection": "Native Topology durable outbox projection only"
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    },
+    {
+      "cmd": "operations.ledger.calibration_published",
+      "registeredSource": "services/operations-ledger/src/operations-ledger-command.controller.ts",
+      "registered": true,
+      "shape": {
+        "keys": [
+          "tenantId",
+          "registryId",
+          "cameraId",
+          "siteId",
+          "zoneId",
+          "calibrationVersion",
+          "lineIds",
+          "polygonIds",
+          "ignoreRegionIds",
+          "actorId",
+          "internalToken"
+        ],
+        "qualification": "Actual built-in best-effort forwarding; unserved leaf explicitly unavailable and excluded"
+      },
+      "qualification": "Native mandatory editor route; no added mutation/failure controls"
+    }
+  ],
+  "count": 15,
+  "allActualRegistrationsChecked": true
+}

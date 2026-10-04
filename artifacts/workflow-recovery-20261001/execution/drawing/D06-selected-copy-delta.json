@@ -1,0 +1,28 @@
+{
+  "records": [
+    {
+      "file": "apps/web/components/drawing/VideoCanvasOverlay.tsx",
+      "before": "374b9c3eb822cc8e2eb29a944de1542526c31c5701741aa9d1ff15e8efbfef31",
+      "after": "edecb59d0d660610c67e5454c11050738e36030251f75102e840dd8f4f00be27",
+      "beforeLines": 5619,
+      "afterLines": 5622,
+      "crlf": 0,
+      "semanticDelta": "selected-first local array; both pointer loops use it"
+    },
+    {
+      "file": "apps/web/tests/e2e/drawing-ai-rules.spec.ts",
+      "before": "c8f8e44e601b621a94492ca31b869b0ac11e6b3281b960fd1d946fb8d89b9532",
+      "after": "3a2da6e6df5bfe7ba2e56564483806c8000619ca202b7cdc5cb24d1212926c33",
+      "beforeLines": 2050,
+      "afterLines": 2132,
+      "crlf": 0,
+      "semanticDelta": "one appended actual pointer browser regression",
+      "originalPrefixPreserved": true
+    }
+  ],
+  "focusedList": {
+    "passed": 1,
+    "tests": 1
+  },
+  "baseline": "retained actual D06 browser native copy drag mutated original, global EXIT1 preserved"
+}

@@ -1,0 +1,170 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - navigation "Main navigation" [ref=e6]:
+        - link "Dashboard" [ref=e7] [cursor=pointer]:
+          - /url: /en
+          - generic [ref=e8]:
+            - img "Veyviz"
+            - img "Veyviz" [ref=e9]
+        - list [ref=e10]:
+          - listitem [ref=e11]:
+            - link "Dashboard" [ref=e12] [cursor=pointer]:
+              - /url: /en
+              - img [ref=e14]
+              - generic:
+                - generic: Dashboard
+          - listitem [ref=e19]:
+            - link "Alert Notifications" [ref=e20] [cursor=pointer]:
+              - /url: /en/alerts
+              - img [ref=e22]
+              - generic:
+                - generic: Alert Notifications
+          - listitem [ref=e25]:
+            - link "Watchlist" [ref=e26] [cursor=pointer]:
+              - /url: /en/watchlist
+              - img [ref=e28]
+              - generic:
+                - generic: Watchlist
+          - listitem [ref=e33]:
+            - link "Analytics" [ref=e34] [cursor=pointer]:
+              - /url: /en/analytics
+              - img [ref=e36]
+              - generic:
+                - generic: Analytics
+          - listitem [ref=e37]:
+            - link "Live Feed" [ref=e38] [cursor=pointer]:
+              - /url: /en/live
+              - img [ref=e40]
+              - generic:
+                - generic: Live Feed
+          - listitem [ref=e43]:
+            - link "LPR" [ref=e44] [cursor=pointer]:
+              - /url: /en/lnpr
+              - img [ref=e46]
+              - generic:
+                - generic: LPR
+          - listitem [ref=e53]:
+            - link "Recordings" [ref=e54] [cursor=pointer]:
+              - /url: /en/recordings
+              - img [ref=e56]
+              - generic:
+                - generic: Recordings
+          - listitem [ref=e58]:
+            - link "Operations Ledger" [ref=e59] [cursor=pointer]:
+              - /url: /en/operations-ledger
+              - img [ref=e61]
+              - generic:
+                - generic: Operations Ledger
+          - listitem [ref=e64]:
+            - link "Forensics" [ref=e65] [cursor=pointer]:
+              - /url: /en/forensics
+              - img [ref=e67]
+              - generic:
+                - generic: Forensics
+          - listitem [ref=e70]:
+            - link "Site Topology" [ref=e71] [cursor=pointer]:
+              - /url: /en/inventory
+              - img [ref=e73]
+              - generic:
+                - generic: Site Topology
+          - listitem [ref=e75]:
+            - list [ref=e76]:
+              - listitem [ref=e77]:
+                - link "Devices" [ref=e78] [cursor=pointer]:
+                  - /url: /en/devices
+                  - img [ref=e80]
+                  - generic:
+                    - generic: Devices
+              - listitem [ref=e82]:
+                - link "Drawings" [ref=e83] [cursor=pointer]:
+                  - /url: /en/admin/tools/drawing
+                  - img [ref=e85]
+                  - generic:
+                    - generic: Drawings
+        - list [ref=e93]:
+          - listitem [ref=e94]:
+            - link "Access Control" [ref=e95] [cursor=pointer]:
+              - /url: /en/iam
+              - img [ref=e97]
+              - generic:
+                - generic: Access Control
+          - listitem [ref=e100]:
+            - link "System Settings" [ref=e101] [cursor=pointer]:
+              - /url: /en/settings
+              - img [ref=e103]
+              - generic:
+                - generic: System Settings
+          - listitem [ref=e106]:
+            - button "Sign out" [ref=e107] [cursor=pointer]:
+              - img [ref=e109]
+              - generic: Sign out
+    - generic [ref=e112]:
+      - banner [ref=e113]:
+        - generic [ref=e114]:
+          - generic [ref=e115]:
+            - img [ref=e116]
+            - generic [ref=e120]: Dashboard
+          - combobox [ref=e123] [cursor=pointer]:
+            - generic: All sites
+            - img [ref=e124]
+          - generic [ref=e126]:
+            - combobox "Change language" [ref=e127] [cursor=pointer]:
+              - generic [ref=e128]:
+                - img [ref=e129]
+                - generic [ref=e133]: English
+              - img [ref=e134]
+            - button "Switch to light mode" [ref=e136] [cursor=pointer]:
+              - img [ref=e137]
+            - button "Open profile menu" [ref=e144] [cursor=pointer]:
+              - generic [ref=e145]: E
+      - main [ref=e146]:
+        - generic [ref=e148]:
+          - generic [ref=e149]:
+            - heading "Reports" [level=1] [ref=e150]
+            - paragraph [ref=e151]: Create a report for a time period and site, load a quick summary, or open the report preview.
+          - generic [ref=e152]: The report could not be created. Please try again — if it keeps happening, contact whoever manages your Veyviz account.
+          - generic [ref=e153]:
+            - generic [ref=e154]:
+              - textbox "Report window" [ref=e155]:
+                - /placeholder: How many minutes to cover (for example, 60)
+                - text: "60"
+              - textbox "Site" [ref=e156]:
+                - /placeholder: Site (optional)
+                - text: siteA
+              - textbox "Report timezone (IANA)" [ref=e157]:
+                - /placeholder: Service default, or America/New_York
+                - text: America/New_York
+              - generic [ref=e158]:
+                - checkbox "Email the report when it is ready" [checked] [ref=e159]
+                - text: Email the report when it is ready
+            - paragraph [ref=e160]: A report recipient is assigned to this site.
+            - generic [ref=e161]:
+              - button "Run report" [ref=e162] [cursor=pointer]
+              - button "Load summary" [ref=e163] [cursor=pointer]
+              - link "Open report preview" [ref=e164] [cursor=pointer]:
+                - /url: /en/reports/template?windowMs=3600000&site=siteA&timezone=America%2FNew_York&idempotencyKey=87fd54c5-71fa-45b9-86cc-9c935a27914d
+              - button "Start a new report" [ref=e165] [cursor=pointer]
+          - generic [ref=e166]:
+            - heading "Progress" [level=2] [ref=e167]
+            - paragraph [ref=e168]: Could not be sent
+          - generic [ref=e169]:
+            - heading "Recent saved reports" [level=2] [ref=e170]
+            - paragraph [ref=e171]: No recent saved reports are available for your camera access.
+          - group [ref=e172]:
+            - generic "Support details" [ref=e173] [cursor=pointer]
+  - region "Notifications (F8)":
+    - list [ref=e175]:
+      - listitem [ref=e176]:
+        - generic [ref=e177]:
+          - generic [ref=e178]: The report could not be created
+          - generic [ref=e179]: Something went wrong while putting the report together. Please try again.
+        - button "Close notification" [ref=e180] [cursor=pointer]:
+          - img [ref=e181]
+          - generic [ref=e184]: Close notification
+  - alert [ref=e186]
+  - status [ref=e187]: Notification The report could not be createdSomething went wrong while putting the report together. Please try again.
+```

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { TaxonomyOperationService } from '../services/taxonomy-operation.service';
 import { MetaDeliveryCallbackController } from '../domains/meta-delivery-callback.controller';
 import { AppService } from '../app.service';
 import { NotificationService } from '../notification.service';
@@ -32,6 +33,7 @@ import { AlertsIncidentChangesService } from '../services/alerts-incident-change
     AlertsMediaOwnerController,
   ],
   providers: [
+    TaxonomyOperationService,
     AppService,
     NotificationService,
     StorageService,

@@ -1,0 +1,43 @@
+FAIL src/domains/lpr-write.controller.spec.ts
+  ● Test suite failed to run
+
+    src/domains/lpr-recognition-materializer.service.ts:396:44 - error TS2554: Expected 0-1 arguments, but got 2.
+
+    396       const document = new Document(input, LprPolicyEvaluationSchema);
+                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+FAIL src/domains/lpr-recognition-materializer.service.spec.ts
+  ● Test suite failed to run
+
+    src/domains/lpr-recognition-materializer.service.spec.ts:26:129 - error TS2345: Argument of type '{ send: jest.Mock<Observable<{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }>, [_pattern: any, payload: any], any>; }' is not assignable to parameter of type 'Pick<ClientProxy, "send">'.
+      The types returned by 'send(...)' are incompatible between these types.
+        Type 'Observable<{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }>' is not assignable to type 'Observable<TResult>'.
+          Type '{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }' is not assignable to type 'TResult'.
+            'TResult' could be instantiated with an arbitrary type which could be unrelated to '{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }'.
+
+    26       service: new LprRecognitionMaterializer(lnprEventModel as never, visitSessionModel as never, vehiclePolicyModel as never, topologyClient),
+                                                                                                                                       ~~~~~~~~~~~~~~
+    src/domains/lpr-recognition-materializer.service.spec.ts:179:7 - error TS2345: Argument of type '{ send: jest.Mock<Observable<{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }>, [_pattern: any, payload: any], any>; }' is not assignable to parameter of type 'Pick<ClientProxy, "send">'.
+      The types returned by 'send(...)' are incompatible between these types.
+        Type 'Observable<{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }>' is not assignable to type 'Observable<TResult>'.
+          Type '{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }' is not assignable to type 'TResult'.
+            'TResult' could be instantiated with an arbitrary type which could be unrelated to '{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }'.
+
+    179       topologyClient,
+              ~~~~~~~~~~~~~~
+    src/domains/lpr-recognition-materializer.service.spec.ts:339:141 - error TS2345: Argument of type '{ send: jest.Mock<Observable<{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }>, [_pattern: any, payload: any], any>; }' is not assignable to parameter of type 'Pick<ClientProxy, "send">'.
+      The types returned by 'send(...)' are incompatible between these types.
+        Type 'Observable<{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }>' is not assignable to type 'Observable<TResult>'.
+          Type '{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }' is not assignable to type 'TResult'.
+            'TResult' could be instantiated with an arbitrary type which could be unrelated to '{ data: { id: string; cameraId: string; tenantId: string; agentId: string; siteId: string; }[]; meta: { page: any; limit: number; }; }'.
+
+    339     const g = createService(), unwired = new LprRecognitionMaterializer(g.lnprEventModel as never, g.visitSessionModel as never, undefined, g.topologyClient);
+                                                                                                                                                    ~~~~~~~~~~~~~~~~
+
+PASS src/domains/lpr-read.schemas.spec.ts
+
+Test Suites: 2 failed, 1 passed, 3 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        14.855 s
+Ran all test suites matching /src\\domains\\lpr-recognition-materializer.service.spec.ts|src\\domains\\lpr-read.schemas.spec.ts|src\\domains\\lpr-write.controller.spec.ts/i.

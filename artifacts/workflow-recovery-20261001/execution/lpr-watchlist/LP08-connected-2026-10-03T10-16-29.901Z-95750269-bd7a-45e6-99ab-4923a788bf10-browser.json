@@ -1,0 +1,26 @@
+{
+  "status": "failed",
+  "checks": [],
+  "requests": [
+    {
+      "path": "/web-api/iam/me",
+      "status": 500
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 500
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "limitations": [
+    "Declared synthetic human/IAM session; actual native recognition and decisions. Network outage only, no business-retention or native-device proof."
+  ],
+  "phase": "historical native entry has no inferred decision on cold open",
+  "failure": {
+    "phase": "historical native entry has no inferred decision on cold open",
+    "name": "Error",
+    "message": "expect(locator).toHaveCount(expected) failed\n\nLocator:  locator('tr').filter({ has: getByText('LP08001', { exact: true }) })\nExpected: 1\nReceived: 0\nTimeout:  20000ms\n\nCall log:\n  - Expect \"to.have.count\" with timeout 20000ms\n  - waiting for locator('tr').filter({ has: getByText('LP08001', { exact: true }) })\n    23 × locator resolved to 0 elements\n       - unexpected value \"0\"\n"
+  },
+  "failureBody": "Legal acceptance required\n\nRequest failed with status 500",
+  "finishedAt": "2026-10-03T10:17:59.532Z"
+}

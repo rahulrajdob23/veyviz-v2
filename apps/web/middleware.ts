@@ -21,6 +21,9 @@ import {
 
 const ALLOW_REGISTRATION = process.env.NEXT_PUBLIC_ALLOW_REGISTRATION === 'true';
 const LOCALE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+// Match Gateway's default API_BODY_LIMIT. Next's clone needs bounded overflow
+// headroom (next.config.mjs), otherwise it truncates before this admission check.
+const WEB_API_BODY_LIMIT = 20 * 1024 * 1024;
 const FORBIDDEN_QUERY_KEYS = new Set([
   'access_token',
   'id_token',
@@ -229,6 +232,36 @@ export async function middleware(req: NextRequest) {
       { status: 400 },
     );
     return applyLocale(response, req, DEFAULT_LOCALE);
+  }
+
+  if (isPathMatch(normalizedPathname, '/web-api') && !['GET', 'HEAD'].includes(req.method)) {
+    const tooLarge = () => NextResponse.json(
+      { error: 'REQUEST_BODY_TOO_LARGE', detail: 'Request body exceeds the 20 MiB limit.' },
+      { status: 413, headers: { 'cache-control': 'no-store' } },
+    );
+    const declaredLength = req.headers.get('content-length');
+    if (declaredLength !== null && Number(declaredLength) > WEB_API_BODY_LIMIT) {
+      return tooLarge();
+    }
+    // Count actual bytes even when length is missing or understated. Middleware
+    // reads Next's separate clone; the original remains available to the BFF.
+    if (req.body) {
+      const reader = req.body.getReader();
+      let size = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > WEB_API_BODY_LIMIT) {
+            void reader.cancel().catch(() => undefined);
+            return tooLarge();
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    }
   }
 
   if (isMachineLiveClientPathname(normalizedPathname)) {

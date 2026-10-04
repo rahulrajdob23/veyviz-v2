@@ -1,0 +1,31 @@
+diff --git a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-hit-before-services-reports-src-services-report-summary-facts.spec.ts b/services/reports/src/services/report-summary-facts.spec.ts
+index 5a9543824..d2137f440 100644
+--- a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-hit-before-services-reports-src-services-report-summary-facts.spec.ts
++++ b/services/reports/src/services/report-summary-facts.spec.ts
+@@ -99,6 +99,26 @@ it.each(['en', 'ar'] as const)('renders count-only actors and the unsupported po
+   expect(html).not.toContain('undefined');
+ });
+ 
++it.each(['en','ar'] as const)('renders partial policy matches by occurrence with distinct first-processing bounds and unknown legacy coverage (%s)',async locale=>{
++  const fixture=createReportsServiceFixture(),evaluatedFrom=new Date(FIXED_NOW+60_000).toISOString(),evaluatedThrough=new Date(FIXED_NOW+120_000).toISOString();
++  Object.assign(fixture.service,{readSiteOwner:async(_owner:string,command:string,payload:Record<string,unknown>)=>{
++    const result=reportOwnerSummaryFixture(command,payload);
++    if(command!=='lpr.report_summary')return result;
++    return {...result,policyHits:{capturedAt:evaluatedThrough,dataThrough:null,completeness:'partial',
++      basis:'first_commit_retained_policy_observations',reason:'Partial retained observations, legacy records unknown.',
++      total:6,evaluated:5,matched:4,noMatch:1,unknown:1,byMode:{log_only:1,monitor:1,restrict:1,auto_allow:1},evaluatedFrom,evaluatedThrough}};
++  }});
++  const data=await fixture.service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',{locale},
++    {tenantId:'tenant-1',site:'site-a',timezone:'UTC',locale,from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString()});
++  const sentence=buildSummaryCatalogue(data)['S-lprPolicyHits'];
++  expect(sentence).toContain(locale==='ar'?'جزئية':'partial');expect(sentence).toContain(locale==='ar'?'4 ملاحظات تطابق':'4 matched');
++  expect(sentence).toContain(locale==='ar'?'غير معروف':'unknown');expect(sentence).toContain(evaluatedFrom);expect(sentence).toContain(evaluatedThrough);
++  expect(sentence).toContain(new Date(FIXED_FROM).toISOString());expect(sentence).toContain(locale==='ar'?'المعالجة الأولى':'first processing');
++  const html=renderEnterpriseReportHtml({data,localeInput:{locale,timezone:'UTC'}});
++  expect(html).toContain(evaluatedFrom);expect(html).toContain(evaluatedThrough);expect(html).toContain(locale==='ar'?'ملاحظات تطابق سياسة':'Policy Hit Events');
++  expect(html).not.toContain('undefined');
++});
++
+ it.each(['en', 'ar'] as const)('renders retained tenant-wide profile sync events without complete mutation or site claims (%s)', async locale => {
+   const fixture = createReportsServiceFixture();
+   Object.assign(fixture.service, { readSiteOwner: async (_owner: string, command: string, payload: Record<string, unknown>) => {

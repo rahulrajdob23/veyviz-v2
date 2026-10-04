@@ -910,10 +910,11 @@ runtimePlaceholders:
   recordings-service-tls-enabled: 'false'
   reports-service-tls-enabled: 'false'
   watchlist-service-tls-enabled: 'false'
-  forensics-service-tls-enabled: 'false'
+  forensics-service-tls-enabled: 'true'
   # A clean install has no callback service-client identity yet. Enable only
   # after the service client is issued and the processor callback is proven.
   forensics-processor-enabled: 'false'
+  forensics-ai-inbox-enabled: 'true'
   forensics-processor-base-url: ''
   forensics-approved-processor-base-urls: ''
   forensics-processor-callback-base-url: https://ingest-staging.veyviz.com

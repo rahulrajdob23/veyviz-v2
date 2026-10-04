@@ -19,6 +19,13 @@ export interface TenantWebSocket extends WebSocket {
   sessionSid?: string;
   sessionJti?: string;
   principalSub?: string;
+  principalIds?: ReadonlySet<string>;
+  permissionCameraIds?: Partial<
+    Record<
+      'alerts.alerts.read' | 'dashboard.events.read' | 'analytics.lnpr.read',
+      ReadonlySet<string>
+    >
+  >;
   ticketScope?: WsTicketScope;
   isAuthenticated?: boolean;
 }
@@ -58,6 +65,8 @@ type RealtimeTarget = {
   sessionSid?: string;
   sessionJti?: string;
   principalSub?: string;
+  cameraPermission?: keyof NonNullable<TenantWebSocket['permissionCameraIds']>;
+  cameraId?: string;
 };
 
 const resolveRealtimeRedisUrl = () =>
@@ -156,6 +165,17 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       const client = raw as TenantWebSocket;
       if (client.readyState !== WebSocket.OPEN) return;
       if (client.tenantId !== tenantId) return;
+      if (
+        target.cameraPermission &&
+        (!target.cameraId ||
+          !client.isAuthenticated ||
+          !client.principalSub?.trim() ||
+          !client.permissionCameraIds?.[target.cameraPermission]?.has(
+            target.cameraId,
+          ))
+      ) {
+        return;
+      }
       if (
         target.scopes?.length &&
         (!client.ticketScope || !target.scopes.includes(client.ticketScope))
@@ -257,6 +277,8 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       this.broadcast(payload, {
         tenantId,
         scopes: ['alerts', 'dashboard'],
+        cameraPermission: 'alerts.alerts.read',
+        cameraId: this.readString(payload, 'cameraId'),
       });
       return;
     }
@@ -264,6 +286,8 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       this.broadcast(payload, {
         tenantId,
         scopes: ['dashboard'],
+        cameraPermission: 'dashboard.events.read',
+        cameraId: this.readString(payload, 'cameraId'),
       });
       return;
     }
@@ -271,6 +295,8 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       this.broadcast(payload, {
         tenantId,
         scopes: ['lnpr'],
+        cameraPermission: 'analytics.lnpr.read',
+        cameraId: this.readString(payload, 'cameraId'),
       });
     }
   }
@@ -356,10 +382,11 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
         );
         return;
       }
-      this.closeRevokedSockets(
-        tenantId,
-        (client) =>
-          this.opaqueSessionHash(client.principalSub) === principalIdHash,
+      this.closeRevokedSockets(tenantId, (client) =>
+        [client.principalSub, ...(client.principalIds ?? [])].some(
+          (principalId) =>
+            this.opaqueSessionHash(principalId) === principalIdHash,
+        ),
       );
       return;
     }

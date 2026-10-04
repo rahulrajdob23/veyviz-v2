@@ -1,0 +1,363 @@
+{
+  "id": "4b4d06fe-5696-4dff-96f0-67c2305f979e",
+  "tenantId": "da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+  "dbName": "workflow_da08_4b4d06fe56964dff96f067c2305f979e",
+  "stage": "actual_browser",
+  "completed": true,
+  "businessWrites": 0,
+  "limits": [
+    "Actual compiled Web/BFF, Gateway controllers/guards/filter, Topology/Alerts/Analytics TCP, authenticated native Runtime Config policy HTTP read and owned Mongo models. No fulfilled product replies.",
+    "Native local E2E human session and controlled scoped Gateway/Topology IAM leaves; no Keycloak, native IAM, machine identity or deployed staging proof.",
+    "Twenty-six retained DA02 fixture rows remain unchanged; one DA08 focused alert and its recording are created through actual native Alert/Recordings owner ingest contracts in this isolated database.",
+    "The focused recording reuses the accepted decoded F06/V04 MP4 bytes; a JPEG snapshot is decoded from that same MP4. Local object fixtures do not imply external storage authorization.",
+    "Analytics infrastructure reads native Mongo and merges actual Alerts owner stats. The explicit link chooses detection-event-time incidents; no aggregate/list count or window-equivalence claim.",
+    "Browser blocks non-read business API requests. No provider, live media, publication, external message, deployment or other-tenant data mutation. Native Date is unchanged."
+  ],
+  "buildId": "PHv4HRyfDblV6aSF3A27o",
+  "hashes": {
+    "runner": "69946c6ad563f322c08723faf89a4687eabde757b8b3055fc67d68380c97c2ed",
+    "browser": "5ed732eeedaf695d9453f2e52b6e6d8f276fbd1a2e3cdb1a4b4c8b485a7972aa",
+    "browserTail": "bd3d75a244b4b25fd4c63cdf20bc46d9b3940d2571aabd6eb8c1163a4f71a39c",
+    "web": {
+      "app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+      "app/[locale]/recordings/page.tsx": "c7f88a561bd4805f57b4807549b80326c15d09a7f0a58d956bf4ca752f4eb34c",
+      "app/[locale]/live/page.tsx": "e2ea241ac924e02cea0635fad75e35ca8094b7309904b17d7cdb39e01cb6d1d8",
+      "app/[locale]/admin/tools/drawing/page.tsx": "7f6917bded415545f9cc5d72a66a2b6c34d5b05aa12b73ff0b0776177efcc44b",
+      "i18n/messages/ar.json": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71"
+    },
+    "dnsLeaf": "02b8d23859530629ebe09a9cb7a374c028df0d54648d7771bee4da02e0a1a42f"
+  },
+  "fixtureBefore": {
+    "alerts": 27,
+    "incidents": 27,
+    "recordings": 1,
+    "sha256": "c4097d3940c6fcd1a3bf6ce3890d33bf3d141e7362e5359e54affc730216d2c5"
+  },
+  "progress": {
+    "name": "whole owned fixture",
+    "phase": "after-independent-cold",
+    "observed": {
+      "alerts": 27,
+      "incidents": 27,
+      "recordings": 1,
+      "sha256": "c4097d3940c6fcd1a3bf6ce3890d33bf3d141e7362e5359e54affc730216d2c5",
+      "exactEqual": true
+    }
+  },
+  "resumeExisting": {
+    "noSeedOrIngest": true,
+    "recordingId": "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+    "alertId": "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+  },
+  "recordingAuthorityRead": {
+    "getById": {
+      "ownerMethod": "RecordingsService.getById",
+      "recordingId": "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+      "cameraId": "navigation-registry",
+      "identityVersion": 1,
+      "siteId": "navigation-site",
+      "start": 1791079943073,
+      "end": 1791079959540,
+      "bucket": "da08-local-media",
+      "objectKey": "tenants/da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/recordings/navigation-video/owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e/clip.mp4",
+      "sizeBytes": 4392489,
+      "durationSeconds": 16.466667,
+      "inputClipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f"
+    },
+    "list": {
+      "ownerMethod": "RecordingsService.list",
+      "query": {
+        "cameraResourceId": "navigation-registry",
+        "siteId": "navigation-site",
+        "from": 1791079861273,
+        "to": 1791080041273
+      },
+      "returnedIds": [
+        "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+      ],
+      "ownedRecordingReturned": true
+    }
+  },
+  "alertAuthorityRead": {
+    "id": "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+    "tenantId": "da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+    "cameraId": "navigation-registry",
+    "siteId": "navigation-site",
+    "eventTime": 1791079951273,
+    "recordingBucket": "da08-local-media",
+    "recordingObjectKey": "tenants/da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/recordings/navigation-video/owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e/clip.mp4",
+    "aiRule": {
+      "ruleId": "owned-rule-da08",
+      "ruleName": "Owned DA08 navigation rule",
+      "intent": "queue_zone",
+      "metrics": {
+        "queueDepth": 3
+      }
+    }
+  },
+  "nativeIngest": {
+    "alertId": "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+    "recordingId": "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+    "eventTime": 1791079951273,
+    "recordingAck": {
+      "id": "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+      "resumedExisting": true
+    },
+    "alertAck": {
+      "id": "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+      "resumedExisting": true
+    },
+    "recordingObjectKey": "tenants/da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/recordings/navigation-video/owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e/clip.mp4",
+    "snapshotObjectKey": "tenants/da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/snapshot.jpg",
+    "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "clipBytes": 4392489,
+    "snapshotSha256": "3f41245aaa403c1ee8b11b0ab600dd1570254c5bb1ba3e4fec23df0b2d752f8c",
+    "snapshotBytes": 194812
+  },
+  "preflight": [
+    {
+      "route": "/api/sites",
+      "status": 200
+    },
+    {
+      "route": "/api/agents",
+      "status": 200
+    },
+    {
+      "route": "/api/zones",
+      "status": 200
+    },
+    {
+      "route": "/api/cameras/registry",
+      "status": 200
+    },
+    {
+      "route": "/api/live/cameras",
+      "status": 200
+    },
+    {
+      "route": "/api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "route": "/api/alerts?view=incidents&limit=25",
+      "status": 200
+    },
+    {
+      "route": "/api/alerts?view=events&limit=50&cameraId=navigation-registry&siteId=navigation-site&from=1791079861273&to=1791080041273",
+      "status": 200,
+      "ownerIds": [
+        "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+      ]
+    },
+    {
+      "route": "/api/alerts/stats",
+      "status": 200
+    },
+    {
+      "route": "/api/recordings?cameraId=navigation-registry&siteId=navigation-site&from=1791079861273&to=1791080041273",
+      "status": 200,
+      "ownerIds": [
+        "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+      ]
+    },
+    {
+      "route": "/api/analytics/infrastructure",
+      "status": 200
+    },
+    {
+      "route": "/api/dashboard/snapshot",
+      "status": 200
+    }
+  ],
+  "focusedAlertOwnerRead": {
+    "id": "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+    "cameraId": "navigation-registry",
+    "siteId": "navigation-site",
+    "ruleId": "owned-rule-da08"
+  },
+  "browserMode": "missing-recording-and-drawing-handoffs-only; focus/live retained from prior receipt",
+  "gatewayErrors": [
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/preview",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    },
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/clip",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    },
+    {
+      "name": "Error",
+      "status": "error",
+      "message": "Internal server error",
+      "frames": []
+    },
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/preview",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    },
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/clip",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    },
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/preview",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    },
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/clip",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    },
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/preview",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    },
+    {
+      "name": "Error",
+      "status": "error",
+      "message": "Internal server error",
+      "frames": []
+    },
+    {
+      "name": "NotFoundException",
+      "status": 404,
+      "message": "Cannot GET /api/media/alerts/owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e/clip",
+      "frames": [
+        "    at callback (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\routes-resolver.js:77:19)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\core\\router\\router-proxy.js:9:23",
+        "    at Layer.handle [as handle_request] (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)",
+        "    at trim_prefix (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:328:13)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\node_modules\\express\\lib\\router\\index.js:286:9"
+      ]
+    }
+  ],
+  "browserTail": {
+    "passedHandoffs": [
+      "recording",
+      "drawing"
+    ],
+    "observed": {
+      "recordingResponses": [
+        {
+          "search": "?cameraId=navigation-registry&page=1&limit=50&from=1791079861273&to=1791080041273",
+          "status": 200,
+          "ids": [
+            "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "label": "recording",
+          "opened": {
+            "alertId": "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+            "visibleCardText": "Owned navigation camera\n04/10/2026, 07:42:31\nمرتفع\nOwned navigation threshold\nتشغيلية\nOwned navigation floor · Owned navigation zone\n-\n\nOwned DA08 navigation rule",
+            "dialogVisible": true,
+            "openMethod": "focused actual card + Enter (retained proven detail-access path)",
+            "currentUrl": "http://127.0.0.1:3100/ar/alerts?view=events&severity=high&category=operational&siteId=navigation-site&cameraId=navigation-registry&type=navigation_owned_threshold&from=1791079861273&to=1791080041273",
+            "purpose": "recording"
+          },
+          "href": "/ar/recordings?view=events&severity=high&category=operational&siteId=navigation-site&cameraId=navigation-registry&type=navigation_owned_threshold&from=1791079861273&to=1791080041273",
+          "arrived": "http://127.0.0.1:3100/ar/recordings?view=events&severity=high&category=operational&siteId=navigation-site&cameraId=navigation-registry&type=navigation_owned_threshold&from=1791079861273&to=1791080041273",
+          "preserved": {
+            "cameraId": "navigation-registry",
+            "siteId": "navigation-site",
+            "from": "1791079861273",
+            "to": "1791080041273"
+          },
+          "recordingResponse": {
+            "status": 200,
+            "ids": [
+              "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+            ],
+            "targetRecordingReturned": true,
+            "search": "?cameraId=navigation-registry&page=1&limit=50&from=1791079861273&to=1791080041273",
+            "siteIdQueryPresent": false
+          }
+        },
+        {
+          "label": "drawing",
+          "opened": {
+            "alertId": "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e",
+            "visibleCardText": "Owned navigation camera\n04/10/2026, 07:42:31\nمرتفع\nOwned navigation threshold\nتشغيلية\nOwned navigation floor · Owned navigation zone\n-\n\nOwned DA08 navigation rule",
+            "dialogVisible": true,
+            "openMethod": "focused actual card + Enter (retained proven detail-access path)",
+            "currentUrl": "http://127.0.0.1:3100/ar/alerts?view=events&severity=high&category=operational&siteId=navigation-site&cameraId=navigation-registry&type=navigation_owned_threshold&from=1791079861273&to=1791080041273",
+            "purpose": "drawing"
+          },
+          "href": "/ar/admin/tools/drawing?view=events&severity=high&category=operational&siteId=navigation-site&cameraId=navigation-registry&type=navigation_owned_threshold&from=1791079861273&to=1791080041273&ruleId=owned-rule-da08",
+          "arrived": "http://127.0.0.1:3100/ar/admin/tools/drawing?view=events&severity=high&category=operational&siteId=navigation-site&cameraId=navigation-registry&type=navigation_owned_threshold&from=1791079861273&to=1791080041273&ruleId=owned-rule-da08",
+          "preserved": {
+            "cameraId": "navigation-registry",
+            "siteId": "navigation-site",
+            "ruleId": "owned-rule-da08"
+          }
+        }
+      ]
+    },
+    "blockedMutationCount": "all non-read API requests aborted"
+  },
+  "fixtureAfter": {
+    "alerts": 27,
+    "incidents": 27,
+    "recordings": 1,
+    "sha256": "c4097d3940c6fcd1a3bf6ce3890d33bf3d141e7362e5359e54affc730216d2c5",
+    "exactEqual": true
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "createdAt": "2026-10-03T02:57:36.782Z",
+  "files": [
+    {
+      "source": "apps/web/components/drawing/VideoCanvasOverlay.tsx",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D10-after-source\\VideoCanvasOverlay.tsx",
+      "sha256": "60ea076020611e9921d70cbadaad13051a35b99e45b1f58d73000b3aa5c4ffd9"
+    },
+    {
+      "source": "apps/web/i18n/messages/en.json",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D10-after-source\\en.json",
+      "sha256": "0073ade018192247c85da56b9dd69cc902c5d077616acde6aaff6a42d515cb49"
+    },
+    {
+      "source": "apps/web/i18n/messages/ar.json",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D10-after-source\\ar.json",
+      "sha256": "6be3fbae0e62607f072f7034495b59da3ef7ad4b0a73a1a9185e9d9f57b0971c"
+    },
+    {
+      "source": "apps/web/tests/e2e/drawing-d10-d11-taxonomy-connected-owner.spec.ts",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D10-after-source\\drawing-d10-d11-taxonomy-connected-owner.spec.ts",
+      "sha256": "aabc3a45763beb916beb785a757ee94d10f581b48ecb35bf0fe18d3b0b4ced82"
+    },
+    {
+      "source": "artifacts/workflow-recovery-20261001/execution/drawing/D10-D11-taxonomy-connected-browser.cjs",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D10-after-source\\D10-D11-taxonomy-connected-browser.cjs",
+      "sha256": "acf1ad03682285f2cebea5b1aab406e34f199b6f6c5162ee1dbbf6f09cec8dcb"
+    }
+  ]
+}

@@ -28,3 +28,5 @@ export * from './operator-facts';
 export * from './ai-wakeup-v1';
 export * from './ai-assignment-resolution-v1';
 export * from './ai-scope-v1';
+export * from './report-owner-summary';
+export * from './report-artifact-access';

@@ -20,12 +20,25 @@ export type DashboardReportRunPayload = {
 /** Summary accepts a window only; run-only fields are rejected by the gateway. */
 export function buildReportPageRequest(
   mode: 'run' | 'summary',
-  input: { windowMs?: number; site?: string; email?: boolean; idempotencyKey?: string },
+  input: { windowMs?: number; site?: string; email?: boolean; idempotencyKey?: string; timezone?: string },
 ) {
   const window = { windowMs: input.windowMs, site: input.site };
   return mode === 'summary'
     ? window
-    : { ...window, email: input.email, idempotencyKey: input.idempotencyKey };
+    : { ...window, email: input.email, idempotencyKey: input.idempotencyKey,
+      ...(input.timezone?.trim() ? { timezone: normalizeReportTimezoneInput(input.timezone) } : {}) };
+}
+
+export function buildReportScopeLink(
+  path: '/reports' | '/reports/template',
+  input: { windowMs?: number; site?: string; idempotencyKey?: string; timezone?: string },
+) {
+  const query = new URLSearchParams();
+  if (input.windowMs !== undefined) query.set('windowMs', String(input.windowMs));
+  if (input.site) query.set('site', input.site);
+  if (input.timezone?.trim()) query.set('timezone', input.timezone.trim());
+  if (input.idempotencyKey) query.set('idempotencyKey', input.idempotencyKey);
+  return `${path}?${query}`;
 }
 
 export type DashboardReportRunOptions = {
@@ -42,11 +55,13 @@ export type DashboardReportRunOptions = {
 };
 
 export type DashboardReportTemplateRequestOptions = {
+  timezone?: string;
   windowMinutes?: string | number;
   site?: string;
 };
 
 export type DashboardReportTemplateRequestPayload = {
+  timezone?: string;
   windowMs?: number;
   site?: string;
 };
@@ -91,6 +106,14 @@ export function buildDashboardReportRunPayload(
   };
 }
 
+export function normalizeReportTimezoneInput(value?: string) {
+  const timezone = value?.trim();
+  if (!timezone) return undefined;
+  if (timezone.length > 120) throw new RangeError('Invalid report timezone');
+  new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+  return timezone;
+}
+
 function normalizeOptionalSite(value?: string) {
   const normalized = typeof value === 'string' ? value.trim() : '';
   return normalized || undefined;
@@ -112,7 +135,9 @@ function normalizeWindowMinutes(value?: string | number) {
 export function buildDashboardReportTemplateRequest(
   options: DashboardReportTemplateRequestOptions = {},
 ): DashboardReportTemplateRequestPayload {
+  const timezone = normalizeReportTimezoneInput(options.timezone);
   return {
+    ...(timezone ? { timezone } : {}),
     ...(normalizeWindowMinutes(options.windowMinutes) !== undefined
       ? { windowMs: normalizeWindowMinutes(options.windowMinutes) }
       : {}),

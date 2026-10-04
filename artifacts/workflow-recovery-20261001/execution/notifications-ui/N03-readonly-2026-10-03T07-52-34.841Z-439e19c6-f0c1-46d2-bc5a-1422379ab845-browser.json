@@ -1,0 +1,2420 @@
+{
+  "checks": [
+    {
+      "name": "en failure-400 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-401 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-403 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-404 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-408 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-429 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-500 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-503 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-default503 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-network native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-timeout native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-400 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-401 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-403 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-404 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-408 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-429 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-500 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-503 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-default503 native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-network native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "ar failure-timeout native/public/readable truth agrees",
+      "passed": true
+    },
+    {
+      "name": "en failure-429 reload/fresh session exact same durable state",
+      "passed": true
+    },
+    {
+      "name": "en failure-default503 reload/fresh session exact same durable state",
+      "passed": true
+    },
+    {
+      "name": "en failure-network reload/fresh session exact same durable state",
+      "passed": true
+    },
+    {
+      "name": "ar failure-429 reload/fresh session exact same durable state",
+      "passed": true
+    },
+    {
+      "name": "ar failure-default503 reload/fresh session exact same durable state",
+      "passed": true
+    },
+    {
+      "name": "ar failure-network reload/fresh session exact same durable state",
+      "passed": true
+    }
+  ],
+  "reads": [
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-400/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-401/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-403/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-404/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-408/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-500/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-timeout/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-400/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-401/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-403/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-404/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-408/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-500/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-timeout/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-429/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-default503/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-network/deliveries",
+      "status": 200
+    }
+  ],
+  "blockedWrites": [
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    }
+  ],
+  "observations": [
+    {
+      "locale": "en",
+      "sourceId": "failure-400",
+      "id": "6ac09e646159ef6945d88212",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-401",
+      "id": "6ac09e646159ef6945d88222",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-403",
+      "id": "6ac09e646159ef6945d88232",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-404",
+      "id": "6ac09e646159ef6945d88242",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-408",
+      "id": "6ac09e636159ef6945d88188",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-429",
+      "id": "6ac09e636159ef6945d881ab",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-500",
+      "id": "6ac09e636159ef6945d881ce",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-503",
+      "id": "6ac09e646159ef6945d881f0",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-default503",
+      "id": "6ac09e656159ef6945d88293",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-network",
+      "id": "6ac09e646159ef6945d88252",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-timeout",
+      "id": "6ac09e646159ef6945d88262",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-400",
+      "id": "6ac09e646159ef6945d88212",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-401",
+      "id": "6ac09e646159ef6945d88222",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-403",
+      "id": "6ac09e646159ef6945d88232",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-404",
+      "id": "6ac09e646159ef6945d88242",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-408",
+      "id": "6ac09e636159ef6945d88188",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-429",
+      "id": "6ac09e636159ef6945d881ab",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-500",
+      "id": "6ac09e636159ef6945d881ce",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-503",
+      "id": "6ac09e646159ef6945d881f0",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-default503",
+      "id": "6ac09e656159ef6945d88293",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-network",
+      "id": "6ac09e646159ef6945d88252",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-timeout",
+      "id": "6ac09e646159ef6945d88262",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-429",
+      "id": "6ac09e636159ef6945d881ab",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-429",
+      "id": "6ac09e636159ef6945d881ab",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-default503",
+      "id": "6ac09e656159ef6945d88293",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-default503",
+      "id": "6ac09e656159ef6945d88293",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-network",
+      "id": "6ac09e646159ef6945d88252",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "locale": "en",
+      "sourceId": "failure-network",
+      "id": "6ac09e646159ef6945d88252",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-429",
+      "id": "6ac09e636159ef6945d881ab",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-429",
+      "id": "6ac09e636159ef6945d881ab",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-default503",
+      "id": "6ac09e656159ef6945d88293",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-default503",
+      "id": "6ac09e656159ef6945d88293",
+      "state": "failed",
+      "providerAcceptanceState": "rejected",
+      "renderedTruth": "Could not be sent"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-network",
+      "id": "6ac09e646159ef6945d88252",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "locale": "ar",
+      "sourceId": "failure-network",
+      "id": "6ac09e646159ef6945d88252",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "renderedTruth": "Delivery status unavailable"
+    }
+  ],
+  "limitations": [
+    "Arabic shell/delivery heading is verified; existing shared delivery truth text is English in both locales, not an Arabic translation claim.",
+    "All browser business writes are aborted; no resend/worker/sender is started."
+  ],
+  "webPinsBefore": {
+    "apps/web/app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+    "apps/web/lib/delivery-truth.ts": "978dc66462f42d8f1a4c04c64fba93365470f6fabde48e50f6018151508d2073",
+    "apps/web/i18n/messages/dashboard.ts": "7025b2ffaaa534c5b508ce254431f63abcbd51550832e48471046a098e56d965",
+    "apps/web/middleware.ts": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/.next/BUILD_ID": "1f84d887f18e42a727351ddb79ff32227203d483f497f7d09486ff3399c5770b"
+  },
+  "buildId": "kuK906RMyKxgjeQ_ICdZ-",
+  "webPinsAfter": {
+    "apps/web/app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+    "apps/web/lib/delivery-truth.ts": "978dc66462f42d8f1a4c04c64fba93365470f6fabde48e50f6018151508d2073",
+    "apps/web/i18n/messages/dashboard.ts": "7025b2ffaaa534c5b508ce254431f63abcbd51550832e48471046a098e56d965",
+    "apps/web/middleware.ts": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/.next/BUILD_ID": "1f84d887f18e42a727351ddb79ff32227203d483f497f7d09486ff3399c5770b"
+  },
+  "status": "passed",
+  "closedAt": "2026-10-03T07:53:42.110Z",
+  "driverSha256": "47f44b419728f53d7d4b2a276a43c66fb02913bcd94c19c4b8154139c8dda5b1"
+}

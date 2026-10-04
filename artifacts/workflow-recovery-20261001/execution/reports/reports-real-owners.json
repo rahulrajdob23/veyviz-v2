@@ -1,0 +1,170 @@
+{
+  "capturedAt": "2026-10-02T02:01:03.286Z",
+  "status": "PASS",
+  "dbName": "workflow_owner_r2_88f680cfa4a9431b857d9a283ed408e2",
+  "fixtureWrites": 0,
+  "path": "actual Reports authority+timed owner adapter -> Nest TCP -> authenticated real LPR/Watchlist/Recordings controllers -> actual Mongo + Topology TCP",
+  "facts": {
+    "scope": {
+      "tenantId": "tenant-a",
+      "siteId": "site-a",
+      "cameraIds": [
+        "resource-a",
+        "resource-b"
+      ],
+      "from": 100,
+      "to": 200
+    },
+    "capturedAt": "2026-10-02T02:01:03.263Z",
+    "sources": {
+      "notifications": {
+        "source": "notification-deliveries.summary",
+        "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "forensics": {
+        "source": "forensics.report.site-summary",
+        "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "recordingMedia": {
+        "source": "recordings.report_summary",
+        "timeBasis": "Confirmed media interval unions clipped to [from,to), summed separately per camera; unknown availability remains unknown.",
+        "status": "partial",
+        "capturedAt": "2026-10-02T02:01:03.211Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "current_owner_object_metadata_checks",
+        "reason": "Media availability unknown for unverified objects or bounded/failed probes.",
+        "metrics": {
+          "confirmedSegments": 3,
+          "missingSegments": 0,
+          "unknownSegments": 2,
+          "mediaCoverageMs": 50,
+          "mediaGapsMs": 150
+        }
+      },
+      "recordingPlayback": {
+        "source": "recordings.report_summary",
+        "timeBasis": "Playback requires independent decoded media evidence; object keys and signed links are insufficient.",
+        "status": "unavailable",
+        "capturedAt": "2026-10-02T02:01:03.211Z",
+        "dataThrough": null,
+        "completeness": "unavailable",
+        "basis": "decoded_playback",
+        "reason": "Object metadata checks do not prove decoded playback."
+      },
+      "recordings": {
+        "source": "recordings.report_summary",
+        "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+        "status": "partial",
+        "capturedAt": "2026-10-02T02:01:03.211Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "retained_indexed_intervals",
+        "reason": "Retained index has no historical completeness watermark or retention coverage proof.",
+        "metrics": {
+          "recordingSegments": 5,
+          "indexedCoverageMs": 130,
+          "indexedGapsMs": 70
+        }
+      },
+      "watchlistProfiles": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Current tenant-wide profile inventory at capture time; no selected-site attribution.",
+        "status": "available",
+        "capturedAt": "2026-10-02T02:01:03.208Z",
+        "dataThrough": null,
+        "completeness": "complete",
+        "basis": "current_tenant_profile_inventory",
+        "reason": "current_tenant_profile_inventory",
+        "metrics": {
+          "profileInventory": 3
+        },
+        "attribution": "tenant_wide"
+      },
+      "watchlist": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+        "status": "partial",
+        "capturedAt": "2026-10-02T02:01:03.208Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "retained_owner_records",
+        "reason": "Counts distinct Watchlist owner records by camera and [from, to). Only explicit matched decisions count as confirmed; below-threshold, indeterminate, and legacy or unknown decisions remain separate. Retained matches lack a completeness watermark; profile deletion and retention may remove history.",
+        "metrics": {
+          "confirmedMatchAlerts": 2,
+          "belowThresholdMatchAlerts": 1,
+          "indeterminateMatchAlerts": 1,
+          "unknownDecisionMatchAlerts": 1
+        }
+      },
+      "lprPolicies": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Current tenant-wide policy inventory at capture time; no selected-site attribution.",
+        "status": "available",
+        "capturedAt": "2026-10-02T02:01:03.208Z",
+        "dataThrough": null,
+        "completeness": "complete",
+        "basis": "current_tenant_policy_inventory",
+        "reason": "current_tenant_policy_inventory",
+        "metrics": {
+          "policyInventory": 2,
+          "log_only": 2,
+          "monitor": 0,
+          "restrict": 0,
+          "auto_allow": 0,
+          "unknown": 0
+        },
+        "attribution": "tenant_wide"
+      },
+      "lprDecisions": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Operator decision events by decision time in [from,to); distinct visits counted separately.",
+        "status": "partial",
+        "capturedAt": "2026-10-02T02:01:03.208Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "decision_time_retained_operator_actions",
+        "reason": "Retained history has no completeness watermark or retention coverage proof.",
+        "metrics": {
+          "decisionEvents": 8,
+          "distinctDecidedVisits": 2,
+          "denied_entry": 2,
+          "authorized_once": 2,
+          "authorized_by_manager": 1,
+          "false_read": 1,
+          "escalated": 1,
+          "resolved": 1,
+          "unknown": 0
+        }
+      },
+      "lpr": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+        "status": "partial",
+        "capturedAt": "2026-10-02T02:01:03.208Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "entry_time_retained_visits",
+        "reason": "Retained history has no completeness watermark or retention coverage proof.",
+        "metrics": {
+          "totalVisits": 1
+        }
+      },
+      "systemHealth": {
+        "status": "unavailable",
+        "source": "none",
+        "timeBasis": "No site-scoped health history.",
+        "reason": "Existing health APIs expose global current service readiness, which cannot establish site health or historical uptime."
+      }
+    }
+  },
+  "substitutions": [
+    "Owner storage availability adapter retained from original golden fixture, no actual media acceptance",
+    "Unleased Notifications/Forensics explicitly unavailable",
+    "No full report renderer/browser or principal authorization claim"
+  ]
+}

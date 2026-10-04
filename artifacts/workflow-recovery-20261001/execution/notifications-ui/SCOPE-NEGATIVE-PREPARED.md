@@ -1,0 +1,23 @@
+# Retained notification camera-scope negative — prepared only
+
+No runtime, build, suite or browser launch and no product edit. Existing passing seven-browser-check receipts, manifest and logs remain untouched. Root serializes execution:
+
+```powershell
+rtk proxy node --check artifacts/workflow-recovery-20261001/execution/notifications-ui/scope-negative.cjs
+rtk proxy node artifacts/workflow-recovery-20261001/execution/notifications-ui/scope-negative.cjs
+```
+
+Prerequisites: current compiled Gateway/Alerts/Topology/shared; retained successful `manifest.json` + `connected-ui.json` + browser/log files; retained owned Mongo database, replica set PRIMARY at loopback 51469. Driver creates only loopback ephemeral Nest TCP/HTTP listeners. It reads the existing four notification jobs/attempts and seeded Alert/Topology records; no sender/adapter/receiver, worker poller, new job, callback or business write is configured or requested. It writes a uniquely named `scope-negative-<timestamp>-<uuid>.json` and never replaces existing receipts. No Web launch, no data cleanup, no deployment/external sends. Controlled identity/IAM leaves are explicit; actual Guards/controller/proxy, owner auth/detail and Mongo delivery reads execute.
+
+Two synthetic viewer principals both receive general `alerts.alerts.read`. `owned-scope-denied-reader` resolves zero cameras; `owned-allowed-reader` resolves exactly retained fixture cameras. For each HTTP-lost-ACK, SMTP-lost-ACK, authenticated delivered and text-fallback source event, actual proxy `detail` -> owner TCP must allow the scoped positive control and return404 for denied scope; actual HTTP allowed delivery read must return200 with exactly the retained owned job, and actual HTTP denied delivery read must return404. AlertsController has no public GET `/:id` detail route, so the control explicitly calls the real proxy method rather than falsely accepting a nonexistent route404. Final checks compare full sorted retained jobs/attempts byte-equivalent in-memory, saved only as hashes/counts; no send and original receipt hashes unchanged. The current missing-scope implementation is expected to fail denied delivery reads with actual200, retained as a bounded observation with owned delivery IDs only. No status/recipient/provider body is fabricated.
+
+## Source-backed smallest cause proposal (read-only)
+
+- `AlertsController.deliveries` (`services/api-gateway/src/api/alerts/alerts.controller.ts:132`) checks the general permission but does not receive/pass request principal or source IP.
+- Its sole product caller is `AlertsService.listDeliveries` (`services/api-gateway/src/api/alerts/alerts.service.ts:294`), which sends tenant + source event ID to the generic internal notification list door without object authorization.
+- Alerts owner `listNotificationDeliveries` (`services/alerts/src/domains/alerts/alerts.service.ts:753`) verifies internal token/tenant, then lists jobs. Jobs are not independently tied to a camera authorization predicate.
+- The existing authoritative proxy method supplies the required gate: Gateway `AlertsService.detail` resolves principal cameras and calls `alerts.detail`; owner `detail:286` validates required scope/permission and `AppService.getAlertDetail:2675` checks camera membership through `ensureCameraAllowed:3857`, returning404 on empty scope. Exact Gateway search found the proxy implementation and its focused spec, but no current public AlertsController detail caller; this proposal reuses the tested method without claiming an existing HTTP detail route.
+
+Likely smallest repair: pass actual request user/source IP from deliveries controller into the proxy, then authorize that exact source Alert through the existing owner detail door before listing delivery proofs. Preserve general permission + object-level gate and query filtering. Validate allowed/missing/wrong-tenant/empty-scope paths with existing owner controls; no client-supplied allowed-camera list. Root owns any source fix and the decision whether to combine authorization/listing into one owner RPC for stronger race semantics.
+
+Do not impose Alert camera scope on the shared generic list contract: Reports also uses `notification-deliveries.list` with `sourceDomain='reports'` from Gateway `services/reports.service.ts:269`/ReportsController `:340` and Reports owner `domains/reports/reports.service.ts:421`. Report-run authorization is a separate source-object contract. Alerts Web `alerts/page.tsx:2249` requests the source event ID (notificationEventId or alert.id); Reports Web requests its report ID. This finite negative is N05 only, not complete delivery authorization-family, compiled browser, IAM policy authority or machine authentication acceptance. N09 remains unrun.

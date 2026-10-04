@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "capturedAt": "2026-10-02T03:00:20.358Z",
+  "dbName": "workflow_rule_episode_b2f913df9f5a4b82a4a8081c20f08257",
+  "ruleId": "connected-rule-df67de11-df43-4759-aab2-6ac1b8a4fb37",
+  "incidentId": "2358d564-c878-4369-806f-1890c7f2d6ef",
+  "fixturesRetained": true,
+  "checks": [
+    "Actual Analytics transaction created pending open",
+    "Actual authenticated Alerts owner committed before injected lost acknowledgement",
+    "Restart real default TCP sender received duplicate exact receipt without duplicate incident/source/journal",
+    "Repeated true owner observation increments same incident once without another notification",
+    "Fresh false explicit close reaches owner; source journal/change remain detection-only with open+observe rows",
+    "Committed frame retry has no new effects"
+  ],
+  "limitations": [
+    "Close changes incident lifecycle/receipt only; no incident closure journal/change row in current owner contract",
+    "Notification/provider/storage/workflow adapters substituted; no external send",
+    "Local real Mongo and Nest TCP; no deployment, live UI or external worker proof"
+  ]
+}

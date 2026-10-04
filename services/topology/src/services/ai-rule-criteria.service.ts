@@ -3,8 +3,10 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { TaxonomyFenceService } from './taxonomy-fence.service';
 import { createHash, randomUUID } from 'crypto';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -83,6 +85,7 @@ export class AiRuleCriteriaService {
     @InjectModel(CameraCalibrationEntity.name)
     private readonly calibrationModel: Model<CameraCalibrationEntity>,
     private readonly outbox: TopologySyncOutboxService,
+    private readonly taxonomyFences: TaxonomyFenceService = undefined!,
   ) {}
 
   async list(tenantId: string, registryId: string, calibrationVersion?: number) {
@@ -128,7 +131,6 @@ export class AiRuleCriteriaService {
     this.rejectForbiddenContent(body);
     const camera = await this.resolveCamera(tenantId, registryId);
     const parsed = this.parseCriteria(tenantId, camera, body);
-    assertDrawingAlertTypeUsable(parsed.alertTypeKey, alertType, camera);
     const published = await this.findPublishedCalibration(
       tenantId,
       camera.id,
@@ -140,6 +142,9 @@ export class AiRuleCriteriaService {
     }
     this.assertCameraAssignedIntent(camera, parsed);
     this.assertLprCapabilities(camera, parsed);
+    if (['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'].includes(parsed.intent) && !parsed.alertTypeKey) {
+      throw new BadRequestException('Alert Type is required for edited alert criteria');
+    }
 
     const now = new Date();
     const criteriaHash = this.hashCriteria(parsed);
@@ -168,6 +173,11 @@ export class AiRuleCriteriaService {
     };
 
     return this.outbox.withTransaction('AI rule criteria activation', async (session) => {
+      if (parsed.alertTypeKey) {
+        if (!this.taxonomyFences) throw new ServiceUnavailableException('Drawing taxonomy authority unavailable');
+        const types = await this.taxonomyFences.resolve(session, tenantId, [parsed.alertTypeKey]);
+        assertDrawingAlertTypeUsable(parsed.alertTypeKey, types[parsed.alertTypeKey], camera);
+      }
       // Check inside every transaction attempt: a concurrent calibration publication
       // also advances the tenant outbox counter, forcing one transaction to retry.
       const latest = await this.calibrationModel
@@ -221,6 +231,15 @@ export class AiRuleCriteriaService {
       .session(session)
       .lean<AiRuleCriteriaEntity[]>()
       .exec();
+    const taxonomyKeys = [...new Set(previous.map((row) => {
+      const geometryRule = this.findRuleGeometry(published, row.criteria).geometry.rule;
+      return geometryRule && Object.prototype.hasOwnProperty.call(geometryRule, 'alertTypeKey')
+        ? geometryRule.alertTypeKey : row.criteria.alertTypeKey;
+    }).filter((key): key is string => typeof key === 'string' && key.length > 0))];
+    if (taxonomyKeys.length) {
+      if (!this.taxonomyFences) throw new ServiceUnavailableException('Drawing taxonomy authority unavailable');
+      resolvedAlertTypes = await this.taxonomyFences.resolve(session, tenantId, taxonomyKeys);
+    }
     const records = previous.map((row) => {
       const geometry = this.findRuleGeometry(published, row.criteria);
       if (geometry.geometry.rule?.objectClass !== row.criteria.objectClass) {

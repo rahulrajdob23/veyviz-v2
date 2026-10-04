@@ -1,0 +1,13 @@
+{
+    "workflow":  "D07",
+    "authorized":  false,
+    "hostFreeMiB":  1383,
+    "vmFreeMiB":  null,
+    "capturedAt":  "2026-10-04T13:34:23.5123085Z",
+    "phase":  "main",
+    "dockerContext":  "desktop-linux",
+    "existingContainer":  "workflow-forensics-pg-20261002",
+    "dockerNativeExit":  1,
+    "heapMiB":  192,
+    "authority":  "root/Astra serialized D07 native resource grant"
+}

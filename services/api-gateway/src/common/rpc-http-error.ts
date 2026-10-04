@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GoneException,
   HttpException,
   NotFoundException,
   UnauthorizedException,
@@ -185,6 +186,9 @@ export function throwRpcHttpException(
   }
   if (statusCode === 409) {
     throw new ConflictException(message ?? 'conflict');
+  }
+  if (statusCode === 410) {
+    throw new GoneException(message ?? 'media unavailable');
   }
 
   if (message && options.badRequestMessagePattern?.test(message)) {

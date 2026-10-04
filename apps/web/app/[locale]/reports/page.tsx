@@ -2,7 +2,9 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { reportArtifactHistoryResponseSchema, reportArtifactMetadataSchema,
+  type ReportArtifactMetadata } from '@veyviz/contracts/dist/report-artifact-access';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,9 +19,10 @@ import {
 import {
   pollDashboardReportDelivery,
   resolveReportDeliveryVerdict,
+  resolveReportInitialDelivery,
 } from '@/lib/report-delivery-status';
 import { useToast } from '@/hooks/use-toast';
-import { buildReportPageRequest } from '@/lib/report-run';
+import { buildReportPageRequest, buildReportScopeLink, normalizeReportTimezoneInput } from '@/lib/report-run';
 import {
   REPORT_EXECUTE_ACCESS,
   REPORT_SUMMARY_ACCESS,
@@ -30,6 +33,7 @@ import {
 } from '@/lib/access-control';
 
 type ReportPayload = {
+  timezone?: string;
   windowMs?: number;
   site?: string;
   email?: boolean;
@@ -87,6 +91,7 @@ const REPORT_EMAIL_RECIPIENT_STATUS_KEYS = {
 } as const;
 
 async function checkReportEmailRecipients(
+  site: string,
   signal?: AbortSignal,
 ): Promise<Exclude<ReportEmailRecipientsState, 'checking'>> {
   try {
@@ -96,9 +101,15 @@ async function checkReportEmailRecipients(
     });
     if (!response.ok) return 'unavailable';
 
-    const payload = (await response.json()) as { emails?: unknown };
-    return Array.isArray(payload.emails) &&
-      payload.emails.some((email) => typeof email === 'string' && email.trim().length > 0)
+    const payload = (await response.json()) as { emails?: unknown; delivery?: { email?: {
+      enabled?: boolean; recipientSites?: {email: string; siteIds: string[]}[];
+    } } };
+    const selected = site.trim();
+    return selected !== '' && selected !== 'all' && payload.delivery?.email?.enabled === true &&
+      Array.isArray(payload.emails) && Array.isArray(payload.delivery.email.recipientSites) &&
+      payload.emails.some(email => typeof email === 'string' &&
+        payload.delivery!.email!.recipientSites!.some(row => row.email === email.trim().toLowerCase() &&
+          Array.isArray(row.siteIds) && row.siteIds.includes(selected)))
       ? 'available'
       : 'missing';
   } catch {
@@ -108,6 +119,7 @@ async function checkReportEmailRecipients(
 
 export default function ReportsPage() {
   const t = useTranslations('reports.page');
+  const locale = useLocale();
   const { toast } = useToast();
   const { status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
@@ -122,6 +134,7 @@ export default function ReportsPage() {
     matcher: { any: ['report.recipients.read'] },
   });
   const [windowMinutes, setWindowMinutes] = useState('60');
+  const [timezone, setTimezone] = useState('');
   const [site, setSite] = useState('');
   const [sendEmail, setSendEmail] = useState(false);
   const [emailRecipientsState, setEmailRecipientsState] =
@@ -133,7 +146,59 @@ export default function ReportsPage() {
   const [lastRunMode, setLastRunMode] = useState<'run' | 'summary' | null>(null);
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
+  const [trackDelivery, setTrackDelivery] = useState(false);
+  const [hasDeliveryJobs, setHasDeliveryJobs] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [history, setHistory] = useState<ReportArtifactMetadata[] | null>(null);
+  const [historyUnavailable, setHistoryUnavailable] = useState(false);
+  const [refreshingArtifact, setRefreshingArtifact] = useState<string | null>(null);
+  const [artifactErrors, setArtifactErrors] = useState<Record<string, boolean>>({});
+  const canReadHistory = canFetchProtectedFrontendData({status, accessLoading, access, matcher: REPORT_SUMMARY_ACCESS});
+
+  useEffect(() => {
+    setHistory(null);
+    setHistoryUnavailable(false);
+    setArtifactErrors({});
+    if (!canReadHistory) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch('/web-api/reports/history', {signal: controller.signal, cache: 'no-store'});
+        if (!response.ok) throw new Error();
+        const result = reportArtifactHistoryResponseSchema.parse(await response.json());
+        if (!controller.signal.aborted) setHistory(result.data);
+      } catch { if (!controller.signal.aborted) setHistoryUnavailable(true); }
+    })();
+    return () => controller.abort();
+  }, [canReadHistory, reportId]);
+
+  async function refreshArtifact(artifact: ReportArtifactMetadata) {
+    if (!canReadHistory || refreshingArtifact) return;
+    setRefreshingArtifact(artifact.reportId);
+    try {
+      const response = await fetch(`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact/refresh`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}', cache: 'no-store',
+      });
+      if (!response.ok) throw new Error();
+      const raw = await response.json();
+      const {href, ...metadata} = raw;
+      const checked = reportArtifactMetadataSchema.parse(metadata);
+      if (checked.reportId !== artifact.reportId || checked.version !== artifact.version ||
+        href !== `/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`) throw new Error();
+      setArtifactErrors(previous => ({...previous, [artifact.reportId]: false}));
+    } catch { setArtifactErrors(previous => ({...previous, [artifact.reportId]: true})); }
+    finally { setRefreshingArtifact(null); }
+  }
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const windowMs = Number(query.get('windowMs'));
+    if (Number.isFinite(windowMs) && windowMs > 0) setWindowMinutes(String(windowMs / 60_000));
+    if (query.has('site')) setSite(query.get('site') ?? '');
+    if (query.has('timezone')) setTimezone(query.get('timezone') ?? '');
+    const key = query.get('idempotencyKey')?.trim();
+    if (key && key.length >= 8 && key.length <= 200) setIdempotencyKey(key);
+  }, []);
 
   useEffect(() => {
     if (status === 'loading' || accessLoading) return;
@@ -144,11 +209,12 @@ export default function ReportsPage() {
 
     const controller = new AbortController();
     setEmailRecipientsState('checking');
-    void checkReportEmailRecipients(controller.signal).then((state) => {
+    setSendEmail(false);
+    void checkReportEmailRecipients(site, controller.signal).then((state) => {
       if (!controller.signal.aborted) setEmailRecipientsState(state);
     });
     return () => controller.abort();
-  }, [accessLoading, canReadReportRecipients, status]);
+  }, [accessLoading, canReadReportRecipients, status, site]);
 
   const payload = useMemo<ReportPayload>(() => {
     const minutes = Number(windowMinutes);
@@ -156,11 +222,12 @@ export default function ReportsPage() {
       Number.isFinite(minutes) && minutes > 0 ? Math.trunc(minutes * 60_000) : undefined;
     return {
       windowMs,
+      ...(timezone.trim() ? { timezone: timezone.trim() } : {}),
       site: site.trim() || undefined,
       email: sendEmail,
       idempotencyKey,
     };
-  }, [idempotencyKey, sendEmail, site, windowMinutes]);
+  }, [idempotencyKey, sendEmail, site, windowMinutes, timezone]);
 
   const loadDeliveries = async (currentReportId: string) => {
     const deliveryResponse = await fetch(
@@ -174,7 +241,7 @@ export default function ReportsPage() {
     const rows = Array.isArray(deliveryPayload.data) ? deliveryPayload.data : [];
     setDeliveries(rows);
     const verdict = resolveReportDeliveryVerdict(rows);
-    setJobState(verdict === 'pending' ? (sendEmail ? 'queued' : 'generated') : verdict);
+    setJobState(verdict === 'pending' ? (sendEmail ? (rows.length ? 'queued' : 'unknown') : 'generated') : verdict);
     return rows;
   };
 
@@ -207,8 +274,12 @@ export default function ReportsPage() {
     setError(null);
     setLastRunMode(mode);
     try {
+      if (mode === 'run') {
+        try { normalizeReportTimezoneInput(timezone); }
+        catch { throw ownError(t('invalidTimezone')); }
+      }
       if (mode === 'run' && sendEmail) {
-        const recipientState = await checkReportEmailRecipients();
+        const recipientState = await checkReportEmailRecipients(site);
         setEmailRecipientsState(recipientState);
         if (recipientState !== 'available') {
           setSendEmail(false);
@@ -216,7 +287,7 @@ export default function ReportsPage() {
           return;
         }
       }
-      if (mode === 'run') setJobState('generating');
+      if (mode === 'run') { setTrackDelivery(false); setHasDeliveryJobs(false); setJobState('generating'); }
 
       const res = await fetch(path, {
         method: 'POST',
@@ -254,10 +325,16 @@ export default function ReportsPage() {
         const normalizedReportId = reportId.trim();
         setReportId(normalizedReportId);
         setDeliveries(null);
-        await refreshDeliveryStatus(normalizedReportId);
+        const outcome = resolveReportInitialDelivery(parsed);
+        setHasDeliveryJobs(Array.isArray(parsed.delivery?.email?.jobs) && parsed.delivery.email.jobs.length > 0);
+        setTrackDelivery(outcome.poll);
+        setJobState(outcome.state);
+        if (outcome.poll) await refreshDeliveryStatus(normalizedReportId);
         toast({
           title: t('reportCreatedTitle'),
-          description: sendEmail ? t('waitingToSend') : t('reportReady'),
+          description: outcome.state === 'failed' ? t('generatedDeliveryFailed')
+            : outcome.state === 'unknown' ? t('generatedDeliveryUnknown')
+              : outcome.state === 'generated' ? t('reportReady') : t('waitingToSend'),
         });
       } else if (mode === 'run') {
         setReportId(null);
@@ -282,12 +359,13 @@ export default function ReportsPage() {
   };
 
   useEffect(() => {
-    if (!canLoadSummary || !reportId || !sendEmail || lastRunMode !== 'run') return;
+    if (!canLoadSummary || !reportId || !trackDelivery || lastRunMode !== 'run') return;
     const controller = new AbortController();
     void pollDashboardReportDelivery(reportId, {
       signal: controller.signal,
       fetcher: (input, init) => fetch(input, init),
       onRetrying: () => setJobState('retrying'),
+      onUnknown: () => setJobState('unknown'),
       onTestMode: () => {
         setJobState('test_only');
         toast({
@@ -320,7 +398,7 @@ export default function ReportsPage() {
       if (!controller.signal.aborted) setJobState('unknown');
     });
     return () => controller.abort();
-  }, [canLoadSummary, lastRunMode, reportId, sendEmail, t, toast]);
+  }, [canLoadSummary, lastRunMode, reportId, trackDelivery, t, toast]);
 
   const retryReport = async () => {
     if (!reportId) return;
@@ -410,6 +488,12 @@ export default function ReportsPage() {
             }}
             placeholder={t('sitePlaceholder')}
           />
+          <Input
+            value={timezone}
+            aria-label={t('timezoneLabel')}
+            onChange={event => { setTimezone(event.target.value); setIdempotencyKey(crypto.randomUUID()); }}
+            placeholder={t('timezonePlaceholder')}
+          />
           <label className="border-border/60 bg-background flex items-center rounded-md border px-3 text-sm">
             <input
               className="me-2"
@@ -419,7 +503,6 @@ export default function ReportsPage() {
               aria-describedby="report-email-recipient-status"
               onChange={(event) => {
                 setSendEmail(event.target.checked);
-                setIdempotencyKey(crypto.randomUUID());
               }}
             />
             {t('sendEmail')}
@@ -455,10 +538,10 @@ export default function ReportsPage() {
           ) : null}
           {canOpenTemplate ? (
             <Button type="button" variant="ghost" asChild>
-              <Link href="/reports/template">{t('openTemplate')}</Link>
+              <Link href={buildReportScopeLink('/reports/template', payload)}>{t('openTemplate')}</Link>
             </Button>
           ) : null}
-          {reportId && canLoadSummary ? (
+          {reportId && hasDeliveryJobs && canLoadSummary ? (
             <Button
               type="button"
               variant="outline"
@@ -467,7 +550,7 @@ export default function ReportsPage() {
               {t('reloadStatus')}
             </Button>
           ) : null}
-          {jobState === 'failed' && canRunReport ? (
+          {jobState === 'failed' && hasDeliveryJobs && canRunReport ? (
             <Button type="button" variant="outline" onClick={retryReport}>
               {t('retryReport')}
             </Button>
@@ -511,6 +594,25 @@ export default function ReportsPage() {
         >
           <h2 className="mb-1 font-semibold">{t('summaryTitle')}</h2>
           <p className="text-muted-foreground text-sm">{summaryText}</p>
+        </section>
+      ) : null}
+
+      {canReadHistory ? (
+        <section className="bg-card rounded-xl border p-4" data-testid="report-artifact-history">
+          <h2 className="mb-2 font-semibold">{t('historyTitle')}</h2>
+          {historyUnavailable ? <p role="status">{t('historyUnavailable')}</p> : null}
+          {history?.length === 0 ? <p>{t('historyEmpty')}</p> : null}
+          {history?.map(artifact => (
+            <div key={artifact.reportId} className="mb-3 flex flex-wrap items-center gap-3" data-report-id={artifact.reportId}>
+              <span>{artifact.filename}</span>
+              <time dateTime={artifact.generatedAt}>{new Date(artifact.generatedAt).toLocaleString(locale)}</time>
+              <a className="underline" target="_blank" rel="noopener noreferrer"
+                href={`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`}>{t('openArtifact')}</a>
+              <Button type="button" variant="outline" disabled={refreshingArtifact !== null}
+                onClick={() => void refreshArtifact(artifact)}>{t('refreshArtifact')}</Button>
+              {artifactErrors[artifact.reportId] ? <p role="status">{t('artifactUnavailable')}</p> : null}
+            </div>
+          ))}
         </section>
       ) : null}
 

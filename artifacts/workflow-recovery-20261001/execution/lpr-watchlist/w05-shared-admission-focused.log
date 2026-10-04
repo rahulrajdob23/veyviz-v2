@@ -1,0 +1,67 @@
+FAIL apps/web/middleware.spec.ts
+  ● web middleware › admits exactly 20 MiB without bypassing the existing session checks
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "1"
+    Received: null
+
+      83 |     ));
+      84 |     expect(readNextAuthToken).toHaveBeenCalledTimes(1);
+    > 85 |     expect(response.headers.get('x-middleware-next')).toBe('1');
+         |                                                       ^
+      86 |   });
+      87 |
+      88 |   it('lets machine live client routes reach their bearer-auth handlers', async () => {
+
+      at Object.<anonymous> (middleware.spec.ts:85:55)
+
+PASS apps/web/app/web-api/[...path]/route.spec.ts
+  ● Console
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.455Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"38d4c6ba-b70f-44b5-98e0-1b4422904f6a","method":"GET","routePath":"/web-api/alerts/taxonomy","upstreamPath":"/api/alerts/taxonomy","upstreamGroup":"alerts","statusCode":202,"durationMs":0.735}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.465Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b4464d0f-e808-42ac-a040-fa9e10f47373","method":"GET","routePath":"/web-api/reports/summary","upstreamPath":"/api/reports/summary","upstreamGroup":"core","statusCode":200,"durationMs":0.112}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.467Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0fd2952e-5641-4a2e-ae34-f171c2df5a26","method":"GET","routePath":"/web-api/sites/site-a/operator-facts","upstreamPath":"/api/sites/site-a/operator-facts","upstreamGroup":"topology","statusCode":200,"durationMs":0.108}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.468Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"9b8f9384-b3e5-4f23-9c00-c80c52f68c7d","method":"PUT","routePath":"/web-api/sites/site-a/operator-facts","upstreamPath":"/api/sites/site-a/operator-facts","upstreamGroup":"topology","statusCode":200,"durationMs":0.175}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.470Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"9c90a031-a1a4-4b79-ac8a-5fa7a75aa140","method":"GET","routePath":"/web-api/media/recordings/recording-1/clip","upstreamPath":"/api/media/recordings/recording-1/clip","upstreamGroup":"core","statusCode":206,"durationMs":0.181}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.472Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"2f41f40e-bf26-412d-a498-7609ec271d42","method":"GET","routePath":"/web-api/media/alerts/alert-1/snapshot","upstreamPath":"/api/media/alerts/alert-1/snapshot","upstreamGroup":"alerts","statusCode":200,"durationMs":0.111}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.474Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"054d5392-478a-42f3-a954-ef9e2afe4a43","method":"GET","routePath":"/web-api/dashboard/snapshot","upstreamPath":"/api/dashboard/snapshot","upstreamGroup":"core","statusCode":200,"durationMs":0.08}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+    console.log
+      {"ts":"2026-10-02T20:22:30.476Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b2c5f37b-0311-452e-bd47-8dae4a032447","method":"GET","routePath":"/web-api/dashboard/snapshot","upstreamPath":"/api/dashboard/snapshot","upstreamGroup":"core","statusCode":428,"durationMs":0.133}
+
+      at log (app/web-api/[...path]/route.ts:76:13)
+
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 29 passed, 30 total
+Snapshots:   0 total
+Time:        4.822 s
+Ran all test suites within paths "apps/web/middleware.spec.ts", "apps/web/app/web-api/[...path]/route.spec.ts".

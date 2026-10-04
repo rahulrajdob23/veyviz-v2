@@ -1,0 +1,20 @@
+Error: Nest can't resolve dependencies of the ReportsDomainController (ReportsDomainService, ?). Please make sure that the argument ReportsTenantPurgeService at index [1] is available in the LocalModule context.
+
+Potential solutions:
+- Is LocalModule a valid NestJS module?
+- If ReportsTenantPurgeService is a provider, is it part of the current LocalModule?
+- If ReportsTenantPurgeService is exported from a separate @Module, is that module imported within LocalModule?
+  @Module({
+    imports: [ /* the Module containing ReportsTenantPurgeService */ ]
+  })
+
+    at Injector.lookupComponentInParentModules (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:262:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Injector.resolveComponentInstance (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:215:33)
+    at async resolveParam (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:129:38)
+    at async Promise.all (index 1)
+    at async Injector.resolveConstructorParams (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:144:27)
+    at async Injector.loadInstance (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:70:13)
+    at async Injector.loadController (E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\injector.js:89:9)
+    at async E:\vw\veyviz-mobile-app-v2\node_modules\@nestjs\core\injector\instance-loader.js:68:13
+    at async Promise.all (index 0)

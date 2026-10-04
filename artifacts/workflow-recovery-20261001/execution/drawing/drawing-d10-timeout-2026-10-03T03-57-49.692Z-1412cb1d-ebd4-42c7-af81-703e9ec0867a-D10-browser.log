@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+[1A[2K(node:33680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:33680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/1] [chromium] › tests\e2e\drawing-d10-taxonomy-timeout-connected-owner.spec.ts:43:5 › D10 actual taxonomy RPC timeout blocks mapping and publish; retry reaches owner without losing unsaved input
+[1A[2K  1) [chromium] › tests\e2e\drawing-d10-taxonomy-timeout-connected-owner.spec.ts:43:5 › D10 actual taxonomy RPC timeout blocks mapping and publish; retry reaches owner without losing unsaved input 
+
+    [31mTest timeout of 90000ms exceeded.[39m
+
+    [31mFixture "trace recording" timeout of 30000ms exceeded during teardown.[39m
+
+    Error: browserContext.close: Protocol error (Target.disposeBrowserContext): Failed to find context with id D472DEA50D9C34DC2F91656466BA31C2
+
+      111 |     expect(publicationBlockedAfterTimeout).toBe(true);
+      112 |   } finally {
+    > 113 |     await context.close();
+          |     ^
+      114 |   }
+      115 | });
+      116 |
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d10-taxonomy-timeout-connected-owner.spec.ts:113:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d10-timeout-2026-10-03T03-57-49.692Z-1412cb1d-ebd4-42c7-af81-703e9ec0867a-D10-test-results\drawing-d10-taxonomy-timeo-2d25d-ithout-losing-unsaved-input-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d10-timeout-2026-10-03T03-57-49.692Z-1412cb1d-ebd4-42c7-af81-703e9ec0867a-D10-test-results\drawing-d10-taxonomy-timeo-2d25d-ithout-losing-unsaved-input-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d10-timeout-2026-10-03T03-57-49.692Z-1412cb1d-ebd4-42c7-af81-703e9ec0867a-D10-test-results\drawing-d10-taxonomy-timeo-2d25d-ithout-losing-unsaved-input-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d10-taxonomy-timeout-connected-owner.spec.ts:43:5 › D10 actual taxonomy RPC timeout blocks mapping and publish; retry reaches owner without losing unsaved input 

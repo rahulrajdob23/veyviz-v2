@@ -129,7 +129,7 @@ it('fails closed when the revision cursor has a missing journal row', async () =
 
 it('pins snapshot facts and their change cursor in one Mongo snapshot transaction', async () => {
   const session = {
-    withTransaction: jest.fn(async (operation: () => Promise<unknown>) =>
+    withTransaction: jest.fn(async (operation: () => Promise<unknown>, _options?: unknown) =>
       operation(),
     ),
     endSession: jest.fn(async () => undefined),
@@ -154,6 +154,7 @@ it('pins snapshot facts and their change cursor in one Mongo snapshot transactio
   const cursorQuery = chain({ revision: 7 });
   const countQueries: any[] = [];
   const alertQuery: any = {
+    select: jest.fn(() => alertQuery),
     sort: jest.fn(() => alertQuery),
     session: jest.fn(() => alertQuery),
     lean: jest.fn(() => alertQuery),
@@ -202,6 +203,10 @@ it('pins snapshot facts and their change cursor in one Mongo snapshot transactio
     countQueries.every((query) => query.session.mock.calls[0][0] === session),
   ).toBe(true);
   expect(alertQuery.session).toHaveBeenCalledWith(session);
+  expect(alertQuery.select).toHaveBeenCalledWith({
+    _id:1,id:1,incidentId:1,ts:1,cameraId:1,siteId:1,floorId:1,floorName:1,
+    zoneId:1,zoneName:1,type:1,category:1,severity:1,
+  });
   expect(snapshot).toMatchObject({
     tenantId: 'tenant-a',
     throughRevision: 7,
@@ -246,6 +251,7 @@ it('reads snapshots larger than the former cap in bounded cursor batches', async
     severity: 'high',
   }));
   const alertQuery: any = {
+    select: jest.fn(() => alertQuery),
     sort: jest.fn(() => alertQuery),
     session: jest.fn(() => alertQuery),
     lean: jest.fn(() => alertQuery),

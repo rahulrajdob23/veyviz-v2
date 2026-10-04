@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-03T04:06:51.995Z",
+  "supersedesInterpretationOnly": "DA05-SOURCE-ALERT-LINK-CALLER-TRACE.json",
+  "actualNetwork": "DA05-source-link-actual-network-trace.json",
+  "cause": "AlertsPage explicitly chooses view=events whenever alertId is present. AppService event list matches exact source ID, camera, and normalizeId(siteId). Media ingestion context retains Topology site-O1 when no explicit siteId is passed; AppService create uses normalizedSiteId??context.siteId. Thus the native event document stores site-O1, list selector becomes site-o1, and the scoped query returns0. The source-only query returns exact1. The earlier latest-source-only diagnosis is not supported.",
+  "supportedCaller": "Watchlist emits alertId only, so the initial source/site-filter failure does not prove its older-source link is broken.",
+  "separateOpenGap": "Valid case-sensitive owner site scope may disappear from scoped Alerts reads. Original failed receipt and exact mixed-case native data remain retained; no canonical ID rewrites or product edits.",
+  "isolatedFaultVariant": "New media fault control links exact source ID plus canonical camera ID; all original site identities remain untouched. This removes an unrelated scope filter only for the fault control; DA08 scoped handoff acceptance remains open."
+}

@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import { renderEnterpriseReportHtml } from './report-enterprise-html.renderer';
+import { createReportI18n } from '../i18n/report-i18n';
 import {
   assertReportRendererAvailable,
   getReportPdfSectionManifest,
@@ -327,6 +328,109 @@ describe('report-html-renderer', () => {
     expect(html).not.toContain('data:image/png;base64,occupancy');
     expect(html.match(/<section class="page">/g)).toHaveLength(2);
     expect(html).not.toContain('~45 min (est)');
+  });
+
+  it('formats the saved ISO window in its frozen timezone instead of the stored display string', () => {
+    const data = createReportData();
+    data.meta.dateFrom = '2026-10-02T10:11:00.000Z';
+    data.meta.dateTo = '2026-10-02T11:11:00.000Z';
+    data.meta.window = 'wrong host window 15:41 - 16:41';
+    data.meta.runContext = { timezone: 'UTC' };
+    const before = structuredClone(data);
+    const html = renderEnterpriseReportHtml({ data });
+    expect(html).toContain('10/02/2026, 10:11 – 10/02/2026, 11:11 (UTC)');
+    expect(html).not.toContain('wrong host window');
+    expect(html).not.toContain('15:41');
+    expect(data).toEqual(before);
+    const i18n = createReportI18n('en');
+    expect(i18n.formatTimeRange(data.meta.dateFrom, data.meta.dateTo, 'UTC')).toBe('10:11 - 11:11');
+    expect(i18n.formatTimeRange(data.meta.dateFrom, data.meta.dateTo, 'Asia/Kolkata')).toBe('15:41 - 16:41');
+    expect(i18n.formatDateTime(data.meta.dateFrom, 'UTC')).toContain('10:11');
+    expect(i18n.formatDate('2026-10-02T23:11:00.000Z', 'UTC')).toBe('10/02/2026');
+    expect(i18n.formatDate('2026-10-02T23:11:00.000Z', 'Asia/Kolkata')).toBe('10/03/2026');
+  });
+
+  it('localizes enterprise structural labels while retaining saved owner statements and identifiers', () => {
+    const data = Object.assign(createReportData(), {
+      sourceAvailability: { scope: 'available', incidents: 'partial', forecast: 'unavailable' },
+    });
+    const before = structuredClone(data);
+    const html = renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } });
+    for (const label of ['فترة التقرير', 'الملخص التنفيذي', 'لقطة جودة البيانات', 'تغطية التقرير',
+      'المنهجية والملاحظات', 'دلالات المقاييس', 'قواعد العرض', 'البنية التحتية', 'حالة الدليل']) {
+      expect(html).toContain(label);
+    }
+    for (const label of ['Reporting Window', 'Executive Summary', 'Data Quality Snapshot',
+      'Report coverage', 'Metric Semantics', 'Rendering Rules', 'Evidence status']) {
+      expect(html).not.toContain(label);
+    }
+    expect(html).toContain(data.summary.text);
+    expect(html).toContain(data.meta.reportId);
+    expect(data).toEqual(before);
+  });
+
+  it('reports the frozen physical camera inventory rather than incident-scope aliases', () => {
+    const base = createReportData();
+    const scope = { tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['registry-1', 'local-1'],
+      from: Date.parse(base.meta.dateFrom!), to: Date.parse(base.meta.generatedAt) };
+    const data = Object.assign(base, {
+      incidentFacts: {
+        reportSnapshot: { timezone: 'UTC', completeness: 'complete', scope,
+          buckets: { hourly: 'unavailable', daily: 'unavailable' },
+          journalCursor: { fromRevision: 0, throughRevision: 1, baselineComplete: true } },
+      },
+      siteFacts: { scope, capturedAt: base.meta.generatedAt, sources: {
+        systemHealth: { status: 'partial', reason: 'Owner health caveat retained.', timeBasis: 'snapshot',
+          metrics: { configuredCameras: 1, onlineCameras: 1, degradedCameras: 0,
+            confirmedOfflineCameras: 0, unreportedCameras: 0 } },
+      } },
+    });
+    const before = structuredClone(data);
+    const html = renderEnterpriseReportHtml({ data });
+    expect(html).toContain('<td>Cameras</td><td>1</td>');
+    expect(html).not.toContain('<td>Cameras</td><td>2</td>');
+    expect(html).toContain('camera inventory: 1');
+    expect(html).not.toContain('2 registered cameras');
+    expect(html).toContain('Owner health caveat retained.');
+    expect(data).toEqual(before);
+    delete (data as { siteFacts?: unknown }).siteFacts;
+    expect(renderEnterpriseReportHtml({ data })).toContain('<td>Cameras</td><td>unavailable</td>');
+  });
+
+  it('isolates only the Arabic camera ratio from inherited RTL direction', () => {
+    const base = createReportData();
+    const scope = { tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['camera-1'],
+      from: Date.parse(base.meta.dateFrom!), to: Date.parse(base.meta.generatedAt) };
+    const data = Object.assign(base, { siteFacts: { scope, capturedAt: base.meta.generatedAt, sources: {
+      systemHealth: { status: 'partial', reason: 'Snapshot available.', timeBasis: 'snapshot',
+        metrics: { configuredCameras: 1, onlineCameras: 0, degradedCameras: 0,
+          confirmedOfflineCameras: 1, unreportedCameras: 0 } },
+    } } });
+    const html = renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } });
+    const i18n = createReportI18n('ar');
+
+    const bidiOverride = (online: number, configured: number) =>
+      `<bdi dir="ltr" style="unicode-bidi:isolate-override">${i18n.formatCount(online, '-')} / ${i18n.formatCount(configured, '-')}</bdi>`;
+    expect(html.split(bidiOverride(0, 1))).toHaveLength(3);
+    expect(html.match(/<bdi dir="ltr" style="unicode-bidi:isolate-override">/g)).toHaveLength(2);
+
+    data.siteFacts.sources.systemHealth.metrics = { configuredCameras: 12, onlineCameras: 10,
+      degradedCameras: 0, confirmedOfflineCameras: 2, unreportedCameras: 0 };
+    expect(renderEnterpriseReportHtml({ data, localeInput: { locale: 'ar' } })).toContain(bidiOverride(10, 12));
+  });
+
+  it('keeps cover identity legible and print groups intact while permitting long table pagination', () => {
+    const html = renderEnterpriseReportHtml({ data: Object.assign(createReportData(), {
+      sourceAvailability: { scope: 'available' },
+    }) });
+    expect(html).toContain('.hero .meta-value.mono{color:#fff}');
+    expect(html).toContain('@media screen and (max-width:1080px)');
+    expect(html).toContain('.panel:has(table){break-inside:auto}');
+    expect(html).toContain('.panel.report-coverage{break-inside:avoid;page-break-inside:avoid}');
+    expect(html).toContain('<div class="panel report-coverage"><h3>Report coverage</h3>');
+    expect(html).toContain('.section-heading,.section-header,h2,h3,h4{break-after:avoid');
+    expect(html).toContain('.footer{break-before:avoid;page-break-before:avoid;break-inside:avoid}');
+    expect(html).toContain('thead{display:table-header-group}');
   });
 
   it('omits the traffic page when the window is effectively zero-only', () => {

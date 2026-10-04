@@ -1,0 +1,56 @@
+{
+  "artifact": "escalation-lost-ack-real-mongo-2026-10-02T09-35-12.451Z-55d1e680-a4e5-4c13-8f68-2ee307354a65.json",
+  "completed": true,
+  "checks": [
+    {
+      "name": "Lost owner ACK after commit keeps intent pending until cold exact replay",
+      "pass": true,
+      "actual": "pending"
+    },
+    {
+      "name": "Notifier failure preserves acknowledged durable decision and trusted actor",
+      "pass": true,
+      "actual": {
+        "actionCount": 1,
+        "principalId": "fixture-human",
+        "notificationIntent": {
+          "status": "pending",
+          "alertId": "lpr-escalated:fixture-5a998549-980a-45c8-820f-4228f4918c70:d7dea7fe-519a-4b93-8a51-4453e04c3dd1",
+          "claimId": "66aac97c-dad6-4a33-b03f-d58fef7ea354",
+          "claimedAt": 1790933712097
+        },
+        "sourceAlertCount": 1,
+        "workflowCount": 1,
+        "dailyTotal": 1
+      }
+    },
+    {
+      "name": "Escalation has one cold durable source Alert despite notifier failure",
+      "pass": true,
+      "actual": 1
+    },
+    {
+      "name": "Escalation has one cold durable Alert workflow handoff",
+      "pass": true,
+      "actual": 1
+    },
+    {
+      "name": "Cold lost-response retry retains action identity and one source/workflow/daily",
+      "pass": true,
+      "actual": {
+        "actionCount": 1,
+        "principalId": "fixture-human",
+        "notificationIntent": {
+          "status": "emitted",
+          "alertId": "lpr-escalated:fixture-5a998549-980a-45c8-820f-4228f4918c70:d7dea7fe-519a-4b93-8a51-4453e04c3dd1",
+          "claimId": "3c2266dc-73bc-4147-b164-6d4b012baa1d",
+          "claimedAt": 1790933712349,
+          "emittedAt": 1790933712408
+        },
+        "sourceAlertCount": 1,
+        "workflowCount": 1,
+        "dailyTotal": 1
+      }
+    }
+  ]
+}

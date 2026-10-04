@@ -1,0 +1,111 @@
+Index: apps/web/components/dashboard/hub-dashboard.tsx
+===================================================================
+--- apps/web/components/dashboard/hub-dashboard.tsx	before
++++ apps/web/components/dashboard/hub-dashboard.tsx	after
+@@ -2539,6 +2539,9 @@
+   const locale = useLocale();
+   const t = useTranslations('dashboard');
+   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
++  const [mediaFailed, setMediaFailed] = useState(false);
++  const [mediaLoading, setMediaLoading] = useState(true);
++  const [mediaRetryToken, setMediaRetryToken] = useState(0);
+   const isRtl = isRtlLocale(locale);
+   const sevVariant =
+     alert?.severity === 'critical'
+@@ -2547,6 +2550,21 @@
+         ? 'default'
+         : 'secondary';
+   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
++  const mediaUrl = mediaDialog === 'clip' ? evidenceMedia.videoUrl : evidenceMedia.imageUrl;
++  const mediaSrc = mediaUrl && mediaRetryToken > 0
++    ? `${mediaUrl}${mediaUrl.includes('?') ? '&' : '?'}retry=${mediaRetryToken}`
++    : mediaUrl;
++  useEffect(() => {
++    setMediaFailed(false);
++    setMediaLoading(true);
++    setMediaRetryToken(0);
++  }, [alert?.id, evidenceMedia.imageUrl, evidenceMedia.videoUrl]);
++  const openMediaDialog = (kind: 'snapshot' | 'clip') => {
++    setMediaFailed(false);
++    setMediaLoading(true);
++    setMediaRetryToken(0);
++    setMediaDialog(kind);
++  };
+   const rule = alert ? extractAiRuleAlertExportFields(alert.payload) : {};
+   const cameraParams = new URLSearchParams();
+   const recordingParams = new URLSearchParams();
+@@ -2627,7 +2645,7 @@
+                 <button
+                   type="button"
+                   onClick={() =>
+-                    evidenceMedia.imageUrl ? setMediaDialog('snapshot') : setMediaDialog('clip')
++                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip')
+                   }
+                   className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
+                   aria-label={t('alertSheet.openSnapshotPreview')}
+@@ -2647,7 +2665,7 @@
+               {evidenceMedia.videoUrl && (
+                 <button
+                   type="button"
+-                  onClick={() => setMediaDialog('clip')}
++                  onClick={() => openMediaDialog('clip')}
+                   className="text-primary text-left text-sm underline"
+                 >
+                   {t('alertSheet.viewRecordingClip')}
+@@ -2711,29 +2729,47 @@
+             </DialogDescription>
+           </DialogHeader>
+           <div className="bg-muted/30 overflow-hidden rounded-lg border">
+-            {mediaDialog === 'clip' && evidenceMedia.videoUrl ? (
++            {mediaFailed ? (
++              <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-sm">
++                <p>{t('alertSheet.mediaUnavailable')}</p>
++                <Button variant="outline" onClick={() => {
++                  setMediaRetryToken((value) => value + 1);
++                  setMediaFailed(false);
++                  setMediaLoading(true);
++                }}>
++                  {t('alertSheet.historyRetry')}
++                </Button>
++              </div>
++            ) : mediaDialog === 'clip' && mediaSrc ? (
+               <video
+-                key={evidenceMedia.videoUrl}
+-                src={evidenceMedia.videoUrl}
++                key={mediaSrc}
++                src={mediaSrc}
+                 className="max-h-[75vh] w-full bg-black"
+                 controls
+                 autoPlay
+                 playsInline
++                onLoadedData={() => setMediaLoading(false)}
++                onError={() => setMediaFailed(true)}
+               />
+-            ) : evidenceMedia.imageUrl ? (
+-              <AlertSnapshotImage
+-                src={evidenceMedia.imageUrl}
++            ) : mediaDialog === 'snapshot' && mediaSrc ? (
++              <img
++                key={mediaSrc}
++                src={mediaSrc}
+                 alt={t('alertSheet.snapshotAlt')}
+                 className="max-h-[75vh] w-full object-contain"
+-                fallbackClassName="h-64 w-full"
+-                fallbackLabel={t('alertsPanel.noImage')}
+-                loading="eager"
++                onLoad={() => setMediaLoading(false)}
++                onError={() => setMediaFailed(true)}
+               />
+             ) : (
+               <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
+                 {t('alertSheet.mediaUnavailable')}
+               </div>
+             )}
++            {mediaSrc && mediaLoading && !mediaFailed && (
++              <p role="status" className="text-muted-foreground p-3 text-center text-sm">
++                {t('alertSheet.mediaLoading')}
++              </p>
++            )}
+           </div>
+         </DialogContent>
+       </Dialog>

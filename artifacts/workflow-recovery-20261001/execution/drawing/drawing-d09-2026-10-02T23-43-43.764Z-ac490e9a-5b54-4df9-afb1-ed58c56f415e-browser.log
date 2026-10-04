@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:15532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:15532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:61:5 › D09 native Escape/Delete/cancel preserves the saved drawing and leaves no partial publish
+[1A[2K  1) [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:61:5 › D09 native Escape/Delete/cancel preserves the saved drawing and leaves no partial publish 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveValue[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByLabel('Rule name', { exact: true })
+    Expected: [32m"[7mI[27mndependent line"[39m
+    Received: [31m"ndependent line"[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toHaveValue" with timeout 5000ms[22m
+    [2m  - waiting for getByLabel('Rule name', { exact: true })[22m
+    [2m    9 × locator resolved to <input aria-label="Rule name" value="ndependent line" class="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 h-8 bg-slate-950/60"/>[22m
+    [2m      - unexpected value "ndependent line"[22m
+
+
+      72 |   const destructiveDialogs=await page.getByRole('dialog').count();const cancelButtons=destructiveDialogs?await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).count():0;const explicitCancelObserved=destructiveDialogs>0&&cancelButtons>0;
+      73 |   if(explicitCancelObserved){await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();await expect(deleteSelected).toBeEnabled();await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(page.getByLabel('Rule name',{exact:true})).toHaveValue('Independent line');}
+    > 74 |   else{await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(page.getByLabel('Rule name',{exact:true})).toHaveValue('Independent line');await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(page.getByLabel('Rule name',{exact:true})).toHaveValue('Independent line');}
+         |                                                                                                                                                                                                                                                                                        ^
+      75 |   const blank=await bounds(page);await page.mouse.click(blank.x+blank.width*.5,blank.y+blank.height*.5);await expect(deleteSelected).toBeDisabled();await expect(canvas).toBeFocused();
+      76 |   const saved=await save(page);expect(stable(saved.cold.draft)).toEqual(stable(original.draft));expect(saved.cold.published).toBeNull();expect(writes).toHaveLength(1);expect(publishes).toEqual([]);
+      77 |   await page.reload({waitUntil:'domcontentloaded'});await expect(canvas).toBeVisible();const reloaded=await cold(page.request);expect(stable(reloaded.draft)).toEqual(stable(original.draft));expect(reloaded.published).toBeNull();expect(publishes).toEqual([]);
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d09-connected-owner.spec.ts:74:280
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d09-2026-10-02T23-43-43.764Z-ac490e9a-5b54-4df9-afb1-ed58c56f415e-test-results\drawing-d09-connected-owne-b461b-d-leaves-no-partial-publish-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d09-2026-10-02T23-43-43.764Z-ac490e9a-5b54-4df9-afb1-ed58c56f415e-test-results\drawing-d09-connected-owne-b461b-d-leaves-no-partial-publish-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d09-2026-10-02T23-43-43.764Z-ac490e9a-5b54-4df9-afb1-ed58c56f415e-test-results\drawing-d09-connected-owne-b461b-d-leaves-no-partial-publish-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:24128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:24128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2/2] [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:81:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:61:5 › D09 native Escape/Delete/cancel preserves the saved drawing and leaves no partial publish 
+  1 passed (25.0s)

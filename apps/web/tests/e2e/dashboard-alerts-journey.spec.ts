@@ -3,6 +3,27 @@ import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 
 test.use({ serviceWorkers: 'block' });
 
+test('mobile navigation closes after following a link and restores focus after Escape', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockDashboardApis(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/en', { waitUntil: 'domcontentloaded' });
+  const trigger = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+  await trigger.click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press('Tab');
+  expect(await drawer.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await drawer.locator('a[href="/en/alerts"]').click();
+  await expect(page).toHaveURL(/\/en\/alerts/);
+  await expect(drawer).toBeHidden();
+  await page.locator('main').getByRole('button', { name: 'All', exact: true }).click();
+});
+
 const access = {
   principalType: 'user' as const,
   principalIds: ['dashboard-admin@example.test'],

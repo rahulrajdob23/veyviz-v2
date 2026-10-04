@@ -546,6 +546,7 @@ export function buildCalibrationFrameCreateInput(
 export function roisToCameraCalibrationDraft(
   rois: CalibrationRoi[],
   frame: CameraCalibrationFrame,
+  drawingRuleSet?: CameraCalibrationDraftInput['drawingRuleSet'],
 ): CameraCalibrationDraftInput {
   const entranceLines = rois
     .filter((roi) => roi.type === 'line' && roi.points.length >= 2)
@@ -629,6 +630,7 @@ export function roisToCameraCalibrationDraft(
     entranceLines,
     perimeterPolygons,
     ignoreRegions,
+    ...(drawingRuleSet ? { drawingRuleSet: structuredClone(drawingRuleSet) } : {}),
     validationErrors: [],
   };
 }

@@ -1,0 +1,341 @@
+Scope: 3 of 33 workspace projects
+
+> @veyviz/contracts@0.0.1 build C:\Users\rahul\.codex\worktrees\customer-native-signin\veyviz-mobile-app-v2\libs\contracts
+> tsc -p tsconfig.build.json
+
+
+> @veyviz/shared@0.0.1 build C:\Users\rahul\.codex\worktrees\customer-native-signin\veyviz-mobile-app-v2\libs\shared
+> tsc -p tsconfig.build.json
+
+
+> @veyviz/web@0.1.0 build C:\Users\rahul\.codex\worktrees\customer-native-signin\veyviz-mobile-app-v2\apps\web
+> next build
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\Users\rahul\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * C:\Users\rahul\.codex\worktrees\customer-native-signin\veyviz-mobile-app-v2\pnpm-lock.yaml
+
+   ▲ Next.js 15.5.24
+   - Experiments (use with caution):
+     ⨯ devtoolSegmentExplorer
+
+   Creating an optimized production build ...
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of C:\Users\rahul\.codex\worktrees\customer-native-signin\veyviz-mobile-app-v2\node_modules\.pnpm\next-intl@4.8_prmhxwmutmqnbmecqg7whdvdle\node_modules\next-intl\dist\esm\production\extractor\format\index.js for build dependencies failed at 'import(t)'.
+<w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+ ✓ Compiled successfully in 36.6s
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+(node:32944) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:12732) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:15388) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:15168) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:24380) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:30396) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:28908) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:20708) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:24728) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:26424) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:35492) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+(node:32972) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+(node:28724) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+   Generating static pages (0/78) ...
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+(node:31488) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+(node:4188) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+   Generating static pages (19/78) 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+   Generating static pages (38/78) 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+   Generating static pages (58/78) 
+[auth-redis] connection unavailable: 
+ ✓ Generating static pages (78/78)
+[auth-redis] connection unavailable: 
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                            Size  First Load JS
+┌ ○ /_not-found                                                       997 B         104 kB
+├ ● /[locale]                                                       22.1 kB         256 kB
+├   ├ /en
+├   └ /ar
+├ ● /[locale]/account/security                                      7.05 kB         139 kB
+├   ├ /en/account/security
+├   └ /ar/account/security
+├ ● /[locale]/admin/tools/drawing                                   34.7 kB         274 kB
+├   ├ /en/admin/tools/drawing
+├   └ /ar/admin/tools/drawing
+├ ● /[locale]/alerts                                                19.2 kB         259 kB
+├   ├ /en/alerts
+├   └ /ar/alerts
+├ ● /[locale]/analytics                                             24.7 kB         233 kB
+├   ├ /en/analytics
+├   └ /ar/analytics
+├ ● /[locale]/billing                                               6.58 kB         147 kB
+├   ├ /en/billing
+├   └ /ar/billing
+├ ● /[locale]/dashboard                                               330 B         103 kB
+├   ├ /en/dashboard
+├   └ /ar/dashboard
+├ ● /[locale]/devices                                               8.59 kB         149 kB
+├   ├ /en/devices
+├   └ /ar/devices
+├ ● /[locale]/forensics                                             13.7 kB         236 kB
+├   ├ /en/forensics
+├   └ /ar/forensics
+├ ● /[locale]/iam                                                   13.4 kB         224 kB
+├   ├ /en/iam
+├   └ /ar/iam
+├ ● /[locale]/inventory                                             21.9 kB         277 kB
+├   ├ /en/inventory
+├   └ /ar/inventory
+├ ● /[locale]/legal/accept                                          5.55 kB         158 kB
+├   ├ /en/legal/accept
+├   └ /ar/legal/accept
+├ ● /[locale]/legal/admin                                           4.67 kB         145 kB
+├   ├ /en/legal/admin
+├   └ /ar/legal/admin
+├ ● /[locale]/legal/docs                                            6.08 kB         140 kB
+├   ├ /en/legal/docs
+├   └ /ar/legal/docs
+├ ● /[locale]/live                                                  12.6 kB         261 kB
+├   ├ /en/live
+├   └ /ar/live
+├ ● /[locale]/lnpr                                                  23.2 kB         279 kB
+├   ├ /en/lnpr
+├   └ /ar/lnpr
+├ ● /[locale]/login                                                 2.87 kB         118 kB
+├   ├ /en/login
+├   └ /ar/login
+├ ● /[locale]/operations-ledger                                     24.7 kB         178 kB
+├   ├ /en/operations-ledger
+├   └ /ar/operations-ledger
+├ ● /[locale]/platform                                              5.77 kB         193 kB
+├   ├ /en/platform
+├   └ /ar/platform
+├ ● /[locale]/platform/staff                                        2.77 kB         164 kB
+├   ├ /en/platform/staff
+├   └ /ar/platform/staff
+├ ƒ /[locale]/platform/tenants/[id]                                 6.89 kB         175 kB
+├ ● /[locale]/recordings                                            11.8 kB         248 kB
+├   ├ /en/recordings
+├   └ /ar/recordings
+├ ● /[locale]/register                                              1.42 kB         134 kB
+├   ├ /en/register
+├   └ /ar/register
+├ ● /[locale]/reports                                               8.36 kB         148 kB
+├   ├ /en/reports
+├   └ /ar/reports
+├ ● /[locale]/reports/template                                      12.5 kB         155 kB
+├   ├ /en/reports/template
+├   └ /ar/reports/template
+├ ● /[locale]/settings                                              10.9 kB         266 kB
+├   ├ /en/settings
+├   └ /ar/settings
+├ ● /[locale]/settings/redis-publishers                             13.2 kB         206 kB
+├   ├ /en/settings/redis-publishers
+├   └ /ar/settings/redis-publishers
+├ ● /[locale]/settings/service-clients                                159 B         198 kB
+├   ├ /en/settings/service-clients
+├   └ /ar/settings/service-clients
+├ ƒ /[locale]/settings/service-clients/[clientId]                     159 B         198 kB
+├ ● /[locale]/watchlist                                             12.9 kB         244 kB
+├   ├ /en/watchlist
+├   └ /ar/watchlist
+├ ƒ /api/auth/discovery                                               330 B         103 kB
+├ ƒ /api/legal/public/current                                         330 B         103 kB
+├ ƒ /api/live/credentials                                             330 B         103 kB
+├ ○ /manifest.webmanifest                                             330 B         103 kB
+├ ○ /sw.js                                                            330 B         103 kB
+├ ƒ /web-api/[...path]                                                330 B         103 kB
+├ ƒ /web-api/account/session-security                                 330 B         103 kB
+├ ƒ /web-api/alert-types                                              330 B         103 kB
+├ ƒ /web-api/alert-types/[...path]                                    330 B         103 kB
+├ ƒ /web-api/alert-types/[id]                                         330 B         103 kB
+├ ƒ /web-api/alerts/notification-routing                              330 B         103 kB
+├ ƒ /web-api/analytics/operator-facts                                 330 B         103 kB
+├ ƒ /web-api/analytics/operator-facts/correction                      330 B         103 kB
+├ ƒ /web-api/bridge/ptz                                               330 B         103 kB
+├ ƒ /web-api/dashboard/events                                         330 B         103 kB
+├ ƒ /web-api/features                                                 330 B         103 kB
+├ ƒ /web-api/integrations/webhook-policy                              330 B         103 kB
+├ ƒ /web-api/live/client/credentials                                  330 B         103 kB
+├ ƒ /web-api/live/client/rtsp-access                                  330 B         103 kB
+├ ƒ /web-api/live/client/stream-token                                 330 B         103 kB
+├ ƒ /web-api/live/client/whep/[...path]                               330 B         103 kB
+├ ƒ /web-api/live/connector-transport/[operation]                     330 B         103 kB
+├ ƒ /web-api/live/credentials                                         330 B         103 kB
+├ ƒ /web-api/live/hd-leases                                           330 B         103 kB
+├ ƒ /web-api/live/hd-leases/[leaseId]                                 330 B         103 kB
+├ ƒ /web-api/live/hd-leases/release-batch                             330 B         103 kB
+├ ƒ /web-api/live/hd-status                                           330 B         103 kB
+├ ƒ /web-api/live/stream-token                                        330 B         103 kB
+├ ƒ /web-api/live/whep/[...path]                                      330 B         103 kB
+├ ƒ /web-api/platform/operations/[operationId]                        330 B         103 kB
+├ ƒ /web-api/platform/operators                                       330 B         103 kB
+├ ƒ /web-api/platform/tenants                                         330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]                                    330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/accept-verification                330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/approve                            330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/delete                             330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/modules                            330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/operations                         330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/plan-features                      330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/purge                              330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/reactivate                         330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/retry                              330 B         103 kB
+├ ƒ /web-api/platform/tenants/[id]/suspend                            330 B         103 kB
+├ ƒ /web-api/polygons                                                 330 B         103 kB
+├ ƒ /web-api/redis-publishers                                         330 B         103 kB
+├ ƒ /web-api/redis-publishers/[publisherId]                           330 B         103 kB
+├ ƒ /web-api/redis-publishers/[publisherId]/canary                    330 B         103 kB
+├ ƒ /web-api/redis-publishers/[publisherId]/handoff                   330 B         103 kB
+├ ƒ /web-api/redis-publishers/[publisherId]/reactivate                330 B         103 kB
+├ ƒ /web-api/redis-publishers/[publisherId]/revoke                    330 B         103 kB
+├ ƒ /web-api/redis-publishers/[publisherId]/rotate-password           330 B         103 kB
+├ ƒ /web-api/redis-publishers/[publisherId]/runtime-status            330 B         103 kB
+├ ƒ /web-api/redis-publishers/acl-fragment                            330 B         103 kB
+├ ƒ /web-api/redis-publishers/ca-certificate                          330 B         103 kB
+├ ƒ /web-api/redis-publishers/runtime-status                          330 B         103 kB
+├ ƒ /web-api/reports/recipients                                       330 B         103 kB
+├ ƒ /web-api/reports/run                                              330 B         103 kB
+├ ƒ /web-api/reports/summary                                          330 B         103 kB
+├ ƒ /web-api/reports/template-data                                    330 B         103 kB
+├ ƒ /web-api/reports/template-html                                    330 B         103 kB
+├ ƒ /web-api/service-clients                                          330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]                               330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]/certificates                  330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]/forensics-ai-config           330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]/forensics-ai-config/revoke    330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]/forensics-processor           330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]/revoke-active-certificate     330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]/topology-sync                 330 B         103 kB
+├ ƒ /web-api/service-clients/[clientId]/watchlist-sync                330 B         103 kB
+├ ƒ /web-api/service-clients/bootstrap-token                          330 B         103 kB
+├ ƒ /web-api/service-clients/principal-options                        330 B         103 kB
+├ ƒ /web-api/topology/cameras/[registryId]/ai-rule-criteria           330 B         103 kB
+├ ƒ /web-api/topology/cameras/[registryId]/calibration                330 B         103 kB
+├ ƒ /web-api/topology/cameras/[registryId]/calibration-frame          330 B         103 kB
+├ ƒ /web-api/topology/cameras/[registryId]/calibration-frame/image    330 B         103 kB
+├ ƒ /web-api/topology/cameras/[registryId]/calibration-readiness      330 B         103 kB
+├ ƒ /web-api/topology/cameras/[registryId]/calibration/publish        330 B         103 kB
+└ ƒ /web-api/ws-ticket                                                330 B         103 kB
++ First Load JS shared by all                                        103 kB
+  ├ chunks/5121-a86a3618af588436.js                                 46.6 kB
+  ├ chunks/88a39939-3e8e8e71bd8d5ce5.js                             54.2 kB
+  └ other shared chunks (total)                                     2.21 kB
+
+Route (pages)                                                          Size  First Load JS
+─ ƒ /api/auth/[...nextauth]                                             0 B        82.4 kB
++ First Load JS shared by all                                       82.4 kB
+  ├ chunks/framework-f00fddb9800f9292.js                            44.9 kB
+  ├ chunks/main-d821d975260413c2.js                                   35 kB
+  └ other shared chunks (total)                                      2.5 kB
+
+ƒ Middleware                                                        57.9 kB
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

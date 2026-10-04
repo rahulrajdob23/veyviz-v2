@@ -1,0 +1,163 @@
+{
+  "buildId": "6951wJyIPSaFH0tg7xIwm",
+  "records": [
+    {
+      "path": "apps/web/middleware.ts",
+      "sha256": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74"
+    },
+    {
+      "path": "apps/web/next.config.mjs",
+      "sha256": "a0a09bf79c82106383048a52fc39262b8e2dc19dcee9976974b05b58db83d92c"
+    },
+    {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "sha256": "728d397002d7d89c99f8b47d1c66a7a4397a2ad2b7bbe8895a944a150905bc74"
+    },
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "sha256": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f"
+    },
+    {
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "sha256": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17"
+    },
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "sha256": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a"
+    },
+    {
+      "path": "apps/web/components/alerts/incident-summary-details.tsx",
+      "sha256": "ec8ab21dfaaf7b641a1fe9590e2e729657c60a34c12c92aad39b5bb847903860"
+    },
+    {
+      "path": "apps/web/components/alerts/incident-event-history.tsx",
+      "sha256": "86e633fff203679affa99d34d1281637d2bcb160205731d6ceec52e44267087d"
+    },
+    {
+      "path": "apps/web/lib/dashboard-alert-count.ts",
+      "sha256": "706b76bc96b41bb1b1c4af1d96c22179d285e5ceb83cbef796cf79891f329acc"
+    },
+    {
+      "path": "apps/web/lib/server/upstream-policy.ts",
+      "sha256": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99"
+    },
+    {
+      "path": "apps/web/tests/e2e/helpers/local-auth.ts",
+      "sha256": "318771f71e0b3dea1aa356d9fec70df99ec842afded8ab9f674ab2a4998c799e"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "sha256": "23303d5e8f62f5fc1c233a5bc488126d229fae621e01992f5f269d1464bf674a"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "sha256": "da6a9ad7642af88c11e57242d938ba0e6e885f91e5c7b33bf4725e76e0ba7d22"
+    },
+    {
+      "path": "apps/web/lib/incident-period.ts",
+      "sha256": "a30b0a803ddd96940febe042e1f3d016d12942b4cb9bba8f9b0230f45e79cf63"
+    },
+    {
+      "path": "apps/web/i18n/messages/dashboard.ts",
+      "sha256": "a39c718eb1af8e2d3c6b54d33a0de21bf653f165569613f3341bb48902bd2c2b"
+    },
+    {
+      "path": "apps/web/i18n/messages/analytics.ts",
+      "sha256": "f57acd3104f9ed6b05379adcaa86b9f3ec5de499abbe5fb4d3bb8d16af1cde9d"
+    },
+    {
+      "path": "apps/web/components/layout/app-shell.tsx",
+      "sha256": "54ffd03fdf6950a27770b81283a39ab6567e0da0effc1e6a92197415c9c9f179"
+    },
+    {
+      "path": "apps/web/components/layout/sidebar.tsx",
+      "sha256": "05b714895ba1fdbe1e25d20d32b839b86c07aac247c135f6c3b4de80467556b1"
+    },
+    {
+      "path": "apps/web/components/layout/top-bar.tsx",
+      "sha256": "1a8a5142263cde9d4c443edce9dd10fef0a88c6e67043565c5ba31c62037d6c9"
+    },
+    {
+      "path": "apps/web/components/ui/sheet.tsx",
+      "sha256": "4f260f3b27f0a2f7ed3de37cc7aa824ab96fe5917d27193f68939aecc34bcfb2"
+    },
+    {
+      "path": "apps/web/lib/logout.ts",
+      "sha256": "6418e88077910ad024309e93cb2f5c8f0b166a9712527ae9ae25d078b454849d"
+    },
+    {
+      "path": "apps/web/lib/alerts-url-state.ts",
+      "sha256": "445661feb38c5462ef71d947b66a85eee61c33ef43eb48ff109f922aa257ebd5"
+    },
+    {
+      "path": "apps/web/store/filters.ts",
+      "sha256": "b95586d3b0e90fd52858e57c631989a7e9822c8d14c0332a06cb10bfdb4429f1"
+    },
+    {
+      "path": "apps/web/pages/api/auth/[...nextauth].ts",
+      "sha256": "5ed723835fc297341a16a15e6ad8f95e506fa6bc2d805793b09ac3975e25a472"
+    },
+    {
+      "path": "apps/web/lib/auth/request-auth.ts",
+      "sha256": "fd2480bde0813070b2feb9bf0682c53c89fcaa73082a1b10dd1ca5f041cdc447"
+    },
+    {
+      "path": "apps/web/app/web-api/[...path]/route.ts",
+      "sha256": "75303d0ef6358147ee972f43ffb1edaa7a11128622ce8fb2344123f5caba918d"
+    },
+    {
+      "path": "apps/web/components/alerts/alert-snapshot-image.tsx",
+      "sha256": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+      "basis": "New exact incident-detail source enumeration; no old pin changed"
+    },
+    {
+      "path": "apps/web/lib/ai-rule-alert-summary.ts",
+      "sha256": "9c1abe225f64446a15294b4111e183a9da45d5b7882060487ec871e0a8802fb4",
+      "basis": "New exact incident-detail source enumeration; no old pin changed"
+    }
+  ],
+  "reviewedSupportAdvancements": [
+    "apps/web/app/[locale]/lnpr/page.tsx",
+    "apps/web/.next/BUILD_ID",
+    "apps/web/.next/server/app-paths-manifest.json"
+  ],
+  "reviewedFixedPeriodAdvancement": [
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "beforeSha256": "36509e4c9252b754fdfbde4d02df315343975fe5603d7767eafeb543baca689f",
+      "afterSha256": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f"
+    },
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "beforeSha256": "289fb4d26f6620b297ade3ee38fb6cf5160909001bbe3c0f36a56740cdd69a70",
+      "afterSha256": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "beforeSha256": "55d1659150e4e9bd93ad827b7a4ae347a42009076465845d20eea469dd096390",
+      "afterSha256": "35e15da6ec8441cabc343f81041ebfbb105319e4244ecbd6d8971f154936fc2e"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "beforeSha256": "b65212128800e42a5c9ba11b32227c8cac3f7e1a3b188c87dce1651e2822fd90",
+      "afterSha256": "f6801059a21876d19ce7693c9926217d81464e90a8bff719f6e324f0d78c52c0"
+    }
+  ],
+  "reviewedSiteCaseAdvancement": [
+    {
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "beforeSha256": "ab7a64aec20b7c9733bcd1df99ce8652efc31bc5c66a53e94518854b0b130ff3",
+      "afterSha256": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "beforeSha256": "35e15da6ec8441cabc343f81041ebfbb105319e4244ecbd6d8971f154936fc2e",
+      "afterSha256": "aed1df683274946b8d34de2090413cc5567f12bda84f7f63f952b720deedbf11"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "beforeSha256": "f6801059a21876d19ce7693c9926217d81464e90a8bff719f6e324f0d78c52c0",
+      "afterSha256": "ae80987cf421984b022b3dbea324bc95055c33b30350849011448a04e35ee452"
+    }
+  ]
+}

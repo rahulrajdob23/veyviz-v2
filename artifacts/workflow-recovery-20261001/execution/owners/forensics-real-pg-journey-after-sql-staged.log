@@ -1,0 +1,313 @@
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"module_load","state":"started","capturedAt":"2026-10-02T04:57:26.394Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"module_load","state":"completed","capturedAt":"2026-10-02T04:57:26.759Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"mongo_connect","state":"started","capturedAt":"2026-10-02T04:57:26.760Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"mongo_connect","state":"completed","capturedAt":"2026-10-02T04:57:26.786Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_sites","state":"started","capturedAt":"2026-10-02T04:57:26.801Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_sites","state":"completed","capturedAt":"2026-10-02T04:57:26.936Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_cameras","state":"started","capturedAt":"2026-10-02T04:57:26.936Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_cameras","state":"completed","capturedAt":"2026-10-02T04:57:26.956Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_iam_bindings","state":"started","capturedAt":"2026-10-02T04:57:26.956Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_iam_bindings","state":"completed","capturedAt":"2026-10-02T04:57:26.966Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_iam_permissions","state":"started","capturedAt":"2026-10-02T04:57:26.967Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_iam_permissions","state":"completed","capturedAt":"2026-10-02T04:57:26.980Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_watchlist","state":"started","capturedAt":"2026-10-02T04:57:26.980Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_watchlist","state":"completed","capturedAt":"2026-10-02T04:57:26.991Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_recordings","state":"started","capturedAt":"2026-10-02T04:57:26.992Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"seed_recordings","state":"completed","capturedAt":"2026-10-02T04:57:27.006Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_0","state":"started","capturedAt":"2026-10-02T04:57:27.014Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_0","state":"completed","capturedAt":"2026-10-02T04:57:27.024Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_1","state":"started","capturedAt":"2026-10-02T04:57:27.026Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_1","state":"completed","capturedAt":"2026-10-02T04:57:27.064Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_2","state":"started","capturedAt":"2026-10-02T04:57:27.069Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_2","state":"completed","capturedAt":"2026-10-02T04:57:27.072Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_3","state":"started","capturedAt":"2026-10-02T04:57:27.075Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_3","state":"completed","capturedAt":"2026-10-02T04:57:27.078Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_4","state":"started","capturedAt":"2026-10-02T04:57:27.082Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_4","state":"completed","capturedAt":"2026-10-02T04:57:27.084Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"postgres_journey","state":"started","capturedAt":"2026-10-02T04:57:27.087Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"postgres_fixture_create","state":"started","capturedAt":"2026-10-02T04:57:27.088Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"postgres_fixture_create","state":"completed","capturedAt":"2026-10-02T04:57:27.177Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"identity_fixture_create","state":"started","capturedAt":"2026-10-02T04:57:27.178Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"identity_fixture_create","state":"completed","capturedAt":"2026-10-02T04:57:27.220Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_5","state":"started","capturedAt":"2026-10-02T04:57:27.826Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_5","state":"completed","capturedAt":"2026-10-02T04:57:27.830Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_6","state":"started","capturedAt":"2026-10-02T04:57:27.835Z"}
+{"runId":"a86fbaa8-3965-46e4-b852-d97ebd54c00a","pid":22448,"stage":"owner_start_6","state":"completed","capturedAt":"2026-10-02T04:57:27.836Z"}
+{"ts":"2026-10-02T04:57:28.543Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":4.457,"rolePermissionQueryMs":3.805,"candidateFilterMs":0.065,"cameraLoopMs":0.443,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":9.899}
+{"ts":"2026-10-02T04:57:28.565Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.559,"rolePermissionQueryMs":2.46,"candidateFilterMs":0.008,"cameraLoopMs":0.046,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.327}
+{"ts":"2026-10-02T04:57:28.592Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.317,"rolePermissionQueryMs":1.881,"candidateFilterMs":0.007,"cameraLoopMs":0.042,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.417}
+{"ts":"2026-10-02T04:57:28.605Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.015,"rolePermissionQueryMs":1.923,"candidateFilterMs":0.007,"cameraLoopMs":0.034,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.112}
+{"ts":"2026-10-02T04:57:28.622Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.471,"rolePermissionQueryMs":3.268,"candidateFilterMs":0.01,"cameraLoopMs":0.048,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":6.031}
+{"ts":"2026-10-02T04:57:28.647Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.447,"rolePermissionQueryMs":2.395,"candidateFilterMs":0.012,"cameraLoopMs":0.048,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.082}
+{"ts":"2026-10-02T04:57:28.699Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.157,"rolePermissionQueryMs":2.142,"candidateFilterMs":0.006,"cameraLoopMs":0.021,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.464}
+{"ts":"2026-10-02T04:57:28.717Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.777,"rolePermissionQueryMs":1.825,"candidateFilterMs":0.006,"cameraLoopMs":0.011,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.754}
+{"ts":"2026-10-02T04:57:28.733Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.007,"rolePermissionQueryMs":1.742,"candidateFilterMs":0.027,"cameraLoopMs":0.019,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.943}
+(node:22448) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+{"ts":"2026-10-02T04:57:41.686Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.521,"rolePermissionQueryMs":3.147,"candidateFilterMs":0.016,"cameraLoopMs":0.019,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":6.991}
+{
+  "status": "failed",
+  "stage": "controlled_external_worker_journey",
+  "mongoDbName": "workflow_forensics_routing_1dc72286e6b748f7a7dfd6719f7430e6",
+  "pgDbName": "workflow_forensics_3650374b45de4eadaa56a7491cac1381",
+  "identityDbName": "workflow_identity_3650374b45de4eadaa56a7491cac1381",
+  "errorName": "AssertionError",
+  "message": "Expected values to be strictly equal:\n\nfalse !== true\n",
+  "checks": [
+    "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+    "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read"
+  ],
+  "media": {
+    "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "clipBytes": 4392489,
+    "faceBytes": 5068
+  },
+  "workerEvents": [
+    {
+      "event": "ready",
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-error",
+      "taskId": "1c0afdeb-7aec-4a73-b0e6-748091286478",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "1c0afdeb-7aec-4a73-b0e6-748091286478",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "error",
+      "taskId": "1c0afdeb-7aec-4a73-b0e6-748091286478",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "resultCount": 2,
+      "httpStatus": 200
+    }
+  ],
+  "callbackFailures": [],
+  "domainBoundaryFailures": [],
+  "callbacks": [
+    {
+      "callbackStatus": "queued",
+      "taskId": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "1c0afdeb-7aec-4a73-b0e6-748091286478",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "error",
+      "taskId": "1c0afdeb-7aec-4a73-b0e6-748091286478",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "ownerStatus": "running",
+      "resultCount": 1
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "ownerStatus": "running",
+      "resultCount": 2
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "ownerStatus": "running",
+      "resultCount": 2
+    }
+  ],
+  "dispatches": [
+    {
+      "search_id": "7a520e6f-9cf5-46aa-bbe0-df5025d87e36",
+      "task_id": "173c2166-f2bc-45ce-99b3-9a340d83fd50",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "7a520e6f-9cf5-46aa-bbe0-df5025d87e36",
+      "task_id": "1c0afdeb-7aec-4a73-b0e6-748091286478",
+      "person_id": "person-error",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "7a520e6f-9cf5-46aa-bbe0-df5025d87e36",
+      "task_id": "b3d2b912-e2ca-43c4-9ae3-49d184245623",
+      "person_id": "person-a",
+      "status": "accepted",
+      "attempt_count": 2,
+      "last_error": ""
+    }
+  ],
+  "workerExitCode": null,
+  "workerStderr": "",
+  "capturedAt": "2026-10-02T04:57:42.950Z"
+}
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+false !== true
+
+    at runPgJourney (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\forensics-real-pg-journey.cjs:250:54)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async main (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\forensics-real-pg-journey.cjs:340:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

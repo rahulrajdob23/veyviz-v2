@@ -1,0 +1,64 @@
+{
+  "auditedAt": "2026-10-03T00:11:52.902Z",
+  "receipts": [
+    {
+      "receipt": {
+        "path": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R04-core-first-commit-2026-10-03T00-05-43.842Z-efab732e-5c48-44f6-8d96-a144280aba63.json",
+        "sha256": "33bfeaf64dc7a3b8bdcf4a7c60b7a725b125dbdc57fac0b58d28b690d4f1c109"
+      },
+      "status": "passed",
+      "checks": 9,
+      "sourcesUnchanged": 17,
+      "cleanup": {
+        "ownedAppsClosed": 1,
+        "ownerInstancesClosed": 7,
+        "mongoConnectionsClosed": 2
+      }
+    },
+    {
+      "receipt": {
+        "path": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R04-core-camera-capacity-2026-10-03T00-10-17.180Z-07194862-b36b-4869-b5d2-afa41c130d47.json",
+        "sha256": "9562bfb56a71940a8337593b1f7c5cdeabace9e06b77f032a5e616adadef4f9d"
+      },
+      "status": "failed",
+      "checks": 3,
+      "sourcesUnchanged": 17,
+      "cleanup": {
+        "ownedAppsClosed": 1,
+        "ownerInstancesClosed": 2,
+        "mongoConnectionsClosed": 2
+      },
+      "failure": {
+        "name": "Error",
+        "message": "Reproduced ingestion capacity defect: unrelated camera inventory prevents exact valid recognition resolution"
+      }
+    }
+  ],
+  "logs": [
+    {
+      "path": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R04-core-native-first.log",
+      "sha256": "30316e08e375837a185d49186a3052a8b8dddffcfa537539713cbbef2a707e51"
+    },
+    {
+      "path": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R04-core-camera-capacity-before.log",
+      "sha256": "6ec58888c39685ab509525ca5f87fc9dea03a6d34562e28672866c38e842ca48"
+    }
+  ],
+  "sourceFreezeUnchanged": true,
+  "proposal": {
+    "existingCommand": "cameras.list",
+    "query": "cameraRef exact union of canonical id and local cameraId; existing tenant and optional agent filter; page1/limit2",
+    "files": [
+      "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
+      "services/lpr/src/domains/lpr-recognition-materializer.service.spec.ts",
+      "services/topology/src/services/cameras.service.ts",
+      "services/topology/src/services/cameras.service.spec.ts"
+    ],
+    "reason": "Existing cameraId query only filters the local field. Existing live-reference resolver requires an agent and selects the first match; it cannot independently establish optional-agent canonical/local union uniqueness."
+  },
+  "limitations": [
+    "Core first-commit evidence is current policy observed at first processing, not policy in force at earlier source occurrence.",
+    "Historical records remain unknown; no backfill. Reports/count contract remains deferred and full R04 remains open.",
+    "Capacity correction is not implemented or claimed by these frozen receipts."
+  ]
+}

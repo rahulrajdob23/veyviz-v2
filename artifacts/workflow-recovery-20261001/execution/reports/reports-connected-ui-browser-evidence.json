@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "oldRunId": "RPT-tenanta-IDEM-7de752ed7df736119b19da1b",
+  "newRunId": "RPT-tenanta-IDEM-659a79499a169ce413702a60",
+  "frozenInterval": {
+    "reportRunId": "RPT-tenanta-IDEM-7de752ed7df736119b19da1b",
+    "relativeWindow": true,
+    "tenantId": "tenant-a",
+    "site": "site-a",
+    "locale": "en",
+    "timezone": "Asia/Calcutta",
+    "from": "2026-10-02T04:59:14.662Z",
+    "to": "2026-10-02T05:59:14.662Z",
+    "generatedAt": "2026-10-02T05:59:14.662Z",
+    "user": null,
+    "tenant": null,
+    "source": null,
+    "trigger": null,
+    "reason": null,
+    "requestedBy": null
+  },
+  "oldRevision": 169,
+  "newRevision": 170,
+  "forecastStatus": "unavailable",
+  "identityIAM": "controlled local seams",
+  "signedGeneration": "not tested"
+}

@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "downstreamHiddenCameraStatus": 404,
+  "queryContract": "DeliveryQuerySchema; omit unsupported siteId selector",
+  "appSourceSha256": "4a20520e6bbb46a62891a7cd8459b3b0a79b92abdc5745bd1d41af0634bcc359",
+  "appDistSha256": "64dbceda16661aa7ffb247908a7e65fd9746f22dd7505313c57922f8b64dca4c",
+  "checks": 2
+}

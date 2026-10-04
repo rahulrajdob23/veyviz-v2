@@ -1,4 +1,5 @@
 import { readSiteReportFacts, type ReportOwnerRead } from './report-site-facts';
+import { reportOwnerSummaryFixture } from './__fixtures__/report-owner-summary.fixture';
 
 const scope = {
   tenantId: 'tenant-a',
@@ -6,14 +7,6 @@ const scope = {
   cameraIds: ['camera-a'],
   from: 100,
   to: 200,
-};
-const visit = {
-  tenantId: 'tenant-a',
-  totalVisits: 3,
-  uniqueVehicles: 2,
-  monitoredHits: 1,
-  restrictedHits: 0,
-  averageDwellMinutes: 2.5,
 };
 const deliveryStates = {
   test_only: 0,
@@ -32,20 +25,19 @@ function owner(
 ) {
   return jest.fn<ReturnType<ReportOwnerRead>, Parameters<ReportOwnerRead>>(
     async (_owner, command, payload) => {
-      const reportScope = ownerScope(payload);
-      if (command === 'lpr.visit_summary') return visit;
-      if (command === 'recordings.list') return { meta: { total: 4 } };
+      if (command === 'lpr.report_summary') return reportOwnerSummaryFixture(command,payload,3);
+      if (command === 'recordings.report_summary') return reportOwnerSummaryFixture(command,payload,4);
       if (command === 'forensics.report.site-summary')
         return { ...forensicsSummary(payload), ...forensicsOverrides };
       const emptyCameraScope = (payload.cameraIds as string[]).length === 0;
       if (command === 'watchlist.report_summary')
-        return {
-          scope: reportScope,
-          coverage: 'retained_owner_records',
-          counts: emptyCameraScope
+        {
+          const result = reportOwnerSummaryFixture(command,payload);
+          const counts = emptyCameraScope
             ? { matched: 0, belowThreshold: 0, indeterminate: 0, unknownDecision: 0 }
-            : { matched: 3, belowThreshold: 2, indeterminate: 1, unknownDecision: 4 },
-        };
+            : { matched: 3, belowThreshold: 2, indeterminate: 1, unknownDecision: 4 };
+          return {...result,counts,matches:{...result.matches,counts}};
+        }
       if (command === 'notification-deliveries.summary')
         return {
           ...ownerSummary(payload),
@@ -70,17 +62,16 @@ function owner(
 it('requests scoped owner aggregates and retains only aggregate match and delivery evidence', async () => {
   const read = owner();
   const result = await readSiteReportFacts(scope, read);
-  expect(read).toHaveBeenCalledWith('lpr', 'lpr.visit_summary', {
+  expect(read).toHaveBeenCalledWith('lpr', 'lpr.report_summary', {
     tenantId: 'tenant-a',
+    siteId: 'site-a',cameraIds:['camera-a'],
     allowedCameraIds: ['camera-a'],
-    from: '100',
-    to: '199',
+    from: 100,
+    to: 200,
   });
-  expect(read).toHaveBeenCalledWith('recordings', 'recordings.list', {
-    tenantId: 'tenant-a',
-    query: { page: 1, limit: 1, cameraIds: ['camera-a'], from: 100, to: 199 },
-  });
+  expect(read).toHaveBeenCalledWith('recordings', 'recordings.report_summary', {...scope,allowedCameraIds:scope.cameraIds});
   expect(read).toHaveBeenCalledWith('watchlist', 'watchlist.report_summary', {
+    allowedCameraIds:['camera-a'],
     tenantId: 'tenant-a',
     siteId: 'site-a',
     cameraIds: ['camera-a'],
@@ -140,8 +131,8 @@ it('requests scoped owner aggregates and retains only aggregate match and delive
 
 it('marks mismatched tenant, camera, window, and malformed owner facts unavailable', async () => {
   const read: ReportOwnerRead = async (_owner, command, payload) => {
-    if (command === 'lpr.visit_summary') return { ...visit, tenantId: 'other-tenant' };
-    if (command === 'recordings.list') return { meta: { total: -1 } };
+    if (command === 'lpr.report_summary') return {...reportOwnerSummaryFixture(command,payload),scope:{...ownerScope(payload),tenantId:'other-tenant'}};
+    if (command === 'recordings.report_summary') return { meta: { total: -1 } };
     if (command === 'watchlist.report_summary')
       return {
         ...ownerSummary(payload),
@@ -177,6 +168,7 @@ it('preserves a verified zero for empty camera scope without widening to tenant 
   expect(
     read.mock.calls.find(([, command]) => command === 'watchlist.report_summary')?.[2],
   ).toEqual({
+    allowedCameraIds:[],
     tenantId: 'tenant-a',
     siteId: 'site-a',
     cameraIds: [],
@@ -194,6 +186,8 @@ it('preserves a verified zero for empty camera scope without widening to tenant 
 it('records a timestamped scoped camera snapshot and keeps missing state separate from offline', async () => {
   const result = await readSiteReportFacts(scope, owner(), {
     capturedAt: '2026-03-25T12:00:00.000Z',
+    observedFrom: '2026-03-25T10:00:00.000Z',
+    dataThrough: '2026-03-25T11:00:00.000Z',
     configuredCameras: 4,
     onlineCameras: 1,
     degradedCameras: 1,
@@ -204,6 +198,9 @@ it('records a timestamped scoped camera snapshot and keeps missing state separat
   expect(result.sources.systemHealth).toMatchObject({
     status: 'partial',
     source: 'topology.cameras + live_state.current_status',
+    capturedAt: '2026-03-25T12:00:00.000Z',
+    observedFrom: '2026-03-25T10:00:00.000Z',
+    dataThrough: '2026-03-25T11:00:00.000Z',
     timeBasis: expect.stringContaining('2026-03-25T12:00:00.000Z'),
     metrics: {
       configuredCameras: 4,
@@ -214,7 +211,44 @@ it('records a timestamped scoped camera snapshot and keeps missing state separat
     },
   });
   expect(result.sources.systemHealth.reason).toContain('not offline');
+  expect(result.sources.systemHealth.timeBasis).toContain('Retained camera status snapshot');
+  expect(result.sources.systemHealth.timeBasis).toContain('2026-03-25T10:00:00.000Z');
+  expect(result.sources.systemHealth.timeBasis).toContain('2026-03-25T11:00:00.000Z');
   expect(result.sources.systemHealth.reason).toContain('does not establish historical uptime');
+});
+
+it('keeps missing observation times unknown instead of substituting collection capture', async () => {
+  const result = await readSiteReportFacts(scope, owner(), {
+    capturedAt: '2026-03-25T12:00:00.000Z',
+    configuredCameras: 1,
+    onlineCameras: 1,
+    degradedCameras: 0,
+    confirmedOfflineCameras: 0,
+    unreportedCameras: 0,
+  });
+  expect(result.sources.systemHealth).toMatchObject({
+    status: 'available',
+    capturedAt: '2026-03-25T12:00:00.000Z',
+    observedFrom: null,
+    dataThrough: null,
+  });
+  expect(result.sources.systemHealth.timeBasis).toContain('source observation times are unavailable');
+});
+
+it('rejects malformed observation timestamps without presenting fresh camera evidence', async () => {
+  const result = await readSiteReportFacts(scope, owner(), {
+    capturedAt: '2026-03-25T12:00:00.000Z',
+    observedFrom: 'not-a-timestamp',
+    dataThrough: '2026-03-25T11:00:00.000Z',
+    configuredCameras: 1,
+    onlineCameras: 1,
+    degradedCameras: 0,
+    confirmedOfflineCameras: 0,
+    unreportedCameras: 0,
+  });
+  expect(result.sources.systemHealth.status).toBe('unavailable');
+  expect(result.sources.systemHealth.metrics).toBeUndefined();
+  expect(result.sources.systemHealth.dataThrough).toBeUndefined();
 });
 
 it('rejects delivery totals and camera snapshots whose component counts do not reconcile', async () => {
@@ -278,6 +312,103 @@ it('marks owner read failures unavailable without repeating the scope request', 
   expect(result.sources.notifications.status).toBe('unavailable');
   expect(result.sources.forensics.status).toBe('unavailable');
   expect(result.sources.forensics.metrics).toBeUndefined();
+});
+
+it('separates current tenant inventory from partial period facts and preserves capture audit', async () => {
+  const result = await readSiteReportFacts(scope,owner());
+  expect(result.sources.lprPolicies).toMatchObject({status:'available',attribution:'tenant_wide',metrics:{policyInventory:2},capturedAt:'2026-03-25T12:00:00.000Z',dataThrough:null});
+  expect(result.sources.lpr).toMatchObject({status:'partial',metrics:{totalVisits:3},basis:'retained_owner_records'});
+  expect(result.sources.lprDecisions.metrics).toMatchObject({decisionEvents:0,distinctDecidedVisits:0});
+  expect(result.sources.watchlistProfiles).toMatchObject({attribution:'tenant_wide',metrics:{profileInventory:3}});
+  expect(result.sources.recordings.metrics).toMatchObject({indexedCoverageMs:80,indexedGapsMs:20});
+  expect(result.sources.recordingMedia.metrics).toMatchObject({mediaCoverageMs:0,unknownSegments:4});
+  expect(result.sources.recordingPlayback).toMatchObject({status:'unavailable'});
+  expect(result.sources.recordingPlayback.metrics).toBeUndefined();
+});
+
+it.each(['camera coverage','media coverage','counts'] as const)('rejects invalid owner %s entirely', async scenario => {
+  const read:ReportOwnerRead = async (_owner,command,payload) => {
+    const result = reportOwnerSummaryFixture(command,payload,4);
+    if (command === 'recordings.report_summary') {
+      if (scenario === 'camera coverage') result.indexed.cameras[0].cameraId = 'other';
+      if (scenario === 'media coverage') result.mediaAvailable.cameras[0] = {cameraId:'camera-a',durationMs:100,gapsMs:0};
+      if (scenario === 'counts') result.mediaAvailable.unknownSegments = 10;
+    }
+    return result;
+  };
+  const result = await readSiteReportFacts(scope,read);
+  expect(result.sources.recordings.status).toBe('unavailable');
+  expect(result.sources.recordingMedia.status).toBe('unavailable');
+});
+
+it('keeps absent older owner actor/policy-hit sections unavailable without inventing zero counts', async () => {
+  const facts = await readSiteReportFacts(scope, owner());
+  expect(facts.sources.lprActors).toMatchObject({ status: 'unavailable', reason: expect.stringContaining('did not provide verified actor') });
+  expect(facts.sources.lprPolicyHits).toMatchObject({ status: 'unavailable', reason: expect.stringContaining('immutable historical') });
+  expect(facts.sources.lprActors.metrics).toBeUndefined();
+  expect(facts.sources.lprPolicyHits.metrics).toBeUndefined();
+});
+
+it('admits only count-based actor evidence and retains the historical policy-hit authority gap', async () => {
+  const base = owner();
+  const read: ReportOwnerRead = async (ownerName, command, payload) => {
+    if (command !== 'lpr.report_summary') return base(ownerName, command, payload);
+    const result = reportOwnerSummaryFixture(command, payload, 3);
+    return { ...result, decisions: { ...result.decisions, events: 3, distinctVisits: 2,
+      byDecision: { ...result.decisions.byDecision, resolved: 3 } },
+      actors: { capturedAt: result.decisions.capturedAt, dataThrough: null, completeness: 'partial', reason: 'Retained history has no completeness watermark.', basis: 'decision_time_retained_principals', events: 3, distinctActors: 2, unknownActorEvents: 1 },
+      policyHits: { capturedAt: result.decisions.capturedAt, dataThrough: null, completeness: 'unavailable', basis: 'historical_policy_evaluations_not_retained', reason: 'Immutable evaluated-policy history is not retained.' } };
+  };
+  const facts = await readSiteReportFacts(scope, read);
+  expect(facts.sources.lprActors).toMatchObject({ status: 'partial', basis: 'decision_time_retained_principals', metrics: { decisionEvents: 3, distinctActors: 2, unknownActorEvents: 1 } });
+  expect(facts.sources.lprPolicyHits).toMatchObject({ status: 'unavailable', reason: expect.stringContaining('Immutable') });
+  expect(facts.sources.lprPolicyHits.metrics).toBeUndefined();
+});
+
+it.each(['valid', 'bad-count', 'raw-ID'] as const)('admits only reconciled partial first-processing policy observations (%s)', async scenario => {
+  const base = owner(), evaluatedFrom='2026-10-03T00:00:00.000Z',evaluatedThrough='2026-10-03T00:01:00.000Z';
+  const read: ReportOwnerRead = async (name, command, payload) => {
+    const result = await base(name,command,payload);
+    if(command !== 'lpr.report_summary') return result;
+    const policyHits = { capturedAt: '2026-10-03T00:02:00.000Z',dataThrough:null,completeness:'partial',
+      basis:'first_commit_retained_policy_observations',reason:'Partial retained first-processing observations; legacy records unknown.',
+      total:6,evaluated:5,matched:4,noMatch:1,unknown:1,byMode:{log_only:1,monitor:1,restrict:1,auto_allow:1},evaluatedFrom,evaluatedThrough };
+    return {...result as object, policyHits:{...policyHits,...(scenario==='bad-count'?{matched:5}:{}),...(scenario==='raw-ID'?{policyIds:['private-policy']}:{} )}};
+  };
+  const facts = await readSiteReportFacts(scope,read),hits=facts.sources.lprPolicyHits;
+  if(scenario !== 'valid') {expect(hits.status).toBe('unavailable');expect(hits.metrics).toBeUndefined();return;}
+  expect(hits).toMatchObject({status:'partial',dataThrough:null,evaluatedFrom,evaluatedThrough,metrics:{
+    recognitionEvents:6,evaluatedRecognitionEvents:5,policyHitEvents:4,noPolicyMatchEvents:1,unknownPolicyEvaluationEvents:1,
+    log_only:1,monitor:1,restrict:1,auto_allow:1 }});
+  expect(hits.timeBasis).toContain('[from,to)');expect(hits.timeBasis).toContain('not necessarily in force');
+  expect(hits.timeBasis).toContain(evaluatedFrom);expect(JSON.stringify(hits)).not.toContain('private-policy');
+});
+
+it.each(['partial', 'unavailable', 'absent'] as const)('retains tenant-wide profile-sync evidence honestly (%s)', async state => {
+  const base = owner();
+  const read: ReportOwnerRead = async (ownerName, command, payload) => {
+    const result = await base(ownerName, command, payload) as Record<string, any>;
+    if (command !== 'watchlist.report_summary' || state === 'absent') return result;
+    return { ...result, profileChanges: { capturedAt: result.matches.capturedAt, dataThrough: null,
+      completeness: state, basis: 'retained_profile_sync_events', attribution: 'tenant_wide',
+      reason: state === 'partial' ? 'Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.' : 'Retained synchronization stream unavailable.',
+      ...(state === 'partial' ? { total: 4, upserted: 3, deleted: 1 } : {}) } };
+  };
+  const facts = await readSiteReportFacts(scope, read);
+  expect(facts.sources.watchlistProfiles.metrics?.profileInventory).toBe(3);
+  expect(facts.sources.watchlist.metrics?.confirmedMatchAlerts).toBe(3);
+  const changes = facts.sources.watchlistProfileChanges;
+  expect(changes.status).toBe(state === 'partial' ? 'partial' : 'unavailable');
+  expect(changes.attribution).toBe('tenant_wide');
+  expect(changes.timeBasis).toContain('[from,to)');
+  if (state === 'partial') {
+    expect(changes.metrics).toEqual({ profileChangeEvents: 4, profileUpserts: 3, profileDeletions: 1 });
+    expect(changes.reason).toContain('stream trimming and projection gaps');
+    expect(changes.dataThrough).toBeNull();
+  } else {
+    expect(changes.metrics).toBeUndefined();
+    expect(changes.reason).toContain(state === 'absent' ? 'did not provide' : 'unavailable');
+  }
 });
 
 function ownerScope(payload: Record<string, unknown>) {

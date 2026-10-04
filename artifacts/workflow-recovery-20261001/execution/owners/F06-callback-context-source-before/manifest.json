@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-10-03T04:40:25.873Z",
+  "files": {
+    "services/forensics/src/domains/forensics/forensics.service.ts": {
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\owners\\F06-callback-context-source-before\\services__forensics__src__domains__forensics__forensics.service.ts",
+      "sha256": "3cb4b196e71517632442e69e69479eaf70ab8d2801fb4adecfaa25fcd4776ce6"
+    },
+    "services/forensics/src/services/forensics.service.spec.ts": {
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\owners\\F06-callback-context-source-before\\services__forensics__src__services__forensics.service.spec.ts",
+      "sha256": "a3aad510e92cf8e3feb7d67bff15b5159937647832347cadb974553caa54c9cc"
+    }
+  }
+}

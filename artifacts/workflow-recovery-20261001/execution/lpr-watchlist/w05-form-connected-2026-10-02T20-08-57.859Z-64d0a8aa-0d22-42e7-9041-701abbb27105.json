@@ -1,0 +1,273 @@
+{
+  "completed": false,
+  "tenantId": "w05-64d0a8aa-0d22-42e7-9041-701abbb27105",
+  "foreignTenantId": "w05-foreign-64d0a8aa-0d22-42e7-9041-701abbb27105",
+  "dbName": "workflow_w05_64d0a8aa0d2242e79041701abbb27105",
+  "runId": "64d0a8aa-0d22-42e7-9041-701abbb27105",
+  "checks": [],
+  "pins": [
+    {
+      "source": "services/topology/src/models/site.model.ts",
+      "dist": "services/topology/dist/models/site.model.js",
+      "sourceSha": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+      "distSha": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91"
+    },
+    {
+      "source": "services/topology/src/models/camera.model.ts",
+      "dist": "services/topology/dist/models/camera.model.js",
+      "sourceSha": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+      "distSha": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543"
+    },
+    {
+      "source": "services/topology/src/models/agent.model.ts",
+      "dist": "services/topology/dist/models/agent.model.js",
+      "sourceSha": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+      "distSha": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250"
+    },
+    {
+      "source": "services/topology/src/models/zone.model.ts",
+      "dist": "services/topology/dist/models/zone.model.js",
+      "sourceSha": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+      "distSha": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb"
+    },
+    {
+      "source": "services/topology/src/services/iam-authorization.client.ts",
+      "dist": "services/topology/dist/services/iam-authorization.client.js",
+      "sourceSha": "3e594ae75faab89e9f8e40e3495e0191052c2ca8cc2bfffecb92719b9471cc7c",
+      "distSha": "7f2246f39f15398bd52b115b2645310e0c6255967dbc80530387ef840ef0f0ab"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "sourceSha": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "distSha": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "sourceSha": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "distSha": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "sourceSha": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "distSha": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "sourceSha": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+      "distSha": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191"
+    },
+    {
+      "source": "services/topology/src/services/agents.service.ts",
+      "dist": "services/topology/dist/services/agents.service.js",
+      "sourceSha": "dcb24d8199f3f738f81be39120838ab5147339afe0e06d65631933576c48de17",
+      "distSha": "52962d2dfc64fb8a809ca5109118d2eaafdbc4e725a3ada57a1b22c4d593bb9b"
+    },
+    {
+      "source": "services/topology/src/services/zones.service.ts",
+      "dist": "services/topology/dist/services/zones.service.js",
+      "sourceSha": "7cd03abb915031d8dc2f9e3ca4a0f5f1ad4ab12895bfcafa2787cd41c9b39e23",
+      "distSha": "b4f895555a5f55972eadb780d818ae7f1002c58995ba08fcd74ebfeca2b862d7"
+    },
+    {
+      "source": "services/topology/src/http-rpc-exception.filter.ts",
+      "dist": "services/topology/dist/http-rpc-exception.filter.js",
+      "sourceSha": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+      "distSha": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-person.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-person.model.js",
+      "sourceSha": "e7946172ca679959405458f1003e413dc542575c4e93fd470596726defb7541a",
+      "distSha": "5dbef718dce5a4b34e992b6748791e90a42ba7238978ed99511d35987e0847d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-match.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-match.model.js",
+      "sourceSha": "69259b7b6f784eb5ea549fde43d31d0dc0994a1aca784d69a2972f2f027a13ed",
+      "distSha": "874c8bad069d616c5c03b4cf77dba68f282e90399829a2f4faa680d1d9cb966c"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-subscriber.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-subscriber.model.js",
+      "sourceSha": "3e9c669ee68327e807168024e9902e7042015840620b82f12e96c6535ec39eac",
+      "distSha": "4c2ad871201532b914a5b7955abab1fbae11b91e8877e140518ebe1fd4ecdc60"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-sync-config.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-sync-config.model.js",
+      "sourceSha": "880af9e5014e9db6bec7b9d5c400e71e328fc5901c9c181272ea5cbeee77f05b",
+      "distSha": "9200691d1b5fdd2d3c085816bdfa471cd448b945cdf955e17e76ff7adb81e6d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-policy.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-policy.model.js",
+      "sourceSha": "1824f496b1cbc56dd76f7b85bef0d2b0b524172ed33ddef7bc21c1979e26faf0",
+      "distSha": "a3f2dbe6ee2392a3659774ee4167163951c0de6fa2dbea6022a0a5a2e65f46e6"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.store.ts",
+      "dist": "services/watchlist/dist/services/watchlist.store.js",
+      "sourceSha": "c5b505f627a05ab1d353ae6b091adb383771c0cfa9e924bdc8b4787f90ca98ee",
+      "distSha": "9690e0ec25ddb17828ec3284c915ebae796411dc671f4aaed028bf686081a7b0"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.service.ts",
+      "dist": "services/watchlist/dist/services/watchlist.service.js",
+      "sourceSha": "eb3a2b718d23b51172f581f732512106ef32c9628b1518af10f70df58fbbcad2",
+      "distSha": "e8b9ecd03d55b56ae34c833df485e25d8cd8fdedbbc2744a47ff3b5a4fbbae88"
+    },
+    {
+      "source": "services/watchlist/src/services/storage.service.ts",
+      "dist": "services/watchlist/dist/services/storage.service.js",
+      "sourceSha": "48d6ee410b50e80915b76028b53107372e49fd3764a9daf930fc5273816928e9",
+      "distSha": "06937f6f3d38e05c4933e2b48e8b8ab93bf82aeb31ab678778a5b978342d9880"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist-alert-policy.service.ts",
+      "dist": "services/watchlist/dist/services/watchlist-alert-policy.service.js",
+      "sourceSha": "134e3e07aa003e372b1bc4a057adfe3b22aacea7b4fae0af3d40dac0e04edefd",
+      "distSha": "03249de454365844c5aa5d9b7d87f9dcc21e62f03a55c866d7a84fcfa159303d"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.service.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.service.js",
+      "sourceSha": "ea80f4fc3f1ba9629b62e77c968de76fc0f5f6ca22debd41d9d68c8325e93787",
+      "distSha": "877718db486a85b3d1202f7232f456ffc68fad10872201a4b3b156e52c57bbf7"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.controller.js",
+      "sourceSha": "6642c04e9a19b430b8e9e35d1af7a7d81d1004da3194e2266afd93f8b58c94f9",
+      "distSha": "285b4a562e07a4d7eb13a0250799a48538b43e05d861f568ad5a11f5171e22cd"
+    },
+    {
+      "source": "services/api-gateway/src/api/watchlist/watchlist.controller.ts",
+      "dist": "services/api-gateway/dist/api/watchlist/watchlist.controller.js",
+      "sourceSha": "6124707d2142fa9dd41e5050840db7788dd6faf7284e40f93669d85d3dc2b7c3",
+      "distSha": "0a43ee6caf9828a6bcd9f08e258c9598465bc233b1acce11943f12cddae8967f"
+    },
+    {
+      "source": "services/api-gateway/src/api/watchlist/watchlist.service.ts",
+      "dist": "services/api-gateway/dist/api/watchlist/watchlist.service.js",
+      "sourceSha": "d626b43e2b119e831797877088eccf087c0cd0cc78cc9bc51f17cfa94d9c0d25",
+      "distSha": "558ed956959bc61de15d603cc3d0fa9f1df859673cf0b87b5b5dc43f66399cae"
+    },
+    {
+      "source": "services/api-gateway/src/api/sites/sites.controller.ts",
+      "dist": "services/api-gateway/dist/api/sites/sites.controller.js",
+      "sourceSha": "45354f5cb293de9ad039d463164bc26a9e57e32ba847192d389c4c33184681f1",
+      "distSha": "e1a56d386db1eda8050b04c17daa99067961d1b7aae6fb6a484ffceb4fbe65c7"
+    },
+    {
+      "source": "services/api-gateway/src/api/sites/sites.service.ts",
+      "dist": "services/api-gateway/dist/api/sites/sites.service.js",
+      "sourceSha": "ee1b3339965d4b00fc152c5c1bcb57531a9385dad6a56ab3b9145e7d692ea174",
+      "distSha": "cf8b0c462e31a945dd69405098438c00441b04d0fa2f26b81cebed8b7c90b0c5"
+    },
+    {
+      "source": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "dist": "services/api-gateway/dist/auth/permissions-resolver.service.js",
+      "sourceSha": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "distSha": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7"
+    },
+    {
+      "source": "services/api-gateway/src/auth/permissions.guard.ts",
+      "dist": "services/api-gateway/dist/auth/permissions.guard.js",
+      "sourceSha": "b83d7541d0d222196b2ce551a09a49e71f066b22a3410bae8c06949cad8ff41c",
+      "distSha": "6cd2ae8caf9fc0b0fd2ad18d3ae184372e32c7df776b293554f548f332696ec4"
+    },
+    {
+      "source": "services/api-gateway/src/auth/roles.guard.ts",
+      "dist": "services/api-gateway/dist/auth/roles.guard.js",
+      "sourceSha": "f8379f5a4a250bedc92e05f5d598e6e74252a3955f766c62d0fdc3a8bba48741",
+      "distSha": "25c8ddba96c66529340470c745d3e6e15e3178df61ef81cc8fd371856741a51d"
+    },
+    {
+      "source": "services/api-gateway/src/i18n/app-i18n.service.ts",
+      "dist": "services/api-gateway/dist/i18n/app-i18n.service.js",
+      "sourceSha": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+      "distSha": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755"
+    },
+    {
+      "source": "services/api-gateway/src/i18n/request-language.resolver.ts",
+      "dist": "services/api-gateway/dist/i18n/request-language.resolver.js",
+      "sourceSha": "1d017a76cd7853558b8abe771fcb46720e772e03fd13d70f3a1f4b0f1d878fdf",
+      "distSha": "2420dedb43cb1c5ebf7710e6c07a6e15b0a9c6528af3f4f200471913179c8c2d"
+    },
+    {
+      "source": "services/api-gateway/src/common/problem.filter.ts",
+      "dist": "services/api-gateway/dist/common/problem.filter.js",
+      "sourceSha": "32c33d7e3a85b4ee4bb093efffb2381eab2c12aff21bc3248dddfe6b36cb87e3",
+      "distSha": "1c54a884bdf1a1f7e36b9da74e9fe08d315e829d21ba35fd2601a0fcb88285f9"
+    }
+  ],
+  "limits": [
+    "Actual compiled Web/BFF, Watchlist Gateway DTO/filter/native permission resolver/guard, native IAM TCP/model resolution and Watchlist Mongo/Redis owner.",
+    "Local E2E human session and bearer-to-owned-principal association are explicit identity leaves; no Keycloak/mTLS acceptance. Frontend IAM adapter returns native resolved grants, not canned permission success.",
+    "Watchlist profiles/photos are tenant-wide. UI selected site is context; personal alert routing scope is not photo ownership. Site-only grants are refused on tenant-wide profile routes.",
+    "Native storage is unconfigured: real validated PNG bytes persist as data URL. Root separate installed-SDK storage receipts cover missing object/expiry; no GCS authorization/embedding/inference proof here.",
+    "Owned synthetic initial native inventory/roles/bindings; policy notifications empty. No notifier, external upload, deployment or other-tenant data mutation. All fixture rows retained."
+  ],
+  "buildId": "-ppe_jK42AXphvtb64TT5",
+  "webPins": [
+    {
+      "file": "components/watchlist/watchlist-workspace.tsx",
+      "sha": "05b956129588697837239c17df9fab46b5d97d12edd3129ad3ec2b385bc82840"
+    },
+    {
+      "file": "components/watchlist/watchlist-person-editor-sheet.tsx",
+      "sha": "ec4bc25d5423af7fd30496003774040c58dc8fdaa12305db52c2514958af71c4"
+    },
+    {
+      "file": "components/watchlist/watchlist-utils.ts",
+      "sha": "12787b07010132825d19cb519c626ece0281b24cf988e28ac1746283dc2be789"
+    },
+    {
+      "file": "app/web-api/[...path]/route.ts",
+      "sha": "75303d0ef6358147ee972f43ffb1edaa7a11128622ce8fb2344123f5caba918d"
+    }
+  ],
+  "driverSha": "fda48ad5e9e8f5a09a3c693e8ee9fda61eb8dbaeb4733e43fa23bc244f27393d",
+  "browserSha": "ea4e82c639f57d1822f8c29b18625c18bdb7c7ef48f7e125880bb320b8e65149",
+  "iam": {
+    "resolver": "Actual PermissionsResolverService -> actual IamController/IamService/Mongo",
+    "siteBinding": "w05-site-b",
+    "noTokenPermissions": true,
+    "adminBypass": false,
+    "nativeHelperHash": "872f5fc2536e81597d6967a818516f86fc75db5b7e657b6e2ec96f627f3e6692"
+  },
+  "preflight": [
+    {
+      "route": "/api/watchlist",
+      "status": 200
+    },
+    {
+      "route": "/api/sites",
+      "status": 200
+    }
+  ],
+  "dnsLeafHash": "02b8d23859530629ebe09a9cb7a374c028df0d54648d7771bee4da02e0a1a42f",
+  "stage": "browser",
+  "browserPosts": [
+    {
+      "status": 400,
+      "requestBytes": 334
+    }
+  ],
+  "browserStep": "invalid real browser image rejected without form reset",
+  "error": {
+    "name": "Error",
+    "message": "expect(locator).toBeVisible() failed\n\nLocator: getByRole('combobox').filter({ hasText: 'Owned W05 site A' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting"
+  },
+  "frames": [
+    "    at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\matchers\\expect.js:213:24)",
+    "    at assertKept (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\w05-form-connected-browser.cjs:36:212)",
+    "    at async Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\w05-form-connected-browser.cjs:48:87)",
+    "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\w05-form-connected.cjs:104:28)"
+  ],
+  "resourcesClosed": true
+}

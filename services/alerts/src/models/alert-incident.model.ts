@@ -97,6 +97,24 @@ export class AlertIncidentEntity {
 
   @Prop()
   closedAt?: number;
+
+  @Prop({ enum: ['rule_episode'] })
+  lifecycle?: 'rule_episode';
+
+  @Prop()
+  episodeId?: string;
+
+  @Prop()
+  ruleEpisodeOpenHash?: string;
+
+  @Prop()
+  ruleEpisodeCloseHash?: string;
+
+  @Prop()
+  ruleEpisodeCloseSourceEventId?: string;
+
+  @Prop({ enum: ['condition_cleared', 'schedule_ended', 'configuration_changed'] })
+  closeReason?: 'condition_cleared' | 'schedule_ended' | 'configuration_changed';
 }
 
 export type AlertIncidentDocument = HydratedDocument<AlertIncidentEntity>;
@@ -119,3 +137,7 @@ AlertIncidentSchema.index({
   lastSeenAt: -1,
 });
 AlertIncidentSchema.index({ tenantId: 1, sourceEventIds: 1 });
+AlertIncidentSchema.index({ tenantId: 1, ruleId: 1, episodeId: 1 }, {
+  unique: true, name: 'tenant_rule_episode_unique',
+  partialFilterExpression: { lifecycle: 'rule_episode' },
+});

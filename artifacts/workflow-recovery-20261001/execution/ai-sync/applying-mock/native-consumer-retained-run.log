@@ -1,0 +1,1 @@
+{"receipt":"native-consumer-2026-10-03T16-58-46.535Z-a69ed1d9-e765-4d4c-a9ed-09187636f9ed.json","status":"fail","stage":"native_certificate_storage_snapshot_admission","checks":1,"error":{"name":"BadRequestException","status":400,"message":"Alert Type is required for edited alert rule queue-rule-0"},"cleanup":[]}

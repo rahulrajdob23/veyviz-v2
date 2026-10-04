@@ -1,0 +1,5 @@
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +608 ++++++++++++++++++++++++++++++++
+Progress: resolved 608, reused 345, downloaded 0, added 0
+ ERR_PNPM_EBUSY  EBUSY: resource busy or locked, symlink 'E:\vw\veyviz-mobile-app-v2\node_modules\.pnpm\metro-source-map@0.83.3\node_modules\metro-source-map' -> 'E:\vw\veyviz-mobile-app-v2\node_modules\.pnpm\metro@0.83.3\node_modules\metro-source-map'

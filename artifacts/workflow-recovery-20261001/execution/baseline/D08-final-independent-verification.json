@@ -1,0 +1,50 @@
+{
+  "status": "pass",
+  "mainPath": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-each-2026-10-03T19-25-27.670Z-fbafc979-ddde-4cb8-9ce4-313b35fc64e7.json",
+  "coldPath": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-each-independent-cold-2026-10-03T19-26-58.147Z-0f24d62d-6a74-42d8-9800-cb9a3c070285.json",
+  "priorPath": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-connected-2026-10-03T17-06-35.544Z-4bc58bf0-79c4-4e6f-bfbc-647056132845.json",
+  "checks": [
+    {
+      "name": "retained_actual_delete_history_and_save_prefix_complete",
+      "passed": true
+    },
+    {
+      "name": "actual_four_edit_undo_redo_dirty_selection_geometry_and_new_branch",
+      "passed": true
+    },
+    {
+      "name": "retained_current_build_individual_undo_prefix_qualified_only_before_rgb_failure",
+      "passed": true
+    },
+    {
+      "name": "independent_cold_whole_state_and_exact_receipt_custody",
+      "passed": true
+    },
+    {
+      "name": "named_web_revision_and_native_source_dist_current",
+      "passed": true
+    }
+  ],
+  "receipts": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-each-2026-10-03T19-25-27.670Z-fbafc979-ddde-4cb8-9ce4-313b35fc64e7.json",
+      "sha256": "442462b3bc0ac0f16ff096afbf3e0b89d10529debc69d4e7e4248aa24be4e395"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-each-independent-cold-2026-10-03T19-26-58.147Z-0f24d62d-6a74-42d8-9800-cb9a3c070285.json",
+      "sha256": "818bb3dcc7e01ffaa5608284608b6104381132a0961ba5951a4f33b04df69aa5"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-connected-2026-10-03T17-06-35.544Z-4bc58bf0-79c4-4e6f-bfbc-647056132845.json",
+      "sha256": "0abc182e44b401fd7987496aff4993a8ac09277fabc7d76106f0d64f02f0dd44"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-each-2026-10-03T19-12-46.849Z-d44432a1-9470-4c55-b6fa-5df6e8ecc72f.json",
+      "sha256": "0dfb743e786e2bb830a3f63b8b1ac9dc6cfa42f38e04fb24d871d1fdf0e0a42e"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/D08-history-each-2026-10-03T19-12-46.849Z-d44432a1-9470-4c55-b6fa-5df6e8ecc72f-phases.json",
+      "sha256": "f8b340f2b1c0069aa6fc43d23ce977138c64abcd33de101d4583adbb6a1d96cd"
+    }
+  ]
+}

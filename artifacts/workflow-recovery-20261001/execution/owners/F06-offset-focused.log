@@ -1,0 +1,8 @@
+PASS src/domains/forensics/forensics-owner.facade.spec.ts (8.389 s)
+PASS src/domains/forensics/forensics-evidence.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        9.136 s
+Ran all test suites within paths "src/domains/forensics/forensics-evidence.spec.ts", "src/domains/forensics/forensics-owner.facade.spec.ts".

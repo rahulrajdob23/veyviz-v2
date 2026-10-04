@@ -1,0 +1,61 @@
+'use strict';
+require('reflect-metadata');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {randomUUID,randomBytes,createHash}=require('node:crypto');
+const {Controller}=require('@nestjs/common'),{MessagePattern,Payload}=require('@nestjs/microservices');
+const r=require('../ai-sync/runtime.cjs');
+const root=r.root,base=new URL(process.env.KEYCLOAK_BASE_URL);
+assert.equal(base.hostname,'127.0.0.1');assert.equal(base.protocol,'http:');assert(Number(base.port)>1024);
+for(const key of ['KEYCLOAK_ADMIN','KEYCLOAK_ADMIN_PASSWORD','KEYCLOAK_CLIENT_SECRET_API','KEYCLOAK_CLIENT_SECRET_WEB','KEYCLOAK_CLIENT_SECRET_BRIDGE','MOBILE_OIDC_NATIVE_CLIENT_SECRET']) assert(process.env[key],'missing inherited local fixture credential:'+key);
+for(const key of Object.keys(process.env))if(/^(SMTP_|KEYCLOAK_SMTP_|MAIL_|EMAIL_)/.test(key))delete process.env[key];
+const id=process.env.KEYCLOAK_FIXTURE_ID||randomUUID();assert.match(id,/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);const prefix='native-'+id.slice(0,8),cleanup=[];
+const proof={id,status:'pending',checks:[],limits:['Real repository Tenancy customer adapter, IAM command methods and Keycloak admin/client convergence against an isolated local canonical Keycloak24.0.4.','Generated local credential/user inputs only; no invitation/email, existing tenant mutation, complete Web tenant saga, Gateway native session, Android workflow, or staging acceptance claim.']};
+const check=name=>proof.checks.push({name,passed:true});
+const load=(owner,file)=>require(path.join(root,'services',owner,'dist',file+'.js'));
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const output=path.join(__dirname,'customer-native-policy-keycloak-'+new Date().toISOString().replaceAll(':','-')+'-'+id+'.json');
+(async()=>{try{
+ delete process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE;
+ Object.assign(process.env,{IAM_INTERNAL_SERVICE_TOKEN:randomBytes(32).toString('hex'),INTERNAL_SERVICE_TLS_ENABLED:'false',IAM_SERVICE_TLS_ENABLED:'false',IAM_SERVICE_HOST:'127.0.0.1',KEYCLOAK_LOGIN_THEME:'keycloak',APP_PROTOCOL:'http',APP_HOST:base.hostname,MOBILE_NATIVE_ALLOWED_TENANTS:''});
+ const {KeycloakAdminService}=load('iam','clients/keycloak-admin.service');
+ const {KeycloakProvisionerService}=load('iam','domain/keycloak-provisioner.service');
+ const {IamController}=load('iam','iam.controller');
+ const admin=new KeycloakAdminService(),provisioner=new KeycloakProvisionerService(admin);
+ const native=new IamController(undefined,undefined,undefined,admin,provisioner,null);
+ const safeNativeResult=(command,result)=>{proof.nativeCalls??=[];const row={command,success:result?.success===true,results:Array.isArray(result?.results)?result.results.map(item=>({resource:String(item?.resource??''),outcome:String(item?.outcome??'')})):[]};const resource=typeof result?.failedResource==='string'?result.failedResource:'';const reason=typeof result?.reason==='string'?result.reason:'';const resourceSafe=/^(?:realm|client|role):[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/.test(resource);const reasonClosed=/^(?:realm_read_back_failed_\d{3}|realm_lookup_failed_\d{3}|realm_purpose_mismatch|role_lookup_failed_\d{3}|client_read_back_failed|client_scope_unavailable_[a-z0-9-]+|scope_baseline_unpinned_[a-z0-9-]+|scope_mapper_unpinned_[a-z0-9-]+:[A-Za-z0-9_.:-]+|smtp_hash_key_unavailable|keycloak_timeout|keycloak_unreachable|read_failed_\d{3}|write_failed_(?:post|put|delete)_\d{3})$/.test(reason);if(result?.success===false&&resourceSafe&&reasonClosed)row.failure={failedResource:resource,reason};proof.nativeCalls.push(row);return result;};
+ const safeNativeError=(command,error)=>{proof.nativeErrors??=[];const row={command,name:String(error?.name??'Error'),...(Number.isInteger(error?.status)?{status:error.status}:{}),...(typeof error?.code==='string'&&/^[A-Z0-9_-]{1,80}$/.test(error.code)?{code:error.code}:{})};const match=/^missing IAM configuration for realm clients: ([A-Z0-9_, ]+)$/.exec(String(error?.message??''));if(match)row.missingConfiguration=match[1].split(/,\s*/).filter(Boolean);proof.nativeErrors.push(row);};
+ class LocalCustomerIdentityController{async ensureRealm(payload){try{return safeNativeResult('iam.keycloak.ensure-realm',await native.ensureKeycloakRealm(payload));}catch(error){safeNativeError('iam.keycloak.ensure-realm',error);throw error;}}async ensureClients(payload){try{return safeNativeResult('iam.keycloak.ensure-clients',await native.ensureKeycloakClients(payload));}catch(error){safeNativeError('iam.keycloak.ensure-clients',error);throw error;}}}
+ Controller()(LocalCustomerIdentityController);
+ for(const [method,cmd]of [['ensureRealm','iam.keycloak.ensure-realm'],['ensureClients','iam.keycloak.ensure-clients']]){MessagePattern({cmd})(LocalCustomerIdentityController.prototype,method,Object.getOwnPropertyDescriptor(LocalCustomerIdentityController.prototype,method));Payload()(LocalCustomerIdentityController.prototype,method,0);}
+ const port=await r.freePort();process.env.IAM_SERVICE_PORT=String(port);
+ const owner=await r.tcpOwner([LocalCustomerIdentityController],[],port,new (load('iam','http-rpc-exception.filter').HttpRpcExceptionFilter)());cleanup.push(()=>owner.close());
+ const {IamIdentityProvisioner}=load('tenancy','iam-identity-provisioner');
+ const adapter=new IamIdentityProvisioner();cleanup.push(()=>adapter.onModuleDestroy());
+ const session=await admin.openAdminSession();
+ const req=slug=>({tenantId:'owned-'+id,slug,displayName:'Local native policy '+slug,planId:'local-test',entitlementRevision:1});
+ const safeClient=async realm=>{const response=await session.request('realms/'+realm+'/clients?clientId=hub-mobile-native-direct');assert.equal(response.status,200);return response.json();};
+ process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED='false';
+ const offRealm=prefix+'-off';await adapter.ensureRealm(req(offRealm));await adapter.ensureClients(req(offRealm));assert.equal((await safeClient(offRealm)).length,0);
+ check('actual customer provisioning with default-off policy creates no native confidential client');
+ process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED='true';
+ const enabledRealm=prefix+'-new';await adapter.ensureRealm(req(enabledRealm));await adapter.ensureClients(req(enabledRealm));const clients=await safeClient(enabledRealm);assert.equal(clients.length,1);const client=clients[0];assert.equal(client.enabled,true);assert.equal(client.publicClient,false);assert.equal(client.directAccessGrantsEnabled,true);assert.equal(client.serviceAccountsEnabled,false);
+ proof.enabledClient={realm:enabledRealm,clientId:client.clientId,enabled:client.enabled,publicClient:client.publicClient,directAccessGrantsEnabled:client.directAccessGrantsEnabled,serviceAccountsEnabled:client.serviceAccountsEnabled};
+ check('actual new customer provisioning creates one confidential native client without a tenant allowlist entry');
+ await adapter.ensureClients(req(enabledRealm));assert.equal((await safeClient(enabledRealm)).length,1);
+ await adapter.ensureClients(req(offRealm));assert.equal((await safeClient(offRealm)).length,1);
+ check('actual rerun is idempotent and an existing customer can converge after global policy enables');
+ const username='local-'+id.slice(0,8),password=randomBytes(24).toString('base64url')+'!aA1';
+ let response=await session.request('realms/'+enabledRealm+'/users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username,email:username+'@workflow.invalid',enabled:true,emailVerified:true,firstName:'Local',lastName:'Fixture',requiredActions:[],credentials:[{type:'password',value:password,temporary:false}]})});assert.equal(response.status,201);
+ const tokenUrl=new URL('realms/'+enabledRealm+'/protocol/openid-connect/token',base.href+'/' );
+ const tokenRequest=async params=>fetch(tokenUrl,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:'hub-mobile-native-direct',client_secret:process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET,...params}),signal:AbortSignal.timeout(10000)});
+ response=await tokenRequest({grant_type:'password',username,password});assert.equal(response.status,200,'actual Keycloak native password grant');const token=await response.json();assert(token.access_token&&token.refresh_token);const claims=JSON.parse(Buffer.from(token.access_token.split('.')[1],'base64url'));assert.equal(claims.iss,new URL('realms/'+enabledRealm,base.href+'/').href);assert.equal(claims.azp,'hub-mobile-native-direct');
+ check('real Keycloak grants a native token for generated owned user in the automatically provisioned new customer');
+ response=await tokenRequest({grant_type:'refresh_token',refresh_token:token.refresh_token});assert.equal(response.status,200);const refreshed=await response.json();assert(refreshed.access_token&&refreshed.refresh_token);
+ response=await fetch(new URL('realms/'+enabledRealm+'/protocol/openid-connect/logout',base.href+'/'),{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:'hub-mobile-native-direct',client_secret:process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET,refresh_token:refreshed.refresh_token}),signal:AbortSignal.timeout(10000)});assert.equal(response.status,204);
+ response=await tokenRequest({grant_type:'refresh_token',refresh_token:refreshed.refresh_token});assert.equal(response.status,400);
+ check('real native refresh succeeds and logout revokes subsequent refresh');
+ proof.status='pass';
+}catch(e){proof.status='fail';proof.error={name:e.name,message:String(e.message).slice(0,400)};process.exitCode=1;}finally{
+ for(const close of cleanup.reverse())try{await r.deadline(Promise.resolve().then(close),'cleanup',12000);}catch(e){(proof.cleanupErrors??=[]).push({name:e.name,message:String(e.message).slice(0,200)});proof.status='fail';process.exitCode=1;}
+ proof.pins=Object.fromEntries(Object.keys(require.cache).filter(file=>file.startsWith(root)&&file.includes(path.sep+'services'+path.sep)&&file.includes(path.sep+'dist'+path.sep)&&file.endsWith('.js')).flatMap(file=>{const source=file.replace(path.sep+'dist'+path.sep,path.sep+'src'+path.sep).replace(/\.js$/,'.ts');return [file,...(fs.existsSync(source)?[source]:[])].map(f=>[path.relative(root,f),sha(fs.readFileSync(f))]);}));proof.helperSha=sha(fs.readFileSync(__filename));fs.writeFileSync(output,JSON.stringify(proof,null,2),{flag:'wx'});console.log(JSON.stringify({receipt:path.basename(output),status:proof.status,checks:proof.checks.length,error:proof.error,cleanup:proof.cleanupErrors??[]}));
+}})();

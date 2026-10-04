@@ -1,0 +1,50 @@
+{
+  "artifact": "escalation-real-mongo-2026-10-02T09-33-18.017Z-fb1994d1-a175-4d15-9da0-35a31a2269cf.json",
+  "completed": false,
+  "checks": [
+    {
+      "name": "Notifier failure preserves acknowledged durable decision and trusted actor",
+      "pass": true,
+      "actual": {
+        "actionCount": 1,
+        "principalId": "fixture-human",
+        "notificationIntent": {
+          "status": "pending",
+          "alertId": "lpr-escalated:fixture-87544df0-cd67-471c-9e2a-e2858aa24895:d2a064e4-cc42-4850-ad42-cfafaeaec822",
+          "claimId": "ecd432bd-7593-4cb0-8b32-519e391be00d",
+          "claimedAt": 1790933597860
+        },
+        "sourceAlertCount": 0,
+        "workflowCount": 0,
+        "dailyTotal": 0
+      }
+    },
+    {
+      "name": "Escalation has one cold durable source Alert despite notifier failure",
+      "pass": false,
+      "actual": 0
+    },
+    {
+      "name": "Escalation has one cold durable Alert workflow handoff",
+      "pass": false,
+      "actual": 0
+    },
+    {
+      "name": "Cold lost-response retry retains action identity and one source/workflow/daily",
+      "pass": false,
+      "actual": {
+        "actionCount": 1,
+        "principalId": "fixture-human",
+        "notificationIntent": {
+          "status": "pending",
+          "alertId": "lpr-escalated:fixture-87544df0-cd67-471c-9e2a-e2858aa24895:d2a064e4-cc42-4850-ad42-cfafaeaec822",
+          "claimId": "bf769d27-b56c-4f8e-a6ff-3166af800f27",
+          "claimedAt": 1790933597977
+        },
+        "sourceAlertCount": 0,
+        "workflowCount": 0,
+        "dailyTotal": 0
+      }
+    }
+  ]
+}

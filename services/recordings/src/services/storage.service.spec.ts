@@ -7,6 +7,17 @@ import {
 } from './storage.service';
 
 describe('StorageService private object copy', () => {
+  it('requires owner object metadata for availability and separates absent from unknown', async () => {
+    const getMetadata = jest.fn().mockResolvedValue([{ size: '20' }]);
+    const service = makeStorageService({ getMetadata }, {});
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('available');
+    getMetadata.mockRejectedValueOnce(Object.assign(new Error('missing'), { code: 404 }));
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('missing');
+    getMetadata.mockRejectedValueOnce(Object.assign(new Error('permission denied'), { code: 403 }));
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('unknown');
+    getMetadata.mockResolvedValueOnce([{ size: '0' }]);
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('missing');
+  });
   beforeEach(() => {
     process.env.GCS_PROJECT_ID = 'test-project';
   });

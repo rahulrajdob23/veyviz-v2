@@ -1,0 +1,60 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\measurement-v2.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\camera-calibration.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\ai-rule-measurements.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\ai-rule-criteria.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+[Nest] 31256  - 02/10/2026, 7:52:26 am   ERROR [DrawingRevisionsService] measurement configuration seed failed for tenant-a/agent-9-cam-99 at calibration version 12
+NotFoundException: camera not found
+    at resolveCameraByRegistryId (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\camera-registry-lookup.ts:38:9)
+    at DrawingRevisionsService.seedAdmittedTenant (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\drawing-revisions.service.ts:1022:24)
+    at DrawingRevisionsService.seedAll (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\drawing-revisions.service.ts:976:22)
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\drawing-revisions.service.spec.ts:1134:5)
+PASS src/services/drawing-revisions.service.spec.ts (6.596 s)
+[Nest] 31256  - 02/10/2026, 7:52:26 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+[Nest] 31256  - 02/10/2026, 7:52:26 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+[Nest] 31256  - 02/10/2026, 7:52:26 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 0 target(s) considered
+[Nest] 31256  - 02/10/2026, 7:52:26 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+[Nest] 31256  - 02/10/2026, 7:52:26 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 2 target(s) considered
+[Nest] 31256  - 02/10/2026, 7:52:26 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 0 target(s) considered
+[Nest] 31256  - 02/10/2026, 7:52:26 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+FAIL src/services/measurement-workflow.mongo.spec.ts
+  ● measurement workflow with real Mongo services › connects frame, publication, controlled application receipts and derived scopes without manual counting configuration
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected substring: "V2 rule-set publication is unavailable"
+    Received message:   "alert type type-queue-rule was not resolved, so the rule cannot be mapped to it"
+
+          1707 |   }
+          1708 |   if (alertType === undefined) {
+        > 1709 |     throw new BadRequestException(
+               |           ^
+          1710 |       `alert type ${alertTypeKey} was not resolved, so the rule cannot be mapped to it`,
+          1711 |     );
+          1712 |   }
+
+      at assertDrawingAlertTypeUsable (services/drawing-revisions.service.ts:1709:11)
+      at CameraCalibrationsService.assertDrawingAlertTypesUsable (services/camera-calibrations.service.ts:438:60)
+      at services/camera-calibrations.service.ts:198:14
+      at services/topology-sync-outbox.service.ts:61:17
+      at ClientSession.withTransaction (../../../node_modules/mongodb/src/sessions.ts:750:20)
+      at TopologySyncOutboxService.withTransaction (services/topology-sync-outbox.service.ts:58:7)
+      at Object.<anonymous> (services/measurement-workflow.mongo.spec.ts:748:7)
+      at Object.toThrow (../../../node_modules/expect/build/index.js:218:22)
+      at Object.<anonymous> (services/measurement-workflow.mongo.spec.ts:753:17)
+
+PASS src/services/measurement-config-delivery.service.spec.ts
+PASS src/services/camera-calibrations.service.spec.ts
+
+Test Suites: 1 failed, 3 passed, 4 total
+Tests:       1 failed, 72 passed, 73 total
+Snapshots:   0 total
+Time:        12.412 s, estimated 20 s
+Ran all test suites matching /src\\services\\drawing-revisions.service.spec.ts|src\\services\\camera-calibrations.service.spec.ts|src\\services\\measurement-workflow.mongo.spec.ts|src\\services\\measurement-config-delivery.service.spec.ts/i.

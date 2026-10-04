@@ -1,0 +1,66 @@
+{
+  "buildId": "PHv4HRyfDblV6aSF3A27o",
+  "retainedPriorPrefix": "da08-connected-2026-10-04T02-38-38.849Z-4b4d06fe-5696-4dff-96f0-67c2305f979e.json",
+  "checks": [
+    {
+      "name": "native Chrome 200% setting admission",
+      "phase": "before"
+    },
+    {
+      "name": "native Chrome 200% setting admission",
+      "phase": "pass",
+      "detail": {
+        "setting": "chrome://settings/appearance select#zoomLevel=2",
+        "before": {
+          "width": 390,
+          "dpr": 1,
+          "scale": 1,
+          "zoom": "1"
+        },
+        "after": {
+          "width": 195,
+          "dpr": 2,
+          "scale": 1,
+          "zoom": "1",
+          "transform": "none"
+        }
+      }
+    },
+    {
+      "name": "private local session and read-only request boundary",
+      "phase": "before"
+    },
+    {
+      "name": "private local session and read-only request boundary",
+      "phase": "pass",
+      "detail": {
+        "role": "local-admin",
+        "contextIsolated": true,
+        "nonReadBusinessRequestsBlocked": true,
+        "externalHTTPBlocked": true
+      }
+    },
+    {
+      "name": "recording actual alert-detail handoff",
+      "phase": "before"
+    },
+    {
+      "name": "recording actual alert-detail handoff",
+      "phase": "failed",
+      "detail": {
+        "name": "TimeoutError",
+        "message": "locator.click: Timeout 20000ms exceeded.",
+        "frames": [
+          "Call log:",
+          "\u001b[2m  - waiting for locator('button:visible').filter({ hasText: 'Owned navigation camera' }).filter({ hasText: 'Owned navigation threshold' }).first()\u001b[22m",
+          "\u001b[2m    - locator resolved to <button type=\"button\" class=\"border-border/50 hover:bg-muted/40 flex w-full flex-col gap-3 border-b px-4 py-4 text-left transition-colors last:border-b-0\">…</button>\u001b[22m",
+          "\u001b[2m  - attempting click action\u001b[22m"
+        ]
+      }
+    }
+  ],
+  "observed": {
+    "recordingResponses": [],
+    "handoffs": []
+  }
+}

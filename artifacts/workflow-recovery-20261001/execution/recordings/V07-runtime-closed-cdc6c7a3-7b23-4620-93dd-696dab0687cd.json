@@ -1,0 +1,27 @@
+{
+  "runId": "cdc6c7a3-7b23-4620-93dd-696dab0687cd",
+  "ports": [
+    {
+      "port": 51719,
+      "closed": true
+    },
+    {
+      "port": 51720,
+      "closed": true
+    },
+    {
+      "port": 51731,
+      "closed": true
+    },
+    {
+      "port": 51732,
+      "closed": true
+    },
+    {
+      "port": 3001,
+      "closed": true
+    }
+  ],
+  "allClosed": true,
+  "capturedAt": "2026-10-03T09:55:15.740Z"
+}

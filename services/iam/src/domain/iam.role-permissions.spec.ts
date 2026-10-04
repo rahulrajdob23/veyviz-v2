@@ -34,7 +34,7 @@ function baseModels() {
     ),
   };
   const permissionModel = {
-    find: jest.fn(() => chain([{ key: 'perm.a' }, { key: 'perm.b' }])),
+    find: jest.fn(() => chain([{ key: 'perm.a' }, { key: 'perm.b' }, { key: 'camera.view' }])),
   };
   const bindingModel = { find: jest.fn(() => chain([])) };
   const audit = { record: jest.fn().mockResolvedValue(undefined) };
@@ -67,7 +67,7 @@ function harness(insertMany: jest.Mock, { withOutbox = true }: { withOutbox?: bo
     audit as never,
     securityOutbox as never,
   );
-  return { service, rolePermissionModel, audit, securityOutbox };
+  return { service, rolePermissionModel, roleModel, bindingModel, audit, securityOutbox };
 }
 
 // Stateful transactional harness: only writes that carry the transaction's
@@ -146,13 +146,82 @@ function transactionalHarness(insertManyError?: unknown) {
     audit as never,
     securityOutbox as never,
   );
-  return { service, committedRows, audit };
+  return { service, committedRows, bindingModel, securityOutbox, audit };
 }
 
 const upsert = (service: IamService, permissionIds: string[]) =>
   service.upsertRole({ id: 'role-1', name: 'Ops', permissionIds }, 'tenant-a', 'actor-1');
 
 describe('IamService.upsertRole role-permission writes (C7)', () => {
+  const boundPrincipal = {
+    tenantId: 'tenant-a',
+    principalType: 'user',
+    principalId: 'reader-a',
+    roleId: 'role-1',
+    scope: 'global',
+  };
+
+  it.each([
+    [['perm.a', 'perm.b'], ['perm.a'], 'reduction'],
+    [['camera.view', 'perm.a'], ['camera.view', 'perm.b'], 'reduction'],
+    [['perm.a'], ['perm.a', 'perm.b'], 'expansion'],
+    [['perm.a', 'perm.b'], ['perm.b', 'perm.a', 'perm.a'], undefined],
+    [[' PERM.A ', 'perm.a'], ['perm.a'], undefined],
+  ])('classifies the complete permission set %j -> %j as %s', async (before, after, change) => {
+    const { service, rolePermissionModel, bindingModel, securityOutbox } = harness(jest.fn());
+    rolePermissionModel.find.mockImplementation(() =>
+      chain((before as string[]).map((permissionId) => ({ permissionId }))),
+    );
+    bindingModel.find.mockImplementation(() => chain([boundPrincipal] as never));
+    await upsert(service, after as string[]);
+    if (change) {
+      expect(bindingModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', roleId: 'role-1' });
+      expect(securityOutbox!.principalInvalidation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          principalId: 'reader-a',
+          authorizationChange: change,
+          reason: 'role_permissions_changed',
+        }),
+      );
+    } else {
+      expect(securityOutbox!.appendMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('rolls back role mappings when the invalidation append fails, then commits on retry', async () => {
+    const { service, committedRows, bindingModel, securityOutbox, audit } = transactionalHarness();
+    bindingModel.find.mockImplementation(() => chain([boundPrincipal] as never));
+    securityOutbox.appendMany.mockRejectedValueOnce(new Error('outbox unavailable'));
+    await expect(upsert(service, ['perm.a'])).rejects.toThrow('outbox unavailable');
+    expect(committedRows).toEqual([
+      { tenantId: 'tenant-a', roleId: 'role-1', permissionId: 'perm.old' },
+    ]);
+    expect(audit.record).not.toHaveBeenCalled();
+    await upsert(service, ['perm.a']);
+    expect(committedRows).toEqual([
+      { tenantId: 'tenant-a', roleId: 'role-1', permissionId: 'perm.a' },
+    ]);
+    expect(securityOutbox.appendMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('invalidates bound principals on non-live role deletion using the tenant-scoped lookup', async () => {
+    const { service, roleModel, bindingModel, securityOutbox } = harness(jest.fn());
+    bindingModel.find.mockImplementation(() => chain([boundPrincipal] as never));
+    Object.assign(roleModel, { deleteOne: jest.fn(() => chain({ deletedCount: 1 })) });
+    Object.assign(bindingModel, { deleteMany: jest.fn(() => chain({ deletedCount: 1 })) });
+    await service.deleteRole('role-1', 'tenant-a', 'actor-1');
+    expect(bindingModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', roleId: 'role-1' });
+    expect(securityOutbox!.principalInvalidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        principalId: 'reader-a',
+        reason: 'role_deleted',
+        authorizationChange: 'reduction',
+      }),
+    );
+  });
+
   it('surfaces a non-duplicate insert failure so the security transaction aborts instead of committing a permission loss', async () => {
     const { service, audit, securityOutbox } = harness(
       jest.fn().mockRejectedValue(new Error('insert failed: connection reset')),

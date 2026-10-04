@@ -1311,13 +1311,17 @@ function RecordingDrawer({
                     key={`${clipUrl}:${clipReloadToken}`}
                     ref={videoRef}
                     className="h-full w-full bg-black"
-                    src={clipUrl}
+                    src={clipReloadToken > 0 ? `${clipUrl}?retry=${clipReloadToken}` : clipUrl}
                     controls
                     autoPlay
                     playsInline
+                    onError={() => setUrlError(t('playbackUnavailable'))}
                   />
                 ) : (
-                  <div className="text-muted-foreground flex h-full items-center justify-center">
+                  <div
+                    role="alert"
+                    className="text-muted-foreground flex h-full items-center justify-center"
+                  >
                     <span className="text-sm">{urlError ?? t('playbackUnavailable')}</span>
                   </div>
                 )}
@@ -1329,24 +1333,24 @@ function RecordingDrawer({
                   {clipUrl ? truncateUrl(clipUrl) : (urlError ?? t('linkUnavailable'))}
                 </span>
                 {canExport ? (
-                  <>
-                    <CopyButton
-                      text={clipUrl ?? ''}
-                      label={t('copyPrivateClipLink')}
-                      disabled={!clipUrl}
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={refreshLink}
-                      disabled={!clipUrl}
-                      className="gap-2"
-                    >
-                      <RefreshCw className="h-4 w-4" />
-                      {t('refreshLink')}
-                    </Button>
-                  </>
+                  <CopyButton
+                    text={clipUrl ?? ''}
+                    label={t('copyPrivateClipLink')}
+                    disabled={!clipUrl}
+                  />
+                ) : null}
+                {canPlayback ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={refreshLink}
+                    disabled={!clipUrl}
+                    className="gap-2"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    {t('refreshLink')}
+                  </Button>
                 ) : null}
               </div>
             </div>

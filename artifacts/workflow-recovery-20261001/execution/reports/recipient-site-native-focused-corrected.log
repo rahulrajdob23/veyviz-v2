@@ -1,0 +1,10 @@
+PASS services/reports/src/services/report-settings.service.spec.ts (5.426 s)
+PASS services/reports/src/services/reports.service.spec.ts
+PASS services/reports/src/domains/reports/reports.service.spec.ts
+PASS services/reports/src/services/delivery-outbox.service.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       127 passed, 127 total
+Snapshots:   0 total
+Time:        10.427 s, estimated 28 s
+Ran all test suites within paths "services/reports/src/services/report-settings.service.spec.ts", "services/reports/src/domains/reports/reports.service.spec.ts", "services/reports/src/services/reports.service.spec.ts", "services/reports/src/services/delivery-outbox.service.spec.ts".

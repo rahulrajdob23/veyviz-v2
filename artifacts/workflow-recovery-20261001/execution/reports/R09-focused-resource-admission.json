@@ -1,0 +1,13 @@
+{
+  "admitted": true,
+  "hostAvailableMiB": 1132.0,
+  "vmAvailableMiB": 5805.0,
+  "capturedAt": "2026-10-04T07:25:52.8159776Z",
+  "plannedRssMiB": 704,
+  "requiredVmMiB": 1536,
+  "heapMiB": 512,
+  "marginMiB": 64,
+  "serialized": true,
+  "dockerExit": 0,
+  "requiredHostMiB": 768
+}

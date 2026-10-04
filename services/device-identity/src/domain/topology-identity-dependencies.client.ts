@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import {
   DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS,
+  TOPOLOGY_IAM_REFERENCE_COMMAND,
   type AiCameraScopeCheck,
 } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -49,6 +50,10 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
       tenantId,
       body: { agents, cameras, ...(aiScopeCheck ? { aiScopeCheck } : {}) },
     });
+  }
+
+  listCameraReferences(tenantId: string) {
+    return this.send(TOPOLOGY_IAM_REFERENCE_COMMAND, { tenantId });
   }
 
   requestRuntimeConfigAclProjection(tenantId: string, eventId: string) {

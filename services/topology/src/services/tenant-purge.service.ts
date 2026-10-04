@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { TaxonomyFenceEntity } from '../models/taxonomy-fence.model';
 import { TENANT_PURGE_DELEGATED_MARKER, type TenantPurgeResult } from '@veyviz/contracts';
 import type { Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
@@ -71,6 +72,7 @@ const PURGED_COLLECTIONS = [
   'measurementBindingRevisions',
   'drawingRuleRevisions',
   'measurementConfigProjectionOutbox',
+  'taxonomyFences',
 ] as const;
 
 /** Filtered on `_id`, not on `tenantId` — see the header. */
@@ -116,6 +118,7 @@ export class TenantPurgeService {
     @InjectModel(SyncCounterEntity.name)
     private readonly syncCounters: Model<SyncCounterEntity>,
     private readonly runtimeConfig: RuntimeConfigRefreshService,
+    @InjectModel(TaxonomyFenceEntity.name) private readonly taxonomyFences: Model<TaxonomyFenceEntity> = undefined!,
   ) {}
 
   /**
@@ -204,6 +207,7 @@ export class TenantPurgeService {
       this.measurementBindingRevisions,
       this.drawingRuleRevisions,
       this.measurementConfigProjectionOutbox,
+      this.taxonomyFences,
     ] as unknown as Model<unknown>[];
     if (models.length !== PURGED_COLLECTIONS.length) {
       throw new Error('topology purge collection list and model list disagree');

@@ -4,9 +4,12 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
+  Optional,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { TaxonomyFenceService } from './taxonomy-fence.service';
 import { createHash, randomUUID } from 'crypto';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules. Same reason as `ai-rule-criteria.service.ts`.
@@ -19,6 +22,7 @@ import {
   DrawingMeasurementBindingV1Schema,
   DrawingRuleActivationRequestSchema,
   DrawingRuleRevisionV2Schema,
+  DrawingRuleSetDraftSchema,
   MEASUREMENT_V2_LIMITS,
   MeasurementConfigProjectionV2Schema,
   type DrawingGeometryRevisionV2,
@@ -49,6 +53,7 @@ import { SyncCounterEntity } from '../models/sync-counter.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { rejectForbiddenContent } from './forbidden-content';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { MeasurementConfigDeliveryService } from './measurement-config-delivery.service';
 
 type Actor = { actorId?: string };
 
@@ -169,7 +174,301 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     @InjectModel(SyncCounterEntity.name)
     private readonly syncCounterModel: Model<SyncCounterEntity>,
     private readonly outbox: TopologySyncOutboxService,
+    @Optional() private readonly delivery?: MeasurementConfigDeliveryService,
+    private readonly taxonomyFences: TaxonomyFenceService = undefined!,
   ) {}
+
+  readRuntimeCapabilities(tenantId: string) {
+    return this.delivery?.readCapabilities(tenantId) ?? Promise.resolve(null);
+  }
+
+  async assertRuntimeCapabilities(
+    tenantId: string,
+    set: NonNullable<CameraCalibrationEntity['drawingRuleSet']>,
+  ) {
+    const flags = readMeasurementV2Flags(process.env);
+    if (!isMeasurementV2EnabledForTenant(flags, tenantId) || flags.ruleEngineMode !== 'active')
+      throw new ServiceUnavailableException(
+        'Canonical Drawing handoff is not enabled for this tenant; the complete draft remains saved',
+      );
+    const capabilities = await this.readRuntimeCapabilities(tenantId);
+    if (!capabilities?.available)
+      throw new ServiceUnavailableException(
+        'Canonical Drawing execution is unavailable; the complete draft remains saved',
+      );
+    for (const binding of set.bindings)
+      if (
+        binding.enabled &&
+        !capabilities.supportedMeasurementKinds.includes(binding.measurementKind)
+      )
+        throw new BadRequestException({
+          message: `Measurement kind ${binding.measurementKind} is unavailable in the active runtime`,
+          reason: 'unsupported_evidence',
+        });
+    for (const rule of set.rules)
+      if (rule.enabled)
+        for (const predicate of rule.condition.predicates)
+          if (
+            !(capabilities.supportedPredicates as readonly string[]).includes(predicate.predicate)
+          )
+            throw new BadRequestException({
+              message: `Incident predicate ${predicate.predicate} is unavailable in the active runtime`,
+              reason: 'unsupported_evidence',
+            });
+    return capabilities;
+  }
+
+  /** The calibration owner supplies its existing transaction; never activate records
+   * through a sequence of separately committing public operations. */
+  async publishCalibrationRuleSet(
+    session: ClientSession,
+    camera: CameraEntity,
+    published: CameraCalibrationEntity,
+    previous: CameraCalibrationEntity | null,
+    actor: Actor = {},
+    alertTypes?: Record<string, ResolvedAlertType | null>,
+  ) {
+    const flags = readMeasurementV2Flags(process.env);
+    if (
+      !session ||
+      !isMeasurementV2EnabledForTenant(flags, camera.tenantId) ||
+      flags.ruleEngineMode !== 'active'
+    )
+      throw new ServiceUnavailableException(
+        'Canonical Drawing handoff is not enabled for this tenant; the complete draft is saved for review',
+      );
+    const set = this.parse(
+      DrawingRuleSetDraftSchema,
+      published.drawingRuleSet,
+      'complete drawing rule set',
+    );
+    if (
+      previous &&
+      !previous.drawingRuleSet &&
+      (previous.entranceLines?.length ?? 0) + (previous.perimeterPolygons?.length ?? 0) > 0
+    )
+      throw new ConflictException(
+        'Legacy rule migration requires exact reviewed compatibility; existing legacy evaluation is preserved',
+      );
+    const scope = { tenantId: camera.tenantId, registryId: camera.id };
+    const [bindingRows, ruleRows] = await Promise.all([
+      this.bindingModel
+        .find(scope)
+        .session(session)
+        .lean<MeasurementBindingRevisionEntity[]>()
+        .exec(),
+      this.ruleModel.find(scope).session(session).lean<DrawingRuleRevisionEntity[]>().exec(),
+    ]);
+    const currentBindings = new Map(
+      bindingRows
+        .filter((row) => row.active && !row.withdrawn)
+        .map((row) => [row.measurementBindingId, row]),
+    );
+    const currentRules = new Map(
+      ruleRows.filter((row) => row.active && !row.withdrawn).map((row) => [row.ruleId, row]),
+    );
+    const bindingIds = new Set(set.bindings.map((binding) => binding.measurementBindingId));
+    const ruleIds = new Set(set.rules.map((rule) => rule.ruleId));
+    const geometryIds = new Set([
+      ...set.bindings.map((binding) => binding.geometryId),
+      ...set.rules.map((rule) => rule.geometryId),
+    ]);
+    if (geometryIds.size > MEASUREMENT_V2_LIMITS.maxProjectionSetSize)
+      throw new BadRequestException('Complete Drawing set exceeds the geometry projection limit');
+    for (const binding of set.bindings) {
+      if (
+        bindingRows.some(
+          (row) => row.measurementBindingId === binding.measurementBindingId && row.withdrawn,
+        )
+      )
+        throw new ConflictException('Deleted measurement binding cannot be resurrected');
+      const current = currentBindings.get(binding.measurementBindingId);
+      const expected =
+        binding.baseRevisionId ??
+        (previous?.drawingRuleSet ? current?.bindingRevisionId : undefined);
+      this.assertBaseRevision(expected, current?.bindingRevisionId, 'binding');
+      const geometry = this.findDrawnGeometry(published, binding.geometryId);
+      if (DRAWING_INTENT_GEOMETRY[binding.intent] !== geometry.geometryType)
+        throw new BadRequestException('Measurement binding intent does not match geometry');
+      if (
+        ['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'].includes(binding.intent) &&
+        !camera.enabledAiRuleIntents?.includes(binding.intent)
+      )
+        throw new BadRequestException(`Camera is not assigned AI intent ${binding.intent}`);
+      if (binding.intent === 'lpr_gate' && !camera.lnprEnabled)
+        throw new BadRequestException('LPR binding requires an LNPR-enabled camera');
+      const drawn = [...published.entranceLines, ...published.perimeterPolygons].find(
+        (item) => item.id === binding.geometryId,
+      );
+      if (drawn?.enabled === false && binding.enabled)
+        throw new BadRequestException(
+          'Enabled binding cannot reference a disabled measurement geometry',
+        );
+    }
+    for (const rule of set.rules) {
+      if (ruleRows.some((row) => row.ruleId === rule.ruleId && row.withdrawn))
+        throw new ConflictException('Deleted drawing rule cannot be resurrected');
+      const current = currentRules.get(rule.ruleId);
+      this.assertBaseRevision(
+        rule.baseRevisionId ?? (previous?.drawingRuleSet ? current?.ruleRevisionId : undefined),
+        current?.ruleRevisionId,
+        'rule',
+      );
+      if (rule.enabled && rule.reviewStatus !== 'approved')
+        throw new BadRequestException('Enabled Drawing rules require approval before publication');
+      assertDrawingAlertTypeUsable(
+        rule.alertTypeKey,
+        rule.alertTypeKey ? alertTypes?.[rule.alertTypeKey] : null,
+        camera,
+      );
+    }
+    const now = new Date();
+    const version = published.calibrationVersion!;
+    const geometries = new Map<string, DrawingGeometryRevisionV2>();
+    for (const geometryId of geometryIds) {
+      const drawn = this.findDrawnGeometry(published, geometryId);
+      const revision = this.parse(
+        DrawingGeometryRevisionV2Schema,
+        {
+          ...scope,
+          siteId: camera.siteId,
+          cameraId: camera.cameraId,
+          calibrationVersion: version,
+          geometryId,
+          geometryRevisionId: `geo_${randomUUID()}`,
+          geometryHash: this.hash({
+            geometryId,
+            geometryType: drawn.geometryType,
+            points: drawn.points,
+          }),
+          geometryType: drawn.geometryType,
+          points: drawn.points,
+          createdBy: actor.actorId ?? 'system',
+          createdAt: now.toISOString(),
+        },
+        'geometry revision',
+      );
+      await this.geometryModel.create([{ ...revision, createdAt: now }], { session });
+      geometries.set(geometryId, revision);
+    }
+    // Omission is withdrawal. Disabled entries remain current identities with
+    // enabled=false, so they can be re-enabled without resurrecting tombstones.
+    if (bindingRows.length)
+      await this.bindingModel
+        .updateMany(
+          { ...scope, measurementBindingId: { $nin: [...bindingIds] }, withdrawn: false },
+          { $set: { active: false, withdrawn: true } },
+          { session },
+        )
+        .exec();
+    if (ruleRows.length)
+      await this.ruleModel
+        .updateMany(
+          { ...scope, ruleId: { $nin: [...ruleIds] }, withdrawn: false },
+          { $set: { active: false, withdrawn: true } },
+          { session },
+        )
+        .exec();
+    for (const binding of set.bindings) {
+      const current = currentBindings.get(binding.measurementBindingId);
+      await this.supersedeActive(
+        this.bindingModel,
+        session,
+        { ...scope, measurementBindingId: binding.measurementBindingId, active: true },
+        'bindingRevisionId',
+        binding.baseRevisionId ??
+          (previous?.drawingRuleSet ? current?.bindingRevisionId : undefined),
+        'measurement binding',
+      );
+      const geometryRevisionId = geometries.get(binding.geometryId)!.geometryRevisionId;
+      const { baseRevisionId: _base, ...fields } = binding;
+      const draft = {
+        ...fields,
+        ...scope,
+        siteId: camera.siteId,
+        cameraId: camera.cameraId,
+        calibrationVersion: version,
+        bindingRevisionId: `mbr_${randomUUID()}`,
+        createdBy: current?.binding.createdBy ?? actor.actorId ?? 'system',
+        createdAt: current?.binding.createdAt ?? now.toISOString(),
+        updatedBy: actor.actorId ?? 'system',
+        updatedAt: now.toISOString(),
+      };
+      const revision = this.parse(
+        DrawingMeasurementBindingV1Schema,
+        { ...draft, bindingHash: this.contentHash(draft, geometryRevisionId) },
+        'measurement binding',
+      );
+      await this.bindingModel.create(
+        [
+          {
+            ...scope,
+            calibrationVersion: version,
+            measurementBindingId: binding.measurementBindingId,
+            bindingRevisionId: revision.bindingRevisionId,
+            geometryRevisionId,
+            active: true,
+            withdrawn: false,
+            binding: revision,
+            createdAt: now,
+            createdBy: actor.actorId ?? 'system',
+          },
+        ],
+        { session },
+      );
+    }
+    for (const rule of set.rules) {
+      const current = currentRules.get(rule.ruleId);
+      const baseRevisionId =
+        rule.baseRevisionId ?? (previous?.drawingRuleSet ? current?.ruleRevisionId : undefined);
+      await this.supersedeActive(
+        this.ruleModel,
+        session,
+        { ...scope, ruleId: rule.ruleId, active: true },
+        'ruleRevisionId',
+        baseRevisionId,
+        'drawing rule',
+      );
+      const geometryRevisionId = geometries.get(rule.geometryId)!.geometryRevisionId;
+      const draft = {
+        ...rule,
+        baseRevisionId,
+        ...scope,
+        cameraId: camera.cameraId,
+        calibrationVersion: version,
+        ruleRevisionId: `rr_${randomUUID()}`,
+        active: true,
+        updatedBy: actor.actorId ?? 'system',
+        updatedAt: now.toISOString(),
+      };
+      const revision = this.parse(
+        DrawingRuleRevisionV2Schema,
+        { ...draft, ruleHash: this.contentHash(draft, geometryRevisionId) },
+        'drawing rule',
+      );
+      await this.ruleModel.create(
+        [
+          {
+            ...scope,
+            calibrationVersion: version,
+            ruleId: rule.ruleId,
+            ruleRevisionId: revision.ruleRevisionId,
+            geometryRevisionId,
+            active: true,
+            withdrawn: false,
+            rule: revision,
+            createdAt: now,
+            createdBy: actor.actorId ?? 'system',
+          },
+        ],
+        { session },
+      );
+    }
+    const projection = await this.projectConfiguration(session, camera, version, now);
+    if (!projection)
+      throw new ServiceUnavailableException('Canonical configuration handoff is unavailable');
+    return projection;
+  }
 
   // --- geometry -------------------------------------------------------------
 
@@ -203,6 +502,10 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       camera.id,
       request.calibrationVersion,
     );
+    if (published.drawingRuleSet)
+      throw new ConflictException(
+        'Use the reviewed complete Drawing publication to change canonical configuration',
+      );
     const drawn = this.findDrawnGeometry(published, request.geometryId);
     const geometryHash = this.hash({
       geometryId: request.geometryId,
@@ -347,6 +650,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     );
 
     await this.inTransaction('measurement binding activation', async (session) => {
+      await this.assertIndependentWriterAllowed(camera, session);
       await this.assertProjectionHasRoom(session, camera, request.calibrationVersion, {
         set: 'bindings',
         isNew: !current,
@@ -477,7 +781,6 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     this.reject(body);
     const camera = await this.resolveCamera(tenantId, registryId);
     const request = this.parse(DrawingRuleActivationRequestSchema, body, 'drawing rule');
-    assertDrawingAlertTypeUsable(request.alertTypeKey, alertType, camera);
     const geometry = await this.requireGeometryRevision(
       tenantId,
       camera.id,
@@ -559,6 +862,12 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     );
 
     await this.inTransaction('drawing rule activation', async (session) => {
+      if (request.alertTypeKey) {
+        if (!this.taxonomyFences) throw new ServiceUnavailableException('Drawing taxonomy authority unavailable');
+        const types = await this.taxonomyFences.resolve(session, tenantId, [request.alertTypeKey]);
+        assertDrawingAlertTypeUsable(request.alertTypeKey, types[request.alertTypeKey], camera);
+      }
+      await this.assertIndependentWriterAllowed(camera, session);
       await this.assertProjectionHasRoom(session, camera, request.calibrationVersion, {
         set: 'rules',
         isNew: !current,
@@ -604,65 +913,8 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * are remapped OR DEACTIVATED", so switching the rule off is one of the two ways out.
    */
   async listRulesReferencingAlertType(tenantId: string, alertTypeKey: string) {
-    const [rows, criteriaRows, calibrations] = await Promise.all([
-      this.ruleModel
-        .find({ tenantId, active: true, withdrawn: false })
-        .lean<DrawingRuleRevisionEntity[]>()
-        .exec(),
-      this.criteriaModel.find({ tenantId, active: true }).lean<AiRuleCriteriaEntity[]>().exec(),
-      this.calibrationModel
-        .find({ tenantId, status: { $in: ['draft', 'published'] } })
-        .select('registryId cameraId calibrationVersion status entranceLines perimeterPolygons')
-        .lean<CameraCalibrationEntity[]>()
-        .exec(),
-    ]);
-    const latestPublished = new Map<string, CameraCalibrationEntity>();
-    for (const calibration of calibrations.filter((row) => row.status === 'published')) {
-      const current = latestPublished.get(calibration.registryId);
-      if (!current || (calibration.calibrationVersion ?? 0) > (current.calibrationVersion ?? 0)) {
-        latestPublished.set(calibration.registryId, calibration);
-      }
-    }
-    const currentCalibrations = [
-      ...calibrations.filter((row) => row.status === 'draft'),
-      ...latestPublished.values(),
-    ];
-    return {
-      data: [
-        ...rows
-          .filter((row) => row.rule?.alertTypeKey === alertTypeKey)
-          .map((row) => ({
-            ruleId: row.ruleId,
-            ruleRevisionId: row.ruleRevisionId,
-            registryId: row.registryId,
-            name: row.rule.name,
-          })),
-        ...criteriaRows
-          .filter((row) => row.criteria?.alertTypeKey === alertTypeKey)
-          .map((row) => ({
-            ruleId: row.ruleId,
-            ruleRevisionId: row.criteriaRevisionId,
-            registryId: row.registryId,
-            name: row.criteria.ruleName ?? row.ruleId,
-          })),
-        ...currentCalibrations.flatMap((calibration) =>
-          [...(calibration.entranceLines ?? []), ...(calibration.perimeterPolygons ?? [])].flatMap(
-            (geometry) =>
-              geometry.rule?.alertTypeKey === alertTypeKey
-                ? [
-                    {
-                      ruleId: geometry.rule.ruleId,
-                      ruleRevisionId: `${calibration.id}:v${calibration.calibrationVersion ?? 'draft'}`,
-                      registryId: calibration.registryId,
-                      name: geometry.name ?? geometry.id,
-                      status: calibration.status,
-                    },
-                  ]
-                : [],
-          ),
-        ),
-      ],
-    };
+    if (!this.taxonomyFences) throw new ServiceUnavailableException('Drawing taxonomy authority unavailable');
+    return this.taxonomyFences.references(tenantId, alertTypeKey);
   }
 
   /** The switch-off `ai_rule_criteria` never had. The revision stays; `active` goes false. */
@@ -1295,6 +1547,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       ...(options.requireActive ? { active: true } : {}),
     };
     const matched = await this.inTransaction(`${options.label} deactivation`, async (session) => {
+      await this.assertIndependentWriterAllowed(camera, session);
       await options.beforeWithdraw?.(session);
       // Read the rows before flipping them: the projection has to be rebuilt for the calibration
       // version each row sits on, and after the update there is nothing left that names it.
@@ -1329,6 +1582,22 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
   }
 
   /** The active rules that name this binding, so its switch-off cannot orphan one. */
+  private async assertIndependentWriterAllowed(
+    camera: CameraEntity,
+    session: ClientSession | null,
+  ) {
+    const published = await this.calibrationModel
+      .findOne({ tenantId: camera.tenantId, registryId: camera.id, status: 'published' })
+      .sort({ calibrationVersion: -1 })
+      .session(session ?? null)
+      .lean<CameraCalibrationEntity>()
+      .exec();
+    if (published?.drawingRuleSet)
+      throw new ConflictException(
+        'Use the reviewed complete Drawing publication to change canonical configuration',
+      );
+  }
+
   private async rulesReferencingBinding(
     session: ClientSession | null,
     camera: CameraEntity,

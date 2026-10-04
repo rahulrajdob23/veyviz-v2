@@ -74,7 +74,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'veyviz_alerts_app',
     clusterRef: 'shared-managed-mongodb',
     secretRefs: ['ALERTS_MONGO_URI_FILE', 'ALERTS_MONGO_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['alerts', 'alertTypes'],
+    ownsCollectionsOrTables: ['alerts', 'alertTypes', 'taxonomyOperations'],
     readsForeignDataThrough: ['topology inventory projection or API'],
     notes:
       'Current code still imports topology-shaped models for compatibility; future phase must remove foreign model ownership.',
@@ -88,7 +88,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'veyviz_analytics_app',
     clusterRef: 'shared-managed-mongodb',
     secretRefs: ['ANALYTICS_MONGO_URI_FILE', 'ANALYTICS_MONGO_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['perimeters', 'perimeterEvents'],
+    ownsCollectionsOrTables: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters'],
     readsForeignDataThrough: [
       'topology projection/API',
       'lpr events API after extraction',
@@ -178,6 +178,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'measurementBindingRevisions',
       'drawingRuleRevisions',
       'measurementConfigProjectionOutbox',
+      'taxonomyFences',
     ],
     readsForeignDataThrough: ['device identity API', 'policy audit API'],
     notes:

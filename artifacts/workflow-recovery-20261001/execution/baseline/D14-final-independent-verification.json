@@ -1,0 +1,21 @@
+{
+  "capturedAt": "2026-10-03T07:22:58.048Z",
+  "completeLocalD14": true,
+  "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d14-2026-10-03T07-14-55.709Z-c3df8470-62b0-4896-a56a-dc636c852c74.json",
+  "artifactSha256": "d89ae4585aa6c439f65c1e125fd562fba5475225227dc2365cc6081dcd6fbaa5",
+  "browserArtifactSha256": "26dd7c3188a16d3a90c4985374da692a302b0c8b210a7902e1c77e633235b5c8",
+  "adjacentArtifact": "artifacts/workflow-recovery-20261001/execution/drawing/two-editor-conflict-2026-10-03T07-19-50.143Z-8482b8bc-7931-426d-971e-53684ba7cf19.json",
+  "adjacentSha256": "8e08c16bb8e5010bfaf578050a491de38cccdb982dea7effcdf88ed245d11d6d",
+  "nativePairs": 67,
+  "buildId": "kuK906RMyKxgjeQ_ICdZ-",
+  "wholeBothCameraOwnerDtoColdEqual": true,
+  "wholeRawPublishedColdEqual": true,
+  "wholeRawRowsSha256": "1b5e47ed1ed2cfc948fc9e960335f90c3942d59e76608d8b44dbd9c0b92a41e2",
+  "counts": {
+    "drafts": 2,
+    "published": 1,
+    "frames": 2,
+    "events": 1
+  },
+  "limits": "Synthetic initial camera/frame/human input; actual native owner responses, delayed real completed HTTP delivery, compiled browser and independent cold Mongo. Complete literal D14 and existing stale two-editor regression; no staging deployment."
+}

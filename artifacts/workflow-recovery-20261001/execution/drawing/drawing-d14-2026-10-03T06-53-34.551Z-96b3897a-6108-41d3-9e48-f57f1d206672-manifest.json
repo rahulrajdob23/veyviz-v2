@@ -1,0 +1,195 @@
+{
+  "mode": "D14",
+  "tenantId": "d14-connected-96b3897a-6108-41d3-9e48-f57f1d206672",
+  "registryId": "coordinate-camera-a",
+  "cameraId": "coordinate-video-a",
+  "registryIdB": "coordinate-camera-b",
+  "cameraIdB": "coordinate-video-b",
+  "frame": {
+    "sourceFrameId": "coordinate-camera-a:calibration-frame:a90d5fdf-77aa-43e2-aa2d-0b25e4e1c305",
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false
+  },
+  "frameB": {
+    "sourceFrameId": "coordinate-camera-b:calibration-frame:1ec68bc6-1aa0-4813-9c01-b198a1bcbbed",
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false
+  },
+  "initialDraft": {
+    "schemaVersion": "1",
+    "id": "coordinate-camera-a:calibration:draft",
+    "tenantId": "d14-connected-96b3897a-6108-41d3-9e48-f57f1d206672",
+    "registryId": "coordinate-camera-a",
+    "cameraId": "coordinate-video-a",
+    "agentId": "coordinate-agent",
+    "siteId": "coordinate-site",
+    "status": "draft",
+    "frame": {
+      "sourceFrameId": "coordinate-camera-a:calibration-frame:a90d5fdf-77aa-43e2-aa2d-0b25e4e1c305",
+      "streamVariant": "hd_ai",
+      "width": 640,
+      "height": 360,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+    },
+    "entranceLines": [
+      {
+        "id": "independent-line",
+        "name": "Camera A baseline",
+        "enabled": true,
+        "lineType": "custom",
+        "enterFrom": "left",
+        "isMallEntry": false,
+        "isFloorEntry": false,
+        "isPassage": false,
+        "isStallEntry": false,
+        "points": [
+          {
+            "x": 0.1,
+            "y": 0.85
+          },
+          {
+            "x": 0.9,
+            "y": 0.85
+          }
+        ],
+        "rule": {
+          "ruleId": "independent-line",
+          "alertTypeKey": "d14-connected-owned-type",
+          "intent": "entry_line",
+          "objectClass": "person",
+          "countBehavior": "count_net"
+        }
+      }
+    ],
+    "perimeterPolygons": [],
+    "ignoreRegions": [
+      {
+        "id": "independent-ignore",
+        "name": "Independent region",
+        "enabled": false,
+        "points": [
+          {
+            "x": 0.02,
+            "y": 0.02
+          },
+          {
+            "x": 0.12,
+            "y": 0.02
+          },
+          {
+            "x": 0.12,
+            "y": 0.12
+          }
+        ]
+      }
+    ],
+    "detectionGate": {
+      "enabled": false
+    },
+    "validationErrors": [],
+    "audit": {
+      "createdAt": "2026-10-03T06:53:35.550Z",
+      "createdBy": "fixture-initializer",
+      "updatedAt": "2026-10-03T06:53:35.550Z",
+      "updatedBy": "fixture-initializer"
+    }
+  },
+  "initialDraftB": {
+    "schemaVersion": "1",
+    "id": "coordinate-camera-b:calibration:draft",
+    "tenantId": "d14-connected-96b3897a-6108-41d3-9e48-f57f1d206672",
+    "registryId": "coordinate-camera-b",
+    "cameraId": "coordinate-video-b",
+    "agentId": "coordinate-agent",
+    "siteId": "coordinate-site",
+    "status": "draft",
+    "frame": {
+      "sourceFrameId": "coordinate-camera-b:calibration-frame:1ec68bc6-1aa0-4813-9c01-b198a1bcbbed",
+      "streamVariant": "hd_ai",
+      "width": 640,
+      "height": 360,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+    },
+    "entranceLines": [
+      {
+        "id": "camera-b-line",
+        "name": "Camera B baseline",
+        "enabled": true,
+        "lineType": "custom",
+        "enterFrom": "left",
+        "isMallEntry": false,
+        "isFloorEntry": false,
+        "isPassage": false,
+        "isStallEntry": false,
+        "points": [
+          {
+            "x": 0.1,
+            "y": 0.85
+          },
+          {
+            "x": 0.9,
+            "y": 0.85
+          }
+        ],
+        "rule": {
+          "ruleId": "camera-b-line",
+          "alertTypeKey": "d14-connected-owned-type",
+          "intent": "entry_line",
+          "objectClass": "person",
+          "countBehavior": "count_net"
+        }
+      }
+    ],
+    "perimeterPolygons": [],
+    "ignoreRegions": [
+      {
+        "id": "independent-ignore",
+        "name": "Independent region",
+        "enabled": false,
+        "points": [
+          {
+            "x": 0.02,
+            "y": 0.02
+          },
+          {
+            "x": 0.12,
+            "y": 0.02
+          },
+          {
+            "x": 0.12,
+            "y": 0.12
+          }
+        ]
+      }
+    ],
+    "detectionGate": {
+      "enabled": false
+    },
+    "validationErrors": [],
+    "audit": {
+      "createdAt": "2026-10-03T06:53:35.567Z",
+      "createdBy": "fixture-initializer",
+      "updatedAt": "2026-10-03T06:53:35.567Z",
+      "updatedBy": "fixture-initializer"
+    }
+  },
+  "initialEvents": 0,
+  "webUrl": "http://127.0.0.1:3100",
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "leafControl": "f6648a1b-c0a0-464c-b78f-de0583062c29",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\drawing-d14-2026-10-03T06-53-34.551Z-96b3897a-6108-41d3-9e48-f57f1d206672",
+  "typeId": "6ac0a66f6c5ba147311edb54",
+  "typeKey": "d14-connected-owned-type"
+}

@@ -7,6 +7,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import type { Route } from 'next';
+import { useSearchParams } from 'next/navigation';
+import { readIncidentPeriod, type IncidentPeriod } from '@/lib/incident-period';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
@@ -88,6 +90,7 @@ import { useFiltersStore } from '@/store/filters';
 import {
   INVENTORY_NAV_ACCESS,
   REPORT_EXECUTE_ACCESS,
+  canReadDashboardStatsForSite,
   hasAccess,
   isForbiddenErrorMessage,
 } from '@/lib/access-control';
@@ -626,7 +629,7 @@ function MallOccupancyCard({
   );
 }
 
-function SystemAlertsCard({ incidentCount, href }: { incidentCount: number | null; href: string }) {
+function SystemAlertsCard({ incidentCount, href, periodLabel }: { incidentCount: number | null; href: string; periodLabel?: string }) {
   const t = useTranslations('dashboard');
   // null means the count never arrived. A green "0 / All clear" from a failed request is the
   // worst thing this card can say, so it withholds the number instead of inventing a calm one.
@@ -645,8 +648,8 @@ function SystemAlertsCard({ incidentCount, href }: { incidentCount: number | nul
   const message = unknown
     ? t('systemAlerts.countUnavailable')
     : hasIncidents
-      ? t('systemAlerts.thresholdBreached')
-      : t('systemAlerts.noActiveAlerts');
+      ? t(periodLabel ? 'incidentPeriod.detected' : 'systemAlerts.thresholdBreached')
+      : t(periodLabel ? 'incidentPeriod.none' : 'systemAlerts.noActiveAlerts');
 
   return (
     <Link
@@ -677,6 +680,7 @@ function SystemAlertsCard({ incidentCount, href }: { incidentCount: number | nul
           </div>
         </CardHeader>
         <CardContent className="pt-0">
+          {periodLabel && <p className="text-muted-foreground mb-3 text-xs"><bdi>{periodLabel}</bdi></p>}
           <div className="flex items-center gap-4">
             <div
               className={cn(
@@ -1271,6 +1275,19 @@ function buildFloors(
 }
 
 export function HubDashboardExperience() {
+  const query = useSearchParams();
+  const t = useTranslations('dashboard');
+  const selection = readIncidentPeriod(query);
+  if (selection.status === 'pending') {
+    return <p role="status" className="p-6">{t('incidentPeriod.pending')}</p>;
+  }
+  if (selection.status === 'invalid') {
+    return <p role="alert" className="p-6">{t('incidentPeriod.invalid')}</p>;
+  }
+  return <HubDashboardContent fixedPeriod={selection.status === 'fixed' ? selection.period : undefined} />;
+}
+
+function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const locale = useLocale();
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
@@ -1323,6 +1340,7 @@ export function HubDashboardExperience() {
     d.setHours(0, 0, 0, 0);
     return d.getTime();
   }, [nowMinute]);
+  const incidentRange = fixedPeriod ?? { from: startOfDay, to: nowMinute };
   const dashboardAlertFilters = useMemo(
     () => ({
       ...buildDashboardActiveAlertFilters({
@@ -1355,8 +1373,8 @@ export function HubDashboardExperience() {
     siteId: selectedSiteId,
   });
   const { stats: incidentStats, refetch: refetchIncidentStats } = useAlertsStats({
-    from: startOfDay,
-    to: nowMinute,
+    from: incidentRange.from,
+    to: incidentRange.to,
     view: 'incidents',
     siteId: selectedSiteId,
   });
@@ -1381,7 +1399,7 @@ export function HubDashboardExperience() {
     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
   }, [siteFilterId, sites]);
   const siteSelectionRequired = siteFilterId === 'all' && sites.length > 1;
-  const canReadSiteEstimateHistory = hasAccess(access, { any: ['analytics.history.read'] });
+  const canReadSiteEstimateHistory = canReadDashboardStatsForSite(access, operatorFactsSiteId);
   const estimateStream = useDashboardStatsStream(
     canReadSiteEstimateHistory ? operatorFactsSiteId : null,
     { mode: 'rolling', durationMs: 24 * 60 * 60 * 1000 },
@@ -1777,6 +1795,9 @@ export function HubDashboardExperience() {
             variant: 'destructive',
           });
         },
+        onUnknown: () => {
+          toast({title: t('header.reportGeneratedTitle'), description: t('header.reportDeliveryUnknownDescription')});
+        },
       });
     },
     [t],
@@ -1785,6 +1806,7 @@ export function HubDashboardExperience() {
     if (sendingReport) return;
     setSendingReport(true);
     try {
+      let trackDelivery = false;
       const reportId = await requestDashboardReport({
         fetcher: fetch,
         payload: buildDashboardReportRunPayload({
@@ -1797,8 +1819,22 @@ export function HubDashboardExperience() {
             description: t('header.reportSentDescription'),
           });
         },
+        onDelivery: (_reportId, outcome) => {
+          trackDelivery = outcome.poll;
+          if (outcome.state === 'queued') return;
+          toast({
+            title: t('header.reportGeneratedTitle'),
+            description: outcome.state === 'failed' ? t('header.reportGeneratedDeliveryFailedDescription')
+              : outcome.state === 'unknown' ? t('header.reportDeliveryUnknownDescription')
+                : outcome.state === 'test_mode' ? t('header.reportTestModeDescription')
+                  : outcome.state === 'retrying' ? t('header.reportRetryingDescription')
+                    : outcome.state === 'submitted' ? t('header.reportSubmittedDescription')
+                      : outcome.state === 'delivered' ? t('header.reportDeliveredDescription') : t('header.reportGeneratedDescription'),
+          });
+        },
       });
       reportPollAbortRef.current?.abort();
+      if (!trackDelivery) return;
       const controller = new AbortController();
       reportPollAbortRef.current = controller;
       void pollReportDeliveryStatus(reportId, controller).catch((error) => {
@@ -1879,10 +1915,15 @@ export function HubDashboardExperience() {
                 siteSelected={Boolean(operatorFactsSiteId)}
               />
               <SystemAlertsCard
+                periodLabel={fixedPeriod ? t('incidentPeriod.fixed', {
+                  from: new Date(fixedPeriod.from).toISOString(),
+                  to: new Date(fixedPeriod.to).toISOString(),
+                  site: selectedSiteId ?? t('incidentPeriod.allSites'),
+                }) : undefined}
                 incidentCount={incidentStats.total}
                 href={buildDashboardIncidentHref({
-                  from: startOfDay,
-                  to: nowMinute,
+                  from: incidentRange.from,
+                  to: incidentRange.to,
                   siteId: selectedSiteId,
                   locale,
                 })}
@@ -2498,6 +2539,10 @@ function DashboardAlertSheet({
   const locale = useLocale();
   const t = useTranslations('dashboard');
   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const [mediaLoading, setMediaLoading] = useState(true);
+  const [mediaRetryToken, setMediaRetryToken] = useState(0);
+  const mediaTriggerRef = useRef<HTMLButtonElement | null>(null);
   const isRtl = isRtlLocale(locale);
   const sevVariant =
     alert?.severity === 'critical'
@@ -2506,6 +2551,22 @@ function DashboardAlertSheet({
         ? 'default'
         : 'secondary';
   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
+  const mediaUrl = mediaDialog === 'clip' ? evidenceMedia.videoUrl : evidenceMedia.imageUrl;
+  const mediaSrc = mediaUrl && mediaRetryToken > 0
+    ? `${mediaUrl}${mediaUrl.includes('?') ? '&' : '?'}retry=${mediaRetryToken}`
+    : mediaUrl;
+  useEffect(() => {
+    setMediaFailed(false);
+    setMediaLoading(true);
+    setMediaRetryToken(0);
+  }, [alert?.id, evidenceMedia.imageUrl, evidenceMedia.videoUrl]);
+  const openMediaDialog = (kind: 'snapshot' | 'clip', trigger: HTMLButtonElement) => {
+    mediaTriggerRef.current = trigger;
+    setMediaFailed(false);
+    setMediaLoading(true);
+    setMediaRetryToken(0);
+    setMediaDialog(kind);
+  };
   const rule = alert ? extractAiRuleAlertExportFields(alert.payload) : {};
   const cameraParams = new URLSearchParams();
   const recordingParams = new URLSearchParams();
@@ -2556,7 +2617,7 @@ function DashboardAlertSheet({
                     {formatAlertTypeLabel(alert.type, t)}
                   </span>
                 </SheetTitle>
-                <SheetDescription className="text-muted-foreground text-sm">
+                <SheetDescription className="text-muted-foreground min-w-0 text-sm [overflow-wrap:anywhere]">
                   {formatDashboardDateTime(alert.ts, locale)} {' | '} {alert.cameraName}
                 </SheetDescription>
                 {(alert.floorName || alert.zoneName) && (
@@ -2585,8 +2646,8 @@ function DashboardAlertSheet({
               {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
                 <button
                   type="button"
-                  onClick={() =>
-                    evidenceMedia.imageUrl ? setMediaDialog('snapshot') : setMediaDialog('clip')
+                  onClick={(event) =>
+                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip', event.currentTarget)
                   }
                   className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
                   aria-label={t('alertSheet.openSnapshotPreview')}
@@ -2606,7 +2667,7 @@ function DashboardAlertSheet({
               {evidenceMedia.videoUrl && (
                 <button
                   type="button"
-                  onClick={() => setMediaDialog('clip')}
+                  onClick={(event) => openMediaDialog('clip', event.currentTarget)}
                   className="text-primary text-left text-sm underline"
                 >
                   {t('alertSheet.viewRecordingClip')}
@@ -2614,17 +2675,32 @@ function DashboardAlertSheet({
               )}
               <div className="flex min-w-0 flex-wrap gap-2">
                 {alert.cameraId && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-auto min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  >
                     <Link href={cameraHref as Route}>{t('alertSheet.openLiveFeed')}</Link>
                   </Button>
                 )}
                 {alert.cameraId && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-auto min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  >
                     <Link href={recordingHref as Route}>{t('alertSheet.openRecording')}</Link>
                   </Button>
                 )}
                 {rule.aiRuleId && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-auto min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  >
                     <Link href={ruleHref as Route}>
                       {rule.aiRuleName || t('alertSheet.openRule')}
                     </Link>
@@ -2641,7 +2717,15 @@ function DashboardAlertSheet({
         </SheetContent>
       </Sheet>
       <Dialog open={mediaDialog !== null} onOpenChange={(open) => !open && setMediaDialog(null)}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-4">
+        <DialogContent
+          className="w-[calc(100vw-2rem)] max-w-5xl p-4"
+          onCloseAutoFocus={(event) => {
+            if (mediaTriggerRef.current?.isConnected) {
+              event.preventDefault();
+              mediaTriggerRef.current.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               {mediaDialog === 'clip'
@@ -2655,28 +2739,46 @@ function DashboardAlertSheet({
             </DialogDescription>
           </DialogHeader>
           <div className="bg-muted/30 overflow-hidden rounded-lg border">
-            {mediaDialog === 'clip' && evidenceMedia.videoUrl ? (
+            {mediaFailed ? (
+              <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-sm">
+                <p>{t('alertSheet.mediaUnavailable')}</p>
+                <Button variant="outline" onClick={() => {
+                  setMediaRetryToken((value) => value + 1);
+                  setMediaFailed(false);
+                  setMediaLoading(true);
+                }}>
+                  {t('alertSheet.historyRetry')}
+                </Button>
+              </div>
+            ) : mediaDialog === 'clip' && mediaSrc ? (
               <video
-                key={evidenceMedia.videoUrl}
-                src={evidenceMedia.videoUrl}
+                key={mediaSrc}
+                src={mediaSrc}
                 className="max-h-[75vh] w-full bg-black"
                 controls
                 autoPlay
                 playsInline
+                onLoadedData={() => setMediaLoading(false)}
+                onError={() => setMediaFailed(true)}
               />
-            ) : evidenceMedia.imageUrl ? (
-              <AlertSnapshotImage
-                src={evidenceMedia.imageUrl}
+            ) : mediaDialog === 'snapshot' && mediaSrc ? (
+              <img
+                key={mediaSrc}
+                src={mediaSrc}
                 alt={t('alertSheet.snapshotAlt')}
                 className="max-h-[75vh] w-full object-contain"
-                fallbackClassName="h-64 w-full"
-                fallbackLabel={t('alertsPanel.noImage')}
-                loading="eager"
+                onLoad={() => setMediaLoading(false)}
+                onError={() => setMediaFailed(true)}
               />
             ) : (
               <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
                 {t('alertSheet.mediaUnavailable')}
               </div>
+            )}
+            {mediaSrc && mediaLoading && !mediaFailed && (
+              <p role="status" className="text-muted-foreground p-3 text-center text-sm">
+                {t('alertSheet.mediaLoading')}
+              </p>
             )}
           </div>
         </DialogContent>

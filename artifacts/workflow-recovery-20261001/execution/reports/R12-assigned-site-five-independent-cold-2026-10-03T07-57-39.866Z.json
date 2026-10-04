@@ -1,0 +1,820 @@
+{
+  "schemaVersion": 1,
+  "status": "completed",
+  "mode": "read-only-raw-mongo-cold-audit",
+  "sourceReceipts": [
+    {
+      "file": "scheduler-recovery-assigned-site-five-2026-10-03T07-51-24.753Z-3c863f1d-b355-4e72-a8ad-5fad604bf6d7.json",
+      "sha256": "bf23315f7ed90581ac255d634773ff357269d7835e29b04bfd8f96bcd224644b",
+      "status": "passed_with_controlled_boundaries",
+      "dbName": "workflow_reports_scheduler_3c863f1db3554e72a8ad5fad604bf6d7"
+    },
+    {
+      "file": "scheduler-recovery-assigned-site-five-2026-10-03T07-51-53.095Z-554b4fbe-7be7-4aa7-aba5-e0bae5f8a83a.json",
+      "sha256": "4cbc22bb0fb861ac1f82448228835e2b43239f6444fb440843893a9ef792f6a9",
+      "status": "passed_with_controlled_boundaries",
+      "dbName": "workflow_reports_scheduler_554b4fbe7be74aa7aba5e0bae5f8a83a"
+    },
+    {
+      "file": "scheduler-recovery-assigned-site-five-2026-10-03T07-52-03.616Z-c4fe47b3-b62f-41c3-963c-edd7e454befa.json",
+      "sha256": "2c951087810d0a8d38affd84fb8d2dcc3eeee3553eed50b2a6dc8b8958c97aa4",
+      "status": "passed_with_controlled_boundaries",
+      "dbName": "workflow_reports_scheduler_c4fe47b3b62f41c3963cedd7e454befa"
+    },
+    {
+      "file": "scheduler-recovery-assigned-site-five-2026-10-03T07-52-14.798Z-2c04b48e-c5be-4d5d-8c65-ee5ac6510ffc.json",
+      "sha256": "4865284fecc3fa884d54784dac53739229ae35a6fc2e4a0edf46a6d3cc7c55b9",
+      "status": "passed_with_controlled_boundaries",
+      "dbName": "workflow_reports_scheduler_2c04b48ec5be4d5d8c65ee5ac6510ffc"
+    },
+    {
+      "file": "scheduler-recovery-assigned-site-five-2026-10-03T07-52-25.927Z-65154a73-9d29-438b-a9cb-5d4331d93600.json",
+      "sha256": "69022d3fcc26a83f0d2f7692de639de1d7adfde88221b4235108b30480d2f048",
+      "status": "passed_with_controlled_boundaries",
+      "dbName": "workflow_reports_scheduler_65154a739d29438ba9cb5d4331d93600"
+    }
+  ],
+  "cases": [
+    {
+      "case": "concurrent",
+      "tenantId": "scheduler-bb49f6e1-082e-42ad-a6e6-6e149b59ca6a",
+      "status": "passed",
+      "countMatch": true,
+      "summaryMatch": true,
+      "summaryDiffPaths": [],
+      "counts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "lifecycleEvents": 1
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "lifecycleEvents": 1
+      },
+      "collectionRows": {
+        "reportRuns": 1,
+        "report_scheduled_ticks": 1,
+        "notification_delivery_jobs": 1,
+        "notification_delivery_attempts": 1,
+        "report_delivery_event_outbox": 1,
+        "fixture_local_effects": 1,
+        "runs": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "events": 1
+      },
+      "rawCollectionHashes": {
+        "reportRuns": "5551c8cf6faca83b60b9f041d8889e716ff8e53690b95516551393b5dc173ef3",
+        "report_scheduled_ticks": "909b45f3a4f3581650eeab13da3692fa6b0266f1c8107cdd1a85addb05ca20ff",
+        "notification_delivery_jobs": "d29db95cb4f02262771c46c90ec38af9dc032baff784dd1c075acc2a8043fe9f",
+        "notification_delivery_attempts": "b9385d4fc455aca5adc660264b4ef70a7aa417d5afdbdb6f1b543d36638e63b3",
+        "report_delivery_event_outbox": "26495b316639b000207b7d1eddb50b4ffdb49167484b4d6404f8368a573bcfd0",
+        "fixture_local_effects": "ecd3deeaddbcc7394f1c30ff73edb407f75fbce0cbf576fc5c84de26a1d6b08b",
+        "runs": "5551c8cf6faca83b60b9f041d8889e716ff8e53690b95516551393b5dc173ef3",
+        "ticks": "909b45f3a4f3581650eeab13da3692fa6b0266f1c8107cdd1a85addb05ca20ff",
+        "jobs": "d29db95cb4f02262771c46c90ec38af9dc032baff784dd1c075acc2a8043fe9f",
+        "attempts": "b9385d4fc455aca5adc660264b4ef70a7aa417d5afdbdb6f1b543d36638e63b3",
+        "events": "26495b316639b000207b7d1eddb50b4ffdb49167484b4d6404f8368a573bcfd0"
+      },
+      "identities": {
+        "runs": [
+          {
+            "id": "6ac0b3f7dc7de3b2ec05dd0e",
+            "reportRunId": "RPT-schedulerb-20261003T080000-000",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1791010800000,
+              "to": 1791014400000
+            },
+            "accessScope": {
+              "basis": "topology_owner_v1",
+              "tenantId": "scheduler-bb49f6e1-082e-42ad-a6e6-6e149b59ca6a",
+              "siteId": "siteA",
+              "cameraIds": [
+                "cameraA"
+              ]
+            },
+            "context": {
+              "locale": "en",
+              "reportRunId": "RPT-schedulerb-20261003T080000-000",
+              "tenantId": "scheduler-bb49f6e1-082e-42ad-a6e6-6e149b59ca6a",
+              "site": "siteA",
+              "timezone": "UTC",
+              "from": "2026-10-03T07:00:00.000Z",
+              "to": "2026-10-03T08:00:00.000Z",
+              "generatedAt": "2026-10-03T08:00:00.000Z"
+            },
+            "objectKeySha256": "7ada87bde97a2caf33ed92a365b768ba291771aba01e23b369bb4173d8dfb014",
+            "artifactGeneration": "f64db423-b1f8-45e4-8fa8-4794703be575",
+            "artifactSha256": "84dd3ef46222759e1fa91a929578b6d2acd95bde75c327333c66a7f0e8c8a20f"
+          }
+        ],
+        "ticks": [
+          {
+            "id": "6ac0b3f4dc7de3b2ec05dd0c",
+            "tickKey": "* * * * *|UTC|2026-10-03T08:00",
+            "completedAt": "2026-10-03T07:51:24.618Z",
+            "claimTokenSha256": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6ac0b60022024b6774508dc4",
+            "sourceId": "RPT-schedulerb-20261003T080000-000",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageIdSha256": "3e41e75ef48ae699ecdacb0f4995745d58c0f60dde7b2d26f30f4a3d227d8032"
+          }
+        ],
+        "effects": [
+          {
+            "id": "6ac0b3fcdc7de3b2ec05dd10",
+            "sourceId": "RPT-schedulerb-20261003T080000-000",
+            "pdfSha256": "84dd3ef46222759e1fa91a929578b6d2acd95bde75c327333c66a7f0e8c8a20f",
+            "providerMessageIdSha256": "3e41e75ef48ae699ecdacb0f4995745d58c0f60dde7b2d26f30f4a3d227d8032"
+          }
+        ],
+        "objects": [
+          {
+            "id": "6ac0b3fcdc7de3b2ec05dd0f",
+            "keySha256": "4c526c4e62e28090104f46347c98986bed6a0d7c22862fe0817087e71dd72972",
+            "objectKeySha256": "7ada87bde97a2caf33ed92a365b768ba291771aba01e23b369bb4173d8dfb014",
+            "generation": "f64db423-b1f8-45e4-8fa8-4794703be575",
+            "declaredSha256": "84dd3ef46222759e1fa91a929578b6d2acd95bde75c327333c66a7f0e8c8a20f",
+            "bytesSha256": "84dd3ef46222759e1fa91a929578b6d2acd95bde75c327333c66a7f0e8c8a20f",
+            "bytesLength": 4420,
+            "bytesMatch": true
+          }
+        ]
+      },
+      "bsonDatePathCounts": {
+        "frozenAt": 1,
+        "claimedAt": 1,
+        "createdAt": 5,
+        "expiresAt": 4,
+        "scheduledAt": 1,
+        "updatedAt": 5,
+        "completedAt": 1,
+        "recipientResolvedAt": 1,
+        "acceptedAt": 1,
+        "lastAttemptAt": 1,
+        "attemptedAt": 1,
+        "occurredAt": 1,
+        "nextAttemptAt": 1
+      }
+    },
+    {
+      "case": "manual",
+      "tenantId": "scheduler-655041ce-b053-40cb-a551-ccdceb3a3b5b",
+      "status": "passed",
+      "countMatch": true,
+      "summaryMatch": true,
+      "summaryDiffPaths": [],
+      "counts": {
+        "runs": 2,
+        "artifacts": 2,
+        "objects": 2,
+        "ticks": 1,
+        "jobs": 2,
+        "attempts": 2,
+        "effects": 2,
+        "lifecycleEvents": 2
+      },
+      "expectedCounts": {
+        "runs": 2,
+        "artifacts": 2,
+        "objects": 2,
+        "ticks": 1,
+        "jobs": 2,
+        "attempts": 2,
+        "effects": 2,
+        "lifecycleEvents": 2
+      },
+      "collectionRows": {
+        "reportRuns": 2,
+        "report_scheduled_ticks": 1,
+        "notification_delivery_jobs": 2,
+        "notification_delivery_attempts": 2,
+        "report_delivery_event_outbox": 2,
+        "fixture_local_effects": 2,
+        "runs": 2,
+        "ticks": 1,
+        "jobs": 2,
+        "attempts": 2,
+        "events": 2
+      },
+      "rawCollectionHashes": {
+        "reportRuns": "0c5bec566cb3c749becc7a542845cb5ecb55941ff7a201ae221b79ceb1124680",
+        "report_scheduled_ticks": "17da0c2826cf128167221346eed0d804de4e2939b47362b7670e49d21b73fbbb",
+        "notification_delivery_jobs": "65160ac4a265caff38da3524490b48f48501cb6399dc5deb39a0db051ea3e810",
+        "notification_delivery_attempts": "8e106b8a386613f247dc0bdc747552c00a656dd363106a98b0fd5d6965875ade",
+        "report_delivery_event_outbox": "439f997c73668def7144ea6da22152b41d0d2317af0cd09b4d975de7566df415",
+        "fixture_local_effects": "a75f8486668a43a433d3aabfa91c36e6fc4992e799e1a6a7c32117183cb91f66",
+        "runs": "0c5bec566cb3c749becc7a542845cb5ecb55941ff7a201ae221b79ceb1124680",
+        "ticks": "17da0c2826cf128167221346eed0d804de4e2939b47362b7670e49d21b73fbbb",
+        "jobs": "65160ac4a265caff38da3524490b48f48501cb6399dc5deb39a0db051ea3e810",
+        "attempts": "8e106b8a386613f247dc0bdc747552c00a656dd363106a98b0fd5d6965875ade",
+        "events": "439f997c73668def7144ea6da22152b41d0d2317af0cd09b4d975de7566df415"
+      },
+      "identities": {
+        "runs": [
+          {
+            "id": "6ac0b416dc7de3b2ec05dd14",
+            "reportRunId": "RPT-scheduler6-20261003T080000-000",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1791010800000,
+              "to": 1791014400000
+            },
+            "accessScope": {
+              "basis": "topology_owner_v1",
+              "tenantId": "scheduler-655041ce-b053-40cb-a551-ccdceb3a3b5b",
+              "siteId": "siteA",
+              "cameraIds": [
+                "cameraA"
+              ]
+            },
+            "context": {
+              "locale": "en",
+              "reportRunId": "RPT-scheduler6-20261003T080000-000",
+              "tenantId": "scheduler-655041ce-b053-40cb-a551-ccdceb3a3b5b",
+              "site": "siteA",
+              "timezone": "UTC",
+              "from": "2026-10-03T07:00:00.000Z",
+              "to": "2026-10-03T08:00:00.000Z",
+              "generatedAt": "2026-10-03T08:00:00.000Z"
+            },
+            "objectKeySha256": "310d6fff432cbd12f3d9b9a9f37748b39651175ec96078e98a3138c8c86098d1",
+            "artifactGeneration": "f6baf703-baed-4919-9f23-b280e0d11935",
+            "artifactSha256": "7ccada660baa02451651b7c41d6bc324a8809fc6d020c50b9e6c4e6e82d969f6"
+          },
+          {
+            "id": "6ac0b416dc7de3b2ec05dd13",
+            "reportRunId": "RPT-scheduler6-IDEM-f8750f1e4459dc141fce5573",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "accessScope": {
+              "basis": "topology_owner_v1",
+              "tenantId": "scheduler-655041ce-b053-40cb-a551-ccdceb3a3b5b",
+              "siteId": "siteA",
+              "cameraIds": [
+                "cameraA"
+              ]
+            },
+            "context": {
+              "reportRunId": "RPT-scheduler6-IDEM-f8750f1e4459dc141fce5573",
+              "relativeWindow": true,
+              "tenantId": "scheduler-655041ce-b053-40cb-a551-ccdceb3a3b5b",
+              "site": "siteA",
+              "locale": "en",
+              "timezone": "UTC",
+              "from": "2026-10-03T07:00:00.000Z",
+              "to": "2026-10-03T08:00:00.000Z",
+              "generatedAt": "2026-10-03T08:00:00.000Z",
+              "user": null,
+              "tenant": null,
+              "source": null,
+              "trigger": null,
+              "reason": null,
+              "requestedBy": null
+            },
+            "objectKeySha256": "0f442f360b07abfc1b7be2e1e29e4b0e29dc6babb5ba06d370321c0c180260c4",
+            "artifactGeneration": "21fafe1e-612e-4174-9dd5-529d5a668275",
+            "artifactSha256": "5eb5123b8555974a767bfe8e3d071565398f779ac87d0252ccdf3fa9aad1e895"
+          }
+        ],
+        "ticks": [
+          {
+            "id": "6ac0b413dc7de3b2ec05dd12",
+            "tickKey": "* * * * *|UTC|2026-10-03T08:00",
+            "completedAt": "2026-10-03T07:51:50.664Z",
+            "claimTokenSha256": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6ac0b600ef6ff39a0a2ce7cb",
+            "sourceId": "RPT-scheduler6-IDEM-f8750f1e4459dc141fce5573",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageIdSha256": "c80262dfda0bd8bc53573ac24e7c43dccd37814d03a501e055e49328816e2e93"
+          },
+          {
+            "id": "6ac0b600ef6ff39a0a2ce7ce",
+            "sourceId": "RPT-scheduler6-20261003T080000-000",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageIdSha256": "4b996f93a6e2f2ad3b647bc729c979406efdfa8fe2f539885a6149f5fa515baf"
+          }
+        ],
+        "effects": [
+          {
+            "id": "6ac0b418dc7de3b2ec05dd17",
+            "sourceId": "RPT-scheduler6-IDEM-f8750f1e4459dc141fce5573",
+            "pdfSha256": "5eb5123b8555974a767bfe8e3d071565398f779ac87d0252ccdf3fa9aad1e895",
+            "providerMessageIdSha256": "c80262dfda0bd8bc53573ac24e7c43dccd37814d03a501e055e49328816e2e93"
+          },
+          {
+            "id": "6ac0b418dc7de3b2ec05dd18",
+            "sourceId": "RPT-scheduler6-20261003T080000-000",
+            "pdfSha256": "7ccada660baa02451651b7c41d6bc324a8809fc6d020c50b9e6c4e6e82d969f6",
+            "providerMessageIdSha256": "4b996f93a6e2f2ad3b647bc729c979406efdfa8fe2f539885a6149f5fa515baf"
+          }
+        ],
+        "objects": [
+          {
+            "id": "6ac0b416dc7de3b2ec05dd15",
+            "keySha256": "7b022158a5e820a1269f73b1a0b960dcfc457e01e7a4a9a03b98ef445aac0003",
+            "objectKeySha256": "0f442f360b07abfc1b7be2e1e29e4b0e29dc6babb5ba06d370321c0c180260c4",
+            "generation": "21fafe1e-612e-4174-9dd5-529d5a668275",
+            "declaredSha256": "5eb5123b8555974a767bfe8e3d071565398f779ac87d0252ccdf3fa9aad1e895",
+            "bytesSha256": "5eb5123b8555974a767bfe8e3d071565398f779ac87d0252ccdf3fa9aad1e895",
+            "bytesLength": 4454,
+            "bytesMatch": true
+          },
+          {
+            "id": "6ac0b416dc7de3b2ec05dd16",
+            "keySha256": "2478d09a64f54f3741ffdd06e2f17e3bb3525a7e981a3e7f025b080fbe1a0515",
+            "objectKeySha256": "310d6fff432cbd12f3d9b9a9f37748b39651175ec96078e98a3138c8c86098d1",
+            "generation": "f6baf703-baed-4919-9f23-b280e0d11935",
+            "declaredSha256": "7ccada660baa02451651b7c41d6bc324a8809fc6d020c50b9e6c4e6e82d969f6",
+            "bytesSha256": "7ccada660baa02451651b7c41d6bc324a8809fc6d020c50b9e6c4e6e82d969f6",
+            "bytesLength": 4420,
+            "bytesMatch": true
+          }
+        ]
+      },
+      "bsonDatePathCounts": {
+        "frozenAt": 2,
+        "claimedAt": 1,
+        "createdAt": 9,
+        "expiresAt": 7,
+        "scheduledAt": 1,
+        "updatedAt": 9,
+        "completedAt": 1,
+        "recipientResolvedAt": 2,
+        "acceptedAt": 2,
+        "lastAttemptAt": 2,
+        "attemptedAt": 2,
+        "occurredAt": 2,
+        "nextAttemptAt": 2
+      }
+    },
+    {
+      "case": "crash-claim",
+      "tenantId": "scheduler-262d9011-4d87-417d-bac3-daab9dae697e",
+      "status": "passed",
+      "countMatch": null,
+      "summaryMatch": null,
+      "summaryDiffPaths": [],
+      "counts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "lifecycleEvents": 1
+      },
+      "expectedCounts": null,
+      "collectionRows": {
+        "reportRuns": 1,
+        "report_scheduled_ticks": 1,
+        "notification_delivery_jobs": 1,
+        "notification_delivery_attempts": 1,
+        "report_delivery_event_outbox": 1,
+        "fixture_local_effects": 1,
+        "runs": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "events": 1
+      },
+      "rawCollectionHashes": {
+        "reportRuns": "68c159497d0e078f7bc20685dde51fd83ba4605ffa75f3cbc777abfe96a34de8",
+        "report_scheduled_ticks": "dc0ac1ecbc8fc5c14b113418265c573b5b3e521608f4ed86c5a56317d557de22",
+        "notification_delivery_jobs": "16521193aff0c180b60d8201c2b7fb29b588ab900335c0f86e377e0dc8e86fc4",
+        "notification_delivery_attempts": "82a657b5f9de6005a3a7efd2fa22cc5bb81f2eb40b7c8d84a14c77b07a9edb27",
+        "report_delivery_event_outbox": "4e42b9c3857c56bad09fb841e446ebc1578dae815fe9844ed81877d7f2629408",
+        "fixture_local_effects": "c900a8323f9cf17213110411ef0d3fe638887dd3744c15ea04e1a8bbde6a44c5",
+        "runs": "68c159497d0e078f7bc20685dde51fd83ba4605ffa75f3cbc777abfe96a34de8",
+        "ticks": "dc0ac1ecbc8fc5c14b113418265c573b5b3e521608f4ed86c5a56317d557de22",
+        "jobs": "16521193aff0c180b60d8201c2b7fb29b588ab900335c0f86e377e0dc8e86fc4",
+        "attempts": "82a657b5f9de6005a3a7efd2fa22cc5bb81f2eb40b7c8d84a14c77b07a9edb27",
+        "events": "4e42b9c3857c56bad09fb841e446ebc1578dae815fe9844ed81877d7f2629408"
+      },
+      "identities": {
+        "runs": [
+          {
+            "id": "6ac0b423dc7de3b2ec05dd1c",
+            "reportRunId": "RPT-scheduler2-20261003T080000-000",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1791010800000,
+              "to": 1791014400000
+            },
+            "accessScope": {
+              "basis": "topology_owner_v1",
+              "tenantId": "scheduler-262d9011-4d87-417d-bac3-daab9dae697e",
+              "siteId": "siteA",
+              "cameraIds": [
+                "cameraA"
+              ]
+            },
+            "context": {
+              "locale": "en",
+              "reportRunId": "RPT-scheduler2-20261003T080000-000",
+              "tenantId": "scheduler-262d9011-4d87-417d-bac3-daab9dae697e",
+              "site": "siteA",
+              "timezone": "UTC",
+              "from": "2026-10-03T07:00:00.000Z",
+              "to": "2026-10-03T08:00:00.000Z",
+              "generatedAt": "2026-10-03T08:00:00.000Z"
+            },
+            "objectKeySha256": "5ea93d79764e904b671d6dd61952a60e6f420bbe056ffa3eff25c27c6f1a8594",
+            "artifactGeneration": "8a3404f6-ff85-4fb3-b16c-98c14689ba27",
+            "artifactSha256": "f298a70cc0afbead2cf0fa19adf09f3388bce65243525492077291de700afacb"
+          }
+        ],
+        "ticks": [
+          {
+            "id": "6ac0b420dc7de3b2ec05dd1a",
+            "tickKey": "0 * * * *|UTC|2026-10-03T08:00",
+            "completedAt": "2026-10-03T07:52:03.390Z",
+            "claimTokenSha256": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6ac0b7686ab66a1170b3324c",
+            "sourceId": "RPT-scheduler2-20261003T080000-000",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageIdSha256": "f1379a3905b9f8213eec9e63bc20889b8f1ff969950f41c5e2da1abed776875a"
+          }
+        ],
+        "effects": [
+          {
+            "id": "6ac0b423dc7de3b2ec05dd1e",
+            "sourceId": "RPT-scheduler2-20261003T080000-000",
+            "pdfSha256": "f298a70cc0afbead2cf0fa19adf09f3388bce65243525492077291de700afacb",
+            "providerMessageIdSha256": "f1379a3905b9f8213eec9e63bc20889b8f1ff969950f41c5e2da1abed776875a"
+          }
+        ],
+        "objects": [
+          {
+            "id": "6ac0b423dc7de3b2ec05dd1d",
+            "keySha256": "64da51b1daa8f19c273836039d08becbdcd955ad967641a06d6e004b41d0d38e",
+            "objectKeySha256": "5ea93d79764e904b671d6dd61952a60e6f420bbe056ffa3eff25c27c6f1a8594",
+            "generation": "8a3404f6-ff85-4fb3-b16c-98c14689ba27",
+            "declaredSha256": "f298a70cc0afbead2cf0fa19adf09f3388bce65243525492077291de700afacb",
+            "bytesSha256": "f298a70cc0afbead2cf0fa19adf09f3388bce65243525492077291de700afacb",
+            "bytesLength": 4418,
+            "bytesMatch": true
+          }
+        ]
+      },
+      "bsonDatePathCounts": {
+        "frozenAt": 1,
+        "claimedAt": 1,
+        "createdAt": 5,
+        "expiresAt": 4,
+        "scheduledAt": 1,
+        "updatedAt": 5,
+        "completedAt": 1,
+        "recipientResolvedAt": 1,
+        "acceptedAt": 1,
+        "lastAttemptAt": 1,
+        "attemptedAt": 1,
+        "occurredAt": 1,
+        "nextAttemptAt": 1
+      }
+    },
+    {
+      "case": "send-idempotent",
+      "tenantId": "scheduler-4088e198-f113-4f7a-8669-02d7fc10ec77",
+      "status": "passed",
+      "countMatch": true,
+      "summaryMatch": true,
+      "summaryDiffPaths": [],
+      "counts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 2,
+        "effects": 1,
+        "lifecycleEvents": 2
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 2,
+        "effects": 1,
+        "lifecycleEvents": 2
+      },
+      "collectionRows": {
+        "reportRuns": 1,
+        "report_scheduled_ticks": 1,
+        "notification_delivery_jobs": 1,
+        "notification_delivery_attempts": 2,
+        "report_delivery_event_outbox": 2,
+        "fixture_local_effects": 1,
+        "runs": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 2,
+        "events": 2
+      },
+      "rawCollectionHashes": {
+        "reportRuns": "cb56d30c49dd5a8fff5cb80b84b3d88443bb22c2957084dce42ee07283e32592",
+        "report_scheduled_ticks": "1efe5b1a8de52123452ef39b014a1263d8e2cb2cb45b915eac2158f623e64812",
+        "notification_delivery_jobs": "9ff0aa084453baa887ff210e7bfd2b18c63915e67bc422db654affe99bf505b3",
+        "notification_delivery_attempts": "1300a8123cf9a7e350a78525925176375cc327f0d8aa90589dcbd6a93d91d683",
+        "report_delivery_event_outbox": "78fb02b02cf0ed934ebb15a750299e251c8ee3d0329c08213246bd2596135813",
+        "fixture_local_effects": "ff1e91da0340565d5716d3c789bf5dcf5044b043016d4a035313218c73aefa24",
+        "runs": "cb56d30c49dd5a8fff5cb80b84b3d88443bb22c2957084dce42ee07283e32592",
+        "ticks": "1efe5b1a8de52123452ef39b014a1263d8e2cb2cb45b915eac2158f623e64812",
+        "jobs": "9ff0aa084453baa887ff210e7bfd2b18c63915e67bc422db654affe99bf505b3",
+        "attempts": "1300a8123cf9a7e350a78525925176375cc327f0d8aa90589dcbd6a93d91d683",
+        "events": "78fb02b02cf0ed934ebb15a750299e251c8ee3d0329c08213246bd2596135813"
+      },
+      "identities": {
+        "runs": [
+          {
+            "id": "6ac0b42edc7de3b2ec05dd22",
+            "reportRunId": "RPT-scheduler4-20261003T080000-000",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1791010800000,
+              "to": 1791014400000
+            },
+            "accessScope": {
+              "basis": "topology_owner_v1",
+              "tenantId": "scheduler-4088e198-f113-4f7a-8669-02d7fc10ec77",
+              "siteId": "siteA",
+              "cameraIds": [
+                "cameraA"
+              ]
+            },
+            "context": {
+              "locale": "en",
+              "reportRunId": "RPT-scheduler4-20261003T080000-000",
+              "tenantId": "scheduler-4088e198-f113-4f7a-8669-02d7fc10ec77",
+              "site": "siteA",
+              "timezone": "UTC",
+              "from": "2026-10-03T07:00:00.000Z",
+              "to": "2026-10-03T08:00:00.000Z",
+              "generatedAt": "2026-10-03T08:00:00.000Z"
+            },
+            "objectKeySha256": "c053291ad8462d352e42368d3c8ff78f8b9d1fdb1c323c85457d23a582511962",
+            "artifactGeneration": "26536660-23c4-4242-8403-93f35f164d83",
+            "artifactSha256": "992053de7131a4eb753f10dafba4f73abe92dc1a8ac6e4c4bc9f3205a7f5388e"
+          }
+        ],
+        "ticks": [
+          {
+            "id": "6ac0b42bdc7de3b2ec05dd21",
+            "tickKey": "* * * * *|UTC|2026-10-03T08:00",
+            "completedAt": "2026-10-03T07:52:14.465Z",
+            "claimTokenSha256": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6ac0b60007ddfd11960d9333",
+            "sourceId": "RPT-scheduler4-20261003T080000-000",
+            "status": "sent",
+            "attemptCount": 2,
+            "providerAcceptanceState": "accepted",
+            "providerMessageIdSha256": "22ec44bfdcb02bef37382e3d6e37ce6ec16e50b0452f9c4e738b495136af604b"
+          }
+        ],
+        "effects": [
+          {
+            "id": "6ac0b42edc7de3b2ec05dd24",
+            "sourceId": "RPT-scheduler4-20261003T080000-000",
+            "pdfSha256": "992053de7131a4eb753f10dafba4f73abe92dc1a8ac6e4c4bc9f3205a7f5388e",
+            "providerMessageIdSha256": "22ec44bfdcb02bef37382e3d6e37ce6ec16e50b0452f9c4e738b495136af604b"
+          }
+        ],
+        "objects": [
+          {
+            "id": "6ac0b42edc7de3b2ec05dd23",
+            "keySha256": "9c1346c54bf160eb4fc109b87d6cefe818ed89b1c337e89d81aa8fbb462aa6f8",
+            "objectKeySha256": "c053291ad8462d352e42368d3c8ff78f8b9d1fdb1c323c85457d23a582511962",
+            "generation": "26536660-23c4-4242-8403-93f35f164d83",
+            "declaredSha256": "992053de7131a4eb753f10dafba4f73abe92dc1a8ac6e4c4bc9f3205a7f5388e",
+            "bytesSha256": "992053de7131a4eb753f10dafba4f73abe92dc1a8ac6e4c4bc9f3205a7f5388e",
+            "bytesLength": 4421,
+            "bytesMatch": true
+          }
+        ]
+      },
+      "bsonDatePathCounts": {
+        "frozenAt": 1,
+        "claimedAt": 1,
+        "createdAt": 7,
+        "expiresAt": 6,
+        "scheduledAt": 1,
+        "updatedAt": 7,
+        "completedAt": 1,
+        "recipientResolvedAt": 1,
+        "acceptedAt": 1,
+        "lastAttemptAt": 1,
+        "attemptedAt": 2,
+        "retryAfter": 1,
+        "occurredAt": 2,
+        "nextAttemptAt": 2
+      }
+    },
+    {
+      "case": "send-uncertain",
+      "tenantId": "scheduler-c01277c8-7ab0-4435-92bd-192cdf3a9625",
+      "status": "passed",
+      "countMatch": true,
+      "summaryMatch": true,
+      "summaryDiffPaths": [],
+      "counts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "lifecycleEvents": 1
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "lifecycleEvents": 1
+      },
+      "collectionRows": {
+        "reportRuns": 1,
+        "report_scheduled_ticks": 1,
+        "notification_delivery_jobs": 1,
+        "notification_delivery_attempts": 1,
+        "report_delivery_event_outbox": 1,
+        "fixture_local_effects": 1,
+        "runs": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "events": 1
+      },
+      "rawCollectionHashes": {
+        "reportRuns": "a237cf56aa7d11ace2f9989d70d8ac67820e602aa71123f8105b6e428b0c93da",
+        "report_scheduled_ticks": "e213b0226b08c166373f2cb632d2012f9bdbfe21e13236030af00a9fe5cd0c82",
+        "notification_delivery_jobs": "47693a2e809986f621ad7051fa786c4d60932bee759af1035ffb642f74b3de73",
+        "notification_delivery_attempts": "59c8638bf1548d88aae4336c21f171f323039c47401683c48dd14159ced57c7b",
+        "report_delivery_event_outbox": "7d967cfdfa6fcde2a4124777f5ac6178c5b8dad939582d9e4fd3966d546835b7",
+        "fixture_local_effects": "91217b8569fa224fd2583ceb7a8ec9a8bb64fa2d4bb9314f7c51e95ea12420a2",
+        "runs": "a237cf56aa7d11ace2f9989d70d8ac67820e602aa71123f8105b6e428b0c93da",
+        "ticks": "e213b0226b08c166373f2cb632d2012f9bdbfe21e13236030af00a9fe5cd0c82",
+        "jobs": "47693a2e809986f621ad7051fa786c4d60932bee759af1035ffb642f74b3de73",
+        "attempts": "59c8638bf1548d88aae4336c21f171f323039c47401683c48dd14159ced57c7b",
+        "events": "7d967cfdfa6fcde2a4124777f5ac6178c5b8dad939582d9e4fd3966d546835b7"
+      },
+      "identities": {
+        "runs": [
+          {
+            "id": "6ac0b439dc7de3b2ec05dd27",
+            "reportRunId": "RPT-schedulerc-20261003T080000-000",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1791010800000,
+              "to": 1791014400000
+            },
+            "accessScope": {
+              "basis": "topology_owner_v1",
+              "tenantId": "scheduler-c01277c8-7ab0-4435-92bd-192cdf3a9625",
+              "siteId": "siteA",
+              "cameraIds": [
+                "cameraA"
+              ]
+            },
+            "context": {
+              "locale": "en",
+              "reportRunId": "RPT-schedulerc-20261003T080000-000",
+              "tenantId": "scheduler-c01277c8-7ab0-4435-92bd-192cdf3a9625",
+              "site": "siteA",
+              "timezone": "UTC",
+              "from": "2026-10-03T07:00:00.000Z",
+              "to": "2026-10-03T08:00:00.000Z",
+              "generatedAt": "2026-10-03T08:00:00.000Z"
+            },
+            "objectKeySha256": "83f907e5dcfc11ca8039d2e3a94bb2d4a97b1d6d1695eadf4486f30e9488c865",
+            "artifactGeneration": "35ad5d34-e677-484e-9889-80b75cbd6895",
+            "artifactSha256": "28193f05b139643a4a11004cb7c73c763b90ba9db8f15e286689ea8725418bb2"
+          }
+        ],
+        "ticks": [
+          {
+            "id": "6ac0b436dc7de3b2ec05dd26",
+            "tickKey": "* * * * *|UTC|2026-10-03T08:00",
+            "completedAt": "2026-10-03T07:52:25.581Z",
+            "claimTokenSha256": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6ac0b60015038d588e1b7bbc",
+            "sourceId": "RPT-schedulerc-20261003T080000-000",
+            "status": "retry_dead",
+            "attemptCount": 1,
+            "providerAcceptanceState": "indeterminate",
+            "providerMessageIdSha256": null
+          }
+        ],
+        "effects": [
+          {
+            "id": "6ac0b439dc7de3b2ec05dd29",
+            "sourceId": "RPT-schedulerc-20261003T080000-000",
+            "pdfSha256": "28193f05b139643a4a11004cb7c73c763b90ba9db8f15e286689ea8725418bb2",
+            "providerMessageIdSha256": "68398e84a296ca8a57dd453b35d5b807e820ded3b5cf9ce2bd09bc88811f1e5e"
+          }
+        ],
+        "objects": [
+          {
+            "id": "6ac0b439dc7de3b2ec05dd28",
+            "keySha256": "91320c2d3282841b5c4798ca94119970006e8e3f3269cece37d12a133641db9e",
+            "objectKeySha256": "83f907e5dcfc11ca8039d2e3a94bb2d4a97b1d6d1695eadf4486f30e9488c865",
+            "generation": "35ad5d34-e677-484e-9889-80b75cbd6895",
+            "declaredSha256": "28193f05b139643a4a11004cb7c73c763b90ba9db8f15e286689ea8725418bb2",
+            "bytesSha256": "28193f05b139643a4a11004cb7c73c763b90ba9db8f15e286689ea8725418bb2",
+            "bytesLength": 4420,
+            "bytesMatch": true
+          }
+        ]
+      },
+      "bsonDatePathCounts": {
+        "frozenAt": 1,
+        "claimedAt": 1,
+        "createdAt": 5,
+        "expiresAt": 4,
+        "scheduledAt": 1,
+        "updatedAt": 5,
+        "completedAt": 1,
+        "recipientResolvedAt": 1,
+        "retryAfter": 1,
+        "failedAt": 1,
+        "lastAttemptAt": 1,
+        "attemptedAt": 1,
+        "occurredAt": 1,
+        "nextAttemptAt": 1
+      }
+    }
+  ],
+  "limits": [
+    "Read-only Mongo raw collections; no owner replay, writes, process restarts, or external effects.",
+    "Recipient-scope sink addresses and report narrative are not copied into this audit.",
+    "BSON Date paths are detected from raw driver-decoded Date values; no source schemas or fake clocks are used."
+  ]
+}

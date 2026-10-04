@@ -1,0 +1,42 @@
+{
+  "capturedAt": "2026-10-03T00:38:44.497Z",
+  "nativePairs": 288,
+  "advances": [
+    {
+      "source": "libs/contracts/src/report-owner-summary.ts",
+      "beforeSourceSha": "46ed56dc4eddd6511040ebf3e40c88658ece1f98892c9b480ec9da06ed6e0f92",
+      "beforeDistSha": "8c4fd7fb3042fe433192ba9832efefcad0ffa087d3ea5e7df84e135ba2c003ab",
+      "afterSourceSha": "e5dcb78bde6506f2654ec13e91a6f76cc512e7e6db2ac602c176b6856a226dad",
+      "afterDistSha": "223eb63d5e4c5d123633e3dc886b9121f103ec47617216c948b0d788304967a0"
+    },
+    {
+      "source": "services/alerts/src/services/delivery-outbox.service.ts",
+      "beforeSourceSha": "7c8f455b8c333a01ccec51087d6b450942efa031f2e1e3dd26c0f1865fb688a8",
+      "beforeDistSha": "e672aebe9196e9e32a7358af4517d3bc225b770ee8d3319272c9cb9b3eecb062",
+      "afterSourceSha": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511",
+      "afterDistSha": "4b2de7abb90f0071f5b6b5ccfbc6568866181099a1c34fe8278f4759ee1b760c"
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "beforeSourceSha": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+      "beforeDistSha": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+      "afterSourceSha": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+      "afterDistSha": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+    }
+  ],
+  "webFiles": 26,
+  "webAdvance": [
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "before": "aed1df683274946b8d34de2090413cc5567f12bda84f7f63f952b720deedbf11",
+      "after": "23303d5e8f62f5fc1c233a5bc488126d229fae621e01992f5f269d1464bf674a"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "before": "ae80987cf421984b022b3dbea324bc95055c33b30350849011448a04e35ee452",
+      "after": "da6a9ad7642af88c11e57242d938ba0e6e885f91e5c7b33bf4725e76e0ba7d22"
+    }
+  ],
+  "buildId": "6951wJyIPSaFH0tg7xIwm",
+  "limits": "Three separately reviewed native repairs only; Web source unchanged and fresh D09 completed build metadata advanced. Synthetic local JWT/bearer leaves exercise actual NextAuth logout and tenant-scoped native reads, no OIDC claim."
+}

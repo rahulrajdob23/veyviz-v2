@@ -60,6 +60,12 @@ export class LprReadController {
     return this.lprReadService.getLprVisitSummary(payload);
   }
 
+  @MessagePattern({ cmd: 'lpr.report_summary' })
+  reportSummary(@Payload() payload: { tenantId: string; internalToken?: string }) {
+    this.requireInternal(payload);
+    return this.lprReadService.getReportSummary(payload);
+  }
+
   @MessagePattern({ cmd: 'lpr.vehicle_policies.list' })
   lprVehiclePolicies(@Payload() payload: LprVehiclePolicyListMessage) {
     this.requireInternal(payload);

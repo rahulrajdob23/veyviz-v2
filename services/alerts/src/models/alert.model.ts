@@ -34,6 +34,15 @@ export class AlertEntity {
   @Prop()
   incidentJournalRevision?: number;
 
+  @Prop({ enum: ['open', 'observe'] })
+  ruleEpisodeOperation?: 'open' | 'observe';
+
+  @Prop()
+  ruleEpisodePayloadHash?: string;
+
+  @Prop()
+  ruleEpisodeSourceEventId?: string;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 

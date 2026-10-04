@@ -1,0 +1,29 @@
+{
+  "stage": "read-only-source-review-only-priority-held",
+  "executed": false,
+  "original": "two-rule-frame-alerts-2026-10-02T12-38-54.746Z-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9.json",
+  "originalSHA": "553529da7c0de07e9f55004ac8d4d4d6bbe0700bc6bcb139d13c1e867dd908a9",
+  "retainedExactDuplicate": "Same-frame HTTP replay leaves all detection/intent/episode/incident counts and identities unchanged",
+  "fixture": {
+    "dbName": "workflow_two_rules_5be1d8b5559745dfa74667d30ce8ead7",
+    "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+    "activeQueueEpisode": [
+      {
+        "ruleId": "queue-rule",
+        "episodeId": "ep-6cd1d294a6ca9db8772e812479c30db5399a8d3f",
+        "active": true,
+        "phase": "open"
+      }
+    ]
+  },
+  "sourceContract": {
+    "sameIdChangedPayload": "MeasurementV2Service.submit lines33-44: changed canonical hash returns conflict and stores one keyed dead letter, preserves inbox.",
+    "distinctIdSameReading": "Fresh ordered new frame updates control state; true active rule enqueues observe at lines159-161 on same episode, not another open. Native outbox optional sender is explicit supported local integration seam."
+  },
+  "nextAdmission": "Read-only raw source fixture ownership/active-episode/frame/index/schema/current hash validation before any write; new isolated clone if execution proceeds.",
+  "limits": [
+    "No Mongo admission, fixture mutation, owner run or cold executed.",
+    "Retained original HTTP/Analytics/outbox/Alerts proof uses synthetic principals and model inputs; no mTLS/inference claim.",
+    "No closure/acceptance inferred from source review."
+  ]
+}

@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
-import type { Model } from 'mongoose';
+import type { ClientSession, Model } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -20,6 +20,7 @@ import {
   deliveryExpiresAt,
   deliveryFailureReason,
   deliveryRetryAfter,
+  DeliveryProviderError,
   isRetryableDeliveryError,
   maskDeliveryRecipient,
   sanitizeDeliveryProofText,
@@ -179,8 +180,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   ) {
     const durable = adapter as DurableAdapter;
     const supportsProviderIdempotency = Boolean(
-      options.supportsProviderIdempotency ??
-        (durable.supportsProviderIdempotency && durable.sendWithIdempotencyKey),
+      (options.supportsProviderIdempotency ?? durable.supportsProviderIdempotency) &&
+      typeof durable.sendWithIdempotencyKey === 'function',
     );
     this.adapters.set(this.adapterKey(adapter.channel, adapter.provider), {
       adapter: durable,
@@ -324,6 +325,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         _id: deliveryJobId,
         tenantId,
         status: { $in: [...DELIVERY_RESEND_STATUSES] },
+        providerAcceptanceState: { $ne: 'indeterminate' },
         payload: { $exists: true },
       }),
     );
@@ -343,6 +345,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       _id: deliveryJobId,
       tenantId,
       status: snapshot.status,
+      providerAcceptanceState: { $ne: 'indeterminate' },
       updatedAt: snapshot.updatedAt,
       payload: { $exists: true },
     };
@@ -508,7 +511,29 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     return this.toDeliveryProof(this.toPlain(updated));
   }
 
-  async recordMetaProviderCallback(input: MetaDeliveryStatus) {
+  async recordMetaProviderCallbacks(inputs: MetaDeliveryStatus[]) {
+    if (inputs.length < 2) {
+      for (const input of inputs) await this.recordMetaProviderCallback(input);
+      return;
+    }
+    let session: ClientSession | undefined;
+    try {
+      session = await this.jobModel.db.startSession();
+      await session.withTransaction(async () => {
+        for (const input of inputs)
+          await this.recordMetaProviderCallback(input, session);
+      });
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
+      throw new ServiceUnavailableException(
+        'Meta delivery callback transaction is unavailable; retry callback',
+      );
+    } finally {
+      await session?.endSession();
+    }
+  }
+
+  async recordMetaProviderCallback(input: MetaDeliveryStatus, session?: ClientSession) {
     const rank = { accepted: 0, failed: 1, delivered: 2, read: 3 };
     const lookup = {
       provider: 'meta',
@@ -518,7 +543,9 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       dryRun: { $ne: true },
     };
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const rows = await this.exec(this.jobModel.find(lookup));
+      const query = this.jobModel.find(lookup);
+      if (session) query.session(session);
+      const rows = await this.exec(query);
       // A callback can race the sender's acceptance write. A 503 makes Meta retry;
       // acknowledging an unmatched status would silently lose recipient delivery proof.
       // ponytail: relies on Meta's retry retention; add a durable callback inbox for longer outages.
@@ -582,7 +609,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
               ? { $unset: { payload: '', failureReason: '', failedAt: '' } }
               : {}),
           },
-          { new: true },
+          { new: true, ...(session ? { session } : {}) },
         ),
       );
       if (updated) return { applied: true };
@@ -667,9 +694,22 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   ): Promise<{ inserted: boolean; record: DeliveryJobRecord }> {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
     const sourceId = this.requireNonEmpty(input.sourceId, 'sourceId');
-    const recipient = this.requireNonEmpty(input.recipient, 'recipient');
+    const suppliedRecipient = this.requireNonEmpty(input.recipient, 'recipient');
+    const recipient =
+      input.channel === 'whatsapp'
+        ? suppliedRecipient.replace(/^whatsapp:/i, '').replace(/^\+/, '')
+        : suppliedRecipient;
+    if (input.channel === 'whatsapp' && !/^[1-9]\d{6,14}$/.test(recipient)) {
+      throw new BadRequestException('WhatsApp recipient invalid');
+    }
     this.requireNonEmpty(input.idempotencyKey, 'idempotencyKey');
     const recipientHash = hashDeliveryRecipient(recipient);
+    // Match retained legacy hashes without rewriting their provider, key or payload.
+    const recipientHashes =
+      input.channel === 'whatsapp'
+        ? [recipient, `+${recipient}`, `whatsapp:+${recipient}`, `whatsapp:${recipient}`]
+            .map(hashDeliveryRecipient)
+        : [recipientHash];
     const idempotencyKey = this.storageIdempotencyKey({
       tenantId,
       sourceDomain: input.sourceDomain,
@@ -683,7 +723,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         sourceDomain: input.sourceDomain,
         sourceId,
         channel: input.channel,
-        recipientHash,
+        recipientHash:
+          input.channel === 'whatsapp' ? { $in: recipientHashes } : recipientHash,
       }),
     );
     if (existing) {
@@ -822,6 +863,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         claimToken,
         error,
         now,
+        registration.supportsProviderIdempotency,
       );
       return;
     }
@@ -928,10 +970,13 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     claimToken: string,
     error: unknown,
     now: Date,
+    supportsProviderIdempotency: boolean,
   ) {
     const failureReason = deliveryFailureReason(error);
     const lastProviderStatus = classifyDeliveryProviderStatus(error);
-    const retryable = isRetryableDeliveryError(error);
+    const indeterminate = error instanceof DeliveryProviderError && error.acceptanceIndeterminate;
+    const acceptance = indeterminate ? 'indeterminate' : 'rejected';
+    const retryable = isRetryableDeliveryError(error) && (!indeterminate || supportsProviderIdempotency);
     const maxAttempts = Number(job.maxAttempts ?? 5);
     const status: DeliveryJobStatus =
       retryable && attemptNumber < maxAttempts
@@ -952,7 +997,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             retryAfter,
             failureReason,
             lastProviderStatus,
-            providerAcceptanceState: 'rejected',
+            providerAcceptanceState: acceptance,
             updatedAt: now,
           },
         },
@@ -973,7 +1018,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             retryAfter,
             lastAttemptAt: now,
             lastProviderStatus,
-            providerAcceptanceState: 'rejected',
+            providerAcceptanceState: acceptance,
             ...(terminal
               ? {
                   failedAt: now,

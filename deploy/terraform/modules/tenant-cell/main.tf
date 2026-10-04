@@ -199,6 +199,7 @@ locals {
     "${local.secret_prefix}-api-metrics-internal-token",
     "${local.secret_prefix}-api-ws-ticket-secret",
     "${local.secret_prefix}-device-identity-internal-service-token",
+    "${local.secret_prefix}-device-identity-forensics-validation-jwt-secret",
     "${local.secret_prefix}-forensics-dependency-jwt-secret",
     "${local.secret_prefix}-forensics-service-jwt-secret",
     "${local.secret_prefix}-integrations-webhook-signing-secret",

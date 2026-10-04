@@ -1,0 +1,1131 @@
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { ClientProxy } from '@nestjs/microservices';
+import type { Model } from 'mongoose';
+import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
+import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
+import {
+  LNPR_EVENT_MODEL,
+  LPR_PURPOSE_MODEL,
+  LPR_VEHICLE_POLICY_MODEL,
+  LPR_VISIT_SESSION_MODEL,
+} from './lpr-read.schemas';
+import type {
+  LprScopedReadMessage,
+  LprVehiclePolicyListMessage,
+  LprVisitSessionMessage,
+  LprVisitSessionsMessage,
+  LprVisitSnapshotMediaMessage,
+} from './lpr-read.types';
+import { LprWorkflowStore } from '../workflow/lpr-workflow.store';
+import { reportOwnerSummaryRequestSchema, lprReportSummarySchema } from '@veyviz/contracts';
+import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
+
+type LprDoc = Record<string, unknown>;
+type NumberRangeFilter = { $gte?: number; $lte?: number };
+const POLICY_MODES = ['log_only', 'monitor', 'restrict', 'auto_allow'] as const;
+
+@Injectable()
+export class LprReadService {
+  constructor(
+    @InjectModel(LNPR_EVENT_MODEL)
+    private readonly lnprEventModel: Model<LprDoc>,
+    @InjectModel(LPR_VISIT_SESSION_MODEL)
+    private readonly visitSessionModel: Model<LprDoc>,
+    @InjectModel(LPR_VEHICLE_POLICY_MODEL)
+    private readonly vehiclePolicyModel: Model<LprDoc>,
+    @InjectModel(LPR_PURPOSE_MODEL)
+    private readonly purposeModel: Model<LprDoc>,
+    private readonly workflowStore: LprWorkflowStore,
+    @Optional() alertsClient?: Pick<ClientProxy, 'send'>,
+    @Optional() recordingsClient?: Pick<ClientProxy, 'send'>,
+    @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+  ) {
+    this.topologyClient = topologyClient ?? createInternalTcpClient({
+      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'], portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service',
+    });
+    this.alertsClient =
+      alertsClient ??
+      createInternalTcpClient({
+        hostEnvKeys: ['ALERTS_SERVICE_HOST'],
+        portEnvKeys: ['ALERTS_SERVICE_PORT'],
+        defaultHost: 'alerts-service',
+      });
+    this.recordingsClient =
+      recordingsClient ??
+      createInternalTcpClient({
+        hostEnvKeys: ['RECORDINGS_SERVICE_HOST'],
+        portEnvKeys: ['RECORDINGS_SERVICE_PORT'],
+        defaultHost: 'recordings-service',
+      });
+  }
+
+  private readonly alertsClient: Pick<ClientProxy, 'send'>;
+  private readonly recordingsClient: Pick<ClientProxy, 'send'>;
+  private readonly topologyClient: Pick<ClientProxy, 'send'>;
+
+  async getReportSummary(payload: unknown) {
+    const request = reportOwnerSummaryRequestSchema.parse(payload);
+    const resolved = await resolveReportOwnerScope(request, (cmd, body) => firstValueFrom(
+      this.topologyClient.send({ cmd }, { ...body, internalToken: request.internalToken })
+        .pipe(timeout(2_000), defaultIfEmpty(undefined)),
+    ));
+    const capturedAt = new Date().toISOString();
+    const current = { capturedAt, dataThrough: null, completeness: 'complete' as const, basis: 'current_tenant_policy_inventory', reason: null };
+    const retained = { capturedAt, dataThrough: null, completeness: resolved.scope.cameraIds.length ? 'partial' as const : 'complete' as const,
+      basis: 'retained_owner_records', reason: resolved.scope.cameraIds.length ? 'Retained history has no completeness watermark or retention coverage proof.' : null };
+    const byMode = { log_only: 0, monitor: 0, restrict: 0, auto_allow: 0, unknown: 0 };
+    const policyRows = await this.vehiclePolicyModel.aggregate([{ $match: { tenantId: request.tenantId } },
+      { $group: { _id: '$mode', count: { $sum: 1 } } }]).option({ maxTimeMS: 2_000 });
+    for (const row of policyRows) {
+      const key = Object.prototype.hasOwnProperty.call(byMode, row._id) ? row._id as keyof typeof byMode : 'unknown';
+      byMode[key] += row.count;
+    }
+    let totalVisits = 0;
+    let events = 0;
+    let distinctVisits = 0;
+    const byDecision = { denied_entry: 0, authorized_once: 0, authorized_by_manager: 0, false_read: 0, escalated: 0, resolved: 0, unknown: 0 };
+    if (resolved.cameraKeys.length) {
+      const match = { tenantId: request.tenantId, siteId: request.siteId, cameraId: { $in: resolved.cameraKeys } };
+      const visits = await this.visitSessionModel.aggregate([{ $match: { ...match,
+        entryAt: { $gte: request.from, $lt: request.to } } }, { $count: 'total' }]).option({ maxTimeMS: 2_000 });
+      totalVisits = visits[0]?.total ?? 0;
+      const [decisions] = await this.visitSessionModel.aggregate([
+        { $match: { ...match, operatorActions: { $elemMatch: { action: 'visit_decision', createdAt: { $gte: request.from, $lt: request.to } } } } },
+        { $unwind: { path: '$operatorActions', includeArrayIndex: 'actionIndex' } },
+        { $match: { 'operatorActions.action': 'visit_decision', 'operatorActions.createdAt': { $gte: request.from, $lt: request.to } } },
+        { $group: { _id: { visit: { $ifNull: ['$id', '$_id'] }, identity: { $ifNull: ['$operatorActions.id',
+          { $cond: [{ $and: [{ $ne: [{ $ifNull: ['$operatorActions.idempotencyKey', ''] }, ''] },
+            { $ne: [{ $ifNull: ['$operatorActions.principalId', ''] }, ''] }] },
+          { key: '$operatorActions.idempotencyKey', principal: '$operatorActions.principalId' }, '$actionIndex'] }] } },
+          decision: { $first: '$operatorActions.decision' } } },
+        { $facet: { totals: [{ $group: { _id: null, events: { $sum: 1 }, visits: { $addToSet: '$_id.visit' } } }],
+          categories: [{ $group: { _id: '$decision', count: { $sum: 1 } } }] } },
+      ]).option({ maxTimeMS: 2_000 });
+      events = decisions?.totals[0]?.events ?? 0;
+      distinctVisits = decisions?.totals[0]?.visits.length ?? 0;
+      for (const row of decisions?.categories ?? []) {
+        const key = Object.prototype.hasOwnProperty.call(byDecision, row._id) ? row._id as keyof typeof byDecision : 'unknown';
+        byDecision[key] += row.count;
+      }
+    }
+    return lprReportSummarySchema.parse({ scope: resolved.scope,
+      policies: { ...current, attribution: 'tenant_wide', total: Object.values(byMode).reduce((sum, n) => sum + n, 0), byMode },
+      visits: { ...retained, basis: 'entry_time_retained_visits', total: totalVisits },
+      decisions: { ...retained, basis: 'decision_time_retained_operator_actions', events, distinctVisits, byDecision },
+    });
+  }
+
+  async getLnprEvents(payload: LprScopedReadMessage) {
+    const tenantId = this.requireTenant(payload);
+    const pageNumber = Math.max(Number(payload.page) || 1, 1);
+    const pageSize = Math.min(Math.max(Number(payload.limit) || 50, 1), 200);
+    const cameraFilter = this.buildLnprCameraFilter(
+      payload.cameraId,
+      payload.allowedCameraIds,
+      payload.agentId,
+    );
+    if (cameraFilter === null) {
+      return { data: [], meta: { page: pageNumber, limit: pageSize, total: 0 } };
+    }
+
+    const filter: LprDoc = { tenantId };
+    Object.assign(filter, cameraFilter);
+    this.addRangeFilter(filter, 'ts', payload.from, payload.to);
+
+    const total = await this.lnprEventModel.countDocuments(filter);
+    const items = await this.lnprEventModel
+      .find(filter)
+      .sort({ ts: -1, id: 1, _id: 1 })
+      .skip((pageNumber - 1) * pageSize)
+      .limit(pageSize)
+      .lean();
+
+    return {
+      data: items.map((item) => this.serializeLnprEvent(item, tenantId, payload)),
+      meta: { page: pageNumber, limit: pageSize, total },
+    };
+  }
+
+  async getLnprStats(payload: LprScopedReadMessage) {
+    const tenantId = this.requireTenant(payload);
+    const cameraFilter = this.buildLnprCameraFilter(
+      payload.cameraId,
+      payload.allowedCameraIds,
+      payload.agentId,
+    );
+    if (cameraFilter === null) {
+      return this.emptyLnprStats(tenantId);
+    }
+
+    const filter: LprDoc = { tenantId };
+    Object.assign(filter, cameraFilter);
+    this.addRangeFilter(filter, 'ts', payload.from, payload.to);
+
+    const [result] = await this.lnprEventModel.aggregate([
+      { $match: filter },
+      {
+        $group: {
+          _id: null,
+          totalDetections: { $sum: 1 },
+          uniquePlates: { $addToSet: '$plateText' },
+          watchlistHits: {
+            $sum: { $cond: [{ $eq: ['$watchlistStatus', 'blacklisted'] }, 1, 0] },
+          },
+          whitelisted: {
+            $sum: { $cond: [{ $eq: ['$watchlistStatus', 'whitelisted'] }, 1, 0] },
+          },
+          unknown: {
+            $sum: { $cond: [{ $eq: ['$watchlistStatus', 'unknown'] }, 1, 0] },
+          },
+          inbound: {
+            $sum: { $cond: [{ $eq: ['$direction', 'inbound'] }, 1, 0] },
+          },
+          outbound: {
+            $sum: { $cond: [{ $eq: ['$direction', 'outbound'] }, 1, 0] },
+          },
+          unknownDirection: {
+            $sum: { $cond: [{ $eq: ['$direction', 'unknown'] }, 1, 0] },
+          },
+          cameraIds: { $addToSet: '$cameraId' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          totalDetections: 1,
+          uniquePlates: { $size: '$uniquePlates' },
+          watchlistHits: 1,
+          whitelisted: 1,
+          unknown: 1,
+          inbound: 1,
+          outbound: 1,
+          unknownDirection: 1,
+          cameraCount: { $size: '$cameraIds' },
+        },
+      },
+    ]);
+
+    return result
+      ? { ...this.emptyLnprStats(tenantId), ...result, tenantId }
+      : this.emptyLnprStats(tenantId);
+  }
+
+  async getLprVisitSessions(payload: LprVisitSessionsMessage) {
+    const tenantId = this.requireTenant(payload);
+    const pageNumber = Math.max(Number(payload.page) || 1, 1);
+    const pageSize = Math.min(Math.max(Number(payload.limit) || 20, 1), 100);
+    const cameraFilter = this.buildLnprCameraFilter(
+      payload.cameraId,
+      payload.allowedCameraIds,
+      payload.agentId,
+    );
+    if (cameraFilter === null) {
+      return { data: [], meta: { page: pageNumber, limit: pageSize, total: 0 } };
+    }
+
+    const filter: LprDoc = { tenantId };
+    Object.assign(filter, cameraFilter);
+    this.addRangeFilter(filter, 'entryAt', payload.from, payload.to);
+    if (payload.siteId?.trim()) filter.siteId = payload.siteId.trim();
+    if (payload.zoneId?.trim()) filter.zoneId = payload.zoneId.trim();
+    if (payload.floorId?.trim()) {
+      this.appendAnd(filter, {
+        $or: [{ floorId: payload.floorId.trim() }, { agentId: payload.floorId.trim() }],
+      });
+    }
+    if (payload.plateText?.trim()) {
+      const normalizedPlateText = normalizePlateText(payload.plateText);
+      if (normalizedPlateText) {
+        filter.normalizedPlateText = normalizedPlateText;
+      }
+    }
+    if (payload.search?.trim()) {
+      const search = payload.search.trim().slice(0, 120);
+      const normalizedSearch = normalizePlateText(search);
+      const searchable: LprDoc[] = [
+        { plateText: { $regex: escapeRegExp(search), $options: 'i' } },
+        { cameraName: { $regex: escapeRegExp(search), $options: 'i' } },
+        { zoneName: { $regex: escapeRegExp(search), $options: 'i' } },
+      ];
+      if (normalizedSearch) {
+        searchable.unshift({
+          normalizedPlateText: { $regex: escapeRegExp(normalizedSearch), $options: 'i' },
+        });
+      }
+      this.appendAnd(filter, { $or: searchable });
+    }
+    const dispositions = this.dispositionValues(payload.disposition);
+    if (dispositions.length > 0) {
+      this.appendAnd(filter, {
+        $or: [
+          { disposition: { $in: dispositions } },
+          {
+            disposition: { $exists: false },
+            operatorActions: {
+              $elemMatch: { action: 'visit_decision', decision: { $in: dispositions } },
+            },
+          },
+          ...(dispositions.includes('unreviewed')
+            ? [
+                {
+                  disposition: { $exists: false },
+                  operatorActions: {
+                    $not: { $elemMatch: { action: 'visit_decision' } },
+                  },
+                },
+              ]
+            : []),
+        ],
+      });
+    }
+
+    const [total, dispositionRows] = await Promise.all([
+      this.visitSessionModel.countDocuments(filter),
+      this.visitSessionModel.aggregate([
+        { $match: filter },
+        { $project: { disposition: this.dispositionExpression() } },
+        { $group: { _id: '$disposition', count: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
+    ]);
+    const direction = payload.order === 'occurredAt_asc' ? 1 : -1;
+    const items = await this.visitSessionModel
+      .find(filter)
+      .sort({ entryAt: direction, id: 1, _id: 1 })
+      .skip((pageNumber - 1) * pageSize)
+      .limit(pageSize)
+      .lean();
+
+    return {
+      data: items.map((item) => this.serializeVisitSession(item, tenantId, payload)),
+      meta: {
+        page: pageNumber,
+        limit: pageSize,
+        total,
+        aggregate: {
+          total,
+          byDisposition: dispositionRows.map((row) => ({
+            disposition: nonEmptyString(row._id) ?? 'unreviewed',
+            count: Math.max(0, Math.trunc(Number(row.count) || 0)),
+          })),
+          generatedAt: new Date().toISOString(),
+          completeness: 'complete' as const,
+        },
+      },
+    };
+  }
+
+  async getLprVisitSession(payload: LprVisitSessionMessage) {
+    const tenantId = this.requireTenant(payload);
+    const filter: LprDoc = {
+      tenantId,
+      $or: this.buildIdOr(payload.id),
+      ...this.buildAllowedCameraFilter(payload.allowedCameraIds),
+    };
+    const item = await this.visitSessionModel.findOne(filter).lean();
+    if (!item) {
+      throw new NotFoundException(`LPR visit session "${payload.id}" not found`);
+    }
+    const visit = this.serializeVisitSession(item, tenantId, payload);
+    return this.resolveVisitOwnerMedia(visit, payload);
+  }
+
+  // Storage coordinates for one visit snapshot, for the gateway media proxy
+  // only. The raw stored URL never leaves this method.
+  async getLprVisitSnapshotMediaMetadata(payload: LprVisitSnapshotMediaMessage) {
+    const tenantId = this.requireTenant(payload);
+    const filter: LprDoc = {
+      tenantId,
+      $or: this.buildIdOr(payload.id),
+      ...this.buildAllowedCameraFilter(payload.allowedCameraIds),
+    };
+    const item = await this.visitSessionModel.findOne(filter).lean();
+    if (!item) {
+      throw new NotFoundException('media not found');
+    }
+    this.requireMatchingTenant(item, tenantId);
+    const kind = payload.kind === 'exit' ? 'exit' : 'entry';
+    const snapshot = this.record(kind === 'exit' ? item.exitSnapshot : item.entrySnapshot);
+    const object = storageObjectFromUrl(
+      snapshot?.imageUrl ?? (kind === 'entry' ? item.snapshotUrl : undefined),
+    );
+    if (!object) {
+      throw new NotFoundException('media not found');
+    }
+    return {
+      id: String(item.id ?? item._id ?? payload.id),
+      tenantId,
+      cameraId: String(item.cameraId ?? ''),
+      bucket: object.bucket,
+      objectKey: object.objectKey,
+      contentType: object.objectKey.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg',
+    };
+  }
+
+  async getLprVisitSummary(payload: LprScopedReadMessage) {
+    const tenantId = this.requireTenant(payload);
+    const cameraFilter = this.buildLnprCameraFilter(
+      payload.cameraId,
+      payload.allowedCameraIds,
+      payload.agentId,
+    );
+    if (cameraFilter === null) {
+      return this.emptyVisitSummary(tenantId);
+    }
+
+    const filter: LprDoc = { tenantId };
+    Object.assign(filter, cameraFilter);
+    this.addRangeFilter(filter, 'entryAt', payload.from, payload.to);
+
+    const [result] = await this.visitSessionModel.aggregate([
+      { $match: filter },
+      {
+        $group: {
+          _id: null,
+          totalVisits: { $sum: 1 },
+          uniqueVehicles: { $addToSet: '$normalizedPlateText' },
+          monitoredHits: {
+            $sum: { $cond: [{ $eq: ['$policyStatus', 'monitor'] }, 1, 0] },
+          },
+          restrictedHits: {
+            $sum: { $cond: [{ $eq: ['$policyStatus', 'restrict'] }, 1, 0] },
+          },
+          avgDwellSeconds: {
+            $avg: {
+              $cond: [{ $gt: ['$durationSeconds', 0] }, '$durationSeconds', '$$REMOVE'],
+            },
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          totalVisits: 1,
+          uniqueVehicles: { $size: '$uniqueVehicles' },
+          monitoredHits: 1,
+          restrictedHits: 1,
+          averageDwellMinutes: {
+            $round: [{ $divide: [{ $ifNull: ['$avgDwellSeconds', 0] }, 60] }, 1],
+          },
+        },
+      },
+    ]);
+
+    const summary = result
+      ? { ...this.emptyVisitSummary(tenantId), ...result, tenantId }
+      : this.emptyVisitSummary(tenantId);
+    await this.workflowStore.upsertProjection({
+      tenantId,
+      projectionKey: 'lpr.visit-summary',
+      sourceCursor: this.buildVisitSummaryProjectionCursor(payload, tenantId),
+      payload: summary,
+    });
+    return summary;
+  }
+
+  async listLprVehiclePolicies(payload: LprVehiclePolicyListMessage) {
+    const tenantId = this.requireTenant(payload);
+    const filter: LprDoc = { tenantId };
+    if (
+      payload.query?.mode &&
+      POLICY_MODES.includes(payload.query.mode as (typeof POLICY_MODES)[number])
+    ) {
+      filter.mode = payload.query.mode;
+    }
+    if (payload.query?.enabled === 'true' || payload.query?.enabled === 'false') {
+      filter.enabled = payload.query.enabled === 'true';
+    }
+    if (payload.query?.q?.trim()) {
+      const normalizedPlateText = normalizePlateText(payload.query.q);
+      filter.$or = [
+        { normalizedPlateText: { $regex: normalizedPlateText, $options: 'i' } },
+        { plateText: { $regex: payload.query.q.trim(), $options: 'i' } },
+      ];
+    }
+
+    const items = await this.vehiclePolicyModel
+      .find(filter)
+      .sort({ updatedAt: -1, plateText: 1, id: 1, _id: 1 })
+      .lean();
+    return { data: items.map((item) => this.serializePolicy(item, tenantId)) };
+  }
+
+  async listLprPurposes(payload: { tenantId: string }) {
+    const tenantId = this.requireTenant(payload);
+    const items = await this.purposeModel
+      .find({ tenantId })
+      .sort({ sortOrder: 1, label: 1, id: 1, _id: 1 })
+      .lean();
+    return { data: items.map((item) => this.serializePurpose(item, tenantId)) };
+  }
+
+  private addRangeFilter(filter: LprDoc, field: string, from?: string, to?: string) {
+    const range: NumberRangeFilter = {};
+    const fromValue = parseTimeFilter(from);
+    const toValue = parseTimeFilter(to);
+    if (fromValue !== undefined) range.$gte = fromValue;
+    if (toValue !== undefined) range.$lte = toValue;
+    if (range.$gte !== undefined || range.$lte !== undefined) {
+      filter[field] = range;
+    }
+  }
+
+  private appendAnd(filter: LprDoc, clause: LprDoc) {
+    const clauses = Array.isArray(filter.$and) ? (filter.$and as LprDoc[]) : [];
+    filter.$and = [...clauses, clause];
+  }
+
+  private dispositionValues(value?: string) {
+    if (!value?.trim()) return [];
+    return [
+      ...new Set(
+        value
+          .split(',')
+          .map((entry) => entry.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ]
+      .filter((entry) => /^[a-z0-9_.:-]{1,80}$/.test(entry))
+      .slice(0, 8);
+  }
+
+  private dispositionExpression() {
+    return {
+      $ifNull: [
+        '$disposition',
+        {
+          $let: {
+            vars: {
+              decisions: {
+                $filter: {
+                  input: { $ifNull: ['$operatorActions', []] },
+                  as: 'action',
+                  cond: { $eq: ['$$action.action', 'visit_decision'] },
+                },
+              },
+            },
+            in: {
+              $ifNull: [{ $arrayElemAt: ['$$decisions.decision', -1] }, 'unreviewed'],
+            },
+          },
+        },
+      ],
+    };
+  }
+
+  private emptyLnprStats(tenantId: string) {
+    return {
+      tenantId,
+      totalDetections: 0,
+      uniquePlates: 0,
+      watchlistHits: 0,
+      whitelisted: 0,
+      unknown: 0,
+      inbound: 0,
+      outbound: 0,
+      unknownDirection: 0,
+      cameraCount: 0,
+    };
+  }
+
+  private emptyVisitSummary(tenantId: string) {
+    return {
+      tenantId,
+      totalVisits: 0,
+      uniqueVehicles: 0,
+      monitoredHits: 0,
+      restrictedHits: 0,
+      averageDwellMinutes: 0,
+    };
+  }
+
+  private buildLnprCameraFilter(
+    cameraId?: string,
+    allowedCameraIds?: string[],
+    agentId?: string,
+  ): LprDoc | null {
+    if (cameraId) {
+      const scopedCameraIds = this.limitToAllowedCameraIds([cameraId], allowedCameraIds);
+      if (Array.isArray(allowedCameraIds) && scopedCameraIds.length === 0) {
+        return null;
+      }
+      return {
+        cameraId: { $in: scopedCameraIds },
+        ...(agentId ? { agentId } : {}),
+      };
+    }
+
+    return {
+      ...this.buildAllowedCameraFilter(allowedCameraIds),
+      ...(agentId ? { agentId } : {}),
+    };
+  }
+
+  private buildAllowedCameraFilter(allowedCameraIds?: string[]) {
+    const expandedAllowedCameraIds = this.limitToAllowedCameraIds(
+      allowedCameraIds,
+      allowedCameraIds,
+    );
+    if (!Array.isArray(allowedCameraIds)) {
+      return {};
+    }
+    return {
+      cameraId:
+        expandedAllowedCameraIds.length > 0 ? { $in: expandedAllowedCameraIds } : { $in: [] },
+    };
+  }
+
+  private limitToAllowedCameraIds(cameraIds: string[] | undefined, allowedCameraIds?: string[]) {
+    const expandedCameraIds = expandCameraIds(cameraIds);
+    if (!Array.isArray(allowedCameraIds)) {
+      return expandedCameraIds;
+    }
+    const allowedSet = new Set(expandCameraIds(allowedCameraIds));
+    return expandedCameraIds.filter((cameraId) => allowedSet.has(cameraId));
+  }
+
+  private buildIdOr(id: string) {
+    const candidates: LprDoc[] = [{ id }];
+    if (/^[a-f\d]{24}$/i.test(id)) {
+      candidates.push({ _id: id });
+    }
+    return candidates;
+  }
+
+  private serializePurpose(item: LprDoc, expectedTenantId: string) {
+    return {
+      tenantId: this.requireMatchingTenant(item, expectedTenantId),
+      id: String(item.id ?? item._id ?? ''),
+      label: String(item.label ?? ''),
+      enabled: item.enabled !== false,
+      sortOrder: Number(item.sortOrder ?? 0) || 0,
+    };
+  }
+
+  private serializePolicy(item: LprDoc, expectedTenantId: string) {
+    return {
+      tenantId: this.requireMatchingTenant(item, expectedTenantId),
+      id: String(item.id ?? item._id ?? ''),
+      plateText: String(item.plateText ?? ''),
+      normalizedPlateText: String(item.normalizedPlateText ?? ''),
+      mode: this.deriveLegacyPolicyMode({
+        alertOnDetection: item.alertOnDetection === true || item.mode === 'monitor',
+        automateGateAccess: item.automateGateAccess === true || item.mode === 'auto_allow',
+        restrictEntry: item.restrictEntry === true || item.mode === 'restrict',
+      }),
+      enabled: item.enabled !== false,
+      alertOnDetection: item.alertOnDetection === true || item.mode === 'monitor',
+      automateGateAccess: item.automateGateAccess === true || item.mode === 'auto_allow',
+      restrictEntry: item.restrictEntry === true || item.mode === 'restrict',
+      alertTypeKey: nonEmptyString(item.alertTypeKey),
+      severity: nonEmptyString(item.severity),
+      notes: nonEmptyString(item.notes),
+      expiresAt: numberToIso(item.expiresAt),
+      createdBy: nonEmptyString(item.createdBy),
+      updatedBy: nonEmptyString(item.updatedBy),
+      createdAt: dateLikeToIso(item.createdAt),
+      updatedAt: dateLikeToIso(item.updatedAt),
+    };
+  }
+
+  private serializeVisitSession(
+    item: LprDoc,
+    expectedTenantId: string,
+    capabilities: LprVisitSessionsMessage | LprVisitSessionMessage,
+  ) {
+    const tenantId = this.requireMatchingTenant(item, expectedTenantId);
+    const cameraId = String(item.cameraId ?? '');
+    const snapshots = Array.isArray(item.snapshots)
+      ? item.snapshots
+          .map((snapshot) => {
+            const value = snapshot as LprDoc;
+            // Recognition materialization stores durable owner references on
+            // the visit. Individual snapshots contain only their temporal
+            // fields, so inherit those relations before building safe refs.
+            const relationSource = { ...item, ...value };
+            const ts = Number(value?.ts);
+            const tag = nonEmptyString(value?.tag) ?? '';
+            if (!Number.isFinite(ts) || !['entry', 'exit', 'pass'].includes(tag)) {
+              return null;
+            }
+            return {
+              tenantId,
+              tag,
+              occurredAt: new Date(ts).toISOString(),
+              relationRefs: this.relationRefs(relationSource, cameraId, capabilities),
+              media: this.snapshotMedia(relationSource, cameraId, capabilities),
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+    const entrySnapshot = snapshots.find((snapshot) => snapshot?.tag === 'entry') ?? undefined;
+    const exitSnapshot = snapshots.find((snapshot) => snapshot?.tag === 'exit') ?? undefined;
+    const firstDetectionAtValue = Number(item.firstDetectionAt ?? item.entryAt);
+    const latestDetectionAtValue = Number(item.latestDetectionAt ?? item.exitAt ?? item.entryAt);
+    const detectionCountValue = Number(item.detectionCount);
+    const visitorLogEntries = Array.isArray(item.visitorLog) ? item.visitorLog : [];
+    const operatorActionEntries = Array.isArray(item.operatorActions) ? item.operatorActions : [];
+
+    return {
+      tenantId,
+      id: String(item.id ?? item._id ?? ''),
+      siteId: nonEmptyString(item.siteId),
+      plateText: String(item.plateText ?? ''),
+      normalizedPlateText: String(item.normalizedPlateText ?? ''),
+      cameraId,
+      cameraName: nonEmptyString(item.cameraName),
+      agentId: String(item.agentId ?? ''),
+      zoneId: nonEmptyString(item.zoneId),
+      zoneName: nonEmptyString(item.zoneName),
+      occurredAt: this.requireTimestampIso(item.entryAt, 'visit entryAt'),
+      entryAt: this.requireTimestampIso(item.entryAt, 'visit entryAt'),
+      firstDetectionAt: Number.isFinite(firstDetectionAtValue)
+        ? new Date(firstDetectionAtValue).toISOString()
+        : undefined,
+      latestDetectionAt: Number.isFinite(latestDetectionAtValue)
+        ? new Date(latestDetectionAtValue).toISOString()
+        : undefined,
+      detectionCount:
+        Number.isFinite(detectionCountValue) && detectionCountValue > 0
+          ? Math.round(detectionCountValue)
+          : snapshots.length || 1,
+      exitAt: numberToIso(item.exitAt),
+      durationSeconds:
+        typeof item.durationSeconds === 'number' && Number.isFinite(item.durationSeconds)
+          ? item.durationSeconds
+          : undefined,
+      status: String(item.status ?? 'open'),
+      policyStatus: String(item.policyStatus ?? 'unconfigured'),
+      policyId: nonEmptyString(item.policyId),
+      alertOnDetection: item.alertOnDetection === true,
+      automateGateAccess: item.automateGateAccess === true,
+      restrictEntry: item.restrictEntry === true,
+      alertTypeKey: nonEmptyString(item.alertTypeKey),
+      severity: nonEmptyString(item.severity),
+      policyNotes: nonEmptyString(item.policyNotes),
+      policyExpiresAt: numberToIso(item.policyExpiresAt),
+      confidence: Number(item.confidence ?? 0) || 0,
+      direction: String(item.direction ?? 'unknown'),
+      vehicleClass: nonEmptyString(item.vehicleClass),
+      aiRuleId: nonEmptyString(item.aiRuleId),
+      aiRuleGeometryId: nonEmptyString(item.aiRuleGeometryId),
+      aiRuleLineId: nonEmptyString(item.aiRuleLineId),
+      criteriaHash: nonEmptyString(item.criteriaHash),
+      criteriaRevisionId: nonEmptyString(item.criteriaRevisionId),
+      sourceEventId: nonEmptyString(item.sourceEventId),
+      calibrationVersion:
+        typeof item.calibrationVersion === 'number' && Number.isFinite(item.calibrationVersion)
+          ? item.calibrationVersion
+          : undefined,
+      topologyCursor: nonEmptyString(item.topologyCursor),
+      ...(this.isCameraAllowed(cameraId, capabilities.allowedWatchlistCameraIds)
+        ? {
+            watchlistStatus: nonEmptyString(item.watchlistStatus) ?? 'unknown',
+            watchlistLabel: nonEmptyString(item.watchlistLabel),
+          }
+        : {}),
+      relationRefs: this.relationRefs(item, cameraId, capabilities),
+      lastSeenCameraId: nonEmptyString(item.lastSeenCameraId),
+      pairingReason: nonEmptyString(item.pairingReason),
+      entrySnapshot,
+      exitSnapshot,
+      snapshots,
+      recording: this.recordingMedia(item, cameraId, capabilities),
+      visitorLog: this.isCameraAllowed(cameraId, capabilities.allowedVisitorLogCameraIds)
+        ? visitorLogEntries.map((entry: LprDoc) => ({
+            tenantId,
+            id: String(entry.id ?? ''),
+            plateText: String(item.plateText ?? ''),
+            cameraId: String(item.cameraId ?? ''),
+            visitId: String(item.id ?? item._id ?? ''),
+            purpose: nonEmptyString(entry.purpose),
+            destination: nonEmptyString(entry.destination),
+            passengerCount:
+              typeof entry.passengerCount === 'number' ? entry.passengerCount : undefined,
+            expectedDuration: nonEmptyString(entry.expectedDuration),
+            contactName: nonEmptyString(entry.contactName),
+            contactPhone: nonEmptyString(entry.contactPhone),
+            badgeRef: this.opaqueRelation(entry.badgeRef),
+            notes: nonEmptyString(entry.notes),
+            occurredAt: this.requireTimestampIso(entry.createdAt, 'visitor log createdAt'),
+            createdAt: this.requireTimestampIso(entry.createdAt, 'visitor log createdAt'),
+            createdBy: nonEmptyString(entry.createdBy),
+            createdBySubject: nonEmptyString(entry.createdBySubject),
+          }))
+        : [],
+      operatorActions: operatorActionEntries.map((entry: LprDoc) => ({
+        tenantId,
+        id: String(entry?.id ?? ''),
+        action: typeof entry?.action === 'string' ? entry.action : '',
+        decision: nonEmptyString(entry?.decision),
+        approvalNote: nonEmptyString(entry?.approvalNote),
+        approvedByName: nonEmptyString(entry?.approvedByName),
+        approvedByRole: nonEmptyString(entry?.approvedByRole),
+        approvalExpiresAt: numberToIso(entry?.approvalExpiresAt),
+        notificationStatus: nonEmptyString(this.record(entry?.notificationIntent)?.status),
+        idempotencyKey: nonEmptyString(entry?.idempotencyKey),
+        reason: nonEmptyString(entry?.reason),
+        notes: nonEmptyString(entry?.notes),
+        occurredAt: this.requireTimestampIso(entry?.createdAt, 'operator action createdAt'),
+        createdAt: this.requireTimestampIso(entry?.createdAt, 'operator action createdAt'),
+        createdBy: nonEmptyString(entry?.createdBy),
+        createdBySubject: nonEmptyString(entry?.createdBySubject),
+      })),
+      createdAt: dateLikeToIso(item.createdAt),
+      updatedAt: dateLikeToIso(item.updatedAt),
+    };
+  }
+
+  private serializeLnprEvent(
+    item: LprDoc,
+    expectedTenantId: string,
+    capabilities: LprScopedReadMessage,
+  ) {
+    const tenantId = this.requireMatchingTenant(item, expectedTenantId);
+    const occurredAt = this.requireTimestampIso(item.ts, 'LNPR event ts');
+    const cameraId = String(item.cameraId ?? '');
+    return {
+      tenantId,
+      id: String(item.id ?? item._id ?? `${item.cameraId}-${item.ts}`),
+      cameraId,
+      cameraName: item.cameraName,
+      agentId: item.agentId,
+      siteId: item.siteId,
+      zoneId: item.zoneId,
+      zoneName: item.zoneName,
+      occurredAt,
+      ts: occurredAt,
+      plateText: item.plateText,
+      confidence: item.confidence,
+      direction: item.direction,
+      bbox: item.bbox,
+      ...(this.isCameraAllowed(cameraId, capabilities.allowedWatchlistCameraIds)
+        ? {
+            watchlistStatus: item.watchlistStatus,
+            watchlistLabel: nonEmptyString(item.watchlistLabel),
+          }
+        : {}),
+      policyStatus: item.policyStatus,
+      vehicleClass: item.vehicleClass,
+      relationRefs: this.relationRefs(item, cameraId, capabilities),
+    };
+  }
+
+  private relationRefs(
+    item: LprDoc,
+    cameraId: string,
+    capabilities: LprScopedReadMessage | LprVisitSessionMessage,
+  ) {
+    const recording = this.record(item.recording);
+    const refs = {
+      alertRef: this.isCameraAllowed(cameraId, capabilities.allowedAlertCameraIds)
+        ? this.opaqueRelation(item.alertId)
+        : undefined,
+      recordingRef: this.isCameraAllowed(cameraId, capabilities.allowedRecordingCameraIds)
+        ? this.opaqueRelation(item.recordingId ?? recording?.id)
+        : undefined,
+      evidenceRef: this.isCameraAllowed(cameraId, capabilities.allowedAlertCameraIds)
+        ? this.opaqueRelation(item.evidenceId ?? item.snapshotId ?? item.captureId)
+        : undefined,
+      sourceEventRef: this.opaqueRelation(item.sourceEventId),
+    };
+    return Object.fromEntries(Object.entries(refs).filter(([, value]) => value !== undefined));
+  }
+  private snapshotMedia(
+    item: LprDoc,
+    cameraId: string,
+    capabilities: LprScopedReadMessage | LprVisitSessionMessage,
+  ) {
+    const rawRef = this.opaqueRelation(item.alertId ?? item.evidenceId ?? item.snapshotId);
+    if (rawRef && !this.isCameraAllowed(cameraId, capabilities.allowedAlertCameraIds)) {
+      return { state: 'restricted' as const, owner: 'alerts' as const };
+    }
+    const refs = this.relationRefs(item, cameraId, capabilities);
+    if (refs.alertRef) {
+      return {
+        state: 'processing' as const,
+        owner: 'alerts' as const,
+        ref: refs.alertRef,
+        reason: 'owner_resolution_required',
+      };
+    }
+    if (refs.evidenceRef) {
+      return {
+        state: 'processing' as const,
+        owner: 'alerts' as const,
+        ref: refs.evidenceRef,
+        reason: 'owner_resolution_required',
+      };
+    }
+    if (storageObjectFromUrl(item.imageUrl ?? item.snapshotUrl)) {
+      return { state: 'available' as const, reason: 'stored_object' };
+    }
+    return { state: 'missing' as const, reason: 'no_evidence_reference' };
+  }
+
+  private recordingMedia(
+    item: LprDoc,
+    cameraId: string,
+    capabilities: LprScopedReadMessage | LprVisitSessionMessage,
+  ) {
+    const recording = this.record(item.recording);
+    const rawRef = this.opaqueRelation(item.recordingId ?? recording?.id);
+    if (rawRef && !this.isCameraAllowed(cameraId, capabilities.allowedRecordingCameraIds)) {
+      return { state: 'restricted' as const, owner: 'recordings' as const };
+    }
+    const refs = this.relationRefs(item, cameraId, capabilities);
+    if (refs.recordingRef) {
+      return {
+        state: 'processing' as const,
+        owner: 'recordings' as const,
+        ref: refs.recordingRef,
+        reason: 'owner_resolution_required',
+      };
+    }
+    if (item.recordingId !== undefined || item.recording !== undefined) {
+      return {
+        state: 'processing' as const,
+        owner: 'recordings' as const,
+        reason: 'owner_resolution_required',
+      };
+    }
+    return { state: 'missing' as const, reason: 'no_recording_reference' };
+  }
+
+  private record(value: unknown) {
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as LprDoc)
+      : undefined;
+  }
+
+  private isCameraAllowed(cameraId: string, allowedCameraIds?: string[]) {
+    return Array.isArray(allowedCameraIds) && allowedCameraIds.includes(cameraId);
+  }
+
+  private async resolveVisitOwnerMedia(visit: LprDoc, capabilities: LprVisitSessionMessage) {
+    const tenantId = String(visit.tenantId ?? '');
+    const cameraId = String(visit.cameraId ?? '');
+    const refs = this.record(visit.relationRefs) ?? {};
+    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!internalToken) return visit;
+
+    // Older LPR rows may contain only the Alerts-owned evidence/snapshot
+    // reference. Resolve that opaque reference through Alerts just like the
+    // newer explicit alertRef; never turn a stored URL into an owner lookup.
+    const alertRef = this.opaqueRelation(refs.alertRef ?? refs.evidenceRef);
+    const recordingRef = this.opaqueRelation(refs.recordingRef);
+    const [alertState, recordingState] = await Promise.all([
+      alertRef
+        ? this.resolveOwnerReference(
+            this.alertsClient,
+            'alerts.detail',
+            {
+              tenantId,
+              id: alertRef,
+              permissionId: 'alerts.alerts.read',
+              allowedCameraIds: capabilities.allowedAlertCameraIds ?? [],
+              internalToken,
+            },
+            tenantId,
+            cameraId,
+          )
+        : undefined,
+      recordingRef
+        ? this.resolveOwnerReference(
+            this.recordingsClient,
+            'recordings.get',
+            {
+              tenantId,
+              id: recordingRef,
+              allowedCameraIds: capabilities.allowedRecordingCameraIds ?? [],
+              internalToken,
+            },
+            tenantId,
+            cameraId,
+          )
+        : undefined,
+    ]);
+
+    if (recordingRef && recordingState) {
+      visit.recording = {
+        state: recordingState,
+        owner: 'recordings',
+        ...(recordingState === 'available' ? { ref: recordingRef } : {}),
+        ...(recordingState === 'processing'
+          ? { ref: recordingRef, reason: 'owner_temporarily_unavailable' }
+          : {}),
+      };
+    }
+    if (alertRef && alertState) {
+      for (const key of ['entrySnapshot', 'exitSnapshot'] as const) {
+        const snapshot = this.record(visit[key]);
+        const snapshotRefs = this.record(snapshot?.relationRefs);
+        if (
+          snapshot &&
+          (snapshotRefs?.alertRef === alertRef || snapshotRefs?.evidenceRef === alertRef)
+        ) {
+          snapshot.media = {
+            state: alertState,
+            owner: 'alerts',
+            ...(alertState === 'available' ? { ref: alertRef } : {}),
+            ...(alertState === 'processing'
+              ? { ref: alertRef, reason: 'owner_temporarily_unavailable' }
+              : {}),
+          };
+        }
+      }
+    }
+    return visit;
+  }
+
+  private async resolveOwnerReference(
+    client: Pick<ClientProxy, 'send'>,
+    command: 'alerts.detail' | 'recordings.get',
+    payload: Record<string, unknown>,
+    tenantId: string,
+    cameraId: string,
+  ): Promise<'available' | 'restricted' | 'missing' | 'processing'> {
+    try {
+      const response = await firstValueFrom(
+        client.send({ cmd: command }, payload).pipe(timeout(1_500), defaultIfEmpty(undefined)),
+      );
+      const envelope = this.record(response);
+      const row = this.record(envelope?.data) ?? envelope;
+      if (!row) return 'missing';
+      if (
+        nonEmptyString(row.tenantId) !== tenantId ||
+        (nonEmptyString(row.cameraId) && nonEmptyString(row.cameraId) !== cameraId)
+      ) {
+        return 'restricted';
+      }
+      return 'available';
+    } catch (error) {
+      const status = ownerErrorStatus(error);
+      if (status === 403) return 'restricted';
+      if (status === 404) return 'missing';
+      return 'processing';
+    }
+  }
+
+  private opaqueRelation(value: unknown) {
+    const normalized = nonEmptyString(value);
+    if (!normalized || /^(?:https?|gs|s3):|[\\\\/]/i.test(normalized)) return undefined;
+    return normalized;
+  }
+
+  private requireMatchingTenant(item: LprDoc, expectedTenantId: string) {
+    const rowTenantId = nonEmptyString(item.tenantId);
+    if (!rowTenantId || rowTenantId !== expectedTenantId) {
+      throw new BadRequestException('LPR owner row tenant mismatch');
+    }
+    return rowTenantId;
+  }
+
+  private requireTimestampIso(value: unknown, field: string) {
+    const iso = dateLikeToIso(value);
+    if (!iso) throw new BadRequestException(`${field} is required`);
+    return iso;
+  }
+
+  private deriveLegacyPolicyMode(input: {
+    alertOnDetection?: boolean;
+    automateGateAccess?: boolean;
+    restrictEntry?: boolean;
+  }) {
+    if (input.automateGateAccess) return 'auto_allow';
+    if (input.restrictEntry) return 'restrict';
+    if (input.alertOnDetection) return 'monitor';
+    return 'log_only';
+  }
+
+  private requireTenant(payload: { tenantId?: string | null }) {
+    const tenantId = payload?.tenantId?.trim();
+    if (!tenantId) {
+      throw new BadRequestException('tenantId is required');
+    }
+    return tenantId;
+  }
+
+  private buildVisitSummaryProjectionCursor(payload: LprScopedReadMessage, tenantId: string) {
+    return [
+      tenantId,
+      `agent=${payload.agentId ?? '*'}`,
+      `camera=${payload.cameraId ?? '*'}`,
+      `allowed=${
+        Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds.join(',') : '*'
+      }`,
+      `from=${payload.from ?? '*'}`,
+      `to=${payload.to ?? '*'}`,
+    ].join('|');
+  }
+}
+
+function parseTimeFilter(value?: string) {
+  if (!value?.trim()) return undefined;
+  const numeric = Number(value);
+  if (Number.isFinite(numeric)) return numeric;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function expandCameraIds(cameraIds?: string[]) {
+  if (!Array.isArray(cameraIds)) return [];
+  const expanded = new Set<string>();
+  for (const value of cameraIds) {
+    const trimmed = value?.trim();
+    if (!trimmed) continue;
+    expanded.add(trimmed);
+    expanded.add(trimmed.toLowerCase());
+  }
+  return [...expanded];
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function nonEmptyString(value: unknown) {
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
+// A stored snapshot is only servable when it names a private object. A vendor
+// `https://` URL is neither readable by the gateway service account nor safe to
+// hand to a client, so it is treated as no stored object at all.
+function storageObjectFromUrl(value: unknown) {
+  const url = nonEmptyString(value)?.trim();
+  const match = url ? /^gs:\/\/([^/]+)\/(.+)$/.exec(url) : null;
+  if (!match) return undefined;
+  const bucket = match[1].trim();
+  const objectKey = match[2].trim();
+  if (!bucket || !objectKey) return undefined;
+  return { bucket, objectKey };
+}
+
+function numberToIso(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? new Date(value).toISOString()
+    : undefined;
+}
+
+function dateLikeToIso(value: unknown) {
+  if (value instanceof Date) return value.toISOString();
+  return numberToIso(value);
+}
+
+function ownerErrorStatus(error: unknown) {
+  if (!error || typeof error !== 'object') return undefined;
+  const record = error as Record<string, unknown>;
+  const response =
+    record.response && typeof record.response === 'object'
+      ? (record.response as Record<string, unknown>)
+      : undefined;
+  const value = record.statusCode ?? record.status ?? response?.statusCode ?? response?.status;
+  const status = Number(value);
+  return Number.isInteger(status) ? status : undefined;
+}

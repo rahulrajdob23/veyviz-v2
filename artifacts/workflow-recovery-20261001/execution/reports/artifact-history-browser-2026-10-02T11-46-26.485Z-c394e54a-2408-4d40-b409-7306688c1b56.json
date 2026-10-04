@@ -1,0 +1,26 @@
+{
+  "runId": "c394e54a-2408-4d40-b409-7306688c1b56",
+  "capturedAt": "2026-10-02T11:46:26.485Z",
+  "completed": false,
+  "stage": "preflight",
+  "checks": [],
+  "limits": [
+    "Actual compiled Web/BFF, Gateway guards/permission-resolver call, Reports TCP, cold Mongo freeze and native StorageService generation/digest inspection.",
+    "Human identity/IAM leaves use native local E2E sessions and explicitly controlled Gateway principal/camera grants; no Keycloak/IAM service or mTLS acceptance.",
+    "Retained genuine native Analytics/Topology freeze and PDF bytes must come from a completed artifact-public-real-owner receipt; no available owner response or accessScope is manufactured.",
+    "Storage SDK object transport is tenant/run/generation-bound retained Mongo data. No GCS signing/vendor proof, upload, renderer invocation or business writes.",
+    "Arabic phone test proves localized access UI for the unchanged original English artifact, not translation or re-rendering of saved PDF bytes.",
+    "Product forecast owner coverage remains unavailable. No external sends, deployment, object deletion or other-tenant mutations."
+  ],
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The input did not match the regular expression /^workflow_reports_[A-Za-z0-9_]+$/. Input:\n\n'veyviz_prod_analytics'\n"
+  },
+  "effects": {
+    "reads": 0,
+    "writes": 0,
+    "signs": 0,
+    "renders": 0
+  }
+}

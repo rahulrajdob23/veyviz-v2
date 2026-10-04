@@ -1,0 +1,111 @@
+{
+  "status": "qualified_transport_optional_absence",
+  "readOnly": true,
+  "diagnostic": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W01-W04-enabled-shape-diagnostic.json",
+  "diagnosticSha": "33ccbf6029fceb88a2f3fa862d12251ef90b9cf6654bc5b78a4d93b20952c228",
+  "sourcePins": [
+    {
+      "file": "services/watchlist/src/services/watchlist.store.ts",
+      "sha": "16108d9950a814268eeefac09d0a04ff2ff67e42740651e53c1e6515c01e3f84"
+    },
+    {
+      "file": "services/watchlist/src/services/watchlist.service.ts",
+      "sha": "eb3a2b718d23b51172f581f732512106ef32c9628b1518af10f70df58fbbcad2"
+    },
+    {
+      "file": "services/watchlist/src/models/watchlist-person.model.ts",
+      "sha": "e7946172ca679959405458f1003e413dc542575c4e93fd470596726defb7541a"
+    },
+    {
+      "file": "libs/shared/src/types.ts",
+      "sha": "7962a2d1a91bf8f51dafa79dc73e0b6d9282cebaac4ea2e5d1e8dd13695269b3"
+    }
+  ],
+  "sourceFlow": {
+    "nativeAuthority": "persistPersonAuthority stores Mixed person into Mongo; personFromAuthority spreads it without output parsing (store.ts1507-1535,1486-1500).",
+    "nativeStream": "createChangeStreamFields JSON.stringify(redactPersonForSync(person)); parseChangeEntry safeParse retains that representation (store.ts1826-1865,1904+).",
+    "nativeHttps": "getSnapshot/listChanges both withSignedAttachments; controlled inline PNG is passed through (watchlist.service.ts159-191,withSignedAttachments).",
+    "sharedSchema": "WatchlistPerson and WatchlistAttachment are TypeScript types, these fields are optional; no runtime output Zod normalization exists."
+  },
+  "actualDifferences": [
+    {
+      "path": "person.tags",
+      "snapshotType": "null",
+      "deltaType": "undefined",
+      "snapshotSha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deltaSha": null,
+      "snapshotIsNull": true,
+      "deltaIsNull": false
+    },
+    {
+      "path": "person.lastSeenAt",
+      "snapshotType": "null",
+      "deltaType": "undefined",
+      "snapshotSha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deltaSha": null,
+      "snapshotIsNull": true,
+      "deltaIsNull": false
+    },
+    {
+      "path": "person.notes",
+      "snapshotType": "null",
+      "deltaType": "undefined",
+      "snapshotSha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deltaSha": null,
+      "snapshotIsNull": true,
+      "deltaIsNull": false
+    },
+    {
+      "path": "person.attachments.0.storage",
+      "snapshotType": "null",
+      "deltaType": "undefined",
+      "snapshotSha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deltaSha": null,
+      "snapshotIsNull": true,
+      "deltaIsNull": false
+    },
+    {
+      "path": "person.attachments.0.meta.storageKey",
+      "snapshotType": "null",
+      "deltaType": "undefined",
+      "snapshotSha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deltaSha": null,
+      "snapshotIsNull": true,
+      "deltaIsNull": false
+    },
+    {
+      "path": "person.attachments.0.meta.storageBucket",
+      "snapshotType": "null",
+      "deltaType": "undefined",
+      "snapshotSha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deltaSha": null,
+      "snapshotIsNull": true,
+      "deltaIsNull": false
+    },
+    {
+      "path": "person.attachments.0.meta.embeddingId",
+      "snapshotType": "null",
+      "deltaType": "undefined",
+      "snapshotSha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "deltaSha": null,
+      "snapshotIsNull": true,
+      "deltaIsNull": false
+    }
+  ],
+  "guard": "Only these seven actual null/absence paths qualify cross-transport comparison. Native snapshot applied/indexed without normalization and cold must match its full exact hash.",
+  "semanticFieldsPreserved": [
+    "id",
+    "enabled",
+    "similarityThreshold",
+    "createdAt",
+    "updatedAt",
+    "attachments.id",
+    "attachments.url and actual decoded PNG bytes",
+    "attachments.label",
+    "attachments.uploadedAt",
+    "attachments.uploadedBy",
+    "alertPolicy including scope.siteIds",
+    "nativeCursor"
+  ],
+  "notAProductFix": true
+}

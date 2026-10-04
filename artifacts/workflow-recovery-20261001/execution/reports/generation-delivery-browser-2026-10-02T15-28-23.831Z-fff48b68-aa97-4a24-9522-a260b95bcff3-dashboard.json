@@ -1,0 +1,124 @@
+{
+  "passed": true,
+  "response": {
+    "reportId": "RPT-generation-20261002T152840-999-102da400-aab6-4101-b600-75632406de6f",
+    "delivery": {
+      "email": {
+        "requested": true,
+        "status": "failed",
+        "retryable": false,
+        "recipientCount": 0,
+        "jobs": [],
+        "semantics": "Report generated; email delivery was refused or failed"
+      }
+    }
+  },
+  "row": {
+    "reportId": "RPT-generation-20261002T152840-999-102da400-aab6-4101-b600-75632406de6f",
+    "filename": "Veyviz_Report_RPT-generation-20261002T152840-999-102da400-aab6-4101-b600-75632406de6f.pdf",
+    "version": "df7e192f78db74d80145f7c2906f073fc57a40526c3f0db2266b0becad1ebd1b",
+    "sizeBytes": 4448,
+    "frozenHash": "652be8ea57ec03179b2895e4d6434dfac8f56eeefe23dbf56fd34732af633780",
+    "objectHash": "a7bb0c53de076a31dc2bf61ea75c829b462dec08cd47a3c41643cc64d7f39854",
+    "pdfSha256": "df7e192f78db74d80145f7c2906f073fc57a40526c3f0db2266b0becad1ebd1b",
+    "scope": {
+      "basis": "topology_owner_v1",
+      "tenantId": "generation-ui-fff48b68-aa97-4a24-9522-a260b95bcff3",
+      "siteId": "siteA",
+      "cameraIds": [
+        "registryA"
+      ]
+    }
+  },
+  "cold": {
+    "armed": null,
+    "barriers": [
+      {
+        "caseName": "reports",
+        "reportId": "RPT-generation-IDEM-293ddafc32ca451f524bc922",
+        "version": "76a6e78364d0948acda7f3c7f80322da1cc5fd9815797835b0ec00f130724b07",
+        "frozenHash": "1610f3752db379848c3015190f165cdb8d2fdd4c3e955afa43ea693deba40f3a",
+        "objectHash": "830446a010e5e0116515cab31117e8fdeb5326a1099abb902e35c8852f9ecd0a",
+        "assignment": [
+          "siteB"
+        ],
+        "scope": {
+          "basis": "topology_owner_v1",
+          "tenantId": "generation-ui-fff48b68-aa97-4a24-9522-a260b95bcff3",
+          "siteId": "siteA",
+          "cameraIds": [
+            "registryA"
+          ]
+        }
+      },
+      {
+        "caseName": "dashboard",
+        "reportId": "RPT-generation-20261002T152840-999-102da400-aab6-4101-b600-75632406de6f",
+        "version": "df7e192f78db74d80145f7c2906f073fc57a40526c3f0db2266b0becad1ebd1b",
+        "frozenHash": "652be8ea57ec03179b2895e4d6434dfac8f56eeefe23dbf56fd34732af633780",
+        "objectHash": "a7bb0c53de076a31dc2bf61ea75c829b462dec08cd47a3c41643cc64d7f39854",
+        "assignment": [
+          "siteB"
+        ],
+        "scope": {
+          "basis": "topology_owner_v1",
+          "tenantId": "generation-ui-fff48b68-aa97-4a24-9522-a260b95bcff3",
+          "siteId": "siteA",
+          "cameraIds": [
+            "registryA"
+          ]
+        }
+      }
+    ],
+    "effects": {
+      "writes": 2,
+      "signs": 2,
+      "renders": 2,
+      "smtpConnections": 0
+    },
+    "rows": [
+      {
+        "reportId": "RPT-generation-20261002T152840-999-102da400-aab6-4101-b600-75632406de6f",
+        "filename": "Veyviz_Report_RPT-generation-20261002T152840-999-102da400-aab6-4101-b600-75632406de6f.pdf",
+        "version": "df7e192f78db74d80145f7c2906f073fc57a40526c3f0db2266b0becad1ebd1b",
+        "sizeBytes": 4448,
+        "frozenHash": "652be8ea57ec03179b2895e4d6434dfac8f56eeefe23dbf56fd34732af633780",
+        "objectHash": "a7bb0c53de076a31dc2bf61ea75c829b462dec08cd47a3c41643cc64d7f39854",
+        "pdfSha256": "df7e192f78db74d80145f7c2906f073fc57a40526c3f0db2266b0becad1ebd1b",
+        "scope": {
+          "basis": "topology_owner_v1",
+          "tenantId": "generation-ui-fff48b68-aa97-4a24-9522-a260b95bcff3",
+          "siteId": "siteA",
+          "cameraIds": [
+            "registryA"
+          ]
+        }
+      },
+      {
+        "reportId": "RPT-generation-IDEM-293ddafc32ca451f524bc922",
+        "filename": "Veyviz_Report_RPT-generation-IDEM-293ddafc32ca451f524bc922.pdf",
+        "version": "76a6e78364d0948acda7f3c7f80322da1cc5fd9815797835b0ec00f130724b07",
+        "sizeBytes": 4375,
+        "frozenHash": "1610f3752db379848c3015190f165cdb8d2fdd4c3e955afa43ea693deba40f3a",
+        "objectHash": "830446a010e5e0116515cab31117e8fdeb5326a1099abb902e35c8852f9ecd0a",
+        "pdfSha256": "76a6e78364d0948acda7f3c7f80322da1cc5fd9815797835b0ec00f130724b07",
+        "scope": {
+          "basis": "topology_owner_v1",
+          "tenantId": "generation-ui-fff48b68-aa97-4a24-9522-a260b95bcff3",
+          "siteId": "siteA",
+          "cameraIds": [
+            "registryA"
+          ]
+        }
+      }
+    ],
+    "counts": {
+      "runs": 2,
+      "objects": 2,
+      "jobs": 0,
+      "attempts": 0
+    }
+  },
+  "noDeliveryReads": [],
+  "nativeSiteSelection": "Synthetic Site A"
+}

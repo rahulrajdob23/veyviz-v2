@@ -1,0 +1,51 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "name": "retained actual native Chrome200% Arabic wrapped detail keyboard open/Escape focus-return and live handoff before original alias-fixture failure",
+      "passed": true
+    },
+    {
+      "name": "native corrected same media input and actual recording/Drawing handoffs preserve canonical scope, period and rule identity",
+      "passed": true
+    },
+    {
+      "name": "one independent native whole cold agrees with actual media result identity and has no fixture writes",
+      "passed": true
+    },
+    {
+      "name": "70 named native source/dist pairs and five Web sources remain exact",
+      "passed": true
+    }
+  ],
+  "nativePairs": 70,
+  "webRevision": "PHv4HRyfDblV6aSF3A27o",
+  "receipts": {
+    "prefix": {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/da08-connected-2026-10-04T02-38-38.849Z-4b4d06fe-5696-4dff-96f0-67c2305f979e.json",
+      "sha256": "b1587e7da06d952ebb412a10c35f01bd06986eef8709be83e6346e7ddaed0dd3"
+    },
+    "progress": {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/da08-connected-2026-10-04T02-38-38.849Z-4b4d06fe-5696-4dff-96f0-67c2305f979e-browser-progress.json",
+      "sha256": "336cdeaf928f239862b5704af25aa2eb71fe9a35a00baaf7dfcd39e0fbae8fec"
+    },
+    "correction": {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/da08-connected-2026-10-04T02-49-19.319Z-4b4d06fe-5696-4dff-96f0-67c2305f979e.json",
+      "sha256": "6c595133a81185bed9ea0e14617610317d4560a1c340cbee8b39a34ee1ddf6a5"
+    },
+    "main": {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/da08-connected-2026-10-04T02-56-35.796Z-4b4d06fe-5696-4dff-96f0-67c2305f979e.json",
+      "sha256": "3ca5aa048cbe1df040e7ed017f45d34ccf175ae87d96eb766bd24c688baa2f94"
+    },
+    "cold": {
+      "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/da08-independent-cold-2026-10-04-retry.json",
+      "sha256": "1f4f2dd8f9425bb33c6cf48c3a9a34bd0093e4d2f9f70202bcf46d55338c1906"
+    }
+  },
+  "limits": [
+    "Original prefix remains global FAIL only recording malformed alias fixture; qualify only its four passing steps.",
+    "Body has23CSSpx horizontal overflow at effective195CSS; actual dialog wraps194px and required keyboard/handsoff actions proved.",
+    "Recording API query omitted siteId; destination URL retained it and cold canonical camera/site/time identity proves owned result.",
+    "Named retained Web revision; no native Android, external notification send or deployment proof."
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "status": "preflight_passed",
+  "runnerSource": "artifacts/workflow-recovery-20261001/execution/owners/forensics-expired-claim-real-pg.cjs",
+  "runnerSourceSha": "97b144896ef92b89d78b229e63f99b21ae5ae0310c0bd09079ad3b3233a31f2d",
+  "runnerCopy": "artifacts\\workflow-recovery-20261001\\execution\\face-connected-ui\\pg-recovery-expired-claim.cjs",
+  "runnerCopySha": "a8d2359fbff8f15fd3e3cbda0d9a2bd1782137da3b7541ffbea05eb2431906be",
+  "loadedModules": [
+    {
+      "source": "services/forensics/src/persistence/forensics-db.service.ts",
+      "dist": "services/forensics/dist/persistence/forensics-db.service.js",
+      "sourceUtc": "2026-09-17T15:46:35.127Z",
+      "distUtc": "2026-10-02T06:23:05.190Z",
+      "distNotOlder": true,
+      "sourceSha": "5c1f92e39ef5edc722a814b51a475a0dceb89be3f18220fb4ade6557b2a5808f",
+      "distSha": "baa173599943f6426a769cf315eb7f7f6ba59cf9cfe87f62c7dc38e10f7cd442"
+    },
+    {
+      "source": "services/forensics/src/services/forensics.store.ts",
+      "dist": "services/forensics/dist/services/forensics.store.js",
+      "sourceUtc": "2026-10-02T06:11:20.200Z",
+      "distUtc": "2026-10-02T06:23:05.151Z",
+      "distNotOlder": true,
+      "sourceSha": "af3ea048f91f341699b87df9d35e0f4d523fcd40cc5b4fb644c9f3b99d6f692a",
+      "distSha": "140469c1cbd3a678e727059ae8f278ad29d878853dc6ab13734eb8fff7647bb4"
+    },
+    {
+      "source": "services/forensics/src/orchestrator/forensics-outbox.store.ts",
+      "dist": "services/forensics/dist/orchestrator/forensics-outbox.store.js",
+      "sourceUtc": "2026-10-02T06:11:20.187Z",
+      "distUtc": "2026-10-02T06:23:05.135Z",
+      "distNotOlder": true,
+      "sourceSha": "a9aec80397556aa25a913f758fa52b0c903cc6597adad3e4de61fc3b5c39d9c9",
+      "distSha": "e969aaf939463301c6dd26e2df758bcb1930abd37951ab2ab8dfe2ad60791372"
+    },
+    {
+      "source": "services/forensics/src/workers/forensics-dispatch.worker.ts",
+      "dist": "services/forensics/dist/workers/forensics-dispatch.worker.js",
+      "sourceUtc": "2026-10-02T06:19:26.372Z",
+      "distUtc": "2026-10-02T06:23:05.051Z",
+      "distNotOlder": true,
+      "sourceSha": "c16efed2e0f7632d8c934a5fe04e8f4891785e75b00bc4c9571352b5d2d40bb5",
+      "distSha": "e6d59d12d3fe3564d2046af2d4ffcd774541bdad60c2fac4e7b7169d9ee02bbb"
+    }
+  ],
+  "capturedAt": "2026-10-02T17:17:02.593Z"
+}

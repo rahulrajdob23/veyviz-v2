@@ -1,0 +1,22 @@
+[recipient-lookup] capped loopback SMTP startup
+[recipient-lookup] lookup-recovery
+[Nest] 25204  - 02/10/2026, 5:29:04 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25204  - 02/10/2026, 5:29:04 pm    WARN [ReportsService] REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. The enterprise HTML report design and its charts are NOT included in this PDF.
+[Nest] 25204  - 02/10/2026, 5:29:05 pm     LOG [ReportsService] Report generated (Veyviz_Report_RPT-recipientl-IDEM-be4c8a0d217c0d5250a83330.pdf) site=all windowMs=3600000 link=http://127.0.0.1:1/fixture-only/8cfd901ce0487ac34e1dbdaa67386b4fd0c0a31839e80e1131215c0bbbd3812f
+[Nest] 25204  - 02/10/2026, 5:29:05 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[recipient-lookup] withdrawn-before-recovery
+[Nest] 25204  - 02/10/2026, 5:29:06 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25204  - 02/10/2026, 5:29:06 pm    WARN [ReportsService] REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. The enterprise HTML report design and its charts are NOT included in this PDF.
+[Nest] 25204  - 02/10/2026, 5:29:06 pm     LOG [ReportsService] Report generated (Veyviz_Report_RPT-recipientl-IDEM-e7ad5c2057149f900834bfcb.pdf) site=all windowMs=3600000 link=http://127.0.0.1:1/fixture-only/3f135c5bacc457b166b3f77612d425465a10a6139a55125185a54f2abcd40ccf
+[Nest] 25204  - 02/10/2026, 5:29:07 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[recipient-lookup] legacy-payload
+[Nest] 25204  - 02/10/2026, 5:29:07 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25204  - 02/10/2026, 5:29:07 pm    WARN [ReportsService] REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. The enterprise HTML report design and its charts are NOT included in this PDF.
+[Nest] 25204  - 02/10/2026, 5:29:07 pm     LOG [ReportsService] Report generated (Veyviz_Report_RPT-recipientl-IDEM-1f3fbbd0c3e292f8905c9fb8.pdf) site=all windowMs=3600000 link=http://127.0.0.1:1/fixture-only/8d36d06e7d84bccadf798203367096b969fa336d4f9fba4b3d810e635e2b74fa
+[Nest] 25204  - 02/10/2026, 5:29:08 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[recipient-lookup] payload-tenant-mismatch
+[Nest] 25204  - 02/10/2026, 5:29:08 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25204  - 02/10/2026, 5:29:08 pm    WARN [ReportsService] REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. The enterprise HTML report design and its charts are NOT included in this PDF.
+[Nest] 25204  - 02/10/2026, 5:29:08 pm     LOG [ReportsService] Report generated (Veyviz_Report_RPT-recipientl-IDEM-47a05da96bedcb678e907dbc.pdf) site=all windowMs=3600000 link=http://127.0.0.1:1/fixture-only/c31c8aae8e9d0aa2d36b78babe88303fd00ca88e4c4f41934c3cecdfddd5b6a3
+[Nest] 25204  - 02/10/2026, 5:29:09 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+{"status":"passed_with_controlled_boundaries","dbName":"workflow_reports_lookup_d792518356c34fb5a8e3ea4c3e3b324d","receipt":"recipient-lookup-recovery-real-owner-2026-10-02T11-59-09.487Z-d7925183-56c3-4fb5-a8e3-ea4c3e3b324d.json","cases":[{"name":"lookup-recovery","status":"passed"},{"name":"withdrawn-before-recovery","status":"passed"},{"name":"legacy-payload","status":"passed"},{"name":"payload-tenant-mismatch","status":"passed"}]}

@@ -27,7 +27,8 @@ export function IncidentEventHistory({
   if (!incidentId) return null;
 
   const load = () => {
-    if (events || loading || failed) return;
+    if (events || loading) return;
+    setFailed(false);
     setLoading(true);
     fetch(`/web-api/alerts/incidents/${encodeURIComponent(incidentId)}`, {
       headers: { Accept: 'application/json' },
@@ -47,14 +48,21 @@ export function IncidentEventHistory({
   return (
     <details
       className="border-border/60 rounded-md border px-3 py-2 text-xs"
-      onToggle={(event) => event.currentTarget.open && load()}
+      onToggle={(event) => event.currentTarget.open && !failed && load()}
     >
       <summary className="text-foreground cursor-pointer font-medium">
         {t('detectionHistory', { count: detectionCount ?? 0 })}
       </summary>
       <div className="mt-3 space-y-3">
         {loading && <p className="text-muted-foreground">{t('historyLoading')}</p>}
-        {failed && <p className="text-destructive">{t('historyUnavailable')}</p>}
+        {failed && (
+          <div role="alert" className="space-y-2">
+            <p className="text-destructive">{t('historyUnavailable')}</p>
+            <button type="button" onClick={load} className="text-primary underline">
+              {t('historyRetry')}
+            </button>
+          </div>
+        )}
         {events?.length === 0 && <p className="text-muted-foreground">{t('historyEmpty')}</p>}
         {events?.map((sourceEvent, index) => (
           <article

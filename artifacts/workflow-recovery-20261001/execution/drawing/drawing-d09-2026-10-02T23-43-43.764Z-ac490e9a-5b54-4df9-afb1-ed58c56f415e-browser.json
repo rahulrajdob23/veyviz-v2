@@ -1,0 +1,391 @@
+{
+  "passed": true,
+  "first": {
+    "draft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "coordinate-ac490e9a-5b54-4df9-afb1-ed58c56f415e",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:a86ebd92-0b5b-4ac7-a359-aba4dbe5187f",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": false,
+          "lineType": "entrance",
+          "enterFrom": "unknown",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-rule",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        },
+        {
+          "id": "75070095-5c86-43bc-ab4d-f91f8c18dd26",
+          "name": "line_main_entry",
+          "enabled": true,
+          "lineType": "entrance",
+          "enterFrom": "bottom",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.3999999861451018,
+              "y": 0.5
+            },
+            {
+              "x": 0.7000000277097964,
+              "y": 0.29999998766265557
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_75070095-5c86-43bc-ab4d-f91f8c18dd26",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_in",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Calcutta"
+            }
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_independent-ignore",
+            "intent": "ignore_region"
+          }
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-02T23:43:44.496Z",
+        "createdBy": "fixture-initializer",
+        "updatedAt": "2026-10-02T23:44:07.198Z",
+        "updatedBy": "local-admin"
+      }
+    },
+    "published": null,
+    "counts": {
+      "drafts": 1,
+      "published": 0,
+      "frames": 1,
+      "events": 0
+    }
+  },
+  "resized": {
+    "draft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "coordinate-ac490e9a-5b54-4df9-afb1-ed58c56f415e",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:a86ebd92-0b5b-4ac7-a359-aba4dbe5187f",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": false,
+          "lineType": "entrance",
+          "enterFrom": "unknown",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-rule",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        },
+        {
+          "id": "75070095-5c86-43bc-ab4d-f91f8c18dd26",
+          "name": "line_main_entry",
+          "enabled": true,
+          "lineType": "entrance",
+          "enterFrom": "bottom",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.3999999861451018,
+              "y": 0.5
+            },
+            {
+              "x": 0.7000000277097964,
+              "y": 0.29999998766265557
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_75070095-5c86-43bc-ab4d-f91f8c18dd26",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_in",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Calcutta"
+            }
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_independent-ignore",
+            "intent": "ignore_region"
+          }
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-02T23:43:44.496Z",
+        "createdBy": "fixture-initializer",
+        "updatedAt": "2026-10-02T23:44:09.063Z",
+        "updatedBy": "local-admin"
+      }
+    },
+    "published": null,
+    "counts": {
+      "drafts": 1,
+      "published": 0,
+      "frames": 1,
+      "events": 0
+    }
+  },
+  "last": {
+    "draft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "coordinate-ac490e9a-5b54-4df9-afb1-ed58c56f415e",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:a86ebd92-0b5b-4ac7-a359-aba4dbe5187f",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": false,
+          "lineType": "entrance",
+          "enterFrom": "unknown",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-rule",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        },
+        {
+          "id": "75070095-5c86-43bc-ab4d-f91f8c18dd26",
+          "name": "line_main_entry",
+          "enabled": true,
+          "lineType": "entrance",
+          "enterFrom": "bottom",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.5999999895487746,
+              "y": 0.5999999440044438
+            },
+            {
+              "x": 0.7000000277097964,
+              "y": 0.29999998766265557
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_75070095-5c86-43bc-ab4d-f91f8c18dd26",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_in",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Calcutta"
+            }
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_independent-ignore",
+            "intent": "ignore_region"
+          }
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-02T23:43:44.496Z",
+        "createdBy": "fixture-initializer",
+        "updatedAt": "2026-10-02T23:44:09.522Z",
+        "updatedBy": "local-admin"
+      }
+    },
+    "published": null,
+    "counts": {
+      "drafts": 1,
+      "published": 0,
+      "frames": 1,
+      "events": 0
+    }
+  },
+  "targetId": "75070095-5c86-43bc-ab4d-f91f8c18dd26",
+  "pointerTolerancePixels": 1,
+  "viewports": [
+    {
+      "width": 1024,
+      "height": 900
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "publicationRequests": [
+    "publication-request"
+  ],
+  "writeCount": 9
+}

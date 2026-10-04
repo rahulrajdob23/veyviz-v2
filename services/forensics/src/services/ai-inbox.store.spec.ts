@@ -84,15 +84,22 @@ describe('AiInboxStore result application transaction', () => {
       result_id: null,
       application_state: null,
     };
+    const state = { cancelled: false };
     const client = {
-      query: jest.fn(async (_sql: string, _params?: unknown[]) => ({ rows: [row] })),
+      query: jest.fn(async (sql: string, _params?: unknown[]) => {
+        if (sql.includes('FROM forensics_ai_tenant_fences')) return { rows: [] };
+        if (sql.includes('AS internal_status')) return { rows: [{ internal_status: state.cancelled ? 'cancelled' : 'running' }] };
+        if (sql.includes('FROM forensics_searches')) return { rows: [{ search_id: 'search-a' }] };
+        if (sql.includes('SELECT count(*)')) return { rows: [{ count: '0' }] };
+        return { rows: [row] };
+      }),
     };
     const db = {
       transaction: jest.fn(async (run: (tx: PoolClient) => Promise<unknown>) =>
         run(client as never),
       ),
     };
-    return { store: new AiInboxStore(db as never), db, client };
+    return { store: new AiInboxStore(db as never), db, client, state };
   }
 
   it('applies the owner result and marks it applied on the same transaction client', async () => {
@@ -109,8 +116,8 @@ describe('AiInboxStore result application transaction', () => {
     });
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(client.query).toHaveBeenCalledTimes(3);
-    expect(client.query.mock.calls[2]?.[0]).toContain("application_state='applied'");
+    expect(client.query).toHaveBeenCalledTimes(5);
+    expect(client.query.mock.calls[4]?.[0]).toContain("application_state='applied'");
   });
 
   it('does not mark a result applied when owner persistence throws', async () => {
@@ -120,9 +127,35 @@ describe('AiInboxStore result application transaction', () => {
         throw new Error('forensics write failed');
       }),
     ).rejects.toThrow('forensics write failed');
-    expect(client.query).toHaveBeenCalledTimes(2);
+    expect(client.query).toHaveBeenCalledTimes(4);
     expect(
       client.query.mock.calls.some(([sql]) => String(sql).includes("application_state='applied'")),
     ).toBe(false);
+  });
+
+  it('fences cancelled result receipt before payload or owner application writes', async () => {
+    const { store, client, state } = makeStore();
+    state.cancelled = true;
+    const apply = jest.fn();
+    await expect(store.recordResult(grant, 'job-a', result, now, apply)).rejects.toThrow('Forensics task is cancelled');
+    expect(apply).not.toHaveBeenCalled();
+    expect(client.query.mock.calls[0][0]).toContain('forensics_ai_jobs');
+    expect(client.query.mock.calls[1][0]).toContain('forensics_searches');
+    expect(client.query.mock.calls.some(([sql]) => sql.includes('result_json='))).toBe(false);
+  });
+
+  it('rolls back late enqueue before publishing a wake notice for a cancelled task', async () => {
+    const { store, client, state } = makeStore();
+    state.cancelled = true;
+    await expect(store.enqueue(request, now, 60000)).rejects.toThrow('Forensics task is cancelled');
+    expect(client.query.mock.calls.some(([sql]) => sql.includes('INSERT INTO forensics_ai_notices'))).toBe(false);
+  });
+
+  it('does not issue a worker lease for a cancelled queued search task', async () => {
+    const { store, client, state } = makeStore();
+    state.cancelled = true;
+    await expect(store.claim(grant, { installationRef: grant.installationRef, sessionEpoch: grant.sessionEpoch,
+      maxJobs: 1, waitSeconds: 0, availableSlots: { 'forensics.face_search.v1': 1 } }, now, 30000)).resolves.toEqual([]);
+    expect(client.query.mock.calls.some(([sql]) => sql.includes("SET status='leased'"))).toBe(false);
   });
 });

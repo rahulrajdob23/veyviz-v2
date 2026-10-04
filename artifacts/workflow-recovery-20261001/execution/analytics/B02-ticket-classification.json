@@ -1,0 +1,7 @@
+{
+  "capturedAt": "2026-10-03T00:01:49.391Z",
+  "priorBrowser": "403cbf918480b78a7998f268c98740a7cf174c900c4a6f231c8318ddcf1d1fa8",
+  "currentBrowser": "3ddd33ec0e5fa213892055d98525ece773163f15d716ba6628a5b08ff97b611f",
+  "observation": "Actual16 POST /web-api/ws-ticket were aborted; previous fixture asserted an incorrect endpoint. All4 B02 navigation/focus groups already passed; preserve failed receipt and native final whole-state check in rerun.",
+  "scope": "Exact POST+path classification only; all nonread requests remain aborted, no product response fulfilled"
+}

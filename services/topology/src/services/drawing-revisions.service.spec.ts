@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { MEASUREMENT_V2_LIMITS } from '@veyviz/shared/dist/domain/measurement-v2';
 import { DrawingRevisionsService } from './drawing-revisions.service';
+import { TaxonomyFenceService } from './taxonomy-fence.service';
 
 /**
  * Pack-14 Phase B. These tests run against an in-memory store rather than mock call-recorders,
@@ -257,6 +258,7 @@ function seedCamera(store: Store, tenantId: string) {
 }
 
 type Harness = {
+  taxonomy: TaxonomyFenceService & { resolve: jest.Mock };
   service: DrawingRevisionsService;
   store: Store;
   /** Makes the NEXT insert into that collection throw, so a fault lands mid-transaction. */
@@ -389,6 +391,9 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
     },
   };
 
+  const taxonomy = new TaxonomyFenceService({} as never, model('calibrations') as never,
+    model('rules') as never, model('criteria') as never, outbox as never) as TaxonomyFenceService & { resolve: jest.Mock };
+  taxonomy.resolve = jest.fn().mockResolvedValue({ crowd_threshold: { key: 'crowd_threshold', enabled: true } });
   const service = new DrawingRevisionsService(
     model('geometry') as never,
     model('bindings') as never,
@@ -399,11 +404,14 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
     model('calibrations') as never,
     model('counters') as never,
     outbox as never,
+    undefined,
+    taxonomy,
   );
 
   seedCamera(store, TENANT);
   return {
     service,
+    taxonomy,
     store,
     failNextCreate: (collection) => failingCreate.add(collection),
     failNextUpdate: (collection) => failingUpdate.add(collection),
@@ -1458,6 +1466,8 @@ describe('DrawingRevisionsService', () => {
 
   it('a mapped rule needs an alert type that was really resolved', async () => {
     const harness = build();
+    harness.taxonomy.resolve.mockResolvedValueOnce({}).mockResolvedValueOnce({ crowd_threshold: null })
+      .mockResolvedValueOnce({ crowd_threshold: { key: 'crowd_threshold', enabled: false } });
     await seedGeometryAndBinding(harness, 'mb-1');
     const mapped = ruleBody({ ruleId: 'rule-a', alertTypeKey: 'crowd_threshold' });
 
@@ -1517,6 +1527,7 @@ describe('DrawingRevisionsService', () => {
       { cameraIds: ['cam-99'] },
       { floorIds: ['floor-1'] },
     ]) {
+      harness.taxonomy.resolve.mockResolvedValueOnce({ crowd_threshold: { ...ENABLED_ALERT_TYPE, scope } });
       await expect(
         harness.service.activateRule(
           TENANT,

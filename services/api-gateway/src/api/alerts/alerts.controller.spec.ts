@@ -25,21 +25,28 @@ describe('AlertsController taxonomy route', () => {
       listDeliveries: jest.fn(async () => ({ data: [] })),
     };
     const controller = new AlertsController(alertsService as any);
+    const user = { sub: 'scoped-reader', tenantId: 'tenant-a' };
 
     await expect(
       controller.deliveries(
         'alert-1',
         { channel: 'whatsapp', provider: 'aisensy', status: 'sent' } as any,
         'tenant-a',
+        { user, ip: '127.0.0.8', socket: {} } as any,
       ),
     ).resolves.toEqual({ data: [] });
 
-    expect(alertsService.listDeliveries).toHaveBeenCalledWith('tenant-a', {
-      sourceId: 'alert-1',
-      channel: 'whatsapp',
-      provider: 'aisensy',
-      status: 'sent',
-    });
+    expect(alertsService.listDeliveries).toHaveBeenCalledWith(
+      'tenant-a',
+      {
+        sourceId: 'alert-1',
+        channel: 'whatsapp',
+        provider: 'aisensy',
+        status: 'sent',
+      },
+      user,
+      '127.0.0.8',
+    );
     expect(
       Reflect.getMetadata(ROLES_KEY, AlertsController.prototype.deliveries),
     ).toEqual(['admin', 'viewer']);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-01T06:20:56.103Z",
+  "generatedAt": "2026-10-03T03:43:21.461Z",
   "services": [
     {
       "id": "alerts",
@@ -340,6 +340,18 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.rule-episode.close"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.rule-episode.observe"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.rule-episode.open"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.stats"
     },
     {
@@ -469,6 +481,18 @@
     {
       "file": "services/analytics/src/domains/lpr/lpr.controller.ts",
       "command": "analytics.lpr_visit_summary"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.measurement-capabilities.read"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.measurement-config.project"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.measurement-frame.submit"
     },
     {
       "file": "services/analytics/src/operator-facts/operator-fact.controller.ts",
@@ -759,6 +783,10 @@
       "command": "features.list"
     },
     {
+      "file": "services/forensics/src/services/forensics-assignment-validation.controller.ts",
+      "command": "forensics.ai-assignment.validate"
+    },
+    {
       "file": "services/forensics/src/services/ai-inbox.controller.ts",
       "command": "forensics.ai-jobs.accept"
     },
@@ -804,7 +832,15 @@
     },
     {
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.searches.cancel"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
       "command": "forensics.searches.get"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.searches.retry"
     },
     {
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
@@ -917,6 +953,7 @@
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.recognitions.ingest"
     },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.report_summary" },
     { "file": "services/lpr/src/domains/lpr-write.controller.ts", "command": "lpr.tenant.purge" },
     {
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
@@ -1323,6 +1360,10 @@
     },
     {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "command": "recordings.report_summary"
+    },
+    {
+      "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
       "command": "recordings.signed_url"
     },
     {
@@ -1392,6 +1433,14 @@
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
       "command": "report-settings.setEmails"
+    },
+    {
+      "file": "services/reports/src/domains/reports/reports.controller.ts",
+      "command": "reports.artifact.history"
+    },
+    {
+      "file": "services/reports/src/domains/reports/reports.controller.ts",
+      "command": "reports.artifact.read"
     },
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
@@ -1508,6 +1557,18 @@
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "sites.upsert"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "taxonomy.mutation.finish"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "taxonomy.mutation.reserve"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "taxonomy.mutation.status"
     },
     {
       "file": "services/tenancy/src/tenancy-command.controller.ts",
@@ -1844,6 +1905,10 @@
       "command": "analytics.lpr_visit_summary"
     },
     {
+      "file": "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+      "command": "analytics.measurement-frame.submit"
+    },
+    {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
       "command": "analytics.operator_facts.correct"
     },
@@ -1922,10 +1987,6 @@
     {
       "file": "services/api-gateway/src/api/dashboard/dashboard.service.ts",
       "command": "dashboard.snapshot"
-    },
-    {
-      "file": "services/api-gateway/src/api/topology/ai-sync.service.ts",
-      "command": "device_identity.ai-worker.resolve"
     },
     {
       "file": "services/api-gateway/src/api/device/device.service.ts",
@@ -2066,6 +2127,10 @@
     },
     {
       "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.callbacks.ingest"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
       "command": "forensics.execution-config.current.get"
     },
     {
@@ -2079,6 +2144,22 @@
     {
       "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
       "command": "forensics.report.site-summary"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.cancel"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.retry"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.start"
     },
     {
       "file": "services/api-gateway/src/auth/revocations-resolver.service.ts",
@@ -2156,6 +2237,14 @@
     {
       "file": "services/api-gateway/src/services/report-settings.service.ts",
       "command": "report-settings.setEmails"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.artifact.history"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.artifact.read"
     },
     {
       "file": "services/api-gateway/src/services/reports.service.ts",
@@ -2319,6 +2408,11 @@
       "file": "services/api-gateway/src/api/device/device.service.ts",
       "source": "gatewayClientSend",
       "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
     },
     {
       "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
@@ -2599,12 +2693,17 @@
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
       "anyPayloadMatches": 0,
-      "recordPayloadMatches": 7
+      "recordPayloadMatches": 9
     }
   ],
   "tcpOnlyHealthChecks": [
     {
       "file": "artifacts/media/turn-baseline-20260814/raw/06-turn-deploy.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/taxonomy-staging-render.yaml",
       "hasTcpSocketProbe": true,
       "hasNetConnectHealthCheck": false
     },

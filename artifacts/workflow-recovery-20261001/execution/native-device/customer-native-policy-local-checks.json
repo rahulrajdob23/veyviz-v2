@@ -1,0 +1,26 @@
+{
+  "status": "pass",
+  "checks": {
+    "adapterTests": 66,
+    "repairTests": 11,
+    "helmAssertions": 4,
+    "tenancyCanonicalBuildExitCode": 0,
+    "iamCanonicalBuildExitCode": 0,
+    "beforeAndCurrentHashesAndEolFiles": 6
+  },
+  "failedHarnessSeams": [
+    {
+      "command": "node --test adapter spec",
+      "cause": "Sandbox child spawn EPERM; same compiled spec passed66 with Node25 --test-isolation=none"
+    },
+    {
+      "command": "local Helm render helper",
+      "cause": "Sandbox child process unavailable; escalated offline render and corrected existing job name passed4"
+    }
+  ],
+  "limitations": [
+    "Local checks, no deployed native login proof",
+    "Canonical release requires separately reviewed clean pushed source; preserved root remains dirty",
+    "No staging deploy or external provider sends executed"
+  ]
+}

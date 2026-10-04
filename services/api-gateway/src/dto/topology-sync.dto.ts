@@ -8,7 +8,12 @@ export const TopologySyncEntityTypeSchema = z.enum([
   'aiRuleCriteria',
 ]);
 
+const IncludeMeasurementConfigSchema = z.enum(['true','false']).transform(value => value === 'true').optional();
+export const TopologySyncSnapshotQuerySchema = z.object({includeMeasurementConfig: IncludeMeasurementConfigSchema});
+export type TopologySyncSnapshotQuery = z.infer<typeof TopologySyncSnapshotQuerySchema>;
+
 export const TopologySyncChangesQuerySchema = z.object({
+  includeMeasurementConfig: IncludeMeasurementConfigSchema,
   after: z
     .string()
     .trim()

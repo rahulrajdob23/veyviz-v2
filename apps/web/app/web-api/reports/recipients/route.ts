@@ -16,6 +16,7 @@ type UpstreamRecipientsPayload = {
   items?: unknown;
   data?: unknown;
   payload?: unknown;
+  delivery?: { email?: { enabled?: unknown; recipientSites?: unknown } };
 };
 
 function recordReplayAudit(
@@ -71,7 +72,16 @@ async function proxyRecipientsResponse(upstream: Response): Promise<NextResponse
 
   const payload = (await readUpstreamJson(upstream)) as UpstreamRecipientsPayload;
   const emails = normalizeEmails(payload);
-  return NextResponse.json({ ...REPORT_FALLBACK, emails }, { status: upstream.status });
+  const rows = payload.delivery?.email?.recipientSites;
+  const recipientSites = Array.isArray(rows) ? rows.flatMap(row => {
+    if (!row || typeof row !== 'object' || !Array.isArray(row.siteIds) ||
+      !row.siteIds.every((id: unknown) => typeof id === 'string')) return [];
+    const email = normalizeEmails([row.email])[0];
+    return email && emails.includes(email) ? [{ email, siteIds: row.siteIds }] : [];
+  }) : [];
+  return NextResponse.json({ ...REPORT_FALLBACK, emails,
+    delivery: { email: { enabled: payload.delivery?.email?.enabled === true, recipientSites } },
+  }, { status: upstream.status });
 }
 
 export async function GET(req: NextRequest) {

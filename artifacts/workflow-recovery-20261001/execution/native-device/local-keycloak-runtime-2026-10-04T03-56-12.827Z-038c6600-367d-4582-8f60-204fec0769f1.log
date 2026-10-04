@@ -1,0 +1,7 @@
+2026-10-04T03:56:13.007Z preflight passed
+2026-10-04T03:56:13.424Z container_create passed
+2026-10-04T03:56:14.493Z container_start passed
+2026-10-04T03:56:38.366Z keycloak_readiness http_200
+2026-10-04T03:56:41.889Z connected_native_check exit_1
+2026-10-04T03:56:41.889Z connected_native_check failed_connected_check_exit_1
+2026-10-04T03:56:43.021Z own_container_stop passed

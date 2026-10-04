@@ -1,0 +1,7 @@
+W06 preparation passed syntax for15 helpers and actual native offline admission8 checks/386 pins (`W06-preparation-2026-10-04T09-30-47.244Z.json`). No container, account, IAM, clone, index or browser writes occurred.
+
+The direct human tenant-subset approval is qualified in `W06-admission-tenant-scope-approval.json` (SHA256 aee1308cfe655a3c1db205a50573204cb7f9b7df0fce780557271fb6e7085f57). It links the original unchanged ca0dbe… packet and exact six-role split7c199b…: three SITE roles plus three tenant-bound Watchlist/Reports roles, unchanged humans/actions/catalog additions. Actual native IAM role binding applies one scope to every permission, so the mixed roles cannot simply become global.
+
+Runtime remains held for root serialization and fresh host/VM1536MiB predicates. Full chain also needs completed native owner assembly and replacement Reports source/dist custody. The offline72-route inventory identifies two actual no-selector Alert UI paths lacking scope-aware guard admission. `W06-alert-site-boundary.cjs` prepares genuine signed-human HTTP failures and same native IAM/Alerts tenant/camera counterproof; it has not run, and no product correction is authorized or claimed. Source-only hypotheses do not close W06.
+
+Main+ONE separate-process cold plan is retained in `W06-MAIN-PLAN.md`. Auth uses actual Keycloak26.7.4/NextAuth code flow, owned Redis15 sessions, signed viewer claims, native revocations/security/audit; credentials remain memory-only. Original26 collection graph/media bytes/security state remain untouched.

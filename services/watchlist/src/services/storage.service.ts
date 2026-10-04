@@ -122,6 +122,9 @@ export class StorageService {
     }
     const bucket = this.storage.bucket(bucketName);
     const file = bucket.file(key);
+    if (!(await this.objectExists(bucketName, key))) {
+      throw new Error('Watchlist photo object is unavailable');
+    }
     const expires = Date.now() + 1000 * (ttlSeconds ?? this.defaultSignedTtlSeconds);
     const [signedUrl] = await file.getSignedUrl({
       action: 'read',

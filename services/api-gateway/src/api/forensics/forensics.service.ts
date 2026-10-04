@@ -13,6 +13,8 @@ import {
 } from '@veyviz/contracts';
 import type {
   ForensicsCallbackPayload,
+  ForensicsCancelRequest,
+  ForensicsRetryRequest,
   ForensicsSearchRequest,
   ForensicsSearchStatus,
 } from '@veyviz/shared';
@@ -25,6 +27,8 @@ import {
   recordForensicsProcessorDisabled,
 } from '../../common/production-observability';
 import { resolveTenantForensicsConfig } from '../../config/tenant-menu-config';
+import { throwRpcHttpException } from '../../common/rpc-http-error';
+import type { ForensicsMediaPath } from '@veyviz/contracts';
 
 type PrincipalContext = {
   sub: string;
@@ -110,6 +114,84 @@ export class ForensicsService {
     } catch (error) {
       if (isForensicsSearchNotFoundError(error)) {
         throw new NotFoundException(`Forensics search ${id} not found`);
+      }
+      throw error;
+    }
+  }
+
+  async getEvidenceMetadata(id: string, mediaPath: ForensicsMediaPath, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principal = this.requirePrincipal(user);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics evidence requires a human principal');
+    this.requireTenantForensics(tenantId, true);
+    const command = API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet;
+    const payload = await this.withForensicsServiceJwt({tenantId, id, mediaPath, sourceIp}, command, principal);
+    try {
+      const response = await firstValueFrom(this.client.send<{media?: {tenantId:string;bucket:string;objectKey:string}}>(
+        {cmd:command}, parseApiGatewayCommandPayload(command, payload)));
+      if (!response?.media) throw new NotFoundException('Forensics evidence not found');
+      return response.media;
+    } catch (error) { throwRpcHttpException(error); }
+  }
+
+  async cancelSearch(
+    id: string,
+    body: ForensicsCancelRequest,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ): Promise<ForensicsSearchStatus> {
+    return this.mutateSearch(
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel,
+      id,
+      body,
+      tenantId,
+      user,
+      sourceIp,
+    );
+  }
+
+  async retrySearch(
+    id: string,
+    body: ForensicsRetryRequest,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ): Promise<ForensicsSearchStatus> {
+    return this.mutateSearch(
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry,
+      id,
+      body,
+      tenantId,
+      user,
+      sourceIp,
+    );
+  }
+
+  private async mutateSearch(
+    command: InternalCommandName,
+    id: string,
+    body: ForensicsCancelRequest | ForensicsRetryRequest,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ): Promise<ForensicsSearchStatus> {
+    const principal = this.requirePrincipal(user);
+    if (principal.principalType !== 'user') {
+      throw new ForbiddenException(
+        'A human user is required to cancel or retry a search.',
+      );
+    }
+    this.requireTenantForensics(tenantId, true);
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, id, body, sourceIp: sourceIp?.trim() || undefined },
+      command,
+      principal,
+    );
+    try {
+      return await this.sendPublicStatus(command, payload);
+    } catch (error) {
+      if (isForensicsSearchNotFoundError(error)) {
+        throw new NotFoundException('Forensics search record not found');
       }
       throw error;
     }

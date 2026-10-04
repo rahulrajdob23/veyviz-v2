@@ -22,6 +22,16 @@ export class ForensicsDomainController {
     return this.forensicsService.getSearch(payload);
   }
 
+  @MessagePattern({ cmd: 'forensics.searches.cancel' })
+  cancel(@Payload() payload: Parameters<ForensicsDomainService['cancelSearch']>[0]) {
+    return this.forensicsService.cancelSearch(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.searches.retry' })
+  retry(@Payload() payload: Parameters<ForensicsDomainService['retrySearch']>[0]) {
+    return this.forensicsService.retrySearch(payload);
+  }
+
   @MessagePattern({ cmd: 'forensics.callbacks.ingest' })
   ingestCallback(
     @Payload() payload: Parameters<ForensicsDomainService['ingestCallback']>[0],

@@ -1,0 +1,31 @@
+{
+  "status": "failed",
+  "capturedAt": "2026-10-02T07:56:28.396Z",
+  "mongoDbName": "workflow_forensics_routing_6a54a364499248b88cf39da7158e97f9",
+  "pgDbName": "workflow_forensics_73fe3a6df73d44b38084025f82827fee",
+  "buildId": "aTb-QDmBnmlU2Qx5S09As",
+  "variants": [
+    {
+      "id": "F03/body+anonymous+viewer+scope-denial",
+      "status": "Pass",
+      "statuses": [
+        400,
+        401,
+        403,
+        404
+      ],
+      "unchangedOwner": true
+    }
+  ],
+  "limitations": [
+    "Native local E2E session and Gateway identity/IAM leaf seams; owner IAM/Topology permission checks are real",
+    "Recording storage signer, controlled synthetic worker and certificate-to-JWT edge adapters remain explicit upstream seams",
+    "Loopback Gateway/RPC is plaintext; no Keycloak, staging, native app or inference accuracy proof",
+    "Watchlist is real; unavailable unrelated route owners are not substituted with successful replies",
+    "Retained isolated records; no deployment or external message"
+  ],
+  "searchId": "ce127283-59c5-42a5-9e67-51cf83342e29",
+  "lastStep": "cancel commit before browser response loss",
+  "errorName": "AssertionError",
+  "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  {\n    job: {\n      aggregateOutcome: 'failed',\n      callbackHistory: {\n        hasPartialFailure: false,\n...\n            source: 'service',\n+           taskId: '07445620-f89b-4f99-88de-d1d14a201b57'\n-           taskId: '34ec038b-2cdc-49e5-95ee-1d9f9fb3c0ef'\n          },\n          evidenceRefs: [],\n          faceRe"
+}

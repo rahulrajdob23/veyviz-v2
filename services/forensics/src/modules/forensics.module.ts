@@ -27,10 +27,11 @@ import { ForensicsOwnerFacade } from '../domains/forensics/forensics-owner.facad
 import { ForensicsTenantPurgeService } from '../domains/forensics/forensics-tenant-purge.service';
 import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
 import { ForensicsAiExecutionConfigService } from '../services/forensics-ai-execution-config.service';
+import { ForensicsAssignmentValidationController } from '../services/forensics-assignment-validation.controller';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
-  controllers: [ForensicsHealthController, ForensicsDomainController, AiInboxController],
+  controllers: [ForensicsHealthController, ForensicsDomainController, AiInboxController, ForensicsAssignmentValidationController],
   providers: [
     ForensicsDbService,
     ForensicsStore,

@@ -1,0 +1,111 @@
+{
+  "capturedAt": "2026-10-03T03:03:12.269Z",
+  "entries": [
+    {
+      "source": "libs/contracts/src/api-gateway-commands.ts",
+      "sourceSha256": "fa74fda2a95a363c206797927aa730afb2d0fcb2f471c8353b65d2873d137ef7",
+      "sourceBeforeSha256": "5b14c30ee6157aa28e7488a6537044bd2aaf9511069b144deb2dda6e363382c9",
+      "changed": true,
+      "dist": "libs/contracts/dist/api-gateway-commands.js",
+      "distSha256": "e6e7990540ea36eaa1444ad12a4cf267517bed9ba67a43aa4225e742d0a58a05",
+      "distBeforeSha256": "0781bd678006db2dc90cfae4cad8958c23ea2adf613c568e8d416e49699e1e2a"
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics-owner.facade.ts",
+      "sourceSha256": "0b30fd428449fdb6a0e3911716fa596790f170b283c29244931cd9445f23a3d7",
+      "sourceBeforeSha256": "0760ae753448c5531d9551669968f6536ff3634b8762f55372710322a05d03ed",
+      "changed": true,
+      "dist": "services/forensics/dist/domains/forensics/forensics-owner.facade.js",
+      "distSha256": "5aef3e82e6361c1585577362928272196b2029abe89da232f8aa398bbff02869",
+      "distBeforeSha256": "1142a5a0a1c3444ec083615e9ae1a2ccfd4519b4ee01697ae41574959f1acd55"
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics.service.ts",
+      "sourceSha256": "3cb4b196e71517632442e69e69479eaf70ab8d2801fb4adecfaa25fcd4776ce6",
+      "sourceBeforeSha256": "24f89ba1db48d94c9962cc192fbc86cda34a370e86be94833a8c6a6ffe88ae24",
+      "changed": true,
+      "dist": "services/forensics/dist/domains/forensics/forensics.service.js",
+      "distSha256": "421fb4b082bc6322851fca82a9b8ff674d7ab6d4d0d14af22f50dcd6ae38eb98",
+      "distBeforeSha256": "d042ad5abf49fc6697bb1134a1f66af28cc458b8a6ab0716bb50d42a6d6fcd53"
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "sourceSha256": "f2cc8ca1485db3b1d0fe5967a6737565ae27c7cc16555c98cd813d4fdda42044",
+      "sourceBeforeSha256": "f2cc8ca1485db3b1d0fe5967a6737565ae27c7cc16555c98cd813d4fdda42044",
+      "changed": false,
+      "dist": "services/forensics/dist/domains/forensics/forensics.controller.js",
+      "distSha256": "850a91d91df78edb682702b5c576c0ab2cba08caf62a3d9f345a3d675b1132cf",
+      "distBeforeSha256": "850a91d91df78edb682702b5c576c0ab2cba08caf62a3d9f345a3d675b1132cf"
+    },
+    {
+      "source": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "sourceSha256": "269b6f222c12ff4724b9a44b2742cb607ea787af6cc643e9f328130ea5b1d375",
+      "sourceBeforeSha256": "6bc52af13dcb28f90ff2c9c62c6f4c19651f215180d5887086977e9d548485c8",
+      "changed": true,
+      "dist": "services/api-gateway/dist/api/forensics/forensics.service.js",
+      "distSha256": "ec32c0d9edd62966c0186f01e3f5afd594fb0bd7c8f6b712032b92df87b945de",
+      "distBeforeSha256": "cfa8cf397cb5b9c5b9af232d1a40dad64d7de720cc7acf6f1525089f55487bf9"
+    },
+    {
+      "source": "services/api-gateway/src/api/media/media.service.ts",
+      "sourceSha256": "53a749cde3031abc4ab4b1ecdb9cd0925545f8b6a1f7d5b50d3845cb6ef316b1",
+      "sourceBeforeSha256": "cc3aa315d42a8e07b7c4d21419023af26bfb01091a3eb8788147b1957bb32d0e",
+      "changed": true,
+      "dist": "services/api-gateway/dist/api/media/media.service.js",
+      "distSha256": "66e9ad9ee1651ebb7a6037760f9c67186c5c78b728ea4b283ecaef402212bc3b",
+      "distBeforeSha256": "a68c0a5f82b03addceb26737232920ac5807714ef5207ccf95b3543357644bfe"
+    },
+    {
+      "source": "services/api-gateway/src/api/media/media.controller.ts",
+      "sourceSha256": "61267e72244cd3fb17760d15c6ef03421b818eefb4c562ad8f0af76fe1b10a6c",
+      "sourceBeforeSha256": "9f8a06cf2788d400a828cca634d8543a1caf1fcd926b4218392af6df2590cfa0",
+      "changed": true,
+      "dist": "services/api-gateway/dist/api/media/media.controller.js",
+      "distSha256": "258db7d6eeaa69722cb72b80348e76d1dcf4618b0724d263d2032085186d815e",
+      "distBeforeSha256": "a7f8063d77c4827dd236f912c21d6859541eb7152570dd8abf2d3169b4cc4e7d"
+    },
+    {
+      "source": "services/api-gateway/src/api-domain.module.ts",
+      "sourceSha256": "f681ccec5ccd9af78276edabf4df48d4fb06555d56faa4c62a0924c9bdd0d237",
+      "sourceBeforeSha256": "76fe7a55d5dfd0e1760d0c8d0f84f41db84a6e95696d0b4c5bb963c2e0f61859",
+      "changed": true,
+      "dist": "services/api-gateway/dist/api-domain.module.js",
+      "distSha256": "0304e5fcdf202786aa9900fb3ec3f06af486b5b7724cd16db1a4066b5dd7ab21",
+      "distBeforeSha256": "f281cede08a5b53bcecd1360c889199ac368d73f1cf3f9dcefc9d83b6c1e89b2"
+    },
+    {
+      "source": "services/api-gateway/src/common/rpc-http-error.ts",
+      "sourceSha256": "a26f7d0b60d442b679bcc2ffa124b08999c3ae832dd34782f0f9d3adecf8138c",
+      "sourceBeforeSha256": "b45e8c886e108326153bbb7297795b9d2dbc9bf51c76d6b6a37a8674738c98fc",
+      "changed": true,
+      "dist": "services/api-gateway/dist/common/rpc-http-error.js",
+      "distSha256": "8fef44d124e3eb69f59abd78888cf803315681e4c429871731601f6259c000fa",
+      "distBeforeSha256": "8d92c0d296e081f6ba5db947a19e6ff2887b31d069a7a933ad4b21d7ddae8a9d"
+    },
+    {
+      "source": "services/api-gateway/src/common/rpc-http-error.spec.ts",
+      "sourceSha256": "d5d87b0b241de4629a2d5a7d0f2a18f82b4ab9b1223d681a73f754f2ae1f7b48",
+      "sourceBeforeSha256": "8995b1d7a8eded867c64de107767b465e84d5c7c9ae7b94d623a2a76372bfc1d",
+      "changed": true
+    },
+    {
+      "source": "services/api-gateway/src/api-domain.module.spec.ts",
+      "sourceSha256": "09ec5aef113f95802de78cabc22061f27dca8d9a27d4c6f03869473375ae847a",
+      "sourceBeforeSha256": "96c92ac4dec4c6fd26b8a7dcf5ecb99fb19492b91c6d0771a0c719d763ecece7",
+      "changed": true
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics-evidence.ts",
+      "sourceSha256": "fab5d56d5b4acf4d16aacd94eaf3b32704d47008f95887e98beb6fb2275cf3e0",
+      "newFile": true,
+      "dist": "services/forensics/dist/domains/forensics/forensics-evidence.js",
+      "distSha256": "c43e03feadd2f18ba1abd0bba54fd62c7d2eecab3c6d6c1e82e3d1d59cd818b6"
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics-evidence.spec.ts",
+      "sourceSha256": "64bfdc5db47d9b47b2998ef3e27fc2abfc0dbc2705f1c5106db99e9d74dbc27e",
+      "newFile": true
+    }
+  ],
+  "qualification": "Exact bounded F05 repair and current compiled pairs, with before custody. Downstream runners must retain all other guards and enumerate any newly loaded modules; this is not blanket repinning or acceptance proof."
+}

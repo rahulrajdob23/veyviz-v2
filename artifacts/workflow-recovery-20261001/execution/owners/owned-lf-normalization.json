@@ -1,0 +1,4 @@
+[
+  "services/recordings/src/domains/recordings/recordings.service.spec.ts",
+  "services/recordings/src/services/storage.service.spec.ts"
+]

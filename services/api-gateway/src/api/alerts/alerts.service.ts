@@ -299,7 +299,12 @@ export class AlertsService {
       provider?: DeliveryProvider | 'meta';
       status?: DeliveryJobStatus;
     },
+    user?: RequestUser,
+    sourceIp?: string,
   ) {
+    // Incident notification IDs are persisted Alert event IDs, including the
+    // canonical episode opener; authorize that source before exposing its jobs.
+    await this.detail(input.sourceId, tenantId, user, sourceIp);
     const response = await firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },

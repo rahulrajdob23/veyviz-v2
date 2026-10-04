@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-10-03T05:16:14.172Z",
+  "focusedExitCode": 0,
+  "nativeBuildExitCode": 0,
+  "rows": [
+    {
+      "path": "services/topology/src/services/camera-calibrations.service.ts",
+      "beforeSha256": "669cdd2519fd4982cd80de65a48a79f429fa7cf964ecb9e040c9b26100620a22",
+      "afterSha256": "57520165d6096b271d9ce705c6159ed8fb58858f9e0ee54431d8dbc6153f623d",
+      "dist": "services/topology/dist/services/camera-calibrations.service.js",
+      "distSha256": "434c46bdc2161d35f211c7f1fd2c7c32bb5303467ac5814c5937fbdffc9682d1"
+    },
+    {
+      "path": "services/topology/src/models/camera-calibration.model.ts",
+      "beforeSha256": "4f70ff586d95612c924d0c0444f856a5502eb0d9e9035c9b8073008b181161ac",
+      "afterSha256": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+      "dist": "services/topology/dist/models/camera-calibration.model.js",
+      "distSha256": "e6dc28d8355f24adf984e10f5e1557c77014ff65462a62cbdc03be94f9bafe7f"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibrations.service.spec.ts",
+      "beforeSha256": "ebdbba2989a1d719b07d8c585cc15c359c16a5314e026b626b6ce34663ed925f",
+      "afterSha256": "e374db06acd79ce435e7de2096b99dc963c15c644a2e59c1895a303421b4af3d"
+    }
+  ],
+  "unchangedCriteria": [
+    {
+      "path": "services/topology/src/services/ai-rule-criteria.service.ts",
+      "unchanged": true
+    },
+    {
+      "path": "services/topology/src/services/ai-rule-criteria.service.spec.ts",
+      "unchanged": true
+    }
+  ]
+}

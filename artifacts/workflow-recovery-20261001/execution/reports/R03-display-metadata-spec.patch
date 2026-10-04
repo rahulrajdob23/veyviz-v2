@@ -1,0 +1,54 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/reports/R03-display-metadata-source-before/services/reports/src/services/reports.service.spec.ts b/services/reports/src/services/reports.service.spec.ts
+index 627e2792d..b5a7f7768 100644
+--- a/artifacts/workflow-recovery-20261001/execution/reports/R03-display-metadata-source-before/services/reports/src/services/reports.service.spec.ts
++++ b/services/reports/src/services/reports.service.spec.ts
+@@ -1201,7 +1201,7 @@ describe('ReportsService regression coverage', () => {
+       async () => {
+         const { service } = createReportsServiceFixture();
+ 
+-        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
++        const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
+ 
+         expect(data.meta).toMatchObject({
+           siteName: 'Full Screen Cinemas',
+@@ -1227,7 +1227,7 @@ describe('ReportsService regression coverage', () => {
+       async () => {
+         const { service } = createReportsServiceFixture();
+ 
+-        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
++        const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
+ 
+         expect(data.meta).toMatchObject({
+           siteName: 'Legacy Mall',
+@@ -2777,7 +2777,7 @@ describe('runtime tenant catalog source', () => {
+         REPORT_SITE_LOCATION: 'Legacy City',
+       },
+       async () => {
+-        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
++        const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
+         expect(data.meta).toMatchObject({
+           siteName: 'Catalog Mall',
+           preparedFor: 'Catalog Ops',
+@@ -2802,8 +2802,21 @@ describe('runtime tenant catalog source', () => {
+     const reader = catalogReader({ 'tenant-1': { siteName: '  Spaced\n  Mall  ' } });
+     const { service } = createReportsServiceFixture({ tenantCatalog: reader });
+ 
+-    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
++    const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
+ 
+     expect(data.meta.siteName).toBe('Spaced Mall');
+   });
+ });
++
++
++describe('frozen report presentation scope', () => {
++  it.each([['site-a', 'site-a'], ['all', 'Tenant Brand']])('labels %s without substituting tenant branding for a selected site', async (site, expectedSiteName) => {
++    await withEnv({REPORT_TENANT_CATALOG_JSON: JSON.stringify({'tenant-1': {siteName: 'Tenant Brand', siteLocation: 'Brand Location', preparedFor: 'Tenant Operations'}}), REPORT_SITE_NAME: 'Conflicting Global Brand'}, async () => {
++      const {service} = createReportsServiceFixture();
++      const context: ReportRunContext = {tenantId: 'tenant-1', site, reportRunId: 'presentation-' + site, locale: 'en', timezone: 'America/New_York', from: '2026-10-03T07:23:00.000Z', to: '2026-10-03T08:23:00.000Z', generatedAt: '2026-10-03T08:23:00.000Z'};
++      const data = await service.buildTemplateData(3600000, site, 'tenant-1', {locale: 'en', timezone: 'UTC'}, context);
++      expect(data.meta).toMatchObject({siteName: expectedSiteName, siteLocation: 'Brand Location', preparedFor: 'Tenant Operations', window: '03:23 - 04:23 (America/New_York)', dateFrom: context.from, dateTo: context.to, generatedAt: context.generatedAt});
++      expect(data.meta.runContext).toEqual(context);
++    });
++  });
++});

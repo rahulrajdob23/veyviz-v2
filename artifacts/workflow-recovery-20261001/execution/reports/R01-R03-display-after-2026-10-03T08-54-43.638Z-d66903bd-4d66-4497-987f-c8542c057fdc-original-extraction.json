@@ -1,0 +1,12 @@
+{
+  "pages": 2,
+  "characters": 2551,
+  "textSha256": "0d360a48c40929a694d0f870c43a34a45f6539c0729321147dde7851f83dc0ce",
+  "extractor": "pypdf",
+  "version": "6.10.0",
+  "pdfSha256": "2f100378eeff50ed6f003c84de881ce2f3c5b8dd173edab3ad62908b3a137954",
+  "semanticTextFile": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R01-R03-display-after-2026-10-03T08-54-43.638Z-d66903bd-4d66-4497-987f-c8542c057fdc-original-text-pdfplumber.txt",
+  "semanticTextSha256": "c12ae04cf67b21f5a5d11b2a96c754d5485d8721ac8db4fdc4630f1702560459",
+  "semanticExtractor": "pdfplumber",
+  "semanticExtractorVersion": "0.11.9"
+}

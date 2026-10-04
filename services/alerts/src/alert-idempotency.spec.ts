@@ -1173,6 +1173,11 @@ describe('Alert idempotency key', () => {
       resolveSeverity: jest.fn().mockReturnValue('high'),
     };
     const watchlistEvents = {
+      resolveMatchThreshold: jest.fn().mockResolvedValue({
+        resolved: true,
+        thresholdApplied: 0.45,
+        thresholdSource: 'person',
+      }),
       ingestAlertMatch: jest.fn().mockResolvedValue(undefined),
       getPerson: jest.fn().mockResolvedValue({
         id: 'person-1',
@@ -1238,7 +1243,7 @@ describe('Alert idempotency key', () => {
     );
   });
 
-  it('forwards watchlist match alerts for Watchlist-side person binding when AI sends only tag metadata', async () => {
+  it('refuses an unknown Watchlist tag identity before alert persistence or projection', async () => {
     const savedDocs: Record<string, unknown>[] = [];
     const AlertModel: any = function AlertModel(
       this: any,
@@ -1301,7 +1306,7 @@ describe('Alert idempotency key', () => {
       watchlistEvents as any,
     );
 
-    await service.create(
+    const reply = await service.create(
       {
         id: 'watchlist-tag-only',
         cameraId: 'cam-entry-1',
@@ -1319,18 +1324,14 @@ describe('Alert idempotency key', () => {
       'tenant-a',
     );
 
-    expect(watchlistEvents.ingestAlertMatch).toHaveBeenCalledWith(
-      'tenant-a',
-      expect.objectContaining({
-        alertId: 'watchlist-tag-only',
-        watchlistPersonId: 'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307',
-        cameraResourceId: 'cam-entry-1',
-      }),
+    expect(reply).toEqual(expect.objectContaining({
+      suppressed: true, reason: 'watchlist_person_not_found_or_wrong_tenant',
+    }));
+    expect(watchlistEvents.getPerson).toHaveBeenCalledWith(
+      'tenant-a', 'c8c9edf2-b73f-4cf1-8884-9c1acaa8c307',
     );
-
-    expect(savedDocs[0]).toEqual(
-      expect.objectContaining({ type: 'watchlist_match' }),
-    );
+    expect(watchlistEvents.ingestAlertMatch).not.toHaveBeenCalled();
+    expect(savedDocs).toHaveLength(0);
   });
 
   it('resolves AI rule alert cameras from topology when the alerts camera cache is stale', async () => {

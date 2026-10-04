@@ -1,0 +1,13 @@
+{
+  "phase": "read_only_authority",
+  "status": "fail",
+  "checks": [],
+  "runtimeMutation": false,
+  "acceptance": false,
+  "error": {
+    "name": "Error",
+    "code": "EPERM",
+    "message": "spawnSync powershell.exe EPERM"
+  },
+  "nativeExit": 1
+}

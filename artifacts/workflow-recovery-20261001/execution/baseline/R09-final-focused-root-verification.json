@@ -1,0 +1,10 @@
+{
+  "status": "pass",
+  "checks": 3,
+  "sourcePins": 4,
+  "tests": 15,
+  "suites": 2,
+  "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R09-final-focused-results.json",
+  "artifactSHA": "9e5529754771f28f8570cf9755bd14e1defb586299c8da847ef50917b01a03bc",
+  "qualification": "Current focused tests only; canonical build/native/cold still required."
+}

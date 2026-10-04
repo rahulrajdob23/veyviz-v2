@@ -1,0 +1,727 @@
+{
+  "capturedAt": "2026-10-02T10:14:30.007Z",
+  "runId": "548bb870-a511-4881-a90b-a39ab21cbfe4",
+  "dbName": "workflow_reports_summary_548bb870a5114881a90ba39ab21cbfe4",
+  "sourceDb": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "fixturesRetained": true,
+  "checks": [
+    {
+      "name": "R15 en: original actual unavailable-Analytics saved run stays null/no HTTP",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-60a6dc89e2ebf79ca116ede1"
+      }
+    },
+    {
+      "name": "R15 ar: original actual unavailable-Analytics saved run stays null/no HTTP",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-91e19d40eb7425760975edd6"
+      }
+    },
+    {
+      "name": "R16 en: AI-off persisted usable deterministic report with no model request",
+      "pass": true,
+      "actual": {
+        "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3"
+      }
+    },
+    {
+      "name": "R15 en: existing null-input unavailable-Analytics path never calls model",
+      "pass": true,
+      "actual": {
+        "sourceAvailability": {
+          "scope": "available",
+          "incidents": "complete",
+          "analytics": "unavailable",
+          "cameras": "snapshot",
+          "forensics": "unavailable",
+          "lpr": "unavailable",
+          "lprPolicies": "unavailable",
+          "lprDecisions": "unavailable",
+          "recordings": "unavailable",
+          "recordingMedia": "unavailable",
+          "recordingPlayback": "unavailable",
+          "watchlist": "unavailable",
+          "watchlistProfiles": "unavailable",
+          "notifications": "unavailable",
+          "systemHealth": "partial",
+          "forecast": "unavailable"
+        }
+      }
+    },
+    {
+      "name": "R16 ar: AI-off persisted usable deterministic report with no model request",
+      "pass": true,
+      "actual": {
+        "metricHash": "271fa619d2cbaf20570e143cdddb2fc7e95addb005c34ffca63c7bf1527411d0"
+      }
+    },
+    {
+      "name": "R15 ar: existing null-input unavailable-Analytics path never calls model",
+      "pass": true,
+      "actual": {
+        "sourceAvailability": {
+          "scope": "available",
+          "incidents": "complete",
+          "analytics": "unavailable",
+          "cameras": "snapshot",
+          "forensics": "unavailable",
+          "lpr": "unavailable",
+          "lprPolicies": "unavailable",
+          "lprDecisions": "unavailable",
+          "recordings": "unavailable",
+          "recordingMedia": "unavailable",
+          "recordingPlayback": "unavailable",
+          "watchlist": "unavailable",
+          "watchlistProfiles": "unavailable",
+          "notifications": "unavailable",
+          "systemHealth": "partial",
+          "forecast": "unavailable"
+        }
+      }
+    },
+    {
+      "name": "R15/R16 en fabricated-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en unsupported-cause: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en unsupported-forecast: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en malformed: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en wrong-ids: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en duplicate-ids: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en extra-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en timeout: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en accepted-selection: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 ar english-model-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 ar arabic-fabricated-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 ar arabic-selection: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15 source instructions/fabricated demand remain excluded from every model request",
+      "pass": true,
+      "actual": {
+        "requests": 24
+      }
+    },
+    {
+      "name": "R16 en: original owner snapshot/summary preserved byte-for-byte",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-60a6dc89e2ebf79ca116ede1",
+        "sourceHash": "54b52aebf3b1d2af465beaf536901cc88dfeccf737a197830556b9d7a063154e"
+      }
+    },
+    {
+      "name": "R16 ar: original owner snapshot/summary preserved byte-for-byte",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-91e19d40eb7425760975edd6",
+        "sourceHash": "1f0df04b6754cea72a0cfd1b2b6c09247c6bb7ede4378ddc58ab92c8c4d09195"
+      }
+    }
+  ],
+  "variants": [
+    {
+      "sourceLocale": "en",
+      "sourceRunId": "RPT-tenanta-IDEM-60a6dc89e2ebf79ca116ede1",
+      "sourceTemplateHash": "5cf18c22daf77083d1e2852bc401a7ecd4d93f5be2728d7bda1c96964a161fc7",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "actualCatalogueIds": [
+        "C-001",
+        "C-002"
+      ],
+      "actualSourceAvailability": {
+        "scope": "available",
+        "incidents": "complete",
+        "analytics": "unavailable",
+        "cameras": "snapshot",
+        "forensics": "unavailable",
+        "lpr": "unavailable",
+        "lprPolicies": "unavailable",
+        "lprDecisions": "unavailable",
+        "recordings": "unavailable",
+        "recordingMedia": "unavailable",
+        "recordingPlayback": "unavailable",
+        "watchlist": "unavailable",
+        "watchlistProfiles": "unavailable",
+        "notifications": "unavailable",
+        "systemHealth": "partial",
+        "forecast": "unavailable"
+      }
+    },
+    {
+      "sourceLocale": "ar",
+      "sourceRunId": "RPT-tenanta-IDEM-91e19d40eb7425760975edd6",
+      "sourceTemplateHash": "f171b23daa48b7c705ab172129f1722298249fa7d65fb6d6d7b13db7dbf11f16",
+      "metricHash": "271fa619d2cbaf20570e143cdddb2fc7e95addb005c34ffca63c7bf1527411d0",
+      "actualCatalogueIds": [
+        "C-001",
+        "C-002"
+      ],
+      "actualSourceAvailability": {
+        "scope": "available",
+        "incidents": "complete",
+        "analytics": "unavailable",
+        "cameras": "snapshot",
+        "forensics": "unavailable",
+        "lpr": "unavailable",
+        "lprPolicies": "unavailable",
+        "lprDecisions": "unavailable",
+        "recordings": "unavailable",
+        "recordingMedia": "unavailable",
+        "recordingPlayback": "unavailable",
+        "watchlist": "unavailable",
+        "watchlistProfiles": "unavailable",
+        "notifications": "unavailable",
+        "systemHealth": "partial",
+        "forecast": "unavailable"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "variant": "fabricated-prose",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "fabricated-prose",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "unsupported-cause",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "unsupported-cause",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "unsupported-forecast",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "unsupported-forecast",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "malformed",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "malformed",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "wrong-ids",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "wrong-ids",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "duplicate-ids",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "duplicate-ids",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "extra-prose",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "extra-prose",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "timeout",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "timeout",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "accepted-selection",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "accepted-selection",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "5ef357b5422164c6fe32f82ae63e2fd5a95cab83e52c8a30ae4ccf4a8a5f5fa8",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "english-model-prose",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "e269a6c3a244fcde5e1a235896144bb462c37ad3c84c4cb26e1f5f7da4dc9810",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "english-model-prose",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "e269a6c3a244fcde5e1a235896144bb462c37ad3c84c4cb26e1f5f7da4dc9810",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "arabic-fabricated-prose",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "e269a6c3a244fcde5e1a235896144bb462c37ad3c84c4cb26e1f5f7da4dc9810",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "arabic-fabricated-prose",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "e269a6c3a244fcde5e1a235896144bb462c37ad3c84c4cb26e1f5f7da4dc9810",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "arabic-selection",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "e269a6c3a244fcde5e1a235896144bb462c37ad3c84c4cb26e1f5f7da4dc9810",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    },
+    {
+      "variant": "arabic-selection",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "e269a6c3a244fcde5e1a235896144bb462c37ad3c84c4cb26e1f5f7da4dc9810",
+      "ids": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true,
+      "sourceNamesAbsent": true
+    }
+  ],
+  "outputs": [
+    {
+      "locale": "en",
+      "variant": "fabricated-prose",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-fabricated-prose",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "unsupported-cause",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-unsupported-cause",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "unsupported-forecast",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-unsupported-forecast",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "malformed",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-malformed",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "wrong-ids",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-wrong-ids",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "duplicate-ids",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-duplicate-ids",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "extra-prose",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-extra-prose",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "timeout",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-timeout",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "en",
+      "variant": "accepted-selection",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-en-accepted-selection",
+      "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3",
+      "summaryHash": "72eadd4b9cd89a4bdc43de5b93277166cedd5e153ecf0bf28ad50ff1e3dddfea",
+      "htmlHash": "773d81b7950ee407984d63a01075c1f0df06317b792c08d5e43bf6510b6769c0",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "ar",
+      "variant": "english-model-prose",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-ar-english-model-prose",
+      "metricHash": "271fa619d2cbaf20570e143cdddb2fc7e95addb005c34ffca63c7bf1527411d0",
+      "summaryHash": "adf3c6f3db0c95779826510200119e546fb8f0bbae1580a5a4e3973aa2ba4c38",
+      "htmlHash": "2734d0acf40b64b4581198fec09ac81bf6f3c77272b1e63df2509c41aaffca19",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "ar",
+      "variant": "arabic-fabricated-prose",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-ar-arabic-fabricated-prose",
+      "metricHash": "271fa619d2cbaf20570e143cdddb2fc7e95addb005c34ffca63c7bf1527411d0",
+      "summaryHash": "adf3c6f3db0c95779826510200119e546fb8f0bbae1580a5a4e3973aa2ba4c38",
+      "htmlHash": "2734d0acf40b64b4581198fec09ac81bf6f3c77272b1e63df2509c41aaffca19",
+      "persistedSummaryEqualsCold": true
+    },
+    {
+      "locale": "ar",
+      "variant": "arabic-selection",
+      "reportRunId": "RPT-summary-548bb870-a511-4881-a90b-a39ab21cbfe4-ar-arabic-selection",
+      "metricHash": "271fa619d2cbaf20570e143cdddb2fc7e95addb005c34ffca63c7bf1527411d0",
+      "summaryHash": "adf3c6f3db0c95779826510200119e546fb8f0bbae1580a5a4e3973aa2ba4c38",
+      "htmlHash": "2734d0acf40b64b4581198fec09ac81bf6f3c77272b1e63df2509c41aaffca19",
+      "persistedSummaryEqualsCold": true
+    }
+  ],
+  "hashes": {
+    "summary-truth-real-owner.cjs": "bdfb7e2e28f2c00298fac017f2f2b4e69b5fb8b7fb739f6668d7b5be2ba5eb23",
+    "SUMMARY-TRUTH-PREPARED.md": "a55970844a19c248522c9e72319952417577e6fbf53058a5dbabd0e773713f83",
+    "compiled:services/reports.service": "3cf6ed9d09eb5406d3c22d5a0b96e5efba2e9e7a523c92dd7a17fcaa1dc17182",
+    "compiled:services/report-summary-llm.service": "be60634534143d0e076c8dd2cff5c11081bead0c33bb2d5f8dcbf6b6015a12b0",
+    "compiled:services/report-summary-facts": "07c5a997e8d93da8b528583a2e40dd2ae026f069be470f1a5bf3ebe757641db8",
+    "compiled:services/report-snapshots.service": "cc3d0572b4a8861442bfbf747041038791ada7ad9b2ecd6b030767d88ca12928",
+    "compiled:services/report-html.renderer": "b4d3fb3327ea8b1a78960328c742ae375975945e189e75d84b3b4cbe41abd3aa"
+  },
+  "limitations": [
+    "Facts/evidence are copied only from retained real Reports-generated frozen runs; no fabricated owner success or totals",
+    "GenerateSummaryInput is a labeled fixture adapter from actual checked frozen catalogue; the retained product run has Analytics unavailable and summaryInput:null",
+    "Real ReportsService public saved-run buildTemplateData/buildTemplateHtml, real ReportSnapshotsService/Mongo and cold reconnect; no fresh available-Analytics ingestion admission claim",
+    "Only LLM leaf is controlled loopback HTTP; no real AI provider, storage upload, PDF, recipient, deployment, browser or fresh owner mutation",
+    "Product forecast/history authority remains unavailable; any original source availability/coverage qualifiers remain unchanged"
+  ],
+  "completed": true
+}

@@ -3,6 +3,7 @@ import {
   pollDashboardReportDelivery,
   requestDashboardReport,
   resolveReportDeliveryVerdict,
+  resolveReportInitialDelivery,
 } from './report-delivery-status';
 
 describe('resolveReportDeliveryVerdict', () => {
@@ -52,6 +53,16 @@ describe('resolveReportDeliveryVerdict', () => {
     expect(resolveReportDeliveryVerdict([{ status: 'failed' }])).toBe('failed');
     expect(resolveReportDeliveryVerdict([{ status: 'retry_dead' }])).toBe('failed');
   });
+
+  it('preserves indeterminate acceptance above a dead retry and stops polling without a failure claim',async()=>{
+    const job = {state:'unknown',status:'retry_dead',providerAcceptanceState:'indeterminate'};
+    expect(resolveReportDeliveryVerdict([job])).toBe('unknown');
+    expect(resolveReportInitialDelivery({delivery:{email:{requested:true,jobs:[job]}}})).toEqual({state:'unknown',poll:false});
+    const onUnknown=jest.fn(),onFailed=jest.fn(),fetcher=jest.fn(async()=>({ok:true,status:200,json:async()=>({data:[job]})}));
+    await expect(pollDashboardReportDelivery('saved-report',{fetcher,signal:new AbortController().signal,
+      delaysMs:[0],wait:jest.fn(async()=>{}),onUnknown,onFailed})).resolves.toBe('unknown');
+    expect(fetcher).toHaveBeenCalledTimes(1);expect(onUnknown).toHaveBeenCalledTimes(1);expect(onFailed).not.toHaveBeenCalled();
+  });
 });
 
 describe('dashboard Send Report lifecycle', () => {
@@ -59,7 +70,7 @@ describe('dashboard Send Report lifecycle', () => {
     const fetcher = jest.fn().mockResolvedValue({
       ok: true,
       status: 201,
-      json: async () => ({ reportId: ' report-123 ' }),
+      json: async () => ({ reportId: ' report-123 ',delivery:{email:{requested:true,status:'queued',jobs:[{status:'queued'}]}} }),
     });
     const onQueued = jest.fn();
 
@@ -83,6 +94,29 @@ describe('dashboard Send Report lifecycle', () => {
     );
     await expect(request).resolves.toBe('report-123');
     expect(onQueued).toHaveBeenCalledWith('report-123');
+  });
+
+  it.each(['failed','unknown','queued','provider_accepted'])('retains saved report identity but suppresses queue callbacks/polling when %s has no jobs',async status=>{
+    const onQueued=jest.fn(),onDelivery=jest.fn();
+    const body={reportId:'saved-report',delivery:{email:{requested:true,status,jobs:[]}}};
+    await expect(requestDashboardReport({fetcher:jest.fn(async()=>({ok:true,status:201,json:async()=>body})),
+      payload:{email:true},missingReportIdMessage:'missing',onQueued,onDelivery})).resolves.toBe('saved-report');
+    expect(onQueued).not.toHaveBeenCalled();
+    expect(onDelivery).toHaveBeenCalledWith('saved-report',{state:status==='failed'?'failed':'unknown',poll:false});
+  });
+
+  it.each([
+    [{status:'queued'},'queued',true], [{status:'retry_scheduled'},'retrying',true],
+    [{status:'retry_dead',providerAcceptanceState:'rejected'},'failed',false],
+    [{status:'sent',providerAcceptanceState:'accepted'},'submitted',true],
+    [{status:'sent',dryRun:true},'test_mode',false],
+    [{},'unknown',false],
+  ])('uses real initial job truth instead of the aggregate delivery label', (job,state,poll)=>{
+    expect(resolveReportInitialDelivery({delivery:{email:{requested:true,status:'queued',jobs:[job]}}})).toEqual({state,poll});
+  });
+
+  it('keeps email-off generation successful without delivery polling',()=>{
+    expect(resolveReportInitialDelivery({delivery:{email:{requested:false,status:'not_requested',jobs:[]}}})).toEqual({state:'generated',poll:false});
   });
 
   it('notifies submission once and continues to authenticated delivery', async () => {

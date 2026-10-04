@@ -4,6 +4,8 @@ import { stabilizeReportPdfData, type ReportLocaleInput, type ReportPdfData } fr
 import type { ReportOperatorFactValue, ReportOperatorFacts } from './report-metrics';
 import type { ReportIncidentFacts, ReportIncidentSnapshot } from './report-incident-facts';
 import type { SiteReportFacts } from './report-site-facts';
+import {renderDetectionForecast} from './report-forecast-renderer';
+import type {DailyDetectionForecast} from './report-forecast';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
 export type ReportHtmlRenderInput = {
@@ -19,19 +21,47 @@ type ReportCoverage = { sourceAvailability?: Record<string, string> };
 function siteFactsSection(report: Report, i18n: I18n) {
   const facts = (report as Report & { siteFacts?: SiteReportFacts }).siteFacts;
   if (!facts) return '';
+  const ar = i18n.locale === 'ar';
+  const labels: Record<string,string> = {
+    lpr:'زيارات المركبات حسب وقت الدخول',lprPolicies:'مخزون سياسات المركبات على مستوى المستأجر',lprDecisions:'قرارات المشغل حسب وقت القرار',
+    lprActors:'هويات المشغلين الموثقة حسب وقت القرار',lprPolicyHits:'السياسات المرصودة عند المعالجة الأولى لقراءات المركبات',
+    watchlist:'مطابقات قائمة المراقبة المحتفظ بها',watchlistProfiles:'مخزون ملفات قائمة المراقبة على مستوى المستأجر',
+    watchlistProfileChanges:'أحداث مزامنة الملفات المحتفظ بها على مستوى المستأجر',
+    recordings:'تغطية التسجيلات المفهرسة',recordingMedia:'توافر وسائط التسجيل المؤكد',recordingPlayback:'دليل تشغيل التسجيلات',
+    notifications:'تسليم الإشعارات',forensics:'حقائق البحث الجنائي',systemHealth:'لقطة حالة الكاميرات',
+    totalVisits:'عدد الزيارات',policyInventory:'عدد السياسات الحالي',decisionEvents:'عدد أحداث القرار',distinctDecidedVisits:'عدد الزيارات ذات القرارات',
+    distinctActors:'عدد هويات المشغلين الموثقة المختلفة',unknownActorEvents:'أحداث بهوية مشغل غير معروفة',
+    recognitionEvents:'سجلات قراءة المركبات المحتفظ بها',evaluatedRecognitionEvents:'سجلات ذات ملاحظة سياسة موثقة',
+    policyHitEvents:'ملاحظات تطابق سياسة',noPolicyMatchEvents:'ملاحظات دون تطابق سياسة',unknownPolicyEvaluationEvents:'سجلات بتقييم سياسة غير معروف',
+    profileInventory:'عدد الملفات الحالي',recordingSegments:'عدد المقاطع المفهرسة',indexedCoverageMs:'التغطية المفهرسة (ثواني كاميرا)',indexedGapsMs:'الفجوات المفهرسة (ثواني كاميرا)',
+    profileChangeEvents:'عدد أحداث مزامنة الملفات المحتفظ بها',profileUpserts:'عمليات إضافة أو تحديث الملفات مجمعة',profileDeletions:'عمليات حذف الملفات',
+    mediaCoverageMs:'تغطية الوسائط المؤكدة (ثواني كاميرا)',mediaGapsMs:'الفجوات في الوسائط المؤكدة (ثواني كاميرا)',
+    confirmedSegments:'مقاطع مؤكدة التوافر',missingSegments:'مقاطع مفقودة',unknownSegments:'مقاطع مجهولة التوافر',
+    confirmedMatchAlerts:'مطابقات مؤكدة',belowThresholdMatchAlerts:'مطابقات دون الحد',indeterminateMatchAlerts:'مطابقات غير حاسمة',unknownDecisionMatchAlerts:'قرارات مطابقة مجهولة',
+    log_only:'تسجيل فقط',monitor:'مراقبة',restrict:'تقييد',auto_allow:'سماح تلقائي',unknown:'مجهول',
+    denied_entry:'رفض الدخول',authorized_once:'سماح لمرة واحدة',authorized_by_manager:'سماح المدير',false_read:'قراءة خاطئة',escalated:'تصعيد',resolved:'حل',
+  };
+  const label = (name:string) => ar ? labels[name] ?? human(name) :
+    name.endsWith('Ms') ? `${human(name.slice(0,-2))} (camera-seconds)` : human(name);
+  const statuses: Record<string,string> = {available:'متاح',partial:'جزئي',unavailable:'غير متاح'};
+  const status = (value:string) => ar ? statuses[value] ?? value : human(value);
+  const health = facts.sources.systemHealth;
+  const inventory = health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
+  const cameras = inventory === undefined ? i18n.strings.enterprise.status.unavailable : count(i18n, inventory);
   return panel(
-    'Site-wide source facts',
-    `<p>${escapeHtml(`Site ${facts.scope.siteId}; ${facts.scope.cameraIds.length} registered cameras. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
+    ar ? 'حقائق المصادر ونطاقها' : 'Site-wide source facts',
+    `<p>${escapeHtml(ar ? `الموقع ${facts.scope.siteId}؛ مخزون الكاميرات: ${cameras}. الفترة [${new Date(facts.scope.from).toISOString()}, ${new Date(facts.scope.to).toISOString()}). وقت الالتقاط ${facts.capturedAt}.` : `Site ${facts.scope.siteId}; camera inventory: ${cameras}. Window ${new Date(facts.scope.from).toISOString()} to ${new Date(facts.scope.to).toISOString()}. Captured ${facts.capturedAt}.`)}</p>` +
       Object.entries(facts.sources)
         .map(
           ([name, source]) =>
-            `<h3>${escapeHtml(human(name))} — ${escapeHtml(human(source.status))}</h3><p>${escapeHtml(source.reason)} ${escapeHtml(source.timeBasis)}</p>` +
+            `<h3>${escapeHtml(label(name))} — ${escapeHtml(status(source.status))}</h3><p>${escapeHtml(source.reason)} ${escapeHtml(name === 'lprPolicyHits' && ar ? `سجلات القراءة حسب وقت الحدوث في الفترة المحددة؛ رُصدت السياسة عند المعالجة الأولى ${source.evaluatedFrom ?? 'غير معروف'} حتى ${source.evaluatedThrough ?? 'غير معروف'}، وليس بالضرورة عند وقت حدوث القراءة. التغطية جزئية والسجلات القديمة أو غير الصالحة تبقى غير معروفة؛ مخزون السياسات وقرارات المشغل حقائق منفصلة.` : source.timeBasis)}</p>` +
+            (source.capturedAt ? `<p>${escapeHtml(ar ? `وقت الالتقاط ${source.capturedAt}؛ البيانات حتى ${source.dataThrough ?? 'غير مثبت'}؛ أساس الحساب ${source.basis}.` : `Captured ${source.capturedAt}; data through ${source.dataThrough ?? 'not established'}; basis ${source.basis}.`)}</p>` : '') +
             (source.metrics
               ? renderTable(
-                  ['Metric', 'Value'],
+                  ar ? ['المقياس','القيمة'] : ['Metric', 'Value'],
                   Object.entries(source.metrics).map(([key, value]) => [
-                    human(key),
-                    count(i18n, value),
+                    label(key),
+                    key.endsWith('Ms') ? new Intl.NumberFormat(ar ? 'ar-EG' : 'en-US',{maximumFractionDigits:3}).format(value/1000) : count(i18n,value),
                   ]),
                 )
               : ''),
@@ -55,18 +85,23 @@ function cameraOnlineMetric(report: Report, i18n: I18n) {
     const metrics = health.metrics;
     if (!metrics || health.status === 'unavailable') {
       return {
-        value: 'Unavailable',
-        hint: 'Site camera health was unavailable when this report ran.',
+        value: i18n.strings.enterprise.status.unavailable,
+        hint: i18n.strings.enterprise.healthUnavailable,
       };
     }
     return {
       value: `${count(i18n, metrics.onlineCameras)} / ${count(i18n, metrics.configuredCameras)}`,
-      hint: `${human(health.status)} snapshot: ${count(i18n, metrics.degradedCameras)} degraded, ${count(i18n, metrics.confirmedOfflineCameras)} confirmed offline, ${count(i18n, metrics.unreportedCameras)} unreported.`,
+      hint: i18n.formatMessage(i18n.strings.enterprise.healthSnapshot, {
+        status: i18n.strings.enterprise.status[health.status],
+        degraded: count(i18n, metrics.degradedCameras),
+        offline: count(i18n, metrics.confirmedOfflineCameras),
+        unreported: count(i18n, metrics.unreportedCameras),
+      }),
     };
   }
   return {
     value: `${count(i18n, Math.max(0, (report.kpis.cameraTotal ?? 0) - (report.kpis.cameraOffline ?? 0)))} / ${count(i18n, report.kpis.cameraTotal)}`,
-    hint: 'Legacy camera summary; current site health was not captured.',
+    hint: i18n.strings.enterprise.legacyHealth,
   };
 }
 
@@ -92,6 +127,8 @@ function incidentHistory(report: Report, i18n: I18n) {
   });
   const formatTimestamp = (value: number) => dateTime.format(new Date(value));
   const freshness = snapshot?.freshness;
+  const health = getSystemHealthFacts(report);
+  const cameraInventory = health?.status !== 'unavailable' ? health?.metrics?.configuredCameras : undefined;
   const snapshotRows = snapshot
     ? [
         [
@@ -109,7 +146,7 @@ function incidentHistory(report: Report, i18n: I18n) {
           labels.window,
           `${formatTimestamp(snapshot.scope.from)} – ${formatTimestamp(snapshot.scope.to)}`,
         ],
-        [labels.cameras, count(i18n, snapshot.scope.cameraIds.length)],
+        [labels.cameras, cameraInventory === undefined ? labels.unavailable : count(i18n, cameraInventory)],
         [
           labels.hourlyBuckets,
           snapshot.buckets.hourly === 'available' ? labels.available : labels.unavailable,
@@ -185,14 +222,29 @@ function incidentHistory(report: Report, i18n: I18n) {
   );
 }
 type I18n = ReturnType<typeof createReportI18n>;
-type Metric = { label: string; value: string; hint: string };
+type Metric = { label: string; value: string; hint: string; valueDir?: 'ltr' };
 
 const PLACEHOLDERS = new Set(['', '-', '—', '–', 'n/a', 'na', 'none', 'unknown', 'not available']);
 const SAMPLED_CROSSING_CAVEAT =
   'Pre-cutover crossing history is sampled, can undercount, and is not auditable.';
 const CSS = `
 :root{--bg:#f4f7fb;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--muted:#475569;--subtle:#94a3b8;--line:#dbe5ef;--good:#0f9f6e;--warn:#d97706;--bad:#dc2626;--shadow:0 8px 24px rgba(15,23,42,.08)}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}.report{width:min(1120px,calc(100vw - 32px));margin:24px auto 48px}.page{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:24px;page-break-after:always}.page:last-child{page-break-after:auto}.page-inner{padding:28px 32px}.hero{background:radial-gradient(circle at top right,rgba(0,201,167,.16),transparent 36%),linear-gradient(135deg,#041426 0%,#071e3b 58%,#0a2447 100%);color:#fff;padding:28px 32px 24px}.hero-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:22px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7fe8d5;margin-bottom:10px}.hero h1{margin:0 0 8px;font-size:34px;line-height:1.08;letter-spacing:-.02em}.hero .subtitle{margin:0;font-size:15px;line-height:1.55;max-width:760px;color:#cbd5e1}.meta-stack{min-width:280px;display:grid;gap:12px}.meta-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}.meta-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9fb6d1;margin-bottom:5px}.meta-value{font-size:14px;font-weight:700;color:#fff}.hero-bottom{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}.summary-card,.quality-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}.summary-card h2,.quality-card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#7fe8d5}.summary-card p{margin:0;font-size:15px;line-height:1.7;color:#e2e8f0}.quality-grid,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{display:grid;gap:16px}.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}.quality-stat{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}.q-label{font-size:11px;color:#aac3da;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}.q-value{font-size:19px;font-weight:800;color:#fff}.banner{display:flex;justify-content:space-between;gap:12px;background:#eefbf7;border:1px solid #c7f1e6;border-radius:16px;padding:14px 16px;margin:22px 0 18px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800}.badge.good{background:#e8f8f2;color:var(--good);border:1px solid #b9ecd8}.badge.warn{background:#fff6e8;color:var(--warn);border:1px solid #f5d7a6}.badge.bad{background:#fff0f0;color:var(--bad);border:1px solid #f2b9b9}.badge.dark{background:#0b2343;color:#7fe8d5;border:1px solid #13345f}.section{margin-top:24px}.section-header{display:flex;justify-content:space-between;gap:12px;align-items:end;margin-bottom:14px}.section-title{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em}.section-subtitle{margin:4px 0 0;font-size:13px;color:var(--muted)}.kpi-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.footnotes{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi,.panel,.chart-card,.footnote-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.04)}.kpi{padding:16px;min-height:116px}.kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--subtle);margin-bottom:8px}.kpi .value{font-size:24px;font-weight:800;margin-bottom:8px}.kpi .hint{font-size:12px;line-height:1.5;color:var(--muted)}.panel{padding:18px}.panel h3{margin:0 0 10px;font-size:16px}.panel p{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}.pill-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.pill{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700}.chart-card{padding:16px}.chart-card h3{margin:0 0 12px;font-size:16px}.chart-frame{background:linear-gradient(180deg,#f8fafc 0%,#eef4f9 100%);border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-height:260px;display:flex;align-items:center;justify-content:center}.chart-frame img{width:100%;height:auto;display:block;border-radius:12px}.insight-strip{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.insight-chip{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.i-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:5px}.i-body{font-size:12px;line-height:1.55;color:var(--ink)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}table{width:100%;border-collapse:collapse;min-width:680px}thead th{background:var(--surface-2);color:var(--muted);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:12px 14px;border-bottom:1px solid var(--line)}tbody td{padding:12px 14px;border-bottom:1px solid #e8eef5;font-size:13px;vertical-align:top}tbody tr:last-child td{border-bottom:none}.list{margin:0;padding-left:18px}.list li{margin:0 0 10px;line-height:1.55}.list strong{display:block;margin-bottom:2px;color:var(--ink)}.list small{display:block;color:var(--muted);font-size:12px}.mini-metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mm-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:4px}.mm-value{font-size:18px;font-weight:800;color:var(--ink)}.divider{margin:14px 0;border-top:1px solid var(--line)}.callout{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.6}.callout.positive{background:#eefbf7;border-color:#c7f1e6;color:#14532d}.footnote-box{padding:16px}.footnote-box h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.07em;color:#06203f}.footer{margin-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}@media print{body{background:#fff}.report{width:100%;margin:0}.page{break-after:page;box-shadow:none;border-radius:0;border:none}.page:last-child{break-after:auto}}@media (max-width:1080px){.hero-top,.hero-bottom,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{grid-template-columns:1fr}.hero-top,.hero-bottom{display:grid}.meta-stack{min-width:0}}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}.report{width:min(1120px,calc(100vw - 32px));margin:24px auto 48px}.page{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:24px;page-break-after:always}.page:last-child{page-break-after:auto}.page-inner{padding:28px 32px}.hero{background:radial-gradient(circle at top right,rgba(0,201,167,.16),transparent 36%),linear-gradient(135deg,#041426 0%,#071e3b 58%,#0a2447 100%);color:#fff;padding:28px 32px 24px}.hero-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:22px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7fe8d5;margin-bottom:10px}.hero h1{margin:0 0 8px;font-size:34px;line-height:1.08;letter-spacing:-.02em}.hero .subtitle{margin:0;font-size:15px;line-height:1.55;max-width:760px;color:#cbd5e1}.meta-stack{min-width:280px;display:grid;gap:12px}.meta-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}.meta-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9fb6d1;margin-bottom:5px}.meta-value{font-size:14px;font-weight:700;color:#fff}.hero-bottom{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}.summary-card,.quality-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}.summary-card h2,.quality-card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#7fe8d5}.summary-card p{margin:0;font-size:15px;line-height:1.7;color:#e2e8f0}.quality-grid,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{display:grid;gap:16px}.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}.quality-stat{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}.q-label{font-size:11px;color:#aac3da;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}.q-value{font-size:19px;font-weight:800;color:#fff}.banner{display:flex;justify-content:space-between;gap:12px;background:#eefbf7;border:1px solid #c7f1e6;border-radius:16px;padding:14px 16px;margin:22px 0 18px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800}.badge.good{background:#e8f8f2;color:var(--good);border:1px solid #b9ecd8}.badge.warn{background:#fff6e8;color:var(--warn);border:1px solid #f5d7a6}.badge.bad{background:#fff0f0;color:var(--bad);border:1px solid #f2b9b9}.badge.dark{background:#0b2343;color:#7fe8d5;border:1px solid #13345f}.section{margin-top:24px}.section-header{display:flex;justify-content:space-between;gap:12px;align-items:end;margin-bottom:14px}.section-title{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em}.section-subtitle{margin:4px 0 0;font-size:13px;color:var(--muted)}.kpi-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.footnotes{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi,.panel,.chart-card,.footnote-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.04)}.kpi{padding:16px;min-height:116px}.kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--subtle);margin-bottom:8px}.kpi .value{font-size:24px;font-weight:800;margin-bottom:8px}.kpi .hint{font-size:12px;line-height:1.5;color:var(--muted)}.panel{padding:18px}.panel h3{margin:0 0 10px;font-size:16px}.panel p{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}.pill-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.pill{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700}.chart-card{padding:16px}.chart-card h3{margin:0 0 12px;font-size:16px}.chart-frame{background:linear-gradient(180deg,#f8fafc 0%,#eef4f9 100%);border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-height:260px;display:flex;align-items:center;justify-content:center}.chart-frame img{width:100%;height:auto;display:block;border-radius:12px}.insight-strip{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.insight-chip{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.i-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:5px}.i-body{font-size:12px;line-height:1.55;color:var(--ink)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}table{width:100%;border-collapse:collapse;min-width:680px}thead th{background:var(--surface-2);color:var(--muted);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:12px 14px;border-bottom:1px solid var(--line)}tbody td{padding:12px 14px;border-bottom:1px solid #e8eef5;font-size:13px;vertical-align:top}tbody tr:last-child td{border-bottom:none}.list{margin:0;padding-left:18px}.list li{margin:0 0 10px;line-height:1.55}.list strong{display:block;margin-bottom:2px;color:var(--ink)}.list small{display:block;color:var(--muted);font-size:12px}.mini-metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mm-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);margin-bottom:4px}.mm-value{font-size:18px;font-weight:800;color:var(--ink)}.divider{margin:14px 0;border-top:1px solid var(--line)}.callout{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.6}.callout.positive{background:#eefbf7;border-color:#c7f1e6;color:#14532d}.footnote-box{padding:16px}.footnote-box h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.07em;color:#06203f}.footer{margin-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}@media print{body{background:#fff}.report{width:100%;margin:0}.page{break-after:page;box-shadow:none;border-radius:0;border:none}.page:last-child{break-after:auto}}@media screen and (max-width:1080px){.hero-top,.hero-bottom,.kpi-grid,.grid-2,.grid-3,.footnotes,.insight-strip,.mini-metrics{grid-template-columns:1fr}.hero-top,.hero-bottom{display:grid}.meta-stack{min-width:0}}
+.hero .meta-value.mono{color:#fff}.meta-value,.mono{overflow-wrap:anywhere}
+@media print{
+  .hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  .hero h1{font-size:28px}.meta-stack{min-width:0}
+  .hero-bottom{grid-template-columns:1.3fr .7fr}
+  .kpi-grid,.grid-3,.mini-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid-2,.footnotes,.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi,.mini-metric,.meta-chip,.quality-stat,.summary-card,.quality-card,.footnote-box,.list li,tr{break-inside:avoid;page-break-inside:avoid}
+  .panel{break-inside:avoid}.panel:has(table){break-inside:auto}
+  .panel.report-coverage{break-inside:avoid;page-break-inside:avoid}
+  .section-heading,.section-header,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  .footer{break-before:avoid;page-break-before:avoid;break-inside:avoid}
+  .table-wrap{overflow:visible}table{min-width:0}thead{display:table-header-group}
+  th,td{overflow-wrap:anywhere}
+}
 `;
 
 function normalize(value: unknown) {
@@ -229,16 +281,22 @@ function human(value: string | undefined) {
     : 'Unknown';
 }
 
-function formatDateTime(i18n: I18n, value: string | undefined | null) {
-  return value ? i18n.formatDateTime(value) : '-';
+function formatDateTime(i18n: I18n, value: string | undefined | null, timezone: string) {
+  return value ? i18n.formatDateTime(value, timezone) : '-';
 }
 
 function formatTimeRange(
   i18n: I18n,
   from: string | undefined | null,
   to: string | undefined | null,
+  timezone: string,
 ) {
-  return from || to ? i18n.formatTimeRange(from ?? undefined, to ?? undefined) : '-';
+  if (!from || !to) return i18n.strings.enterprise.status.unavailable;
+  const formatter = new Intl.DateTimeFormat(i18n.localeTag, {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  return `${formatter.format(new Date(from))} – ${formatter.format(new Date(to))} (${timezone})`;
 }
 
 function panel(title: string, body: string) {
@@ -256,15 +314,15 @@ function tableSection(title: string, subtitle: string, headers: string[], rows: 
 }
 
 function metricCard(metric: Metric) {
-  return `<article class="kpi"><div class="label">${escapeHtml(metric.label)}</div><div class="value">${escapeHtml(metric.value)}</div><div class="hint">${escapeHtml(metric.hint)}</div></article>`;
+  return `<article class="kpi"><div class="label">${escapeHtml(metric.label)}</div><div class="value">${metric.valueDir ? `<bdi dir="${metric.valueDir}" style="unicode-bidi:isolate-override">${escapeHtml(metric.value)}</bdi>` : escapeHtml(metric.value)}</div><div class="hint">${escapeHtml(metric.hint)}</div></article>`;
 }
 
 function metricStat(label: string, value: string) {
   return `<div class="quality-stat"><div class="q-label">${escapeHtml(label)}</div><div class="q-value">${escapeHtml(value)}</div></div>`;
 }
 
-function compactMetric(label: string, value: string, hint: string) {
-  return `<article class="kpi" style="min-height:90px;"><div class="label">${escapeHtml(label)}</div><div class="value">${escapeHtml(value)}</div><div class="hint">${escapeHtml(hint)}</div></article>`;
+function compactMetric(label: string, value: string, hint: string, valueDir?: 'ltr') {
+  return `<article class="kpi" style="min-height:90px;"><div class="label">${escapeHtml(label)}</div><div class="value">${valueDir ? `<bdi dir="${valueDir}" style="unicode-bidi:isolate-override">${escapeHtml(value)}</bdi>` : escapeHtml(value)}</div><div class="hint">${escapeHtml(hint)}</div></article>`;
 }
 
 function miniMetric(metric: Metric) {
@@ -281,24 +339,26 @@ function footer(left: string, right: string) {
   return `<div class="footer"><div>${escapeHtml(left)}</div><div class="mono">${escapeHtml(right)}</div></div>`;
 }
 
-function badge(quality: Report['dataQuality']) {
-  return `<span class="badge ${quality.tone}">${escapeHtml(`${quality.coveragePct}% data coverage`)}</span>`;
+function badge(quality: Report['dataQuality'], i18n: I18n) {
+  return `<span class="badge ${quality.tone}">${escapeHtml(i18n.formatMessage(i18n.strings.enterprise.dataCoverage, { value: count(i18n, quality.coveragePct) }))}</span>`;
 }
 
-function banner(quality: Report['dataQuality']) {
-  return `<div class="banner"><div><strong>Report Confidence: ${escapeHtml(quality.label)}</strong><br /><span>${escapeHtml(quality.description)}</span></div>${badge(quality)}</div>`;
+function banner(quality: Report['dataQuality'], i18n: I18n) {
+  const states = i18n.strings.enterprise.status;
+  const label = states[quality.label.toLowerCase() as keyof typeof states] ?? quality.label;
+  return `<div class="banner"><div><strong>${escapeHtml(i18n.strings.enterprise.reportConfidence)}: ${escapeHtml(label)}</strong><br /><span>${escapeHtml(quality.description)}</span></div>${badge(quality, i18n)}</div>`;
 }
 
 function sectionHeader(title: string, subtitle: string, extra = '') {
-  return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(title)}</h2><p class="section-subtitle">${escapeHtml(subtitle)}</p></div>${extra}</div></div>`;
+  return `<div class="section section-heading"><div class="section-header"><div><h2 class="section-title">${escapeHtml(title)}</h2><p class="section-subtitle">${escapeHtml(subtitle)}</p></div>${extra}</div></div>`;
 }
 
 function renderItems(items: Array<{ title: string; detail: string }>) {
   return `<ol class="list">${items.map((item) => `<li><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.detail)}</small></li>`).join('')}</ol>`;
 }
 
-function renderActions(items: Array<{ action: string; owner: string; priority: string }>) {
-  return `<ol class="list">${items.map((item) => `<li><strong>${escapeHtml(item.action)}</strong><small>Owner: ${escapeHtml(item.owner)} · Priority: ${escapeHtml(item.priority)}</small></li>`).join('')}</ol>`;
+function renderActions(items: Array<{ action: string; owner: string; priority: string }>, i18n: I18n) {
+  return `<ol class="list">${items.map((item) => `<li><strong>${escapeHtml(item.action)}</strong><small>${escapeHtml(i18n.strings.enterprise.owner)}: ${escapeHtml(item.owner)} · ${escapeHtml(i18n.strings.enterprise.priority)}: ${escapeHtml(item.priority)}</small></li>`).join('')}</ol>`;
 }
 
 function buildMetrics(report: Report, i18n: I18n): Metric[] {
@@ -324,17 +384,18 @@ function buildMetrics(report: Report, i18n: I18n): Metric[] {
     {
       label: i18n.strings.labels.totalAlerts,
       value: count(i18n, report.alerts.total),
-      hint: 'Grouped incidents with detections in the selected window',
+      hint: i18n.strings.enterprise.groupedHint,
     },
     {
       label: i18n.strings.kpi.camerasOnline,
       value: cameraOnline.value,
+      valueDir: 'ltr',
       hint: cameraOnline.hint,
     },
     {
       label: i18n.strings.kpi.systemUptime,
       value: pct(i18n, systemUptime(report)),
-      hint: 'Historical uptime; unavailable without historical data',
+      hint: i18n.strings.enterprise.uptimeUnavailable,
     },
   ];
 }
@@ -439,8 +500,8 @@ function buildRisks(report: Report, i18n: I18n) {
   }
   if ((report.analytics.offlineCameras ?? []).length) {
     items.push({
-      title: 'Offline Cameras',
-      detail: `${count(i18n, report.analytics.offlineCameras!.length)} cameras are offline. First affected asset: ${normalize(report.analytics.offlineCameras![0].location) ?? human(report.analytics.offlineCameras![0].cameraId)}.`,
+      title: i18n.strings.enterprise.offlineCameras,
+      detail: i18n.formatMessage(i18n.strings.enterprise.offlineSummary, { count: count(i18n, report.analytics.offlineCameras!.length), asset: normalize(report.analytics.offlineCameras![0].location) ?? human(report.analytics.offlineCameras![0].cameraId) }),
     });
   }
   return items;
@@ -463,48 +524,51 @@ function buildActions(report: Report, i18n: I18n) {
   return items;
 }
 
-function buildOfflineRows(report: Report) {
+function buildOfflineRows(report: Report, i18n: I18n) {
   return (report.analytics.offlineCameras ?? []).map(
     (entry: NonNullable<Report['analytics']['offlineCameras']>[number]) => [
       normalize(entry.location) ?? human(entry.cameraId),
       normalize(entry.location) ?? human(entry.cameraId),
       normalize(entry.lastHeartbeat) ?? '-',
-      'Offline',
+      i18n.strings.labels.offline,
     ],
   );
 }
 
 function alertSummary(report: Report, i18n: I18n) {
+  const copy = i18n.strings.enterprise;
   return report.topAlertCategory
-    ? `${count(i18n, report.topAlertCategory.count)} ${report.topAlertCategory.name} incidents were recorded in this reporting window.`
+    ? i18n.formatMessage(copy.recordedCategory, { count: count(i18n, report.topAlertCategory.count), category: report.topAlertCategory.name })
     : report.alerts.total
-      ? `${count(i18n, report.alerts.total)} incidents were recorded in the selected window.`
-      : 'No alerts were recorded in the selected window.';
+      ? i18n.formatMessage(copy.recordedIncidents, { count: count(i18n, report.alerts.total) })
+      : copy.noAlerts;
 }
 
 function infrastructureSummary(report: Report, i18n: I18n, rowsOffline: string[][]) {
   const offline = report.analytics.offlineCameras ?? [];
   const uptime = systemUptime(report);
+  const copy = i18n.strings.enterprise;
   if (offline.length) {
-    return `${count(i18n, offline.length)} cameras are offline. First affected asset: ${rowsOffline[0]?.[0] ?? normalize(offline[0].location) ?? human(offline[0].cameraId)}.`;
+    return i18n.formatMessage(copy.offlineSummary, { count: count(i18n, offline.length), asset: rowsOffline[0]?.[0] ?? normalize(offline[0].location) ?? human(offline[0].cameraId) });
   }
   if (uptime !== undefined && uptime < 95) {
-    return `Camera health in the captured snapshot is ${pct(i18n, uptime)} and should be reviewed.`;
+    return i18n.formatMessage(copy.healthReview, { value: pct(i18n, uptime) });
   }
   return uptime === undefined
-    ? 'Camera health evidence is unavailable.'
-    : 'All cameras were healthy in the captured snapshot. Historical uptime is unavailable.';
+    ? copy.healthEvidenceUnavailable
+    : copy.healthySnapshot;
 }
 
 function footnote(title: string, lines: string[]) {
   return `<div class="footnote-box"><h4>${escapeHtml(title)}</h4><ul class="list">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul></div>`;
 }
 
-function methodology() {
-  return `<div class="section"><div class="section-header"><div><h2 class="section-title">Methodology & Caveats</h2><p class="section-subtitle">Definitions used for the people-count section.</p></div></div><div class="footnotes">${footnote('Metric Semantics', ['People here now = latest valid direct reading for one named area.', 'Latest movement = most recent entry and exit change at one boundary.', 'Reporting-day totals = saved entries and exits for the site business day.', 'Mall people estimate = opening balance + reporting-day entries - reporting-day exits.'])}${footnote('Rendering Rules', ['A real zero is shown as 0.', 'Missing, invalid, or inaccessible owner data is shown as unavailable.', 'Changing the viewer display timezone does not change the saved reporting-day totals.', SAMPLED_CROSSING_CAVEAT + ' Legacy crossing fields are excluded from verified people-count cards.'])}</div></div>`;
+function methodology(i18n: I18n) {
+  const copy = i18n.strings.enterprise;
+  return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(i18n.strings.section.methodologyAndCaveats)}</h2><p class="section-subtitle">${escapeHtml(copy.methodologyHelp)}</p></div></div><div class="footnotes">${footnote(copy.metricSemantics, [copy.directDefinition, copy.movementDefinition, copy.totalsDefinition, copy.estimateDefinition])}${footnote(copy.renderingRules, [copy.zeroRule, copy.unavailableRule, copy.timezoneRule, copy.crossingRule])}</div></div>`;
 }
 
-function evidenceAppendix(report: Report) {
+function evidenceAppendix(report: Report, i18n: I18n) {
   const evidence = report.evidence;
   if (!evidence || evidence.sources.length === 0) {
     return '';
@@ -531,12 +595,15 @@ function evidenceAppendix(report: Report) {
     ? `<div class="callout">${escapeHtml(evidence.warnings.join(' '))}</div>`
     : '';
 
-  return `<div class="section"><div class="section-header"><div><h2 class="section-title">Evidence Appendix</h2><p class="section-subtitle">Source registry and claim ledger for high-value report statements.</p></div><span class="badge ${evidence.coverage.unavailable ? 'warn' : 'good'}">${escapeHtml(`${evidence.coverage.supported} supported claims`)}</span></div>${renderTable(['Evidence ID', 'Source', 'Kind', 'Records', 'Supports'], sourceRows)}${warningRows}</div>`;
+  const copy = i18n.strings.enterprise;
+  return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(copy.evidenceAppendix)}</h2><p class="section-subtitle">${escapeHtml(copy.evidenceHelp)}</p></div><span class="badge ${evidence.coverage.unavailable ? 'warn' : 'good'}">${escapeHtml(i18n.formatMessage(copy.supportedClaims, { count: count(i18n, evidence.coverage.supported) }))}</span></div>${renderTable([copy.evidenceId, copy.source, copy.kind, copy.records, copy.supports], sourceRows)}${warningRows}</div>`;
 }
 
 export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string {
   const report = stabilizeReportPdfData(input.data);
   const i18n = createReportI18n(input.localeInput ?? report.meta.runContext ?? report.meta);
+  const copy = i18n.strings.enterprise;
+  const timezone = report.meta.runContext?.timezone ?? 'UTC';
   const quality = withSampledCrossingCaveat(report.dataQuality ?? buildDataQuality(report), report);
   const alertTotals = report.alertTotals ?? buildAlertTotals(report);
   const metrics = buildMetrics(report, i18n);
@@ -544,7 +611,7 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
   const actions = (report.recommendedActions ?? []).length
     ? report.recommendedActions
     : buildActions(report, i18n);
-  const offlineRows = buildOfflineRows(report);
+  const offlineRows = buildOfflineRows(report, i18n);
   const alertRows = (report.alerts.byType ?? []).map(
     (entry: Report['alerts']['byType'][number]) => [human(entry.type), count(i18n, entry.count)],
   );
@@ -555,8 +622,8 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
       detail: `${normalize(entry.severity)?.toUpperCase() ?? 'UNKNOWN'} - ${normalize(entry.time) ?? 'unknown time'}`,
     }));
   const riskActionSection = [
-    risks.length ? panel('Top Risks & Exceptions', renderItems(risks)) : '',
-    actions.length ? panel('Recommended Actions', renderActions(actions)) : '',
+    risks.length ? panel(copy.topRisks, renderItems(risks)) : '',
+    actions.length ? panel(copy.actions, renderActions(actions, i18n)) : '',
   ]
     .filter(Boolean)
     .join('');
@@ -564,103 +631,102 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
   return [
     '<!doctype html>',
     `<html lang="${escapeAttr(i18n.localeTag)}" dir="${escapeAttr(i18n.direction)}">`,
-    '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Veyviz Intelligence Report</title><style>',
+    `<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(i18n.strings.title)}</title><style>`,
     CSS,
     '</style></head><body><div class="report">',
     '<section class="page">',
-    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">Veyviz Intelligence Report</div><h1>${escapeHtml((normalize(report.meta.siteName) ?? 'Site') + ' Operations, Security & Infrastructure Report')}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip('Reporting Window', normalize(report.meta.window) ?? formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt))}${metaChip('Report ID', normalize(report.meta.reportId), true)}${metaChip('Prepared For', normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>Executive Summary</h2><p>${escapeMultiline(normalize(report.summary.text) ?? 'No summary text was provided for this window.')}</p></div><div class="quality-card"><h2>Data Quality Snapshot</h2><div class="quality-grid">${[metricStat('Camera Health', pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat('Offline Cameras', count(i18n, report.kpis.cameraOffline)), metricStat('Floors Monitored', count(i18n, report.kpis.floorsMonitored)), metricStat('Active Zones', count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
+    `<div class="hero"><div class="hero-top"><div><div class="eyebrow">${escapeHtml(i18n.strings.title)}</div><h1>${escapeHtml(i18n.formatMessage(copy.operationsTitle, { site: normalize(report.meta.siteName) ?? copy.site }))}</h1><p class="subtitle">${escapeHtml(i18n.strings.subtitle)}</p></div><div class="meta-stack">${metaChip(copy.reportingWindow, formatTimeRange(i18n, report.meta.dateFrom, report.meta.dateTo ?? report.meta.generatedAt, timezone))}${metaChip(copy.reportId, normalize(report.meta.reportId), true)}${metaChip(copy.preparedFor, normalize(report.meta.preparedFor) ?? i18n.strings.preparedForFallback)}</div></div><div class="hero-bottom"><div class="summary-card"><h2>${escapeHtml(i18n.strings.section.executiveSummary)}</h2><p>${escapeMultiline(normalize(report.summary.text) ?? copy.noSummary)}</p></div><div class="quality-card"><h2>${escapeHtml(copy.dataQuality)}</h2><div class="quality-grid">${[metricStat(copy.cameraHealth, pct(i18n, report.kpis.cameraHealth ?? report.analytics.systemUptimePct)), metricStat(copy.offlineCameras, count(i18n, report.kpis.cameraOffline)), metricStat(i18n.strings.kpi.floorsMonitored, count(i18n, report.kpis.floorsMonitored)), metricStat(i18n.strings.kpi.activeZones, count(i18n, report.kpis.activeZones))].join('')}</div></div></div></div>`,
     '<div class="page-inner">',
-    banner(quality),
+    banner(quality, i18n),
     sectionHeader(
-      'Key Metrics at a Glance',
-      'Only show metrics that are valid for the current report window.',
-      `<span class="badge dark">${escapeHtml(normalize(report.meta.classification) ?? 'CONFIDENTIAL / INTERNAL')}</span>`,
+      copy.keyMetrics,
+      copy.metricsHelp,
+      `<span class="badge dark">${escapeHtml(normalize(report.meta.classification) ?? i18n.strings.classification)}</span>`,
     ),
     `<div class="kpi-grid">${metrics.map(metricCard).join('')}</div>`,
     sectionHeader(
-      'Operational Highlights',
-      'Human-readable takeaways placed before the detailed tables.',
+      copy.highlights,
+      copy.highlightsHelp,
     ),
-    `<div class="grid-3">${[panel(i18n.locale === 'ar' ? 'تعداد الأشخاص' : 'People counts', `<p>${escapeMultiline(operatorFactsSummary(report, i18n))}</p>`), panel('Alerts', `<p>${escapeMultiline(alertSummary(report, i18n))}</p>`), panel('Infrastructure', `<p>${escapeMultiline(infrastructureSummary(report, i18n, offlineRows))}</p>`)].join('')}</div>`,
+    `<div class="grid-3">${[panel(copy.peopleCounts, `<p>${escapeMultiline(operatorFactsSummary(report, i18n))}</p>`), panel(copy.alerts, `<p>${escapeMultiline(alertSummary(report, i18n))}</p>`), panel(copy.infrastructure, `<p>${escapeMultiline(infrastructureSummary(report, i18n, offlineRows))}</p>`)].join('')}</div>`,
     operatorFactsSection(report, i18n),
     incidentHistory(report, i18n),
+    renderDetectionForecast((report as Report & {forecast?:DailyDetectionForecast}).forecast,i18n.locale),
     siteFactsSection(report, i18n),
     (report as Report & ReportCoverage).sourceAvailability
-      ? panel(
-          'Report coverage',
-          renderTable(
-            ['Source', 'Evidence status'],
-            Object.entries((report as Report & ReportCoverage).sourceAvailability!).map(
-              ([name, status]) => [human(name), human(status)],
-            ),
+      ? `<div class="panel report-coverage"><h3>${escapeHtml(copy.coverage)}</h3>${renderTable(
+          [copy.source, copy.evidenceStatus],
+          Object.entries((report as Report & ReportCoverage).sourceAvailability!).map(
+            ([name, status]) => [copy.sources[name as keyof typeof copy.sources] ?? name,
+              copy.status[status as keyof typeof copy.status] ?? status],
           ),
-        )
+        )}</div>`
       : '',
     riskActionSection ? `<div class="section grid-2">${riskActionSection}</div>` : '',
     footer(
-      `Generated ${formatDateTime(i18n, report.meta.generatedAt)} - Site ${normalize(report.meta.siteName) ?? 'Site'}${normalize(report.meta.siteLocation) ? ` - ${normalize(report.meta.siteLocation)}` : ''}`,
+      i18n.formatMessage(copy.generated, { time: `${formatDateTime(i18n, report.meta.generatedAt, timezone)} (${timezone})`, site: normalize(report.meta.siteName) ?? copy.site }) + (normalize(report.meta.siteLocation) ? ` - ${normalize(report.meta.siteLocation)}` : ''),
       report.meta.reportId,
     ),
     '</div></section>',
     [
       '<section class="page"><div class="page-inner">',
       sectionHeader(
-        'Alerts, Anomalies & Infrastructure',
-        'Make security and infrastructure sections compact and decision-oriented.',
+        copy.alertsInfrastructure,
+        copy.alertsHelp,
         report.alerts.total
-          ? `<span class="badge ${report.alertTone}">${escapeHtml(`${count(i18n, report.alerts.total)} incidents in window`)}</span>`
+          ? `<span class="badge ${report.alertTone}">${escapeHtml(i18n.formatMessage(copy.incidentsInWindow, { count: count(i18n, report.alerts.total) }))}</span>`
           : '',
       ),
       `<div class="grid-2">${[
         panel(
-          'Alert Breakdown',
-          `<div class="mini-metrics">${[miniMetric({ label: 'Operational', value: count(i18n, alertTotals.operational), hint: '' }), miniMetric({ label: 'Suspicious', value: count(i18n, alertTotals.suspicious), hint: '' }), miniMetric({ label: 'Unclassified', value: count(i18n, alertTotals.unclassified), hint: '' })].join('')}</div>${alertRows.length ? `<div class="divider"></div>${renderTable(['Alert Type', 'Count'], alertRows)}` : ''}`,
+          copy.alertBreakdown,
+          `<div class="mini-metrics">${[miniMetric({ label: copy.operational, value: count(i18n, alertTotals.operational), hint: '' }), miniMetric({ label: copy.suspicious, value: count(i18n, alertTotals.suspicious), hint: '' }), miniMetric({ label: copy.unclassified, value: count(i18n, alertTotals.unclassified), hint: '' })].join('')}</div>${alertRows.length ? `<div class="divider"></div>${renderTable([i18n.strings.table.alertType, i18n.strings.table.count], alertRows)}` : ''}`,
         ),
         panel(
-          'Priority Anomalies',
+          copy.priorityAnomalies,
           anomalyRows.length
             ? renderItems(anomalyRows)
-            : '<div class="callout positive">No priority anomalies were recorded in this report window.</div>',
+            : `<div class="callout positive">${escapeHtml(copy.noAnomalies)}</div>`,
         ),
       ].join('')}</div>`,
       '<div class="section">',
-      sectionHeader('Infrastructure Health', 'Keep this section brief when the estate is healthy.'),
+      sectionHeader(i18n.strings.section.infrastructureHealth, copy.infrastructureHelp),
       `<div class="grid-2">${[
         panel(
-          'Camera Availability Summary',
+          copy.cameraAvailability,
           `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${[
             (() => {
               const online = cameraOnlineMetric(report, i18n);
-              return compactMetric('Online', online.value, online.hint);
+              return compactMetric(copy.online, online.value, online.hint, 'ltr');
             })(),
             compactMetric(
-              'Offline',
+              i18n.strings.labels.offline,
               count(
                 i18n,
                 getSystemHealthFacts(report)?.metrics?.confirmedOfflineCameras ??
                   (getSystemHealthFacts(report) ? undefined : report.kpis.cameraOffline),
               ),
-              'Confirmed offline in the captured site snapshot',
+              copy.confirmedOffline,
             ),
             compactMetric(
-              'Historical uptime',
+              copy.historicalUptime,
               pct(i18n, systemUptime(report)),
-              'Unavailable without historical uptime data',
+              copy.uptimeUnavailable,
             ),
           ].join('')}</div>`,
         ),
         panel(
-          'Operator Note',
+          copy.operatorNote,
           `<div class="callout">${escapeMultiline(infrastructureSummary(report, i18n, offlineRows))}</div>`,
         ),
       ].join('')}</div>`,
       offlineRows.length
-        ? `<div style="margin-top:16px;">${tableSection('Offline Cameras', 'Do not show internal IDs unless no human label exists.', ['Camera', 'Location', 'Last Heartbeat', 'Status'], offlineRows)}</div>`
+        ? `<div style="margin-top:16px;">${tableSection(copy.offlineCameras, copy.offlineHelp, [copy.camera, i18n.strings.table.location, i18n.strings.table.lastHeartbeat, i18n.strings.table.status], offlineRows)}</div>`
         : '',
       '</div>',
-      methodology(),
-      evidenceAppendix(report),
-      footer('Generated automatically by Veyviz Edge Analytics Engine', report.meta.reportId),
+      methodology(i18n),
+      evidenceAppendix(report, i18n),
+      footer(copy.footer, report.meta.reportId),
       '</div></section>',
       '</div></body></html>',
     ].join(''),

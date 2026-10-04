@@ -1,0 +1,286 @@
+{
+  "nativeOracleChecksPassed": true,
+  "familyAcceptanceComplete": false,
+  "sequence": [
+    "incomplete line then Escape",
+    "Delete key while Rule name had focus",
+    "Delete Selected then explicit Cancel if available; otherwise Undo restoration remains distinct and D09 incomplete",
+    "clear canvas selection/focus",
+    "independent fresh browser session and Mongo owner read"
+  ],
+  "initial": {
+    "draft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "coordinate-bc41e9e1-257b-4df7-913c-2f668717f799",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:f7ef73f7-fa90-4c58-992c-574927e98226",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": false,
+          "lineType": "custom",
+          "enterFrom": "unknown",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-rule",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ]
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-02T23:48:22.978Z",
+        "createdBy": "fixture-initializer",
+        "updatedAt": "2026-10-02T23:48:22.978Z",
+        "updatedBy": "fixture-initializer"
+      }
+    },
+    "published": null,
+    "counts": {
+      "drafts": 1,
+      "published": 0,
+      "frames": 1,
+      "events": 0
+    }
+  },
+  "afterLocalAttempts": {
+    "draft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "coordinate-bc41e9e1-257b-4df7-913c-2f668717f799",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:f7ef73f7-fa90-4c58-992c-574927e98226",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": false,
+          "lineType": "custom",
+          "enterFrom": "unknown",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-rule",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ]
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-02T23:48:22.978Z",
+        "createdBy": "fixture-initializer",
+        "updatedAt": "2026-10-02T23:48:22.978Z",
+        "updatedBy": "fixture-initializer"
+      }
+    },
+    "published": null,
+    "counts": {
+      "drafts": 1,
+      "published": 0,
+      "frames": 1,
+      "events": 0
+    }
+  },
+  "afterReload": {
+    "draft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "coordinate-bc41e9e1-257b-4df7-913c-2f668717f799",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:f7ef73f7-fa90-4c58-992c-574927e98226",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": false,
+          "lineType": "custom",
+          "enterFrom": "unknown",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-rule",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ]
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-02T23:48:22.978Z",
+        "createdBy": "fixture-initializer",
+        "updatedAt": "2026-10-02T23:48:22.978Z",
+        "updatedBy": "fixture-initializer"
+      }
+    },
+    "published": null,
+    "counts": {
+      "drafts": 1,
+      "published": 0,
+      "frames": 1,
+      "events": 0
+    }
+  },
+  "destructiveCancel": {
+    "dialogs": 0,
+    "cancelButtons": 0,
+    "nativeDialogs": 0,
+    "explicitCancelObserved": false
+  },
+  "putCount": 0,
+  "publishRequestCount": 0
+}

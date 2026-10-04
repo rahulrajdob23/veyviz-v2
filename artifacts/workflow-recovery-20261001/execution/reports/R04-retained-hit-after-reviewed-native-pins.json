@@ -1,0 +1,10 @@
+{
+  "services/lpr/src/domains/lpr-read.service.ts": "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a",
+  "libs/contracts/src/report-owner-summary.ts": "e5dcb78bde6506f2654ec13e91a6f76cc512e7e6db2ac602c176b6856a226dad",
+  "services/reports/src/services/report-site-facts.ts": "4b453daef12e360c623b2c65d8f4c482394e24f16a9500e6a60cbede1bed7a01",
+  "services/reports/src/services/report-summary-facts.ts": "d5e4a2d20ea84285463a3ffc6c35cba636be25412315a9bb8b443a7df5514098",
+  "services/reports/src/services/report-enterprise-html.renderer.ts": "acf99312ec61d79d1a9b050b10425221a67689bd05ff7b8f42c463bf1a8615b8",
+  "services/lpr/src/domains/lpr-read.schemas.ts": "87b6e62b2b7048847273bc177b8ee0fa934214dd0c67fe575a427c792f495fc7",
+  "services/lpr/src/domains/lpr-recognition-materializer.service.ts": "a092d3723a651d9e11d2c91875c7595717b0f6e9f7141d43c94dc0562c3d3b7f",
+  "services/topology/src/services/cameras.service.ts": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127"
+}

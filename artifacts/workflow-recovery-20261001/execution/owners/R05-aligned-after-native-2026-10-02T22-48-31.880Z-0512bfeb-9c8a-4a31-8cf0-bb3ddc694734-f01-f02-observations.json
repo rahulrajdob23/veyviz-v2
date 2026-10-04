@@ -1,0 +1,357 @@
+{
+  "claims": [
+    {
+      "id": "d5c4e0af-18ee-4ce0-bc11-170b1159622f",
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+      "personId": "person-a",
+      "status": "processing",
+      "attemptCount": 1,
+      "leaseUntil": 1790981352680,
+      "target": "processor",
+      "requestSearchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "requestTaskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+      "requestPersonId": "person-a",
+      "cameraId": "resource-a",
+      "siteId": "site-a"
+    },
+    {
+      "id": "86fced62-dc0f-429d-a257-c605433412f9",
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "a42416f3-bae6-412f-8074-d414098a4cfb",
+      "personId": "person-empty",
+      "status": "processing",
+      "attemptCount": 1,
+      "leaseUntil": 1790981352680,
+      "target": "processor",
+      "requestSearchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "requestTaskId": "a42416f3-bae6-412f-8074-d414098a4cfb",
+      "requestPersonId": "person-empty",
+      "cameraId": "resource-a",
+      "siteId": "site-a"
+    },
+    {
+      "id": "69fbc191-654a-486f-9f7b-7c57977763e1",
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "e6d0aed4-8a51-441b-9656-66b0895b69ff",
+      "personId": "person-error",
+      "status": "processing",
+      "attemptCount": 1,
+      "leaseUntil": 1790981352680,
+      "target": "processor",
+      "requestSearchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "requestTaskId": "e6d0aed4-8a51-441b-9656-66b0895b69ff",
+      "requestPersonId": "person-error",
+      "cameraId": "resource-a",
+      "siteId": "site-a"
+    }
+  ],
+  "callbacks": [
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "a42416f3-bae6-412f-8074-d414098a4cfb",
+      "callbackStatus": "queued",
+      "taskStatus": "queued",
+      "personId": "person-empty",
+      "taskResultIds": [],
+      "taskCounts": {
+        "total": 3,
+        "queued": 3,
+        "running": 0,
+        "done": 0,
+        "error": 0,
+        "completed": 0
+      },
+      "searchStatus": "queued",
+      "partialFailure": false,
+      "rawResults": []
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "e6d0aed4-8a51-441b-9656-66b0895b69ff",
+      "callbackStatus": "queued",
+      "taskStatus": "queued",
+      "personId": "person-error",
+      "taskResultIds": [],
+      "taskCounts": {
+        "total": 3,
+        "queued": 3,
+        "running": 0,
+        "done": 0,
+        "error": 0,
+        "completed": 0
+      },
+      "searchStatus": "queued",
+      "partialFailure": false,
+      "rawResults": []
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "a42416f3-bae6-412f-8074-d414098a4cfb",
+      "callbackStatus": "running",
+      "taskStatus": "running",
+      "personId": "person-empty",
+      "taskResultIds": [],
+      "taskCounts": {
+        "total": 3,
+        "queued": 1,
+        "running": 1,
+        "done": 0,
+        "error": 1,
+        "completed": 1
+      },
+      "searchStatus": "running",
+      "partialFailure": true,
+      "rawResults": []
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "e6d0aed4-8a51-441b-9656-66b0895b69ff",
+      "callbackStatus": "error",
+      "taskStatus": "error",
+      "personId": "person-error",
+      "taskResultIds": [],
+      "taskCounts": {
+        "total": 3,
+        "queued": 2,
+        "running": 0,
+        "done": 0,
+        "error": 1,
+        "completed": 1
+      },
+      "searchStatus": "running",
+      "partialFailure": true,
+      "rawResults": []
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "a42416f3-bae6-412f-8074-d414098a4cfb",
+      "callbackStatus": "done",
+      "taskStatus": "done",
+      "personId": "person-empty",
+      "taskResultIds": [],
+      "taskCounts": {
+        "total": 3,
+        "queued": 1,
+        "running": 0,
+        "done": 1,
+        "error": 1,
+        "completed": 2
+      },
+      "searchStatus": "running",
+      "partialFailure": true,
+      "rawResults": []
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+      "callbackStatus": "queued",
+      "taskStatus": "queued",
+      "personId": "person-a",
+      "taskResultIds": [],
+      "taskCounts": {
+        "total": 3,
+        "queued": 1,
+        "running": 0,
+        "done": 1,
+        "error": 1,
+        "completed": 2
+      },
+      "searchStatus": "running",
+      "partialFailure": true,
+      "rawResults": []
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+      "callbackStatus": "running",
+      "taskStatus": "running",
+      "personId": "person-a",
+      "taskResultIds": [
+        "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-1"
+      ],
+      "taskCounts": {
+        "total": 3,
+        "queued": 0,
+        "running": 1,
+        "done": 1,
+        "error": 1,
+        "completed": 2
+      },
+      "searchStatus": "running",
+      "partialFailure": true,
+      "rawResults": [
+        {
+          "id": "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-1",
+          "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+          "personId": "person-a",
+          "cameraId": "resource-a",
+          "siteId": "site-a",
+          "zoneId": "zone-a",
+          "capturedAt": "2026-10-02T00:00:02.000Z",
+          "confidence": 0.93
+        }
+      ]
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+      "callbackStatus": "running",
+      "taskStatus": "running",
+      "personId": "person-a",
+      "taskResultIds": [
+        "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-1",
+        "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-2"
+      ],
+      "taskCounts": {
+        "total": 3,
+        "queued": 0,
+        "running": 1,
+        "done": 1,
+        "error": 1,
+        "completed": 2
+      },
+      "searchStatus": "running",
+      "partialFailure": true,
+      "rawResults": [
+        {
+          "id": "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-1",
+          "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+          "personId": "person-a",
+          "cameraId": "resource-a",
+          "siteId": "site-a",
+          "zoneId": "zone-a",
+          "capturedAt": "2026-10-02T00:00:02.000Z",
+          "confidence": 0.93
+        },
+        {
+          "id": "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-2",
+          "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+          "personId": "person-a",
+          "cameraId": "resource-a",
+          "siteId": "site-a",
+          "zoneId": "zone-a",
+          "capturedAt": "2026-10-02T00:00:02.000Z",
+          "confidence": 0.93
+        }
+      ]
+    },
+    {
+      "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+      "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+      "callbackStatus": "done",
+      "taskStatus": "done",
+      "personId": "person-a",
+      "taskResultIds": [
+        "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-1",
+        "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-2"
+      ],
+      "taskCounts": {
+        "total": 3,
+        "queued": 0,
+        "running": 0,
+        "done": 2,
+        "error": 1,
+        "completed": 3
+      },
+      "searchStatus": "done",
+      "partialFailure": true,
+      "rawResults": [
+        {
+          "id": "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-1",
+          "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+          "personId": "person-a",
+          "cameraId": "resource-a",
+          "siteId": "site-a",
+          "zoneId": "zone-a",
+          "capturedAt": "2026-10-02T00:00:02.000Z",
+          "confidence": 0.93
+        },
+        {
+          "id": "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-2",
+          "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+          "personId": "person-a",
+          "cameraId": "resource-a",
+          "siteId": "site-a",
+          "zoneId": "zone-a",
+          "capturedAt": "2026-10-02T00:00:02.000Z",
+          "confidence": 0.93
+        }
+      ]
+    }
+  ],
+  "durableStart": {
+    "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+    "source": {
+      "type": "recording",
+      "recordingId": "recording-a",
+      "cameraId": "resource-a",
+      "siteId": "site-a",
+      "recordingInterval": {
+        "from": "2026-10-02T00:00:00.000Z",
+        "to": "2026-10-02T00:00:16.470Z",
+        "basis": "recordings_owner"
+      }
+    },
+    "requestedBy": {
+      "sub": "user-a",
+      "principalType": "user"
+    },
+    "tasks": [
+      {
+        "task_id": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+        "person_id": "person-a",
+        "status": "pending",
+        "attempt_count": 0
+      },
+      {
+        "task_id": "a42416f3-bae6-412f-8074-d414098a4cfb",
+        "person_id": "person-empty",
+        "status": "pending",
+        "attempt_count": 0
+      },
+      {
+        "task_id": "e6d0aed4-8a51-441b-9656-66b0895b69ff",
+        "person_id": "person-error",
+        "status": "pending",
+        "attempt_count": 0
+      }
+    ]
+  },
+  "cold": {
+    "searchId": "da46e2e0-c96b-486e-8d37-9536960544eb",
+    "recordEquals": true,
+    "resultIds": [
+      "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-1",
+      "synthetic-1d5aba47-af4f-449c-aae9-f9d1ab6b77c5-2"
+    ],
+    "taskStates": [
+      {
+        "taskId": "1d5aba47-af4f-449c-aae9-f9d1ab6b77c5",
+        "personId": "person-a",
+        "status": "done",
+        "internalStatus": "completed"
+      },
+      {
+        "taskId": "a42416f3-bae6-412f-8074-d414098a4cfb",
+        "personId": "person-empty",
+        "status": "done",
+        "internalStatus": "completed"
+      },
+      {
+        "taskId": "e6d0aed4-8a51-441b-9656-66b0895b69ff",
+        "personId": "person-error",
+        "status": "error",
+        "internalStatus": "failed"
+      }
+    ],
+    "recordingInterval": {
+      "from": "2026-10-02T00:00:00.000Z",
+      "to": "2026-10-02T00:00:16.470Z",
+      "basis": "recordings_owner"
+    }
+  }
+}

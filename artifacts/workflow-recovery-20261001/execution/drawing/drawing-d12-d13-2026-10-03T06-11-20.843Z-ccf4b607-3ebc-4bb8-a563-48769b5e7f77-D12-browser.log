@@ -1,0 +1,61 @@
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:25516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:25516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:75:5 › D12 legacy orphan is visible and cannot be saved or published; remapping to a valid owner type recovers
+[1A[2K  1) [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:75:5 › D12 legacy orphan is visible and cannot be saved or published; remapping to a valid owner type recovers 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Alert Type "d12-owned-type" is missing or disabled', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('Alert Type "d12-owned-type" is missing or disabled', { exact: true }) resolved to 2 elements:
+        1) <div class="text-muted-foreground text-sm">Alert Type "d12-owned-type" is missing or disabled</div> aka getByText('Alert Type "d12-owned-type"').first()
+        2) <div class="text-muted-foreground text-sm">Alert Type "d12-owned-type" is missing or disabled</div> aka getByText('Alert Type "d12-owned-type"').nth(1)
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByText('Alert Type "d12-owned-type" is missing or disabled', { exact: true })[22m
+
+
+      133 |     const saveRefusalBody = await saveResponse.json().catch(() => null) as { detail?: unknown } | null;
+      134 |     expect(typeof saveRefusalBody?.detail).toBe('string');
+    > 135 |     await expect(page.getByText(saveRefusalBody!.detail as string, { exact: true })).toBeVisible();
+          |                                                                                      ^
+      136 |     await expect(name).toHaveValue('D12 retained orphan draft');
+      137 |     await expect(mapping).toHaveValue(fixture.typeKey);
+      138 |     const afterRefusal = await cold(page.request);
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:135:86
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d12-d13-2026-10-03T06-11-20.843Z-ccf4b607-3ebc-4bb8-a563-48769b5e7f77-D12-test-results\drawing-d12-d13-taxonomy-l-fbea2-a-valid-owner-type-recovers-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d12-d13-2026-10-03T06-11-20.843Z-ccf4b607-3ebc-4bb8-a563-48769b5e7f77-D12-test-results\drawing-d12-d13-taxonomy-l-fbea2-a-valid-owner-type-recovers-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d12-d13-2026-10-03T06-11-20.843Z-ccf4b607-3ebc-4bb8-a563-48769b5e7f77-D12-test-results\drawing-d12-d13-taxonomy-l-fbea2-a-valid-owner-type-recovers-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:3708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:3708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2/2] [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:164:5 › D13 untouched legacy mapping publishes, while clearing it from an edited rule cannot publish; count-only exemption remains separate
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:75:5 › D12 legacy orphan is visible and cannot be saved or published; remapping to a valid owner type recovers 
+  1 skipped

@@ -827,3 +827,53 @@ describe('LprReadService', () => {
     expect(query.sort).toHaveBeenCalledWith({ entryAt: 1, id: 1, _id: 1 });
   });
 });
+
+describe('LPR report actor evidence', () => {
+  it.each([
+    { events: 3, principals: ['verified-a', 'verified-b', ''], unknown: 1, distinct: 2 },
+    { events: 1, principals: [''], unknown: 1, distinct: 0 },
+  ])('returns only counts for retained decision principals ($events events)', async ({ events, principals, unknown, distinct }) => {
+    const aggregate = jest.fn()
+      .mockReturnValueOnce({ option: async () => [{ total: 1 }] })
+      .mockReturnValueOnce({ option: async () => [{ totals: [{ events, visits: ['private-visit'], principals, unknownActorEvents: unknown }], categories: [{ _id: 'resolved', count: events }] }] });
+    const topology = { send: jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'sites.list'
+      ? { data: [{ tenantId: 'tenant-a', id: 'site-a' }] }
+      : { data: [{ tenantId: 'tenant-a', id: 'registry-a', cameraId: 'local-a', siteId: 'site-a' }], meta: { page: 1, limit: 200 } })) };
+    const service = new LprReadService({ aggregate: () => ({ option: async () => [] }) } as never, { aggregate } as never,
+      { aggregate: () => ({ option: async () => [] }) } as never, {} as never, {} as never,
+      {} as never, {} as never, topology as never);
+    const result = await service.getReportSummary({ tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['local-a'], allowedCameraIds: ['registry-a'], from: 100, to: 200 });
+    expect(result.actors).toMatchObject({ events, distinctActors: distinct, unknownActorEvents: unknown, completeness: 'partial', dataThrough: null, basis: 'decision_time_retained_principals' });
+    expect(result.policyHits).toMatchObject({ completeness: 'unavailable', basis: 'historical_policy_evaluations_not_retained' });
+    expect(result.policyHits?.reason).toContain('No valid immutable');
+    const pipeline = aggregate.mock.calls[1][0];
+    expect(pipeline[0].$match).toMatchObject({ tenantId: 'tenant-a', siteId: 'site-a', cameraId: { $in: ['registry-a', 'local-a'] } });
+    expect(pipeline[2].$match['operatorActions.createdAt']).toEqual({ $gte: 100, $lt: 200 });
+    expect(JSON.stringify(pipeline)).not.toMatch(/createdBySubject|actorId|createdBy"/);
+    for (const privateValue of ['verified-a', 'verified-b', 'private-visit']) expect(JSON.stringify(result)).not.toContain(privateValue);
+  });
+});
+
+describe('LPR retained policy observation evidence', () => {
+  it('keeps source occurrence selection separate from first-processing bounds and exposes only reconciled counts', async () => {
+    const observedFrom = '2026-10-03T00:00:00.000Z', observedThrough = '2026-10-03T00:01:00.000Z';
+    const recognitions = { aggregate: jest.fn((_pipeline: Array<Record<string, unknown>>) => ({ option: async () => [{
+      totals: [{ _id: null, total: 6, evaluated: 5, matched: 4, noMatch: 1, unknown: 1 }],
+      modes: ['log_only','monitor','restrict','auto_allow'].map(_id => ({ _id, count: 1 })),
+      bounds: [{ _id: null, from: observedFrom, through: observedThrough }],
+    }] })) };
+    const visits = { aggregate: jest.fn(() => ({ option: async () => [] })) };
+    const topology = { send: jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'sites.list'
+      ? { data: [{ tenantId: 'tenant-a', id: 'site-a' }] }
+      : { data: [{ tenantId: 'tenant-a', id: 'registry-a', cameraId: 'local-a', siteId: 'site-a' }], meta: { page: 1, limit: 200 } })) };
+    const service = new LprReadService(recognitions as never, visits as never,
+      { aggregate: () => ({ option: async () => [] }) } as never, {} as never, {} as never,
+      {} as never, {} as never, topology as never);
+    const result = await service.getReportSummary({ tenantId:'tenant-a',siteId:'site-a',cameraIds:['local-a'],allowedCameraIds:['registry-a'],from:100,to:200 });
+    expect(result.policyHits).toMatchObject({ completeness:'partial',dataThrough:null,total:6,evaluated:5,matched:4,noMatch:1,unknown:1,
+      evaluatedFrom:observedFrom,evaluatedThrough:observedThrough,byMode:{log_only:1,monitor:1,restrict:1,auto_allow:1} });
+    expect(recognitions.aggregate.mock.calls[0][0][0].$match).toEqual({ tenantId:'tenant-a',siteId:'site-a',cameraId:{$in:['registry-a','local-a']},ts:{$gte:100,$lt:200} });
+    expect(JSON.stringify(result.policyHits)).not.toMatch(/inputDigest|policyId|policyNotes|plateText|sourceEventId/);
+    expect(result.policyHits?.reason).toContain('not necessarily in force at recognition occurrence');
+  });
+});

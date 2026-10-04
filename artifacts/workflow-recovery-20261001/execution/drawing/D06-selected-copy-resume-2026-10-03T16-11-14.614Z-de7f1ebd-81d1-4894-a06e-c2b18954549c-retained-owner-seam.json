@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "recipe": "sha256(JSON.stringify(native public draft))",
+  "actualDigest": "2cb746a9f11127bf8d414c5d991c4e9d0d8e52ccf528b246da960823ba42e7d9",
+  "expectedDigest": "2cb746a9f11127bf8d414c5d991c4e9d0d8e52ccf528b246da960823ba42e7d9",
+  "A": "rule_4c4ae159-a59e-4aec-9a34-02779a1d312d",
+  "frame": {
+    "sourceFrameId": "coordinate-camera:calibration-frame:99e8f2d9-38e1-4d7c-a23d-e77fcc67a449",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false,
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+  }
+}

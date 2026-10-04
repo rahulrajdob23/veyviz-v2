@@ -1,0 +1,346 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "name": "historical native entry has no inferred decision on cold open",
+      "passed": true,
+      "result": {
+        "visitId": "lp08-historical-98e7f1a719c94501b509d49d40857a37",
+        "actions": 0
+      }
+    },
+    {
+      "name": "empty approval note remains empty after actual UI save and reload",
+      "passed": true,
+      "result": {
+        "visitId": "lp08-empty-98e7f1a719c94501b509d49d40857a37",
+        "actionId": "288a117c-77ca-42dc-94e7-4e20b687062c",
+        "noApprovalOrAlternateNote": true
+      }
+    },
+    {
+      "name": "1000-character Arabic note persists exactly and wraps on phone width",
+      "passed": true,
+      "result": {
+        "visitId": "lp08-arabic-98e7f1a719c94501b509d49d40857a37",
+        "actionId": "2dcf5c24-4a4c-4db5-90bf-0d54bc23d3fe",
+        "characters": 1000,
+        "bounds": {
+          "left": 58.86897277832031,
+          "right": 355.8689727783203,
+          "width": 390,
+          "scrollWidth": 297,
+          "clientWidth": 297
+        }
+      }
+    },
+    {
+      "name": "real refresh outage keeps scoped totals with stale timestamp and working Retry",
+      "passed": true,
+      "result": {
+        "retainedTotal": 3,
+        "staleText": "Summary refresh failed; showing totals last updated Oct 3, 2026, 3:59 PM.\nRetry summary",
+        "retryRecovered": true
+      }
+    }
+  ],
+  "requests": [
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-sessions",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/vehicle-policies",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/purposes",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 200
+    },
+    {
+      "path": "/web-api/agents",
+      "status": 404
+    },
+    {
+      "path": "/web-api/zones",
+      "status": 404
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "status": 404
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "status": 404
+    },
+    {
+      "path": "/web-api/lpr/visit-sessions/lp08-arabic-98e7f1a719c94501b509d49d40857a37",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "status": 404
+    },
+    {
+      "path": "/web-api/lpr/visit-sessions/lp08-historical-98e7f1a719c94501b509d49d40857a37",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-sessions",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/vehicle-policies",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/purposes",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 200
+    },
+    {
+      "path": "/web-api/agents",
+      "status": 404
+    },
+    {
+      "path": "/web-api/zones",
+      "status": 404
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "status": 404
+    },
+    {
+      "path": "/web-api/alerts",
+      "status": 404
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/visit-sessions/lp08-arabic-98e7f1a719c94501b509d49d40857a37",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "status": 404
+    },
+    {
+      "path": "/web-api/lpr/visit-sessions/lp08-empty-98e7f1a719c94501b509d49d40857a37",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/lpr/vehicle-policies",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-sessions",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/purposes",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "status": 200
+    },
+    {
+      "path": "/web-api/agents",
+      "status": 404
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 200
+    },
+    {
+      "path": "/web-api/zones",
+      "status": 404
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "status": 404
+    },
+    {
+      "path": "/web-api/alerts",
+      "status": 404
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/visit-sessions/lp08-arabic-98e7f1a719c94501b509d49d40857a37",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "status": 404
+    },
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-sessions",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/vehicle-policies",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "status": 200
+    },
+    {
+      "path": "/web-api/lpr/purposes",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 200
+    },
+    {
+      "path": "/web-api/agents",
+      "status": 404
+    },
+    {
+      "path": "/web-api/zones",
+      "status": 404
+    },
+    {
+      "path": "/web-api/alerts",
+      "status": 502
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "status": 502
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 502
+    },
+    {
+      "path": "/web-api/lpr/visit-sessions/lp08-arabic-98e7f1a719c94501b509d49d40857a37",
+      "status": 502
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "status": 502
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-sessions",
+      "status": 502
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "status": 502
+    },
+    {
+      "path": "/web-api/lpr/vehicle-policies",
+      "status": 502
+    },
+    {
+      "path": "/web-api/lpr/purposes",
+      "status": 502
+    },
+    {
+      "path": "/web-api/lpr/visit-sessions/lp08-arabic-98e7f1a719c94501b509d49d40857a37",
+      "status": 502
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "limitations": [
+    "Declared synthetic human/IAM session; actual native recognition and decisions. Network outage only, no business-retention or native-device proof."
+  ],
+  "phase": "real refresh outage keeps scoped totals with stale timestamp and working Retry",
+  "phoneBounds": {
+    "left": 58.86897277832031,
+    "right": 355.8689727783203,
+    "width": 390,
+    "scrollWidth": 297,
+    "clientWidth": 297
+  },
+  "finishedAt": "2026-10-03T10:29:30.850Z"
+}

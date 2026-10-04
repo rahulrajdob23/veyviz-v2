@@ -108,6 +108,7 @@ describe('WatchlistStore sync views', () => {
       attachments: [],
     };
     const redis = {
+      xrevrange: jest.fn().mockResolvedValue([['1713000001000-0', []]]),
       xrange: jest
         .fn()
         .mockResolvedValueOnce([['1712999999000-0', []]])
@@ -200,6 +201,7 @@ describe('WatchlistStore sync views', () => {
 
   it('returns redacted policy upsert changes for AI sync clients', async () => {
     const redis = {
+      xrevrange: jest.fn().mockResolvedValue([['1713000002000-0', []]]),
       xrange: jest
         .fn()
         .mockResolvedValueOnce([['1712999999000-0', []]])
@@ -275,6 +277,7 @@ describe('WatchlistStore sync views', () => {
     const rpush = jest.fn();
     const xadd = jest.fn();
     const pipeline = {
+      eval: jest.fn().mockReturnThis(),
       set: (...args: unknown[]) => {
         set(...args);
         return pipeline;
@@ -336,18 +339,12 @@ describe('WatchlistStore sync views', () => {
         },
       }),
     );
-    expect(set).toHaveBeenCalledWith(
-      'tenant:tenant-a:watchlist:person:person-1',
-      expect.stringContaining('"storage"'),
-    );
-    const xaddArgs = xadd.mock.calls[0];
-    expect(xaddArgs.slice(0, 5)).toEqual([
-      'tenant:tenant-a:watchlist:change:stream',
-      'MAXLEN',
-      '~',
-      expect.any(String),
-      '*',
-    ]);
+    const xaddArgs = pipeline.eval.mock.calls[0];
+    expect(xaddArgs[0]).toContain("redis.call('EXISTS', KEYS[1])");
+    expect(xaddArgs.slice(1, 7)).toEqual([5, 'tenant:tenant-a:watchlist:person:person-1:withdrawn',
+      'tenant:tenant-a:watchlist:person:person-1', 'tenant:tenant-a:watchlist:person:person-1:faces',
+      'tenant:tenant-a:watchlist:persons', 'tenant:tenant-a:watchlist:change:stream']);
+    expect(xaddArgs[7]).toEqual(expect.stringContaining('"storage"'));
     expect(xaddArgs).toContainEqual(expect.stringContaining('"storage"'));
   });
 
@@ -701,6 +698,7 @@ describe('WatchlistStore sync views', () => {
 
   it('summarizes distinct retained decisions for the exact tenant, camera, and half-open window', async () => {
     const aggregate = jest.fn().mockReturnValue({
+      option: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([
         { _id: 'matched', count: 501 },
         { _id: 'belowThreshold', count: 2 },
@@ -833,6 +831,7 @@ describe('WatchlistStore sync views', () => {
     const rpush = jest.fn();
     const xadd = jest.fn();
     const pipeline = {
+      eval: jest.fn().mockReturnThis(),
       set: (...args: unknown[]) => {
         set(...args);
         return pipeline;
@@ -885,15 +884,13 @@ describe('WatchlistStore sync views', () => {
     } as any);
 
     expect(result.change.person?.attachments?.[0]?.storage).toBeUndefined();
-    expect(set).toHaveBeenCalledWith(
-      'tenant:tenant-a:watchlist:person:person-1',
-      expect.not.stringContaining('"storage"'),
-    );
-    expect(xadd.mock.calls[0]).not.toContainEqual(expect.stringContaining('"storage"'));
+    expect(pipeline.eval.mock.calls[0][7]).toEqual(expect.not.stringContaining('"storage"'));
+    expect(pipeline.eval.mock.calls[0].slice(12)).not.toContainEqual(expect.stringContaining('"storage"'));
   });
 
   it('raises cursor-expired when the caller cursor predates retained history', async () => {
     const redis = {
+      xrevrange: jest.fn().mockResolvedValue([['1713000000000-0', []]]),
       xrange: jest.fn().mockResolvedValue([['1713000000000-0', []]]),
     };
     const store = new WatchlistStore();
@@ -950,7 +947,7 @@ describe('WatchlistStore sync views', () => {
 
     const people = await store.listPeople('tenant-a');
 
-    expect(personModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+    expect(personModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', withdrawal: { $exists: false } });
     expect(redis.zrevrange).not.toHaveBeenCalled();
     expect(people).toEqual([
       expect.objectContaining({
@@ -1156,11 +1153,13 @@ describe('WatchlistStore sync views', () => {
       .mockReturnValue({ exec: jest.fn().mockResolvedValue({}) });
     const personModel = {
       updateOne: personUpdateOne,
+      findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) }),
     };
     const subscriberModel = {
       updateOne: subscriberUpdateOne,
     };
     const pipeline = {
+      eval: jest.fn().mockReturnThis(),
       set: jest.fn().mockReturnThis(),
       zadd: jest.fn().mockReturnThis(),
       del: jest.fn().mockReturnThis(),
@@ -1203,7 +1202,7 @@ describe('WatchlistStore sync views', () => {
     } as any);
 
     expect(personUpdateOne).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', personId: 'person-1' },
+      { tenantId: 'tenant-a', personId: 'person-1', withdrawal: { $exists: false } },
       expect.any(Object),
       { upsert: true },
     );
@@ -1297,6 +1296,110 @@ describe('WatchlistStore sync views', () => {
     ]);
     expect(xaddArgs).toContain('policy');
     expect(xaddArgs).toContainEqual(expect.stringContaining('watchlist_face'));
+  });
+
+
+  describe('retained tenant profile synchronization report evidence', () => {
+    const event = (cursor: string, eventId: string, type: string, at: number, extra: Record<string, string> = {}) =>
+      [cursor, Object.entries({ eventId, schemaVersion: '1', type, occurredAt: new Date(at).toISOString(),
+        personId: 'person-1', ...(type === 'watchlist.person.upsert' ? { person: JSON.stringify({ id: 'person-1' }) }
+          : type === 'watchlist.person.delete' ? { tombstone: JSON.stringify({ personId: 'person-1' }) } : { policy: '{}' }), ...extra }).flat()] as [string, string[]];
+    const setup = (rows: Array<[string, string[]]>) => {
+      const redis = {
+        xrevrange: jest.fn(async () => rows.length ? [rows[rows.length - 1]] : []),
+        xrange: jest.fn(async (_key: string, start: string, end: string, _count: string, count: number) =>
+          rows.filter(([id]) => (start === '-' || Number(id.split('-')[0]) > Number(start.slice(1).split('-')[0])) &&
+            (end === '+' || Number(id.split('-')[0]) <= Number(end.split('-')[0]))).slice(0, count)),
+        eval: jest.fn(), xadd: jest.fn(), xtrim: jest.fn(),
+      };
+      const model = { aggregate: jest.fn().mockReturnValue({ option: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([{ _id: 'matched', count: 1 }]) }) };
+      const people = { countDocuments: jest.fn().mockReturnValue({ maxTimeMS: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(3) }) };
+      const store = new WatchlistStore(people as any, model as any);
+      (store as any).redis = redis; (store as any).ready = true;
+      return { store, redis };
+    };
+    const summary = (store: WatchlistStore) => store.summarizeReportScope('tenant-a', { siteId: 'site-a', cameraIds: ['camera-a'], from: 100, to: 200 });
+
+    it('counts owner event identities by occurrence time, separates upserts/deletes, and never writes the stream', async () => {
+      const { store, redis } = setup([
+        event('1-0', 'before', 'watchlist.person.upsert', 99),
+        event('2-0', 'same', 'watchlist.person.upsert', 100),
+        event('3-0', 'same', 'watchlist.person.upsert', 100),
+        event('4-0', 'policy', 'watchlist.policy.upsert', 120),
+        event('5-0', 'deleted', 'watchlist.person.delete', 199),
+        event('6-0', 'at-end', 'watchlist.person.upsert', 200),
+      ]);
+      const result = await summary(store);
+      expect(result.profileChanges).toEqual({ capturedAt: expect.any(String), dataThrough: null, attribution: 'tenant_wide',
+        basis: 'retained_profile_sync_events', completeness: 'partial', total: 2, upserted: 1, deleted: 1,
+        reason: expect.stringContaining('Upserts combine creates and updates') });
+      expect(result.profiles.total).toBe(3); expect(result.counts.matched).toBe(1);
+      for (const call of [...redis.xrange.mock.calls, ...redis.xrevrange.mock.calls]) expect(call[0]).toBe('tenant:tenant-a:watchlist:change:stream');
+      expect(redis.eval).not.toHaveBeenCalled(); expect(redis.xadd).not.toHaveBeenCalled(); expect(redis.xtrim).not.toHaveBeenCalled();
+      expect(JSON.stringify(result.profileChanges)).not.toMatch(/person-1|"same"|"policy"|image|url/);
+    });
+
+    it.each([
+      ['invalid timestamp', { occurredAt: 'not-a-time' }],
+      ['missing timestamp', { occurredAt: '' }],
+      ['missing event identity', { eventId: '' }],
+      ['unsupported schema', { schemaVersion: '2' }],
+      ['foreign declared tenant', { tenantId: 'tenant-b' }],
+      ['unknown event type', { type: 'external.person.change' }],
+      ['contradictory upsert identity', { person: '{"id":"person-foreign"}' }],
+      ['contradictory deletion identity', { type: 'watchlist.person.delete', tombstone: '{"personId":"person-foreign"}' }],
+    ])('refuses %s without discarding inventory or matches', async (_name, extra) => {
+      const { store } = setup([event('1-0', 'event-1', 'watchlist.person.upsert', 100, extra as Record<string, string>)]);
+      const result = await summary(store);
+      expect(result.profileChanges).toMatchObject({ completeness: 'unavailable', dataThrough: null, reason: expect.any(String) });
+      for (const field of ['total', 'upserted', 'deleted']) expect(result.profileChanges).not.toHaveProperty(field);
+      expect(result.profiles).toMatchObject({ total: 3, completeness: 'complete' }); expect(result.counts.matched).toBe(1);
+    });
+
+    it('paginates more than one page through the captured upper cursor', async () => {
+      const rows = Array.from({ length: 501 }, (_, i) => event(String(i + 1) + '-0', 'event-' + i, 'watchlist.person.upsert', 100));
+      const { store, redis } = setup(rows);
+      expect((await summary(store)).profileChanges).toMatchObject({ completeness: 'partial', total: 501, upserted: 501, deleted: 0 });
+      expect(redis.xrange).toHaveBeenNthCalledWith(3, 'tenant:tenant-a:watchlist:change:stream', '(500-0', '501-0', 'COUNT', 500);
+    });
+
+    it('refuses conflicting stable event identities rather than counting or silently deduplicating them', async () => {
+      const { store } = setup([event('1-0', 'same', 'watchlist.person.upsert', 100), event('2-0', 'same', 'watchlist.person.delete', 100)]);
+      expect((await summary(store)).profileChanges).toMatchObject({ completeness: 'unavailable', reason: expect.stringContaining('conflicts') });
+    });
+
+    it('refuses changed payload under an already retained event identity', async () => {
+      const { store } = setup([event('1-0', 'same', 'watchlist.person.upsert', 100), event('2-0', 'same', 'watchlist.person.upsert', 100, { name: 'changed' })]);
+      expect((await summary(store)).profileChanges).toMatchObject({ completeness: 'unavailable', reason: expect.stringContaining('conflicts') });
+    });
+
+    it('returns a partial retained zero for an empty stream, never a complete history watermark', async () => {
+      const { store } = setup([]);
+      expect((await summary(store)).profileChanges).toMatchObject({ completeness: 'partial', total: 0, dataThrough: null, attribution: 'tenant_wide' });
+    });
+
+    it('refuses retention movement during the captured-cursor scan', async () => {
+      const rows = [event('1-0', 'one', 'watchlist.person.upsert', 100), event('2-0', 'two', 'watchlist.person.upsert', 110)];
+      const { store, redis } = setup(rows);
+      redis.xrange.mockResolvedValueOnce([rows[0]]).mockResolvedValueOnce(rows).mockResolvedValueOnce([rows[1]]);
+      expect((await summary(store)).profileChanges).toMatchObject({ completeness: 'unavailable', reason: expect.stringContaining('retention changed') });
+    });
+
+    it('makes an actual stream read failure unavailable without losing other owner facts', async () => {
+      const { store, redis } = setup([]); redis.xrange.mockRejectedValueOnce(new Error('redis connection unavailable'));
+      const result = await summary(store);
+      expect(result.profileChanges).toMatchObject({ completeness: 'unavailable' }); expect(result.profiles.total).toBe(3); expect(result.counts.matched).toBe(1);
+      for (const field of ['total', 'upserted', 'deleted']) expect(result.profileChanges).not.toHaveProperty(field);
+    });
+
+    it('bounds a stuck Redis read instead of hanging the report or presenting partial counters', async () => {
+      jest.useFakeTimers();
+      try {
+        const { store, redis } = setup([]); redis.xrange.mockImplementationOnce(() => new Promise<Array<[string, string[]]>>(() => {}));
+        const result = summary(store); await jest.advanceTimersByTimeAsync(1_001);
+        expect((await result).profileChanges).toMatchObject({ completeness: 'unavailable', reason: expect.stringContaining('budget exceeded') });
+      } finally { jest.useRealTimers(); }
+    });
   });
 
   it('fails startup when Mongo authority is configured without every durable model', async () => {

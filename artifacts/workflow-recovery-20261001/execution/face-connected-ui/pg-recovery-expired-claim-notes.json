@@ -1,0 +1,37 @@
+{
+  "status": "passed",
+  "runner": "pg-recovery-expired-claim.cjs",
+  "receipt": "pg-recovery-expired-claim.json",
+  "preflight": "pg-recovery-expired-claim-preflight.json",
+  "database": "workflow_forensics_claim_0d442b80089d499498678e0ce9c6781f",
+  "searchId": "57e7171c-eeda-4273-94c0-f7602f6ffccb",
+  "taskId": "3da1955a-fd36-4654-a9e7-c8eab754c8b5",
+  "evidence": {
+    "freshUuidDatabase": true,
+    "postgresSelect1": true,
+    "forensicsMigrationsCurrent": true,
+    "dbServiceReopened": true,
+    "reclaimed": 1,
+    "attemptCountAfterRestart": 2,
+    "staleWriterRefusals": [
+      "accepted",
+      "retry",
+      "dead",
+      "accepted-to-dead"
+    ],
+    "overBudget": {
+      "externalSubmissions": 0,
+      "status": "dead",
+      "attempt_count": 6,
+      "max_attempts": 5,
+      "internalStatus": "failed"
+    }
+  },
+  "limits": [
+    "Actual Forensics persistence/outbox behavior only; no Nest HTTP/mTLS callback path was exercised.",
+    "No inference accuracy, external AI, or delivery claim.",
+    "Synthetic test database remains on local PostgreSQL for receipt traceability."
+  ],
+  "warning": "Node emitted a pg client.query concurrent-query deprecation warning; run assertions completed successfully.",
+  "capturedAt": "2026-10-02T17:17:17.264Z"
+}

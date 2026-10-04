@@ -1,0 +1,12 @@
+{
+  "capturedAt": "2026-10-03",
+  "scope": "D06 then reused D15/D16 runtime and native applying-consumer batch; no acceptance proof",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"d06_then_consumer\",\"probabilities\":{\"d06_then_consumer\":0.99,\"new_staging_suite\":0,\"repeat_all_audits\":0,\"none\":0.01},\"confidence\":0.98}},\"usage\":{\"input_tokens\":675,\"output_tokens\":62,\"cost\":0.00002835},\"id\":\"gen-dec-1791044085-od7UkKCJ6tn6Xv9PMHo3\",\"provider\":\"TypeSafe\"}"
+      }
+    ]
+  }
+}

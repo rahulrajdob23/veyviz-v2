@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { Model } from 'mongoose';
 import type { SiteOperatorFactConfigurationInput } from '@veyviz/contracts/dist/operator-facts';
 import type { CameraEntity } from '../models/camera.model';
@@ -91,14 +91,15 @@ function setup(configuration: SiteOperatorFactConfigurationEntity | null = null)
   const siteRead = readQuery(site);
   const configurationRead = readQuery(configuration, true);
   const cameraRead = readQuery([
-    { id: 'door-camera', tenantId: 'tenant-a', siteId: 'site-a' },
+    { id: 'door-camera', cameraId: 'canonical-camera-a', tenantId: 'tenant-a', siteId: 'site-a' },
   ]);
   const siteModel = { findOne: jest.fn().mockReturnValue(siteRead) };
   const configurationModel = {
     findOne: jest.fn().mockReturnValue(configurationRead),
     create: jest.fn().mockResolvedValue({}),
   };
-  const cameraModel = { find: jest.fn().mockReturnValue(cameraRead) };
+  const cameraExists = { exec: jest.fn().mockResolvedValue({ _id: 'camera-a' }) };
+  const cameraModel = { find: jest.fn().mockReturnValue(cameraRead), exists: jest.fn().mockReturnValue(cameraExists) };
   const derived = { read: jest.fn().mockResolvedValue({ areas: [], boundarySets: [derivedSet] }) };
   return {
     service: new SiteOperatorFactConfigurationService(
@@ -113,6 +114,7 @@ function setup(configuration: SiteOperatorFactConfigurationEntity | null = null)
     configurationRead,
     cameraModel,
     cameraRead,
+    cameraExists,
     derived,
   };
 }
@@ -147,6 +149,59 @@ describe('SiteOperatorFactConfigurationService', () => {
       },
       approvals: [],
     });
+  });
+
+  it('keeps trusted internal reads compatible without inventing a camera scope', async () => {
+    const f = setup();
+    await f.service.ownerSnapshot('tenant-a', 'site-a');
+    expect(f.cameraModel.exists).not.toHaveBeenCalled();
+    expect(f.derived.read).toHaveBeenCalledWith('tenant-a', 'site-a');
+  });
+
+  it.each([['canonical-camera-a'], ['door-camera'], ['door-camera', 'canonical-camera-a']])('admits saved IAM registry/canonical scope without Drawing: %j', async (...scope: string[]) => {
+    const f = setup();
+    f.derived.read.mockResolvedValue({ areas: [], boundarySets: [] });
+    await expect(f.service.ownerSnapshot('tenant-a', 'site-a', scope)).resolves.toMatchObject({
+      authority: { tenantId: 'tenant-a', siteId: 'site-a', areas: [], boundarySets: [] },
+      approvals: [],
+    });
+    expect(f.cameraModel.exists).toHaveBeenCalledWith({
+      tenantId: 'tenant-a', siteId: 'site-a', $or: [{ id: { $in: scope } }, { cameraId: { $in: scope } }],
+    });
+  });
+
+  it.each([{ scope: [] }, { scope: ['other-site-camera'] }, { scope: ['foreign-tenant-camera'] }, { scope: ['guessed-other-registry'] }])(
+    'refuses empty or nonmatching tenant/site saved-camera scope before reading metadata: %j', async ({ scope }) => {
+      const f = setup();
+      f.cameraExists.exec.mockResolvedValue(null);
+      await expect(f.service.ownerSnapshot('tenant-a', 'site-a', scope)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(f.derived.read).not.toHaveBeenCalled();
+      expect(f.configurationModel.create).not.toHaveBeenCalled();
+      if (!scope.length) expect(f.cameraModel.exists).not.toHaveBeenCalled();
+      else expect(f.cameraModel.exists).toHaveBeenCalledWith({
+        tenantId: 'tenant-a', siteId: 'site-a', $or: [{ id: { $in: scope } }, { cameraId: { $in: scope } }],
+      });
+    },
+  );
+
+  it.each([null, 'camera-a', [''], [' camera-a'], ['camera-a', 'camera-a'], [undefined], ['x'.repeat(257)]].map((scope) => ({ scope })))(
+    'rejects malformed scope %j without reading owner metadata', async ({ scope }) => {
+      const f = setup();
+      await expect(f.service.ownerSnapshot('tenant-a', 'site-a', scope as unknown as string[])).rejects.toBeInstanceOf(BadRequestException);
+      expect(f.siteModel.findOne).not.toHaveBeenCalled();
+      expect(f.cameraModel.exists).not.toHaveBeenCalled();
+      expect(f.derived.read).not.toHaveBeenCalled();
+    },
+  );
+
+  it('preserves missing-site 404 and fails closed if camera authority cannot be read', async () => {
+    const f = setup();
+    f.siteRead.exec.mockResolvedValueOnce(null);
+    await expect(f.service.ownerSnapshot('tenant-a', 'missing-site', [])).rejects.toBeInstanceOf(NotFoundException);
+    expect(f.cameraModel.exists).not.toHaveBeenCalled();
+    f.cameraExists.exec.mockRejectedValueOnce(new Error('camera owner unavailable'));
+    await expect(f.service.ownerSnapshot('tenant-a', 'site-a', ['canonical-camera-a'])).rejects.toThrow('camera owner unavailable');
+    expect(f.derived.read).not.toHaveBeenCalled();
   });
 
   it('saves an immutable approval pinned to the derived site boundary version', async () => {

@@ -1,0 +1,87 @@
+{
+  "status": "source_prepared_tests_held",
+  "createdAt": "2026-10-04T07:19:52.040Z",
+  "files": [
+    {
+      "path": "services/reports/src/services/report-metrics.ts",
+      "beforeCopy": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R09-security-fix-before\\report-metrics.ts",
+      "sha256": "4e3e26504af09312920a736b1b2d65a7896c867de8a91e24f2a364eea7cb57ca",
+      "bytes": 53019,
+      "crlf": 1714,
+      "lf": 0,
+      "currentSha256": "b89b21ee4b85cfc4c2a4af6fbd905d4dbae67c68b744bce0d0cdc59f6cffdb44",
+      "currentBytes": 66593,
+      "currentEol": {
+        "crlf": 1892,
+        "lf": 0
+      }
+    },
+    {
+      "path": "services/reports/src/services/report-snapshots.service.ts",
+      "beforeCopy": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R09-security-fix-before\\report-snapshots.service.ts",
+      "sha256": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18",
+      "bytes": 4635,
+      "crlf": 0,
+      "lf": 101,
+      "currentSha256": "fb5cb3dd1055cde8d4e97b714f2014e30c5277f3b3d7bead1183d1ded7edeeee",
+      "currentBytes": 4968,
+      "currentEol": {
+        "crlf": 0,
+        "lf": 105
+      }
+    },
+    {
+      "path": "services/reports/src/services/report-metrics.spec.ts",
+      "beforeCopy": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R09-security-fix-before\\report-metrics.spec.ts",
+      "sha256": "554f79ab86015307b97b6352b1410b41f6067f5de0bb60a39867e0a71525112d",
+      "bytes": 20959,
+      "crlf": 676,
+      "lf": 0,
+      "currentSha256": "07f1779118ba752bbe78f48ae2fd5aa57fea4ba98f47d08e6acdfa19122ecfea",
+      "currentBytes": 21535,
+      "currentEol": {
+        "crlf": 685,
+        "lf": 0
+      }
+    },
+    {
+      "path": "services/reports/src/services/report-snapshots.service.spec.ts",
+      "beforeCopy": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R09-security-fix-before\\report-snapshots.service.spec.ts",
+      "sha256": "8f4d02c57d5ccadc9550b144200fe9656da16597ae65638779727657417f73c5",
+      "bytes": 4198,
+      "crlf": 0,
+      "lf": 77,
+      "currentSha256": "681e916daa137b84569a9b245eb6bed2dec799587ebb055002cf7d8dd4a4d2d1",
+      "currentBytes": 11064,
+      "currentEol": {
+        "crlf": 0,
+        "lf": 162
+      }
+    }
+  ],
+  "diff": "artifacts/workflow-recovery-20261001/execution/reports/R09-source-fix.diff",
+  "testCommand": "NODE_OPTIONS=--max-old-space-size=512 pnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-metrics.spec.ts src/services/report-snapshots.service.spec.ts",
+  "verification": {
+    "originalFailureDemonstration": "held pending root resource grant",
+    "focusedJest": "not run",
+    "canonicalBuild": "not run",
+    "nativeReport": "not run",
+    "independentCold": "not run"
+  },
+  "semantics": [
+    "Selected validated Analytics metadata retained, never raw payload",
+    "CapturedAt/dataThrough remain distinct; no completeness inference",
+    "Point snapshots have no invented historical coverage interval",
+    "Unknown units explicitly unsupported",
+    "Safe authorized report scope versus metric-specific/tenant-wide attribution distinct",
+    "Old rows insert-only, no migration"
+  ],
+  "originalRegressionHelper": "artifacts/workflow-recovery-20261001/execution/reports/R09-before-regression.cjs",
+  "heldResource": {
+    "lastHostMiB": 927,
+    "measuredAt": "source-prep gate",
+    "Jest": "root release pending LP06 closure, heap512 plus host512/VM1536 gates",
+    "build": "host1536 required, held",
+    "native": "explicit root grant required"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "buildId": "PHv4HRyfDblV6aSF3A27o",
+  "retainedPriorPrefix": "da08-connected-2026-10-04T02-38-38.849Z-4b4d06fe-5696-4dff-96f0-67c2305f979e.json",
+  "checks": [
+    {
+      "name": "native Chrome 200% setting admission",
+      "phase": "before"
+    },
+    {
+      "name": "native Chrome 200% setting admission",
+      "phase": "pass",
+      "detail": {
+        "setting": "chrome://settings/appearance select#zoomLevel=2",
+        "before": {
+          "width": 390,
+          "dpr": 1,
+          "scale": 1,
+          "zoom": "1"
+        },
+        "after": {
+          "width": 195,
+          "dpr": 2,
+          "scale": 1,
+          "zoom": "1",
+          "transform": "none"
+        }
+      }
+    },
+    {
+      "name": "private local session and read-only request boundary",
+      "phase": "before"
+    },
+    {
+      "name": "private local session and read-only request boundary",
+      "phase": "pass",
+      "detail": {
+        "role": "local-admin",
+        "contextIsolated": true,
+        "nonReadBusinessRequestsBlocked": true,
+        "externalHTTPBlocked": true
+      }
+    },
+    {
+      "name": "recording actual alert-detail handoff",
+      "phase": "before"
+    },
+    {
+      "name": "recording actual alert-detail handoff",
+      "phase": "failed",
+      "detail": {
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "Expected values to be strictly equal:",
+        "frames": [
+          "+ actual - expected",
+          "",
+          "+ null",
+          "- 'navigation-site'"
+        ]
+      }
+    }
+  ],
+  "observed": {
+    "recordingResponses": [
+      {
+        "search": "?cameraId=navigation-registry&page=1&limit=50&from=1791079861273&to=1791080041273",
+        "status": 200,
+        "ids": [
+          "owned-da08-recording-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+        ]
+      }
+    ],
+    "handoffs": []
+  }
+}

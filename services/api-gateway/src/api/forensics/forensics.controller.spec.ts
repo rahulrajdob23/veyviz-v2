@@ -62,6 +62,50 @@ describe('ForensicsController', () => {
     ).toBe(RequestMethod.GET);
   });
 
+  it.each([
+    ['cancelSearch', 'searches/:id/cancel', {}],
+    ['retrySearch', 'searches/:id/retry', { retryKey: 'stable-key' }],
+  ] as const)(
+    'requires execution permission and delegates %s to the owner',
+    async (method, path, body) => {
+      const projection = { id: 'search-1', status: 'error' };
+      const adapter = { [method]: jest.fn().mockResolvedValue(projection) };
+      const controller = new ForensicsController(adapter as never);
+      expect(
+        Reflect.getMetadata(
+          PATH_METADATA,
+          ForensicsController.prototype[method],
+        ),
+      ).toBe(path);
+      expect(
+        Reflect.getMetadata(
+          METHOD_METADATA,
+          ForensicsController.prototype[method],
+        ),
+      ).toBe(RequestMethod.POST);
+      expect(
+        Reflect.getMetadata(
+          PERMISSIONS_KEY,
+          ForensicsController.prototype[method],
+        ),
+      ).toEqual(['forensics.searches.execute']);
+      const user = { sub: 'user-1', principalType: 'user' };
+      expect(
+        await controller[method]({ id: 'search-1' }, body as never, 'tenant-a', {
+          user,
+          ip: '127.0.0.1',
+        } as never),
+      ).toBe(projection);
+      expect(adapter[method]).toHaveBeenCalledWith(
+        'search-1',
+        body,
+        'tenant-a',
+        user,
+        '127.0.0.1',
+      );
+    },
+  );
+
   it('keeps canonical and legacy callback routes mapped through the same callback flow', async () => {
     const ownerResponse = { id: 'search-1' };
     const forensicsService = {

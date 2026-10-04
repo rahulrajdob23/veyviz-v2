@@ -1,0 +1,161 @@
+{
+  "status": "passed",
+  "runId": "15b6e41a-c256-441a-bf22-e3cece061c47",
+  "dbName": "watchlist_withdrawal_after_15b6e41ac256441abf22e3cece061c47",
+  "tenantId": "withdrawal-977fccb2-c53d-4a96-a85c-28a39b7f9a18",
+  "personId": "e5bbe1a3-f475-48c1-9505-66a2908a3d43",
+  "startedAt": "2026-10-02T17:44:30.089Z",
+  "pins": [
+    {
+      "source": "services/alerts/src/http-rpc-exception.filter.ts",
+      "dist": "services/alerts/dist/http-rpc-exception.filter.js",
+      "sourceSha256": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+      "distSha256": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-person.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-person.model.js",
+      "sourceSha256": "e7946172ca679959405458f1003e413dc542575c4e93fd470596726defb7541a",
+      "distSha256": "5dbef718dce5a4b34e992b6748791e90a42ba7238978ed99511d35987e0847d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-match.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-match.model.js",
+      "sourceSha256": "69259b7b6f784eb5ea549fde43d31d0dc0994a1aca784d69a2972f2f027a13ed",
+      "distSha256": "874c8bad069d616c5c03b4cf77dba68f282e90399829a2f4faa680d1d9cb966c"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-subscriber.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-subscriber.model.js",
+      "sourceSha256": "3e9c669ee68327e807168024e9902e7042015840620b82f12e96c6535ec39eac",
+      "distSha256": "4c2ad871201532b914a5b7955abab1fbae11b91e8877e140518ebe1fd4ecdc60"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-sync-config.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-sync-config.model.js",
+      "sourceSha256": "880af9e5014e9db6bec7b9d5c400e71e328fc5901c9c181272ea5cbeee77f05b",
+      "distSha256": "9200691d1b5fdd2d3c085816bdfa471cd448b945cdf955e17e76ff7adb81e6d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-policy.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-policy.model.js",
+      "sourceSha256": "1824f496b1cbc56dd76f7b85bef0d2b0b524172ed33ddef7bc21c1979e26faf0",
+      "distSha256": "a3f2dbe6ee2392a3659774ee4167163951c0de6fa2dbea6022a0a5a2e65f46e6"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.store.ts",
+      "dist": "services/watchlist/dist/services/watchlist.store.js",
+      "sourceSha256": "c5b505f627a05ab1d353ae6b091adb383771c0cfa9e924bdc8b4787f90ca98ee",
+      "distSha256": "9690e0ec25ddb17828ec3284c915ebae796411dc671f4aaed028bf686081a7b0"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.service.ts",
+      "dist": "services/watchlist/dist/services/watchlist.service.js",
+      "sourceSha256": "62564084150f0749ea4f704ba273a00f25e6cb37521ef7c7033e83eefa78c55b",
+      "distSha256": "d937ac34777e35a3afa74bf82b3d3966a4befbcbf87a02520f5379bac9d7f477"
+    },
+    {
+      "source": "services/watchlist/src/services/storage.service.ts",
+      "dist": "services/watchlist/dist/services/storage.service.js",
+      "sourceSha256": "60c30951dade4cccf836fe2b8548584b2d6d912bf16204ba447b47a3df58d2eb",
+      "distSha256": "6797133779730b7ebfe1f255ccb476eb5922a8241d2cf750d6550f70c60925da"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.service.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.service.js",
+      "sourceSha256": "ea80f4fc3f1ba9629b62e77c968de76fc0f5f6ca22debd41d9d68c8325e93787",
+      "distSha256": "877718db486a85b3d1202f7232f456ffc68fad10872201a4b3b156e52c57bbf7"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.controller.js",
+      "sourceSha256": "6642c04e9a19b430b8e9e35d1af7a7d81d1004da3194e2266afd93f8b58c94f9",
+      "distSha256": "285b4a562e07a4d7eb13a0250799a48538b43e05d861f568ad5a11f5171e22cd"
+    },
+    {
+      "source": "services/alerts/src/services/watchlist-events.service.ts",
+      "dist": "services/alerts/dist/services/watchlist-events.service.js",
+      "sourceSha256": "390fceb9fcafbe3368be92cad002120cf40edae42886bd3f657a390fca9318c4",
+      "distSha256": "e10dfcd26b661001da8c091a29df593551418f1713912db9d6fde640281e309f"
+    }
+  ],
+  "checks": [
+    "Original Mongo→Redis fault cold-retry projects the retained PII-free stable withdrawal once; repeat and same-ID reenrollment cannot restore profile",
+    "Lost Redis projection acknowledgement reuses exact logical event/cursor with no duplicate stream append",
+    "Update paused before real Mongo conditional write cannot upsert/resurrect a terminal row",
+    "Update paused after real Mongo write is refused atomically by terminal Redis fence; last-seen cannot restore cache",
+    "Concurrent independent native owners preserve one terminal identity/stream event",
+    "Snapshot cursor-before-inventory boundary keeps concurrent withdrawal replayable",
+    "Cold native adaptive poller independently claims and recovers pending withdrawal without another human DELETE",
+    "Owned Redis stream/fence loss restores terminal guards before sync/upsert and requires missing/ahead cursor reset; same logical withdrawal IDs survive",
+    "Actual native Alerts fresh current-profile/threshold RPC refuses withdrawn profile; admitted-in-flight race remains separate"
+  ],
+  "limitations": [
+    "Native Watchlist store/service/domain/controller, real Mongo and real Redis; synthetic initial profile/data URL with native storage disabled.",
+    "Fault disconnects only the first store-owned Redis client after its real Mongo deletion has completed, before native MULTI; no Redis reply or Mongo result fabrication.",
+    "Actual Alerts WatchlistEventsService current lookup/threshold RPC is separate from worker inference/application and a full qualifying Alert journey.",
+    "Snapshot content is inspected, not claimed worker-applied. No external storage/provider/messages, global Redis command, cleanup, database drop, or deployment.",
+    "Some owned native pollers paused only for deterministic race barriers; the cold-restart case admits the actual native adaptive poller. No physical process kill is claimed.",
+    "Only the unique fixture tenant stream/fence keys are removed for declared Redis-state-loss inputs. No FLUSH, shared Redis stop or other tenant mutation.",
+    "An already-admitted Alert finishing after withdrawal is separate and unproved by fresh current-authority refusal."
+  ],
+  "fixturesRetained": true,
+  "driverSha256": "f35dd97f5cad7d177a4514f7c26b40d41fd546fb9a1bb39a5bedc5af8d3eafa3",
+  "helperSha256": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+  "initialFault": {
+    "immutableIdentity": {
+      "eventId": "f323fe49-4826-4fe4-893d-df7d4a962400",
+      "occurredAt": "2026-10-02T17:44:30.886Z"
+    },
+    "terminalRow": {
+      "_id": "6abfed7edc7de3b2ec05c86b",
+      "personId": "e5bbe1a3-f475-48c1-9505-66a2908a3d43",
+      "tenantId": "withdrawal-977fccb2-c53d-4a96-a85c-28a39b7f9a18",
+      "createdAt": "2026-10-02T17:44:30.842Z",
+      "updatedAt": "2026-10-02T17:44:30.899Z",
+      "withdrawal": {
+        "personId": "e5bbe1a3-f475-48c1-9505-66a2908a3d43",
+        "eventId": "f323fe49-4826-4fe4-893d-df7d4a962400",
+        "occurredAt": "2026-10-02T17:44:30.886Z",
+        "status": "pending",
+        "attemptCount": 0,
+        "nextAttemptAt": "2026-10-02T17:44:35.898Z"
+      }
+    },
+    "independentRedisPing": "PONG"
+  },
+  "snapshotRace": {
+    "nextCursor": "1790963071377-0",
+    "people": [],
+    "changes": [
+      {
+        "cursor": "1790963071423-0",
+        "type": "watchlist.person.delete",
+        "personId": "29373492-ab96-47c0-b8ca-ca46e6c79421"
+      }
+    ]
+  },
+  "stage": "cold native poller resumes pending withdrawal without DELETE request",
+  "beforeOwnedRedisLoss": {
+    "latest": "1790963078086-0",
+    "rows": 14
+  },
+  "afterOwnedRedisLoss": {
+    "snapshot": {
+      "people": [],
+      "nextCursor": "1790963078243-0"
+    },
+    "events": 7,
+    "originalLogicalId": "f323fe49-4826-4fe4-893d-df7d4a962400"
+  },
+  "lateCurrentLookup": {
+    "person": null,
+    "threshold": {
+      "resolved": false,
+      "thresholdApplied": null,
+      "thresholdSource": "unknown",
+      "reasonCode": "watchlist_person_not_found_or_wrong_tenant"
+    }
+  },
+  "finishedAt": "2026-10-02T17:44:38.508Z"
+}

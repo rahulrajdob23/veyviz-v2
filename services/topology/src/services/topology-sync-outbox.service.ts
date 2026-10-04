@@ -148,7 +148,7 @@ export class TopologySyncOutboxService {
       entityType: 'cameraCalibration',
       entityId: calibration.id,
       entityVersion: calibration.calibrationVersion,
-      payload: toTopologySyncCameraCalibration(calibration),
+      payload: toTopologySyncCameraCalibration(calibration, true),
     });
   }
 

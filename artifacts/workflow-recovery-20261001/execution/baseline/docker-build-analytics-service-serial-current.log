@@ -1,0 +1,204 @@
+ Image workflow-recovery-local-analytics-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 684B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.72kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.4s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB done
+#6 DONE 0.0s
+
+#7 [builder  1/14] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#7 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.1s done
+#7 DONE 0.1s
+
+#8 [internal] load build context
+#8 transferring context: 1.93MB 0.2s done
+#8 DONE 0.2s
+
+#9 [builder  2/14] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  3/14] WORKDIR /app
+#10 CACHED
+
+#11 [builder  4/14] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  5/14] COPY services/analytics/package.json services/analytics/package.json
+#12 DONE 0.1s
+
+#13 [builder  6/14] COPY libs/contracts/package.json libs/contracts/package.json
+#13 DONE 0.1s
+
+#14 [builder  7/14] COPY libs/shared/package.json libs/shared/package.json
+#14 DONE 0.1s
+
+#15 [builder  8/14] COPY tsconfig.base.json ./tsconfig.base.json
+#15 DONE 0.1s
+
+#16 [builder  9/14] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile --config.auto-install-peers=false --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/analytics...
+#16 0.439 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#16 2.978 Scope: 3 of 4 workspace projects
+#16 3.590 
+#16 3.590    ╭──────────────────────────────────────────────────────────────────╮
+#16 3.590    │                                                                  │
+#16 3.590    │                Update available! 9.12.3 → 12.8.1.                │
+#16 3.590    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#16 3.590    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#16 3.590    │                                                                  │
+#16 3.590    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#16 3.590    │                                                                  │
+#16 3.590    ╰──────────────────────────────────────────────────────────────────╯
+#16 3.590 
+#16 3.705 Progress: resolved 0, reused 1, downloaded 0, added 0
+#16 3.781 services/analytics                       |  WARN  deprecated eslint@8.57.1
+#16 4.713 Progress: resolved 814, reused 812, downloaded 0, added 0
+#16 5.715 Progress: resolved 816, reused 814, downloaded 0, added 0
+#16 5.987  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#16 6.043 .                                        | +815 ++++++++++++++++++++++++++++++++
+#16 6.718 Progress: resolved 816, reused 814, downloaded 0, added 305
+#16 7.716 Progress: resolved 816, reused 814, downloaded 0, added 812
+#16 7.858 Progress: resolved 816, reused 814, downloaded 0, added 815, done
+#16 9.187 . prepare$ husky install
+#16 9.283 . prepare: husky - install command is DEPRECATED
+#16 9.290 . prepare: HUSKY=0 skip install
+#16 9.291 . prepare: Done
+#16 9.319 Done in 6.9s
+#16 DONE 9.6s
+
+#17 [builder 10/14] COPY libs/contracts ./libs/contracts
+#17 DONE 0.3s
+
+#18 [builder 11/14] COPY libs/shared ./libs/shared
+#18 DONE 0.1s
+
+#19 [builder 12/14] COPY services/analytics ./services/analytics
+#19 DONE 0.1s
+
+#20 [builder 13/14] RUN pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/analytics build
+#20 0.939 
+#20 0.939 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 0.939 > tsc -p tsconfig.build.json
+#20 0.939 
+#20 8.283 
+#20 8.283 > @veyviz/shared@0.0.1 build /app/libs/shared
+#20 8.283 > tsc -p tsconfig.build.json
+#20 8.283 
+#20 14.39 
+#20 14.39 > @veyviz/analytics@0.0.1 prebuild /app/services/analytics
+#20 14.39 > pnpm --filter @veyviz/contracts run build
+#20 14.39 
+#20 14.92 
+#20 14.92 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 14.92 > tsc -p tsconfig.build.json
+#20 14.92 
+#20 20.94 
+#20 20.94 > @veyviz/analytics@0.0.1 build /app/services/analytics
+#20 20.94 > nest build
+#20 20.94 
+#20 DONE 29.7s
+
+#21 [builder 14/14] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --config.auto-install-peers=false --filter @veyviz/analytics deploy --prod /out   && sh /prune-node-runtime.sh /out
+#21 1.298 Packages are copied from the content-addressable store to the virtual store.
+#21 1.298   Content-addressable store is at: /pnpm/store/v3
+#21 1.298   Virtual store is at:             ../out/node_modules/.pnpm
+#21 1.382 Progress: resolved 1, reused 0, downloaded 0, added 0
+#21 2.387 Progress: resolved 11, reused 2, downloaded 9, added 0
+#21 3.389 Progress: resolved 23, reused 2, downloaded 21, added 0
+#21 3.668 services/analytics                       |  WARN  deprecated eslint@8.57.1
+#21 4.389 Progress: resolved 39, reused 2, downloaded 37, added 0
+#21 5.389 Progress: resolved 44, reused 2, downloaded 42, added 0
+#21 6.390 Progress: resolved 45, reused 2, downloaded 43, added 0
+#21 7.391 Progress: resolved 77, reused 2, downloaded 75, added 0
+#21 8.392 Progress: resolved 98, reused 2, downloaded 96, added 0
+#21 9.393 Progress: resolved 138, reused 2, downloaded 136, added 0
+#21 10.39 Progress: resolved 203, reused 2, downloaded 201, added 0
+#21 11.39 Progress: resolved 293, reused 2, downloaded 291, added 0
+#21 12.40 Progress: resolved 390, reused 2, downloaded 386, added 0
+#21 13.40 Progress: resolved 474, reused 2, downloaded 471, added 0
+#21 14.40 Progress: resolved 544, reused 2, downloaded 541, added 0
+#21 15.40 Progress: resolved 631, reused 2, downloaded 627, added 0
+#21 16.40 Progress: resolved 715, reused 2, downloaded 711, added 0
+#21 17.40 Progress: resolved 718, reused 2, downloaded 714, added 0
+#21 18.40 Progress: resolved 786, reused 2, downloaded 781, added 0
+#21 19.40 Progress: resolved 816, reused 2, downloaded 812, added 0
+#21 19.92  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#21 19.96 .                                        | +191 +++++++++++++++++++
+#21 20.40 Progress: resolved 818, reused 2, downloaded 814, added 189
+#21 20.77 Progress: resolved 818, reused 2, downloaded 814, added 191, done
+#21 20.84 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#21 21.36 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#21 21.36 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#21 21.36 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#21 21.36 .../node_modules/@nestjs/core postinstall:                                          
+#21 21.36 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#21 21.36 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#21 21.38 .../node_modules/@nestjs/core postinstall:                              Annual budget: $127,113
+#21 21.39 .../node_modules/@nestjs/core postinstall:                              Current balance: $19,512
+#21 21.39 .../node_modules/@nestjs/core postinstall:                                          
+#21 21.39 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#21 21.39 .../node_modules/@nestjs/core postinstall:                                          
+#21 21.42 .../node_modules/@nestjs/core postinstall: Done
+#21 21.71 . prepare$ husky install
+#21 21.81 . prepare: husky - install command is DEPRECATED
+#21 21.83 . prepare: HUSKY=0 skip install
+#21 21.83 . prepare: Done
+#21 21.84  WARN  Issues with peer dependencies found
+#21 21.84 .
+#21 21.84 └─┬ @commitlint/cli 19.8.1
+#21 21.84   └─┬ @commitlint/load 19.8.1
+#21 21.84     └─┬ cosmiconfig-typescript-loader 6.2.0
+#21 21.84       └── ✕ missing peer @types/node@"*"
+#21 21.84 Peer dependencies that should be installed:
+#21 21.84   @types/node@"*"
+#21 21.84 
+#21 21.84 services/analytics
+#21 21.84 └─┬ ts-loader 9.5.4
+#21 21.84   └── ✕ missing peer webpack@5.104.1
+#21 21.84 Peer dependencies that should be installed:
+#21 21.84   webpack@5.104.1
+#21 21.84 
+#21 DONE 22.4s
+
+#22 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#22 CACHED
+
+#23 [runner 3/5] WORKDIR /app
+#23 CACHED
+
+#24 [runner 4/5] COPY --from=builder /out ./
+#24 DONE 1.0s
+
+#25 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#25 DONE 0.7s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 1.9s done
+#26 exporting manifest sha256:5186b5c8768009566aaa5b48f2553f063a38d36ece9c7955d516ac7526f08c50 0.0s done
+#26 exporting config sha256:3a363f24876be095c4f53fedb2d48d6427e64fbf8d7296393d399f99c2dcfe09 0.0s done
+#26 exporting attestation manifest sha256:9f857ddf9adbc4a153db91a55fc72f0fafe06a52cc0c948e4ff42249342ba367 0.0s done
+#26 exporting manifest list sha256:8a9829e85113170031f9c69b8c8501390e4de634f00316ed7fe5d7141333a6f4 0.0s done
+#26 naming to docker.io/library/workflow-recovery-local-analytics-service:latest
+#26 naming to docker.io/library/workflow-recovery-local-analytics-service:latest done
+#26 unpacking to docker.io/library/workflow-recovery-local-analytics-service:latest
+#26 unpacking to docker.io/library/workflow-recovery-local-analytics-service:latest 1.3s done
+#26 DONE 3.3s
+
+#27 resolving provenance for metadata file
+#27 DONE 0.0s
+ Image workflow-recovery-local-analytics-service Built 

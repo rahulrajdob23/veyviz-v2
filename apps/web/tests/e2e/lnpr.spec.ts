@@ -1303,7 +1303,7 @@ test.describe('LPR browser slice', () => {
         );
       }
       await confirmation.getByRole('button', { name: 'Done', exact: true }).click();
-      await expect(actionButton).toBeDisabled();
+      await expect(actionButton).toBeEnabled();
       if (index === 0) {
         await expect(inspectorSheet.getByText('operator@example.test')).toBeVisible();
         await expect(inspectorSheet.getByText(note, { exact: true })).toBeVisible();
@@ -1312,6 +1312,35 @@ test.describe('LPR browser slice', () => {
     expect(new Set(decisionKeys).size).toBe(6);
     expect(savedPolicyCount).toBe(0);
     expect(operationsLedgerCalls).toBe(0);
+  });
+
+  test('a newly confirmed identical decision keeps its new note and receives a fresh key', async ({ page }) => {
+    await installBrowserStubs(page);
+    const requests: Request[] = [];
+    await mockLprApis(page, { onVisitDecision: (_body, request) => requests.push(request) });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto('/en/lnpr', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('row', { name: /DL10CV8821/i }).click();
+    const inspector = page.getByRole('dialog', { name: 'Visit inspector' });
+    const confirmation = page.getByRole('dialog', { name: 'Confirm visit decision' });
+    for (const note of ['First confirmed note', 'Second confirmed note', 'Cold confirmed note']) {
+      if (requests.length === 2) {
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.getByRole('row', { name: /DL10CV8821/i }).click();
+      }
+      await inspector.getByRole('button', { name: 'Denied entry', exact: true }).click();
+      await expect(confirmation.getByLabel('Optional note')).toHaveValue('');
+      await confirmation.getByLabel('Optional note').fill(note);
+      await confirmation.getByRole('button', { name: 'Save decision', exact: true }).click();
+      await expect(confirmation.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+      await confirmation.getByRole('button', { name: 'Done', exact: true }).click();
+      await expect(inspector.getByText(note, { exact: true })).toBeVisible();
+    }
+    expect(requests).toHaveLength(3);
+    expect(new Set(requests.map((request) => request.headers()['idempotency-key'])).size).toBe(3);
+    expect(requests.map((request) => request.postDataJSON().approvalNote)).toEqual([
+      'First confirmed note', 'Second confirmed note', 'Cold confirmed note',
+    ]);
   });
 
   test('visit decision and serious-action confirmation are usable with the keyboard alone', async ({
@@ -1519,7 +1548,7 @@ test.describe('LPR browser slice', () => {
     );
     await expect(
       inspector.getByRole('button', { name: 'Denied entry', exact: true }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     await expect(
       inspector.getByRole('button', { name: 'Authorized once', exact: true }),
     ).toBeEnabled();
@@ -1569,6 +1598,9 @@ test.describe('LPR browser slice', () => {
     ).toBeVisible({ timeout: 7_000 });
     await expect(confirmation.getByText('Checking whether the decision saved...')).toHaveCount(0);
     await expect(confirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
+    await expect
+      .poll(() => confirmation.evaluate((dialog) => dialog.contains(document.activeElement)))
+      .toBe(true);
     expect(decisionWrites).toBe(1);
   });
 

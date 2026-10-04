@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "completed": true,
+  "stage": "complete",
+  "checks": [
+    {
+      "name": "same-retained-clone-empty-ledger-and-original-raw-custody",
+      "pass": true,
+      "result": {
+        "cloneOwnedInputsUnchanged": true,
+        "sourceEventRows": 0,
+        "originalWholeSHA": "b7066571fb7fb40c88131b3a38338532a0524948780213061832bdc708631ff3"
+      }
+    },
+    {
+      "name": "native-newer-event-accepted-once",
+      "pass": true,
+      "result": {
+        "ledgerId": "170c1400ac094430451ac15df68b871c9d6ac7f3b338c59e810477c9fcd66bb3",
+        "contentDigest": "a45cb6785cf03463d05592b3069f53a81815adc5f61e2b7b6856a488a4d885fe",
+        "acceptedAt": "2026-10-03T19:32:48.926Z"
+      }
+    },
+    {
+      "name": "native-late-arrival-observed-at-frozen-range-totals",
+      "pass": true,
+      "result": {
+        "totals": {
+          "acceptedEvents": 2,
+          "entryCrossings": 10,
+          "exitCrossings": 2
+        },
+        "newerAcceptedAt": "2026-10-03T19:32:48.926Z",
+        "lateAcceptedAt": "2026-10-03T19:32:48.937Z"
+      }
+    },
+    {
+      "name": "native-duplicate-exact-replay-without-data-change",
+      "pass": true,
+      "result": {
+        "rows": 2,
+        "SHA": "6688a8967eaa2f72a392d8f527eef0051c0f939a0eb5279ac92ef4e8b0486cf3"
+      }
+    },
+    {
+      "name": "native-corrected-source-event-content-conflict-no-write",
+      "pass": true,
+      "result": {
+        "name": "ExactCrossingError",
+        "code": "content_conflict",
+        "message": "Exact crossing ledger: content_conflict"
+      }
+    },
+    {
+      "name": "native-deletion-shaped-operation-invalid-input-no-write",
+      "pass": true,
+      "result": {
+        "name": "ExactCrossingError",
+        "code": "invalid_input",
+        "message": "Exact crossing ledger: invalid_input"
+      }
+    },
+    {
+      "name": "recreated-native-owner-frozen-range-and-receipts-exact",
+      "pass": true,
+      "result": {
+        "totals": {
+          "acceptedEvents": 2,
+          "entryCrossings": 10,
+          "exitCrossings": 2
+        },
+        "SHA": "6688a8967eaa2f72a392d8f527eef0051c0f939a0eb5279ac92ef4e8b0486cf3"
+      }
+    },
+    {
+      "name": "whole-isolated-clone-only-two-declared-event-additions",
+      "pass": true,
+      "result": {
+        "additions": 2
+      }
+    },
+    {
+      "name": "whole-original-shared-database-readonly-byte-exact",
+      "pass": true,
+      "result": {
+        "SHA": "b7066571fb7fb40c88131b3a38338532a0524948780213061832bdc708631ff3",
+        "originalRowsChanged": 0
+      }
+    }
+  ],
+  "failedReceipt": "A05-source-events-clone-tail-2026-10-03T19-29-50.319Z-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0.json",
+  "failedReceiptSHA": "8ff50879a3e56cb321dffb6713897a97d8e9155f88d5292e4b5c1a5e84e07f4f",
+  "admission": {
+    "nativeStampsChecks": 3,
+    "oldFailureRetained": true,
+    "sourceMessageIds": {
+      "newer": "1-0",
+      "late": "2-0"
+    },
+    "qualification": "Controlled synthetic adapter inputs in native required Redis-ID format; no Redis delivery or acknowledgement claim.",
+    "source": {
+      "artifacts/workflow-recovery-20261001/execution/analytics/A05-source-events-clone-tail.cjs": "5bd1442a1cda927634d028fc81a6943fdb83968e8a8e93f2fdad631788a5fdee",
+      "services/analytics/dist/config/analytics-database.js": "a763a8356fcbfea2556ab4bb26fa91630164612c7641600d12097b0990f72821",
+      "services/analytics/dist/operator-facts/crossing-progress.store.js": "3f211c714317d4a89d13ca3672f0d61f4b1e42046aabefe527829c50fbe58d88",
+      "services/analytics/dist/operator-first/exact-crossing-bridge-adapter.js": "05d89cfe02048406c9fc128c6438031ead47a68c16cb53c3251beff9ad0f2526",
+      "services/analytics/dist/operator-first/exact-crossing-consumer.js": "fb6d13690392574802795ed3614feec918253147d544bc3607568308d228b36a",
+      "services/analytics/dist/operator-first/exact-crossing-ledger.js": "45c591812560eaade4443738ce01a54a21b19d0c7af66f5b1a11b5b23ba81f5f",
+      "services/analytics/dist/operator-first/exact-crossing-metrics.js": "581abb388c182dd1b977ec8bec8ef9cd08687ba228d5958da5684865d6635f29",
+      "services/analytics/src/config/analytics-database.ts": "64102f972414d7a2ecbd5c70c66d503158d0a4b3fd6b0f04e92583f758ab4981",
+      "services/analytics/src/operator-facts/crossing-progress.store.ts": "fc9a3e7d14d3c98413e07abedb125dd23dde5f1ab784401943943a2b27bde20c",
+      "services/analytics/src/operator-first/exact-crossing-bridge-adapter.ts": "fc14c552c1b9b0483015b2d0ee4cc25f4051a0f9e7a9f34a6331dbfe81fcb8f5",
+      "services/analytics/src/operator-first/exact-crossing-consumer.ts": "d6b350a8f65cecfa2d3357d3df3aa27675e3889335b61848a6245c6a81a5d6b5",
+      "services/analytics/src/operator-first/exact-crossing-ledger.ts": "c43e07f37b78a2f115edffeddbeb2348c16dc334a4db886ef14e8d603bebf8b3",
+      "services/analytics/src/operator-first/exact-crossing-metrics.ts": "6f3b5b57f9b110993eca080d61e45276e0ba4e69c69f7bd990e02a490ed3f231"
+    },
+    "helperSHA": "12ebd402137fb701dd033e2e194dfd376d588b10c0f6b823dd3b95702e94ef81",
+    "failedReceiptSHA": "8ff50879a3e56cb321dffb6713897a97d8e9155f88d5292e4b5c1a5e84e07f4f",
+    "database": "workflow_a05_clone_f55a28f5b09c4999ad4bbf1c6e5431e0",
+    "networkStarted": false
+  },
+  "dbName": "workflow_a05_clone_f55a28f5b09c4999ad4bbf1c6e5431e0",
+  "originalDbName": "veyviz_prod_analytics",
+  "tenantId": "workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46",
+  "config": {
+    "contractVersion": 1,
+    "maxItemsPerMessage": 8,
+    "registryMaxEntries": 8,
+    "limits": {
+      "maxIdentityBytes": 256,
+      "maxAssignments": 8,
+      "maxRangeMs": 86400000,
+      "maxPageSize": 20,
+      "maxAggregateEvents": 100,
+      "queryTimeoutMs": 5000
+    },
+    "assignments": [
+      {
+        "tenantId": "workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46",
+        "publisherId": "A05-owned-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0",
+        "publisherGeneration": "1",
+        "sourceStream": "tenant:workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46:publisher:A05-owned-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0:analytics:footfall",
+        "canonicalCameraId": "camera-A-03a33971-7e43-4757-a80d-911f426f4f46",
+        "itemKey": "geometry-A-03a33971-7e43-4757-a80d-911f426f4f46",
+        "boundaryId": "geometry-A-03a33971-7e43-4757-a80d-911f426f4f46",
+        "allowedContractVersions": [
+          1
+        ]
+      }
+    ],
+    "consumer": {
+      "group": "veyviz-r1a-exact-a05-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0",
+      "startId": "0-0",
+      "readCount": 8,
+      "blockMs": 100,
+      "reclaimIdleMs": 1000,
+      "reclaimCount": 8,
+      "maxReclaimPages": 1,
+      "retryBackoffMs": 100
+    },
+    "coverage": {
+      "contractVersion": "r1a.finite-fixture-coverage.v1",
+      "status": "collecting",
+      "fixtureRunId": "r1a-a05-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0",
+      "approvalDigest": "1f865ad7e4b0431ee3ca63b5dd614091eeb7ea94963fa10f54cfeb875ba44a52",
+      "tenantId": "workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46",
+      "siteId": "site-A-03a33971-7e43-4757-a80d-911f426f4f46",
+      "timePolicyVersion": 1,
+      "fromInclusive": "2026-10-02T16:00:00.000Z",
+      "publisherId": "A05-owned-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0",
+      "publisherGeneration": "1",
+      "sourceStream": "tenant:workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46:publisher:A05-owned-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0:analytics:footfall",
+      "consumerStartId": "0-0",
+      "seal": null,
+      "expectedReceipts": [
+        {
+          "sourceEventId": "A05-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0-newer",
+          "cameraId": "camera-A-03a33971-7e43-4757-a80d-911f426f4f46",
+          "boundaryId": "geometry-A-03a33971-7e43-4757-a80d-911f426f4f46",
+          "observedAt": "2026-10-02T16:45:00.000Z",
+          "entryDelta": 7,
+          "exitDelta": 1
+        },
+        {
+          "sourceEventId": "A05-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0-late",
+          "cameraId": "camera-A-03a33971-7e43-4757-a80d-911f426f4f46",
+          "boundaryId": "geometry-A-03a33971-7e43-4757-a80d-911f426f4f46",
+          "observedAt": "2026-10-02T16:15:00.000Z",
+          "entryDelta": 3,
+          "exitDelta": 1
+        }
+      ]
+    },
+    "ownerDatabaseName": "workflow_a05_clone_f55a28f5b09c4999ad4bbf1c6e5431e0"
+  },
+  "inputs": {
+    "newer": {
+      "tenantId": "workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46",
+      "publisherId": "A05-owned-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0",
+      "producerGeneration": "1",
+      "contractVersion": 1,
+      "eventFamily": "crossing",
+      "sourceEventId": "A05-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0-newer",
+      "cameraId": "camera-A-03a33971-7e43-4757-a80d-911f426f4f46",
+      "boundaryId": "geometry-A-03a33971-7e43-4757-a80d-911f426f4f46",
+      "observedAt": "2026-10-02T16:45:00.000Z",
+      "entryDelta": 7,
+      "exitDelta": 1
+    },
+    "late": {
+      "tenantId": "workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46",
+      "publisherId": "A05-owned-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0",
+      "producerGeneration": "1",
+      "contractVersion": 1,
+      "eventFamily": "crossing",
+      "sourceEventId": "A05-f55a28f5-b09c-4999-ad4b-bf1c6e5431e0-late",
+      "cameraId": "camera-A-03a33971-7e43-4757-a80d-911f426f4f46",
+      "boundaryId": "geometry-A-03a33971-7e43-4757-a80d-911f426f4f46",
+      "observedAt": "2026-10-02T16:15:00.000Z",
+      "entryDelta": 3,
+      "exitDelta": 1
+    }
+  },
+  "range": {
+    "tenantId": "workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46",
+    "assignments": [
+      {
+        "cameraId": "camera-A-03a33971-7e43-4757-a80d-911f426f4f46",
+        "boundaryId": "geometry-A-03a33971-7e43-4757-a80d-911f426f4f46"
+      }
+    ],
+    "fromInclusive": "2026-10-02T16:00:00.000Z",
+    "toExclusive": "2026-10-02T17:00:00.000Z"
+  },
+  "sourceBefore": {
+    "artifacts/workflow-recovery-20261001/execution/analytics/A05-source-events-clone-tail.cjs": "5bd1442a1cda927634d028fc81a6943fdb83968e8a8e93f2fdad631788a5fdee",
+    "services/analytics/dist/config/analytics-database.js": "a763a8356fcbfea2556ab4bb26fa91630164612c7641600d12097b0990f72821",
+    "services/analytics/dist/operator-facts/crossing-progress.store.js": "3f211c714317d4a89d13ca3672f0d61f4b1e42046aabefe527829c50fbe58d88",
+    "services/analytics/dist/operator-first/exact-crossing-bridge-adapter.js": "05d89cfe02048406c9fc128c6438031ead47a68c16cb53c3251beff9ad0f2526",
+    "services/analytics/dist/operator-first/exact-crossing-consumer.js": "fb6d13690392574802795ed3614feec918253147d544bc3607568308d228b36a",
+    "services/analytics/dist/operator-first/exact-crossing-ledger.js": "45c591812560eaade4443738ce01a54a21b19d0c7af66f5b1a11b5b23ba81f5f",
+    "services/analytics/dist/operator-first/exact-crossing-metrics.js": "581abb388c182dd1b977ec8bec8ef9cd08687ba228d5958da5684865d6635f29",
+    "services/analytics/src/config/analytics-database.ts": "64102f972414d7a2ecbd5c70c66d503158d0a4b3fd6b0f04e92583f758ab4981",
+    "services/analytics/src/operator-facts/crossing-progress.store.ts": "fc9a3e7d14d3c98413e07abedb125dd23dde5f1ab784401943943a2b27bde20c",
+    "services/analytics/src/operator-first/exact-crossing-bridge-adapter.ts": "fc14c552c1b9b0483015b2d0ee4cc25f4051a0f9e7a9f34a6331dbfe81fcb8f5",
+    "services/analytics/src/operator-first/exact-crossing-consumer.ts": "d6b350a8f65cecfa2d3357d3df3aa27675e3889335b61848a6245c6a81a5d6b5",
+    "services/analytics/src/operator-first/exact-crossing-ledger.ts": "c43e07f37b78a2f115edffeddbeb2348c16dc334a4db886ef14e8d603bebf8b3",
+    "services/analytics/src/operator-first/exact-crossing-metrics.ts": "6f3b5b57f9b110993eca080d61e45276e0ba4e69c69f7bd990e02a490ed3f231"
+  },
+  "helperSHA": "12ebd402137fb701dd033e2e194dfd376d588b10c0f6b823dd3b95702e94ef81",
+  "sourceMessageIds": {
+    "newer": "1-0",
+    "late": "2-0"
+  },
+  "qualifications": [
+    "Resumes only unexecuted event steps in the exact retained isolated clone; no fixture or owner-index replay.",
+    "Original shared database read-only; clone/native-bridge/frozen-ledger layer only.",
+    "Retained PASS11 supplies original genuine Gateway/IAM and supported verified-empty correction proof.",
+    "Unsupported event correction/deletion refused by actual native immutable owner contract; no invented deletion endpoint.",
+    "Collecting finite fixture only, no fabricated publisher fence/drain or complete coverage."
+  ],
+  "originalBeforeSHA": "b7066571fb7fb40c88131b3a38338532a0524948780213061832bdc708631ff3",
+  "originalBeforeRaw": "A05-source-events-clone-resume-2026-10-03T19-32-48.755Z-15756858-a489-4ced-af47-81a00e8e313e-original-before.ejson",
+  "beforeRaw": "A05-source-events-clone-resume-2026-10-03T19-32-48.755Z-15756858-a489-4ced-af47-81a00e8e313e-before.ejson",
+  "beforeSHA": "28978f41e232831f3334fb5e863ae798e4f92b3558d847de727170e2d93a8743",
+  "newerReceipt": {
+    "ledgerId": "170c1400ac094430451ac15df68b871c9d6ac7f3b338c59e810477c9fcd66bb3",
+    "contentDigest": "a45cb6785cf03463d05592b3069f53a81815adc5f61e2b7b6856a488a4d885fe",
+    "acceptedAt": "2026-10-03T19:32:48.926Z"
+  },
+  "lateReceipt": {
+    "ledgerId": "960125efc07849777b7a81a8b7ddecd62834328bae41d1597967c5cb486452f6",
+    "contentDigest": "a33f6986349890762b07827947bc41c1ee50fff9a5b79d995c57d93045513510",
+    "acceptedAt": "2026-10-03T19:32:48.937Z"
+  },
+  "frozenTotals": {
+    "acceptedEvents": 2,
+    "entryCrossings": 10,
+    "exitCrossings": 2
+  },
+  "acceptedRowsSHA": "6688a8967eaa2f72a392d8f527eef0051c0f939a0eb5279ac92ef4e8b0486cf3",
+  "afterRaw": "A05-source-events-clone-resume-2026-10-03T19-32-48.755Z-15756858-a489-4ced-af47-81a00e8e313e-after.ejson",
+  "afterSHA": "1e59e7b78f7491d02c7c21ebfc178389e09442cb226a38588c8ae26d23fa524f",
+  "originalAfterRaw": "A05-source-events-clone-resume-2026-10-03T19-32-48.755Z-15756858-a489-4ced-af47-81a00e8e313e-original-after.ejson",
+  "originalAfterSHA": "b7066571fb7fb40c88131b3a38338532a0524948780213061832bdc708631ff3",
+  "sourceAfter": {
+    "artifacts/workflow-recovery-20261001/execution/analytics/A05-source-events-clone-tail.cjs": "5bd1442a1cda927634d028fc81a6943fdb83968e8a8e93f2fdad631788a5fdee",
+    "services/analytics/dist/config/analytics-database.js": "a763a8356fcbfea2556ab4bb26fa91630164612c7641600d12097b0990f72821",
+    "services/analytics/dist/operator-facts/crossing-progress.store.js": "3f211c714317d4a89d13ca3672f0d61f4b1e42046aabefe527829c50fbe58d88",
+    "services/analytics/dist/operator-first/exact-crossing-bridge-adapter.js": "05d89cfe02048406c9fc128c6438031ead47a68c16cb53c3251beff9ad0f2526",
+    "services/analytics/dist/operator-first/exact-crossing-consumer.js": "fb6d13690392574802795ed3614feec918253147d544bc3607568308d228b36a",
+    "services/analytics/dist/operator-first/exact-crossing-ledger.js": "45c591812560eaade4443738ce01a54a21b19d0c7af66f5b1a11b5b23ba81f5f",
+    "services/analytics/dist/operator-first/exact-crossing-metrics.js": "581abb388c182dd1b977ec8bec8ef9cd08687ba228d5958da5684865d6635f29",
+    "services/analytics/src/config/analytics-database.ts": "64102f972414d7a2ecbd5c70c66d503158d0a4b3fd6b0f04e92583f758ab4981",
+    "services/analytics/src/operator-facts/crossing-progress.store.ts": "fc9a3e7d14d3c98413e07abedb125dd23dde5f1ab784401943943a2b27bde20c",
+    "services/analytics/src/operator-first/exact-crossing-bridge-adapter.ts": "fc14c552c1b9b0483015b2d0ee4cc25f4051a0f9e7a9f34a6331dbfe81fcb8f5",
+    "services/analytics/src/operator-first/exact-crossing-consumer.ts": "d6b350a8f65cecfa2d3357d3df3aa27675e3889335b61848a6245c6a81a5d6b5",
+    "services/analytics/src/operator-first/exact-crossing-ledger.ts": "c43e07f37b78a2f115edffeddbeb2348c16dc334a4db886ef14e8d603bebf8b3",
+    "services/analytics/src/operator-first/exact-crossing-metrics.ts": "6f3b5b57f9b110993eca080d61e45276e0ba4e69c69f7bd990e02a490ed3f231"
+  },
+  "cleanup": {
+    "connectionsClosed": true,
+    "noListenersOrChildren": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-10-03T08:02:01.992Z",
+  "hashes": {
+    "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-connected-owner.cjs": "cf5a3854bad32818901cd52344a696a87bb51609415038dade9bd8322e0b1ab8",
+    "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-loopback-smtp.cjs": "ae4a12ae9cc7193e4f215d6c6eb48cb5366246ab64fd4f6965ec59a89e73dad9",
+    "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-prepared-pins.json": "41808e512829e466c48a82baafa53e6bab3d8317edaa1b5f46d2c80705b48195",
+    "apps/web/tests/e2e/report-preview-generation-chain-connected-owner.spec.ts": "b2e177bc3f0dfda9a59648f66fc74fc264ac9719a2ee195fdbb85914a1fb5132"
+  },
+  "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-connected-owner.cjs",
+  "proofLimits": [
+    "One valid selected America/New_York /siteA/1h chain; synthetic human grants +native owner inputs; owned FileSDK and capped1 loopback SMTP; no visual/negative/forecast reruns or cloud/deployment."
+  ],
+  "nativePairs": 256,
+  "webBuildId": "dQOstoHwIZFedx31NqH0H"
+}

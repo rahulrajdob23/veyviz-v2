@@ -1,0 +1,29 @@
+✔ negotiates camera health only on the live inventory GET without overriding authentication (53.8036ms)
+✔ calls only approved canonical /api roots and preserves bearer auth (19.2979ms)
+✔ rejects non-HTTPS API bases before bearer or refresh material reaches fetch (15.8583ms)
+✔ allows the pinned mobile v1 namespace and rejects web, absolute, traversal, and unknown paths (17.4564ms)
+✔ normalizes raw and paged canonical responses (13.5285ms)
+✔ preserves legal 428 as an explicit non-retryable gate (14.1366ms)
+✔ surfaces safe RFC 7807 detail and title messages (17.2948ms)
+✔ never hands an untranslated problem key to the owner as a message (15.019ms)
+✔ retries only GET network, 429, and 5xx failures with capped backoff (16.6205ms)
+✔ allows offline persistence only for safe canonical metadata (16.3227ms)
+✔ aborts a request at the configured per-attempt timeout (24.7491ms)
+✔ fails closed on empty or malformed successful JSON without retrying writes (12.0831ms)
+✔ honors caller cancellation without retrying a stale analytics request (11.2428ms)
+✔ lost response and process restart reuse one durable idempotency key (2.0681ms)
+✔ concurrent double tap is a single authoritative mutation (0.3503ms)
+✔ tenant and principal namespaces never reuse keys (0.5336ms)
+✔ 401, 403, retryable and conflict outcomes fail closed without upstream detail (0.5569ms)
+✔ malformed storage and invalid authority never send a mutation (0.2495ms)
+✔ source contains no weak randomness, logging or direct non-mobile route (0.4017ms)
+✔ withholds report handoff outcome when the notification carries no real outcome (2.6852ms)
+✔ does not reinterpret ordinary alert notifications as report delivery (2.0658ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 686.9252

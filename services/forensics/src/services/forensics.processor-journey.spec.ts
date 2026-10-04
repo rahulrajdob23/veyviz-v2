@@ -116,6 +116,7 @@ describe('Forensics processor journey', () => {
     };
 
     const outbox = {
+      isDispatchCurrent: jest.fn(async () => true),
       persistSearchAndDispatches: jest.fn(
         async (search: ForensicsSearchRecord, requests: DispatchRequest[]) => {
           timeline.push('persist');
@@ -441,6 +442,7 @@ describe('Forensics processor journey', () => {
       ),
     };
     const outbox = {
+      isDispatchCurrent: jest.fn(async () => true),
       persistSearchAndDispatches: jest.fn(
         async (search: ForensicsSearchRecord, requests: Array<Record<string, unknown>>) => {
           currentSearch = structuredClone(search);

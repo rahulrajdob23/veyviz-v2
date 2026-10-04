@@ -1,0 +1,7 @@
+﻿{
+    "capturedUtc":  "2026-10-02T21:22:02.2135041Z",
+    "cFreeBytes":  14709657600,
+    "hostFreePhysicalMemoryKiB":  553216,
+    "hostTotalVisibleMemoryKiB":  16387548,
+    "scope":  "Single read-only C: and host RAM recheck after V04 closed; no process, Docker image, container, cache, or build mutation."
+}

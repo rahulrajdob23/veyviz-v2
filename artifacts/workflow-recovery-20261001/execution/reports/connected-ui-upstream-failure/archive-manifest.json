@@ -1,0 +1,44 @@
+{
+  "reason": "Native session admission passes; catchall eager upstream resolution prevents local IAM fixture and denies preview UI; no report verdict",
+  "capturedAt": "2026-10-02T05:41:38.159Z",
+  "entries": [
+    {
+      "file": "reports-connected-ui-after-admission.log",
+      "sha256": "50e93335e1130aeb7f1ede44f2f115f598d78ddd6f4fe41f7b6d8b35a1b5646f"
+    },
+    {
+      "file": "reports-connected-ui-after-di.log",
+      "sha256": "6ff0fb6ef9a2604b6635c49b75568c70bb3011eb82af1052b2064fee1aef5505"
+    },
+    {
+      "file": "reports-connected-ui-browser.log",
+      "sha256": "16f44ca4bf4132f51b1b191e7dcf8d764b1fa9e18f5cb5076fa9e6eaa8a270c6"
+    },
+    {
+      "file": "reports-connected-ui-manifest.json",
+      "sha256": "1dc7020ef58d8158e8a0c62c7ad464534b6502ec7aa1292c72c019fb4141cd55"
+    },
+    {
+      "file": "reports-connected-ui-run.log",
+      "sha256": "266d1f28abd54c224838acf7f24270fe19785cfc0691b496f26620b32014730b"
+    },
+    {
+      "file": "reports-connected-ui-web.log",
+      "sha256": "88022c42ea9a6b84ad08c8ad93185d14311fe77352b8a8ad885fc5ce1149b0ad"
+    },
+    {
+      "file": "reports-connected-ui.cjs",
+      "sha256": "ad4006f396295935f0a4a085312656c992519294744e91308dd75ab9eae54813"
+    },
+    {
+      "file": "reports-connected-ui.json",
+      "sha256": "f9098ada4499451320423cfabeb596aa558e0fa38a2c5974243885dd4d6eb584"
+    },
+    {
+      "traceDirectory": "report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium"
+    },
+    {
+      "traceDirectory": "report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium"
+    }
+  ]
+}

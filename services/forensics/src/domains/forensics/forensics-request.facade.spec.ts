@@ -52,6 +52,15 @@ describe('prepareForensicsSearchRequest', () => {
     });
   });
 
+  it('commits only recording-owner interval and ignores caller time authority; legacy missing interval stays unverified', () => {
+    const recording = { recordingId: 'recording-1', cameraId: 'cam-1', signedUrl: 'https://hub.veyviz.com/media/recording.mp4', tStart: 1000, tEnd: 2000 };
+    const input = { ...base, request: { personIds: ['person-1'], source: { type: 'recording' as const, recordingId: 'recording-1',
+      recordingInterval: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z', basis: 'recordings_owner' as const } } }, recording };
+    expect(prepareForensicsSearchRequest(input).source).toMatchObject({ recordingInterval: { from: '1970-01-01T00:00:01.000Z', to: '1970-01-01T00:00:02.000Z', basis: 'recordings_owner' } });
+    expect(prepareForensicsSearchRequest({ ...input, recording: { ...recording, tStart: undefined, tEnd: undefined } }).source.recordingInterval).toBeUndefined();
+    expect(() => prepareForensicsSearchRequest({ ...input, recording: { ...recording, tEnd: 1000 } })).toThrow('owner interval is invalid');
+  });
+
   it('rejects searches disabled by the tenant feature policy', () => {
     expect(() => prepareForensicsSearchRequest({ ...base, featureEnabled: false })).toThrow(
       ForbiddenException,

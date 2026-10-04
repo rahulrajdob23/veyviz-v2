@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { z } from 'zod';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -10,10 +11,29 @@ const REPORT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_TEMPLATE_METADATA_KEYS = 20;
 const MAX_TEMPLATE_METADATA_BYTES = 4096;
 
+export type ReportRecipientSites = { email: string; siteIds: string[] };
+export const ReportRecipientSitesSchema = z.array(z.object({
+  email: z.string().trim().toLowerCase().email().max(320),
+  siteIds: z.array(z.string().trim().min(1).max(256)
+    .regex(/^[^\s/\\\u0000-\u001f\u007f]+$/).refine(id => id !== 'all' && id !== '*'))
+    .max(500).transform(ids => [...new Set(ids)].sort()),
+}).strict()).max(100).refine(rows => new Set(rows.map(row => row.email)).size === rows.length,
+  'Each report recipient may have only one site assignment');
+
+export function normalizeReportRecipientSites(value: unknown, emails: string[], strict = false): ReportRecipientSites[] {
+  const parsed = ReportRecipientSitesSchema.safeParse(value ?? []);
+  if (!parsed.success || parsed.data.some(row => !emails.includes(row.email))) {
+    if (strict) throw new BadRequestException('Report recipient site assignments require configured emails and explicit site IDs');
+    return [];
+  }
+  return parsed.data;
+}
+
 export type ReportEmailDeliverySettings = {
   enabled: boolean;
   recipients: string[];
   useConfiguredRecipients: boolean;
+  recipientSites?: ReportRecipientSites[];
 };
 
 export type ReportDeliverySettings = {
@@ -46,6 +66,7 @@ export type ReportSettingsInput = {
       enabled?: boolean;
       recipients?: string[];
       useConfiguredRecipients?: boolean;
+      recipientSites?: ReportRecipientSites[];
     };
   };
 };
@@ -138,6 +159,7 @@ function toReportSettingsValue(value?: ReportSettingsInput | null): ReportSettin
         enabled,
         recipients: emails,
         useConfiguredRecipients,
+        recipientSites: normalizeReportRecipientSites(value?.delivery?.email?.recipientSites, emails),
       },
     },
     ...(locale ? { locale } : {}),
@@ -166,9 +188,16 @@ export class ReportSettingsService {
 
   async setSettings(tenantId: string, value: ReportSettingsInput): Promise<ReportSettingsValue> {
     const settings = toReportSettingsValue(value);
+    const assignments = value.delivery?.email?.recipientSites;
+    const preserveEnabled = assignments !== undefined && value.delivery?.email?.enabled === undefined;
+    const preserveSelection = assignments !== undefined && value.delivery?.email?.useConfiguredRecipients === undefined;
     const update: Record<string, unknown> = {
       emails: settings.emails,
-      delivery: settings.delivery,
+      ...(!preserveEnabled ? { 'delivery.email.enabled': settings.delivery.email.enabled } : {}),
+      'delivery.email.recipients': settings.emails,
+      ...(!preserveSelection ? { 'delivery.email.useConfiguredRecipients': settings.delivery.email.useConfiguredRecipients } : {}),
+      ...(assignments !== undefined ? { 'delivery.email.recipientSites':
+        normalizeReportRecipientSites(assignments, settings.emails, true) } : {}),
     };
 
     if (settings.locale !== undefined) {
@@ -184,17 +213,24 @@ export class ReportSettingsService {
       update.templateMetadata = settings.templateMetadata;
     }
 
-    await this.model
+    const saved = await this.model
       .findOneAndUpdate(
         { tenantId },
         {
           $set: update,
+          ...(preserveEnabled || preserveSelection ? { $setOnInsert: {
+            ...(preserveEnabled ? { 'delivery.email.enabled': false } : {}),
+            ...(preserveSelection ? { 'delivery.email.useConfiguredRecipients': true } : {}),
+          } } : {}),
+          ...(assignments === undefined ? {
+            $pull: { 'delivery.email.recipientSites': { email: { $nin: settings.emails } } },
+          } : {}),
         },
         { upsert: true, new: true },
       )
       .lean()
       .exec();
-    return settings;
+    return toReportSettingsValue(saved);
   }
 
   async getEmails(tenantId: string) {

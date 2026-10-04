@@ -1,0 +1,56 @@
+{
+  "prefix": "workflow-face-20261002-b2923808",
+  "tenantId": "gated-community",
+  "fixture": {
+    "personId": "workflow-face-20261002-b2923808-person",
+    "recordingId": "workflow-owner-20261002-fde507d6-recording",
+    "siteId": "workflow-owner-20261002-fde507d6-site",
+    "floorId": "workflow-owner-20261002-fde507d6-floor",
+    "zoneId": "workflow-owner-20261002-fde507d6-zone",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera",
+    "clientId": "workflow-owner-20261002-fde507d6-client",
+    "roleId": "workflow-owner-20261002-fde507d6-role"
+  },
+  "steps": [
+    {
+      "method": "GET",
+      "route": "/web-api/watchlist/workflow-face-20261002-b2923808-person",
+      "status": 200,
+      "responseKeys": [
+        "data"
+      ]
+    },
+    {
+      "method": "POST",
+      "route": "/web-api/forensics/searches",
+      "status": 500,
+      "responseKeys": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance"
+      ],
+      "error": "Internal server error."
+    }
+  ],
+  "externalMessages": false,
+  "watchlist": {
+    "coldRead": true,
+    "faceCount": 1,
+    "notificationsMuted": true,
+    "browserOwnPersonVisible": true
+  },
+  "forensicsBrowser": {
+    "recordingSourceActive": "active",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera",
+    "siteId": "workflow-owner-20261002-fde507d6-site",
+    "zoneId": "workflow-owner-20261002-fde507d6-zone"
+  },
+  "search": {
+    "status": 500,
+    "accepted": false,
+    "state": 500
+  },
+  "completed": false
+}

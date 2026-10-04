@@ -1,4 +1,5 @@
 import { ConfigModule } from '@nestjs/config';
+import { TaxonomyFenceEntity, TaxonomyFenceSchema } from '../models/taxonomy-fence.model';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from '../config/mongo.module';
 import { AgentEntity, AgentSchema } from '../models/agent.model';
@@ -36,6 +37,7 @@ import {
 import { ZoneEntity, ZoneSchema } from '../models/zone.model';
 
 const MODEL_DEFINITIONS = [
+  { name: TaxonomyFenceEntity.name, schema: TaxonomyFenceSchema },
   { name: AgentEntity.name, schema: AgentSchema },
   { name: AiSyncReportEntity.name, schema: AiSyncReportSchema },
   { name: AiRuleCriteriaEntity.name, schema: AiRuleCriteriaSchema },

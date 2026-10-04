@@ -1,0 +1,131 @@
+{
+  "tenantId": "applying-01e1801c",
+  "database": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+  "checks": [
+    {
+      "name": "actual_native_AlertTypes_created_and_TCP_TaxonomyFence_resolves_owned_type",
+      "passed": true
+    },
+    {
+      "name": "actual_current_owner_complete_draft_schema_alert_mapping_publishability_guards_pass",
+      "passed": true
+    }
+  ],
+  "type": {
+    "id": "6ac13873d394aeb90fc22f9d",
+    "key": "local-applying-queue",
+    "label": "Local Applying Queue",
+    "category": "operational",
+    "thresholds": {
+      "low": 0,
+      "medium": 50,
+      "high": 80
+    },
+    "defaultSeverity": "medium",
+    "isDefault": false,
+    "enabled": true,
+    "notifications": {
+      "whatsapp": [],
+      "email": [],
+      "notifyOnSeverities": []
+    }
+  },
+  "resolved": {
+    "local-applying-queue": {
+      "id": "6ac13873d394aeb90fc22f9d",
+      "key": "local-applying-queue",
+      "label": "Local Applying Queue",
+      "category": "operational",
+      "thresholds": {
+        "low": 0,
+        "medium": 50,
+        "high": 80
+      },
+      "defaultSeverity": "medium",
+      "isDefault": false,
+      "enabled": true,
+      "notifications": {
+        "whatsapp": [],
+        "email": [],
+        "notifyOnSeverities": []
+      }
+    }
+  },
+  "mappedDraft": {
+    "schemaVersion": "1",
+    "frame": {
+      "sourceFrameId": "camera-ai03:calibration-frame:9e582736-dad4-456b-a4ba-31dc511cb5d7",
+      "streamVariant": "hd_ai",
+      "width": 640,
+      "height": 360,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+    },
+    "entranceLines": [],
+    "perimeterPolygons": [
+      {
+        "id": "queue-geometry-0",
+        "name": "Queue 0",
+        "enabled": true,
+        "areaType": "queue",
+        "isStall": false,
+        "isCommonArea": true,
+        "points": [
+          {
+            "x": 0.1,
+            "y": 0.1
+          },
+          {
+            "x": 0.4,
+            "y": 0.1
+          },
+          {
+            "x": 0.4,
+            "y": 0.41000000000000003
+          }
+        ],
+        "rule": {
+          "ruleId": "queue-rule-0",
+          "intent": "queue_zone",
+          "objectClass": "person",
+          "countBehavior": "count_latest",
+          "alertTypeKey": "local-applying-queue"
+        }
+      },
+      {
+        "id": "queue-geometry-1",
+        "name": "Queue 1",
+        "enabled": true,
+        "areaType": "queue",
+        "isStall": false,
+        "isCommonArea": true,
+        "points": [
+          {
+            "x": 0.5,
+            "y": 0.1
+          },
+          {
+            "x": 0.8,
+            "y": 0.1
+          },
+          {
+            "x": 0.8,
+            "y": 0.41000000000000003
+          }
+        ],
+        "rule": {
+          "ruleId": "queue-rule-1",
+          "intent": "queue_zone",
+          "objectClass": "person",
+          "countBehavior": "count_latest",
+          "alertTypeKey": "local-applying-queue"
+        }
+      }
+    ],
+    "ignoreRegions": [],
+    "validationErrors": []
+  },
+  "noPublication": true,
+  "status": "pass"
+}

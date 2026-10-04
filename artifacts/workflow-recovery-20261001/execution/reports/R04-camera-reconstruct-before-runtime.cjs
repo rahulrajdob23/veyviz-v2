@@ -1,0 +1,11 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const root=process.cwd(),dir=__dirname,sha=b=>createHash('sha256').update(b).digest('hex');
+const p='services/topology/dist/services/cameras.service.js',bytes=fs.readFileSync(p),text=bytes.toString('utf8');
+const block="        if (typeof query.cameraRef === 'string' && query.cameraRef.trim()) {\n            const cameraRef = query.cameraRef.trim();\n            filter.$or = [{ id: cameraRef }, { cameraId: cameraRef }];\n        }\n";
+assert.equal(text.split(block).length,2);
+const reconstructed=Buffer.from(text.replace(block,''),'utf8');
+const before=JSON.parse(fs.readFileSync(path.join(dir,'R04-core-first-commit-2026-10-03T00-05-43.842Z-efab732e-5c48-44f6-8d96-a144280aba63.json'))).sources.find(x=>x.dist===p);
+assert.equal(sha(reconstructed),before.distSha256);
+const destination=path.join(dir,'R04-camera-before-runtime-reconstructed-cameras.service.js');assert.ok(!fs.existsSync(destination));fs.writeFileSync(destination,reconstructed);
+const provenance={createdAt:new Date().toISOString(),kind:'post-run deterministic reverse patch; not a copy retained before the runtime',sourceDist:p,sourceDistSha256:sha(bytes),removedExactBlock:block,recordedHistoricalDistSha256:before.distSha256,reconstructedArtifact:path.relative(root,destination),reconstructedSha256:sha(reconstructed),comparison:'Exact bytes authenticate to the historical runtime SHA256 recorded before the camera source lease. Original D09 manifest and product dist were not modified.'};
+fs.writeFileSync(path.join(dir,'R04-CAMERA-BEFORE-RUNTIME-RECONSTRUCTION.json'),JSON.stringify(provenance,null,2)+'\n');console.log(JSON.stringify(provenance));

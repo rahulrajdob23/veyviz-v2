@@ -1,0 +1,7 @@
+{
+  "services/lpr/src/domains/lpr-read.service.ts": "a0617adf6817b843f1800a99479e5efb44f872b8503ea8b4cffdaaf6cb6f5f32",
+  "libs/contracts/src/report-owner-summary.ts": "46ed56dc4eddd6511040ebf3e40c88658ece1f98892c9b480ec9da06ed6e0f92",
+  "services/reports/src/services/report-site-facts.ts": "70387db96b0c1ddfd8c32595b75eef3518b3f76b90a9187683bd171f06d177b7",
+  "services/reports/src/services/report-summary-facts.ts": "f1790ba5b3c062a3a89caa1f0050d6c53074344720984a83815df84ef15c4b01",
+  "services/reports/src/services/report-enterprise-html.renderer.ts": "b5d38a8971fab1d9d4db8fd0488871890797c83bede01561429cdd89663a8b5a"
+}

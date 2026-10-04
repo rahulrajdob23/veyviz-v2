@@ -1,0 +1,13 @@
+{
+  "originalReceipt": "F05-browser-2026-10-03T04-25-28.461Z-a8915a3a-f6cc-4a73-9fb0-fa1d8f93c0de.json",
+  "originalStatus": "failed",
+  "classification": "Fixture expected owner404 after scope revocation; actual native Gateway permission admission correctly refuses403 before owner. Original expectation and failure remain immutable.",
+  "actualFindings": [
+    "Authorized owner's exact protected image URL decoded through compiled Web/BFF and native Gateway/IAM/Forensics/installed storage SDK.",
+    "Physical missing object404 leaves a broken image with no readable unavailable explanation.",
+    "Actual next ten-second native browser poll403 shows insufficient permission but retains original protected result, job metadata and decoded image. Root visually inspected retained full-page failure screenshot."
+  ],
+  "screenshot": "F05-browser-2026-10-03T04-25-28.461Z-a8915a3a-f6cc-4a73-9fb0-fa1d8f93c0de-failure.png",
+  "trace": "F05-browser-2026-10-03T04-25-28.461Z-a8915a3a-f6cc-4a73-9fb0-fa1d8f93c0de-failure-trace.zip",
+  "qualification": "Positive image and retained leak are actual observations; no complete F05 acceptance, deployment or external send. Forensics result personName unexpectedly uses searchUUID and remains a separate recorded owner issue."
+}

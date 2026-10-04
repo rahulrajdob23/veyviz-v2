@@ -1,0 +1,17 @@
+E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\analytics\DA05-detail-browser.cjs:13
+ await context.route('**/*',async route=>{const q=route.request(),u=new URL(q.url());if(/^https?:/.test(u.protocol)&&!['localhost','127.0.0.1'].includes(u.hostname))return route.abort('blockedbyclient');if(failNextHistory&&u.pathname==='/web-api/alerts/incidents/'+encodeURIComponent(repeated.id)){failNextHistory=false;result.faults.push({path:u.pathname,kind:'connectionfailed',at:new Date().toISOString()});return route.abort('connectionfailed');}if(u.pathname.startsWith('/web-api/')&&!['GET','HEAD','OPTIONS'].includes(q.method()))throw Error('unexpected product write '+q.method()+' '+u.pathname);return route.continue();});
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              ^
+
+Error: unexpected product write POST /web-api/ws-ticket
+    at E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\analytics\DA05-detail-browser.cjs:13:543
+    at RouteHandler._handleInternal (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\client\network.js:695:7)
+    at RouteHandler._handleImpl (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\client\network.js:662:25)
+    at E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\client\network.js:656:55
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+    at Zone.run (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\server\utils\zones.js:42:36)
+    at NodeZone.run (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\server\utils\nodePlatform.js:58:23)
+    at RouteHandler.handle (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\client\network.js:656:34)
+    at BrowserContext._onRoute (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\client\browserContext.js:216:42)
+    at Proxy.<anonymous> (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright-core\lib\client\browserContext.js:84:51)
+
+Node.js v25.9.0

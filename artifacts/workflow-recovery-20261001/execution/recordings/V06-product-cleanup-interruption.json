@@ -1,0 +1,15 @@
+{
+  "status": "fixture_cleanup_interrupted_not_accepted",
+  "ownedPid": 20788,
+  "ownedSession": 32973,
+  "helper": "V06-product-native.cjs",
+  "passingBrowserReceipt": "V06-product-browser-a61fa5d8-44ec-466d-a3f9-371d25994f0c.json",
+  "browserChecks": 3,
+  "lastRemainingResource": "Owned external GCS HTTP emulator.close callback awaiting active SDK connections on61565",
+  "verifiedBeforeInterrupt": "Only owned helper process remained; no Mongo connections or native app/3001/3100 listeners; self-loopbackHTTP61584/61585→61565 remained",
+  "interrupt": "Root-authorized CtrlC on32973 after fresh exact PID/helper identity verification",
+  "verifiedAfterInterrupt": "PID20788 absent; no3001/3100/61565 listeners",
+  "productChange": false,
+  "acceptedAsComplete": false,
+  "notes": "Exact runner bytes preserved before cleanup correction. Clean full native/browser/cold rerun remains required. Parent in-memory final proof was not written; do not fabricate or count it."
+}

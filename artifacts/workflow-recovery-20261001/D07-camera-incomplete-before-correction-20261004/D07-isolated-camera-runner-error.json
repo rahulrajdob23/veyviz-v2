@@ -1,0 +1,9 @@
+{
+    "stage":  "runner_exception",
+    "errorType":  "System.Management.Automation.RemoteException",
+    "errorId":  "NativeCommandError",
+    "message":  "PASS src/services/camera-calibrations.service.spec.ts (5.879 s)",
+    "scriptName":  "C:\\Users\\rahul\\AppData\\Roaming\\npm\\pnpm.ps1",
+    "scriptLineNumber":  24,
+    "capturedLastExitCode":  -1
+}

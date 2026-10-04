@@ -1,5 +1,8 @@
 import { TENANT_PURGE_OWNED_COLLECTIONS } from '@veyviz/contracts';
 import { AnalyticsQueriesService } from './analytics-queries.service';
+import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
+import {MeasurementV2Service} from './measurement-v2.service';
+import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS} from '../models/measurement-v2.model';
 
 describe('AnalyticsQueriesService LNPR', () => {
   function mockLeanResult<T>(value: T) {
@@ -1297,9 +1300,13 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
   function buildService(
     perimeters: Array<{ tenantId: string }>,
     events: Array<{ tenantId: string }>,
+    configurations: Array<{tenantId:string}> = [],
   ) {
     const perimeterModel = fakeCollection(perimeters);
     const eventModel = fakeCollection(events);
+    const configurationModel = fakeCollection(configurations);
+    const durableRows=Object.fromEntries(MEASUREMENT_V2_DURABLE_MODELS.map(({name})=>[name,configurations.map(row=>({...row}))]));
+    const durableModels=Object.fromEntries(MEASUREMENT_V2_DURABLE_MODELS.map(({name})=>[name,fakeCollection(durableRows[name])]));
     const service = new AnalyticsQueriesService(
       perimeterModel as never,
       eventModel as never,
@@ -1311,8 +1318,10 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
       {} as never,
       {} as never,
       {} as never,
+      new MeasurementConfigProjectionService(configurationModel as never),
+      new MeasurementV2Service({model:(name:string)=>durableModels[name]} as never),
     );
-    return { service, perimeterModel, eventModel };
+    return { service, perimeterModel, eventModel,durableRows };
   }
 
   // MUTATION PROOF: widen either deleteMany filter to `{}` (or drop `tenantId` from it) and this
@@ -1321,16 +1330,19 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
   it('deletes only the target tenant; another tenant survives', async () => {
     const perimeters = [{ tenantId: 'acme-1' }, { tenantId: 'acme-2' }];
     const events = [{ tenantId: 'acme-1' }, { tenantId: 'acme-1' }, { tenantId: 'acme-2' }];
-    const { service, perimeterModel, eventModel } = buildService(perimeters, events);
+    const configurations=[{tenantId:'acme-1'},{tenantId:'acme-2'}];
+    const { service, perimeterModel, eventModel,durableRows } = buildService(perimeters, events,configurations);
 
     const deleted = await service.purgeTenant('acme-1');
 
-    expect(deleted).toEqual({ perimeters: 1, perimeterEvents: 2 });
+    expect(deleted).toEqual({ perimeters: 1, perimeterEvents: 2,measurementConfigProjections:1,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,1])) });
     expect(perimeterModel.deleteMany).toHaveBeenCalledWith({ tenantId: 'acme-1' });
     expect(eventModel.deleteMany).toHaveBeenCalledWith({ tenantId: 'acme-1' });
     // acme-2's rows are still there — scoping proof, not merely a call-argument check.
     expect(perimeters).toEqual([{ tenantId: 'acme-2' }]);
     expect(events).toEqual([{ tenantId: 'acme-2' }]);
+    expect(configurations).toEqual([{tenantId:'acme-2'}]);
+    for(const rows of Object.values(durableRows))expect(rows).toEqual([{tenantId:'acme-2'}]);
   });
 
   // DERIVED, not restated. A hard-coded list here is how `analyticsRollups` survived for months as
@@ -1348,10 +1360,10 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
     const { service } = buildService([{ tenantId: 'acme-1' }], [{ tenantId: 'acme-1' }]);
 
     const first = await service.purgeTenant('acme-1');
-    expect(first).toEqual({ perimeters: 1, perimeterEvents: 1 });
+    expect(first).toEqual({ perimeters: 1, perimeterEvents: 1,measurementConfigProjections:0,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,0])) });
 
     const second = await service.purgeTenant('acme-1');
-    expect(second).toEqual({ perimeters: 0, perimeterEvents: 0 });
+    expect(second).toEqual({ perimeters: 0, perimeterEvents: 0,measurementConfigProjections:0,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,0])) });
   });
 });
 

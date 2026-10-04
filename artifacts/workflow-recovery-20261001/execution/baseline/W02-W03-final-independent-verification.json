@@ -1,0 +1,96 @@
+{
+  "status": "pass",
+  "capturedAt": "2026-10-04T06:53:58.258Z",
+  "checks": [
+    "Retained positive native Mongoose-prefix provenance and main6/cold3 plus missing native notify3/read-only continuation3 pass; failed suffixes stay qualified.",
+    "Qualifying score keeps exact person/camera/time/evidence/type provenance; four negatives and both native notification entry types have no effects; duplicate and delayed-old-profile contracts persist cold.",
+    "Twenty owned and six original collections remain exact; only the recovered bootstrap metadata transition is qualified by twenty native updatedAt-only oplog rows.",
+    "All207 actual source/dist pairs verified, one shared gate evolution,88 current and89 prior cold loaded pairs; exact five CR removals preserve tested code/dist with no runtime replay."
+  ],
+  "receipts": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-tail-2026-10-04T06-18-53.959Z-a23d7a62-9482-4214-8ca4-4b20427589d8.json",
+      "sha": "c782da885ffbf070682a873b6badbf4bae8c48241aac36aa587b1a0ec024d186",
+      "status": "passed",
+      "checks": 6,
+      "resourcesClosed": true
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-cold-2026-10-04T06-21-15.922Z-b24c619f-11fb-4423-b729-93f60f0cb41a.json",
+      "sha": "442f60544fafea45540a03de26d41c95993da1b45836aaaa74640d33c0acc99a",
+      "status": "passed",
+      "checks": 3,
+      "resourcesClosed": true
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-notify-boundary-2026-10-04T06-41-37.746Z-58ead9ae-97d2-48ef-89a1-2e4dcb191f39.json",
+      "sha": "439eae44e4bcfe0cb38114528f6cf8d5959520385da004a505d6b6b2783293f5",
+      "status": "passed",
+      "checks": 3,
+      "resourcesClosed": true
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-current-cold-2026-10-04T06-43-12.895Z-50ed9678-446d-4376-91a7-bc128b3097f0.json",
+      "sha": "de85fe7863ca5eea5167c75a7715bec52db5c441f9abbdeecac2cddcad404720",
+      "status": "passed",
+      "checks": 3,
+      "resourcesClosed": true
+    }
+  ],
+  "positivePrefix": {
+    "file": "artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W02-W03-resume-2026-10-04T06-05-03.973Z-59ecc74c-394a-48d3-bef8-fe41d22cbb0a.json",
+    "sha": "1c50c753b66270dd08d7263cb20ad98c1bc1dc9c113f425b25b8f3494759f9ed",
+    "globalStatus": "first_failure",
+    "acceptedPrefixOnly": 1
+  },
+  "sourceEvolution": [
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "oldSourceSha": "847216c182d565a07715b96a1a3ccf68ea839714df8829d7baff78307b35cafa",
+      "oldDistSha": "cbad4c9b54f7bffcdec0a1a3be488976cb9ac0802e23c00a391cb2612ba29e31",
+      "sourceSha": "eb8a0ff055e9625118bd91d779435ef75a4a2812a92ca75cbde7ab4529800bb8",
+      "distSha": "d1f9b756286f93951d154b6319a09fed5f8f9b86083580c573669eb47051f3e5"
+    }
+  ],
+  "eolQualification": {
+    "status": "passed",
+    "operation": "Remove exactly five introduced CR line-ending bytes; no source token or compiled dist change",
+    "source": "services/alerts/src/app.service.ts",
+    "archive": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-alerts-loaded-source-before-eol.ts",
+    "oldSourceSha": "eb8a0ff055e9625118bd91d779435ef75a4a2812a92ca75cbde7ab4529800bb8",
+    "sourceSha": "f4566b2d92d2db599de8995ee953d546e11b8756a0cb8d0979bdbc64c5d3efa5",
+    "dist": "services/alerts/dist/app.service.js",
+    "distSha": "d1f9b756286f93951d154b6319a09fed5f8f9b86083580c573669eb47051f3e5",
+    "changedLines": [
+      845,
+      1960,
+      2010,
+      2011,
+      2012
+    ],
+    "removedBytes": 5,
+    "sourceTextIgnoringCRUnchanged": true,
+    "runtimeRerun": false
+  },
+  "taxonomyQualification": {
+    "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-notify-taxonomy-cause.json",
+    "sha": "3cd9925308eb12e523a1577e1aea1d552eaeb2ebe267b2ee52b3ece347d89d41",
+    "nativeOplogRows": 20,
+    "exactChangedFields": [
+      "updatedAt"
+    ],
+    "otherOwnedCollectionsUnchanged": 19,
+    "originalCollectionsUnchanged": 6,
+    "bootstrapRemovedFromExistingFixtureHelper": true
+  },
+  "limits": [
+    "Local actual native internal-token Alerts entry/Topology TCP/Watchlist TCP and durable Mongo owners; snapshot machine certificate remains watchlist_sync only and is not used as Alerts ingest authority.",
+    "Initial owned camera/site/profile data and synthetic AI score input; actual incident/workflow effects are native. Controlled notifier records attempts only, no external delivery/provider sends or recognition accuracy claim.",
+    "Existing valid DPAPI identity and owned tenant/Mongo/PG reused without issuance, clone, database restart, product edit or old evidence rewrite.",
+    "Current native owner threshold gates new effects; historical supplied threshold/revision/name are event provenance only. Operational lastSeen updates also advance native updatedAt/revision.",
+    "No-match uses the native score-zero below_threshold contract; there is no invented no_match transport enum. Missing score is indeterminate.",
+    "Actual NotificationService and durable DeliveryOutbox owners use isolated disabled-email/dry-run config; retained profile has mute and empty recipients, so expected logical delivery jobs and provider receipts are zero. Notification invocations are not delivery evidence."
+  ],
+  "deployment": false,
+  "externalSends": 0
+}

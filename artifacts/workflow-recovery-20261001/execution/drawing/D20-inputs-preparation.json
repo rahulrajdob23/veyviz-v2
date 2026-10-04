@@ -1,0 +1,12 @@
+{
+  "original": "artifacts/workflow-recovery-20261001/execution/drawing/coordinate-persistence-connected-browser.cjs",
+  "originalSha": "139143012a2c1823e75ff8ab0581ba1ffe6319735a6b1b92a0450e6ab3edb9a2",
+  "oldSpec": "apps/web/tests/e2e/drawing-coordinate-persistence-connected-owner.spec.ts",
+  "oldSpecSha": "a8aaf97e2ddc1d8705a0fc3887c67190f38cfba262c19332e75cea246fe72888",
+  "runner": "artifacts/workflow-recovery-20261001/execution/drawing/D20-inputs-connected-browser.cjs",
+  "runnerSha": "72c37b0cc7ee21c153371358e00b39d2a984fc5d35c4c8c92f882303ec288f07",
+  "spec": "apps/web/tests/e2e/drawing-inputs-connected-owner.spec.ts",
+  "specSha": "3c263190f8568ee9a3acf605eea49d269c9011a23b1de889fc86cccf390c9fe3",
+  "buildId": "0xD2wfT_KyqgiOWpaI7Zx",
+  "oracles": "Original exact touch/resize/cold journey retained; additional native pen, editable Backspace, Arabic, compositor zoom and keyboard polygon finish; physical stylus and publication excluded."
+}

@@ -2,7 +2,18 @@ import {
   buildDashboardReportRunPayload,
   buildDashboardReportTemplateRequest,
   buildReportPageRequest,
+  buildReportScopeLink,
+  normalizeReportTimezoneInput,
 } from './report-run';
+
+it('carries the same requested scope and run key between preview and generation', () => {
+  const scope = { windowMs: 60_000, site: 'north & east', idempotencyKey: 'preview-report-123', timezone: 'America/New_York' };
+  for (const path of ['/reports', '/reports/template'] as const) {
+    const link = new URL(buildReportScopeLink(path, scope), 'https://example.test');
+    expect(link.pathname).toBe(path);
+    expect(Object.fromEntries(link.searchParams)).toEqual({ ...scope, windowMs: '60000' });
+  }
+});
 
 it('sends only window fields to summary and preserves a run retry key', () => {
   const input = {
@@ -91,4 +102,14 @@ describe('buildDashboardReportRunPayload', () => {
       }),
     ).toEqual({});
   });
+});
+
+it('chosen timezone stays in preview and generation, summary remains window-only and invalid timezone is not defaulted', () => {
+ const input={windowMs:60000,site:'site-a',email:false,idempotencyKey:'preview-report-123',timezone:'America/New_York'};
+ expect(buildReportPageRequest('run',input)).toEqual(input);
+ expect(buildReportPageRequest('summary',input)).toEqual({windowMs:60000,site:'site-a'});
+ expect(buildDashboardReportTemplateRequest({windowMinutes:'1',site:'site-a',timezone:' America/New_York '})).toEqual({windowMs:60000,site:'site-a',timezone:'America/New_York'});
+ expect(normalizeReportTimezoneInput('')).toBeUndefined();
+ expect(()=>buildDashboardReportTemplateRequest({timezone:'Invalid/Nowhere'})).toThrow(RangeError);
+ expect(()=>buildReportPageRequest('run',{timezone:'Invalid/Nowhere'})).toThrow(RangeError);
 });

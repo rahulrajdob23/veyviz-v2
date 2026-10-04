@@ -1,0 +1,29 @@
+[WebServer] (node:15208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+[WebServer] [auth-redis] connection unavailable: 
+(node:29724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15208) Warning: `--localstorage-file` was provided without a valid path
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+(node:29724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+  ok  1 [chromium] › tests\e2e\lnpr.spec.ts:1173:7 › LPR browser slice › all six visit decisions remain LPR-owned when Operations Ledger is unavailable (6.5s)
+  ok  2 [chromium] › tests\e2e\lnpr.spec.ts:1317:7 › LPR browser slice › a newly confirmed identical decision keeps its new note and receives a fresh key (3.7s)
+  ok  3 [chromium] › tests\e2e\lnpr.spec.ts:1346:7 › LPR browser slice › visit decision and serious-action confirmation are usable with the keyboard alone (1.5s)
+  ok  4 [chromium] › tests\e2e\lnpr.spec.ts:1396:7 › LPR browser slice › a visit decision confirmation closes when the selected visit changes (1.3s)
+  ok  5 [chromium] › tests\e2e\lnpr.spec.ts:1467:7 › LPR browser slice › visit decision retries preserve the uncertain intent and reconcile history after a refresh failure (2.1s)
+  ok  6 [chromium] › tests\e2e\lnpr.spec.ts:1558:7 › LPR browser slice › visit decision readback times out into a saved-but-unavailable state (7.6s)
+  ok  7 [chromium] › tests\e2e\lnpr.spec.ts:1692:7 › LPR browser slice › ambiguous visit decision keeps its note and key across reload and refuses writes when retry storage fails (3.5s)
+  ok  8 [chromium] › tests\e2e\lnpr.spec.ts:1795:7 › LPR browser slice › pending escalation reuses its saved key and shows accepted delivery without claiming notification success (1.6s)
+  ok  9 [chromium] › tests\e2e\lnpr.spec.ts:1857:7 › LPR browser slice › another principal cannot replay a pending escalation idempotency key (998ms)
+  ok 10 [chromium] › tests\e2e\recordings-playback-retry.spec.ts:11:5 › a reader sees media failure and retries the same recording without export permission (1.1s)
+[WebServer] {"ts":"2026-10-02T21:07:44.691Z","service":"web-bff","level":"error","event":"web_bff_proxy_error","requestId":"cb8bd00a-923d-461a-9560-b4bf71d0a4ed","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"topology","durationMs":1281.51,"error":{"name":"TypeError","message":"fetch failed"}}
+
+  10 passed (35.0s)

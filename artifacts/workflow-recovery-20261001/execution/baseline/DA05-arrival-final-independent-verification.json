@@ -1,0 +1,38 @@
+{
+  "capturedAt": "2026-10-03T07:31:14.823Z",
+  "audits": [
+    {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-arrival-route-refresh-fixed-port-native-authority-2026-10-03T07-26-32.647Z-ae09dd7d-1eb0-481d-a669-850f4e67dd56.json",
+      "artifactSha256": "84c2775351a3524261cc9694132cc994bb9a87a276066e5a97e800d134bd210a",
+      "checks": 26,
+      "nativePairs": 306,
+      "webRecords": 30,
+      "wholeNativeAndMediaColdEqual": true,
+      "counts": {
+        "alerts": 5,
+        "incidents": 1,
+        "journal": 5,
+        "changes": 5,
+        "daily": 1
+      },
+      "wholeSha256": "4fb210ff2428301718a6c68f2c15c29cd9206a39da23a22555033fc1ab71821a"
+    },
+    {
+      "artifact": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-arrival-after-native-authority-2026-10-03T07-13-55.845Z-7f134be6-5743-4bd9-8a6b-45f52e7356bc.json",
+      "artifactSha256": "95679aa257fe81f5a660a25449435361c8fc3821741d8b792ed9266f6297a1eb",
+      "checks": 27,
+      "nativePairs": 306,
+      "webRecords": 0,
+      "wholeNativeAndMediaColdEqual": true,
+      "counts": {
+        "alerts": 4,
+        "incidents": 2,
+        "journal": 4,
+        "changes": 4,
+        "daily": 1
+      },
+      "wholeSha256": "27eba38def61d9d0951c76a4490704ed5bfb814e75a5ccab75b3a5f69e556df0"
+    }
+  ],
+  "qualification": "Current native canonical and EN/AR route-refresh complete actual evidence, guarded source/build and independent whole owner collections. Initial absent references remain unavailable; no authoritative Processing enum or remote-provider claim. Earlier readable long-name/value/limit/history-retry/private-media variants retain their separate revision-qualified receipts."
+}

@@ -25,6 +25,18 @@ describe('customer delivery truth', () => {
     expect(formatCustomerDeliveryTruth({ status: 'retry_dead' })).toBe('Could not be sent');
   });
 
+  it('keeps ambiguous acceptance unknown even after terminal retries', () => {
+    expect(formatCustomerDeliveryTruth({ state: 'unknown', status: 'retry_dead' })).toBe(
+      'Delivery status unavailable',
+    );
+    expect(customerDeliveryState({ providerAcceptanceState: 'indeterminate', status: 'retry_dead' }))
+      .toBe('unknown');
+    expect(customerDeliveryState({ state: 'delivered', status: 'retry_dead',
+      providerAcceptanceState: 'indeterminate',
+      callbackEvidence: { authenticatedCallback: true, state: 'delivered' },
+    })).toBe('delivered');
+  });
+
   it('requires authenticated matching callback evidence for delivered/read', () => {
     expect(customerDeliveryState({ state: 'delivered' })).toBe('unknown');
     expect(

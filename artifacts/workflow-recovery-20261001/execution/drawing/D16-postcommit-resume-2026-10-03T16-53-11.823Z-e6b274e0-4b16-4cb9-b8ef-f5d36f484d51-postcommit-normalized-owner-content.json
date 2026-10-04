@@ -1,0 +1,395 @@
+{
+  "provenance": "reconstructed normalized owner-content from actual committed owner draft and immediately previous successful owner audit; immutable receipt lacks original wire body",
+  "originalWireBodyCaptured": false,
+  "bodyKeys": [
+    "detectionGate",
+    "drawingRuleSet",
+    "entranceLines",
+    "expectedDraftUpdatedAt",
+    "frame",
+    "ignoreRegions",
+    "perimeterPolygons",
+    "schemaVersion",
+    "validationErrors"
+  ],
+  "onlyTokenDifference": "expectedDraftUpdatedAt",
+  "expectedDraftUpdatedAt": "2026-10-03T16:30:30.824Z",
+  "immediatelyPreviousOwnerAudit": "2026-10-03T16:30:30.824Z",
+  "postcommitOwnerAudit": "2026-10-03T16:30:31.517Z",
+  "committedDraftContentSha256": "a2d81d0eb37db812fc355f3808e4ea0f749d4bb013484000537651f228847ce5",
+  "submittedBodySha256": "5b755b82cf906796f18d4c857b5e9b7e1feddee5f8bad953818aaccdf5062808",
+  "taxonomyKeys": [
+    "basic-owned-type",
+    "basic-replacement-type"
+  ],
+  "payload": {
+    "expectedDraftUpdatedAt": "2026-10-03T16:30:30.824Z",
+    "schemaVersion": "1",
+    "frame": {
+      "sourceFrameId": "coordinate-camera:calibration-frame:99e8f2d9-38e1-4d7c-a23d-e77fcc67a449",
+      "streamVariant": "hd_ai",
+      "width": 640,
+      "height": 360,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+    },
+    "entranceLines": [
+      {
+        "id": "b9b424a2-ac35-419d-92af-fa83410037af",
+        "name": "Line C",
+        "enabled": true,
+        "lineType": "entrance",
+        "enterFrom": "bottom",
+        "isMallEntry": false,
+        "isFloorEntry": false,
+        "isPassage": false,
+        "isStallEntry": false,
+        "points": [
+          {
+            "x": 0.19999998619114112,
+            "y": 0.8000000767737815
+          },
+          {
+            "x": 0.7999999447645645,
+            "y": 0.8000000767737815
+          }
+        ],
+        "rule": {
+          "ruleId": "rule_b9b424a2-ac35-419d-92af-fa83410037af",
+          "intent": "entry_line",
+          "objectClass": "person",
+          "countBehavior": "count_in",
+          "schedule": {
+            "mode": "always_active",
+            "timezone": "Asia/Calcutta"
+          }
+        }
+      }
+    ],
+    "perimeterPolygons": [
+      {
+        "id": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+        "name": "Polygon B",
+        "enabled": true,
+        "areaType": "generic_zone",
+        "isStall": false,
+        "isCommonArea": true,
+        "points": [
+          {
+            "x": 0.5499999447645645,
+            "y": 0.20000001919344537
+          },
+          {
+            "x": 0.8500000276177178,
+            "y": 0.20000001919344537
+          },
+          {
+            "x": 0.8500000276177178,
+            "y": 0.5
+          },
+          {
+            "x": 0.5499999447645645,
+            "y": 0.5
+          }
+        ],
+        "rule": {
+          "ruleId": "rule_a774c1d2-82ad-4e51-a476-6459275f86b9",
+          "intent": "count_zone",
+          "objectClass": "person",
+          "countBehavior": "count_latest"
+        }
+      },
+      {
+        "id": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+        "name": "Edited shared shape copy",
+        "enabled": true,
+        "areaType": "generic_zone",
+        "isStall": false,
+        "isCommonArea": true,
+        "points": [
+          {
+            "x": 0.2999999447645645,
+            "y": 0.34999996161310926
+          },
+          {
+            "x": 0.4500000552354355,
+            "y": 0.20000001919344537
+          },
+          {
+            "x": 0.4500000552354355,
+            "y": 0.5
+          },
+          {
+            "x": 0.14999997238228224,
+            "y": 0.5
+          }
+        ],
+        "rule": {
+          "ruleId": "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "intent": "count_zone",
+          "objectClass": "person",
+          "countBehavior": "count_latest"
+        }
+      }
+    ],
+    "ignoreRegions": [],
+    "detectionGate": {
+      "enabled": false
+    },
+    "drawingRuleSet": {
+      "schemaVersion": "2",
+      "bindings": [
+        {
+          "measurementBindingId": "mb_b0cb7d85-c8a8-440c-aa9d-6d6495f51c5d",
+          "geometryId": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+          "measurementKind": "occupancy",
+          "intent": "count_zone",
+          "objectClass": "person",
+          "requiredCapabilities": [],
+          "currentAnalyticsEnabled": true,
+          "historyAnalyticsEnabled": true,
+          "siteOccupancyContribution": false,
+          "freshnessThresholdSeconds": 30,
+          "enabled": true
+        },
+        {
+          "measurementBindingId": "mb_347ad768-60c6-4ff7-a977-4776093556ee",
+          "geometryId": "b9b424a2-ac35-419d-92af-fa83410037af",
+          "measurementKind": "line_crossing",
+          "intent": "entry_line",
+          "objectClass": "person",
+          "requiredCapabilities": [],
+          "currentAnalyticsEnabled": true,
+          "historyAnalyticsEnabled": true,
+          "siteOccupancyContribution": false,
+          "freshnessThresholdSeconds": 30,
+          "enabled": false
+        },
+        {
+          "measurementBindingId": "mb_289e41ec-2679-491a-9670-a429cfd3c9ad",
+          "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "measurementKind": "queue_depth",
+          "intent": "queue_zone",
+          "objectClass": "person",
+          "requiredCapabilities": [],
+          "currentAnalyticsEnabled": true,
+          "historyAnalyticsEnabled": true,
+          "siteOccupancyContribution": false,
+          "freshnessThresholdSeconds": 30,
+          "enabled": true
+        },
+        {
+          "measurementBindingId": "mb_e40c44af-ad72-41a0-a2f9-0ed2a223a056",
+          "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "measurementKind": "occupancy",
+          "intent": "count_zone",
+          "objectClass": "person",
+          "requiredCapabilities": [],
+          "currentAnalyticsEnabled": false,
+          "historyAnalyticsEnabled": false,
+          "siteOccupancyContribution": false,
+          "freshnessThresholdSeconds": 30,
+          "enabled": true
+        },
+        {
+          "measurementBindingId": "mb_063fde17-963c-465c-88ec-31e51fc215d5",
+          "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "measurementKind": "queue_depth",
+          "intent": "queue_zone",
+          "objectClass": "person",
+          "requiredCapabilities": [],
+          "currentAnalyticsEnabled": true,
+          "historyAnalyticsEnabled": true,
+          "siteOccupancyContribution": false,
+          "freshnessThresholdSeconds": 30,
+          "enabled": true
+        }
+      ],
+      "rules": [
+        {
+          "ruleId": "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "name": "Occupancy B",
+          "geometryId": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+          "measurementBindingIds": [
+            "mb_b0cb7d85-c8a8-440c-aa9d-6d6495f51c5d"
+          ],
+          "condition": {
+            "operator": "all",
+            "predicates": [
+              {
+                "predicate": "occupancy_count",
+                "comparison": "gte",
+                "value": 33
+              }
+            ]
+          },
+          "schedule": {
+            "mode": "always_active",
+            "timezone": "Asia/Kolkata",
+            "windows": []
+          },
+          "alertTypeKey": "basic-owned-type",
+          "episodePolicy": {
+            "clearDurationSeconds": 0,
+            "cooldownSeconds": 120,
+            "evidenceLossGraceSeconds": 0
+          },
+          "enabled": true,
+          "reviewStatus": "approved"
+        },
+        {
+          "ruleId": "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "name": "Crossing C",
+          "geometryId": "b9b424a2-ac35-419d-92af-fa83410037af",
+          "measurementBindingIds": [
+            "mb_347ad768-60c6-4ff7-a977-4776093556ee"
+          ],
+          "condition": {
+            "operator": "all",
+            "predicates": [
+              {
+                "predicate": "line_crossing_count",
+                "comparison": "gte",
+                "value": 5,
+                "direction": "in",
+                "rollingIntervalSeconds": 60
+              }
+            ]
+          },
+          "schedule": {
+            "mode": "always_active",
+            "timezone": "Asia/Kolkata",
+            "windows": []
+          },
+          "alertTypeKey": "basic-owned-type",
+          "episodePolicy": {
+            "clearDurationSeconds": 0,
+            "cooldownSeconds": 45,
+            "evidenceLossGraceSeconds": 0
+          },
+          "enabled": false,
+          "reviewStatus": "approved"
+        },
+        {
+          "ruleId": "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "name": "Queue A renamed",
+          "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "measurementBindingIds": [
+            "mb_289e41ec-2679-491a-9670-a429cfd3c9ad"
+          ],
+          "condition": {
+            "operator": "all",
+            "predicates": [
+              {
+                "predicate": "queue_depth",
+                "comparison": "gte",
+                "value": 17
+              }
+            ]
+          },
+          "schedule": {
+            "mode": "windows",
+            "timezone": "Asia/Kolkata",
+            "windows": [
+              {
+                "days": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri"
+                ],
+                "startMinuteOfDay": 1320,
+                "endMinuteOfDay": 360
+              }
+            ]
+          },
+          "alertTypeKey": "basic-replacement-type",
+          "episodePolicy": {
+            "clearDurationSeconds": 0,
+            "cooldownSeconds": 120,
+            "evidenceLossGraceSeconds": 0
+          },
+          "enabled": true,
+          "reviewStatus": "approved"
+        },
+        {
+          "ruleId": "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "name": "Crowd on shared A",
+          "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "measurementBindingIds": [
+            "mb_e40c44af-ad72-41a0-a2f9-0ed2a223a056"
+          ],
+          "condition": {
+            "operator": "all",
+            "predicates": [
+              {
+                "predicate": "occupancy_count",
+                "comparison": "gte",
+                "value": 44
+              }
+            ]
+          },
+          "schedule": {
+            "mode": "always_active",
+            "timezone": "Asia/Kolkata",
+            "windows": []
+          },
+          "alertTypeKey": "basic-owned-type",
+          "episodePolicy": {
+            "clearDurationSeconds": 0,
+            "cooldownSeconds": 0,
+            "evidenceLossGraceSeconds": 0
+          },
+          "enabled": true,
+          "reviewStatus": "approved"
+        },
+        {
+          "ruleId": "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "name": "D16 retry after postcommit response loss",
+          "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "measurementBindingIds": [
+            "mb_063fde17-963c-465c-88ec-31e51fc215d5"
+          ],
+          "condition": {
+            "operator": "all",
+            "predicates": [
+              {
+                "predicate": "queue_depth",
+                "comparison": "gte",
+                "value": 25
+              }
+            ]
+          },
+          "schedule": {
+            "mode": "windows",
+            "timezone": "Asia/Kolkata",
+            "windows": [
+              {
+                "days": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri"
+                ],
+                "startMinuteOfDay": 1320,
+                "endMinuteOfDay": 360
+              }
+            ]
+          },
+          "alertTypeKey": "basic-replacement-type",
+          "episodePolicy": {
+            "clearDurationSeconds": 0,
+            "cooldownSeconds": 120,
+            "evidenceLossGraceSeconds": 0
+          },
+          "enabled": true,
+          "reviewStatus": "approved"
+        }
+      ]
+    },
+    "validationErrors": []
+  }
+}

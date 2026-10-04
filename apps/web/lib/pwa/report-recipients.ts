@@ -21,11 +21,27 @@ export type ReportRecipientsSnapshot = {
   scope: string;
   source: 'server' | 'queued';
   updatedAt: number;
+  recipientSites?: ReportRecipientSites[];
 };
 
+export type ReportRecipientSites = { email: string; siteIds: string[] };
 type ReportRecipientsPayload = {
   emails: string[];
+  recipientSites?: ReportRecipientSites[];
 };
+
+export function normalizeRecipientSites(value: unknown): ReportRecipientSites[] {
+  const rows = Array.isArray(value) ? value : value && typeof value === 'object'
+    ? (value as { delivery?: { email?: { recipientSites?: unknown } } }).delivery?.email?.recipientSites : undefined;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap(row => {
+    if (!row || typeof row !== 'object' || !Array.isArray(row.siteIds)) return [];
+    const email = normalizeEmails([row.email])[0];
+    return email ? [{ email, siteIds: [...new Set<string>(row.siteIds.filter(
+      (id: unknown): id is string => typeof id === 'string' && Boolean(id.trim()) && id !== 'all' && id !== '*',
+    ).map((id: string) => id.trim()))].sort() }] : [];
+  });
+}
 
 function snapshotKey(scope: string) {
   return `${SNAPSHOT_PREFIX}${scope}`;
@@ -79,8 +95,11 @@ export async function getReportRecipientsQueueCount(scope: string) {
   return items.length;
 }
 
-export async function queueReportRecipientsUpdate(scope: string, emails: string[]) {
+export async function queueReportRecipientsUpdate(scope: string, emails: string[], assignments?: ReportRecipientSites[]) {
   const existing = await getReportRecipientsQueue(scope);
+  const snapshot = await getReportRecipientsSnapshot(scope);
+  const intended = assignments ?? existing.at(-1)?.payload.recipientSites;
+  const recipientSites = intended?.filter(row => normalizeEmails(emails).includes(row.email));
   await Promise.all(existing.map((entry) => removeQueueRecord(entry.id)));
 
   await putQueueRecord<ReportRecipientsPayload>({
@@ -88,7 +107,7 @@ export async function queueReportRecipientsUpdate(scope: string, emails: string[
     attempts: 0,
     createdAt: Date.now(),
     kind: QUEUE_KIND,
-    payload: { emails: normalizeEmails(emails) },
+    payload: { emails: normalizeEmails(emails), ...(recipientSites !== undefined ? { recipientSites } : {}) },
     scope,
   });
 
@@ -98,6 +117,7 @@ export async function queueReportRecipientsUpdate(scope: string, emails: string[
     scope,
     source: 'queued',
     updatedAt: Date.now(),
+    recipientSites: recipientSites ?? snapshot?.recipientSites?.filter(row => normalizeEmails(emails).includes(row.email)) ?? [],
   });
 
   notifyQueueChanged(scope);
@@ -117,7 +137,8 @@ async function replayItem(entry: QueueRecord<ReportRecipientsPayload>) {
       'Content-Type': 'application/json',
       'x-pwa-replay': '1',
     },
-    body: JSON.stringify({ emails: entry.payload.emails }),
+    body: JSON.stringify({ emails: entry.payload.emails, ...(entry.payload.recipientSites !== undefined
+      ? { delivery: { email: { recipientSites: entry.payload.recipientSites } } } : {}) }),
   });
 
   if (!response.ok) {
@@ -133,11 +154,12 @@ async function replayItem(entry: QueueRecord<ReportRecipientsPayload>) {
   const payload = (await response.json()) as unknown;
   const normalized = normalizeEmails(payload);
   await setReportRecipientsSnapshot(entry.scope, {
-    emails: normalized.length ? normalized : entry.payload.emails,
+    emails: normalized,
     pending: false,
     scope: entry.scope,
     source: 'server',
     updatedAt: Date.now(),
+    recipientSites: normalizeRecipientSites(payload),
   });
   await removeQueueRecord(entry.id);
 }

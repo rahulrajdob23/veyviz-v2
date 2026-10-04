@@ -1,0 +1,115 @@
+{
+  "preparedAt": "2026-10-03T06:20:26.504Z",
+  "requestedLease": [
+    "services/alerts/src/app.service.ts",
+    "services/alerts/src/app.service.create-redrive.spec.ts",
+    "services/alerts/src/app.service.alert-list.spec.ts"
+  ],
+  "before": [
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-owner-source-before\\services__alerts__src__app.service.ts",
+      "sha256": "55fa47fc429e8243c9994f7fd22c6d32e35c3ecdf03d970418c8533ce47f92ef",
+      "copySha256": "55fa47fc429e8243c9994f7fd22c6d32e35c3ecdf03d970418c8533ce47f92ef"
+    },
+    {
+      "source": "services/alerts/src/app.service.create-redrive.spec.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-owner-source-before\\services__alerts__src__app.service.create-redrive.spec.ts",
+      "sha256": "390fcf1999b01f594560e97abd1d76ec46655ad6ca1f67d4e6bf148892505d3d",
+      "copySha256": "390fcf1999b01f594560e97abd1d76ec46655ad6ca1f67d4e6bf148892505d3d"
+    },
+    {
+      "source": "services/alerts/src/app.service.alert-list.spec.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-owner-source-before\\services__alerts__src__app.service.alert-list.spec.ts",
+      "sha256": "8de9bd2481090e36638c2233e6da2703974962b02412754bca627affad344b34",
+      "copySha256": "8de9bd2481090e36638c2233e6da2703974962b02412754bca627affad344b34"
+    },
+    {
+      "source": "services/alerts/dist/app.service.js",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-owner-source-before\\services__alerts__dist__app.service.js",
+      "sha256": "40a2c2d9734dfd0cd7a36dfdcad48c4f5a6a5ca6cfde008c9a0a8dfedaec9b94",
+      "copySha256": "40a2c2d9734dfd0cd7a36dfdcad48c4f5a6a5ca6cfde008c9a0a8dfedaec9b94"
+    }
+  ],
+  "actualFailureReceipt": "DA05-owner-arrival-scope-before-native-authority-2026-10-03T06-14-52.710Z-84fa5bd1-5ac8-4ac0-bafc-0428eac19a8e.json",
+  "independentAudit": "DA05-OWNER-ARRIVAL-SCOPE-INDEPENDENT-AUDIT.json",
+  "nativeCurrentPairs": 306,
+  "functions": [
+    {
+      "file": "services/alerts/src/app.service.ts",
+      "functions": [
+        "create",
+        "list",
+        "listIncidents",
+        "stats",
+        "incidentAnalytics",
+        "resolveAlertCameraFromTopology"
+      ],
+      "cause": "Canonical site-O1 retained via trustedTopologycontext; site read filters lower-case tosite-o1. Explicit DTOsite and topology fallback comparisons also casefold, so fix onlysite identity handling end-to-end, not shared normalizeId or camera/agent enums.",
+      "minimum": "Trim siteID while preserving exact canonicalcase in incomingDTO/Topologycomparison/context persistence and read filters. Exactwrongcase/foreignsite/tenant controls must refuse or return0. No OR/case-insensitive wider site match, no legacy data rewrite/backfill."
+    },
+    {
+      "file": "services/alerts/src/app.service.ts",
+      "functions": [
+        "create existing explicit-ID/dedupe branch"
+      ],
+      "cause": "Supported late mediaingest returns existingID/incident yet drops new bucket/object refs. Nativeknownalertno refs remains unavailable.",
+      "minimum": "After existing bucket/owner validation and exact immutable identity comparison, atomically fill only absent tenant-scoped snapshot/clip bucket+object refs for sameoriginalID. Existing nonempty refs remain immutable; conflicting/foreign/untrusted URL-only input never attaches. Replay uses retainedwinner. Preserve existing canonical rule episode semantics and re-drive contracts; do not change source payload/type/camera/site/ts/detection/history/journal/daily/outbox identity or emit another logical alert."
+    }
+  ],
+  "callers": [
+    {
+      "path": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "chain": "alerts.create→AlertsDomainService.create requiresinternal token and nativebody→AppService.create; alerts.ingest→AlertsDomainService.alertsIngest actualpolicy/normalizedobjectkeys→AppService.create"
+    },
+    {
+      "path": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "lines": "create204/list231/alertsIngest480",
+      "chain": "Exact only external AppService.create/list productioncallers from boundedrg; AppService.openRuleEpisode601/observeRuleEpisode620 are internalcreatecallers and must retain their firstcommit/replay semantics."
+    },
+    {
+      "path": "services/api-gateway/src/api/media/media.controller.ts",
+      "chain": "POSTalertingest actualmachineguard/DTO→MediaService.ingestAlert→actualAlertscontroller; no Gateway/shared changes"
+    },
+    {
+      "path": "services/alerts/src/dto/media.dto.ts",
+      "chain": "snapshot required, clip optional; no processing status. Initialknownalertwithoutrefs usedsupportedalerts.create; later supportedalerts.ingest retains sameid/time."
+    },
+    {
+      "path": "services/alerts/src/services/media-owner.service.ts",
+      "chain": "assertIngestAllowed existingbucketallowlist; proposed AppService lateappend also usesexistingtenantprefix resolution and doesnotacceptarbitrary publicURL"
+    }
+  ],
+  "focused": [
+    {
+      "file": "services/alerts/src/app.service.create-redrive.spec.ts",
+      "checks": [
+        "Same-ID missingrefs fill; source identity/payload/counters remain immutable",
+        "Replay/concurrent-winner same refs idempotent; conflicting refs untouched/refused",
+        "Foreigntenant objectprefix/arbitrary URL-only noattachment",
+        "Existing duplicate notification re-drive semantics retained"
+      ]
+    },
+    {
+      "file": "services/alerts/src/app.service.alert-list.spec.ts",
+      "checks": [
+        "Exact mixedcase source-event/incident/analytics/stats scope filter",
+        "Wrongcase/foreignsite/tenant returns0; no widenedquery",
+        "Originalsameevent/sixsource/threeincident goldens currentafternative"
+      ]
+    }
+  ],
+  "nativeAfterRequired": [
+    "Samefrozen18originalgoldens plus2beforefailures nowpassing",
+    "Sourcecase/camera/ID/time/type immutable; sameownerrefs and coldrows",
+    "Duplicate/replay/conflicting/foreign scopedmedia inputs and realpersistentcounter/journal/outbox invariants",
+    "GenuineNativeStorage/SDK clockexpiry→reissuedURI originalbytes remainspassing",
+    "Then actualsameDetail unavailable→supportedarrival→ownerRefresh playableUI, without inventedProcessing status"
+  ],
+  "sourceEditAuthorized": false,
+  "consequentialLimits": [
+    "Legacy wrongcase normalized source rows are not backfilled or guessed across possiblecase-colliding canonicalsites. Existing exact storedfacts stay retained.",
+    "No authoritative Processing enum exists. UIinitialunavailable and actuallatearrival are honest; no processing/status/expiry policy invented.",
+    "Native time-expiry proof is actualsigned-URI issuance boundary; private canonical media proxy doesnotembedthatURI. ActualUIexpiredexternalread recovery is separatelyaccepted."
+  ]
+}

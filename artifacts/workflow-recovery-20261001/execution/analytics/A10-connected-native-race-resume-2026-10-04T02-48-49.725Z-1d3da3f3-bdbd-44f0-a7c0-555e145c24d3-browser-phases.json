@@ -1,0 +1,110 @@
+[
+  {
+    "name": "actual-old-all-scope-owner-response-held",
+    "details": {
+      "url": "/web-api/analytics/infrastructure?from=1790970315122&to=1790970435147",
+      "status": 200,
+      "count": 26,
+      "bodySHA": "c7cecb2f3e9f9106c4ea1445004bd82b87823af094da92eb852dd5dab505ecf0",
+      "data": {
+        "floors": 0,
+        "stores": 0,
+        "storesPerFloor": 0,
+        "alertCountMetric": "grouped_incidents",
+        "alertsByFloor": [
+          {
+            "name": "Owned navigation floor",
+            "category": "operational",
+            "count": 26
+          }
+        ],
+        "alertsByZone": [
+          {
+            "name": "Owned navigation zone",
+            "category": "operational",
+            "count": 26
+          }
+        ],
+        "completeness": "complete",
+        "timeBasis": "detection_event_time",
+        "metric": "grouped_incidents",
+        "from": 1790970315122,
+        "to": 1790970435147,
+        "generatedAt": "2026-10-04T02:48:54.903Z"
+      }
+    }
+  },
+  {
+    "name": "phone-rtl-new-selected-scope-native0-renders-before-old26-release",
+    "details": {
+      "width": 390,
+      "oldCount": 26,
+      "newCount": 0,
+      "selectedFloor": "Owned A10 quiet floor",
+      "selectedPeriodControl": "Week",
+      "historicalIncidentPeriod": {
+        "from": 1790970315122,
+        "to": 1790970435147
+      },
+      "periodQualification": "Day/Week is dashboard selection; infrastructure time bounds remain the explicit frozen URL contract."
+    }
+  },
+  {
+    "name": "actual-old-owner-response-released-byte-exact",
+    "details": {
+      "url": "/web-api/analytics/infrastructure?from=1790970315122&to=1790970435147",
+      "status": 200,
+      "count": 26,
+      "bodySHA": "c7cecb2f3e9f9106c4ea1445004bd82b87823af094da92eb852dd5dab505ecf0",
+      "data": {
+        "floors": 0,
+        "stores": 0,
+        "storesPerFloor": 0,
+        "alertCountMetric": "grouped_incidents",
+        "alertsByFloor": [
+          {
+            "name": "Owned navigation floor",
+            "category": "operational",
+            "count": 26
+          }
+        ],
+        "alertsByZone": [
+          {
+            "name": "Owned navigation zone",
+            "category": "operational",
+            "count": 26
+          }
+        ],
+        "completeness": "complete",
+        "timeBasis": "detection_event_time",
+        "metric": "grouped_incidents",
+        "from": 1790970315122,
+        "to": 1790970435147,
+        "generatedAt": "2026-10-04T02:48:54.903Z"
+      }
+    }
+  },
+  {
+    "name": "late-actual-old-response-cannot-repaint-new-scope-and-period-controls-usable",
+    "details": {
+      "lateOldReleased": true,
+      "newCount": 0,
+      "selectedFloor": "Owned A10 quiet floor",
+      "selectedPeriodControl": "Week"
+    }
+  },
+  {
+    "name": "actual-keyboard-drilldown-escape-returns-same-floor-period-url-scroll",
+    "details": {
+      "beforeView": {
+        "scrollY": 3458,
+        "url": "http://127.0.0.1:3100/ar/analytics?from=1790970315122&to=1790970435147"
+      },
+      "afterView": {
+        "scrollY": 3458,
+        "url": "http://127.0.0.1:3100/ar/analytics?from=1790970315122&to=1790970435147"
+      },
+      "focusInside": true
+    }
+  }
+]

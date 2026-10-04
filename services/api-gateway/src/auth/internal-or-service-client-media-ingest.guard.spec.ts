@@ -16,6 +16,33 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
     };
   }
 
+  it.each([
+    ['allowed', 'client', 'service-client-mtls', ['camera-a'], true],
+    ['other camera', 'client', 'service-client-mtls', ['camera-b'], false],
+    ['no camera binding', 'client', 'service-client-mtls', [], false],
+    ['human', 'user', 'bearer', ['camera-a'], false],
+    ['client bearer', 'client', 'bearer', ['camera-a'], false],
+    ['internal token', undefined, undefined, ['camera-a'], false],
+  ])('enforces V2 machine camera scope: %s', async (_label, principalType, authnMethod, cameras, accepted) => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    const resolver = {
+      resolvePermissions: jest.fn().mockResolvedValue(['topology.ai_rule_measurements.ingest']),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(cameras),
+    };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    const request = {
+      path: '/api/topology/measurement-frames/v2',
+      headers: { 'x-internal-token': 'test-internal-token' },
+      user: principalType ? { sub: 'worker', tenantId: 'tenant-a', principalType, authnMethod, permissions: [] } : undefined,
+      body: { registryId: 'camera-a' },
+    };
+    const result = guard.canActivate(createContext(request) as never);
+    if (accepted) {
+      await expect(result).resolves.toBe(true);
+      expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'client', ['worker'], 'topology.ai_rule_measurements.ingest');
+    } else await expect(result).rejects.toThrow();
+  });
+
   it('accepts a service-client principal authenticated by mTLS even when the static ingress marker is absent', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
     const permissionsResolver = {

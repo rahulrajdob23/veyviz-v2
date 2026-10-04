@@ -1237,11 +1237,11 @@ export type TenantPurgeCommand = (typeof TENANT_PURGE_COMMANDS)[number];
 export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
   Record<TenantPurgeCommand, readonly string[]>
 > = {
-  'alerts.tenant.purge': ['alerts', 'alertTypes'],
+  'alerts.tenant.purge': ['alerts', 'alertTypes', 'taxonomyOperations'],
   // 'analyticsRollups' was here until 2026-08-19 and had no model and no collection anywhere in
   // the analytics service; the handler returned a hard-coded 0 to satisfy the reply-shape check.
   // Declaration, purge list and handler now agree on something true (pack-14 ADR-009 decision 7).
-  'analytics.tenant.purge': ['perimeters', 'perimeterEvents'],
+  'analytics.tenant.purge': ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters'],
   'device-identity.tenant.purge': [
     'deviceCertificates',
     'serviceClientCertificates',
@@ -1302,6 +1302,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'measurementBindingRevisions',
     'drawingRuleRevisions',
     'measurementConfigProjectionOutbox',
+    'taxonomyFences',
     'runtimeConfigTopologySnapshots',
     'runtimeConfigCameraStreamPolicies',
     'runtimeConfigStreamPolicyOutbox',

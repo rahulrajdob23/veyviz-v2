@@ -29,6 +29,9 @@ describe('ReportSummaryLlmService', () => {
     },
     anomalies: [{ message: 'Offline camera detected', severity: 'high', time: '12:15' }],
   };
+  const catalogue = { 'C-001': '1 camera was offline at capture time; historical uptime is unavailable.',
+    'C-002': '3 grouped incidents were recorded in the frozen window.',
+    'C-003': '12 reporting-day entries were recorded.', 'C-004': 'The derived people estimate was 5 people.' };
 
   beforeEach(() => {
     process.env = {
@@ -50,16 +53,26 @@ describe('ReportSummaryLlmService', () => {
     jest.restoreAllMocks();
   });
 
+  it.each([
+    'There were 900 incidents in the selected window.',
+    'Three incidents were caused by coordinated sabotage.',
+    'All cameras were online and no incidents occurred.',
+  ])('R15 rejects unsupported summary: %s', async (content) => {
+    const service = new ReportSummaryLlmService();
+    global.fetch = jest.fn(async () => ({ ok: true,
+      json: async () => ({ choices: [{ message: { content } }] }),
+    } as Response)) as typeof fetch;
+    expect(await service.generateSummary({ locale: 'en', localeTag: 'en-US', facts, catalogue })).toBeNull();
+  });
+
   it('sends Arabic system instructions and returns Arabic text', async () => {
     const service = new ReportSummaryLlmService();
     global.fetch = jest.fn(async (_input, init) => {
       const body = JSON.parse(String(init?.body));
       expect(body.messages[0].content).toContain('Modern Standard Arabic');
-      expect(body.messages[0].content).toContain(
-        'never call it current occupancy, average occupancy, or a direct area count',
-      );
+      expect(body.messages[0].content).toContain('2 to 4 distinct fact IDs');
       expect(body.messages[1].content).toContain('"locale":"ar"');
-      expect(body.messages[1].content).toContain('"mallPeopleEstimate":5');
+      expect(body.messages[1].content).toContain('"catalogue":');
       expect(body.messages[1].content).not.toContain('"totalOccupancy"');
       expect(body.messages[1].content).not.toContain('"context"');
       expect(body.messages[1].content).not.toContain('\n');
@@ -70,7 +83,7 @@ describe('ReportSummaryLlmService', () => {
           choices: [
             {
               message: {
-                content: 'هذا ملخص تشغيلي عربي موجز للحالة الحالية في الموقع.',
+                content: '{"factIds":["C-001","C-002"]}',
               },
             },
           ],
@@ -82,9 +95,10 @@ describe('ReportSummaryLlmService', () => {
       locale: 'ar',
       localeTag: 'ar-EG',
       facts,
+      catalogue: { 'C-001': 'لقطة حالة الكاميرات.', 'C-002': 'عدد الحوادث في الفترة المجمدة.' },
     });
 
-    expect(text).toBe('هذا ملخص تشغيلي عربي موجز للحالة الحالية في الموقع.');
+    expect(text).toBe('لقطة حالة الكاميرات. عدد الحوادث في الفترة المجمدة.');
     expect(global.fetch).toHaveBeenCalledWith(
       'https://example.test/v1/chat/completions',
       expect.objectContaining({ method: 'POST' }),
@@ -112,6 +126,7 @@ describe('ReportSummaryLlmService', () => {
       locale: 'ar',
       localeTag: 'ar-EG',
       facts,
+      catalogue,
     });
 
     expect(text).toBeNull();
@@ -150,7 +165,7 @@ describe('ReportSummaryLlmService', () => {
           choices: [
             {
               message: {
-                content: 'The site stayed operational with a small number of alerts.',
+                content: '{"factIds":["C-001","C-002"]}',
               },
             },
           ],
@@ -163,11 +178,37 @@ describe('ReportSummaryLlmService', () => {
         locale: 'en',
         localeTag: 'en-US',
         facts,
+        catalogue,
       });
 
-      expect(text).toBe('The site stayed operational with a small number of alerts.');
+      expect(text).toBe(`${catalogue['C-001']} ${catalogue['C-002']}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it.each([
+    '{"factIds":["C-001","C-001"]}', '{"factIds":["C-001","unknown"]}',
+    '{"factIds":["C-001",2]}', '{"factIds":["C-001","C-002"],"text":"900 incidents"}',
+    '{"factIds":["C-001","C-002"],"count":900}', 'not JSON',
+    '{"factIds":["C-001"]}', '{"factIds":["C-001","C-002","C-003","C-004","C-005"]}',
+  ])('rejects the entire invalid selection %s', async content => {
+    global.fetch = jest.fn(async () => ({ok: true, json: async () => ({choices: [{message: {content}}]})} as Response)) as typeof fetch;
+    expect(await new ReportSummaryLlmService().generateSummary({locale: 'en', localeTag: 'en-US', facts, catalogue})).toBeNull();
+  });
+
+  it.each([2, 4])('joins %i checked catalogue sentences without model prose', async length => {
+    const ids = Object.keys(catalogue).slice(0, length);
+    global.fetch = jest.fn(async () => ({ok: true, json: async () => ({choices: [{message: {content: JSON.stringify({factIds: ids})}}]})} as Response)) as typeof fetch;
+    expect(await new ReportSummaryLlmService().generateSummary({locale:'en', localeTag:'en-US', facts, catalogue}))
+      .toBe(ids.map(id => catalogue[id as keyof typeof catalogue]).join(' '));
+  });
+
+  it('does not call the model with fewer than two checked facts or legacy input', async () => {
+    global.fetch = jest.fn() as typeof fetch;
+    const service = new ReportSummaryLlmService();
+    expect(await service.generateSummary({locale:'en', localeTag:'en-US', facts})).toBeNull();
+    expect(await service.generateSummary({locale:'en', localeTag:'en-US', facts, catalogue: {'C-001': catalogue['C-001']}})).toBeNull();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });

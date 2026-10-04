@@ -11,6 +11,12 @@ const ENGLISH_ANALYTICS_COPY = {
     perHour: '/hr',
   },
   page: {
+    incidentPeriod: {
+      pending: 'Loading incident period...',
+      invalid: 'Invalid incident period. Supply one integer from and to value, with from no later than to.',
+      fixed: 'Incident period (UTC): {from} to {to} · Site: {site}. Other metrics use their selected preset.',
+      allSites: 'All authorized sites',
+    },
     title: 'Analytics Command Center',
     refresh: 'Refresh',
     live: 'LIVE',
@@ -182,6 +188,12 @@ export const ANALYTICS_MESSAGES: Readonly<Record<AnalyticsLocale, AnalyticsCopy>
       perHour: '/ساعة',
     },
     page: {
+      incidentPeriod: {
+        pending: 'جارٍ تحميل فترة الحوادث...',
+        invalid: 'فترة الحوادث غير صالحة. أدخل قيمة صحيحة واحدة لكل من from وto، على ألا تتجاوز البداية النهاية.',
+        fixed: 'فترة الحوادث (UTC): {from} إلى {to} · الموقع: {site}. تستخدم المقاييس الأخرى الفترة المحددة لها.',
+        allSites: 'جميع المواقع المصرح بها',
+      },
       title: 'مركز تحليلات العمليات',
       refresh: 'تحديث',
       live: 'مباشر',

@@ -1,0 +1,399 @@
+{
+  "status": "passed",
+  "capturedAt": "2026-10-03T03:37:36.775Z",
+  "receipt": "F05-private-evidence-e924d925-9f6f-4eb5-9a29-f8ffecff5892.json",
+  "receiptSha256": "00f5c498b8f6b3c4754d94b1d3331669f28051f6410718197dc974bf36835aa5",
+  "pgDbName": "workflow_forensics_397cdb8677974f1d8a1d855ba9b22947",
+  "mongoDbName": "workflow_forensics_routing_1b33beb73d8841f5bf700913ff45782b",
+  "searchId": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f",
+  "sourcePaths": 518,
+  "qualified": [
+    {
+      "file": "services/forensics/src/services/forensics-ai-execution-config.service.ts",
+      "expected": "4e5b9d0fa338d6ac8970ad7fd4ae8da28b40b0cfe5e9a82752c3c4e89aa88d71",
+      "current": "fca68198bf8c7e642b0ce49aa14e52420f9c95ca826240bcc6def67321ff6370",
+      "custody": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__forensics__src__services__forensics-ai-execution-config.service.ts",
+      "qualification": "Exact original source bytes captured by assigned AI worker before approved subsequent edits. Closed F05 runtime used unchanged compiled pair; no current edited-runtime acceptance claim."
+    },
+    {
+      "file": "services/device-identity/src/domain/service-client-ai-assignment.ts",
+      "expected": "6b3ca233e605d65cf5ac5d3df68ab0bca4ecb5784e9fb941c0ac91dcc30fcf6e",
+      "current": "1e6db454a26f37d1e373f31576c5cb37c5ad8f886beac9a6b26f3f0c191e7cfc",
+      "custody": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__device-identity__src__domain__service-client-ai-assignment.ts",
+      "qualification": "Exact original source bytes captured by assigned AI worker before approved subsequent edits. Closed F05 runtime used unchanged compiled pair; no current edited-runtime acceptance claim."
+    },
+    {
+      "file": "services/device-identity/src/domain/topology-identity-dependencies.client.ts",
+      "expected": "b4516f1e91b49668804f79dff8ef59720c215c2e2103cbfe1d2ee5db8fa78638",
+      "current": "6cd0f2d26ff32d12653aad4e2179a44ec7b12ec890b0d26de909dc924372abf5",
+      "custody": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__device-identity__src__domain__topology-identity-dependencies.client.ts",
+      "qualification": "Exact original source bytes captured by assigned AI worker before approved subsequent edits. Closed F05 runtime used unchanged compiled pair; no current edited-runtime acceptance claim."
+    }
+  ],
+  "wholeColdSha256": "ee4167c58cf97c0cbdd9f8197624f4fd81813d9560ed079c2e0eef2430c39423",
+  "wholeCold": {
+    "tables": {
+      "forensics_searches": [
+        {
+          "search_id": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f",
+          "tenant_id": "tenant-a",
+          "status": "running",
+          "request_id": null,
+          "source_json": {
+            "url": "https://fixture.example.test:58961/clip.mp4",
+            "type": "recording",
+            "siteId": "site-a",
+            "zoneId": "zone-a",
+            "cameraId": "resource-a",
+            "recordingId": "recording-a",
+            "recordingInterval": {
+              "to": "2026-10-02T00:00:16.470Z",
+              "from": "2026-10-02T00:00:00.000Z",
+              "basis": "recordings_owner"
+            }
+          },
+          "requested_by_json": {
+            "sub": "user-a",
+            "principalType": "user"
+          },
+          "errors_json": [],
+          "created_at": "2026-10-03T03:14:30.801Z",
+          "updated_at": "2026-10-03T03:14:32.099Z",
+          "completed_at": null,
+          "created_row_at": "2026-10-03T03:14:30.804Z",
+          "updated_row_at": "2026-10-03T03:14:33.354Z",
+          "predecessor_search_id": null
+        }
+      ],
+      "forensics_search_tasks": [
+        {
+          "task_id": "15738c5c-3077-461c-b785-531d660eef96",
+          "search_id": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f",
+          "tenant_id": "tenant-a",
+          "person_id": "person-a",
+          "status": "running",
+          "processor_job_id": null,
+          "submitted_at": "2026-10-03T03:14:30.801Z",
+          "updated_at": "2026-10-03T03:14:32.099Z",
+          "completed_at": null,
+          "task_json": {
+            "status": "running",
+            "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+            "results": [
+              {
+                "id": "F05-owned-evidence",
+                "siteId": "site-a",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "zoneId": "zone-a",
+                "cameraId": "resource-a",
+                "faceRefs": [],
+                "frameUrl": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                "personId": "person-a",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "confidence": 0.93,
+                "personName": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f",
+                "readStatus": "done",
+                "snippetUrl": "https://fixture.example.test:58961/clip.mp4",
+                "evidenceRefs": [
+                  {
+                    "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                    "kind": "frame",
+                    "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f frame",
+                    "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                    "personId": "person-a",
+                    "resultId": "F05-owned-evidence",
+                    "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                    "capturedAt": "2026-10-02T00:00:02.000Z",
+                    "evidenceId": "15738c5c-3077-461c-b785-531d660eef96:frame"
+                  },
+                  {
+                    "url": "https://fixture.example.test:58961/clip.mp4",
+                    "kind": "snippet",
+                    "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f snippet",
+                    "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                    "personId": "person-a",
+                    "resultId": "F05-owned-evidence",
+                    "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                    "capturedAt": "2026-10-02T00:00:02.000Z",
+                    "evidenceId": "15738c5c-3077-461c-b785-531d660eef96:snippet"
+                  },
+                  {
+                    "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                    "kind": "frame",
+                    "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f frame",
+                    "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                    "personId": "person-a",
+                    "resultId": "F05-owned-evidence",
+                    "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                    "capturedAt": "2026-10-02T00:00:02.000Z",
+                    "evidenceId": "F05-owned-evidence:frame"
+                  },
+                  {
+                    "url": "https://fixture.example.test:58961/clip.mp4",
+                    "kind": "snippet",
+                    "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f snippet",
+                    "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                    "personId": "person-a",
+                    "resultId": "F05-owned-evidence",
+                    "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                    "capturedAt": "2026-10-02T00:00:02.000Z",
+                    "evidenceId": "F05-owned-evidence:snippet"
+                  }
+                ],
+                "sourceSnapshot": {
+                  "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                  "siteId": "site-a",
+                  "zoneId": "zone-a",
+                  "cameraId": "resource-a",
+                  "frameUrl": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                  "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                  "capturedAt": "2026-10-02T00:00:02.000Z",
+                  "snippetUrl": "https://fixture.example.test:58961/clip.mp4",
+                  "sourceType": "approvedUrl",
+                  "recordingId": "15738c5c-3077-461c-b785-531d660eef96"
+                },
+                "callbackEventId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e"
+              }
+            ],
+            "summary": {
+              "doneCount": 0,
+              "taskCount": 1,
+              "errorCount": 0,
+              "queuedCount": 0,
+              "resultCount": 1,
+              "faceRefCount": 0,
+              "runningCount": 1,
+              "callbackCount": 1,
+              "evidenceCount": 4,
+              "partialTaskCount": 0,
+              "hasPartialFailure": false,
+              "hasPartialSuccess": false
+            },
+            "faceRefs": [],
+            "personId": "person-a",
+            "startedAt": "2026-10-03T03:14:32.099Z",
+            "updatedAt": "2026-10-03T03:14:32.099Z",
+            "acceptedAt": "2026-10-03T03:14:30.801Z",
+            "personName": "Controlled person-a",
+            "readStatus": "running",
+            "submittedAt": "2026-10-03T03:14:30.801Z",
+            "evidenceRefs": [
+              {
+                "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                "kind": "frame",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f frame",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "15738c5c-3077-461c-b785-531d660eef96:frame"
+              },
+              {
+                "url": "https://fixture.example.test:58961/clip.mp4",
+                "kind": "snippet",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f snippet",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "15738c5c-3077-461c-b785-531d660eef96:snippet"
+              },
+              {
+                "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                "kind": "frame",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f frame",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "F05-owned-evidence:frame"
+              },
+              {
+                "url": "https://fixture.example.test:58961/clip.mp4",
+                "kind": "snippet",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f snippet",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "F05-owned-evidence:snippet"
+              }
+            ],
+            "publicStatus": {
+              "status": "running",
+              "taskCount": 1,
+              "resultCount": 1,
+              "faceRefCount": 0,
+              "callbackCount": 1,
+              "evidenceCount": 4,
+              "truthfulStatus": "running",
+              "hasPartialFailure": false,
+              "hasPartialSuccess": false
+            },
+            "internalStatus": "running",
+            "sourceSnapshot": {
+              "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+              "siteId": "site-a",
+              "zoneId": "zone-a",
+              "cameraId": "resource-a",
+              "frameUrl": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+              "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+              "capturedAt": "2026-10-02T00:00:02.000Z",
+              "snippetUrl": "https://fixture.example.test:58961/clip.mp4",
+              "sourceType": "approvedUrl",
+              "recordingId": "15738c5c-3077-461c-b785-531d660eef96"
+            },
+            "callbackHistory": {
+              "items": [
+                {
+                  "status": "running",
+                  "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                  "eventId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                  "outcome": "accepted",
+                  "dedupeKey": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                  "receivedAt": "2026-10-03T03:14:32.066Z",
+                  "processedAt": "2026-10-03T03:14:32.082Z",
+                  "resultCount": 1,
+                  "faceRefCount": 0,
+                  "evidenceCount": 2,
+                  "sourceSnapshot": {
+                    "url": "https://fixture.example.test:58961/clip.mp4",
+                    "siteId": "site-a",
+                    "zoneId": "zone-a",
+                    "cameraId": "resource-a",
+                    "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                    "capturedAt": "2026-10-03T03:14:32.066Z",
+                    "sourceType": "recording",
+                    "recordingId": "recording-a"
+                  },
+                  "rawPayloadSnapshot": {
+                    "status": "running",
+                    "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                    "results": [
+                      {
+                        "siteId": "site-a",
+                        "zoneId": "zone-a",
+                        "cameraId": "resource-a",
+                        "frameUrl": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                        "personId": "person-a",
+                        "capturedAt": "2026-10-02T00:00:02.000Z",
+                        "confidence": 0.93,
+                        "externalId": "F05-owned-evidence",
+                        "snippetUrl": "https://fixture.example.test:58961/clip.mp4"
+                      }
+                    ],
+                    "searchId": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f"
+                  }
+                }
+              ],
+              "total": 1,
+              "latestStatus": "running",
+              "latestEventId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+              "latestReceivedAt": "2026-10-03T03:14:32.066Z",
+              "hasPartialFailure": false,
+              "hasPartialSuccess": true
+            }
+          },
+          "created_at": "2026-10-03T03:14:30.804Z",
+          "updated_row_at": "2026-10-03T03:14:33.354Z"
+        }
+      ],
+      "forensics_results": [
+        {
+          "result_row_id": "15fdc675-418f-4a20-9ca1-0f39bda0ea56",
+          "search_id": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f",
+          "task_id": "15738c5c-3077-461c-b785-531d660eef96",
+          "tenant_id": "tenant-a",
+          "person_id": "person-a",
+          "sort_index": 0,
+          "result_id": "F05-owned-evidence",
+          "captured_at_text": "2026-10-02T00:00:02.000Z",
+          "camera_id": "resource-a",
+          "callback_event_id": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+          "result_payload_json": {
+            "id": "F05-owned-evidence",
+            "siteId": "site-a",
+            "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+            "zoneId": "zone-a",
+            "cameraId": "resource-a",
+            "faceRefs": [],
+            "frameUrl": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+            "personId": "person-a",
+            "capturedAt": "2026-10-02T00:00:02.000Z",
+            "confidence": 0.93,
+            "personName": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f",
+            "readStatus": "done",
+            "snippetUrl": "https://fixture.example.test:58961/clip.mp4",
+            "evidenceRefs": [
+              {
+                "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                "kind": "frame",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f frame",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "15738c5c-3077-461c-b785-531d660eef96:frame"
+              },
+              {
+                "url": "https://fixture.example.test:58961/clip.mp4",
+                "kind": "snippet",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f snippet",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "15738c5c-3077-461c-b785-531d660eef96:snippet"
+              },
+              {
+                "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+                "kind": "frame",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f frame",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "F05-owned-evidence:frame"
+              },
+              {
+                "url": "https://fixture.example.test:58961/clip.mp4",
+                "kind": "snippet",
+                "label": "f8ed5d96-d8e8-41c6-8372-b58f5967b93f snippet",
+                "taskId": "15738c5c-3077-461c-b785-531d660eef96",
+                "personId": "person-a",
+                "resultId": "F05-owned-evidence",
+                "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+                "capturedAt": "2026-10-02T00:00:02.000Z",
+                "evidenceId": "F05-owned-evidence:snippet"
+              }
+            ],
+            "sourceSnapshot": {
+              "url": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+              "siteId": "site-a",
+              "zoneId": "zone-a",
+              "cameraId": "resource-a",
+              "frameUrl": "https://storage.googleapis.com/f05-private-evidence/tenants/tenant-a/f05/result.jpg?X-Goog-Date=20000101T000000Z&X-Goog-Expires=1&X-Goog-Signature=synthetic-expired",
+              "sourceId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e",
+              "capturedAt": "2026-10-02T00:00:02.000Z",
+              "snippetUrl": "https://fixture.example.test:58961/clip.mp4",
+              "sourceType": "approvedUrl",
+              "recordingId": "15738c5c-3077-461c-b785-531d660eef96"
+            },
+            "callbackEventId": "b727e71eb920abd3967e532bb25d49d0eee25c416c32af4933de2fa6eb5ae21e"
+          },
+          "created_at": "2026-10-03T03:14:33.354Z",
+          "updated_at": "2026-10-03T03:14:33.354Z"
+        }
+      ]
+    },
+    "bindings": []
+  },
+  "qualification": "Root independent PG/Mongo cold read and exact source/dist audit after driver observed EXIT0; only enumerated post-run AI source deltas qualify against exact before custody. Native privacy and media pass; browser unavailable/denied presentation remains pending, so full F05 is open."
+}

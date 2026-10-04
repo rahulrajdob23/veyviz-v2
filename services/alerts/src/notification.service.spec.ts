@@ -29,6 +29,80 @@ describe('NotificationService provider secrets', () => {
       get: (key: string) => values[key],
     }) as never;
 
+  it.each([
+    ['invalid JPEG', 'image/jpeg', Buffer.from('not-a-jpeg'), false],
+    ['truncated JPEG signature', 'image/jpeg', Buffer.from([0xff, 0xd8]), false],
+    ['PNG mislabeled JPEG', 'image/jpeg', Buffer.from([0x89, 0x50, 0x4e, 0x47]), false],
+    ['JPEG signature', 'image/jpeg', Buffer.from([0xff, 0xd8, 0xff, 0x00]), true],
+    ['PNG', 'image/png', Buffer.from([0x89, 0x50, 0x4e, 0x47]), true],
+    ['WebP', 'image/webp', Buffer.from('RIFFfixtureWEBP'), true],
+  ])('email uses text fallback for %s unless the supported evidence remains attachable', async (_name, contentType, content, attachable) => {
+    (global as unknown as { fetch: unknown }).fetch = jest.fn(async () => ({
+      ok: true, status: 200, headers: { get: (key: string) => key === 'content-type' ? contentType : null },
+      arrayBuffer: async () => content,
+    }));
+    const outbox = { registerAdapter: jest.fn(), enqueueAndSend: jest.fn().mockResolvedValue({}) };
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'disabled' }), outbox as never) as any;
+    service.validateSnapshotUrl = jest.fn();
+    await service.notify(alertEvent({ snapshotUrl: 'https://storage.googleapis.com/owned-private/snapshot.jpg',
+      notifications: { email: ['sink@example.test'] } }));
+    expect(outbox.enqueueAndSend).toHaveBeenCalledTimes(1);
+    const payload = outbox.enqueueAndSend.mock.calls[0][0].payload;
+    if (attachable) expect(payload.attachments).toEqual([expect.objectContaining({
+      contentBase64: content.toString('base64'), contentType,
+    })]);
+    else expect(payload.attachments).toBeUndefined();
+    expect(payload.text).not.toContain('owned-private');
+    expect(payload.html).not.toContain('owned-private');
+  });
+
+  it('Meta retains retryable explicit evidence failure for a malformed JPEG signature', async () => {
+    const fetchMock = jest.fn(async () => ({ ok: true, status: 200,
+      headers: { get: (key: string) => key === 'content-type' ? 'image/jpeg' : null },
+      arrayBuffer: async () => Buffer.from('not-a-jpeg'),
+    }));
+    (global as unknown as { fetch: unknown }).fetch = fetchMock;
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta',
+      META_WHATSAPP_TOKEN: 'owned-token', META_PHONE_NUMBER_ID: '1234567890' })) as any;
+    service.validateSnapshotUrl = jest.fn();
+    await expect(service.createMetaWhatsappAdapter().send({ destination: '10000000000',
+      snapshotUrl: 'https://storage.googleapis.com/owned-private/snapshot.jpg' }))
+      .rejects.toMatchObject({ retryable: true, acceptanceIndeterminate: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['media', 'messages'] as const)('Meta %s transport failure reflects the message-send stage', async (endpoint) => {
+    (global as unknown as { fetch: unknown }).fetch = jest.fn(async () => { throw new Error('lost response'); });
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'disabled' }));
+    await expect((service as unknown as { postMetaWhatsapp: (...args: unknown[]) => Promise<unknown> })
+      .postMetaWhatsapp('local-phone', 'local-token', endpoint, {}))
+      .rejects.toMatchObject({ retryable: true, acceptanceIndeterminate: endpoint === 'messages' });
+  });
+
+  it.each([200, 429, 503])('Meta unreadable HTTP %s response preserves known rejection versus uncertainty', async (status) => {
+    (global as unknown as { fetch: unknown }).fetch = jest.fn(async () => ({
+      ok: status === 200, status, json: async () => { throw new Error('truncated body'); },
+    }));
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'disabled' }));
+    await expect((service as unknown as { postMetaWhatsapp: (...args: unknown[]) => Promise<unknown> })
+      .postMetaWhatsapp('local-phone', 'local-token', 'messages', {}))
+      .rejects.toMatchObject({ retryable: true, acceptanceIndeterminate: status === 200 });
+  });
+
+  it.each([
+    [{ code: 'EAUTH' }, false, false],
+    [{ responseCode: 450 }, true, false],
+    [{ responseCode: 550 }, false, false],
+    [{ code: 'ETIMEDOUT', command: 'CONN' }, true, true],
+  ])('SMTP structured rejection or transport evidence is classified safely (%j)', async (error, retryable, acceptanceIndeterminate) => {
+    mockSendMail.mockRejectedValueOnce(error);
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'disabled',
+      ALERTS_EMAIL_ENABLED: 'true', SMTP_HOST: 'localhost', SMTP_USER: 'local', SMTP_FROM: 'local@example.test' }));
+    await expect((service as unknown as { createEmailAdapter: () => { send: (body: unknown) => Promise<unknown> } })
+      .createEmailAdapter().send({ to: 'sink@example.test' }))
+      .rejects.toMatchObject({ retryable, acceptanceIndeterminate });
+  });
+
   const alertEvent = (overrides: Record<string, unknown> = {}) =>
     ({
       tenantId: 'tenant-a',
@@ -50,6 +124,43 @@ describe('NotificationService provider secrets', () => {
       },
       ...overrides,
     }) as never;
+
+  it.each(['aisensy', 'meta', 'twilio', 'disabled'])('retains every provider adapter after selecting %s', (provider) => {
+    const outbox = { registerAdapter: jest.fn() };
+    new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: provider }), outbox as never);
+    expect(outbox.registerAdapter.mock.calls.map(([adapter]) => adapter.provider)).toEqual(
+      ['smtp', 'aisensy', 'twilio', 'meta'],
+    );
+  });
+
+  it.each(['createAisensyWhatsappAdapter', 'createTwilioWhatsappAdapter', 'createMetaWhatsappAdapter'])
+    ('disabled channel refuses retained %s jobs before any provider I/O', async (method) => {
+      const fetchMock = jest.fn();
+      global.fetch = fetchMock;
+      const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'disabled',
+        AISENSY_API_CAMPAIGN_KEY: 'fixture', AISENSY_DRY_RUN: 'false',
+        TWILIO_ACCOUNT_SID: 'ACfixture', TWILIO_AUTH_TOKEN: 'fixture',
+        META_WHATSAPP_TOKEN: 'fixture', META_PHONE_NUMBER_ID: '123' })) as any;
+      await expect(service[method]().send({ to: 'whatsapp:+10000000000', destination: '10000000000' }))
+        .rejects.toMatchObject({ message: 'WhatsApp delivery disabled', retryable: false });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(twilio).not.toHaveBeenCalled();
+      expect(mockTwilioCreate).not.toHaveBeenCalled();
+    });
+
+  it('lazily initializes retained Twilio credentials under a different selected provider', async () => {
+    mockTwilioCreate.mockResolvedValue({ sid: 'fixture-receipt' });
+    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta',
+      TWILIO_ACCOUNT_SID: 'ACfixture', TWILIO_AUTH_TOKEN: 'fixture',
+      TWILIO_WHATSAPP_FROM: 'whatsapp:+10000000001' })) as any;
+    expect(twilio).not.toHaveBeenCalled();
+    const adapter = service.createTwilioWhatsappAdapter();
+    await expect(adapter.send({ to: 'whatsapp:+10000000000', body: 'retained original' }))
+      .resolves.toEqual({ providerMessageId: 'fixture-receipt' });
+    await adapter.send({ to: 'whatsapp:+10000000000', body: 'retained original' });
+    expect(twilio).toHaveBeenCalledTimes(1);
+    expect(mockTwilioCreate).toHaveBeenCalledWith(expect.objectContaining({ to: 'whatsapp:+10000000000' }));
+  });
 
   it('loads Twilio and SMTP secrets from CSI-mounted files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'alerts-notification-'));

@@ -1,0 +1,163 @@
+ Image workflow-recovery-local-signaling Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 652B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.41kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.6s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.1s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#5 DONE 0.1s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB done
+#6 DONE 0.0s
+
+#7 [base 1/2] FROM docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#7 resolve docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 0.1s done
+#7 CACHED
+
+#8 [internal] load build context
+#8 transferring context: 33.79kB 0.1s
+#8 transferring context: 517.70kB 0.4s done
+#8 DONE 0.4s
+
+#9 [base 2/2] RUN corepack enable pnpm
+#9 DONE 1.7s
+
+#10 [builder  1/10] WORKDIR /app
+#10 DONE 0.1s
+
+#11 [builder  2/10] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 DONE 0.2s
+
+#12 [builder  3/10] COPY services/signaling/package.json services/signaling/package.json
+#12 DONE 0.1s
+
+#13 [builder  4/10] COPY libs/shared/package.json libs/shared/package.json
+#13 DONE 0.1s
+
+#14 [builder  5/10] COPY tsconfig.base.json ./tsconfig.base.json
+#14 DONE 0.1s
+
+#15 [builder  6/10] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --frozen-lockfile --filter @veyviz/shared... --filter @veyviz/signaling...
+#15 0.570 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#15 3.421 Scope: 2 of 3 workspace projects
+#15 3.606 Lockfile is up to date, resolution step is skipped
+#15 3.755 Progress: resolved 1, reused 0, downloaded 0, added 0
+#15 4.076 .                                        | +407 ++++++++++++++++++++++++++++++++
+#15 4.758 Progress: resolved 407, reused 37, downloaded 0, added 0
+#15 5.959 Progress: resolved 407, reused 340, downloaded 0, added 0
+#15 8.226 Progress: resolved 407, reused 395, downloaded 0, added 0
+#15 10.28 Progress: resolved 407, reused 405, downloaded 0, added 17
+#15 11.39 Progress: resolved 407, reused 405, downloaded 0, added 36
+#15 12.54 Progress: resolved 407, reused 405, downloaded 0, added 107
+#15 13.67 Progress: resolved 407, reused 405, downloaded 0, added 123
+#15 14.38 
+#15 14.38    ╭──────────────────────────────────────────────────────────────────╮
+#15 14.38    │                                                                  │
+#15 14.38    │                Update available! 9.12.3 → 12.8.1.                │
+#15 14.38    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#15 14.38    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#15 14.38    │                                                                  │
+#15 14.38    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#15 14.38    │                                                                  │
+#15 14.38    ╰──────────────────────────────────────────────────────────────────╯
+#15 14.38 
+#15 14.92 Progress: resolved 407, reused 405, downloaded 0, added 151
+#15 15.92 Progress: resolved 407, reused 405, downloaded 0, added 170
+#15 16.99 Progress: resolved 407, reused 405, downloaded 0, added 239
+#15 17.99 Progress: resolved 407, reused 405, downloaded 0, added 280
+#15 19.00 Progress: resolved 407, reused 405, downloaded 0, added 305
+#15 20.10 Progress: resolved 407, reused 405, downloaded 2, added 351
+#15 21.10 Progress: resolved 407, reused 405, downloaded 2, added 398
+#15 22.10 Progress: resolved 407, reused 405, downloaded 2, added 401
+#15 23.10 Progress: resolved 407, reused 405, downloaded 2, added 403
+#15 24.10 Progress: resolved 407, reused 405, downloaded 2, added 405
+#15 24.16 Progress: resolved 407, reused 405, downloaded 2, added 407, done
+#15 26.28 . prepare$ husky install
+#15 26.39 . prepare: husky - install command is DEPRECATED
+#15 26.40 . prepare: HUSKY=0 skip install
+#15 26.40 . prepare: Done
+#15 26.41 Done in 23.8s
+#15 DONE 27.6s
+
+#16 [builder  7/10] COPY libs/shared ./libs/shared
+#16 DONE 0.6s
+
+#17 [builder  8/10] COPY services/signaling ./services/signaling
+#17 DONE 0.4s
+
+#18 [builder  9/10] RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/signaling build
+#18 1.095 
+#18 1.095 > @veyviz/shared@0.0.1 build /app/libs/shared
+#18 1.095 > tsc -p tsconfig.build.json
+#18 1.095 
+#18 6.919 
+#18 6.919 > @veyviz/signaling@0.0.1 build /app/services/signaling
+#18 6.919 > tsc -p tsconfig.build.json
+#18 6.919 
+#18 DONE 9.9s
+
+#19 [builder 10/10] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/signaling deploy --prod /out   && sh /prune-node-runtime.sh /out
+#19 1.198 Packages are copied from the content-addressable store to the virtual store.
+#19 1.198   Content-addressable store is at: /pnpm/store/v3
+#19 1.198   Virtual store is at:             ../out/node_modules/.pnpm
+#19 1.299 Progress: resolved 1, reused 0, downloaded 0, added 0
+#19 1.915 services/signaling                       |  WARN  deprecated uuid@9.0.1
+#19 2.241 .                                        |  WARN  deprecated eslint@8.57.1
+#19 2.299 Progress: resolved 11, reused 1, downloaded 10, added 0
+#19 3.299 Progress: resolved 24, reused 1, downloaded 23, added 0
+#19 4.299 Progress: resolved 26, reused 1, downloaded 25, added 0
+#19 5.299 Progress: resolved 74, reused 1, downloaded 72, added 0
+#19 6.300 Progress: resolved 145, reused 1, downloaded 142, added 0
+#19 7.301 Progress: resolved 203, reused 1, downloaded 175, added 0
+#19 8.301 Progress: resolved 301, reused 1, downloaded 272, added 0
+#19 9.302 Progress: resolved 412, reused 1, downloaded 383, added 0
+#19 10.30 Progress: resolved 433, reused 1, downloaded 405, added 0
+#19 11.63 Progress: resolved 434, reused 1, downloaded 405, added 0
+#19 11.77  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#19 11.80 .                                        | +131 +++++++++++++
+#19 12.36 Progress: resolved 435, reused 1, downloaded 407, added 131, done
+#19 12.61 . prepare$ husky install
+#19 12.86 . prepare: husky - install command is DEPRECATED
+#19 12.86 . prepare: HUSKY=0 skip install
+#19 12.87 . prepare: Done
+#19 DONE 13.1s
+
+#20 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#20 CACHED
+
+#21 [runner 3/5] WORKDIR /app
+#21 CACHED
+
+#22 [runner 4/5] COPY --from=builder /out ./
+#22 DONE 0.4s
+
+#23 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#23 DONE 0.7s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 1.0s done
+#24 exporting manifest sha256:42de71f5aa61917d44cbe104a3793ad405aaec2080c5b34394753446f5f2878d 0.0s done
+#24 exporting config sha256:bb9b154473c8638d221e764a7694e7f013775e8bc7a8aa7908252094b73f7d8c 0.0s done
+#24 exporting attestation manifest sha256:8d3276973db3f4ba7443ce4b35867357219d2a1063681d3bff223cb188d4aab6 0.0s done
+#24 exporting manifest list sha256:2026318e587bc762db2b3db47d91836d6dc5d2a2e354b449a3d9d5de1b7a2f76 0.0s done
+#24 naming to docker.io/library/workflow-recovery-local-signaling:latest
+#24 naming to docker.io/library/workflow-recovery-local-signaling:latest done
+#24 unpacking to docker.io/library/workflow-recovery-local-signaling:latest
+#24 unpacking to docker.io/library/workflow-recovery-local-signaling:latest 0.8s done
+#24 DONE 2.0s
+
+#25 resolving provenance for metadata file
+#25 DONE 0.0s
+ Image workflow-recovery-local-signaling Built 

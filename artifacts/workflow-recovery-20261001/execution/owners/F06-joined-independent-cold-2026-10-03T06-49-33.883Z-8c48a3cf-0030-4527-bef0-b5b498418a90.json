@@ -1,0 +1,59 @@
+{
+  "runId": "8c48a3cf-0030-4527-bef0-b5b498418a90",
+  "sourceReceipt": "F06-joined-browser-native-2026-10-03T06-48-36.411Z-8c48a3cf-0030-4527-bef0-b5b498418a90.json",
+  "capturedAt": "2026-10-03T06:49:33.883Z",
+  "checks": [
+    {
+      "name": "whole unchanged searches",
+      "count": 2,
+      "passed": true
+    },
+    {
+      "name": "whole unchanged tasks",
+      "count": 2,
+      "passed": true
+    },
+    {
+      "name": "whole unchanged results",
+      "count": 2,
+      "passed": true
+    },
+    {
+      "name": "whole unchanged callbacks",
+      "count": 2,
+      "passed": true
+    },
+    {
+      "name": "whole unchanged audit",
+      "count": 5,
+      "passed": true
+    },
+    {
+      "name": "both native frozen Report rows and generated artifact exactly unchanged",
+      "passed": true
+    },
+    {
+      "name": "exact scope and2/2/2 Search aggregate plus1 Alert without PII",
+      "passed": true
+    },
+    {
+      "name": "same-camera/time explicit context Alert whole row unchanged",
+      "passed": true
+    },
+    {
+      "name": "one native recording with exact interval and5s context offset",
+      "passed": true
+    },
+    {
+      "name": "native committed physical PDF bytes and rendered HTML exact hash/length",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "Fresh read-only PostgreSQL/Mongo/native frozen Report reader; no browser, live owner service, cloud signing or inference accuracy proof. Synthetic same-camera/time Alert context is explicit, not automatic Search association."
+  ],
+  "status": "passed",
+  "cleanupErrors": [],
+  "closedAt": "2026-10-03T06:49:34.529Z",
+  "driverSha256": "3d622ccb1fe8391debb2b8622e5904b30946d7c151ddd8ea14394c74e7c7b7c3"
+}

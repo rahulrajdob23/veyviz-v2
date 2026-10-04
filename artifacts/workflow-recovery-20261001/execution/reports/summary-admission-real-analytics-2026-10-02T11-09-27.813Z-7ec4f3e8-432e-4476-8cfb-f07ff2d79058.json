@@ -1,0 +1,40 @@
+{
+  "capturedAt": "2026-10-02T11:09:27.813Z",
+  "runId": "7ec4f3e8-432e-4476-8cfb-f07ff2d79058",
+  "tenantId": "workflow-summary-admission-7ec4f3e8-432e-4476-8cfb-f07ff2d79058",
+  "dbName": "veyviz_prod_analytics",
+  "stage": "prepare",
+  "fixedClock": "2026-10-02T11:09:30.000Z",
+  "checks": [],
+  "requests": [],
+  "runs": [],
+  "hashes": {
+    "summary-admission-real-analytics.cjs": "9dffcaa9c967027022a279421ca1cda1312eb84f94f9a93955a6f3ab77d194f2",
+    "SUMMARY-ADMISSION-PREPARED.md": "db8ca754fe6fba2cb9f54341ee17359247900d4617703f6254121ac6906e1374",
+    "compiled:analytics/operator-facts/operator-fact.controller": "83dcb4385470120182112b0f796235b2f20b2a4cf833a26ca01c8d97d169af23",
+    "compiled:analytics/operator-facts/topology-operator-fact-runtime": "1b24275e750574fd9d2bb4c4c3f93261320dd46b9870b9b374336cbe7494c06e",
+    "compiled:analytics/services/analytics.service": "b80e03c49f34dc9383b0aadb50a4a01eb145322ccede74cbfb3af415a094f9c7",
+    "compiled:topology/services/camera-calibrations.service": "2fdae7318162fdc10820704ef716ed63cd72e1d8bc007b3f5aa6306ce9783b0b",
+    "compiled:topology/services/camera-calibration-readiness.service": "759086b9c5ef7902338beecd323817ebda5cc9fb17009fa99ad4951346d61a7d",
+    "compiled:topology/services/derived-measurement-configuration.service": "16a8a0280dbf41e040a41c6a1f4fef59b4a39a73ecd9baad224fa3f222bf346c",
+    "compiled:reports/services/reports.service": "e618b589743918f09a1a03365c05ad9850b8651c9361fdda7f482ba8f024497b",
+    "compiled:reports/services/report-summary-llm.service": "be60634534143d0e076c8dd2cff5c11081bead0c33bb2d5f8dcbf6b6015a12b0",
+    "compiled:reports/services/report-summary-facts": "07c5a997e8d93da8b528583a2e40dd2ae026f069be470f1a5bf3ebe757641db8",
+    "compiled:reports/services/report-snapshots.service": "cc3d0572b4a8861442bfbf747041038791ada7ad9b2ecd6b030767d88ca12928"
+  },
+  "fixturesRetained": true,
+  "limitations": [
+    "Local replica-set Mongo only; native Analytics default database with a unique run-owned tenant. No cleanup/drop or other-tenant mutation.",
+    "Retained isolated camera authority is copied into this tenant as a declared real-store fixture; camera create/Gateway identity/IAM are not tested.",
+    "Actual Topology policy transaction, legacy calibration publication, and validated readiness owner ingress. Synthetic worker ACK/count input is not external worker application, media decode or inference proof.",
+    "Actual Analytics legacy count_zone TCP intake and native Topology-backed operator-facts factory. Canonical V2 stores are a different owner path and are not claimed.",
+    "Actual Alerts empty-tenant journal owner is exercised. Other site-owner RPC doors are absent and fail unavailable; no fabricated success/zero response.",
+    "Actual public ReportsService buildTemplateData/buildTemplateHtml and frozen Mongo readback; no Web/Gateway, storage/PDF, recipient, deployment or real model provider.",
+    "Crossing/site estimates, rolling histories and forecast coverage remain unavailable. A direct area count does not establish a complete site count or add a selectable summary sentence."
+  ],
+  "completed": false,
+  "error": {
+    "name": "Error",
+    "message": "rtspUrl is required"
+  }
+}

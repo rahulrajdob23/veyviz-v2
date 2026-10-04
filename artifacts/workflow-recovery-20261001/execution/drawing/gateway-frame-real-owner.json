@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-10-02T02:56:18.240Z",
+  "dbName": "workflow_gateway_frame_10cc1fdc6dd8493db6045042cb24c267",
+  "completed": true,
+  "seams": [
+    "controlled identity middleware; no certificate verification",
+    "controlled IAM permissions/camera grants",
+    "loopback TCP; TLS has separate owner checks",
+    "no Alerts drain or external worker application in this check"
+  ],
+  "checks": [
+    "anonymous/human/bearer and spoofed machine/internal headers cannot write",
+    "camera outside controlled grant denied before owner writes",
+    "strict HTTP schema rejects publisher override",
+    "actual HTTP/TCP commit returns accepted; publisher sourced from authenticated principal; one targeted episode",
+    "exact replay duplicate and changed same event conflict without extra episode",
+    "fresh repeated true appends one observe intent to same episode",
+    "foreign tenant cannot resolve projection or write current state",
+    "explicit measure-only frame has no implicit rule fanout",
+    "fresh false commits condition-cleared and one durable close intent"
+  ]
+}

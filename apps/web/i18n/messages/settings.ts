@@ -77,6 +77,11 @@ export const SETTINGS_MESSAGES = {
       },
       reports: {
         title: 'Report recipients',
+        assignedSites: 'Assigned sites',
+        assignedSitesHelp: 'This recipient receives reports only for explicitly assigned sites.',
+        noAssignedSites: 'No assigned sites. Report delivery is unavailable for this recipient.',
+        sitesLoading: 'Loading available sites...',
+        sitesUnavailable: 'No site inventory is available. Existing assignments are retained.',
         description: 'Manage email delivery for scheduled and on-demand reports.',
         validationInvalidEmailTitle: 'Invalid email',
         validationInvalidEmailDescription: 'Enter a valid email address.',
@@ -284,6 +289,11 @@ export const SETTINGS_MESSAGES = {
       },
       reports: {
         title: 'مستلمو التقارير',
+        assignedSites: 'المواقع المعيّنة',
+        assignedSitesHelp: 'يتلقى هذا المستلم تقارير المواقع المعيّنة له صراحةً فقط.',
+        noAssignedSites: 'لا توجد مواقع معيّنة. إرسال التقارير لهذا المستلم غير متاح.',
+        sitesLoading: 'جارٍ تحميل المواقع المتاحة...',
+        sitesUnavailable: 'قائمة المواقع غير متاحة. تُحفظ التعيينات الحالية.',
         description: 'إدارة التسليم عبر البريد الإلكتروني للتقارير المجدولة وعند الطلب.',
         validationInvalidEmailTitle: 'بريد إلكتروني غير صالح',
         validationInvalidEmailDescription: 'أدخل عنوان بريد إلكتروني صالحًا.',

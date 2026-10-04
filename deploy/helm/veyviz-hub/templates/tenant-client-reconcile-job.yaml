@@ -44,6 +44,12 @@ spec:
               value: {{ $tenants | toJson | quote }}
             - name: IAM_CLIENT_RECONCILE_ACTOR_ID
               value: {{ $actor | quote }}
+            - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED
+              value: {{ ternary "true" "false" (.Values.mobileApi.nativeCredentialLoginEnabled | default false) | quote }}
+            - name: PLATFORM_OPERATOR_REALM
+              value: {{ .Values.platformOperator.realm | default "" | quote }}
+            - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS
+              value: {{ join "," (.Values.mobileApi.nativeCredentialLoginAllowedTenants | default list) | quote }}
             {{- range $name := list "IAM_MONGO_URI" "INTERNAL_SERVICE_TOKEN" "IAM_INTERNAL_SERVICE_TOKEN" "KEYCLOAK_ADMIN" "KEYCLOAK_ADMIN_PASSWORD" "KEYCLOAK_CLIENT_SECRET_API" "KEYCLOAK_CLIENT_SECRET_WEB" "KEYCLOAK_CLIENT_SECRET_BRIDGE" "MOBILE_OIDC_NATIVE_CLIENT_SECRET" }}
             - name: {{ $name }}_FILE
               value: /run/secrets/veyviz/{{ $name }}

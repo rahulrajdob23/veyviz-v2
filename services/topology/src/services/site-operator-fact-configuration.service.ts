@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -64,10 +65,24 @@ export class SiteOperatorFactConfigurationService {
     private readonly derived: DerivedMeasurementConfigurationService,
   ) {}
 
-  /** Exact owner response consumed by Analytics. No caller-supplied scope or arithmetic enters it. */
-  async ownerSnapshot(tenantId: string, siteId: string) {
+  /** Scope IDs come from authenticated IAM resolution, never caller-selected query/body identifiers. */
+  async ownerSnapshot(tenantId: string, siteId: string, allowedCameraIds?: string[]) {
     const target = this.target(tenantId, siteId);
+    if (allowedCameraIds !== undefined) {
+      if (!Array.isArray(allowedCameraIds) || new Set(allowedCameraIds).size !== allowedCameraIds.length) {
+        throw new BadRequestException('allowedCameraIds is invalid');
+      }
+      allowedCameraIds = Array.from(allowedCameraIds, (cameraId) => exactId(cameraId, 'allowedCameraIds'));
+    }
     const { site, configuration } = await this.load(target.tenantId, target.siteId);
+    if (allowedCameraIds !== undefined && (
+      !allowedCameraIds.length ||
+      !await this.cameraModel.exists({ ...target, $or: [
+        { id: { $in: allowedCameraIds } }, { cameraId: { $in: allowedCameraIds } },
+      ] }).exec()
+    )) {
+      throw new ForbiddenException('Site access denied');
+    }
     const sources = await this.derived.read(tenantId, siteId);
     const policy = this.policy(site, target);
     const parsed = configuration ? this.parseStored(configuration) : null;

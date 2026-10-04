@@ -13,6 +13,7 @@ import {
   deriveReportIncidentBuckets,
   deriveReportIncidentFacts,
   materializeReportIncidentFacts,
+  reportIncidentIdentityEvidence,
   AlertsIncidentSnapshotSchema,
   ReportIncidentChangePageSchema,
   type ReportIncidentChange,
@@ -144,6 +145,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
           : {}),
       },
       missingData: snapshot.baselineComplete ? [] : ['alerts_baseline_incomplete'],
+      identityEvidence:reportIncidentIdentityEvidence(snapshot.events,scope,SOURCE_CONTRACT_VERSION,facts.journalCursor),
     });
   }
 

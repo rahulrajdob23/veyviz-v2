@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { protectForensicsEvidence, readForensicsEvidence } from './forensics-evidence';
 import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
 import type { ForensicsSearchRecord, ForensicsSearchStart } from '../../services/forensics.types';
 import {
@@ -112,6 +113,8 @@ export class ForensicsOwnerFacade {
         recordingId: id,
         cameraId: text(metadata.data.cameraId),
         zoneId: text(metadata.data.zoneId),
+        tStart: metadata.data.tStart,
+        tEnd: metadata.data.tEnd,
         meta: isObject(metadata.data.meta) ? metadata.data.meta : undefined,
         signedUrl: signed.signedUrl ?? signed.data?.signedUrl,
         cameraRegistry: registry.items ?? registry.data ?? [],
@@ -162,7 +165,17 @@ export class ForensicsOwnerFacade {
     record: ForensicsSearchRecord,
     context: OwnerRequestContext,
   ): Promise<ForensicsPublicProjection> {
+    return this.project(record, await this.authorizeRead(tenantId, record, context));
+  }
+
+  async readEvidence(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext, mediaPath: unknown) {
+    const allowed = await this.authorizeRead(tenantId, record, context);
+    return readForensicsEvidence(this.projectScoped(record, allowed), mediaPath, tenantId);
+  }
+
+  private async authorizeRead(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext) {
     const principal = this.requirePrincipal(context.principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics read requires a human principal');
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       principal,
@@ -177,13 +190,27 @@ export class ForensicsOwnerFacade {
     if (!sourceCameraId || !allowed.has(sourceCameraId)) {
       throw new NotFoundException(`Forensics search ${record.id} not found`);
     }
-    return this.project(record, allowed);
+    return allowed;
+  }
+
+  async authorizeMutation(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext) {
+    const principal = this.requirePrincipal(context.principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics mutation requires a human principal');
+    const allowed = await this.resolveAllowedCameraIds(tenantId, principal, 'forensics.searches.execute', context.sourceIp, context.requestId);
+    const cameraId = comparable(record.source.cameraId);
+    if (!cameraId || !allowed.some((id) => comparable(id) === cameraId)) {
+      throw new NotFoundException(`Forensics search ${record.id} not found`);
+    }
   }
 
   project(
     record: ForensicsSearchRecord,
     allowedCameraIds?: Set<string>,
   ): ForensicsPublicProjection {
+    return protectForensicsEvidence(this.projectScoped(record, allowedCameraIds), record.id, record) as ForensicsPublicProjection;
+  }
+
+  private projectScoped(record: ForensicsSearchRecord, allowedCameraIds?: Set<string>): ForensicsPublicProjection {
     const isVisible = (cameraId: unknown) =>
       !cameraId || !allowedCameraIds || allowedCameraIds.has(comparable(cameraId) ?? '');
     const items = record.results
@@ -203,6 +230,10 @@ export class ForensicsOwnerFacade {
     );
     const source =
       record.source.type === 'recording' ? { ...record.source, url: undefined } : record.source;
+    const cancelled = record.tasks.filter((task) => task.internalStatus === 'cancelled');
+    const cancellation = cancelled.length && cancelled[0].cancelledAt && cancelled[0].cancelledBy ? { code: 'user_cancelled',
+      cancelledAt: cancelled[0].cancelledAt, cancelledBy: cancelled[0].cancelledBy,
+      reason: cancelled[0].cancellationReason, cancelledTaskCount: cancelled.length } : undefined;
     return {
       id: record.id,
       status: record.status,
@@ -212,11 +243,13 @@ export class ForensicsOwnerFacade {
       completedAt:
         record.status === 'done' || record.status === 'error' ? record.updatedAt : undefined,
       requestId: record.requestId,
+      predecessorSearchId: record.predecessorSearchId,
       source,
       requestedBy: record.requestedBy,
       people: record.people,
       taskCounts: counts,
       partialFailure: counts.error > 0 && counts.error < counts.total,
+      cancellation,
       evidenceRefs,
       callbackHistory: record.callbackHistory,
       processor: {

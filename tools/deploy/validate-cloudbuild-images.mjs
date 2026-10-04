@@ -40,7 +40,7 @@ export const EXPECTED_IMAGES = [
 
 const IMMUTABLE_IMAGE_REF = /@sha256:[a-f0-9]{64}$/u;
 const FIXED_NODE_OPENSSL_RUNTIME =
-  /RUN apk add --no-cache\s+\\\s*'libcrypto3=3\.5\.8-r0'\s+\\\s*'libssl3=3\.5\.8-r0'/gu;
+  /RUN apk add --no-cache\s+\\\s*'libcrypto3=(3\.5\.[89]-r0)'\s+\\\s*'libssl3=\1'/gu;
 const DOCKERFILE_STAGE_HEADER = /^FROM[ \t]+[^\r\n]+$/gimu;
 const NODE_RUNNER_STAGE_HEADER =
   /^FROM[ \t]+node@sha256:[a-f0-9]{64}[ \t]+AS[ \t]+runner[ \t]*(?:#.*)?$/imu;

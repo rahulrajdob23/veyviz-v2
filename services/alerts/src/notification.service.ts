@@ -97,7 +97,7 @@ type TenantScopedAlertEvent = AlertEvent & { tenantId?: string };
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
-  private readonly twilioClient: Twilio | null;
+  private twilioClient: Twilio | null = null;
   private readonly waConfig: WhatsappConfig;
   private readonly aisensyConfig: AisensyConfig;
   private readonly emailConfig: EmailConfig;
@@ -190,39 +190,7 @@ export class NotificationService {
       ),
     };
 
-    const waSid = this.waConfig.accountSid;
-    const waToken = this.waConfig.authToken;
-    const waSidValid = waSid && waSid.startsWith('AC');
-
-    if (this.waConfig.provider === 'twilio' && waSidValid && waToken) {
-      try {
-        // Loaded here rather than at the top of the file: the Twilio client
-        // tree costs ~317 ms and ~21 MB of resident memory to require, and the
-        // product default WhatsApp provider is AiSensy, so almost every alerts
-        // pod was paying that on every start for a client it never builds.
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const twilio = require('twilio') as (
-          sid: string,
-          token: string,
-        ) => Twilio;
-        this.twilioClient = twilio(waSid, waToken) as unknown as Twilio;
-        this.logger.log('Twilio WhatsApp client initialized');
-      } catch (error) {
-        this.twilioClient = null;
-        this.logger.warn(
-          `Twilio init failed; WhatsApp notifications disabled: ${errorMessage(error)}`,
-        );
-      }
-    } else {
-      this.twilioClient = null;
-      if (this.waConfig.provider === 'twilio') {
-        this.logger.warn(
-          waSidValid
-            ? 'ALERTS_TWILIO_ENABLED is true but TWILIO_ACCOUNT_SID or TWILIO_AUTH_TOKEN missing; WhatsApp notifications disabled'
-            : 'ALERTS_TWILIO_ENABLED is true but TWILIO_ACCOUNT_SID must start with AC; WhatsApp notifications disabled',
-        );
-      }
-    }
+    if (this.waConfig.provider === 'twilio') this.getTwilioClient();
 
     this.emailConfig = {
       enabled: /^true$/i.test(
@@ -275,14 +243,55 @@ export class NotificationService {
 
     if (this.deliveryOutbox) {
       this.deliveryOutbox.registerAdapter(this.createEmailAdapter());
-      // Keep the old adapter registered so jobs already persisted for AiSensy
-      // can finish after the active provider changes to Meta.
+      // Retained jobs keep their original provider after selection changes.
       this.deliveryOutbox.registerAdapter(this.createAisensyWhatsappAdapter());
-      if (this.waConfig.provider === 'twilio') {
-        this.deliveryOutbox.registerAdapter(this.createTwilioWhatsappAdapter());
-      } else if (this.waConfig.provider === 'meta') {
-        this.deliveryOutbox.registerAdapter(this.createMetaWhatsappAdapter());
+      this.deliveryOutbox.registerAdapter(this.createTwilioWhatsappAdapter());
+      this.deliveryOutbox.registerAdapter(this.createMetaWhatsappAdapter());
+    }
+  }
+
+  private getTwilioClient() {
+    if (this.twilioClient) return this.twilioClient;
+    const waSid = this.waConfig.accountSid;
+    const waToken = this.waConfig.authToken;
+    const waSidValid = waSid && waSid.startsWith('AC');
+
+    if (waSidValid && waToken) {
+      try {
+        // Loaded here rather than at the top of the file: the Twilio client
+        // tree costs ~317 ms and ~21 MB of resident memory to require, and the
+        // product default WhatsApp provider is AiSensy, so almost every alerts
+        // pod was paying that on every start for a client it never builds.
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const twilio = require('twilio') as (
+          sid: string,
+          token: string,
+        ) => Twilio;
+        this.twilioClient = twilio(waSid, waToken) as unknown as Twilio;
+        this.logger.log('Twilio WhatsApp client initialized');
+      } catch (error) {
+        this.twilioClient = null;
+        this.logger.warn(
+          `Twilio init failed; Twilio WhatsApp unavailable: ${errorMessage(error)}`,
+        );
       }
+    } else {
+      this.twilioClient = null;
+      this.logger.warn(
+        waSidValid
+          ? 'Twilio account SID or auth token missing; Twilio WhatsApp unavailable'
+          : 'Twilio account SID must start with AC; Twilio WhatsApp unavailable',
+      );
+    }
+
+    return this.twilioClient;
+  }
+
+  private assertWhatsappEnabled() {
+    if (!this.waConfig.enabled) {
+      throw new DeliveryProviderError('WhatsApp delivery disabled', {
+        retryable: false,
+      });
     }
   }
 
@@ -535,7 +544,7 @@ export class NotificationService {
         tenantId,
         alert.id,
         'whatsapp',
-        stableRecipient,
+        this.normalizeAisensyDestination(stableRecipient) ?? stableRecipient,
       );
       if (this.fallbackAlreadySent(fallbackKey)) {
         this.logger.log(
@@ -692,6 +701,7 @@ export class NotificationService {
       channel: 'whatsapp',
       provider: 'twilio',
       send: async (payload) => {
+        this.assertWhatsappEnabled();
         const message = payload as DeliveryMessagePayload;
         const to = message.to?.trim();
         if (!to) {
@@ -699,7 +709,8 @@ export class NotificationService {
             retryable: false,
           });
         }
-        if (!this.twilioClient || !this.waConfig.from) {
+        const client = this.getTwilioClient();
+        if (!client || !this.waConfig.from) {
           throw new DeliveryProviderError(
             'Twilio WhatsApp provider unavailable',
             {
@@ -707,12 +718,20 @@ export class NotificationService {
             },
           );
         }
-        const result = await this.twilioClient.messages.create({
-          from: message.from ?? this.waConfig.from,
-          to,
-          body: message.body,
-          mediaUrl: message.mediaUrl,
-        });
+        let result;
+        try {
+          result = await client.messages.create({
+            from: message.from ?? this.waConfig.from, to,
+            body: message.body, mediaUrl: message.mediaUrl,
+          });
+        } catch (error) {
+          const status = (error as { status?: unknown } | null)?.status;
+          const rejected = typeof status === 'number' && status >= 400 && status <= 599;
+          throw new DeliveryProviderError(`Twilio send failed ${sanitizeLogError(error)}`, {
+            retryable: !rejected || status === 408 || status === 429 || status >= 500,
+            acceptanceIndeterminate: !rejected,
+          });
+        }
         return {
           providerMessageId: (result as { sid?: string })?.sid,
         };
@@ -727,6 +746,7 @@ export class NotificationService {
       channel: 'whatsapp',
       provider: 'aisensy',
       send: async (payload) => {
+        this.assertWhatsappEnabled();
         if (!payload.destination?.trim()) {
           throw new DeliveryProviderError('AiSensy recipient missing', {
             retryable: false,
@@ -758,7 +778,7 @@ export class NotificationService {
           () => controller.abort(new Error('AiSensy request timeout')),
           this.aisensyConfig.requestTimeoutMs,
         );
-        let response: Response;
+        let response: Response | undefined;
         try {
           response = await fetch(this.aisensyConfig.apiBaseUrl, {
             method: 'POST',
@@ -771,25 +791,28 @@ export class NotificationService {
             }),
             signal: controller.signal,
           });
+          const responseBody = await this.readProviderJson(response);
+          if (!response.ok) {
+            throw new DeliveryProviderError(
+              `AiSensy request failed status=${response.status} ${this.safeProviderErrorSummary(responseBody)}`,
+              { retryable: this.isRetryableAisensyStatus(response.status) },
+            );
+          }
+          const providerMessageId = this.aisensyProviderMessageId(responseBody);
+          if (!providerMessageId) throw new DeliveryProviderError('AiSensy success returned no receipt', {
+            retryable: true, acceptanceIndeterminate: true,
+          });
+          return { providerMessageId };
         } catch (error) {
+          if (error instanceof DeliveryProviderError) throw error;
           throw new DeliveryProviderError(
             `AiSensy request failed ${sanitizeLogError(error)}`,
-            { retryable: true },
+            { retryable: true, acceptanceIndeterminate: !response || response.ok },
           );
         } finally {
           clearTimeout(timeout);
         }
 
-        const responseBody = await this.readProviderJson(response);
-        if (!response.ok) {
-          throw new DeliveryProviderError(
-            `AiSensy request failed status=${response.status} ${this.safeProviderErrorSummary(responseBody)}`,
-            { retryable: this.isRetryableAisensyStatus(response.status) },
-          );
-        }
-        return {
-          providerMessageId: this.aisensyProviderMessageId(responseBody),
-        };
       },
     };
   }
@@ -799,6 +822,7 @@ export class NotificationService {
       channel: 'whatsapp',
       provider: 'meta',
       send: async (payload) => {
+        this.assertWhatsappEnabled();
         if (!this.metaAttachImage) {
           throw new DeliveryProviderError(
             'ATTACH_IMAGE=false is incompatible with the approved image-header WhatsApp template',
@@ -909,6 +933,11 @@ export class NotificationService {
         );
         const messages = Array.isArray(sent.messages) ? sent.messages : [];
         const messageId = (messages[0] as { id?: unknown } | undefined)?.id;
+        if (typeof messageId !== 'string' || !messageId.trim()) {
+          throw new DeliveryProviderError('Meta WhatsApp success returned no message ID', {
+            retryable: true, acceptanceIndeterminate: true,
+          });
+        }
         return {
           providerMessageId:
             typeof messageId === 'string' ? messageId : undefined,
@@ -935,7 +964,7 @@ export class NotificationService {
         ),
       ),
     );
-    let response: Response;
+    let response: Response | undefined;
     let responseBody: Record<string, unknown> = {};
     try {
       response = await fetch(
@@ -956,12 +985,12 @@ export class NotificationService {
           responseBody = parsed as Record<string, unknown>;
         }
       } catch (error) {
-        if (controller.signal.aborted) throw error;
+        if (response.ok) throw error;
       }
     } catch {
       throw new DeliveryProviderError(
         `Meta WhatsApp ${endpoint} request timed out or failed`,
-        { retryable: true },
+        { retryable: true, acceptanceIndeterminate: endpoint === 'messages' && (!response || response.ok) },
       );
     } finally {
       clearTimeout(timeout);
@@ -1166,7 +1195,9 @@ export class NotificationService {
             retryable: false,
           });
         }
-        const result = await this.mailer.sendMail({
+        let result;
+        try {
+          result = await this.mailer.sendMail({
           from: message.from ?? this.emailConfig.from,
           to,
           subject: message.subject,
@@ -1179,7 +1210,18 @@ export class NotificationService {
               : Buffer.alloc(0),
             contentType: attachment.contentType,
           })),
-        });
+          });
+        } catch (error) {
+          const smtp = error as { responseCode?: unknown; code?: unknown } | null;
+          const responseCode = smtp?.responseCode;
+          const rejected = typeof responseCode === 'number' && responseCode >= 400 && responseCode <= 599;
+          // Nodemailer labels socket timeouts CONN even after DATA; command alone cannot prove nonacceptance.
+          const preSend = smtp?.code === 'EAUTH' || smtp?.code === 'EENVELOPE';
+          throw new DeliveryProviderError(`SMTP send failed ${sanitizeLogError(error)}`, {
+            retryable: rejected ? responseCode < 500 : !preSend,
+            acceptanceIndeterminate: !rejected && !preSend,
+          });
+        }
         return {
           providerMessageId: this.providerMessageId(result),
         };
@@ -1251,6 +1293,7 @@ export class NotificationService {
     try {
       return await response.json();
     } catch {
+      if (response.ok) throw new Error('AiSensy success response was unreadable');
       try {
         const text = await response.text();
         return text ? { message: text } : {};
@@ -1497,6 +1540,14 @@ export class NotificationService {
         return undefined;
       }
       if (!buffer.length) return undefined;
+      if (mediaType === 'image/jpeg' &&
+        (buffer.length < 3 || buffer[0] !== 0xff ||
+          buffer[1] !== 0xd8 || buffer[2] !== 0xff)) {
+        this.logger.warn(
+          `Snapshot download is not JPEG ${summarizeSnapshotUrl(snapshotUrl)}`,
+        );
+        return undefined;
+      }
       const ext = contentType.includes('png')
         ? 'png'
         : contentType.includes('webp')

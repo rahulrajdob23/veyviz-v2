@@ -1,0 +1,68 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/dashboard-alerts/scoped-socket/DA07-scope-fix-before/services__api-gateway__src__ws__ws-ticket-store.spec.ts b/services/api-gateway/src/ws/ws-ticket-store.spec.ts
+index d9b0ab13c..3925d415d 100644
+--- a/artifacts/workflow-recovery-20261001/execution/dashboard-alerts/scoped-socket/DA07-scope-fix-before/services__api-gateway__src__ws__ws-ticket-store.spec.ts
++++ b/services/api-gateway/src/ws/ws-ticket-store.spec.ts
+@@ -89,4 +89,63 @@ describe('ws ticket replay guard', () => {
+     expect(await consumeWsTicket(issued.ticket, SCOPE)).not.toBeNull();
+     expect(await consumeWsTicket(issued.ticket, SCOPE)).toBeNull();
+   });
++
++  it.each<WsTicketScope>(['alerts', 'dashboard', 'lnpr', 'dashboard-stats'])(
++    'retains signed group principals and issuance source IP for %s',
++    async (scope) => {
++      const issued = await issueWsTicket(
++        { ...user(), principalIds: ['user-1', 'group-a'] },
++        scope,
++        60_000,
++        ' 192.0.2.17 ',
++      );
++      expect(await consumeWsTicket(issued.ticket, scope)).toMatchObject({
++        sub: 'user-1',
++        principalIds: ['user-1', 'group-a'],
++        sourceIp: '192.0.2.17',
++        sid: 'sid-1',
++        jti: 'session-jti-1',
++      });
++      expect(await consumeWsTicket(issued.ticket, scope)).toBeNull();
++    },
++  );
++
++  it('bounds and normalizes signed authority inputs without inventing missing metadata', async () => {
++    const issued = await issueWsTicket(
++      {
++        ...user(),
++        principalIds: [
++          ' group-a ',
++          '',
++          '   ',
++          'group-a',
++          'x'.repeat(129),
++          7,
++        ] as any,
++      },
++      SCOPE,
++      60_000,
++      'x'.repeat(129),
++    );
++    expect(await consumeWsTicket(issued.ticket, SCOPE)).toMatchObject({
++      principalIds: ['group-a'],
++      sourceIp: undefined,
++    });
++    const missing = await issueWsTicket(user(), SCOPE);
++    expect(await consumeWsTicket(missing.ticket, SCOPE)).toMatchObject({
++      principalIds: [],
++      sourceIp: undefined,
++    });
++  });
++
++  it('rejects a ticket consumed after its expiry', async () => {
++    jest.useFakeTimers();
++    try {
++      const issued = await issueWsTicket(user(), SCOPE, 5_000);
++      jest.setSystemTime(Date.now() + 6_000);
++      expect(await consumeWsTicket(issued.ticket, SCOPE)).toBeNull();
++    } finally {
++      jest.useRealTimers();
++    }
++  });
+ });

@@ -1,0 +1,77 @@
+{
+  "tenantId": "coordinate-262833d5-e035-4ca9-86e1-ff99ed1f5232",
+  "registryId": "coordinate-camera",
+  "frame": {
+    "sourceFrameId": "coordinate-camera:calibration-frame:e43b931a-d51c-4119-81d6-91bed010b959",
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false
+  },
+  "initialDraft": {
+    "schemaVersion": "1",
+    "id": "coordinate-camera:calibration:draft",
+    "tenantId": "coordinate-262833d5-e035-4ca9-86e1-ff99ed1f5232",
+    "registryId": "coordinate-camera",
+    "cameraId": "coordinate-video",
+    "agentId": "coordinate-agent",
+    "siteId": "coordinate-site",
+    "status": "draft",
+    "frame": {
+      "sourceFrameId": "coordinate-camera:calibration-frame:e43b931a-d51c-4119-81d6-91bed010b959",
+      "streamVariant": "hd_ai",
+      "width": 640,
+      "height": 360,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+    },
+    "entranceLines": [
+      {
+        "id": "independent-line",
+        "name": "Independent line",
+        "enabled": false,
+        "lineType": "custom",
+        "enterFrom": "unknown",
+        "isMallEntry": false,
+        "isFloorEntry": false,
+        "isPassage": false,
+        "isStallEntry": false,
+        "points": [
+          {
+            "x": 0.1,
+            "y": 0.85
+          },
+          {
+            "x": 0.9,
+            "y": 0.85
+          }
+        ],
+        "rule": {
+          "ruleId": "independent-rule",
+          "intent": "entry_line",
+          "objectClass": "person",
+          "countBehavior": "count_net"
+        }
+      }
+    ],
+    "perimeterPolygons": [],
+    "ignoreRegions": [],
+    "detectionGate": {
+      "enabled": false
+    },
+    "validationErrors": [],
+    "audit": {
+      "createdAt": "2026-10-02T17:01:08.042Z",
+      "createdBy": "fixture-initializer",
+      "updatedAt": "2026-10-02T17:01:08.042Z",
+      "updatedBy": "fixture-initializer"
+    }
+  },
+  "webUrl": "http://127.0.0.1:51775",
+  "gatewayUrl": "http://127.0.0.1:3443",
+  "leafControl": "d8853b5b-0455-4500-99b9-4eb066ef37eb",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\two-editor-conflict-2026-10-02T17-01-05.768Z-262833d5-e035-4ca9-86e1-ff99ed1f5232"
+}

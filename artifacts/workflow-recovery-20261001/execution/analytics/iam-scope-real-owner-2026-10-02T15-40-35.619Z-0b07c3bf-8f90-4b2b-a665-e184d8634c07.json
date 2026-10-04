@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "id": "0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+  "tenantId": "workflow-iam-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+  "foreignTenant": "workflow-iam-foreign-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+  "dbName": "workflow_iam_scope_0b07c3bf8f904b2ba665e184d8634c07",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "human-site-binding-expands-actual-registry-and-canonical-ids",
+      "pass": true
+    },
+    {
+      "name": "human-canonical-camera-binding-expands-same-owned-camera",
+      "pass": true
+    },
+    {
+      "name": "client-site-binding-is-registry-only",
+      "pass": true
+    },
+    {
+      "name": "unbound-principal-empty-no-sibling-site-grant",
+      "pass": true
+    },
+    {
+      "name": "foreign-tenant-does-not-reuse-owned-binding",
+      "pass": true
+    },
+    {
+      "name": "empty-owned-tenant-has-no-camera-scope",
+      "pass": true
+    },
+    {
+      "name": "wrong-permission-no-grant",
+      "pass": true
+    },
+    {
+      "name": "empty-principal-request-refused-400",
+      "pass": true
+    },
+    {
+      "name": "native-iam-internal-token-refused-403",
+      "pass": true
+    },
+    {
+      "name": "native-topology-reference-token-refused-403",
+      "pass": true
+    },
+    {
+      "name": "actual-general-any-scope-permission-read",
+      "pass": true
+    },
+    {
+      "name": "cold-owner-reuses-native-persisted-scope-without-writes",
+      "pass": true
+    }
+  ],
+  "limits": [
+    "Synthetic initial native role/binding/site/camera records, actual native resolution.",
+    "Unsigned internal-token RPC; no human session, Keycloak, mTLS or signed authorization-cache proof.",
+    "No policy-audit mutation, live-reader outbox lifecycle, principal destruction or PostgreSQL proof.",
+    "Standalone IAM proof; A08 owner/Gateway integration requires later imported helper execution."
+  ],
+  "cameraKeys": [
+    {
+      "tenantId": "workflow-iam-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "siteId": "site-a-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "id": "registry-a-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "cameraId": "canonical-a-0b07c3bf-8f90-4b2b-a665-e184d8634c07"
+    },
+    {
+      "tenantId": "workflow-iam-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "siteId": "site-b-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "id": "registry-b-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "cameraId": "canonical-b-0b07c3bf-8f90-4b2b-a665-e184d8634c07"
+    },
+    {
+      "tenantId": "workflow-iam-foreign-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "siteId": "foreign-site-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "id": "registry-foreign-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+      "cameraId": "canonical-foreign-0b07c3bf-8f90-4b2b-a665-e184d8634c07"
+    }
+  ],
+  "principals": {
+    "siteUser": "e02f7634-575b-40f1-a3ad-bd7589b9ebea",
+    "cameraUser": "e5a25815-896a-4fc5-bb78-7837fc1380eb",
+    "client": "2fbe0ee0-2306-43c3-8b4c-c5be7e6cbc51",
+    "denied": "1cbcc345-9fc0-4f56-824c-60e665a1dcc4"
+  },
+  "humanScope": [
+    "registry-a-0b07c3bf-8f90-4b2b-a665-e184d8634c07",
+    "canonical-a-0b07c3bf-8f90-4b2b-a665-e184d8634c07"
+  ],
+  "clientScope": [
+    "registry-a-0b07c3bf-8f90-4b2b-a665-e184d8634c07"
+  ],
+  "permissionScope": [
+    "analytics.global_kpis.read"
+  ],
+  "hashes": {
+    "artifacts/workflow-recovery-20261001/execution/analytics/iam-scope-real-owner.cjs": "872f5fc2536e81597d6967a818516f86fc75db5b7e657b6e2ec96f627f3e6692",
+    "services/iam/dist/clients/topology-camera-references.client.js": "bd900b821ba8a80b3f74578d444c5e2e0c7428b342902d13bce5391674943e2d",
+    "services/iam/dist/domain/authorization-snapshot-signer.js": "c368a8b85c36152d9a4c05a49d06eb4eb7b74fe4d2be67cd3b64747d84b162b5",
+    "services/iam/dist/domain/iam.service.js": "68d6a644a33618844db967039c061da8c00fde69d21b6482c453b3df2f559167",
+    "services/iam/dist/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "services/iam/dist/iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1",
+    "services/iam/dist/models/iam-destroyed-principal.model.js": "73bee7ade1952c5e3b0880e6b13da36379fb884e027b1fba702a7f0351b9e52a",
+    "services/iam/dist/models/iam-permission.model.js": "c6e3915211d3b9196dbaa1551a7cf77a483161d77dd0cae37c785a5d0b10fce8",
+    "services/iam/dist/models/iam-principal-binding.model.js": "6a04d7d6eacd03ce7d9e7ece1b89a72e16880f17dc9fe68088e561fefa543ea2",
+    "services/iam/dist/models/iam-role-permission.model.js": "08b54c71a68156ca02df3a05d3ac0f3172bc67daa6217c53443232f79bd3db91",
+    "services/iam/dist/models/iam-role.model.js": "cf984d3d7fd5636ba8267339372a23a89556f6d35d6f912a9743b56c874692ed",
+    "services/iam/src/clients/topology-camera-references.client.ts": "3b38261c8de5db1210fd0331e03be6490ea8efa06a48c694aa2e761d65825a67",
+    "services/iam/src/domain/authorization-snapshot-signer.ts": "2394659a832ef1693308c6fa4e603b5182790c945d0a202aca73d8608c17689a",
+    "services/iam/src/domain/iam.service.ts": "1bc797e324f903ccf89fcb8ff849b3b49eb3c6fc3bdf0c25837eb13859f1d315",
+    "services/iam/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "services/iam/src/iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+    "services/iam/src/models/iam-destroyed-principal.model.ts": "1b397322d9dd775f929c1e105dac3c73561f24f457f2ac79ae6d74f03efa1bac",
+    "services/iam/src/models/iam-permission.model.ts": "54bad4c077d7dec1138dfc11edc18f478770fc84482a71e6139d689dbf414b79",
+    "services/iam/src/models/iam-principal-binding.model.ts": "8e84dc0228ff97d35eee1336c3a9beb17e31cdf0200efd816cf449ee3026a816",
+    "services/iam/src/models/iam-role-permission.model.ts": "c48926a328817d08f0f2f02189a5b9cf4d2706f339e2df280eaff258dc62f4bf",
+    "services/iam/src/models/iam-role.model.ts": "3984eec519c9b67ba53579064379dfbc61826fa3554192d1528a5991f4f98a2e",
+    "services/topology/dist/domains/topology/topology.controller.js": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5",
+    "services/topology/dist/domains/topology/topology.service.js": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae",
+    "services/topology/dist/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "services/topology/dist/models/camera.model.js": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543",
+    "services/topology/dist/models/site.model.js": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91",
+    "services/topology/dist/services/cameras.service.js": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+    "services/topology/dist/services/sites.service.js": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+    "services/topology/src/domains/topology/topology.controller.ts": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+    "services/topology/src/domains/topology/topology.service.ts": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+    "services/topology/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "services/topology/src/models/camera.model.ts": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+    "services/topology/src/models/site.model.ts": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+    "services/topology/src/services/cameras.service.ts": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+    "services/topology/src/services/sites.service.ts": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2"
+  },
+  "finishedAt": "2026-10-02T15:40:36.601Z"
+}

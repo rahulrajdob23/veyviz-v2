@@ -1,0 +1,129 @@
+{
+  "checks": [
+    {
+      "name": "segment-a product drawer decodes native media and visible controls seek beginning/end/overlap/bucket offsets",
+      "passed": true
+    },
+    {
+      "name": "segment-b product drawer decodes native media and visible controls seek beginning/end/overlap/bucket offsets",
+      "passed": true
+    },
+    {
+      "name": "Actual product browser media uses native206 range endpoints and visible decoded frames",
+      "passed": true
+    }
+  ],
+  "observations": [
+    {
+      "id": "segment-a",
+      "requestedLocalOffset": 0.2,
+      "actualLocalOffset": 0,
+      "control": "native video seek bar mouse click plus focused keyboard fine seek",
+      "toleranceSeconds": 0.22,
+      "decodedFrames": 10
+    },
+    {
+      "id": "segment-a",
+      "requestedLocalOffset": 35,
+      "actualLocalOffset": 35.0018,
+      "control": "native video seek bar mouse click plus focused keyboard fine seek",
+      "toleranceSeconds": 0.22,
+      "decodedFrames": 20
+    },
+    {
+      "id": "segment-a",
+      "requestedLocalOffset": 39,
+      "actualLocalOffset": 39.1089,
+      "control": "native video seek bar mouse click plus focused keyboard fine seek",
+      "toleranceSeconds": 0.22,
+      "decodedFrames": 29
+    },
+    {
+      "id": "segment-a",
+      "control": "focused native player ArrowLeft",
+      "before": 39.1089,
+      "after": 38.7089
+    },
+    {
+      "id": "segment-b",
+      "control": "Actual visible product segment button0m30s"
+    },
+    {
+      "id": "segment-b",
+      "requestedLocalOffset": 0.2,
+      "actualLocalOffset": 0,
+      "control": "native video seek bar mouse click plus focused keyboard fine seek",
+      "toleranceSeconds": 0.22,
+      "decodedFrames": 10
+    },
+    {
+      "id": "segment-b",
+      "requestedLocalOffset": 5,
+      "actualLocalOffset": 5.03144,
+      "control": "native video seek bar mouse click plus focused keyboard fine seek",
+      "toleranceSeconds": 0.22,
+      "decodedFrames": 21
+    },
+    {
+      "id": "segment-b",
+      "requestedLocalOffset": 10,
+      "actualLocalOffset": 9.865722,
+      "control": "native video seek bar mouse click plus focused keyboard fine seek",
+      "toleranceSeconds": 0.22,
+      "decodedFrames": 29
+    },
+    {
+      "id": "segment-b",
+      "requestedLocalOffset": 29,
+      "actualLocalOffset": 29.0743,
+      "control": "native video seek bar mouse click plus focused keyboard fine seek",
+      "toleranceSeconds": 0.22,
+      "decodedFrames": 38
+    },
+    {
+      "id": "segment-b",
+      "control": "focused native player ArrowLeft",
+      "before": 29.0743,
+      "after": 28.7743
+    }
+  ],
+  "requests": [
+    {
+      "path": "/web-api/media/recordings/segment-a/clip",
+      "status": 206,
+      "range": "bytes=0-",
+      "contentRange": "bytes 0-1137482/1137483"
+    },
+    {
+      "path": "/web-api/media/recordings/segment-missing/thumbnail",
+      "status": 500,
+      "range": null,
+      "contentRange": null
+    },
+    {
+      "path": "/web-api/media/recordings/segment-b/thumbnail",
+      "status": 404,
+      "range": null,
+      "contentRange": null
+    },
+    {
+      "path": "/web-api/media/recordings/segment-a/thumbnail",
+      "status": 404,
+      "range": null,
+      "contentRange": null
+    },
+    {
+      "path": "/web-api/media/recordings/segment-b/clip",
+      "status": 206,
+      "range": "bytes=0-",
+      "contentRange": "bytes 0-851139/851140"
+    }
+  ],
+  "errors": [],
+  "limits": [
+    "Actual product segment selection and Chromium native video controls; manual segment/local offset only, no automatic global timeline switching. Synthetic human JWE and grants are input seams."
+  ],
+  "status": "passed",
+  "cleanupClosed": true,
+  "capturedAt": "2026-10-03T02:48:29.750Z"
+}

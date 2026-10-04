@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import type { ClientProxy } from '@nestjs/microservices';
+import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
+import { reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest } from '@veyviz/contracts';
+import { resolveReportOwnerScope, listReportSiteCameras } from '@veyviz/shared/dist/domain/report-owner-scope';
+import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { RpcException } from '@nestjs/microservices';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { RecordingIngestInput } from '../../dto/media.dto';
@@ -53,7 +58,21 @@ type RecordingsTenantPurgeMessage = InternalMessage & {
 export class RecordingsDomainService {
   private readonly logger = new Logger(RecordingsDomainService.name);
 
-  constructor(private readonly recordings: RecordingsService) {}
+  constructor(private readonly recordings: RecordingsService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>) {
+    this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
+  }
+  private readonly topologyClient: Pick<ClientProxy, 'send'>;
+
+  async reportSummary(payload: ReportOwnerSummaryRequest) {
+    requireInternalServiceToken(payload);
+    const request = reportOwnerSummaryRequestSchema.parse(payload);
+    const resolved = await resolveReportOwnerScope(request, (cmd, body) => firstValueFrom(
+      this.topologyClient.send({ cmd }, { ...body, internalToken: request.internalToken })
+        .pipe(timeout(2_000), defaultIfEmpty(undefined)),
+    ));
+    return this.recordings.summarizeReportScope(resolved.scope, resolved.cameraKeys, resolved.canonicalByKey);
+  }
 
   async list(payload: RecordingsListMessage) {
     requireInternalServiceToken(payload);
@@ -156,6 +175,15 @@ export class RecordingsDomainService {
     const tenantId = this.requireTenant(payload);
     if (!payload.body) {
       throw new BadRequestException('body is required');
+    }
+    if (payload.body.site) {
+      const resolved = await listReportSiteCameras({ tenantId, siteId: payload.body.site.id }, (cmd, body) => firstValueFrom(
+        this.topologyClient.send({ cmd }, { ...body, internalToken: payload.internalToken })
+          .pipe(timeout(2_000), defaultIfEmpty(undefined)),
+      ));
+      const cameraId = resolved.aliases.get(payload.body.camera?.id);
+      if (!cameraId) throw new BadRequestException('Recording camera does not belong to supplied site');
+      payload = { ...payload, body: { ...payload.body, camera: { ...payload.body.camera, id: cameraId } } };
     }
     return this.recordings.ingest(payload.body, tenantId);
   }

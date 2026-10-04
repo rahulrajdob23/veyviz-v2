@@ -28,8 +28,7 @@ export class MetaDeliveryCallbackController {
   ) {
     requireInternalServiceToken(payload);
     const statuses = verifyMetaStatuses(payload);
-    for (const status of statuses)
-      await this.outbox.recordMetaProviderCallback(status);
+    await this.outbox.recordMetaProviderCallbacks(statuses);
     return { accepted: statuses.length };
   }
 }

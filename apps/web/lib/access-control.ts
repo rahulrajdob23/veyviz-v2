@@ -4,6 +4,9 @@ export type EffectiveAccessSummary = {
   roles: string[];
   permissions: string[];
   scopedPermissions?: string[];
+  runtimeCapabilities?: {
+    dashboardStatsSiteId?: string | null;
+  };
 };
 
 export type PermissionMatcher = {
@@ -306,6 +309,17 @@ export function hasAccess(
 
   if (!anyChecks.length) return true;
   return anyChecks.some(Boolean);
+}
+
+export function canReadDashboardStatsForSite(
+  access: EffectiveAccessSummary | null | undefined,
+  siteId: string | null | undefined,
+): boolean {
+  return Boolean(
+    siteId &&
+      hasAccess(access, { any: ['analytics.history.read'] }) &&
+      access?.runtimeCapabilities?.dashboardStatsSiteId === siteId,
+  );
 }
 
 export function hasDirectAccess(

@@ -1,0 +1,51 @@
+import {createReportsServiceFixture,FIXED_FROM,FIXED_NOW} from './__fixtures__/reports-service.fixture';
+import {reportForecastOwnerFixture} from './__fixtures__/report-forecast-owner.fixture';
+import type {ReportIncidentFactsWithSnapshot} from './report-incident-facts';
+import type {ReportForecastHistoryReader} from './report-forecast-owner-adapter';
+
+type PrivateReaders={
+  readIncidentFacts:(tenant:string,site:string,cameras:string[],from:number,to:number,timezone:string)=>Promise<ReportIncidentFactsWithSnapshot>;
+  readIncidentFactsSource:(tenant:string,site:string,cameras:string[],from:number,to:number,timezone:string,source:'legacy'|'owner')=>Promise<ReportIncidentFactsWithSnapshot>;
+  forecastHistoryReader?:ReportForecastHistoryReader;
+};
+const previousMode=process.env.REPORTS_INCIDENT_SOURCE_MODE;
+afterEach(()=>{if(previousMode===undefined)delete process.env.REPORTS_INCIDENT_SOURCE_MODE;else process.env.REPORTS_INCIDENT_SOURCE_MODE=previousMode;jest.restoreAllMocks();});
+describe('Reports incident source rollout and frozen retries',()=>{
+  it.each(['legacy','shadow','owner'] as const)('reads exactly the sources requested by %s mode',async mode=>{
+    process.env.REPORTS_INCIDENT_SOURCE_MODE=mode;
+    const {service}=createReportsServiceFixture(),readers=service as unknown as PrivateReaders;
+    const {scope,history}=reportForecastOwnerFixture();
+    const read=jest.spyOn(readers,'readIncidentFactsSource').mockResolvedValue(history.facts);
+    const result=await readers.readIncidentFacts(scope.tenantId,scope.siteId,scope.cameraIds,scope.from,scope.to,scope.timezone);
+    expect(read.mock.calls.map(args=>args[6])).toEqual(mode==='shadow'?['legacy','owner']:[mode]);
+    expect(result.sourceAudit).toMatchObject({mode,selected:mode==='owner'?'owner':'legacy',comparison:{status:mode==='shadow'?'equal':'not_requested'}});
+  });
+  it('never reads legacy after owner failure',async()=>{
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='owner';
+    const readers=createReportsServiceFixture().service as unknown as PrivateReaders;
+    const read=jest.spyOn(readers,'readIncidentFactsSource').mockRejectedValue(new Error('owner deadline exceeded'));
+    await expect(readers.readIncidentFacts('tenant','site',[],0,1,'UTC')).rejects.toThrow('owner deadline exceeded');
+    expect(read).toHaveBeenCalledTimes(1);expect(read.mock.calls[0][6]).toBe('owner');
+  });
+  it('preserves a legacy saved run when rollout reverses and owner is unavailable',async()=>{
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';
+    const {service}=createReportsServiceFixture();
+    const context={tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en' as const,reportRunId:'source-reversal-frozen'};
+    const first=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context);
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='owner';
+    const sourceRead=jest.spyOn(service as unknown as PrivateReaders,'readIncidentFactsSource').mockRejectedValue(new Error('owner unavailable'));
+    const retry=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context);
+    expect(retry).toEqual(first);expect(sourceRead).not.toHaveBeenCalled();
+    await expect(service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,{...context,reportRunId:'source-reversal-new'})).rejects.toThrow('owner unavailable');
+  });
+  it('freezes forecast unavailability and does not reread history on retry',async()=>{
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';
+    const {service}=createReportsServiceFixture();const readers=service as unknown as PrivateReaders;
+    const read=jest.fn(async(_scope:Parameters<ReportForecastHistoryReader>[0])=>{throw new Error('history unavailable');});readers.forecastHistoryReader=read;
+    const context={tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en' as const,reportRunId:'forecast-unavailable-frozen'};
+    const first=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context);
+    expect(first.forecast).toMatchObject({status:'unavailable',reason:'history_owner_read_failed'});
+    expect(Object.keys(read.mock.calls[0][0]).sort()).toEqual(['cameraIds','from','siteId','tenantId','timezone','to']);
+    expect(await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context)).toEqual(first);expect(read).toHaveBeenCalledTimes(1);
+  });
+});

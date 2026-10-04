@@ -1,0 +1,44 @@
+{
+  "tenantId": "workflow-lpr-e263cb951fa4",
+  "dbName": "workflow_lpr_watchlist_e263cb951fa449c49efdd646295a250e",
+  "siteId": "owned-site",
+  "cameraId": "owned-camera",
+  "floorId": "owned-floor",
+  "visits": [
+    {
+      "id": "owned-escalated",
+      "plateText": "SYNTH001",
+      "decision": "escalated"
+    },
+    {
+      "id": "owned-lost",
+      "plateText": "SYNTH007"
+    },
+    {
+      "id": "owned-readback",
+      "plateText": "SYNTH008"
+    },
+    {
+      "id": "owned-scope",
+      "plateText": "SYNTH009"
+    },
+    {
+      "id": "owned-concurrent",
+      "plateText": "SYNTH010"
+    },
+    {
+      "id": "owned-precommit",
+      "plateText": "SYNTH011"
+    },
+    {
+      "id": "owned-double-activation",
+      "plateText": "SYNTH012"
+    }
+  ],
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100",
+  "ownerPorts": {
+    "lpr": 58134
+  },
+  "runId": "e263cb951fa449c49efdd646295a250e"
+}

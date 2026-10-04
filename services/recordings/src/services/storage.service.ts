@@ -320,6 +320,17 @@ export class StorageService {
   async hasObject(bucketName: string, objectKey: string) {
     return this.objectExists(bucketName, objectKey);
   }
+  async inspectObjectAvailability(bucketName: string, objectKey: string): Promise<'available' | 'missing' | 'unknown'> {
+    if (!this.storage) return 'unknown';
+    const sanitized = sanitizeObjectKey(bucketName, objectKey);
+    if (!sanitized) return 'unknown';
+    try {
+      const [metadata] = await this.storage.bucket(bucketName).file(sanitized).getMetadata();
+      return Number.isSafeInteger(Number(metadata.size)) && Number(metadata.size) > 0 ? 'available' : 'missing';
+    } catch (error) {
+      return this.errorCode(error) === '404' ? 'missing' : 'unknown';
+    }
+  }
   async resolveObjectKey(bucketName: string, rawKey?: string | null) {
     if (!rawKey) {
       return undefined;

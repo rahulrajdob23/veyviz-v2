@@ -1,0 +1,9 @@
+PASS src/domains/lpr-read.schemas.spec.ts (5.427 s)
+PASS src/domains/lpr-write.controller.spec.ts
+PASS src/domains/lpr-recognition-materializer.service.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       30 passed, 30 total
+Snapshots:   0 total
+Time:        7.797 s
+Ran all test suites matching /src\\domains\\lpr-recognition-materializer.service.spec.ts|src\\domains\\lpr-read.schemas.spec.ts|src\\domains\\lpr-write.controller.spec.ts/i.

@@ -1,0 +1,2653 @@
+{
+  "checks": [
+    {
+      "name": "actual legacy publication plus two independently configured native active criteria",
+      "passed": true
+    },
+    {
+      "name": "O1.0 literal native counts/members",
+      "passed": true
+    },
+    {
+      "name": "O1.1 literal native counts/members",
+      "passed": true
+    },
+    {
+      "name": "O1.2 literal native counts/members",
+      "passed": true
+    },
+    {
+      "name": "O1.3 literal native counts/members",
+      "passed": true
+    },
+    {
+      "name": "O1.4 literal native counts/members",
+      "passed": true
+    },
+    {
+      "name": "O1.5 literal native counts/members",
+      "passed": true
+    },
+    {
+      "name": "O1.6 literal native counts/members",
+      "passed": true
+    },
+    {
+      "name": "exact source-event membership and 121s queue split",
+      "passed": true
+    },
+    {
+      "name": "selected Alerts/Dashboard native detection-event membership",
+      "passed": true
+    },
+    {
+      "name": "selected actual Analytics queue subset/membership",
+      "passed": true
+    },
+    {
+      "name": "full Alerts/Dashboard native detection-event membership",
+      "passed": true
+    },
+    {
+      "name": "full actual Analytics queue subset/membership",
+      "passed": true
+    },
+    {
+      "name": "queried native rows unchanged and required timestamps proper BSON Dates",
+      "passed": true
+    },
+    {
+      "name": "new eligible crowd event in rounded-end gap persists one independent source/incident; original six immutable",
+      "passed": true
+    },
+    {
+      "name": "actual native Dashboard snapshot reads persisted owner configuration/observations",
+      "passed": true
+    },
+    {
+      "name": "Dashboard rounded minute window excludes added source/incident while latest native read model is independently captured",
+      "passed": true,
+      "observed": {
+        "from": 1790965800000,
+        "to": 1790974800000,
+        "total": 3,
+        "detections": 6,
+        "excludedEventId": "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded",
+        "snapshotTs": 1790974819141
+      }
+    },
+    {
+      "name": "actual Dashboard handoff has exactly original three memberships; gap incident absent",
+      "passed": true,
+      "observed": {
+        "incidentIds": [
+          "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+          "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+          "c94f017b-7429-4ca2-9eb2-98a0383088ff"
+        ]
+      }
+    },
+    {
+      "name": "actual Analytics Day/current-now link admits later event and actual infrastructure presentation captured separately",
+      "passed": true,
+      "observed": {
+        "from": 1790965800000,
+        "to": 1790974821323,
+        "expectedLinkedIncidents": 4,
+        "observedInfrastructureCount": 4,
+        "deltaEndMs": 21323,
+        "boundaryTs": 1790974801000
+      }
+    },
+    {
+      "name": "Analytics handoff includes exact new fourth incident/source while Dashboard handoff excludes it",
+      "passed": true,
+      "observed": {
+        "oldIncidentIds": [
+          "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+          "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+          "c94f017b-7429-4ca2-9eb2-98a0383088ff"
+        ],
+        "addedIncidentId": "e6320f00-4d2e-4de3-8e19-2fb09c671c7b",
+        "addedSourceId": "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded"
+      }
+    },
+    {
+      "name": "Analytics infrastructure grouped_incidents display agrees with exact linked four-incident membership",
+      "passed": true,
+      "observed": {
+        "declaredMetric": "grouped_incidents",
+        "observedCount": 4,
+        "expectedGroupedIncidents": 4,
+        "rawDetections": 7,
+        "query": ""
+      }
+    }
+  ],
+  "observation": {
+    "sameStart": true,
+    "sameEnd": false,
+    "dashboard": {
+      "from": 1790965800000,
+      "to": 1790974800000,
+      "incidents": 3,
+      "detections": 6
+    },
+    "analytics": {
+      "from": 1790965800000,
+      "to": 1790974821323,
+      "incidents": 4,
+      "detections": 7
+    },
+    "inGap": {
+      "eventId": "E-C-period-boundary",
+      "sourceId": "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded",
+      "incidentId": "e6320f00-4d2e-4de3-8e19-2fb09c671c7b",
+      "ts": 1790974801000
+    },
+    "originalO1Unchanged": true
+  },
+  "responses": [
+    {
+      "path": "/web-api/iam/me",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "search": "",
+      "status": 500
+    },
+    {
+      "path": "/web-api/agents",
+      "search": "?limit=200",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=200&view=incidents&from=1790965800000&to=1790974800000",
+      "status": 200,
+      "response": {
+        "data": [
+          {
+            "id": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "incidentStatus": "active",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974745042,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "active",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "detectionCount": 1,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q4",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974624042,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 3,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q3",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded",
+            "incidentId": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ts": 1790974604042,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "type": "crowd_threshold_exceeded",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "crowd-rule",
+            "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 2,
+            "summary": "Crowd threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+              "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded"
+            ],
+            "notificationEventId": "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+            "latestImage": null,
+            "payloadShort": "Crowd threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-C2",
+                "intent": "queue_zone",
+                "ruleId": "crowd-rule",
+                "geometryId": "crowd-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+                "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 0,
+                  "occupancy": 18,
+                  "subjectCount": 18
+                },
+                "thresholds": {
+                  "crowdThreshold": 16
+                },
+                "thresholdType": "crowd_threshold_exceeded"
+              }
+            }
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "limit": 200,
+          "total": 3
+        }
+      }
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "search": "?view=detections&from=1790965800000&to=1790974800000&severity=critical%2Chigh",
+      "status": 200,
+      "response": {
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+        "total": 0,
+        "byFloor": [],
+        "byCategory": [],
+        "byFloorCategory": [],
+        "byZoneCategory": [],
+        "byType": [],
+        "byStatus": [],
+        "bySeverity": [],
+        "from": 1790965800000,
+        "to": 1790974800000,
+        "severity": [
+          "critical",
+          "high"
+        ],
+        "generatedAt": "2026-10-02T21:00:19.097Z",
+        "completeness": "complete"
+      }
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "search": "?view=incidents&from=1790965800000&to=1790974800000",
+      "status": 200,
+      "response": {
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+        "from": 1790965800000,
+        "to": 1790974800000,
+        "generatedAt": "2026-10-02T21:00:19.105Z",
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "completeness": "complete",
+        "total": 3,
+        "detectionTotal": 6,
+        "newTotal": 3,
+        "ongoingTotal": 0,
+        "openTotal": 1,
+        "byFloor": [
+          {
+            "count": 3,
+            "id": "agent-O1",
+            "name": "agent-O1"
+          }
+        ],
+        "byZone": [
+          {
+            "count": 2,
+            "id": "queue-geometry",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-geometry",
+            "name": null
+          }
+        ],
+        "byFloorCategory": [
+          {
+            "count": 3,
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "category": "operational"
+          }
+        ],
+        "byZoneCategory": [
+          {
+            "count": 2,
+            "zoneId": "queue-geometry",
+            "zoneName": null,
+            "category": "operational"
+          },
+          {
+            "count": 1,
+            "zoneId": "crowd-geometry",
+            "zoneName": null,
+            "category": "operational"
+          }
+        ],
+        "byCamera": [
+          {
+            "count": 3,
+            "id": "registry-o1",
+            "name": "Owned O1 legacy camera"
+          }
+        ],
+        "byRule": [
+          {
+            "count": 2,
+            "id": "queue-rule",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-rule",
+            "name": null
+          }
+        ],
+        "byCategory": [
+          {
+            "count": 3,
+            "category": "operational"
+          }
+        ],
+        "byType": [
+          {
+            "count": 2,
+            "type": "ai_rule_queue_threshold"
+          },
+          {
+            "count": 1,
+            "type": "crowd_threshold_exceeded"
+          }
+        ],
+        "items": [
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 1,
+            "latestDetectionAt": 1790974745042,
+            "id": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "ts": 1790974745042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "active"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 3,
+            "latestDetectionAt": 1790974624042,
+            "id": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "ts": 1790974624042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "closed"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 2,
+            "latestDetectionAt": 1790974604042,
+            "id": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "ts": 1790974604042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "crowd-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+            "queueDepth": 0,
+            "directReading": 18,
+            "subjectCount": 18,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ruleId": "crowd-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Crowd threshold exceeded",
+            "category": "operational",
+            "type": "crowd_threshold_exceeded",
+            "status": "closed"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "search": "?view=incidents&from=1790965800000&to=1790974800000&severity=medium",
+      "status": 200,
+      "response": {
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+        "from": 1790965800000,
+        "to": 1790974800000,
+        "generatedAt": "2026-10-02T21:00:19.113Z",
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "completeness": "complete",
+        "total": 3,
+        "detectionTotal": 6,
+        "newTotal": 3,
+        "ongoingTotal": 0,
+        "openTotal": 1,
+        "byFloor": [
+          {
+            "count": 3,
+            "id": "agent-O1",
+            "name": "agent-O1"
+          }
+        ],
+        "byZone": [
+          {
+            "count": 2,
+            "id": "queue-geometry",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-geometry",
+            "name": null
+          }
+        ],
+        "byFloorCategory": [
+          {
+            "count": 3,
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "category": "operational"
+          }
+        ],
+        "byZoneCategory": [
+          {
+            "count": 2,
+            "zoneId": "queue-geometry",
+            "zoneName": null,
+            "category": "operational"
+          },
+          {
+            "count": 1,
+            "zoneId": "crowd-geometry",
+            "zoneName": null,
+            "category": "operational"
+          }
+        ],
+        "byCamera": [
+          {
+            "count": 3,
+            "id": "registry-o1",
+            "name": "Owned O1 legacy camera"
+          }
+        ],
+        "byRule": [
+          {
+            "count": 2,
+            "id": "queue-rule",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-rule",
+            "name": null
+          }
+        ],
+        "byCategory": [
+          {
+            "count": 3,
+            "category": "operational"
+          }
+        ],
+        "byType": [
+          {
+            "count": 2,
+            "type": "ai_rule_queue_threshold"
+          },
+          {
+            "count": 1,
+            "type": "crowd_threshold_exceeded"
+          }
+        ],
+        "items": [
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 1,
+            "latestDetectionAt": 1790974745042,
+            "id": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "ts": 1790974745042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "active"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 3,
+            "latestDetectionAt": 1790974624042,
+            "id": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "ts": 1790974624042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "closed"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 2,
+            "latestDetectionAt": 1790974604042,
+            "id": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "ts": 1790974604042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "crowd-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+            "queueDepth": 0,
+            "directReading": 18,
+            "subjectCount": 18,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ruleId": "crowd-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Crowd threshold exceeded",
+            "category": "operational",
+            "type": "crowd_threshold_exceeded",
+            "status": "closed"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/web-api/dashboard/snapshot",
+      "search": "",
+      "status": 200,
+      "response": {
+        "data": {
+          "ts": 1790974819141,
+          "workspaceName": "Veyviz",
+          "mallName": "Veyviz",
+          "mallCapacity": 0,
+          "peopleCount": 12,
+          "camerasOnline": 0,
+          "camerasTotal": 1,
+          "floors": [
+            {
+              "floorId": "agent-O1",
+              "name": "agent-O1",
+              "capacity": 0,
+              "peopleCount": 12,
+              "camerasLive": 0,
+              "camerasTotal": 1,
+              "zones": [
+                {
+                  "zoneId": "unassigned",
+                  "floorId": "agent-O1",
+                  "name": "unassigned",
+                  "peopleCount": 12,
+                  "cameras": [
+                    {
+                      "cameraId": "registry-O1",
+                      "agentId": "agent-O1",
+                      "floorId": "agent-O1",
+                      "name": "Owned O1 legacy camera",
+                      "peopleCount": 12
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b"
+        }
+      }
+    },
+    {
+      "path": "/web-api/sites",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/zones",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=200&view=incidents&siteId=site-O1&from=1790965800000&to=1790974800000",
+      "status": 200,
+      "response": {
+        "data": [
+          {
+            "id": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "incidentStatus": "active",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974745042,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "active",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "detectionCount": 1,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q4",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974624042,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 3,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q3",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded",
+            "incidentId": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ts": 1790974604042,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "type": "crowd_threshold_exceeded",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "crowd-rule",
+            "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 2,
+            "summary": "Crowd threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+              "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded"
+            ],
+            "notificationEventId": "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+            "latestImage": null,
+            "payloadShort": "Crowd threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-C2",
+                "intent": "queue_zone",
+                "ruleId": "crowd-rule",
+                "geometryId": "crowd-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+                "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 0,
+                  "occupancy": 18,
+                  "subjectCount": 18
+                },
+                "thresholds": {
+                  "crowdThreshold": 16
+                },
+                "thresholdType": "crowd_threshold_exceeded"
+              }
+            }
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "limit": 200,
+          "total": 3
+        }
+      }
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "search": "?view=detections&from=1790965800000&to=1790974800000&siteId=site-O1&severity=critical%2Chigh",
+      "status": 200,
+      "response": {
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+        "total": 0,
+        "byFloor": [],
+        "byCategory": [],
+        "byFloorCategory": [],
+        "byZoneCategory": [],
+        "byType": [],
+        "byStatus": [],
+        "bySeverity": [],
+        "from": 1790965800000,
+        "to": 1790974800000,
+        "severity": [
+          "critical",
+          "high"
+        ],
+        "generatedAt": "2026-10-02T21:00:19.732Z",
+        "completeness": "complete"
+      }
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "search": "?view=incidents&from=1790965800000&to=1790974800000&siteId=site-O1",
+      "status": 200,
+      "response": {
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+        "from": 1790965800000,
+        "to": 1790974800000,
+        "generatedAt": "2026-10-02T21:00:19.732Z",
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "completeness": "complete",
+        "total": 3,
+        "detectionTotal": 6,
+        "newTotal": 3,
+        "ongoingTotal": 0,
+        "openTotal": 1,
+        "byFloor": [
+          {
+            "count": 3,
+            "id": "agent-O1",
+            "name": "agent-O1"
+          }
+        ],
+        "byZone": [
+          {
+            "count": 2,
+            "id": "queue-geometry",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-geometry",
+            "name": null
+          }
+        ],
+        "byFloorCategory": [
+          {
+            "count": 3,
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "category": "operational"
+          }
+        ],
+        "byZoneCategory": [
+          {
+            "count": 2,
+            "zoneId": "queue-geometry",
+            "zoneName": null,
+            "category": "operational"
+          },
+          {
+            "count": 1,
+            "zoneId": "crowd-geometry",
+            "zoneName": null,
+            "category": "operational"
+          }
+        ],
+        "byCamera": [
+          {
+            "count": 3,
+            "id": "registry-o1",
+            "name": "Owned O1 legacy camera"
+          }
+        ],
+        "byRule": [
+          {
+            "count": 2,
+            "id": "queue-rule",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-rule",
+            "name": null
+          }
+        ],
+        "byCategory": [
+          {
+            "count": 3,
+            "category": "operational"
+          }
+        ],
+        "byType": [
+          {
+            "count": 2,
+            "type": "ai_rule_queue_threshold"
+          },
+          {
+            "count": 1,
+            "type": "crowd_threshold_exceeded"
+          }
+        ],
+        "items": [
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 1,
+            "latestDetectionAt": 1790974745042,
+            "id": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "ts": 1790974745042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "active"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 3,
+            "latestDetectionAt": 1790974624042,
+            "id": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "ts": 1790974624042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "closed"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 2,
+            "latestDetectionAt": 1790974604042,
+            "id": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "ts": 1790974604042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "crowd-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+            "queueDepth": 0,
+            "directReading": 18,
+            "subjectCount": 18,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ruleId": "crowd-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Crowd threshold exceeded",
+            "category": "operational",
+            "type": "crowd_threshold_exceeded",
+            "status": "closed"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/web-api/alerts/stats",
+      "search": "?view=incidents&from=1790965800000&to=1790974800000&siteId=site-O1&severity=medium",
+      "status": 200,
+      "response": {
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+        "from": 1790965800000,
+        "to": 1790974800000,
+        "generatedAt": "2026-10-02T21:00:19.735Z",
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "completeness": "complete",
+        "total": 3,
+        "detectionTotal": 6,
+        "newTotal": 3,
+        "ongoingTotal": 0,
+        "openTotal": 1,
+        "byFloor": [
+          {
+            "count": 3,
+            "id": "agent-O1",
+            "name": "agent-O1"
+          }
+        ],
+        "byZone": [
+          {
+            "count": 2,
+            "id": "queue-geometry",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-geometry",
+            "name": null
+          }
+        ],
+        "byFloorCategory": [
+          {
+            "count": 3,
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "category": "operational"
+          }
+        ],
+        "byZoneCategory": [
+          {
+            "count": 2,
+            "zoneId": "queue-geometry",
+            "zoneName": null,
+            "category": "operational"
+          },
+          {
+            "count": 1,
+            "zoneId": "crowd-geometry",
+            "zoneName": null,
+            "category": "operational"
+          }
+        ],
+        "byCamera": [
+          {
+            "count": 3,
+            "id": "registry-o1",
+            "name": "Owned O1 legacy camera"
+          }
+        ],
+        "byRule": [
+          {
+            "count": 2,
+            "id": "queue-rule",
+            "name": null
+          },
+          {
+            "count": 1,
+            "id": "crowd-rule",
+            "name": null
+          }
+        ],
+        "byCategory": [
+          {
+            "count": 3,
+            "category": "operational"
+          }
+        ],
+        "byType": [
+          {
+            "count": 2,
+            "type": "ai_rule_queue_threshold"
+          },
+          {
+            "count": 1,
+            "type": "crowd_threshold_exceeded"
+          }
+        ],
+        "items": [
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 1,
+            "latestDetectionAt": 1790974745042,
+            "id": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "ts": 1790974745042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "active"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 3,
+            "latestDetectionAt": 1790974624042,
+            "id": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "ts": 1790974624042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "closed"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 2,
+            "latestDetectionAt": 1790974604042,
+            "id": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "ts": 1790974604042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "crowd-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+            "queueDepth": 0,
+            "directReading": 18,
+            "subjectCount": 18,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ruleId": "crowd-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Crowd threshold exceeded",
+            "category": "operational",
+            "type": "crowd_threshold_exceeded",
+            "status": "closed"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "search": "",
+      "status": 500
+    },
+    {
+      "path": "/web-api/agents",
+      "search": "?limit=200",
+      "status": 200
+    },
+    {
+      "path": "/web-api/zones",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time&siteId=site-o1&from=1790965800000&to=1790974800000",
+      "status": 200,
+      "response": {
+        "data": [
+          {
+            "id": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "incidentStatus": "active",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974745042,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "active",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "detectionCount": 1,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q4",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974624042,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 3,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q3",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded",
+            "incidentId": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ts": 1790974604042,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "type": "crowd_threshold_exceeded",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "crowd-rule",
+            "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 2,
+            "summary": "Crowd threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+              "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded"
+            ],
+            "notificationEventId": "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+            "latestImage": null,
+            "payloadShort": "Crowd threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-C2",
+                "intent": "queue_zone",
+                "ruleId": "crowd-rule",
+                "geometryId": "crowd-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+                "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 0,
+                  "occupancy": 18,
+                  "subjectCount": 18
+                },
+                "thresholds": {
+                  "crowdThreshold": 16
+                },
+                "thresholdType": "crowd_threshold_exceeded"
+              }
+            }
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "limit": 50,
+          "total": 3
+        }
+      }
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/lnpr-stats",
+      "search": "?from=1790965800000&to=1790974821323",
+      "status": 403
+    },
+    {
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "search": "?from=1790965800000&to=1790974821323",
+      "status": 403
+    },
+    {
+      "path": "/web-api/agents",
+      "search": "?limit=200",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/operator-facts",
+      "search": "?siteId=site-O1",
+      "status": 500
+    },
+    {
+      "path": "/web-api/analytics/global-kpis",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "search": "?siteId=site-O1",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/hot-cold-zones",
+      "search": "",
+      "status": 403
+    },
+    {
+      "path": "/web-api/analytics/directory",
+      "search": "",
+      "status": 403
+    },
+    {
+      "path": "/web-api/analytics/trends",
+      "search": "?range=day",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/infrastructure",
+      "search": "",
+      "status": 200,
+      "response": {
+        "floors": 1,
+        "stores": 0,
+        "storesPerFloor": 0,
+        "alertCountMetric": "grouped_incidents",
+        "alertsByFloor": [
+          {
+            "name": "agent-O1",
+            "category": "operational",
+            "count": 4
+          }
+        ],
+        "alertsByZone": [
+          {
+            "name": "crowd-geometry",
+            "category": "operational",
+            "count": 2
+          },
+          {
+            "name": "queue-geometry",
+            "category": "operational",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "path": "/web-api/analytics/queue-breaches",
+      "search": "?from=1790965800000&to=1790974821323",
+      "status": 200,
+      "response": {
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+        "from": 1790965800000,
+        "to": 1790974821323,
+        "generatedAt": "2026-10-02T21:00:21.495Z",
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "completeness": "complete",
+        "total": 2,
+        "detectionTotal": 4,
+        "newTotal": 2,
+        "ongoingTotal": 0,
+        "openTotal": 1,
+        "byFloor": [
+          {
+            "count": 2,
+            "id": "agent-O1",
+            "name": "agent-O1"
+          }
+        ],
+        "byZone": [
+          {
+            "count": 2,
+            "id": "queue-geometry",
+            "name": null
+          }
+        ],
+        "byFloorCategory": [
+          {
+            "count": 2,
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "category": "operational"
+          }
+        ],
+        "byZoneCategory": [
+          {
+            "count": 2,
+            "zoneId": "queue-geometry",
+            "zoneName": null,
+            "category": "operational"
+          }
+        ],
+        "byCamera": [
+          {
+            "count": 2,
+            "id": "registry-o1",
+            "name": "Owned O1 legacy camera"
+          }
+        ],
+        "byRule": [
+          {
+            "count": 2,
+            "id": "queue-rule",
+            "name": null
+          }
+        ],
+        "byCategory": [
+          {
+            "count": 2,
+            "category": "operational"
+          }
+        ],
+        "byType": [
+          {
+            "count": 2,
+            "type": "ai_rule_queue_threshold"
+          }
+        ],
+        "items": [
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 1,
+            "latestDetectionAt": 1790974745042,
+            "id": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "ts": 1790974745042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "active"
+          },
+          {
+            "cameraId": "registry-o1",
+            "detectionCountInRange": 3,
+            "latestDetectionAt": 1790974624042,
+            "id": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "ts": 1790974624042,
+            "ruleIntent": "queue_zone",
+            "geometryId": "queue-geometry",
+            "calibrationVersion": 1,
+            "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+            "queueDepth": 12,
+            "directReading": 0,
+            "subjectCount": 12,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "cameraName": "Owned O1 legacy camera",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ruleId": "queue-rule",
+            "ruleName": null,
+            "severity": "medium",
+            "summary": "Queue threshold exceeded",
+            "category": "operational",
+            "type": "ai_rule_queue_threshold",
+            "status": "closed"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/web-api/analytics/leaderboards",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "search": "",
+      "status": 500
+    },
+    {
+      "path": "/web-api/agents",
+      "search": "?limit=200",
+      "status": 200
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/zones",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time&siteId=site-o1&category=operational&from=1790965800000&to=1790974821323",
+      "status": 200,
+      "response": {
+        "data": [
+          {
+            "id": "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded",
+            "incidentId": "e6320f00-4d2e-4de3-8e19-2fb09c671c7b",
+            "incidentStatus": "active",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ts": 1790974801000,
+            "firstSeenAt": 1790974801000,
+            "lastSeenAt": 1790974801000,
+            "type": "crowd_threshold_exceeded",
+            "category": "operational",
+            "severity": "medium",
+            "status": "active",
+            "ruleId": "crowd-rule",
+            "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "detectionCount": 1,
+            "summary": "Crowd threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded"
+            ],
+            "notificationEventId": "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded",
+            "latestImage": null,
+            "payloadShort": "Crowd threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-C-period-boundary",
+                "intent": "queue_zone",
+                "ruleId": "crowd-rule",
+                "geometryId": "crowd-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+                "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 0,
+                  "occupancy": 19,
+                  "subjectCount": 19
+                },
+                "thresholds": {
+                  "crowdThreshold": 16
+                },
+                "thresholdType": "crowd_threshold_exceeded"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+            "incidentStatus": "active",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974745042,
+            "firstSeenAt": 1790974745042,
+            "lastSeenAt": 1790974745042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "active",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "detectionCount": 1,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q4",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+            "incidentId": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "queue-geometry",
+            "ts": 1790974624042,
+            "firstSeenAt": 1790974584042,
+            "lastSeenAt": 1790974624042,
+            "type": "ai_rule_queue_threshold",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "queue-rule",
+            "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 3,
+            "summary": "Queue threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+              "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+            ],
+            "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+            "latestImage": null,
+            "payloadShort": "Queue threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-Q3",
+                "intent": "queue_zone",
+                "ruleId": "queue-rule",
+                "geometryId": "queue-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+                "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 12,
+                  "occupancy": 0,
+                  "subjectCount": 12
+                },
+                "thresholds": {
+                  "queueDepthThreshold": 11
+                },
+                "thresholdType": "ai_rule_queue_threshold"
+              }
+            }
+          },
+          {
+            "id": "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded",
+            "incidentId": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+            "incidentStatus": "closed",
+            "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "cameraId": "registry-o1",
+            "cameraName": "Owned O1 legacy camera",
+            "siteId": "site-o1",
+            "floorId": "agent-O1",
+            "floorName": "agent-O1",
+            "zoneId": "crowd-geometry",
+            "ts": 1790974604042,
+            "firstSeenAt": 1790974594042,
+            "lastSeenAt": 1790974604042,
+            "type": "crowd_threshold_exceeded",
+            "category": "operational",
+            "severity": "medium",
+            "status": "closed",
+            "ruleId": "crowd-rule",
+            "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+            "ruleName": null,
+            "detectionCount": 2,
+            "summary": "Crowd threshold exceeded",
+            "sourceEventIds": [
+              "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+              "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded"
+            ],
+            "notificationEventId": "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+            "latestImage": null,
+            "payloadShort": "Crowd threshold exceeded",
+            "alertTags": [],
+            "payload": {
+              "aiRule": {
+                "eventId": "E-C2",
+                "intent": "queue_zone",
+                "ruleId": "crowd-rule",
+                "geometryId": "crowd-geometry",
+                "sourceCameraId": "video-O1",
+                "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+                "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+                "calibrationVersion": 1,
+                "topologyCursor": "3",
+                "metrics": {
+                  "queueDepth": 0,
+                  "occupancy": 18,
+                  "subjectCount": 18
+                },
+                "thresholds": {
+                  "crowdThreshold": 16
+                },
+                "thresholdType": "crowd_threshold_exceeded"
+              }
+            }
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "limit": 50,
+          "total": 4
+        }
+      }
+    },
+    {
+      "path": "/web-api/live/cameras",
+      "search": "",
+      "status": 200
+    }
+  ],
+  "dashboard": {
+    "href": "/en/alerts?view=incidents&timeBasis=detection_event_time&from=1790965800000&to=1790974800000&siteId=site-O1",
+    "stats": {
+      "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+      "from": 1790965800000,
+      "to": 1790974800000,
+      "generatedAt": "2026-10-02T21:00:19.732Z",
+      "metric": "grouped_incidents",
+      "timeBasis": "detection_event_time",
+      "completeness": "complete",
+      "total": 3,
+      "detectionTotal": 6,
+      "newTotal": 3,
+      "ongoingTotal": 0,
+      "openTotal": 1,
+      "byFloor": [
+        {
+          "count": 3,
+          "id": "agent-O1",
+          "name": "agent-O1"
+        }
+      ],
+      "byZone": [
+        {
+          "count": 2,
+          "id": "queue-geometry",
+          "name": null
+        },
+        {
+          "count": 1,
+          "id": "crowd-geometry",
+          "name": null
+        }
+      ],
+      "byFloorCategory": [
+        {
+          "count": 3,
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "category": "operational"
+        }
+      ],
+      "byZoneCategory": [
+        {
+          "count": 2,
+          "zoneId": "queue-geometry",
+          "zoneName": null,
+          "category": "operational"
+        },
+        {
+          "count": 1,
+          "zoneId": "crowd-geometry",
+          "zoneName": null,
+          "category": "operational"
+        }
+      ],
+      "byCamera": [
+        {
+          "count": 3,
+          "id": "registry-o1",
+          "name": "Owned O1 legacy camera"
+        }
+      ],
+      "byRule": [
+        {
+          "count": 2,
+          "id": "queue-rule",
+          "name": null
+        },
+        {
+          "count": 1,
+          "id": "crowd-rule",
+          "name": null
+        }
+      ],
+      "byCategory": [
+        {
+          "count": 3,
+          "category": "operational"
+        }
+      ],
+      "byType": [
+        {
+          "count": 2,
+          "type": "ai_rule_queue_threshold"
+        },
+        {
+          "count": 1,
+          "type": "crowd_threshold_exceeded"
+        }
+      ],
+      "items": [
+        {
+          "cameraId": "registry-o1",
+          "detectionCountInRange": 1,
+          "latestDetectionAt": 1790974745042,
+          "id": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+          "ts": 1790974745042,
+          "ruleIntent": "queue_zone",
+          "geometryId": "queue-geometry",
+          "calibrationVersion": 1,
+          "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+          "queueDepth": 12,
+          "directReading": 0,
+          "subjectCount": 12,
+          "firstSeenAt": 1790974745042,
+          "lastSeenAt": 1790974745042,
+          "cameraName": "Owned O1 legacy camera",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "queue-geometry",
+          "ruleId": "queue-rule",
+          "severity": "medium",
+          "summary": "Queue threshold exceeded",
+          "category": "operational",
+          "type": "ai_rule_queue_threshold",
+          "status": "active"
+        },
+        {
+          "cameraId": "registry-o1",
+          "detectionCountInRange": 3,
+          "latestDetectionAt": 1790974624042,
+          "id": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+          "ts": 1790974624042,
+          "ruleIntent": "queue_zone",
+          "geometryId": "queue-geometry",
+          "calibrationVersion": 1,
+          "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+          "queueDepth": 12,
+          "directReading": 0,
+          "subjectCount": 12,
+          "firstSeenAt": 1790974584042,
+          "lastSeenAt": 1790974624042,
+          "cameraName": "Owned O1 legacy camera",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "queue-geometry",
+          "ruleId": "queue-rule",
+          "ruleName": null,
+          "severity": "medium",
+          "summary": "Queue threshold exceeded",
+          "category": "operational",
+          "type": "ai_rule_queue_threshold",
+          "status": "closed"
+        },
+        {
+          "cameraId": "registry-o1",
+          "detectionCountInRange": 2,
+          "latestDetectionAt": 1790974604042,
+          "id": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+          "ts": 1790974604042,
+          "ruleIntent": "queue_zone",
+          "geometryId": "crowd-geometry",
+          "calibrationVersion": 1,
+          "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+          "queueDepth": 0,
+          "directReading": 18,
+          "subjectCount": 18,
+          "firstSeenAt": 1790974594042,
+          "lastSeenAt": 1790974604042,
+          "cameraName": "Owned O1 legacy camera",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "crowd-geometry",
+          "ruleId": "crowd-rule",
+          "ruleName": null,
+          "severity": "medium",
+          "summary": "Crowd threshold exceeded",
+          "category": "operational",
+          "type": "crowd_threshold_exceeded",
+          "status": "closed"
+        }
+      ]
+    },
+    "renderedCard": "SYSTEM INCIDENTS\n\nINCIDENTS DETECTED\n3\nGrouped incidents with detections today",
+    "readModel": {
+      "data": {
+        "ts": 1790974819141,
+        "workspaceName": "Veyviz",
+        "mallName": "Veyviz",
+        "mallCapacity": 0,
+        "peopleCount": 12,
+        "camerasOnline": 0,
+        "camerasTotal": 1,
+        "floors": [
+          {
+            "floorId": "agent-O1",
+            "name": "agent-O1",
+            "capacity": 0,
+            "peopleCount": 12,
+            "camerasLive": 0,
+            "camerasTotal": 1,
+            "zones": [
+              {
+                "zoneId": "unassigned",
+                "floorId": "agent-O1",
+                "name": "unassigned",
+                "peopleCount": 12,
+                "cameras": [
+                  {
+                    "cameraId": "registry-O1",
+                    "agentId": "agent-O1",
+                    "floorId": "agent-O1",
+                    "name": "Owned O1 legacy camera",
+                    "peopleCount": 12
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b"
+      }
+    },
+    "visibleTimeLabels": [
+      "Sat 03 Oct, 02:30"
+    ],
+    "list": {
+      "data": [
+        {
+          "id": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+          "incidentId": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+          "incidentStatus": "active",
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "cameraId": "registry-o1",
+          "cameraName": "Owned O1 legacy camera",
+          "siteId": "site-o1",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "queue-geometry",
+          "ts": 1790974745042,
+          "firstSeenAt": 1790974745042,
+          "lastSeenAt": 1790974745042,
+          "type": "ai_rule_queue_threshold",
+          "category": "operational",
+          "severity": "medium",
+          "status": "active",
+          "ruleId": "queue-rule",
+          "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "detectionCount": 1,
+          "summary": "Queue threshold exceeded",
+          "sourceEventIds": [
+            "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold"
+          ],
+          "notificationEventId": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+          "latestImage": null,
+          "payloadShort": "Queue threshold exceeded",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q4",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-O1",
+              "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+              "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+          "incidentId": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+          "incidentStatus": "closed",
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "cameraId": "registry-o1",
+          "cameraName": "Owned O1 legacy camera",
+          "siteId": "site-o1",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "queue-geometry",
+          "ts": 1790974624042,
+          "firstSeenAt": 1790974584042,
+          "lastSeenAt": 1790974624042,
+          "type": "ai_rule_queue_threshold",
+          "category": "operational",
+          "severity": "medium",
+          "status": "closed",
+          "ruleId": "queue-rule",
+          "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "ruleName": null,
+          "detectionCount": 3,
+          "summary": "Queue threshold exceeded",
+          "sourceEventIds": [
+            "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+            "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+            "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+          ],
+          "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+          "latestImage": null,
+          "payloadShort": "Queue threshold exceeded",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q3",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-O1",
+              "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+              "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded",
+          "incidentId": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+          "incidentStatus": "closed",
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "cameraId": "registry-o1",
+          "cameraName": "Owned O1 legacy camera",
+          "siteId": "site-o1",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "crowd-geometry",
+          "ts": 1790974604042,
+          "firstSeenAt": 1790974594042,
+          "lastSeenAt": 1790974604042,
+          "type": "crowd_threshold_exceeded",
+          "category": "operational",
+          "severity": "medium",
+          "status": "closed",
+          "ruleId": "crowd-rule",
+          "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "ruleName": null,
+          "detectionCount": 2,
+          "summary": "Crowd threshold exceeded",
+          "sourceEventIds": [
+            "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+            "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded"
+          ],
+          "notificationEventId": "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+          "latestImage": null,
+          "payloadShort": "Crowd threshold exceeded",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "eventId": "E-C2",
+              "intent": "queue_zone",
+              "ruleId": "crowd-rule",
+              "geometryId": "crowd-geometry",
+              "sourceCameraId": "video-O1",
+              "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+              "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 0,
+                "occupancy": 18,
+                "subjectCount": 18
+              },
+              "thresholds": {
+                "crowdThreshold": 16
+              },
+              "thresholdType": "crowd_threshold_exceeded"
+            }
+          }
+        }
+      ],
+      "meta": {
+        "page": 1,
+        "limit": 50,
+        "total": 3
+      }
+    }
+  },
+  "analytics": {
+    "href": "/en/alerts?view=incidents&timeBasis=detection_event_time&from=1790965800000&to=1790974821323&category=operational&siteId=site-O1",
+    "from": 1790965800000,
+    "to": 1790974821323,
+    "infrastructure": {
+      "floors": 1,
+      "stores": 0,
+      "storesPerFloor": 0,
+      "alertCountMetric": "grouped_incidents",
+      "alertsByFloor": [
+        {
+          "name": "agent-O1",
+          "category": "operational",
+          "count": 4
+        }
+      ],
+      "alertsByZone": [
+        {
+          "name": "crowd-geometry",
+          "category": "operational",
+          "count": 2
+        },
+        {
+          "name": "queue-geometry",
+          "category": "operational",
+          "count": 2
+        }
+      ]
+    },
+    "infrastructureQuery": "",
+    "renderedModule": "Alert incidents:\nOpen Alerts\nIncidents by floor\nIncidents by zone\nAll\nOperational\nSuspicious\nOperational · agent-O1 (4)\n\nBrowse incidents detected in the selected period, site, floor and category. This is separate from the aggregate count.",
+    "visibleDayButton": "Day",
+    "list": {
+      "data": [
+        {
+          "id": "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded",
+          "incidentId": "e6320f00-4d2e-4de3-8e19-2fb09c671c7b",
+          "incidentStatus": "active",
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "cameraId": "registry-o1",
+          "cameraName": "Owned O1 legacy camera",
+          "siteId": "site-o1",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "crowd-geometry",
+          "ts": 1790974801000,
+          "firstSeenAt": 1790974801000,
+          "lastSeenAt": 1790974801000,
+          "type": "crowd_threshold_exceeded",
+          "category": "operational",
+          "severity": "medium",
+          "status": "active",
+          "ruleId": "crowd-rule",
+          "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "detectionCount": 1,
+          "summary": "Crowd threshold exceeded",
+          "sourceEventIds": [
+            "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded"
+          ],
+          "notificationEventId": "ai-rule:E-C-period-boundary:crowd-rule:crowd_threshold_exceeded",
+          "latestImage": null,
+          "payloadShort": "Crowd threshold exceeded",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "eventId": "E-C-period-boundary",
+              "intent": "queue_zone",
+              "ruleId": "crowd-rule",
+              "geometryId": "crowd-geometry",
+              "sourceCameraId": "video-O1",
+              "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+              "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 0,
+                "occupancy": 19,
+                "subjectCount": 19
+              },
+              "thresholds": {
+                "crowdThreshold": 16
+              },
+              "thresholdType": "crowd_threshold_exceeded"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+          "incidentId": "c94f017b-7429-4ca2-9eb2-98a0383088ff",
+          "incidentStatus": "active",
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "cameraId": "registry-o1",
+          "cameraName": "Owned O1 legacy camera",
+          "siteId": "site-o1",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "queue-geometry",
+          "ts": 1790974745042,
+          "firstSeenAt": 1790974745042,
+          "lastSeenAt": 1790974745042,
+          "type": "ai_rule_queue_threshold",
+          "category": "operational",
+          "severity": "medium",
+          "status": "active",
+          "ruleId": "queue-rule",
+          "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "detectionCount": 1,
+          "summary": "Queue threshold exceeded",
+          "sourceEventIds": [
+            "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold"
+          ],
+          "notificationEventId": "ai-rule:E-Q4:queue-rule:ai_rule_queue_threshold",
+          "latestImage": null,
+          "payloadShort": "Queue threshold exceeded",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q4",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-O1",
+              "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+              "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold",
+          "incidentId": "74dfc5d4-b737-4eb6-8b0f-76a0ac262e28",
+          "incidentStatus": "closed",
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "cameraId": "registry-o1",
+          "cameraName": "Owned O1 legacy camera",
+          "siteId": "site-o1",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "queue-geometry",
+          "ts": 1790974624042,
+          "firstSeenAt": 1790974584042,
+          "lastSeenAt": 1790974624042,
+          "type": "ai_rule_queue_threshold",
+          "category": "operational",
+          "severity": "medium",
+          "status": "closed",
+          "ruleId": "queue-rule",
+          "ruleVersion": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "ruleName": null,
+          "detectionCount": 3,
+          "summary": "Queue threshold exceeded",
+          "sourceEventIds": [
+            "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+            "ai-rule:E-Q2:queue-rule:ai_rule_queue_threshold",
+            "ai-rule:E-Q3:queue-rule:ai_rule_queue_threshold"
+          ],
+          "notificationEventId": "ai-rule:E-Q1:queue-rule:ai_rule_queue_threshold",
+          "latestImage": null,
+          "payloadShort": "Queue threshold exceeded",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "eventId": "E-Q3",
+              "intent": "queue_zone",
+              "ruleId": "queue-rule",
+              "geometryId": "queue-geometry",
+              "sourceCameraId": "video-O1",
+              "criteriaHash": "sha256:87e439814a8ab0941e4b11ce8a9359bc33c224e7d11b22c669db7113b3567eef",
+              "criteriaRevisionId": "criteria-0-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 12,
+                "occupancy": 0,
+                "subjectCount": 12
+              },
+              "thresholds": {
+                "queueDepthThreshold": 11
+              },
+              "thresholdType": "ai_rule_queue_threshold"
+            }
+          }
+        },
+        {
+          "id": "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded",
+          "incidentId": "81524c2f-474d-4f80-a25b-45a5fe6d6487",
+          "incidentStatus": "closed",
+          "tenantId": "tenant-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "cameraId": "registry-o1",
+          "cameraName": "Owned O1 legacy camera",
+          "siteId": "site-o1",
+          "floorId": "agent-O1",
+          "floorName": "agent-O1",
+          "zoneId": "crowd-geometry",
+          "ts": 1790974604042,
+          "firstSeenAt": 1790974594042,
+          "lastSeenAt": 1790974604042,
+          "type": "crowd_threshold_exceeded",
+          "category": "operational",
+          "severity": "medium",
+          "status": "closed",
+          "ruleId": "crowd-rule",
+          "ruleVersion": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+          "ruleName": null,
+          "detectionCount": 2,
+          "summary": "Crowd threshold exceeded",
+          "sourceEventIds": [
+            "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+            "ai-rule:E-C2:crowd-rule:crowd_threshold_exceeded"
+          ],
+          "notificationEventId": "ai-rule:E-C1:crowd-rule:crowd_threshold_exceeded",
+          "latestImage": null,
+          "payloadShort": "Crowd threshold exceeded",
+          "alertTags": [],
+          "payload": {
+            "aiRule": {
+              "eventId": "E-C2",
+              "intent": "queue_zone",
+              "ruleId": "crowd-rule",
+              "geometryId": "crowd-geometry",
+              "sourceCameraId": "video-O1",
+              "criteriaHash": "sha256:3073fd21747a8e5f78a60301aaa5e37c02bad8db0abf52f3f5b9fd844a400bb5",
+              "criteriaRevisionId": "criteria-1-b4dbbe3d-f9f7-461f-bb25-21ec9df62c0b",
+              "calibrationVersion": 1,
+              "topologyCursor": "3",
+              "metrics": {
+                "queueDepth": 0,
+                "occupancy": 18,
+                "subjectCount": 18
+              },
+              "thresholds": {
+                "crowdThreshold": 16
+              },
+              "thresholdType": "crowd_threshold_exceeded"
+            }
+          }
+        }
+      ],
+      "meta": {
+        "page": 1,
+        "limit": 50,
+        "total": 4
+      }
+    }
+  },
+  "limits": [
+    "New real-clock event outside original O1 full window; original event timestamps/criteria remain unchanged.",
+    "Actual browser clock was not frozen; named native fixture clock exists only during supported measurement ingress.",
+    "Boundary investigation proves differing current UI endpoints and memberships; it does not select a product period policy or claim arbitrary-window Dashboard support.",
+    "Native latest read-model response and actual rendered module text captured; no physical occupancy, websocket or provider delivery claim."
+  ]
+}

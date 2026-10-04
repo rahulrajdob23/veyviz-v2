@@ -1,0 +1,1012 @@
+{
+  "id": "e4d0094f-952e-4464-9417-e9c08e60fc6f",
+  "scope": "D08-independent-cold-read-only",
+  "status": "cold_checks_failed",
+  "checks": [
+    {
+      "name": "current_web_source_build_and_70_native_source_dist_pairs_match_connected_tail",
+      "passed": true
+    }
+  ],
+  "lineage": {
+    "tail": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-tail-2026-10-03T17-50-36.418Z-7fa6514a-3621-444b-825b-51a5f852159c.json",
+    "tailSha256": "2efef7260e2db8eb24043f756e8f17c16b13b91228f41a027fad7942b92a0727",
+    "fields": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-fields-resume-2026-10-03T17-14-08.292Z-6f623aab-5137-4089-b82a-46bd55675c2a.json",
+    "D06": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D06-selected-copy-resume-2026-10-03T16-16-40.168Z-0427f92c-2628-472e-a6dd-0df00703409e.json"
+  },
+  "limits": [
+    "Independent native Mongo reads only; no browser, Web start, PUT, save, publish, fixture write, build, or source mutation."
+  ],
+  "sourceCustody": {
+    "buildId": "r2qb0KaG5SACGNsuie7qg",
+    "webFiles": {
+      "app/[locale]/admin/tools/drawing/page.tsx": "7f6917bded415545f9cc5d72a66a2b6c34d5b05aa12b73ff0b0776177efcc44b",
+      "app/[locale]/settings/page.tsx": "eeda0e12817ed8b512f2f40b11d08725787d09487b8386667a2f080e3e3763d6",
+      "components/drawing/VideoCanvasOverlay.tsx": "2ad1e49d666e6a5f76439e15bf214dbeaeb870dfdfd351dfc53f547e30dc57ac",
+      "components/drawing/DrawingRuleSetEditor.tsx": "a315040ff11e309b51d0d46e695dfc60397e92f58e787110503c696165b47f63",
+      "i18n/messages/drawing.ts": "1c90592dad2384969d9f3628c6c948e2e37a0eeddf21810bfdf8f839320911fa",
+      "i18n/messages/en.json": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f",
+      "i18n/messages/ar.json": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71",
+      "lib/calibration/camera-calibration-client.ts": "0407c956f3b5f9e57435923a1541f5ab37ff39d47ba278ec3ebd3a82347598bd",
+      "lib/calibration/camera-calibration-mapper.ts": "8bee67fe68630171c213fe0ce5fe40710b6e9226fcc8885c22cd5bc1cc58157a"
+    },
+    "overlaySha256": "2ad1e49d666e6a5f76439e15bf214dbeaeb870dfdfd351dfc53f547e30dc57ac",
+    "nativePairs": 70
+  },
+  "wholeCurrentBefore": {
+    "topology": {
+      "agents": {
+        "count": 1,
+        "sha256": "2a2e161611e660622fcd539b801e5ca03ff5abc1bc499800d72d4c8c999c3825"
+      },
+      "ai_rule_criteria": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "alert_types": {
+        "count": 2,
+        "sha256": "c2f0d4a4391f00bf8404f2f78d0ccd35acd1a490581e620cfcdda689326d9117"
+      },
+      "camera_calibration_frames": {
+        "count": 1,
+        "sha256": "bbbc05eab5cc525f95bd69f1d1416f2da4011cfd6a5f9eedf5e222467225e757"
+      },
+      "camera_calibration_readiness": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "camera_calibrations": {
+        "count": 5,
+        "sha256": "a14fafc7b49eb55e7e3225b1df4b1d708093dbe21e853fbca3d3487627a9b96a"
+      },
+      "cameras": {
+        "count": 2,
+        "sha256": "374d9b89c6756d4b90f1c9a80256743b4337644607b0bca002ffeeddde3efbfa"
+      },
+      "drawing_geometry_revisions": {
+        "count": 12,
+        "sha256": "844c48b43cb7317773f3836aac7d8490223c2b29a166859b8b8082562079737f"
+      },
+      "drawing_rule_revisions": {
+        "count": 15,
+        "sha256": "a0bbb8bf27d84b7371505c98090db4be12d238c0c62dbdef42ca45feb2329cef"
+      },
+      "measurement_binding_revisions": {
+        "count": 15,
+        "sha256": "f2db56bcd3ef03b449adf7f29786a5d72a1d15ff2e378b1805c3e9e9deb462dc"
+      },
+      "measurement_config_projection_outbox": {
+        "count": 4,
+        "sha256": "563b1c633b3b3853f7cc1f31bcdd53682180b694c965dbec3635de5c552bbadc"
+      },
+      "sites": {
+        "count": 1,
+        "sha256": "4aa3a47a62fa3fe63780734bcef6767b19dca0d8cd489b864d4f6e9891c9b934"
+      },
+      "sync_counters": {
+        "count": 2,
+        "sha256": "a27f2d00c63bbaf8daaec430414607043c0f0ac8399a961a0c652d72d9f5fff9"
+      },
+      "taxonomy_fences": {
+        "count": 2,
+        "sha256": "dec9f4871b17217bb0661e2ffb0bd8f6e413adbc75adf022c9b29561832dfe80"
+      },
+      "topology_sync_events": {
+        "count": 4,
+        "sha256": "8da5dc9a4cec772f2d1a9aaa917d56d661fc25eff937e93e54cb5c8b10bff81f"
+      },
+      "zones": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "analytics": {
+      "agents": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "analytics_business_outbox": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "cameras": {
+        "count": 2,
+        "sha256": "843e99a9eaa6c9886d85af13cc317c6f8d583457f359281d760e37673d16b9f7"
+      },
+      "heartbeats": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "live_states": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "measurement_current_state": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "measurement_dead_letters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "measurement_history": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "measurement_inbox": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "perimeter_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "perimeters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "rule_episodes": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    }
+  },
+  "native": {
+    "draft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:99e8f2d9-38e1-4d7c-a23d-e77fcc67a449",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "b9b424a2-ac35-419d-92af-fa83410037af",
+          "name": "Line C",
+          "enabled": true,
+          "lineType": "entrance",
+          "enterFrom": "bottom",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.19999998619114112,
+              "y": 0.8000000767737815
+            },
+            {
+              "x": 0.7999999447645645,
+              "y": 0.8000000767737815
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_b9b424a2-ac35-419d-92af-fa83410037af",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_in",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Calcutta"
+            }
+          }
+        }
+      ],
+      "perimeterPolygons": [
+        {
+          "id": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+          "name": "Polygon B",
+          "enabled": true,
+          "areaType": "generic_zone",
+          "isStall": false,
+          "isCommonArea": true,
+          "points": [
+            {
+              "x": 0.5499999447645645,
+              "y": 0.20000001919344537
+            },
+            {
+              "x": 0.8500000276177178,
+              "y": 0.20000001919344537
+            },
+            {
+              "x": 0.8500000276177178,
+              "y": 0.5
+            },
+            {
+              "x": 0.5499999447645645,
+              "y": 0.5
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_a774c1d2-82ad-4e51-a476-6459275f86b9",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "countBehavior": "count_latest"
+          }
+        },
+        {
+          "id": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "name": "Edited shared shape copy",
+          "enabled": true,
+          "areaType": "generic_zone",
+          "isStall": false,
+          "isCommonArea": true,
+          "points": [
+            {
+              "x": 0.2999999447645645,
+              "y": 0.34999996161310926
+            },
+            {
+              "x": 0.4500000552354355,
+              "y": 0.20000001919344537
+            },
+            {
+              "x": 0.4500000552354355,
+              "y": 0.5
+            },
+            {
+              "x": 0.14999997238228224,
+              "y": 0.5
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "countBehavior": "count_latest"
+          }
+        },
+        {
+          "id": "6c05af11-7bed-4e3c-b2f0-1e4a06dadbec",
+          "name": "D08 owned shape edit",
+          "enabled": true,
+          "areaType": "generic_zone",
+          "isStall": false,
+          "isCommonArea": true,
+          "points": [
+            {
+              "x": 0.2199999779058258,
+              "y": 0.25
+            },
+            {
+              "x": 0.4799999392410209,
+              "y": 0.25
+            },
+            {
+              "x": 0.4799999392410209,
+              "y": 0.4800000460642689
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_6c05af11-7bed-4e3c-b2f0-1e4a06dadbec",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "countBehavior": "count_latest"
+          }
+        }
+      ],
+      "ignoreRegions": [],
+      "detectionGate": {
+        "enabled": false
+      },
+      "drawingRuleSet": {
+        "schemaVersion": "2",
+        "bindings": [
+          {
+            "measurementBindingId": "mb_b0cb7d85-c8a8-440c-aa9d-6d6495f51c5d",
+            "geometryId": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+            "measurementKind": "occupancy",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          },
+          {
+            "measurementBindingId": "mb_347ad768-60c6-4ff7-a977-4776093556ee",
+            "geometryId": "b9b424a2-ac35-419d-92af-fa83410037af",
+            "measurementKind": "line_crossing",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": false
+          },
+          {
+            "measurementBindingId": "mb_289e41ec-2679-491a-9670-a429cfd3c9ad",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementKind": "queue_depth",
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          },
+          {
+            "measurementBindingId": "mb_e40c44af-ad72-41a0-a2f9-0ed2a223a056",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementKind": "occupancy",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": false,
+            "historyAnalyticsEnabled": false,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          },
+          {
+            "measurementBindingId": "mb_063fde17-963c-465c-88ec-31e51fc215d5",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementKind": "queue_depth",
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          },
+          {
+            "measurementBindingId": "mb_53d7c837-b2aa-43d8-974d-ececc59ec178",
+            "geometryId": "6c05af11-7bed-4e3c-b2f0-1e4a06dadbec",
+            "measurementKind": "occupancy",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          }
+        ],
+        "rules": [
+          {
+            "ruleId": "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+            "name": "Occupancy B",
+            "geometryId": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+            "measurementBindingIds": [
+              "mb_b0cb7d85-c8a8-440c-aa9d-6d6495f51c5d"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 33
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "alertTypeKey": "basic-owned-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 120,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+            "name": "Crossing C",
+            "geometryId": "b9b424a2-ac35-419d-92af-fa83410037af",
+            "measurementBindingIds": [
+              "mb_347ad768-60c6-4ff7-a977-4776093556ee"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "line_crossing_count",
+                  "comparison": "gte",
+                  "value": 5,
+                  "direction": "in",
+                  "rollingIntervalSeconds": 60
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "alertTypeKey": "basic-owned-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 45,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": false,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+            "name": "Queue A renamed",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementBindingIds": [
+              "mb_289e41ec-2679-491a-9670-a429cfd3c9ad"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "queue_depth",
+                  "comparison": "gte",
+                  "value": 17
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "windows",
+              "timezone": "Asia/Kolkata",
+              "windows": [
+                {
+                  "days": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri"
+                  ],
+                  "startMinuteOfDay": 1320,
+                  "endMinuteOfDay": 360
+                }
+              ]
+            },
+            "alertTypeKey": "basic-replacement-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 120,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+            "name": "Crowd on shared A",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementBindingIds": [
+              "mb_e40c44af-ad72-41a0-a2f9-0ed2a223a056"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 44
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "alertTypeKey": "basic-owned-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 0,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+            "name": "D16 retry after postcommit response loss",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementBindingIds": [
+              "mb_063fde17-963c-465c-88ec-31e51fc215d5"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "queue_depth",
+                  "comparison": "gte",
+                  "value": 25
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "windows",
+              "timezone": "Asia/Kolkata",
+              "windows": [
+                {
+                  "days": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri"
+                  ],
+                  "startMinuteOfDay": 1320,
+                  "endMinuteOfDay": 360
+                }
+              ]
+            },
+            "alertTypeKey": "basic-replacement-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 120,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+            "name": "D08 final schedule disabled",
+            "geometryId": "6c05af11-7bed-4e3c-b2f0-1e4a06dadbec",
+            "measurementBindingIds": [
+              "mb_53d7c837-b2aa-43d8-974d-ececc59ec178"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 29
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "windows",
+              "timezone": "Asia/Calcutta",
+              "windows": [
+                {
+                  "days": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri"
+                  ],
+                  "startMinuteOfDay": 510,
+                  "endMinuteOfDay": 990
+                }
+              ]
+            },
+            "alertTypeKey": "basic-owned-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 0,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": false,
+            "reviewStatus": "review_required"
+          }
+        ]
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-03T15:02:46.984Z",
+        "createdBy": "local-admin",
+        "updatedAt": "2026-10-03T17:14:24.160Z",
+        "updatedBy": "local-admin"
+      }
+    },
+    "published": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:v4",
+      "tenantId": "drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "published",
+      "calibrationVersion": 4,
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:99e8f2d9-38e1-4d7c-a23d-e77fcc67a449",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "b9b424a2-ac35-419d-92af-fa83410037af",
+          "name": "Line C",
+          "enabled": true,
+          "lineType": "entrance",
+          "enterFrom": "bottom",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.19999998619114112,
+              "y": 0.8000000767737815
+            },
+            {
+              "x": 0.7999999447645645,
+              "y": 0.8000000767737815
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_b9b424a2-ac35-419d-92af-fa83410037af",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_in",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Calcutta"
+            }
+          }
+        }
+      ],
+      "perimeterPolygons": [
+        {
+          "id": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+          "name": "Polygon B",
+          "enabled": true,
+          "areaType": "generic_zone",
+          "isStall": false,
+          "isCommonArea": true,
+          "points": [
+            {
+              "x": 0.5499999447645645,
+              "y": 0.20000001919344537
+            },
+            {
+              "x": 0.8500000276177178,
+              "y": 0.20000001919344537
+            },
+            {
+              "x": 0.8500000276177178,
+              "y": 0.5
+            },
+            {
+              "x": 0.5499999447645645,
+              "y": 0.5
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_a774c1d2-82ad-4e51-a476-6459275f86b9",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "countBehavior": "count_latest"
+          }
+        },
+        {
+          "id": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+          "name": "Edited shared shape copy",
+          "enabled": true,
+          "areaType": "generic_zone",
+          "isStall": false,
+          "isCommonArea": true,
+          "points": [
+            {
+              "x": 0.2999999447645645,
+              "y": 0.34999996161310926
+            },
+            {
+              "x": 0.4500000552354355,
+              "y": 0.20000001919344537
+            },
+            {
+              "x": 0.4500000552354355,
+              "y": 0.5
+            },
+            {
+              "x": 0.14999997238228224,
+              "y": 0.5
+            }
+          ],
+          "rule": {
+            "ruleId": "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "countBehavior": "count_latest"
+          }
+        }
+      ],
+      "ignoreRegions": [],
+      "detectionGate": {
+        "enabled": false
+      },
+      "drawingRuleSet": {
+        "schemaVersion": "2",
+        "bindings": [
+          {
+            "measurementBindingId": "mb_b0cb7d85-c8a8-440c-aa9d-6d6495f51c5d",
+            "geometryId": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+            "measurementKind": "occupancy",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          },
+          {
+            "measurementBindingId": "mb_347ad768-60c6-4ff7-a977-4776093556ee",
+            "geometryId": "b9b424a2-ac35-419d-92af-fa83410037af",
+            "measurementKind": "line_crossing",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": false
+          },
+          {
+            "measurementBindingId": "mb_289e41ec-2679-491a-9670-a429cfd3c9ad",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementKind": "queue_depth",
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          },
+          {
+            "measurementBindingId": "mb_e40c44af-ad72-41a0-a2f9-0ed2a223a056",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementKind": "occupancy",
+            "intent": "count_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": false,
+            "historyAnalyticsEnabled": false,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          },
+          {
+            "measurementBindingId": "mb_063fde17-963c-465c-88ec-31e51fc215d5",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementKind": "queue_depth",
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true
+          }
+        ],
+        "rules": [
+          {
+            "ruleId": "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+            "name": "Occupancy B",
+            "geometryId": "a774c1d2-82ad-4e51-a476-6459275f86b9",
+            "measurementBindingIds": [
+              "mb_b0cb7d85-c8a8-440c-aa9d-6d6495f51c5d"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 33
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "alertTypeKey": "basic-owned-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 120,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+            "name": "Crossing C",
+            "geometryId": "b9b424a2-ac35-419d-92af-fa83410037af",
+            "measurementBindingIds": [
+              "mb_347ad768-60c6-4ff7-a977-4776093556ee"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "line_crossing_count",
+                  "comparison": "gte",
+                  "value": 5,
+                  "direction": "in",
+                  "rollingIntervalSeconds": 60
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "alertTypeKey": "basic-owned-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 45,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": false,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+            "name": "Queue A renamed",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementBindingIds": [
+              "mb_289e41ec-2679-491a-9670-a429cfd3c9ad"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "queue_depth",
+                  "comparison": "gte",
+                  "value": 17
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "windows",
+              "timezone": "Asia/Kolkata",
+              "windows": [
+                {
+                  "days": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri"
+                  ],
+                  "startMinuteOfDay": 1320,
+                  "endMinuteOfDay": 360
+                }
+              ]
+            },
+            "alertTypeKey": "basic-replacement-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 120,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+            "name": "Crowd on shared A",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementBindingIds": [
+              "mb_e40c44af-ad72-41a0-a2f9-0ed2a223a056"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 44
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "alertTypeKey": "basic-owned-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 0,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          },
+          {
+            "ruleId": "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+            "name": "Independent duplicate queue",
+            "geometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42",
+            "measurementBindingIds": [
+              "mb_063fde17-963c-465c-88ec-31e51fc215d5"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "queue_depth",
+                  "comparison": "gte",
+                  "value": 25
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "windows",
+              "timezone": "Asia/Kolkata",
+              "windows": [
+                {
+                  "days": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri"
+                  ],
+                  "startMinuteOfDay": 1320,
+                  "endMinuteOfDay": 360
+                }
+              ]
+            },
+            "alertTypeKey": "basic-replacement-type",
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 120,
+              "evidenceLossGraceSeconds": 0
+            },
+            "enabled": true,
+            "reviewStatus": "approved"
+          }
+        ]
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-03T16:16:51.138Z",
+        "createdBy": "local-admin",
+        "updatedAt": "2026-10-03T16:16:51.138Z",
+        "updatedBy": "local-admin",
+        "publishedAt": "2026-10-03T16:16:51.138Z",
+        "publishedBy": "local-admin"
+      }
+    }
+  },
+  "error": {
+    "name": "AssertionError",
+    "message": "current_draft_matches_passed_D08_fields_receipt\n+ actual - expected\n... Skipped lines\n\n  {\n    agentId: 'coordinate-agent',\n    audit: {\n      createdAt: '2026-10-03T15:02:46.984Z',\n      createdBy: 'local-admin',\n+     deletedAt: undefined,\n+     deletedBy: undefined,\n+     disabledAt: undefined,\n+     disabledBy: undefined,\n+     invalidatedAt: undefined,\n+     invalidatedBy: undefined,\n+     invalidatedReason: undefined,\n+     publishedAt: undefined,\n+     publishedBy: undefined,\n      updatedAt: '2026-10-03T17:14:24.160Z',\n      updatedBy: 'local-admin'\n    },\n+   calibrationVersion: undefined,\n    cameraId: 'coordinate-video',\n    detectionGate: {\n      enabled: false\n    },\n    drawingRuleSet: {\n...\n    frame: {\n+     capturedAt: undefined,\n+     crop: undefined,\n      frameHash: 'sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b',\n      height: 360,\n+     letterbox: undefined,\n      mirrored: false,\n      rotationDegrees: 0,\n      sourceFrameId: 'coordinate-camera:calibration-frame:99e8f2d9-38e1-4d7c-a23d-e77fcc67a449',\n      streamVariant: 'hd_ai',\n      width: 640\n...\n    validationErrors: [],\n+   zoneId: undefined\n  }\n",
+    "code": "ERR_ASSERTION"
+  }
+}

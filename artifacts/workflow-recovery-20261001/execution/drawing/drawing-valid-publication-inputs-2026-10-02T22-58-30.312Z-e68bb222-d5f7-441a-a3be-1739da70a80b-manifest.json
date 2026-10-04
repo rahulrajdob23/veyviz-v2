@@ -1,0 +1,17 @@
+{
+  "tenantId": "coordinate-e68bb222-d5f7-441a-a3be-1739da70a80b",
+  "registryId": "coordinate-camera",
+  "frame": {
+    "sourceFrameId": "coordinate-camera:calibration-frame:4c1a9486-2bd0-43a3-a3ad-9218d0dc8702",
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false
+  },
+  "webUrl": "http://127.0.0.1:3100",
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "leafControl": "b08ade8a-59e2-495a-9691-34e3e7eae028",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\drawing-valid-publication-inputs-2026-10-02T22-58-30.312Z-e68bb222-d5f7-441a-a3be-1739da70a80b"
+}

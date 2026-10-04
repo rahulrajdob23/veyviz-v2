@@ -1,0 +1,14 @@
+{
+  "sourceReceipt": "A04-owner-authority-connected-native-2026-10-03T00-45-17.452Z-ec36cbaa-c1fa-41d0-ba1b-b7161dca41c6.json",
+  "dbName": "a04_owner_ec36cbaac1fa41d0ba1bb7161dca41c6",
+  "tenantId": "tenant-ec36cbaa-c1fa-41d0-ba1b-b7161dca41c6",
+  "wholeRawSha": "09d5fcd731ce7a730b8d3b370c6498e157fde6e625b9dc063bb7ad1f4bebdf12",
+  "sourceCount": 1,
+  "incidentCount": 0,
+  "secondaryCopyCount": 9,
+  "bindingCount": 2,
+  "all260LoadedPairsUnchanged": true,
+  "independentFreshConnection": true,
+  "completed": true,
+  "capturedAt": "2026-10-03T00:46:45.500Z"
+}

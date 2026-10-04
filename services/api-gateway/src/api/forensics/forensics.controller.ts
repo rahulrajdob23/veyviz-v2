@@ -15,6 +15,10 @@ import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   ForensicsCallbackInput,
   ForensicsCallbackSchema,
+  ForensicsCancelRequestInput,
+  ForensicsCancelRequestSchema,
+  ForensicsRetryRequestInput,
+  ForensicsRetryRequestSchema,
   ForensicsSearchParams,
   ForensicsSearchParamsSchema,
   ForensicsSearchRequestSchema,
@@ -67,6 +71,52 @@ export class ForensicsController {
       tenantId,
       req.user,
       sourceIp,
+    );
+  }
+
+  @Post('searches/:id/cancel')
+  @RequirePermission('forensics.searches.execute')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Cancel active tasks in an owned forensics search' })
+  @ApiOkResponse({ type: ForensicsSearchStatusDto })
+  cancelSearch(
+    @Param(new ZodValidationPipe(ForensicsSearchParamsSchema))
+    params: ForensicsSearchParams,
+    @Body(new ZodValidationPipe(ForensicsCancelRequestSchema))
+    body: ForensicsCancelRequestInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.forensicsService.cancelSearch(
+      params.id,
+      body,
+      tenantId,
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
+    );
+  }
+
+  @Post('searches/:id/retry')
+  @RequirePermission('forensics.searches.execute')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Retry unsuccessful tasks with fresh owner authority',
+  })
+  @ApiOkResponse({ type: ForensicsSearchStatusDto })
+  retrySearch(
+    @Param(new ZodValidationPipe(ForensicsSearchParamsSchema))
+    params: ForensicsSearchParams,
+    @Body(new ZodValidationPipe(ForensicsRetryRequestSchema))
+    body: ForensicsRetryRequestInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.forensicsService.retrySearch(
+      params.id,
+      body,
+      tenantId,
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
     );
   }
 

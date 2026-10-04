@@ -1,0 +1,23 @@
+{
+  "at": "2026-10-03T04:35:06.089Z",
+  "baseline": "DA05-media-AI-compatible-native-pins.json",
+  "unchanged": 305,
+  "pairs": 306,
+  "catalogRetained": "f6c81e2c/673ca2ab previously approved AI-compatible pair unchanged",
+  "changes": [
+    {
+      "before": {
+        "source": "services/api-gateway/src/auth/permissions.guard.ts",
+        "dist": "services/api-gateway/dist/auth/permissions.guard.js",
+        "sourceSha256": "b83d7541d0d222196b2ce551a09a49e71f066b22a3410bae8c06949cad8ff41c",
+        "distSha256": "6cd2ae8caf9fc0b0fd2ad18d3ae184372e32c7df776b293554f548f332696ec4"
+      },
+      "after": {
+        "source": "services/api-gateway/src/auth/permissions.guard.ts",
+        "dist": "services/api-gateway/dist/auth/permissions.guard.js",
+        "sourceSha256": "a83aa5c6da7f33d691ad6c980b567b7e0a2e53d5f46b66577d371bd641c1d6cf",
+        "distSha256": "6d7a7bcaa33ab0d166d106a2e35beb113199bf2a9d6da4e5633934940396eaed"
+      }
+    }
+  ]
+}

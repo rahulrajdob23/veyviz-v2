@@ -1,0 +1,6 @@
+{
+  "at": "2026-10-03T03:54:25.535Z",
+  "kind": "fixture-external-endpoint-gap",
+  "message": "Installed Google SDK custom apiEndpoint requests /b/owned-da05-media/o/<encoded-key>; external emulator initially recognized only /storage/v1/b and /download/storage/v1/b. Actual preflight returned403; no product UI failure claim.",
+  "ownedResourcesClosed": true
+}

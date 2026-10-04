@@ -1,0 +1,22 @@
+[WebServer] (node:26140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:14836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+[WebServer] [auth-redis] connection unavailable: 
+(node:10316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:14836) Warning: `--localstorage-file` was provided without a valid path
+[WebServer] [auth-redis] connection unavailable: 
+(node:10316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+  ok 1 [chromium] › tests\e2e\dashboard-alerts-journey.spec.ts:6:5 › mobile navigation closes after following a link and restores focus after Escape (10.1s)
+  ok 2 [chromium] › tests\e2e\drawing-ai-rules.spec.ts:712:5 › canonical line classification, direction and overnight counting schedule survive saved reload (routed API) (2.5s)
+
+  2 passed (19.2s)

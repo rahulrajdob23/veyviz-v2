@@ -1,0 +1,14 @@
+{
+  "model": "typesafe/jev-1.13-20260917",
+  "question": "Minimum truthful supported extension for retained owner profile sync events versus new complete mutation journal",
+  "answer": {
+    "choice": "retained_partial",
+    "probabilities": {
+      "retained_partial": 1,
+      "insufficient": 0,
+      "journal_required": 0
+    },
+    "confidence": 0.99
+  },
+  "limits": "Advisory only; native source and two read-only retained fixture receipts are authoritative evidence."
+}

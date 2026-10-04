@@ -29,6 +29,7 @@ function query<T>(value: T | (() => T)) {
   return {
     session: jest.fn().mockReturnThis(),
     sort: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnThis(),
     exec: jest
       .fn()
@@ -48,6 +49,7 @@ describe('Drawing publication to AI applied-revision receipt', () => {
       enabledAiRuleIntents: ['queue_zone'],
     };
     const draft = {
+      updatedAt: new Date('2026-04-15T10:00:00.000Z'),
       id: `${camera.id}:calibration:draft`,
       tenantId: camera.tenantId,
       registryId: camera.id,
@@ -105,22 +107,33 @@ describe('Drawing publication to AI applied-revision receipt', () => {
     const calibrationModel = {
       findOne: jest.fn((filter: Record<string, unknown>) =>
         query(() =>
-          filter.status === 'draft'
-            ? draft
-            : filter.calibrationVersion && typeof filter.calibrationVersion === 'object'
+          filter['reviewedPublication.publishRequestId']
+            ? (published?.reviewedPublication as { publishRequestId?: string } | undefined)
+                ?.publishRequestId === filter['reviewedPublication.publishRequestId']
               ? published
-              : published,
+              : null
+            : filter.status === 'draft'
+              ? draft
+              : filter.calibrationVersion && typeof filter.calibrationVersion === 'object'
+                ? published
+                : published,
         ),
       ),
       findOneAndUpdate: jest.fn((_filter: unknown, update: Record<string, unknown>) =>
-        query(() => (published = update)),
+        query(() => (update.$set ? draft : (published = update))),
       ),
     };
     const criteriaModel = {
       find: jest.fn((filter: Record<string, unknown>) =>
         query(() =>
           criteriaRows.filter((row) =>
-            Object.entries(filter).every(([key, value]) => row[key] === value),
+            Object.entries(filter).every(([key, value]) =>
+              key === '$or'
+                ? (value as Record<string, unknown>[]).some((branch) =>
+                    Object.entries(branch).every(([field, expected]) => row[field] === expected),
+                  )
+                : row[key] === value,
+            ),
           ),
         ),
       ),
@@ -194,11 +207,26 @@ describe('Drawing publication to AI applied-revision receipt', () => {
       ),
     };
 
+    const resolvedAlertTypes = {
+      lobby_queue: {
+        key: 'lobby_queue',
+        enabled: true,
+        scope: { siteIds: [camera.siteId] },
+      },
+      crowd_alert: {
+        key: 'crowd_alert',
+        enabled: true,
+        scope: { siteIds: [camera.siteId] },
+      },
+    };
+    // Controlled taxonomy-fence leaf, matching the focused service fixtures; this is not a fence-race proof.
+    const taxonomy = { resolve: jest.fn(async () => resolvedAlertTypes) };
     const criteriaService = new AiRuleCriteriaService(
       criteriaModel as never,
       cameraModel as never,
       calibrationModel as never,
       outbox as never,
+      taxonomy as never,
     );
     const calibrationService = new CameraCalibrationsService(
       calibrationModel as never,
@@ -206,32 +234,34 @@ describe('Drawing publication to AI applied-revision receipt', () => {
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as never,
       outbox as never,
       criteriaService,
+      undefined,
+      undefined,
+      undefined,
+      taxonomy as never,
     );
     const readinessService = new CameraCalibrationReadinessService(
       readinessModel as never,
       cameraModel as never,
       calibrationModel as never,
       syncEventModel as never,
+      criteriaModel as never,
     );
 
     const publication = await calibrationService.publishDraft(
       camera.tenantId,
       camera.id,
       {},
+      resolvedAlertTypes,
       {
-        lobby_queue: {
-          key: 'lobby_queue',
-          enabled: true,
-          scope: { siteIds: [camera.siteId] },
-        },
-        crowd_alert: {
-          key: 'crowd_alert',
-          enabled: true,
-          scope: { siteIds: [camera.siteId] },
-        },
+        expectedDraftUpdatedAt: draft.updatedAt.toISOString(),
+        publishRequestId: 'drawing-journey-publication-1',
       },
     );
     expect(publication.data).toMatchObject({ status: 'published', calibrationVersion: 1 });
+    expect(taxonomy.resolve).toHaveBeenCalledWith(fakeSession, camera.tenantId, [
+      'lobby_queue',
+      'crowd_alert',
+    ]);
 
     const rules = [
       {
@@ -268,6 +298,11 @@ describe('Drawing publication to AI applied-revision receipt', () => {
       );
     }
     expect(events.map((event) => event.seq)).toEqual([1, 2, 3]);
+    for (const rule of rules) {
+      expect(taxonomy.resolve).toHaveBeenCalledWith(fakeSession, camera.tenantId, [
+        rule.alertTypeKey,
+      ]);
+    }
     expect(events.slice(1).map((event) => event.payload.alertTypeKey)).toEqual([
       'lobby_queue',
       'crowd_alert',

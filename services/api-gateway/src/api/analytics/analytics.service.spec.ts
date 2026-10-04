@@ -2,7 +2,7 @@ jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
 }));
 
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { AnalyticsService } from './analytics.service';
 
@@ -745,10 +745,100 @@ describe('AnalyticsService LNPR access', () => {
       { cmd: 'alerts.stats' },
       expect.objectContaining({
         tenantId: 'kgf-studio',
+        view: 'incidents',
+        from: expect.any(Number),
+        to: expect.any(Number),
         cameraIds: ['cam-03'],
         internalToken: 'test-internal-token',
       }),
     );
+  });
+
+  it('forwards the fixed incident period and site only to grouped Alerts statistics', async () => {
+    const service = new AnalyticsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-03']) } as never);
+    await service.getInfrastructure('tenant-a', 'floor-a', makeUser() as never, '10.0.0.8', { from: 1000, to: 35000, siteId: 'site-a' });
+    expect(alertsAuthoritySend).toHaveBeenCalledWith({ cmd: 'alerts.stats' }, expect.objectContaining({
+      from: 1000, to: 35000, siteId: 'site-a', agentId: 'floor-a', view: 'incidents', cameraIds: ['cam-03'],
+    }));
+    const inventory = analyticsSend.mock.calls.find(([pattern]) => pattern.cmd === 'analytics.infrastructure')?.[1];
+    expect(inventory).not.toHaveProperty('from');
+    expect(inventory).not.toHaveProperty('to');
+    expect(inventory.allowedCameraIds).toEqual(['cam-03']);
+  });
+
+  it('requests grouped infrastructure for the existing server-day window and fails closed without a camera scope', async () => {
+    const now = new Date(2026, 9, 3, 14, 30, 20).getTime();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      const service = new AnalyticsService({ resolveAllowedCameraIds: jest.fn() } as never);
+      await service.getInfrastructure('tenant-a', 'floor-a');
+      expect(alertsAuthoritySend).toHaveBeenCalledWith(
+        { cmd: 'alerts.stats' },
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          agentId: 'floor-a',
+          view: 'incidents',
+          from: new Date(2026, 9, 3).getTime(),
+          to: now,
+          cameraIds: [],
+        }),
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('keeps authoritative empty alert groups instead of copied legacy counts', async () => {
+    analyticsSend.mockReturnValue(of({
+      alertsByFloor: [{ name: 'Old floor', category: 'legacy', count: 9 }],
+      alertsByZone: [{ name: 'Old zone', category: 'legacy', count: 9 }],
+    }));
+    alertsAuthoritySend.mockReturnValue(of({ byFloorCategory: [], byZoneCategory: [] }));
+    const service = new AnalyticsService({
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    } as never);
+    await expect(service.getInfrastructure('tenant-a', undefined, makeUser() as never))
+      .resolves.toEqual({ alertsByFloor: [], alertsByZone: [] });
+  });
+
+  it('preserves missing owner-group fallback and propagates owner transport failures', async () => {
+    const legacy = { alertsByFloor: [{ name: 'Old floor', category: 'legacy', count: 9 }], alertsByZone: [] };
+    analyticsSend.mockReturnValue(of(legacy));
+    alertsAuthoritySend.mockReturnValue(of(undefined));
+    const service = new AnalyticsService({
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+    } as never);
+    await expect(service.getInfrastructure('tenant-a', undefined, makeUser() as never))
+      .resolves.toEqual(legacy);
+    alertsAuthoritySend.mockReturnValue(throwError(() => new Error('owner unavailable')));
+    await expect(service.getInfrastructure('tenant-a', undefined, makeUser() as never))
+      .rejects.toThrow('owner unavailable');
+  });
+
+  it.each(['complete', 'partial'])('retains bounded owner %s evidence with authoritative empty groups', async (completeness) => {
+    analyticsSend.mockReturnValue(of({
+      floors: 1,
+      alertsByFloor: [{ name: 'Old floor', category: 'legacy', count: 9 }],
+      alertsByZone: [{ name: 'Old zone', category: 'legacy', count: 9 }],
+    }));
+    const evidence = { completeness, timeBasis: 'detection_event_time', from: 1000,
+      to: 35000, generatedAt: '2026-10-03T00:00:00.000Z', metric: 'grouped_incidents' };
+    alertsAuthoritySend.mockReturnValue(of({ ...evidence, byFloorCategory: [], byZoneCategory: [], items: [{ private: 'not forwarded' }] }));
+    const service = new AnalyticsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) } as never);
+    await expect(service.getInfrastructure('tenant-a', undefined, makeUser() as never))
+      .resolves.toEqual({ floors: 1, ...evidence, alertsByFloor: [], alertsByZone: [] });
+    const request = alertsAuthoritySend.mock.calls[0][1];
+    expect(request).not.toHaveProperty('severity');
+  });
+
+  it('does not forward malformed owner evidence or unrelated owner fields', async () => {
+    analyticsSend.mockReturnValue(of({ floors: 1 }));
+    alertsAuthoritySend.mockReturnValue(of({ completeness: 'unknown', timeBasis: {}, metric: 'raw_alerts',
+      from: '1000', to: Number.POSITIVE_INFINITY, generatedAt: 'not-a-date', items: [{ private: true }],
+      byFloorCategory: [], byZoneCategory: [] }));
+    const service = new AnalyticsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) } as never);
+    await expect(service.getInfrastructure('tenant-a', undefined, makeUser() as never))
+      .resolves.toEqual({ floors: 1, alertsByFloor: [], alertsByZone: [] });
   });
 
   it('sends visit-session rebuild commands with the tenant-bound scope', async () => {

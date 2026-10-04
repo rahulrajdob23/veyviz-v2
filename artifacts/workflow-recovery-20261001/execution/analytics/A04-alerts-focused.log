@@ -1,0 +1,30 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\schemas\alert.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\alert-type.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/app.service.incident-analytics.spec.ts (10.289 s)
+  Alerts-owned grouped incident analytics
+    √ groups floor/category and zone/category by incident before counting, without the item limit (9 ms)
+    √ returns authoritative empty crossgroups when no incidents match (1 ms)
+    √ counts a group of 74 detections as one incident and 74 detections (3 ms)
+    √ adds UTC hour and day buckets only when requested and counts each incident once per bucket (3 ms)
+    √ applies every event filter before grouping, and scopes the metadata join (1 ms)
+    √ filters grouped incidents by the persisted incident severity (1 ms)
+    √ reports pre-severity missing metadata without adding it to filtered counts (2 ms)
+    √ cannot widen authorized camera scope: {"cameraIds":[]} (1 ms)
+    √ cannot widen authorized camera scope: {"cameraIds":["camera-a"],"cameraId":"camera-other-tenant"}
+    √ keeps orphaned groups in totals and reports missing incident metadata (1 ms)
+    √ rejects missing camera scope and invalid ranges before reading (1 ms)
+    √ uses detection timestamps for a matching incident-list drilldown (2 ms)
+  alerts.stats incident view boundary
+    √ preserves raw stats by default and dispatches only the explicit incident view (2 ms)
+    √ requires internal authentication, tenant, and camera scope (24 ms)
+    √ forwards the detection-time basis to the incident list (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       15 passed, 15 total
+Snapshots:   0 total
+Time:        10.587 s, estimated 16 s
+Ran all test suites within paths "src/app.service.incident-analytics.spec.ts".

@@ -1,0 +1,14 @@
+{
+  "stage": "launch_auto_review_before_CreateProcess",
+  "executed": false,
+  "resourcesStarted": false,
+  "newCloneCreated": false,
+  "newClientIssued": false,
+  "newIAMBindings": false,
+  "command": "NODE_OPTIONS=--max-old-space-size=192; node artifacts/workflow-recovery-20261001/execution/drawing/MR01-authority-native-tail.cjs",
+  "reason": "This action was rejected due to unacceptable risk. The command executes a native authority workflow that creates a new client/certificate and IAM bindings with persistent security effects; the available user messages do not explicitly authorize this exact issuance and permission change.",
+  "requiredNextStep": "Root has asked the human for explicit narrow local service-client/certificate and IAM binding authorization; no retry, workaround or issuance until response.",
+  "preparedHandoff": "MR01-authority-handoff.md",
+  "isolationProof": "MR01-authority-isolation-proof.json",
+  "admission": "MR01-authority-readonly-admission.json"
+}

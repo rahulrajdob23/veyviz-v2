@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Storage, StorageOptions } from '@google-cloud/storage';
 import type { File } from '@google-cloud/storage';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import { reportArtifactSchema, type ReportArtifact } from './report-artifact';
 import { sanitizeObjectKey } from '../utils/storage';
 import { clamAvConfigFromEnv, scanBufferWithClamAv, validateUploadDataUrl } from './upload-security';
 
@@ -109,6 +110,62 @@ export class StorageService {
 
   isEnabled() {
     return Boolean(this.storage);
+  }
+
+  async inspectReportArtifact(bucket: string, objectKey: string, binding: (version:string)=>string,
+    committed?: ReportArtifact): Promise<{artifact:ReportArtifact;buffer:Buffer}|null> {
+    if (!this.storage) throw new Error('Storage not configured');
+    const file = this.storage.bucket(bucket).file(objectKey,committed ? {generation:committed.generation} : undefined);
+    let metadata;
+    try { [metadata] = await file.getMetadata(); }
+    catch (error) {
+      if ((error as {code?:number}).code === 404 && !committed) return null;
+      throw error;
+    }
+    const custom = metadata.metadata ?? {};
+    const artifact = reportArtifactSchema.parse({bucket,objectKey,generation:metadata.generation,
+      sha256:custom.reportSha256,sizeBytes:Number(metadata.size),contentType:metadata.contentType,
+      filename:custom.reportFilename,createdAt:metadata.timeCreated,reportBinding:custom.reportBinding,
+      rendererVersion:custom.reportRendererVersion});
+    if (artifact.reportBinding !== binding(artifact.rendererVersion) ||
+      (committed && JSON.stringify(artifact) !== JSON.stringify(reportArtifactSchema.parse(committed))))
+      throw new Error('Stored report artifact identity mismatch');
+    // Bind every read to the verified generation; metadata digest alone is not byte proof.
+    const versioned = this.storage.bucket(bucket).file(objectKey,{generation:artifact.generation});
+    const [buffer] = await versioned.download();
+    if (buffer.length !== artifact.sizeBytes || createHash('sha256').update(buffer).digest('hex') !== artifact.sha256)
+      throw new Error('Stored report artifact bytes do not match its receipt');
+    return {artifact,buffer};
+  }
+
+  async createReportArtifact(input: {bucket:string;objectKey:string;buffer:Buffer;filename:string;
+    rendererVersion:string;binding:(version:string)=>string}) {
+    if (!this.storage) throw new Error('Storage not configured');
+    validateUploadDataUrl(`data:application/pdf;base64,${input.buffer.toString('base64')}`,input.filename,{allowedTypes:['application/pdf']});
+    await scanBufferWithClamAv(input.buffer,input.filename,clamAvConfigFromEnv(process.env));
+    const sha256 = createHash('sha256').update(input.buffer).digest('hex');
+    try {
+      await this.storage.bucket(input.bucket).file(input.objectKey).save(input.buffer,{
+        contentType:'application/pdf',gzip:false,public:false,predefinedAcl:undefined,
+        preconditionOpts:{ifGenerationMatch:0},metadata:{metadata:{
+          reportBinding:input.binding(input.rendererVersion),reportRendererVersion:input.rendererVersion,
+          reportSha256:sha256,reportFilename:input.filename,
+        }},
+      });
+    } catch (error) {
+      if ((error as {code?:number}).code !== 412) throw error;
+    }
+    const stored = await this.inspectReportArtifact(input.bucket,input.objectKey,input.binding);
+    if (!stored) throw new Error('Report artifact was not readable after conditional creation');
+    return stored;
+  }
+
+  async signReportArtifact(artifact: ReportArtifact) {
+    if (!this.storage) throw new Error('Storage not configured');
+    const file = this.storage.bucket(artifact.bucket).file(artifact.objectKey,{generation:artifact.generation});
+    const [url] = await file.getSignedUrl({action:'read',expires:Date.now()+1000*this.defaultSignedTtlSeconds,
+      queryParams:{generation:artifact.generation}});
+    return url;
   }
 
   async uploadDataUrl(

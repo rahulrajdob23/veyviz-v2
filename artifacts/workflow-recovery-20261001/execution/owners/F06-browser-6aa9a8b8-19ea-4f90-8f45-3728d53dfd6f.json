@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "name": "exact native Search/person/task/job context and same protected frame bytes decode",
+      "passed": true
+    },
+    {
+      "name": "result recording handoff lands at exact captured frame offset5s BEFORE manual seeking",
+      "passed": false
+    }
+  ],
+  "responses": [
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/watchlist",
+      "status": 404
+    },
+    {
+      "path": "/web-api/recordings",
+      "status": 404
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "path": "/web-api/forensics/searches/d9356f4b-12f5-4e86-a7c8-47de1680aedf",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/d9356f4b-12f5-4e86-a7c8-47de1680aedf/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/media/forensics/d9356f4b-12f5-4e86-a7c8-47de1680aedf/evidence",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    }
+  ],
+  "blocked": [],
+  "limits": [
+    "Synthetic E2E human/session input; actual native IAM scope, Gateway/BFF, owner reads and private-media proxy. No OIDC or mTLS acceptance.",
+    "Clip uses manual native video controls; no automatic selected offset or automatic Search→Alert link.",
+    "Report generation/PDF/rendered aggregate is independently native and cold; this browser stage does not claim a public Reports generation UI."
+  ],
+  "webPinsBefore": {
+    "apps/web/components/forensics/forensics-workspace.tsx": "56a7d84ca4c8f4e69878a3dae762e9cca30ae9f3098c4c68ae368915d1a3e21d",
+    "apps/web/components/alerts/alert-snapshot-image.tsx": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+    "apps/web/app/[locale]/forensics/page.tsx": "e07c2d3574bd523eaf3d34890a1730255ad888e63cdebb8e844a361dd1a00f51",
+    "apps/web/app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+    "apps/web/components/alerts/incident-event-history.tsx": "ea97dcb05f7edb09252cb2eabf6ceb92c97b9738d0d8d47c2b915b6a291d5230",
+    "apps/web/components/alerts/incident-summary-details.tsx": "4d66aac7f6bb914434aa6f633dece4d9fc089e02d774412404c7dbec0ef50aa3",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/middleware.ts": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+    "apps/web/.next/BUILD_ID": "6f2a334e9d943751b65f1466549539c2f99544407aa68ee636a6d85432126f1a"
+  },
+  "buildId": "FK7_CfQ1UmOataQrIIxVS",
+  "frame": {
+    "path": "/web-api/media/forensics/d9356f4b-12f5-4e86-a7c8-47de1680aedf/evidence?path=%5B%22items%22%2C%220%22%2C%22frameUrl%22%5D",
+    "sha256": "bc7bdc3791dbfd3212f7f2d90093d9db62ce5dc1dbb4d1f77c5684e0cc797347",
+    "width": 1280
+  },
+  "clipPath": "/web-api/media/forensics/d9356f4b-12f5-4e86-a7c8-47de1680aedf/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D",
+  "clipBytes": {
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "rangeStatus": 206,
+    "contentRange": "bytes 0-127/4392489"
+  },
+  "landing": {
+    "currentTime": 0.091637,
+    "paused": true,
+    "readyState": 4,
+    "currentSrc": "/web-api/media/forensics/d9356f4b-12f5-4e86-a7c8-47de1680aedf/evidence",
+    "expectedOffsetSeconds": 5,
+    "href": "/web-api/media/forensics/d9356f4b-12f5-4e86-a7c8-47de1680aedf/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D"
+  },
+  "status": "failed",
+  "error": "Error: expect(received).toBeGreaterThanOrEqual(expected)\n\nExpected: >= 4.5\nReceived:    0.256303\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n    at pollMatcher (E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\matchers\\expect.js:293:11)\n    at async exports.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F06-joined-browser-support.cjs:47:1692)\n    at async Object.verify (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F06-joined-browser-context-support.cjs:56:48)\n    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F06-joined-browser-native.cjs:71:3)",
+  "failureBody": "Dashboard\nAlert Notifications\nWatchlist\nAnalytics\nLive Feed\nLPR\nRecordings\nOperations Ledger\nForensics\nSite Topology\nDevices\nDrawings\nAccess Control\nSystem Settings\nSign out\nDashboard\nAll sites\nEnglish\nE\nForensics\n\nMulti-person backward search across Veyviz recordings or approved HTTP/HTTPS evidence.\n\nRefresh\nWatchlist\n0\nIndexed faces\n0\nActive entries\n0\nMatches in last 24 hours\nLoading\nWatchlist sync\nComplete\nFrom: To:\n1\nSelect People\n2\nChoose Source\n3\nConfigure Search\n4\nResults\n5\nEvidence\n\n1. Select People\n\nSelected watchlist people\n0 selected\nSelect people before running a search.\nView in Watchlist\nSelect from watchlist\nRequest failed with status 404\n\nNo watchlist people match this search.\n\n2. Choose Source + 3. Configure Search\n\nSource setup\n\nVeyviz Recording\n\nSearch stored Veyviz video recordings.\n\nApproved HTTP/HTTPS Link\n\nSearch from an approved external evidence source.\n\nRecording library\nNo ingested recordings found yet\n\nRequest failed with status 404\n\nIngest a recording first, then select it here to run the same evidence search from the Recordings library.\n\nCamera ID\nZone ID\nSite ID\nRun Backward Search\n0 person\nComplete\n\n4. Results\n\nSearch results\nComplete\n\nSearch ID d9356f4b-12f5-4e86-a7c8-47de1680aedf\n\nComplete\n\nSearch progress\n\nSearch ID d9356f4b...aedf\n1 tasks\n\nREADY\n\n0\n\nSEARCHING\n\n0\n\nCOMPLETE\n\n1\n\nNEEDS ATTENTION\n\n0\n\nSOURCE\n\nRecording owned-recording\n\nRecording owned-recording | Camera owned-camera | Zone owned-zone | Site owned-site\n\nAUDIT\n\nSubmitted 03/10/2026, 12:31:19\n\nUpdated 03/10/2026, 12:31:19\n\nCompleted 03/10/2026, 12:31:19\n\nRequest ID Not provided\n\nRequested by Unknown\n\nSearch people\n\n1 person\n\nControlled person-omitted\n\nThreshold n/a\n\nOpen face evidence\n0 waiting\n0 searching\n1 complete\n0 need attention\nTask progress\n\nControlled person-omitted\n\nTask 05572e43...ff0e\n\nSubmitted 03/10/2026, 12:31:19\n\nComplete\n1 results\nUpdated 03/10/2026, 12:31:19\nCompleted 03/10/2026, 12:31:19\nJob f06-work...ff0e\n\nControlled person-omitted\n\nowned-camera | 02/10/2026, 05:30:05\n\nZone owned-zone | Site owned-site\n\n90.0%\n\n5. Evidence\n\nSelected evidence\nComplete\n03/10/2026, 12:31:19\n\nRecording owned-recording\n\nRecording owned-recording | Camera owned-camera | Zone owned-zone | Site owned-site\n\nSearch ID d9356f4b...aedf\n\n1 results\n\nRequest ID Not provided\n\nRequested by Unknown\n\nControlled person-omitted\n\n90.0%\n\nowned-camera | 02/10/2026, 05:30:05\n\nZone owned-zone | Site owned-site\n\nOpen frame\nOpen recording\n\nTask context\n\nPerson Controlled person-omitted\n\nTask 05572e43...ff0e\n\nStatus done\n\nSubmitted 03/10/2026, 12:31:19\n\nUpdated 03/10/2026, 12:31:19\n\nCompleted 03/10/2026, 12:31:19\n\nJob f06-worker-05572e43-dd45-4179-9ae5-8472d6c4ff0e\n\nSelected identities\n\n1\n\nControlled person-omitted\n\nThreshold n/a",
+  "cleanupErrors": [],
+  "closedAt": "2026-10-03T07:01:38.112Z",
+  "driverSha256": "c52db71f5ce114907df81502dfedf952de715c6c927585f00ff8c8202d03ea90"
+}

@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 1,
+  "status": "completed",
+  "mode": "read-only-raw-mongo-cold-audit",
+  "sourceReceipts": [
+    {
+      "file": "scheduler-recovery-real-mongo-2026-10-02T11-59-25.731Z-5de9bfad-a830-48aa-875a-92208cebb3ae.json",
+      "sha256": "928d4d0998ebeb7a74447b439fa118f2149852b538dbeb759535c9a6039a7486",
+      "status": "passed_with_controlled_boundaries",
+      "dbName": "workflow_reports_scheduler_5de9bfada83048aa875a92208cebb3ae"
+    },
+    {
+      "file": "scheduler-recipient-scope-real-owner-2026-10-02T14-55-01.667Z-254e29e8-300c-4864-ad47-7c5eac516e9b.json",
+      "sha256": "fbf3679c225d555142e7e0f4fe7127b153abe2732278e41d703dc56038541818",
+      "status": "passed",
+      "dbName": "scheduler_scope_254e29e8300c4864ad477c5eac516e9b"
+    }
+  ],
+  "cases": [
+    {
+      "case": "concurrent",
+      "tenantId": "scheduler-f170c219-4377-4ad4-9d42-b61f032ed600",
+      "status": "passed",
+      "countMatch": false,
+      "summaryMatch": false,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 1,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "lifecycleEvents": 1
+      },
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 1
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [
+          {
+            "id": "6abf9c98dc7de3b2ec05c690",
+            "sourceId": "RPT-schedulerf-20261002T120000-000",
+            "pdfSha256": "6d47220f347125c9a773cb8866caa0a44d7c75f5df1ca16b64dbc5dc01fa7aee",
+            "providerMessageIdSha256": "3dc25cd0916fc5af8ca20b46c2f3ee6def1f1387a14b589394962799eb2f5162"
+          }
+        ],
+        "objects": []
+      },
+      "bsonDatePathCounts": {
+        "createdAt": 1,
+        "updatedAt": 1
+      }
+    },
+    {
+      "case": "manual",
+      "tenantId": "scheduler-f3168028-783d-4e2a-a438-c818ae6e2748",
+      "status": "passed",
+      "countMatch": false,
+      "summaryMatch": false,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 2,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": {
+        "runs": 2,
+        "artifacts": 2,
+        "objects": 2,
+        "ticks": 1,
+        "jobs": 2,
+        "attempts": 2,
+        "effects": 2,
+        "lifecycleEvents": 2
+      },
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 2
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [
+          {
+            "id": "6abf9c99dc7de3b2ec05c697",
+            "sourceId": "RPT-schedulerf-IDEM-bb28b4cedc046f417ee350c0",
+            "pdfSha256": "83407cab0421b4e1777da1fbcf1592d0a6b26bfeb1add76370872798dd81cc43",
+            "providerMessageIdSha256": "68773183e26170e8aefafbcd1f333dbf40b076066314abfba7a8ee906af95568"
+          },
+          {
+            "id": "6abf9c99dc7de3b2ec05c698",
+            "sourceId": "RPT-schedulerf-20261002T120000-000",
+            "pdfSha256": "b2c0dcb65390fae3354bcffa5b7f5eb98e39aa28473337d800104a732f43a7b3",
+            "providerMessageIdSha256": "21139dfb1ffccddc1ee8b5962d175cbb40c5c960c9830d57963b3e80fde4c699"
+          }
+        ],
+        "objects": []
+      },
+      "bsonDatePathCounts": {
+        "createdAt": 2,
+        "updatedAt": 2
+      }
+    },
+    {
+      "case": "crash-claim",
+      "tenantId": "scheduler-4dae8a36-a785-4194-8b0b-9cafbfb0662a",
+      "status": "passed",
+      "countMatch": null,
+      "summaryMatch": null,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 1,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": null,
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 1
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [
+          {
+            "id": "6abf9c9adc7de3b2ec05c69e",
+            "sourceId": "RPT-scheduler4-20261002T120000-000",
+            "pdfSha256": "1c189cb5c94b75db3d1f56c26bee332737f538a27ef204acf11763403f48b3ce",
+            "providerMessageIdSha256": "92677f4be817cfdfa726ef1a86336412b53cab4ea4521375f149d637cf209b95"
+          }
+        ],
+        "objects": []
+      },
+      "bsonDatePathCounts": {
+        "createdAt": 1,
+        "updatedAt": 1
+      }
+    },
+    {
+      "case": "crash-generation",
+      "tenantId": "scheduler-235460e3-4722-438c-9f7e-a1dd1ca19e36",
+      "status": "passed",
+      "countMatch": null,
+      "summaryMatch": null,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 1,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": null,
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 1
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [
+          {
+            "id": "6abf9c9bdc7de3b2ec05c6a5",
+            "sourceId": "RPT-scheduler2-20261002T120000-000",
+            "pdfSha256": "b8be30c8fe0170338b1d3b2ca452498b50749c88fa46733fb047cf3d97e6d1aa",
+            "providerMessageIdSha256": "fe967f269c24c5ef76069c6fee40ff1ad5f96d95726a568da62b85fdf82fea34"
+          }
+        ],
+        "objects": []
+      },
+      "bsonDatePathCounts": {
+        "createdAt": 1,
+        "updatedAt": 1
+      }
+    },
+    {
+      "case": "send-idempotent",
+      "tenantId": "scheduler-59a0ab53-db7e-42d6-8272-c589d1595b53",
+      "status": "passed",
+      "countMatch": false,
+      "summaryMatch": false,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 1,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 2,
+        "effects": 1,
+        "lifecycleEvents": 2
+      },
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 1
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [
+          {
+            "id": "6abf9c9cdc7de3b2ec05c6ab",
+            "sourceId": "RPT-scheduler5-20261002T120000-000",
+            "pdfSha256": "4173ae191cf0a61b854acb18c13dd6b6ab672dd64c37072ed7c26b655b04427a",
+            "providerMessageIdSha256": "7e0093285945ff0671bd51fcc61bcc0ac9eb9a7113fb65ade77be0ba04e2122f"
+          }
+        ],
+        "objects": []
+      },
+      "bsonDatePathCounts": {
+        "createdAt": 1,
+        "updatedAt": 1
+      }
+    },
+    {
+      "case": "send-uncertain",
+      "tenantId": "scheduler-18fc0a10-44ba-442d-9889-7f1920406857",
+      "status": "passed",
+      "countMatch": false,
+      "summaryMatch": false,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 1,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "artifacts": 1,
+        "objects": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "lifecycleEvents": 1
+      },
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 1
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [
+          {
+            "id": "6abf9c9ddc7de3b2ec05c6b0",
+            "sourceId": "RPT-scheduler1-20261002T120000-000",
+            "pdfSha256": "3b4ebc2c12b7f819f3538f0353db633f6be01a6de69460e13e24ef16a5c9ae2b",
+            "providerMessageIdSha256": "e2ff3850ea71ff8d338e0edffc040940a5b0f7f8e7ada82c063aa80ab2c4e2b0"
+          }
+        ],
+        "objects": []
+      },
+      "bsonDatePathCounts": {
+        "createdAt": 1,
+        "updatedAt": 1
+      }
+    },
+    {
+      "case": "retryable-settings-reader-outage",
+      "tenantId": "scheduler-6ad89b06-d970-436b-bb1e-047b189e21c8",
+      "status": "passed",
+      "countMatch": false,
+      "summaryMatch": false,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 0,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "ticks": 1,
+        "jobs": 1,
+        "attempts": 1,
+        "effects": 1,
+        "objects": 1
+      },
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 0
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [],
+        "objects": []
+      },
+      "bsonDatePathCounts": {}
+    },
+    {
+      "case": "terminal-wrong-site",
+      "tenantId": "scheduler-2c02dfbe-fac8-41ee-8fe3-5dbbe90414e2",
+      "status": "passed",
+      "countMatch": false,
+      "summaryMatch": false,
+      "counts": {
+        "runs": 0,
+        "artifacts": 0,
+        "objects": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 0,
+        "lifecycleEvents": 0
+      },
+      "expectedCounts": {
+        "runs": 1,
+        "ticks": 1,
+        "jobs": 0,
+        "attempts": 0,
+        "effects": 0,
+        "objects": 1
+      },
+      "collectionRows": {
+        "runs": 0,
+        "ticks": 0,
+        "jobs": 0,
+        "attempts": 0,
+        "events": 0,
+        "fixture_local_effects": 0
+      },
+      "identities": {
+        "runs": [],
+        "ticks": [],
+        "jobs": [],
+        "effects": [],
+        "objects": []
+      },
+      "bsonDatePathCounts": {}
+    }
+  ],
+  "limits": [
+    "Read-only Mongo raw collections; no owner replay, writes, process restarts, or external effects.",
+    "Recipient-scope sink addresses and report narrative are not copied into this audit.",
+    "BSON Date paths are detected from raw driver-decoded Date values; no source schemas or fake clocks are used."
+  ]
+}

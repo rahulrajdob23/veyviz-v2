@@ -1,0 +1,48 @@
+{
+  "createdAt": "2026-10-02T23:02:31.785Z",
+  "sources": [
+    {
+      "path": "libs/contracts/src/report-owner-summary.ts",
+      "sha256": "db8809540104d8cf579e42eb9c93475c529a270d916bcc0bff438c5c2be5b551",
+      "snapshot": "R05-after-actor-before-profile-report-owner-summary.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.ts",
+      "sha256": "db55f43d879b77481abd84c77d5ec71a7ac17398d4f9dd9f88ff81543e2de400",
+      "snapshot": "R05-after-actor-before-profile-report-site-facts.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.spec.ts",
+      "sha256": "cf7501a5d58a3d7fceedea02e08af285e3eaa4dcf2eb35d8a6e9e243f350307d",
+      "snapshot": "R05-after-actor-before-profile-report-site-facts.spec.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-summary-facts.ts",
+      "sha256": "af409b8c0b2878cb2144dcc6bf026160e451c968c008d7dca7a282cfb6df0cdc",
+      "snapshot": "R05-after-actor-before-profile-report-summary-facts.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-summary-facts.spec.ts",
+      "sha256": "d2784da3428a12e2026fc3feeebf3a2bc7c7c49b21a7b70f73fcc6e507634ef2",
+      "snapshot": "R05-after-actor-before-profile-report-summary-facts.spec.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "sha256": "41081b7bd9d422b6bb59bc466d01ebec45ba77838b1441b8abc68efb11ab4ecb",
+      "snapshot": "R05-after-actor-before-profile-report-enterprise-html.renderer.ts"
+    },
+    {
+      "path": "libs/contracts/src/report-owner-summary.contract.test.mjs",
+      "sha256": "42d03965b6187dcc2a580959847d40789719ae4d6e0ffad1b0d4bb1238681c23",
+      "snapshot": "R05-after-actor-before-profile-report-owner-summary.contract.test.mjs"
+    }
+  ],
+  "frozenLprActor": {
+    "path": "services/lpr/src/domains/lpr-read.service.ts",
+    "sha256": "a0617adf6817b843f1800a99479e5efb44f872b8503ea8b4cffdaaf6cb6f5f32"
+  },
+  "frozenReportsService": {
+    "path": "services/reports/src/services/reports.service.ts",
+    "sha256": "86ada49fe9c7912e7ba30e5506128d0b55b28786832bd3d8643c4027567a5788"
+  }
+}

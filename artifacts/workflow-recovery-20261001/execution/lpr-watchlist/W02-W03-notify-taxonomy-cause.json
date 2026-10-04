@@ -1,0 +1,408 @@
+{
+  "status": "first_failure_cause_recovered_read_only",
+  "capturedAt": "2026-10-04T06:39:38.648Z",
+  "processExitedWithoutReceipt": true,
+  "checks": [],
+  "coreReceipt": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-tail-2026-10-04T06-18-53.959Z-a23d7a62-9482-4214-8ca4-4b20427589d8.json",
+  "ownedWholeBefore": {
+    "agents": {
+      "count": 1,
+      "sha": "1e194f9dd99b5b903654ce6f7bb2f9baecb690b1c561dd3c10dba74a7232da24"
+    },
+    "alert_incidents": {
+      "count": 3,
+      "sha": "cd245d9300137fca04b5f0e0a3c115d0e3708dd3fbc881f560d1cdb30d193017"
+    },
+    "alert_types": {
+      "count": 20,
+      "sha": "81cd2044b60f6a2b29a7794509fc8dc513f278abb3ae37c69d7aa12bc6de5820"
+    },
+    "alerts": {
+      "count": 3,
+      "sha": "0f0c579db2f2dae594665539bb651b943b8b7c1050082baa2a9a152fd9fd1503"
+    },
+    "alerts_daily": {
+      "count": 2,
+      "sha": "15e22a126dfb0b0d3a4cb4540abea2307309ba46428b949a43d1184d8600b3b9"
+    },
+    "alerts_incident_change_cursors": {
+      "count": 1,
+      "sha": "1e64581044021fed26a022f2aa30a2f9fd9ad989b15f662e84b403ec78d62f6f"
+    },
+    "alerts_incident_changes": {
+      "count": 3,
+      "sha": "0ee9b24a65139fe3fbc563303cf4e3d1029db08e6338878db6a679fe79a3cac4"
+    },
+    "alerts_incident_journal": {
+      "count": 3,
+      "sha": "1afa26dd9f92c623c39ec9c246878a312a469b1ea197ee9949c2090c8a35c8c3"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 1,
+      "sha": "71f86f18f593febef6d1e46bf02c8fc1c18391be50be9f814cf950d7d78db2ed"
+    },
+    "alerts_workflow_outbox": {
+      "count": 6,
+      "sha": "32c27a12a473aacf7e2e2138eb7dbfbbd886ac49974e0b9b7afe8b28ea47871f"
+    },
+    "cameras": {
+      "count": 2,
+      "sha": "b0d09f39dac04960b950a23cad06797a0453e076b9a3ed967f9409c70cc61380"
+    },
+    "notification_delivery_attempts": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "notification_delivery_jobs": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "count": 1,
+      "sha": "e6795352221995b1f23296d5585bd841f9be7df5b1dcec372ac114c9e00e5ca0"
+    },
+    "watchlist_matches": {
+      "count": 3,
+      "sha": "bf443eb338f2db4f28dbf22eabaf7233e5d87ac9171f494a2c6c184463ed5193"
+    },
+    "watchlist_people": {
+      "count": 3,
+      "sha": "a226c8796c07953c2721843a28fbf3731008bb4b3e9c88c18ead514183d12366"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "ownedWholeAfter": {
+    "agents": {
+      "count": 1,
+      "sha": "1e194f9dd99b5b903654ce6f7bb2f9baecb690b1c561dd3c10dba74a7232da24"
+    },
+    "alert_incidents": {
+      "count": 3,
+      "sha": "cd245d9300137fca04b5f0e0a3c115d0e3708dd3fbc881f560d1cdb30d193017"
+    },
+    "alert_types": {
+      "count": 20,
+      "sha": "88bd8edc7da47a126c22fb3e20e04f799b66d6534236a71ac520fe6b69e29a15"
+    },
+    "alerts": {
+      "count": 3,
+      "sha": "0f0c579db2f2dae594665539bb651b943b8b7c1050082baa2a9a152fd9fd1503"
+    },
+    "alerts_daily": {
+      "count": 2,
+      "sha": "15e22a126dfb0b0d3a4cb4540abea2307309ba46428b949a43d1184d8600b3b9"
+    },
+    "alerts_incident_change_cursors": {
+      "count": 1,
+      "sha": "1e64581044021fed26a022f2aa30a2f9fd9ad989b15f662e84b403ec78d62f6f"
+    },
+    "alerts_incident_changes": {
+      "count": 3,
+      "sha": "0ee9b24a65139fe3fbc563303cf4e3d1029db08e6338878db6a679fe79a3cac4"
+    },
+    "alerts_incident_journal": {
+      "count": 3,
+      "sha": "1afa26dd9f92c623c39ec9c246878a312a469b1ea197ee9949c2090c8a35c8c3"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 1,
+      "sha": "71f86f18f593febef6d1e46bf02c8fc1c18391be50be9f814cf950d7d78db2ed"
+    },
+    "alerts_workflow_outbox": {
+      "count": 6,
+      "sha": "32c27a12a473aacf7e2e2138eb7dbfbbd886ac49974e0b9b7afe8b28ea47871f"
+    },
+    "cameras": {
+      "count": 2,
+      "sha": "b0d09f39dac04960b950a23cad06797a0453e076b9a3ed967f9409c70cc61380"
+    },
+    "notification_delivery_attempts": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "notification_delivery_jobs": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "count": 1,
+      "sha": "e6795352221995b1f23296d5585bd841f9be7df5b1dcec372ac114c9e00e5ca0"
+    },
+    "watchlist_matches": {
+      "count": 3,
+      "sha": "bf443eb338f2db4f28dbf22eabaf7233e5d87ac9171f494a2c6c184463ed5193"
+    },
+    "watchlist_people": {
+      "count": 3,
+      "sha": "a226c8796c07953c2721843a28fbf3731008bb4b3e9c88c18ead514183d12366"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "originalWholeAfter": {
+    "integration_delivery_state": {
+      "count": 1,
+      "sha": "450dba74d73d1cc81cdfd2582635adbaeac400dd15a0d286c39964df2f898645"
+    },
+    "watchlist_matches": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_people": {
+      "count": 1,
+      "sha": "45229dd510ab715371988bbd36ee0d54364ae18ba63ccd90a620ab5a9d9bb26e"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "changedCollections": [
+    "alert_types"
+  ],
+  "cause": "Existing alertsOwners called native loadDefaults on retained timestamped alert_types. Mongo setOnInsert on existing rows preserves taxonomy fields; Mongoose timestamps updates updatedAt. Finally assertion prevented the old receipt being saved. No durable callback pass is claimed from that process.",
+  "source": [
+    "services/alerts/src/services/alert-types.service.ts:57",
+    "services/alerts/src/models/alert-type.model.ts:23"
+  ],
+  "taxonomyChangedFields": [
+    {
+      "id": "6ac1e972dc7de3b2ec05ddeb",
+      "key": "lpr_visit_escalated",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.372Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.797Z",
+      "oplogWall": "2026-10-04T06:36:52.798Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05ddea",
+      "key": "lpr_authority_flagged",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.367Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.792Z",
+      "oplogWall": "2026-10-04T06:36:52.793Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde9",
+      "key": "lpr_restricted_vehicle",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.363Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.786Z",
+      "oplogWall": "2026-10-04T06:36:52.787Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde8",
+      "key": "lpr_monitored_vehicle",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.359Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.779Z",
+      "oplogWall": "2026-10-04T06:36:52.781Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde7",
+      "key": "lnpr_detection",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.355Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.774Z",
+      "oplogWall": "2026-10-04T06:36:52.775Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde6",
+      "key": "escalator",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.352Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.769Z",
+      "oplogWall": "2026-10-04T06:36:52.770Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde5",
+      "key": "fire",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.348Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.763Z",
+      "oplogWall": "2026-10-04T06:36:52.764Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde4",
+      "key": "glass_break",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.345Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.759Z",
+      "oplogWall": "2026-10-04T06:36:52.760Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde3",
+      "key": "intrusion",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.340Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.754Z",
+      "oplogWall": "2026-10-04T06:36:52.755Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde2",
+      "key": "video_publishing_blocked",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.337Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.747Z",
+      "oplogWall": "2026-10-04T06:36:52.749Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde1",
+      "key": "cameras_offline",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.332Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.741Z",
+      "oplogWall": "2026-10-04T06:36:52.743Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dde0",
+      "key": "tamper",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.328Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.735Z",
+      "oplogWall": "2026-10-04T06:36:52.736Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dddf",
+      "key": "perimeter",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.324Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.730Z",
+      "oplogWall": "2026-10-04T06:36:52.731Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05ddde",
+      "key": "ai_rule_restricted_presence",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.319Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.725Z",
+      "oplogWall": "2026-10-04T06:36:52.726Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dddd",
+      "key": "ai_rule_dwell_threshold",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.313Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.720Z",
+      "oplogWall": "2026-10-04T06:36:52.721Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dddc",
+      "key": "ai_rule_queue_threshold",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.309Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.714Z",
+      "oplogWall": "2026-10-04T06:36:52.715Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05dddb",
+      "key": "crowd_threshold_exceeded",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.304Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.711Z",
+      "oplogWall": "2026-10-04T06:36:52.712Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05ddda",
+      "key": "unattended_baggage",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.298Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.705Z",
+      "oplogWall": "2026-10-04T06:36:52.706Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05ddd9",
+      "key": "fight",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.290Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.701Z",
+      "oplogWall": "2026-10-04T06:36:52.702Z"
+    },
+    {
+      "id": "6ac1e972dc7de3b2ec05ddd8",
+      "key": "watchlist_match",
+      "fields": [
+        "updatedAt"
+      ],
+      "oldUpdatedAt": "2026-10-04T06:18:56.266Z",
+      "newUpdatedAt": "2026-10-04T06:36:52.653Z",
+      "oplogWall": "2026-10-04T06:36:52.692Z"
+    }
+  ],
+  "oplogEvidence": "Actual native Mongo oplog shows exactly updatedAt-only updates for each of the20 retained defaults"
+}

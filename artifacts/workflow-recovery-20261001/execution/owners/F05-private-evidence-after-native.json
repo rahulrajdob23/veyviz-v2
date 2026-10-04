@@ -1,0 +1,88 @@
+{
+  "status": "passed",
+  "layer": "connected local owner workflow with controlled synthetic external AI worker",
+  "mongoDbName": "workflow_forensics_routing_1b33beb73d8841f5bf700913ff45782b",
+  "pgDbName": "workflow_forensics_397cdb8677974f1d8a1d855ba9b22947",
+  "identityDbName": "workflow_identity_397cdb8677974f1d8a1d855ba9b22947",
+  "rpcDenials": [
+    {
+      "check": "jwt_envelope_tenant_mismatch",
+      "statusCode": 403,
+      "errorName": "Forbidden",
+      "message": "invalid internal token for forensics service: tenantId claim does not match the message payload"
+    },
+    {
+      "check": "valid_foreign_tenant_scoped_read",
+      "outcome": "no_data"
+    }
+  ],
+  "searchId": "9fa712ae-1ff4-46ba-901b-cca18a70e9a6",
+  "media": {
+    "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "clipBytes": 4392489,
+    "faceBytes": 5068
+  },
+  "checks": [
+    "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+    "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read",
+    "Actual dispatch worker restarts from PG retry; controlled authenticated external worker downloads exact clip/image bytes and sends partial, more partial, final, empty final and explicit error",
+    "F05 native authorized owned media/range, unsupported410, missing404/denied503/recovery, wrong tenant/site/client/anonymous and cached proxy revocation all exact",
+    "Actual duplicate callback has no extra callback/result effect; late running does not regress completed task; wrong machine/user/tenant and revoked read scope refused"
+  ],
+  "fixtureCallbacks": [
+    {
+      "status": "queued",
+      "taskId": "f8a9aa52-faea-45ee-9a38-98ef4884986a",
+      "retainedResults": 0
+    },
+    {
+      "status": "queued",
+      "taskId": "7bf31990-b383-4bb6-b550-940ad22e8cc6",
+      "retainedResults": 0
+    },
+    {
+      "status": "error",
+      "taskId": "7bf31990-b383-4bb6-b550-940ad22e8cc6",
+      "retainedResults": 0
+    },
+    {
+      "status": "running",
+      "taskId": "f8a9aa52-faea-45ee-9a38-98ef4884986a",
+      "retainedResults": 0
+    },
+    {
+      "status": "done",
+      "taskId": "f8a9aa52-faea-45ee-9a38-98ef4884986a",
+      "retainedResults": 0
+    },
+    {
+      "status": "queued",
+      "taskId": "d44944d4-cf64-4485-a52f-54f9a83266f9",
+      "retainedResults": 0
+    },
+    {
+      "status": "running",
+      "taskId": "d44944d4-cf64-4485-a52f-54f9a83266f9",
+      "retainedResults": 1
+    },
+    {
+      "status": "running",
+      "taskId": "d44944d4-cf64-4485-a52f-54f9a83266f9",
+      "retainedResults": 2
+    },
+    {
+      "status": "done",
+      "taskId": "d44944d4-cf64-4485-a52f-54f9a83266f9",
+      "retainedResults": 2
+    }
+  ],
+  "limitations": [
+    "Synthetic worker hits prove protocol only; no inference accuracy",
+    "Storage signer and mTLS-to-internal-JWT edge binding are labelled fixture adapters; actual Gateway edge/machine bootstrap is outside this local test",
+    "Loopback Nest RPC is plaintext; actual media/worker/callback transport uses verified TLS and client certificate on callbacks",
+    "This copied journey does not exercise cancel/retry; those routes exist and earlier accepted families retain their own proofs",
+    "Retained UUID PG/Mongo fixtures; no staging mutation or notifications"
+  ],
+  "capturedAt": "2026-10-03T03:14:41.221Z"
+}

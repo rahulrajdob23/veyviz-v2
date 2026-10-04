@@ -130,6 +130,7 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/topology/changes',
   '/api/topology/calibration-readiness',
   '/api/topology/ai-rule-measurements',
+  '/api/topology/measurement-frames/v2',
   '/api/topology/ai-sync',
   '/api/live/rtsp-access',
   '/api/live/ai-sessions',

@@ -1,0 +1,38 @@
+{
+  "capturedAt": "2026-10-02T09:49:31.920Z",
+  "completed": false,
+  "dbName": "workflow_notifications_recovery_b3bffac5e62b4da58e95fd2ce162fa2d",
+  "tenantId": "fixture-e29cffea-1891-4ddb-b446-9668c07c2129",
+  "checks": [],
+  "evidence": {
+    "error": {
+      "name": "MongoServerError",
+      "code": 73,
+      "message": "db name must be at most 63 characters, found: 64"
+    }
+  },
+  "physicalRequests": 0,
+  "fixturesRetained": true,
+  "hashes": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/PREPARED.md": "7351e4cfc46174e7c65a7faba85a71c6631530d781d1bd6f67c6072ca61c693f",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/analytics-lease-real-mongo.cjs": "b45a7a6b635bea0c0903abb0ea89b22c5fef8ad2ea627855756172eadf9a0a64",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-lost-ack-real-mongo.cjs": "6b5bed7ba9fb4fe3b39cd290f6cd6e064b236a262adda94ef8d151593aa9dd82",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-real-mongo.cjs": "30087a60628930a891cbb79bdf3a4bb015c2fc223ffeadbc7592b446607da6cb",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/recovery-conflicts-real-mongo.cjs": "5c7cbc288fd111d96a12f2e880432b66b8240c2404e88ef0e4844b077962cd22",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+    "services/alerts/dist/models/delivery-attempt.model.js": "f11488adb40d89b4fd81019fdd11c3e124dd91ead802b00340caa7faac77072c",
+    "services/alerts/dist/models/delivery-job.model.js": "78c5aca903f41c8085ff6fb8d78e68c4c0523c05ddd9ac641644936b9da2426a",
+    "services/alerts/dist/notification.service.js": "355f2addfeedcc111d128f6be882efe4df3e3715fcf2c7cfb2d82072857a14d9",
+    "services/alerts/dist/services/delivery-outbox.service.js": "aab6a36347ea82713b66e9174cfe3232d5f78ed3a8d4c2cbbf75482ae92055b5",
+    "services/alerts/src/models/delivery-attempt.model.ts": "5fd48d3dcd53946d6fcd327e2aa8f6a60d8b8eb59e611c10ef87a3ee2a503968",
+    "services/alerts/src/models/delivery-job.model.ts": "5cb4ec8ed8325a1b1151d9ae0b047405861778468a99334ade0a4df6b5efac04",
+    "services/alerts/src/notification.service.ts": "23149e9ae12f85efe9e093e8b759d92e49756863379b1d888b0a59b1b4794937",
+    "services/alerts/src/services/delivery-outbox.service.ts": "abed58cc37017b8b9fe8ff29aac8da617e990235264d24692457866d2f888705",
+    "artifacts/workflow-recovery-20261001/execution/notifications-ui/recovery-real-mongo.cjs": "ea28c74b4d2027c0cea3b36e8b2b23862b8a718ffbddc7dab5f83b4d7f190bf9"
+  },
+  "limitations": [
+    "Actual durable Alerts outbox/Mongo and NotificationService HTTP adapter, capped loopback receiver only; no external message or human auth/browser proof.",
+    "Abandoned claim is the actual owner claim method followed by cold recreation before provider execution; explicit future lease clock, not a physical process kill.",
+    "Queued provider replacement checks routing and immutable captured payload/recipient; no real vendor configuration change or complete N08 acceptance."
+  ]
+}

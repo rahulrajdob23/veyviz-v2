@@ -1,0 +1,47 @@
+{
+  "service": "api-gateway",
+  "command": "pnpm --filter @veyviz/api-gateway exec jest --runInBand --runTestsByPath src/common/zod.pipe.spec.ts",
+  "heapMiB": 1024,
+  "phase": "focused_test_complete",
+  "nativeExit": 0,
+  "sourceStable": true,
+  "completed": true,
+  "hostFreeMiB": 2417,
+  "minimumHostFreeMiB": 1536,
+  "prePostHooks": "existing_pnpm_configuration",
+  "log": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-47-41.859Z.log",
+  "mode": "focused_test_only",
+  "buildLineage": false,
+  "inputsBefore": [
+    {
+      "path": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "sha256": "9afbaaf44bae848952b9cb00d2b0b0d634b12fd01c46588fc7a6e17c35ed67f7"
+    },
+    {
+      "path": "services/api-gateway/src/common/zod.pipe.ts",
+      "sha256": "34e57b02e1a843f575cbdabd97dd8a057fcbf328ee15bf14be582a8649ffc7d3"
+    }
+  ],
+  "hostFreeMiBBeforeNative": 2417,
+  "ownedPid": 14192,
+  "signal": null,
+  "inputsAfter": [
+    {
+      "path": "services/api-gateway/src/common/zod.pipe.spec.ts",
+      "sha256": "9afbaaf44bae848952b9cb00d2b0b0d634b12fd01c46588fc7a6e17c35ed67f7"
+    },
+    {
+      "path": "services/api-gateway/src/common/zod.pipe.ts",
+      "sha256": "34e57b02e1a843f575cbdabd97dd8a057fcbf328ee15bf14be582a8649ffc7d3"
+    }
+  ],
+  "logSHA": "9bc3461e02002807b769fb089c3750207cff1e51d21d8b95abb1ff455b0131b3",
+  "fullSuiteSummary": [
+    "PASS src/common/zod.pipe.spec.ts",
+    "Test Suites: 1 passed, 1 total",
+    "Tests:       4 passed, 4 total",
+    "Snapshots:   0 total",
+    "Time:        4.673 s",
+    "Ran all test suites within paths \"src/common/zod.pipe.spec.ts\"."
+  ]
+}

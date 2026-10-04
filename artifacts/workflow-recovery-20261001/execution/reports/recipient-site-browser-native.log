@@ -1,0 +1,5 @@
+[recipient-site-browser] fresh owned Mongo and actual Topology
+[recipient-site-browser] actual Gateway controllers and current permission guards
+[recipient-site-browser] fresh compiled Web startup
+[recipient-site-browser] actual settings, scope availability, offline and denial browser journeys
+{"receipt":"recipient-site-browser-2026-10-02T13-53-23.940Z-dad64d0c-b0ec-415a-8043-e6b5434f8d75.json","completed":false,"stage":"actual settings, scope availability, offline and denial browser journeys","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Retain browser failure; no product assertion waived\n\n1 !== 0\n"}}

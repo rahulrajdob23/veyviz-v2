@@ -147,6 +147,7 @@ export class RecordingExportJobsService {
     const outputObjectKey = this.buildOutputObjectKey(tenantId, id, recordingId);
     const expiresAt = new Date(now.getTime() + this.jobLifetimeMs());
     const row: RecordingExportJobRecord = {
+      identityVersion: 1,
       id,
       tenantId,
       principalBindingHash,
@@ -175,7 +176,7 @@ export class RecordingExportJobsService {
     } catch (error) {
       if (!this.isDuplicateKeyError(error)) throw error;
       const duplicate = await this.findOne(identityFilter);
-      if (!duplicate) throw error;
+      if (!duplicate) throw new ConflictException('idempotencyKey is already bound to an unverified historical recording export');
       this.assertIdempotentMatch(duplicate, requestFingerprint);
       return this.toPrincipalView(duplicate);
     }
@@ -250,6 +251,7 @@ export class RecordingExportJobsService {
           },
           {
             $and: [
+              { identityVersion: 1 },
               { expiresAt: { $gt: now } },
               { $expr: { $lt: ['$attemptCount', '$maxAttempts'] } },
               {
@@ -262,6 +264,7 @@ export class RecordingExportJobsService {
           },
           {
             $and: [
+              { identityVersion: 1 },
               { status: 'running' },
               { leaseExpiresAt: { $lte: now } },
               { expiresAt: { $gt: now } },
@@ -292,6 +295,7 @@ export class RecordingExportJobsService {
       this.jobModel.findOneAndUpdate(
         {
           tenantId,
+          identityVersion: 1,
           expiresAt: { $gt: now },
           $expr: { $lt: ['$attemptCount', '$maxAttempts'] },
           $or: [
@@ -372,6 +376,7 @@ export class RecordingExportJobsService {
       this.jobModel.findOneAndUpdate(
         {
           tenantId: binding.tenantId,
+          identityVersion: 1,
           id: binding.jobId,
           status: 'running',
           leaseTokenHash: binding.leaseTokenHash,
@@ -412,6 +417,7 @@ export class RecordingExportJobsService {
       this.jobModel.findOneAndUpdate(
         {
           tenantId: binding.tenantId,
+          identityVersion: 1,
           id: binding.jobId,
           status: 'running',
           leaseTokenHash: binding.leaseTokenHash,
@@ -451,6 +457,7 @@ export class RecordingExportJobsService {
       this.jobModel.findOneAndUpdate(
         {
           tenantId: binding.tenantId,
+          identityVersion: 1,
           id: binding.jobId,
           status: 'running',
           leaseTokenHash: binding.leaseTokenHash,
@@ -552,6 +559,7 @@ export class RecordingExportJobsService {
       this.jobModel.updateMany(
         {
           tenantId,
+          identityVersion: 1,
           status: 'running',
           leaseExpiresAt: { $lte: now },
           expiresAt: { $gt: now },
@@ -877,8 +885,9 @@ export class RecordingExportJobsService {
   }
 
   private async findOne(filter: FilterQuery<RecordingExportJobEntity>) {
-    const record = await this.jobModel.findOne(filter).lean().exec();
-    return record ? this.toPlain(record) : undefined;
+    const record = await this.jobModel.findOne({ ...filter, identityVersion: 1 }).lean().exec();
+    const job = record ? this.toPlain(record) : undefined;
+    return job?.identityVersion === 1 ? job : undefined;
   }
 
   private toPlain(record: unknown): RecordingExportJobRecord {

@@ -36,6 +36,55 @@ describe('web middleware', () => {
     jest.resetAllMocks();
   });
 
+  it('refuses declared oversized Web API uploads before auth or body consumption', async () => {
+    const request = new NextRequest('https://app.example.test/web-api/watchlist', {
+      method: 'POST', headers: { 'content-length': String(20 * 1024 * 1024 + 1) },
+      body: '{}',
+    });
+    const response = await middleware(request);
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toMatchObject({ error: 'REQUEST_BODY_TOO_LARGE' });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(request.bodyUsed).toBe(false);
+    expect(readNextAuthToken).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, '1'])(
+    'counts streamed bytes when Content-Length is %s and cancels oversized bodies',
+    async (declaredLength) => {
+      const cancel = jest.fn();
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(20 * 1024 * 1024));
+          controller.enqueue(new Uint8Array(1));
+        },
+        cancel,
+      });
+      const response = await middleware(new NextRequest(
+        'https://app.example.test/web-api/topology/cameras/owned/calibration-frame/image',
+        { method: 'POST', body, headers: declaredLength ? { 'content-length': declaredLength } : {} },
+      ));
+      expect(response.status).toBe(413);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(readNextAuthToken).not.toHaveBeenCalled();
+    },
+  );
+
+  it('admits exactly 20 MiB without bypassing the existing session checks', async () => {
+    (readNextAuthToken as jest.Mock).mockResolvedValue({ tenant: 'demo', sessionHandle: 'owned-body-limit-session' });
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(20 * 1024 * 1024));
+        controller.close();
+      },
+    });
+    const response = await middleware(new NextRequest(
+      'https://app.example.test/web-api/watchlist', { method: 'POST', body },
+    ));
+    expect(readNextAuthToken).toHaveBeenCalledTimes(1);
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
+
   it('lets machine live client routes reach their bearer-auth handlers', async () => {
     (readNextAuthToken as jest.Mock).mockResolvedValue(null);
 

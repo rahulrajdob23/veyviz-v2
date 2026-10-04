@@ -1,0 +1,11 @@
+{
+  "copiedAt": "2026-10-03T13:53:46.858Z",
+  "files": {
+    "DA07-after-runner.cjs": {
+      "sha256": "c526ef9c6a3c21fdc7b9588661997bee14f7dabb64a00f403904c5441f9093ae"
+    },
+    "DA07-after-gateway-fixture.cjs": {
+      "sha256": "f9e52e9e00aa7fa49846a99ee94df85249f68d05f32bb37d7c29f3161d3fba6a"
+    }
+  }
+}

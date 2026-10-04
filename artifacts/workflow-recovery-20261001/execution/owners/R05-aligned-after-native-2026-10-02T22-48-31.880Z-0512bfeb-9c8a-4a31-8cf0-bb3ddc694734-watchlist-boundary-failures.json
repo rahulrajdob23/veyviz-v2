@@ -1,0 +1,35 @@
+[
+  {
+    "method": "reportSummary",
+    "name": "Error",
+    "message": "Camera is not in tenant/site scope",
+    "locations": [
+      "    at E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:80:23",
+      "    at Array.map (<anonymous>)",
+      "    at canonical (E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:77:54)",
+      "    at resolveReportOwnerScope (E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:83:23)"
+    ]
+  },
+  {
+    "method": "reportSummary",
+    "name": "Error",
+    "message": "Site is not in tenant scope",
+    "locations": [
+      "    at listReportSiteCameras (E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:32:15)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "    at async resolveReportOwnerScope (E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:76:31)",
+      "    at async WatchlistDomainService.reportSummary (E:\\vw\\veyviz-mobile-app-v2\\services\\watchlist\\dist\\domains\\watchlist\\watchlist.service.js:124:26)"
+    ]
+  },
+  {
+    "method": "reportSummary",
+    "name": "Error",
+    "message": "Camera is outside permission scope",
+    "locations": [
+      "    at resolveReportOwnerScope (E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:86:15)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "    at async WatchlistDomainService.reportSummary (E:\\vw\\veyviz-mobile-app-v2\\services\\watchlist\\dist\\domains\\watchlist\\watchlist.service.js:124:26)",
+      "    at async watchlistDomain.<computed> [as reportSummary] (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\R05-aligned-after-real-owner.cjs:457:226)"
+    ]
+  }
+]

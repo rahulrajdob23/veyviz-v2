@@ -383,6 +383,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: tenancy-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
       ports:
         - port: 7013
           protocol: TCP

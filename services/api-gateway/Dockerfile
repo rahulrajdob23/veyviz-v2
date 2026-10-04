@@ -33,8 +33,8 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
 
 FROM node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS runner
 RUN apk add --no-cache \
-      'libcrypto3=3.5.8-r0' \
-      'libssl3=3.5.8-r0'
+      'libcrypto3=3.5.9-r0' \
+      'libssl3=3.5.9-r0'
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./

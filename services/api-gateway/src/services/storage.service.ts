@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -10,6 +12,14 @@ import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
 
 type UploadResult = { url: string; key: string };
+export class MediaRangeNotSatisfiableException extends HttpException {
+  readonly contentRange?: string;
+
+  constructor(size: number) {
+    super('media byte range is not satisfiable', HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE);
+    if (Number.isSafeInteger(size) && size >= 0) this.contentRange = `bytes */${size}`;
+  }
+}
 type SignedUploadOptions = {
   contentType: string;
   ttlSeconds: number;
@@ -187,8 +197,10 @@ export class StorageService {
     const size =
       typeof metadata.size === 'number'
         ? metadata.size
-        : Number.parseInt(String(metadata.size ?? ''), 10);
-    const totalSize = Number.isFinite(size) && size >= 0 ? size : undefined;
+        : typeof metadata.size === 'string' && /^\d+$/.test(metadata.size)
+          ? Number(metadata.size)
+          : Number.NaN;
+    const totalSize = Number.isSafeInteger(size) && size >= 0 ? size : undefined;
     const range = this.parseRangeHeader(options.rangeHeader, totalSize);
     const stream = range
       ? file.createReadStream({ start: range.start, end: range.end })
@@ -248,6 +260,7 @@ export class StorageService {
       if (!Number.isFinite(suffixLength) || suffixLength <= 0) {
         throw new BadRequestException('invalid media Range header');
       }
+      if (totalSize === 0) throw new MediaRangeNotSatisfiableException(totalSize);
       return {
         start: Math.max(totalSize - suffixLength, 0),
         end: Math.max(totalSize - 1, 0),
@@ -257,19 +270,19 @@ export class StorageService {
     const start = Number.parseInt(startText, 10);
     const end = endText
       ? Number.parseInt(endText, 10)
-      : totalSize
+        : totalSize !== undefined
         ? totalSize - 1
         : start;
     if (
       !Number.isFinite(start) ||
       !Number.isFinite(end) ||
       start < 0 ||
-      end < start
+      (Boolean(endText) && end < start)
     ) {
       throw new BadRequestException('invalid media Range header');
     }
     if (totalSize !== undefined && start >= totalSize) {
-      throw new BadRequestException('media Range starts beyond object size');
+      throw new MediaRangeNotSatisfiableException(totalSize);
     }
     return {
       start,

@@ -1,6 +1,12 @@
 import { RECORDING_EXPORT_STATUSES, RecordingExportJobSchema } from './recording-export-job.model';
 
 describe('RecordingExportJobSchema', () => {
+  it('allows only optional owner provenance version 1 without defaulting historical jobs', () => {
+    const path = RecordingExportJobSchema.path('identityVersion');
+    expect(path.options.enum).toEqual([1]);
+    expect(path.options.default).toBeUndefined();
+    expect(path.options.required).toBeUndefined();
+  });
   it('defines the complete durable export lifecycle', () => {
     expect(RECORDING_EXPORT_STATUSES).toEqual([
       'queued',

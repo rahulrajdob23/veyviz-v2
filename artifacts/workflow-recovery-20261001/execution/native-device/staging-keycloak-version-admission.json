@@ -1,0 +1,12 @@
+{
+  "status": "pass",
+  "namespace": "veyviz-staging",
+  "context": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+  "pod": "keycloak-664fccdb4f-v4t9j",
+  "imageDigest": "sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+  "actualVersion": "26.7.4",
+  "verification": "Read-only kubectl exec kc.sh --version",
+  "localVerifiedVersion": "26.7.4",
+  "compatible": true,
+  "deployed": false
+}

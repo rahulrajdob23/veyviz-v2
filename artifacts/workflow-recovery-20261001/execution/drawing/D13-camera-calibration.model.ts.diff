@@ -1,0 +1,17 @@
+Index: services/topology/src/models/camera-calibration.model.ts
+===================================================================
+--- services/topology/src/models/camera-calibration.model.ts
++++ services/topology/src/models/camera-calibration.model.ts
+@@ -81,8 +81,12 @@
+ 
+   @Prop({ type: Object })
+   drawingRuleSet?: DrawingRuleSetDraft;
+ 
++  @Prop({ type: [String], default: undefined })
++  // Absent on untouched historical rows; a save cannot erase an alert rule's mapping requirement.
++  legacyAlertRuleIds?: string[];
++
+   @Prop({ type: [Object], default: [] })
+   validationErrors!: CameraCalibrationValidationError[];
+ 
+   @Prop({ required: true })

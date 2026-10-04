@@ -270,7 +270,10 @@ describe('Reports DeliveryOutboxService durable worker', () => {
     const result = await service.processDueJobs(now);
 
     expect(result).toEqual({ processed: 1 });
-    expect(adapter.send).toHaveBeenCalledWith(job.payload);
+    expect(adapter.send).toHaveBeenCalledWith(job.payload, {
+      tenantId: job.tenantId, sourceDomain: job.sourceDomain,
+      sourceId: job.sourceId, recipientHash: job.recipientHash,
+    });
     expect(jobModel.findOneAndUpdate.mock.calls[1][0]).toEqual(
       expect.objectContaining({
         channel: 'email',

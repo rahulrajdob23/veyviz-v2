@@ -1,0 +1,93 @@
+{
+  "status": "passed",
+  "layer": "connected local owner workflow with controlled synthetic external AI worker",
+  "mongoDbName": "workflow_forensics_routing_42010d72171d4651934ecd3fb936c862",
+  "pgDbName": "workflow_forensics_333319d4c8274ca98f22098227f9b841",
+  "identityDbName": "workflow_identity_333319d4c8274ca98f22098227f9b841",
+  "rpcDenials": [
+    {
+      "check": "jwt_envelope_tenant_mismatch",
+      "statusCode": 403,
+      "errorName": "Forbidden",
+      "message": "invalid internal token for forensics service: tenantId claim does not match the message payload"
+    },
+    {
+      "check": "valid_foreign_tenant_scoped_read",
+      "outcome": "no_data"
+    }
+  ],
+  "searchId": "5118e35b-62c3-4cb3-8ea6-c7eecd82bde9",
+  "media": {
+    "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "clipBytes": 4392489,
+    "faceBytes": 5068
+  },
+  "checks": [
+    "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+    "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read",
+    "Actual dispatch worker restarts from PG retry; controlled authenticated external worker downloads exact clip/image bytes and sends partial, more partial, final, empty final and explicit error",
+    "Actual human cancellation is durable/idempotent; wrong principal/scope/body refused; late running/done/error changes no callback/result/audit rows; cold PG read retains cancellation",
+    "Actual processing dispatch cancellation fences stale ACK/retry/dead writers without another external call",
+    "Already dispatched controlled worker callback is refused after cancellation commit; no physical worker abort is claimed",
+    "Actual external ACK and PG accepted row precede real owner cancel, then late locked worker search mutation preserves cancellation; delayed TLS callback refuses without writes",
+    "Actual PG AI job→search fences reject late enqueue/result before payload/notice/application, and queued claim before cleanup gets no lease; assignment grant is a labelled store-test fixture",
+    "Final commit wins; terminal search is unchanged and completed sibling results survive cancellation of unfinished tasks",
+    "Actual duplicate callback has no extra callback/result effect; late running does not regress completed task; wrong machine/user/tenant and revoked read scope refused"
+  ],
+  "fixtureCallbacks": [
+    {
+      "status": "queued",
+      "taskId": "2cefb048-36d5-45f9-b3d2-c94c9d3417a0",
+      "retainedResults": 0
+    },
+    {
+      "status": "queued",
+      "taskId": "46c0a96d-e3e3-44a2-9508-6052accb1c49",
+      "retainedResults": 0
+    },
+    {
+      "status": "running",
+      "taskId": "2cefb048-36d5-45f9-b3d2-c94c9d3417a0",
+      "retainedResults": 0
+    },
+    {
+      "status": "error",
+      "taskId": "46c0a96d-e3e3-44a2-9508-6052accb1c49",
+      "retainedResults": 0
+    },
+    {
+      "status": "done",
+      "taskId": "2cefb048-36d5-45f9-b3d2-c94c9d3417a0",
+      "retainedResults": 0
+    },
+    {
+      "status": "queued",
+      "taskId": "6af7a7f4-fb5f-40c9-b3d5-1810cbcd460c",
+      "retainedResults": 0
+    },
+    {
+      "status": "running",
+      "taskId": "6af7a7f4-fb5f-40c9-b3d5-1810cbcd460c",
+      "retainedResults": 1
+    },
+    {
+      "status": "running",
+      "taskId": "6af7a7f4-fb5f-40c9-b3d5-1810cbcd460c",
+      "retainedResults": 2
+    },
+    {
+      "status": "done",
+      "taskId": "6af7a7f4-fb5f-40c9-b3d5-1810cbcd460c",
+      "retainedResults": 2
+    }
+  ],
+  "limitations": [
+    "Synthetic worker hits prove protocol only; no inference accuracy",
+    "Storage signer and mTLS-to-internal-JWT edge binding are labelled fixture adapters; actual Gateway edge/machine bootstrap is outside this local test",
+    "Loopback Nest RPC is plaintext; actual media/worker/callback transport uses verified TLS and client certificate on callbacks",
+    "Cancellation is verified here; retry workflow is a separate pending check. AI assignment grant is a labelled store-layer fixture; controlled callback transport barrier is test instrumentation",
+    "Retained UUID PG/Mongo fixtures; no staging mutation or notifications"
+  ],
+  "capturedAt": "2026-10-02T06:25:12.144Z"
+}

@@ -1,0 +1,479 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { TopologyDomainService } from './topology.service';
+
+describe('TopologyDomainService retained responsibilities', () => {
+  const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const originalDeviceIdentityToken = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
+
+  beforeEach(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'test-device-identity-token';
+  });
+
+  afterEach(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = originalInternalToken;
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = originalDeviceIdentityToken;
+    jest.restoreAllMocks();
+  });
+
+  function build(overrides: Record<string, unknown> = {}) {
+    const dependency = (name: string, fallback: unknown = {}) => overrides[name] ?? fallback;
+    return new TopologyDomainService(
+      dependency('agents') as any,
+      dependency('cameras') as any,
+      dependency('sites') as any,
+      dependency('zones') as any,
+      dependency('polygons') as any,
+      dependency('cameraCalibrations') as any,
+      dependency('features') as any,
+      dependency('iam') as any,
+      dependency('referenceValidation') as any,
+      dependency('topologySync') as any,
+      dependency('cameraCalibrationFrames') as any,
+      dependency('cameraCalibrationReadiness') as any,
+      dependency('aiRuleCriteria') as any,
+      dependency('drawingRevisions') as any,
+      dependency('runtimeConfigRefresh') as any,
+      dependency('tenantPurgeService') as any,
+      dependency('siteOperatorFacts') as any,
+    );
+  }
+
+  const envelope = { internalToken: 'test-internal-token', tenantId: 'tenant-a' };
+  const deviceIdentityEnvelope = {
+    internalToken: 'test-device-identity-token',
+    tenantId: 'tenant-a',
+  };
+
+  it('delegates inventory mutations to topology-owned services', async () => {
+    const sites = { upsert: jest.fn().mockResolvedValue({ id: 'site-a' }) };
+    const zones = { upsert: jest.fn().mockResolvedValue({ id: 'zone-a' }) };
+    const cameras = { upsert: jest.fn().mockResolvedValue({ id: 'camera-a' }) };
+    const service = build({ sites, zones, cameras });
+
+    await service.sitesUpsert({ ...envelope, body: { id: 'site-a' } });
+    await service.zonesUpsert({ ...envelope, body: { id: 'zone-a' } });
+    await service.camerasUpsert({
+      ...envelope,
+      actorId: 'admin-a',
+      body: { id: 'camera-a' },
+    });
+
+    expect(sites.upsert).toHaveBeenCalledWith({ id: 'site-a' }, 'tenant-a', undefined, undefined);
+    expect(zones.upsert).toHaveBeenCalledWith({ id: 'zone-a' }, 'tenant-a');
+    expect(cameras.upsert).toHaveBeenCalledWith(
+      { id: 'camera-a' },
+      'tenant-a',
+      'admin-a',
+      expect.any(Object),
+      undefined,
+    );
+  });
+
+  it('preserves the trusted site actor and PUT target separately from the client body', async () => {
+    const sites = { upsert: jest.fn().mockResolvedValue({ id: 'site-a' }) };
+    const iam = { hasSiteWritePermission: jest.fn().mockResolvedValue(true) };
+    const service = build({ sites, iam });
+    const actor = { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const };
+    const body = {
+      name: 'Site A',
+      reportingTime: {
+        ianaTimezone: 'UTC',
+        businessDayStartsAt: '00:00',
+        boundaryDisambiguation: 'reject',
+        expectedPolicyVersion: 0,
+      },
+    };
+    const authContext = {
+      principalType: 'user' as const,
+      principalIds: ['admin-a', 'alias-a'],
+      permissionId: 'topology.sites.write',
+      sourceIp: '198.51.100.20',
+    };
+    await service.sitesUpsert({ ...envelope, id: 'site-a', body, actor, authContext });
+    expect(iam.hasSiteWritePermission).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      siteId: 'site-a',
+      principalIds: ['admin-a', 'alias-a'],
+      sourceIp: '198.51.100.20',
+      requestId: undefined,
+    });
+    expect(sites.upsert).toHaveBeenCalledWith(body, 'tenant-a', actor, 'site-a');
+    await expect(
+      service.sitesUpsert({ ...envelope, internalToken: 'wrong', body, actor }),
+    ).rejects.toThrow('invalid internal token');
+    expect(sites.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  describe('reporting-time owner authorization', () => {
+    const policyCommand = {
+      ...envelope,
+      id: 'site-b',
+      body: { name: 'Site B', reportingTime: { ianaTimezone: 'UTC' } },
+      actor: { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const },
+      authContext: {
+        principalType: 'user' as const,
+        principalIds: ['admin-a'],
+        permissionId: 'topology.sites.write',
+        sourceIp: '198.51.100.20',
+      },
+    };
+
+    it('denies an exact-site IAM refusal before any persistence call', async () => {
+      const sites = { upsert: jest.fn() };
+      const iam = { hasSiteWritePermission: jest.fn().mockResolvedValue(false) };
+      await expect(build({ sites, iam }).sitesUpsert(policyCommand)).rejects.toThrow(
+        'not permitted',
+      );
+      expect(iam.hasSiteWritePermission).toHaveBeenCalledWith(
+        expect.objectContaining({ siteId: 'site-b', tenantId: 'tenant-a' }),
+      );
+      expect(sites.upsert).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when IAM is unavailable before any persistence call', async () => {
+      const sites = { upsert: jest.fn() };
+      const iam = {
+        hasSiteWritePermission: jest.fn().mockRejectedValue(new Error('connection refused')),
+      };
+      await expect(build({ sites, iam }).sitesUpsert(policyCommand)).rejects.toThrow(
+        'Site authorization is unavailable',
+      );
+      expect(sites.upsert).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { authContext: undefined },
+      { authContext: { ...policyCommand.authContext, principalType: 'client' } },
+      { authContext: { ...policyCommand.authContext, principalIds: [] } },
+      { authContext: { ...policyCommand.authContext, principalIds: ['other-user'] } },
+      { authContext: { ...policyCommand.authContext, permissionId: 'topology.sites.read' } },
+      { actor: { ...policyCommand.actor, tenantId: 'tenant-b' } },
+      { actor: { ...policyCommand.actor, principalType: 'device' } },
+      { actor: undefined },
+    ])('denies untrusted or mismatched attribution before IAM: %j', async (override) => {
+      const sites = { upsert: jest.fn() };
+      const iam = { hasSiteWritePermission: jest.fn() };
+      await expect(
+        build({ sites, iam }).sitesUpsert({ ...policyCommand, ...override } as any),
+      ).rejects.toThrow('authenticated user authorization');
+      expect(iam.hasSiteWritePermission).not.toHaveBeenCalled();
+      expect(sites.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects a conflicting body id before IAM and preserves the path target', async () => {
+      const sites = { upsert: jest.fn() };
+      const iam = { hasSiteWritePermission: jest.fn() };
+      await expect(
+        build({ sites, iam }).sitesUpsert({
+          ...policyCommand,
+          body: { ...policyCommand.body, id: 'site-a' },
+        }),
+      ).rejects.toThrow('site target mismatch');
+      expect(iam.hasSiteWritePermission).not.toHaveBeenCalled();
+      expect(sites.upsert).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, 'site-created'])(
+      'authorizes the same POST id it persists: %s',
+      async (id) => {
+        const sites = { upsert: jest.fn().mockResolvedValue({}) };
+        const iam = { hasSiteWritePermission: jest.fn().mockResolvedValue(true) };
+        await build({ sites, iam }).sitesUpsert({
+          ...policyCommand,
+          id: undefined,
+          body: { ...policyCommand.body, ...(id ? { id } : {}) },
+        });
+        const target = iam.hasSiteWritePermission.mock.calls[0][0].siteId;
+        expect(target).toEqual(id ?? expect.stringMatching(/^[a-f0-9-]{36}$/));
+        expect(sites.upsert).toHaveBeenCalledWith(
+          { ...policyCommand.body, id: target },
+          'tenant-a',
+          policyCommand.actor,
+          undefined,
+        );
+      },
+    );
+  });
+
+  it('serves drawing, calibration, and feature operations', async () => {
+    const polygons = { list: jest.fn().mockResolvedValue({ data: [] }) };
+    const cameraCalibrations = { getForCamera: jest.fn().mockResolvedValue({ data: null }) };
+    const features = { list: jest.fn().mockResolvedValue({ data: [] }) };
+    const service = build({ polygons, cameraCalibrations, features });
+
+    await service.polygonsList({ ...envelope, cameraId: 'camera-a' });
+    await service.cameraCalibrationGet({ ...envelope, registryId: 'camera-a' });
+    await service.featuresList(envelope);
+
+    expect(polygons.list).toHaveBeenCalledWith('tenant-a', 'camera-a');
+    expect(cameraCalibrations.getForCamera).toHaveBeenCalledWith('tenant-a', 'camera-a', undefined);
+    expect(features.list).toHaveBeenCalledWith('tenant-a');
+  });
+
+  it('serves operator facts only from the requested site owner after internal authentication', async () => {
+    const siteOperatorFacts = {
+      ownerSnapshot: jest.fn().mockResolvedValue({
+        authority: { tenantId: 'tenant-a', siteId: 'site-a', areas: [], boundarySets: [] },
+        approvals: [],
+      }),
+    };
+    const service = build({ siteOperatorFacts });
+
+    await service.operatorFactConfiguration({ ...envelope, siteId: 'site-a' });
+    expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledWith('tenant-a', 'site-a', undefined);
+
+    await expect(
+      service.operatorFactConfiguration({ ...envelope, internalToken: 'wrong', siteId: 'site-a' }),
+    ).rejects.toThrow('invalid internal token');
+    await expect(
+      service.operatorFactConfiguration({ ...envelope, siteId: ' site-a' }),
+    ).rejects.toThrow('siteId is required');
+    expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([{ allowedCameraIds: [] }, { allowedCameraIds: ['canonical-camera-a'] }])('preserves camera scope %j at the native operator-fact owner', async ({ allowedCameraIds }) => {
+    const siteOperatorFacts = { ownerSnapshot: jest.fn().mockResolvedValue({ authority: {}, approvals: [] }) };
+    const service = build({ siteOperatorFacts });
+    await service.operatorFactConfiguration({ ...envelope, siteId: 'site-a', allowedCameraIds });
+    expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledWith('tenant-a', 'site-a', allowedCameraIds);
+  });
+
+  describe('operator-fact setup administrator authorization', () => {
+    const command = {
+      ...envelope,
+      siteId: 'site-a',
+      body: { expectedConfigurationRevision: 0 },
+      actor: { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const },
+      authContext: {
+        principalType: 'user' as const,
+        principalIds: ['admin-a', 'admin-alias'],
+        permissionId: 'topology.sites.write',
+        sourceIp: '198.51.100.20',
+      },
+      requestId: 'request-a',
+    };
+
+    it('re-resolves exact-site permission and preserves trusted approval attribution', async () => {
+      const iam = { hasSiteWritePermission: jest.fn().mockResolvedValue(true) };
+      const siteOperatorFacts = {
+        readAdmin: jest.fn().mockResolvedValue({ data: { status: 'configured' } }),
+        save: jest.fn().mockResolvedValue({ data: { status: 'configured' } }),
+      };
+      const service = build({ iam, siteOperatorFacts });
+
+      await service.operatorFactConfigurationAdminRead(command);
+      await service.operatorFactConfigurationAdminSave(command);
+
+      expect(iam.hasSiteWritePermission).toHaveBeenCalledTimes(2);
+      expect(iam.hasSiteWritePermission).toHaveBeenCalledWith({
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        principalIds: ['admin-a', 'admin-alias'],
+        sourceIp: '198.51.100.20',
+        requestId: 'request-a',
+      });
+      expect(siteOperatorFacts.readAdmin).toHaveBeenCalledWith('tenant-a', 'site-a');
+      expect(siteOperatorFacts.save).toHaveBeenCalledWith(
+        'tenant-a',
+        'site-a',
+        command.body,
+        { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' },
+        'request-a',
+      );
+    });
+
+    it.each([
+      { authContext: undefined },
+      { authContext: { ...command.authContext, principalType: 'client' } },
+      { authContext: { ...command.authContext, permissionId: 'topology.sites.read' } },
+      { authContext: { ...command.authContext, principalIds: ['different-user'] } },
+      { actor: { ...command.actor, tenantId: 'tenant-b' } },
+      { actor: { ...command.actor, principalType: 'device' } },
+    ])('denies untrusted administrator context before persistence: %j', async (override) => {
+      const iam = { hasSiteWritePermission: jest.fn() };
+      const siteOperatorFacts = { readAdmin: jest.fn(), save: jest.fn() };
+      const service = build({ iam, siteOperatorFacts });
+      await expect(
+        service.operatorFactConfigurationAdminSave({ ...command, ...override } as any),
+      ).rejects.toThrow('administrator authorization');
+      expect(iam.hasSiteWritePermission).not.toHaveBeenCalled();
+      expect(siteOperatorFacts.save).not.toHaveBeenCalled();
+    });
+
+    it('denies an exact-site IAM refusal and fails closed when IAM is unavailable', async () => {
+      const siteOperatorFacts = { readAdmin: jest.fn(), save: jest.fn() };
+      const refused = build({
+        iam: { hasSiteWritePermission: jest.fn().mockResolvedValue(false) },
+        siteOperatorFacts,
+      });
+      await expect(refused.operatorFactConfigurationAdminSave(command)).rejects.toThrow(
+        'not permitted',
+      );
+      const unavailable = build({
+        iam: { hasSiteWritePermission: jest.fn().mockRejectedValue(new Error('offline')) },
+        siteOperatorFacts,
+      });
+      await expect(unavailable.operatorFactConfigurationAdminRead(command)).rejects.toThrow(
+        'authorization is unavailable',
+      );
+      expect(siteOperatorFacts.save).not.toHaveBeenCalled();
+      expect(siteOperatorFacts.readAdmin).not.toHaveBeenCalled();
+    });
+  });
+
+  it('exposes topology sync snapshot and delta reads', async () => {
+    const topologySync = {
+      getSnapshot: jest.fn().mockResolvedValue({ cursor: '4' }),
+      listChanges: jest.fn().mockResolvedValue({ cursor: '5' }),
+    };
+    const service = build({ topologySync });
+
+    await service.topologySyncSnapshot(envelope);
+    await service.topologySyncChanges({
+      ...envelope,
+      after: '4',
+      limit: 25,
+      entityTypes: ['camera', 'device', 'site'],
+    });
+
+    expect(topologySync.getSnapshot).toHaveBeenCalledWith('tenant-a');
+    expect(topologySync.listChanges).toHaveBeenCalledWith('tenant-a', '4', 25, ['camera', 'site']);
+  });
+
+  it('keeps only narrow owner-facing inventory reference validation', async () => {
+    const referenceValidation = {
+      validateIdentityMappings: jest.fn().mockResolvedValue({ valid: true }),
+      resolveCamera: jest.fn().mockResolvedValue({ camera: { id: 'camera-a' } }),
+    };
+    const service = build({ referenceValidation });
+
+    await service.deviceIdentityReferencesValidate({
+      ...envelope,
+      body: {
+        agents: ['agent-a'],
+        cameras: [{ cameraId: 'camera-a', agentId: 'agent-a' }],
+      },
+    });
+    await service.cameraLiveReferenceResolve({
+      ...envelope,
+      body: { tenantId: 'tenant-a', cameraId: 'camera-a', agentId: 'agent-a' },
+    });
+
+    expect(referenceValidation.validateIdentityMappings).toHaveBeenCalledWith(
+      'tenant-a',
+      ['agent-a'],
+      [{ cameraId: 'camera-a', agentId: 'agent-a' }],
+    );
+    expect(referenceValidation.resolveCamera).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      cameraId: 'camera-a',
+      agentId: 'agent-a',
+    });
+  });
+
+  it('adds current typed camera scope proof to the existing identity reference check', async () => {
+    const referenceValidation = {
+      validateIdentityMappings: jest.fn().mockResolvedValue({ valid: true }),
+      validateAiCameraScope: jest.fn().mockResolvedValue({ valid: true }),
+    };
+    const service = build({ referenceValidation });
+    const aiScopeCheck = {
+      cameraRef: 'camera-a',
+      connectorAgentId: 'agent-a',
+      scopeKind: 'zone',
+      scopeRef: 'zone-a',
+    };
+
+    await expect(
+      service.deviceIdentityReferencesValidate({
+        ...envelope,
+        body: {
+          agents: ['agent-a'],
+          cameras: [{ cameraId: 'camera-a', agentId: 'agent-a' }],
+          aiScopeCheck,
+        },
+      }),
+    ).resolves.toEqual({ valid: true, aiScopeValid: true });
+    expect(referenceValidation.validateAiCameraScope).toHaveBeenCalledWith(
+      'tenant-a',
+      aiScopeCheck,
+    );
+  });
+
+  it('rebuilds only the requested tenant snapshot before requesting its MQTT ACL generation', async () => {
+    const runtimeConfigRefresh = {
+      requestAclRefresh: jest.fn().mockResolvedValue({ generation: 42 }),
+    };
+    const service = build({ runtimeConfigRefresh });
+
+    const response = await service.runtimeConfigAclDeviceIdentityProjection({
+      ...deviceIdentityEnvelope,
+      body: { eventId: 'event-a' },
+    });
+
+    expect(runtimeConfigRefresh.requestAclRefresh).toHaveBeenCalledWith(
+      'device_identity.runtime_projection_requested.v1',
+      'tenant-a',
+      'event-a',
+    );
+    expect(response).toEqual({
+      data: { tenantId: 'tenant-a', eventId: 'event-a', generation: 42 },
+    });
+  });
+
+  it('rejects runtime projection requests without an event id', async () => {
+    const runtimeConfigRefresh = { requestAclRefresh: jest.fn() };
+    const service = build({ runtimeConfigRefresh });
+
+    await expect(
+      service.runtimeConfigAclDeviceIdentityProjection({
+        ...deviceIdentityEnvelope,
+        body: {},
+      }),
+    ).rejects.toThrow('eventId is required');
+    expect(runtimeConfigRefresh.requestAclRefresh).not.toHaveBeenCalled();
+  });
+
+  it('rejects the generic token for the Device Identity projection contract', async () => {
+    const runtimeConfigRefresh = { requestAclRefresh: jest.fn() };
+    const service = build({ runtimeConfigRefresh });
+
+    await expect(
+      service.runtimeConfigAclDeviceIdentityProjection({
+        ...envelope,
+        body: { eventId: 'event-a' },
+      }),
+    ).rejects.toThrow('invalid internal token for device identity service');
+    expect(runtimeConfigRefresh.requestAclRefresh).not.toHaveBeenCalled();
+  });
+
+  it('rejects calls without the internal service token', async () => {
+    const service = build({ features: { list: jest.fn() } });
+    await expect(service.featuresList({ tenantId: 'tenant-a' })).rejects.toThrow(
+      'invalid internal token',
+    );
+  });
+
+  it('delegates topology.tenant.purge to the purge service, guarded by the internal token', async () => {
+    const tenantPurgeService = {
+      purgeTenant: jest.fn().mockResolvedValue({ ok: true, deleted: { agents: 3 } }),
+    };
+    const service = build({ tenantPurgeService });
+
+    const result = await service.tenantPurge({ ...envelope, purgeId: 'purge-1' });
+
+    expect(tenantPurgeService.purgeTenant).toHaveBeenCalledWith('tenant-a');
+    expect(result).toEqual({ ok: true, deleted: { agents: 3 } });
+  });
+
+  it('refuses topology.tenant.purge without the internal service token', async () => {
+    const tenantPurgeService = { purgeTenant: jest.fn() };
+    const service = build({ tenantPurgeService });
+
+    await expect(service.tenantPurge({ tenantId: 'tenant-a', purgeId: 'purge-1' })).rejects.toThrow(
+      'invalid internal token',
+    );
+    expect(tenantPurgeService.purgeTenant).not.toHaveBeenCalled();
+  });
+});

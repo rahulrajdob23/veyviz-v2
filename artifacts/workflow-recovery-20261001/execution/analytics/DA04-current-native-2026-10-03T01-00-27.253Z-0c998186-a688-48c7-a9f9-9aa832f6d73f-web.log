@@ -1,0 +1,14 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:60839
+   - Network:      http://127.0.0.1:60839
+
+ ✓ Starting...
+ ✓ Ready in 11.4s
+[auth-redis] connection unavailable: 
+(node:16996) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 

@@ -1,0 +1,55 @@
+{
+  "workflow": "D14 definitive stale publish response cleanup",
+  "status": "verified",
+  "productSource": {
+    "path": "apps/web/components/drawing/VideoCanvasOverlay.tsx",
+    "beforeSha256": "60ea076020611e9921d70cbadaad13051a35b99e45b1f58d73000b3aa5c4ffd9",
+    "afterSha256": "374b9c3eb822cc8e2eb29a944de1542526c31c5701741aa9d1ff15e8efbfef31",
+    "beforeBytes": "artifacts/workflow-recovery-20261001/execution/drawing/d14-request-id-stale-cleanup-20261003/VideoCanvasOverlay.before.tsx",
+    "scope": [
+      "Publish handler clears a definite 400/404/409 only when the stored pending publishRequestId matches the failed request, before stale UI-context checks.",
+      "Camera-load pending recovery applies the same ID check; definite 400/404/409 is discarded and recovery continues to the supported owner GET.",
+      "Unknown, network, and 5xx outcomes retain pending state or propagate the error."
+    ]
+  },
+  "regressionInputs": {
+    "d14Runner": "artifacts/workflow-recovery-20261001/execution/drawing/D14-delayed-owner-response-connected-browser.cjs",
+    "d14RunnerSha256": "52f77ab04235ae9f636d691d48d28d138fb90e5d6b2acd7b2fb17766fa58cb7c",
+    "d14Spec": "apps/web/tests/e2e/drawing-d14-delayed-owner-response-connected-owner.spec.ts",
+    "d14SpecSha256": "8aeba46e547efd8e87b54d93af2ddf11ce3a520ca995fbdb82dc28a2ef527b36",
+    "adjacentRunner": "artifacts/workflow-recovery-20261001/execution/drawing/two-editor-conflict-d14-current-connected-browser.cjs",
+    "adjacentRunnerSha256": "7d14d517bfa9dc7a392293135287edc5fc88ccd0e4a208036cc44bdb1a2fb05c",
+    "adjacentSpec": "apps/web/tests/e2e/drawing-two-editor-conflict-connected-owner.spec.ts",
+    "adjacentSpecSha256": "8ce1cb46ee66e74b67b3e2d10cd522686b6611253997e5b3b7864a12a259fbcb"
+  },
+  "build": {
+    "status": "root-build-exit0",
+    "buildId": "kuK906RMyKxgjeQ_ICdZ-",
+    "log": "artifacts/workflow-recovery-20261001/execution/drawing/D14-current-web-build.log"
+  },
+  "runtime": {
+    "status": "both-passed",
+    "required": [
+      "D14 actual delayed-owner race and cold oracle",
+      "two-editor stale-conflict adjacent regression"
+    ],
+    "d14Receipt": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d14-2026-10-03T07-14-55.709Z-c3df8470-62b0-4896-a56a-dc636c852c74.json",
+    "adjacentStatus": "pending",
+    "d14BrowserResult": "pass",
+    "d14NativePairs": 67,
+    "d14UnreviewedNativePairs": 0,
+    "d14AppServiceLoaded": false,
+    "d14CleanupErrors": 0,
+    "d14CommandNote": "Browser and fixture receipt completed successfully; the RTK wrapper remained open after printing the completed receipt and was interrupted after confirming owned listeners were closed.",
+    "adjacentReceipt": "artifacts/workflow-recovery-20261001/execution/drawing/two-editor-conflict-2026-10-03T07-19-50.143Z-8482b8bc-7931-426d-971e-53684ba7cf19.json",
+    "adjacentBrowserResult": "pass",
+    "adjacentNativePairs": 62,
+    "adjacentCleanupErrors": 0,
+    "ownedListenersClosed": [
+      3001,
+      3100,
+      3443,
+      64605
+    ]
+  }
+}

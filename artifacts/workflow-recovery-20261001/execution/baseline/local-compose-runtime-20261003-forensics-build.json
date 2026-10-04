@@ -1,0 +1,6 @@
+{
+  "service": "forensics-service",
+  "exitCode": 0,
+  "finishedAt": "2026-10-02T21:37:49.9223370Z",
+  "log": "artifacts/workflow-recovery-20261001/execution/baseline/local-compose-runtime-20261003-forensics-build.log"
+}

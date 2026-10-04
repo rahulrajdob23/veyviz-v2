@@ -1,0 +1,9 @@
+# F04 expired claim recovery
+
+The actual PostgreSQL baseline reproduced a stranded dispatch: after an owner claimed work and its lease elapsed, a restarted owner reclaimed zero rows. The row retained `processing`, attempt 1. Baseline database: `workflow_forensics_claim_ee067ff2cafa44809f2d53082bd5e973`. Receipt: `forensics-expired-claim-baseline.json`.
+
+Root cause: `ForensicsDispatchOutboxStore.claimDueDispatches` selected only `pending`/`retry`; expired `processing` rows were excluded. The existing lease, due-time, target and `FOR UPDATE SKIP LOCKED` checks now also apply to `processing` recovery. Every state mutation additionally requires the current processing attempt count, fencing stale workers after another owner reclaims the same outbox/search/task identity. An over-budget recovered claim follows the existing dead/failed path before processor configuration or external submission.
+
+Coordinator ran the serialized focused tests (three suites, 11 checks), current Forensics TypeScript build, and actual PostgreSQL harness; all passed. Actual checks cover active lease exclusivity, one expired reclaim with identical IDs, stale accept/retry/dead refusal, accepted receipt refusing late dead transition, and attempt 6/max 5 ending dead/failed with zero external calls. Current receipt: `forensics-expired-claim-real-pg.json`. UUID fixture databases are retained.
+
+This establishes dispatch ownership recovery, not exactly-once external execution. The processor receives stable task identity and must deduplicate any repeated submission; callback dedupe is a separate owner contract. Cancel and user-visible failed-job retry routes are absent, and double-submit identity policy remains a separate F04 gap. No complete scenario-family acceptance is claimed. No deployment or external notification occurred.

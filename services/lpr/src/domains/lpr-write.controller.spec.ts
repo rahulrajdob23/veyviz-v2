@@ -1,6 +1,7 @@
 import 'reflect-metadata';
-import { LprOutboxService } from './lpr-outbox.service';
+import { LprOutboxService, type AppendLprOutboxEventInput } from './lpr-outbox.service';
 import { LprWriteController } from './lpr-write.controller';
+import { buildLprAnalyticsSummaryFact } from '../contracts/lpr-analytics-summary-facts';
 
 describe('LprWriteController', () => {
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -53,6 +54,97 @@ describe('LprWriteController', () => {
       'lpr.recognitions.ingest',
       'lpr.visit_sessions.rebuild',
     ]);
+  });
+
+  it.each([false, true])('keeps actor decisions distinct and exact retries stable (legacy command: %s)', async (legacy) => {
+    type Stored = AppendLprOutboxEventInput & { eventId: string; status: 'pending' };
+    const rows = new Map<string, Stored>();
+    const outbox = {
+      findExistingCommand: jest.fn(async (query: Record<string, string>) =>
+        [...rows.values()].find(row => Object.entries(query).every(([key, value]) =>
+          (row as unknown as Record<string, unknown>)[key] === value,
+        )) ?? null,
+      ),
+      append: jest.fn(async (input: AppendLprOutboxEventInput) => {
+        const key = `${input.tenantId}:${input.idempotencyKey}`;
+        let row = rows.get(key);
+        if (!row) {
+          row = { ...input, eventId: `event-${rows.size + 1}`, status: 'pending' };
+          rows.set(key, row);
+        }
+        return row;
+      }),
+    };
+    const authority = {
+      recordVisitDecision: jest.fn()
+        .mockResolvedValueOnce({ actionId: 'saved-actor-one', status: 'recorded', replayed: legacy })
+        .mockResolvedValueOnce({ actionId: 'saved-actor-two', status: 'recorded', replayed: legacy })
+        .mockResolvedValueOnce({ actionId: 'saved-actor-one', status: 'recorded', replayed: true }),
+    };
+    const controller = new LprWriteController(outbox as unknown as LprOutboxService, undefined, authority as never);
+    const request = {
+      tenantId: 'tenant-a', internalToken: 'test-internal-token', visitId: 'visit-1',
+      idempotencyKey: 'same-client-key', actionId: 'caller-cannot-select-action',
+      body: { decision: 'denied_entry' },
+    };
+    let legacyRecord: Stored | undefined;
+    if (legacy) {
+      legacyRecord = await outbox.append({
+        tenantId: request.tenantId, eventType: 'lpr.visit-session.decision.requested',
+        aggregateType: 'lpr.visit-session', aggregateId: request.visitId,
+        idempotencyKey: request.idempotencyKey,
+        payload: { tenantId: request.tenantId, visitId: request.visitId, principalId: 'actor-one', body: request.body },
+      });
+      const fact = buildLprAnalyticsSummaryFact({
+        tenantId: request.tenantId, command: 'lpr.visit_sessions.decision',
+        aggregateType: 'lpr.visit-session', aggregateId: 'legacy-summary-aggregate',
+        causationEventId: legacyRecord.eventId, summary: { decision: 'denied_entry' },
+      });
+      await outbox.append({
+        tenantId: request.tenantId, eventType: fact.factType, aggregateType: 'lpr.visit-session',
+        aggregateId: fact.aggregate.id, idempotencyKey: fact.idempotencyKey, payload: fact,
+      });
+    }
+    const first = await controller.recordVisitDecision({ ...request, principalId: 'actor-one' });
+    if (legacy) expect(rows.size).toBe(2); // Existing actor/event/fact remain unchanged.
+    const second = await controller.recordVisitDecision({ ...request, principalId: 'actor-two' });
+    const replay = await controller.recordVisitDecision({ ...request, principalId: 'actor-one' });
+    expect(first).toMatchObject({ actionId: 'saved-actor-one', replayed: legacy });
+    expect(second).toMatchObject({ actionId: 'saved-actor-two', replayed: legacy });
+    expect(replay).toMatchObject({ actionId: 'saved-actor-one', replayed: true });
+    const decisions = [...rows.values()].filter(row => row.eventType === 'lpr.visit-session.decision.requested');
+    const summaries = [...rows.values()].filter(row => row.eventType === 'lpr.analytics-summary-fact.v1');
+    expect(decisions).toHaveLength(2);
+    expect(summaries).toHaveLength(2);
+    expect(decisions.map(row => row.idempotencyKey).sort()).toEqual([
+      legacy ? request.idempotencyKey : 'lpr.visit_sessions.decision:action:saved-actor-one',
+      'lpr.visit_sessions.decision:action:saved-actor-two',
+    ].sort());
+    expect(new Set(summaries.map(row => row.payload.causationEventId))).toEqual(
+      new Set(decisions.map(row => row.eventId)),
+    );
+    // Preserve the caller key in owner calls and persisted command payloads for exact replay.
+    expect(authority.recordVisitDecision.mock.calls.every(([payload]) => payload.idempotencyKey === request.idempotencyKey)).toBe(true);
+    expect(decisions.filter(row => row !== legacyRecord).every(row => row.payload.idempotencyKey === request.idempotencyKey)).toBe(true);
+    if (legacyRecord) expect(rows.get(`${request.tenantId}:${request.idempotencyKey}`)).toBe(legacyRecord);
+  });
+
+  it.each([
+    { tenantId: 'tenant-a', visitId: 'visit-1', body: { decision: 'denied_entry' } },
+    { tenantId: 'tenant-a', visitId: 'visit-1', id: 'contradictory-visit', principalId: 'actor-one', body: { decision: 'denied_entry' } },
+    { tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'actor-one', body: { decision: 'authorized_once' } },
+  ])('refuses malformed or conflicting legacy associations before adding a new effect (%j)', async (payload) => {
+    const outbox = {
+      findExistingCommand: jest.fn().mockResolvedValue({ eventId: 'legacy-event', status: 'pending', payload }),
+      append: jest.fn(),
+    };
+    const authority = { recordVisitDecision: jest.fn().mockResolvedValue({ actionId: 'saved-action', replayed: true }) };
+    const controller = new LprWriteController(outbox as unknown as LprOutboxService, undefined, authority as never);
+    await expect(controller.recordVisitDecision({
+      tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'actor-one',
+      internalToken: 'test-internal-token', idempotencyKey: 'legacy-key', body: { decision: 'denied_entry' },
+    })).rejects.toThrow('association');
+    expect(outbox.append).not.toHaveBeenCalled();
   });
 
   it('returns the applied native policy result after recording the outbox event', async () => {

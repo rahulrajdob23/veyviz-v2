@@ -296,7 +296,15 @@ function collectPageProblems(page: Page) {
   page.on('response', async (response) => {
     const status = response.status();
     if (status >= 500 || status === 403) {
-      problems.push(`response:${status}:${response.url()}`);
+      const request = response.request();
+      let scope: string | undefined;
+      try {
+        const payload = request.postDataJSON() as { scope?: unknown } | null;
+        scope = typeof payload?.scope === 'string' ? payload.scope : undefined;
+      } catch {
+        // Keep the health signal even when a request body is not JSON.
+      }
+      problems.push(`response:${status}:${response.url()}${scope ? `:scope=${scope}` : ''}`);
     }
   });
   return problems;

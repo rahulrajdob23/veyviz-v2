@@ -138,6 +138,44 @@ describe('IamController binding revoke route', () => {
 });
 
 describe('IamController current access', () => {
+  it('reports the enabled dashboard statistics site separately from permissions', async () => {
+    const previousEnabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
+    const previousScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'demo:site-a';
+    const resolver: ResolverMock = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    };
+
+    try {
+      const controller = new IamController({} as never, resolver as never);
+      const result = await controller.currentAccess('demo', {
+        id: 'req-1',
+        headers: {},
+        user: requestUser({
+          sub: 'user-1',
+          principalType: 'user',
+          principalIds: ['user-1'],
+        }),
+      } as never);
+
+      expect(result.permissions).toEqual([]);
+      expect(result.runtimeCapabilities).toEqual({
+        dashboardStatsSiteId: 'site-a',
+      });
+    } finally {
+      if (previousEnabled === undefined)
+        delete process.env.DASHBOARD_STATS_STREAM_ENABLED;
+      else process.env.DASHBOARD_STATS_STREAM_ENABLED = previousEnabled;
+      if (previousScope === undefined)
+        delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      else process.env.DASHBOARD_STATS_TRIAL_SCOPE = previousScope;
+    }
+  });
+
   it('includes Operations Ledger permissions in scoped access checks for navigation', async () => {
     const resolver: ResolverMock = {
       resolvePermissions: jest.fn().mockResolvedValue([]),

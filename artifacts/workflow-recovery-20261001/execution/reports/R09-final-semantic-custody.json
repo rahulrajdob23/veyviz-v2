@@ -1,0 +1,49 @@
+{
+  "source": [
+    {
+      "path": "services/reports/src/services/report-metrics.ts",
+      "sha": "74d0af85b9f569fcf3f869899fcbab4ef36425cbb7beb8ee387497d3631026bb",
+      "beforeSha": "4e3e26504af09312920a736b1b2d65a7896c867de8a91e24f2a364eea7cb57ca",
+      "CRLF": 1924,
+      "LF": 0
+    },
+    {
+      "path": "services/reports/src/services/report-snapshots.service.ts",
+      "sha": "fb5cb3dd1055cde8d4e97b714f2014e30c5277f3b3d7bead1183d1ded7edeeee",
+      "beforeSha": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18",
+      "CRLF": 0,
+      "LF": 105
+    },
+    {
+      "path": "services/reports/src/services/report-metrics.spec.ts",
+      "sha": "07f1779118ba752bbe78f48ae2fd5aa57fea4ba98f47d08e6acdfa19122ecfea",
+      "beforeSha": "554f79ab86015307b97b6352b1410b41f6067f5de0bb60a39867e0a71525112d",
+      "CRLF": 685,
+      "LF": 0
+    },
+    {
+      "path": "services/reports/src/services/report-snapshots.service.spec.ts",
+      "sha": "3add658193cebc79953f0c57a0d147db530fb755bc795998978a550a35a993a9",
+      "beforeSha": "8f4d02c57d5ccadc9550b144200fe9656da16597ae65638779727657417f73c5",
+      "CRLF": 0,
+      "LF": 216
+    }
+  ],
+  "dist": [
+    {
+      "path": "services/reports/dist/services/reports/src/services/report-metrics.js",
+      "sha": "b66397007aaf3202b043bc8424b33129c6a677b35eb46845bef7b53c3898e1f8"
+    },
+    {
+      "path": "services/reports/dist/services/reports/src/services/report-snapshots.service.js",
+      "sha": "9b6a2cabdc311853faf1c1ac9dd8b01f1e6ca31967f97844665b32891dc972d7"
+    }
+  ],
+  "historicalVerification": {
+    "latestTests": 14,
+    "log": "R09-evidence-focused-jest.log",
+    "buildExit": 0,
+    "buildLog": "R09-evidence-canonical-build.log"
+  },
+  "currentSourcePendingVerification": true
+}

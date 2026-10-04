@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Exact current Web pin compatibility for the D12/D13 native taxonomy lifecycle browser run.",
+  "previousReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d10-timeout-2026-10-03T04-29-13.419Z-9e20f424-38ab-412b-bde1-0157491a8bd6.json",
+    "buildId": "O3mzf29wHckm3E5B8RgWM"
+  },
+  "currentBuildId": "FK7_CfQ1UmOataQrIIxVS",
+  "buildAdvance": {
+    "from": "C9H9MInrt-TtOjrJOv1Ux",
+    "to": "FK7_CfQ1UmOataQrIIxVS",
+    "changedWebFiles": [],
+    "note": "Current hashes for all nine guarded Drawing/settings/calibration Web files were re-read and match this manifest exactly. The build advance contains the separate media workflow changes outside this guarded source set."
+  },
+  "webFiles": {
+    "app/[locale]/admin/tools/drawing/page.tsx": "7f6917bded415545f9cc5d72a66a2b6c34d5b05aa12b73ff0b0776177efcc44b",
+    "app/[locale]/settings/page.tsx": "eeda0e12817ed8b512f2f40b11d08725787d09487b8386667a2f080e3e3763d6",
+    "components/drawing/VideoCanvasOverlay.tsx": "60ea076020611e9921d70cbadaad13051a35b99e45b1f58d73000b3aa5c4ffd9",
+    "components/drawing/DrawingRuleSetEditor.tsx": "a315040ff11e309b51d0d46e695dfc60397e92f58e787110503c696165b47f63",
+    "i18n/messages/drawing.ts": "1c90592dad2384969d9f3628c6c948e2e37a0eeddf21810bfdf8f839320911fa",
+    "i18n/messages/en.json": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f",
+    "i18n/messages/ar.json": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71",
+    "lib/calibration/camera-calibration-client.ts": "0407c956f3b5f9e57435923a1541f5ab37ff39d47ba278ec3ebd3a82347598bd",
+    "lib/calibration/camera-calibration-mapper.ts": "8bee67fe68630171c213fe0ce5fe40710b6e9226fcc8885c22cd5bc1cc58157a"
+  },
+  "approvedDelta": [
+    {
+      "file": "i18n/messages/en.json",
+      "beforeArtifact": "artifacts/workflow-recovery-20261001/execution/owners/F05-Web-source-before/apps__web__i18n__messages__en.json",
+      "beforeSha256": "0073ade018192247c85da56b9dd69cc902c5d077616acde6aaff6a42d515cb49",
+      "currentSha256": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f"
+    },
+    {
+      "file": "i18n/messages/ar.json",
+      "beforeArtifact": "artifacts/workflow-recovery-20261001/execution/owners/F05-Web-source-before/apps__web__i18n__messages__ar.json",
+      "beforeSha256": "6be3fbae0e62607f072f7034495b59da3ef7ad4b0a73a1a9185e9d9f57b0971c",
+      "currentSha256": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71"
+    }
+  ],
+  "unchangedSincePreviousReceipt": [
+    "app/[locale]/admin/tools/drawing/page.tsx",
+    "app/[locale]/settings/page.tsx",
+    "components/drawing/VideoCanvasOverlay.tsx",
+    "components/drawing/DrawingRuleSetEditor.tsx",
+    "i18n/messages/drawing.ts",
+    "lib/calibration/camera-calibration-client.ts",
+    "lib/calibration/camera-calibration-mapper.ts"
+  ]
+}

@@ -1,0 +1,94 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - alert [ref=e5]: تعذّر تحميل أرقام هذه الفترة. جرّب فترة أقصر أو موقعاً آخر ثم حدّث المعاينة.
+      - generic [ref=e6]:
+        - generic [ref=e7]:
+          - paragraph [ref=e8]: التقارير
+          - heading "معاينة التقرير" [level=1] [ref=e9]
+          - paragraph [ref=e10]: شاهد شكل التقرير النهائي تماماً قبل إرساله أو طباعته.
+        - link "العودة إلى التقارير" [ref=e12] [cursor=pointer]:
+          - /url: /ar/reports?
+      - generic [ref=e13]:
+        - complementary [ref=e14]:
+          - generic [ref=e15]:
+            - generic [ref=e16]:
+              - heading "ما تشمله هذه المعاينة" [level=2] [ref=e17]
+              - paragraph [ref=e18]: اختر الفترة الزمنية والموقع المطلوب ثم حدّث المعاينة.
+            - generic [ref=e19]:
+              - textbox "عدد الدقائق المشمولة، مثلاً 60" [ref=e20]: "60"
+              - textbox "اسم الموقع (اتركه فارغاً لجميع المواقع)" [ref=e21]: site-a
+              - generic [ref=e22]:
+                - button "تحديث المعاينة" [ref=e23] [cursor=pointer]
+                - button "طباعة" [disabled]
+          - generic [ref=e24]:
+            - heading "الفترة المشمولة" [level=2] [ref=e25]
+            - generic [ref=e26]:
+              - generic [ref=e27]:
+                - term [ref=e28]: الموقع
+                - definition [ref=e29]: "-"
+              - generic [ref=e30]:
+                - term [ref=e31]: من
+                - definition [ref=e32]: "-"
+              - generic [ref=e33]:
+                - term [ref=e34]: إلى
+                - definition [ref=e35]: "-"
+        - main [ref=e36]:
+          - generic [ref=e37]:
+            - generic [ref=e38]:
+              - generic [ref=e39]:
+                - heading "التقرير كما سيصل إلى المستلمين" [level=2] [ref=e40]
+                - paragraph [ref=e41]: هذا هو التقرير النهائي، تماماً كما سيظهر لمن ترسله إليه.
+              - generic [ref=e42]:
+                - tablist [ref=e43]:
+                  - tab "التقرير" [selected] [ref=e44] [cursor=pointer]
+                  - tab "مراجعة الأرقام" [ref=e45] [cursor=pointer]
+                - button "طباعة" [disabled]
+            - tabpanel "التقرير" [ref=e46]:
+              - generic [ref=e47]:
+                - generic [ref=e48]:
+                  - generic [ref=e49]: مرجع التقرير
+                  - generic [ref=e50]: "-"
+                - generic [ref=e51]:
+                  - generic [ref=e52]: اكتمال البيانات
+                  - generic [ref=e53]: "-%"
+                - generic [ref=e54]:
+                  - generic [ref=e55]: أكثر التنبيهات تكراراً
+                  - generic [ref=e56]: "-"
+                - generic [ref=e57]:
+                  - generic [ref=e58]: كاميرات غير متصلة
+                  - generic [ref=e59]: "-"
+              - generic [ref=e60]: جارٍ إعداد المعاينة...
+        - complementary [ref=e61]:
+          - generic [ref=e62]:
+            - generic [ref=e63]:
+              - heading "نظرة سريعة" [level=2] [ref=e64]
+              - generic [ref=e65]: اكتمال -%
+            - generic [ref=e66]:
+              - generic [ref=e67]:
+                - term [ref=e68]: عدد الداخلين
+                - definition [ref=e69]: "-"
+              - generic [ref=e70]:
+                - term [ref=e71]: التنبيهات
+                - definition [ref=e72]: "-"
+              - generic [ref=e73]:
+                - term [ref=e74]: الكاميرات
+                - definition [ref=e75]: "-"
+              - generic [ref=e76]:
+                - term [ref=e77]: غير متصلة
+                - definition [ref=e78]: "-"
+          - generic [ref=e79]:
+            - heading "الملخص" [level=2] [ref=e80]
+            - paragraph [ref=e81]: لا يوجد ملخص مكتوب لهذه الفترة بعد.
+          - generic [ref=e82]:
+            - generic [ref=e83]:
+              - heading "ما يدعم هذه النتائج" [level=2] [ref=e84]
+              - generic [ref=e85]: 0 مدعومة بالبيانات
+            - paragraph [ref=e87]: لم يتم تحميل التفاصيل الداعمة بعد.
+  - region "Notifications (F8)":
+    - list
+  - alert [ref=e88]
+```

@@ -1,0 +1,146 @@
+import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { readFileSync } from 'node:fs';
+import type { Model } from 'mongoose';
+import { firstValueFrom, timeout } from 'rxjs';
+import { MeasurementConfigProjectionOutboxEntity } from '../models/drawing-revisions.model';
+import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
+import { DrawingRuntimeCapabilitiesV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
+
+/** The persisted outbox is the retry authority. A transport response never means
+ * that an external worker applied this configuration. */
+@Injectable()
+export class MeasurementConfigDeliveryService implements OnApplicationBootstrap, OnModuleDestroy {
+  private client?: ClientProxy;
+  private timer?: ReturnType<typeof setInterval>;
+  private draining = false;
+  constructor(
+    @InjectModel(MeasurementConfigProjectionOutboxEntity.name)
+    private readonly model: Model<MeasurementConfigProjectionOutboxEntity>,
+  ) {}
+
+  onApplicationBootstrap() {
+    this.timer = setInterval(() => {
+      void this.drain().catch(() => undefined);
+    }, 5000);
+    this.timer.unref();
+    void this.drain().catch(() => undefined);
+  }
+
+  async onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+    await this.client?.close();
+  }
+
+  async drain() {
+    if (this.draining) return;
+    this.draining = true;
+    try {
+      const rows = await this.model
+        .find({
+          deliveredAt: { $exists: false },
+          $or: [{ nextAttemptAt: { $exists: false } }, { nextAttemptAt: { $lte: new Date() } }],
+        })
+        .sort({ projectionSeq: 1 })
+        .limit(20)
+        .lean<MeasurementConfigProjectionOutboxEntity[]>()
+        .exec();
+      for (const row of rows) {
+        const identity = {
+          tenantId: row.tenantId,
+          projectionSeq: row.projectionSeq,
+          deliveredAt: { $exists: false },
+        };
+        try {
+          const tokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+          const internalToken = tokenFile
+            ? readFileSync(tokenFile, 'utf8').trim()
+            : process.env.INTERNAL_SERVICE_TOKEN?.trim();
+          if (!internalToken) throw new Error('INTERNAL_SERVICE_TOKEN_REQUIRED');
+          const response = await firstValueFrom(
+            this.getClient()
+              .send<{
+                data?: {
+                  status?: string;
+                  registryId?: string;
+                  calibrationVersion?: number;
+                  projectionSeq?: number;
+                };
+              }>(
+                { cmd: 'analytics.measurement-config.project' },
+                { tenantId: row.tenantId, projection: row.projection, internalToken },
+              )
+              .pipe(timeout(2000)),
+          );
+          const ack = response?.data;
+          if (
+            !ack ||
+            !['accepted', 'duplicate'].includes(ack.status ?? '') ||
+            ack.registryId !== row.registryId ||
+            ack.calibrationVersion !== row.calibrationVersion ||
+            ack.projectionSeq !== row.projectionSeq
+          )
+            throw new Error('PROJECTION_ACK_NOT_EXACT');
+          await this.model
+            .updateOne(identity, {
+              $set: { deliveredAt: new Date(), deliveryStatus: ack.status },
+              $unset: { nextAttemptAt: 1 },
+              $inc: { deliveryAttempts: 1 },
+            })
+            .exec();
+        } catch {
+          // Do not persist transport errors: they can include endpoints or credentials.
+          await this.model
+            .updateOne(identity, {
+              $set: {
+                nextAttemptAt: new Date(Date.now() + 30000),
+                deliveryStatus: 'retry_pending',
+              },
+              $inc: { deliveryAttempts: 1 },
+            })
+            .exec();
+        }
+      }
+    } finally {
+      this.draining = false;
+    }
+  }
+
+  async readCapabilities(tenantId: string) {
+    try {
+      const tokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+      const internalToken = tokenFile
+        ? readFileSync(tokenFile, 'utf8').trim()
+        : process.env.INTERNAL_SERVICE_TOKEN?.trim();
+      if (!internalToken) return null;
+      const response = await firstValueFrom(
+        this.getClient()
+          .send<{
+            data?: unknown;
+          }>({ cmd: 'analytics.measurement-capabilities.read' }, { tenantId, internalToken })
+          .pipe(timeout(2000)),
+      );
+      const parsed = DrawingRuntimeCapabilitiesV2Schema.safeParse(response?.data);
+      return parsed.success && parsed.data.tenantId === tenantId ? parsed.data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private getClient() {
+    const host =
+      process.env.ANALYTICS_SERVICE_HOST?.trim() ||
+      process.env.ANALYTICS_HOST?.trim() ||
+      'analytics-service';
+    this.client ??= ClientProxyFactory.create({
+      transport: Transport.TCP,
+      options: {
+        host,
+        port: Number(process.env.ANALYTICS_SERVICE_PORT || process.env.ANALYTICS_PORT || 7001),
+        tlsOptions: resolvePolicyAuditTlsOptions(process.env, host),
+      },
+    });
+    return this.client;
+  }
+}

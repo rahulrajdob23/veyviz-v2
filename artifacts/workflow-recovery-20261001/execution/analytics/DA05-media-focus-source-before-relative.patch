@@ -1,0 +1,174 @@
+Index: apps/web/app/[locale]/alerts/page.tsx
+===================================================================
+--- apps/web/app/[locale]/alerts/page.tsx	before
++++ apps/web/app/[locale]/alerts/page.tsx	after
+@@ -2276,6 +2276,7 @@
+   const [mediaFailed, setMediaFailed] = useState(false);
+   const [mediaLoading, setMediaLoading] = useState(true);
+   const [mediaRetryToken, setMediaRetryToken] = useState(0);
++  const mediaTriggerRef = useRef<HTMLButtonElement | null>(null);
+   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
+   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
+   const [deliveriesFailed, setDeliveriesFailed] = useState(false);
+@@ -2290,7 +2291,8 @@
+     setMediaLoading(true);
+     setMediaRetryToken(0);
+   }, [alert?.id, evidenceMedia.imageUrl, evidenceMedia.videoUrl]);
+-  const openMediaDialog = (kind: 'snapshot' | 'clip') => {
++  const openMediaDialog = (kind: 'snapshot' | 'clip', trigger: HTMLButtonElement) => {
++    mediaTriggerRef.current = trigger;
+     setMediaFailed(false);
+     setMediaLoading(true);
+     setMediaRetryToken(0);
+@@ -2435,8 +2437,8 @@
+               {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
+                 <button
+                   type="button"
+-                  onClick={() =>
+-                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip')
++                  onClick={(event) =>
++                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip', event.currentTarget)
+                   }
+                   className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
+                   aria-label={tDashboard('alertSheet.openSnapshotPreview')}
+@@ -2457,7 +2459,7 @@
+               {evidenceMedia.videoUrl && (
+                 <button
+                   type="button"
+-                  onClick={() => openMediaDialog('clip')}
++                  onClick={(event) => openMediaDialog('clip', event.currentTarget)}
+                   className="text-primary text-left text-sm underline"
+                 >
+                   {t('detail.viewClip')}
+@@ -2541,7 +2543,15 @@
+         </SheetContent>
+       </Sheet>
+       <Dialog open={mediaDialog !== null} onOpenChange={(open) => !open && setMediaDialog(null)}>
+-        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-4">
++        <DialogContent
++          className="w-[calc(100vw-2rem)] max-w-5xl p-4"
++          onCloseAutoFocus={(event) => {
++            if (mediaTriggerRef.current?.isConnected) {
++              event.preventDefault();
++              mediaTriggerRef.current.focus();
++            }
++          }}
++        >
+           <DialogHeader>
+             <DialogTitle>
+               {mediaDialog === 'clip'
+Index: apps/web/components/dashboard/hub-dashboard.tsx
+===================================================================
+--- apps/web/components/dashboard/hub-dashboard.tsx	before
++++ apps/web/components/dashboard/hub-dashboard.tsx	after
+@@ -2542,6 +2542,7 @@
+   const [mediaFailed, setMediaFailed] = useState(false);
+   const [mediaLoading, setMediaLoading] = useState(true);
+   const [mediaRetryToken, setMediaRetryToken] = useState(0);
++  const mediaTriggerRef = useRef<HTMLButtonElement | null>(null);
+   const isRtl = isRtlLocale(locale);
+   const sevVariant =
+     alert?.severity === 'critical'
+@@ -2559,7 +2560,8 @@
+     setMediaLoading(true);
+     setMediaRetryToken(0);
+   }, [alert?.id, evidenceMedia.imageUrl, evidenceMedia.videoUrl]);
+-  const openMediaDialog = (kind: 'snapshot' | 'clip') => {
++  const openMediaDialog = (kind: 'snapshot' | 'clip', trigger: HTMLButtonElement) => {
++    mediaTriggerRef.current = trigger;
+     setMediaFailed(false);
+     setMediaLoading(true);
+     setMediaRetryToken(0);
+@@ -2644,8 +2646,8 @@
+               {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
+                 <button
+                   type="button"
+-                  onClick={() =>
+-                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip')
++                  onClick={(event) =>
++                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip', event.currentTarget)
+                   }
+                   className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
+                   aria-label={t('alertSheet.openSnapshotPreview')}
+@@ -2665,7 +2667,7 @@
+               {evidenceMedia.videoUrl && (
+                 <button
+                   type="button"
+-                  onClick={() => openMediaDialog('clip')}
++                  onClick={(event) => openMediaDialog('clip', event.currentTarget)}
+                   className="text-primary text-left text-sm underline"
+                 >
+                   {t('alertSheet.viewRecordingClip')}
+@@ -2715,7 +2717,15 @@
+         </SheetContent>
+       </Sheet>
+       <Dialog open={mediaDialog !== null} onOpenChange={(open) => !open && setMediaDialog(null)}>
+-        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-4">
++        <DialogContent
++          className="w-[calc(100vw-2rem)] max-w-5xl p-4"
++          onCloseAutoFocus={(event) => {
++            if (mediaTriggerRef.current?.isConnected) {
++              event.preventDefault();
++              mediaTriggerRef.current.focus();
++            }
++          }}
++        >
+           <DialogHeader>
+             <DialogTitle>
+               {mediaDialog === 'clip'
+Index: apps/web/tests/e2e/alerts-media-dialog.spec.ts
+===================================================================
+--- apps/web/tests/e2e/alerts-media-dialog.spec.ts	before
++++ apps/web/tests/e2e/alerts-media-dialog.spec.ts	after
+@@ -228,7 +228,8 @@
+     await page.keyboard.press('Enter');
+ 
+     const download = page.waitForEvent('download', { timeout: 1000 }).catch(() => null);
+-    await page.getByRole('button', { name: /Open alert snapshot preview/i }).click();
++    const snapshotOpener = detail.getByRole('button', { name: /Open alert snapshot preview/i });
++    await snapshotOpener.click();
+     await expect(page.getByRole('dialog', { name: /Alert snapshot/i })).toBeVisible();
+     await expect(page.getByAltText('Alert snapshot full-size preview')).toHaveAttribute(
+       'src',
+@@ -240,8 +241,9 @@
+       .evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+ 
+     await page.keyboard.press('Escape');
++    await expect(snapshotOpener).toBeFocused();
+     failPreview = true;
+-    await page.getByRole('button', { name: /Open alert snapshot preview/i }).click();
++    await snapshotOpener.click();
+     const snapshot = page.getByRole('dialog', { name: 'Alert snapshot', exact: true });
+     await expect(snapshot.getByRole('alert')).toContainText('Media unavailable');
+     await expect(snapshot.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(1);
+@@ -256,8 +258,10 @@
+       && new URL(url).search === '?retry=1')).toHaveLength(1);
+ 
+     await page.keyboard.press('Escape');
++    await expect(snapshotOpener).toBeFocused();
+     const clipDownload = page.waitForEvent('download', { timeout: 1000 }).catch(() => null);
+-    await page.getByRole('button', { name: /Watch the video clip/i }).click();
++    const clipOpener = detail.getByRole('button', { name: /Watch the video clip/i });
++    await clipOpener.click();
+     await expect(page.getByRole('dialog', { name: /Alert recording clip/i })).toBeVisible();
+     await expect(page.locator('video[src="/web-api/media/alerts/alert-1/clip"]')).toBeVisible();
+     await expect.poll(() => page.locator('video[src="/web-api/media/alerts/alert-1/clip"]')
+@@ -268,8 +272,9 @@
+     expect(downloadRequests).toEqual([]);
+ 
+     await page.keyboard.press('Escape');
++    await expect(clipOpener).toBeFocused();
+     failClip = true;
+-    await page.getByRole('button', { name: /Watch the video clip/i }).click();
++    await clipOpener.click();
+     const clip = page.getByRole('dialog', { name: 'Alert recording clip', exact: true });
+     await expect(clip.getByRole('alert')).toContainText('Media unavailable');
+     await expect(clip.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(1);
+@@ -283,5 +288,7 @@
+     expect(mediaRequests.filter((url) => new URL(url).pathname.endsWith('/clip')
+       && new URL(url).search === '?retry=1')).toHaveLength(1);
+     expect(downloadRequests).toEqual([]);
++    await page.keyboard.press('Escape');
++    await expect(clipOpener).toBeFocused();
+   });
+ });

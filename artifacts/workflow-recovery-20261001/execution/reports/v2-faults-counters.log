@@ -1,0 +1,25 @@
+  console.log
+    {"dbName":"workflow_v2_ingest_06e17054788c4ed09655ae332abcbf53","proof":"real Mongo transactional inbox/state/history/episode/outbox, concurrency, retry, replay, source pin, configuration withdrawal and six-collection purge","status":"PASS"}
+
+      at Object.<anonymous> (services/measurement-v2.service.spec.ts:168:13)
+
+PASS services/analytics/src/services/measurement-v2.service.spec.ts (41.514 s)
+  REAL Mongo canonical frame acquisition and episodes
+    √ commits independent sibling values/flags and one episode per explicit rule; concurrent retry and changed payload differ (371 ms)
+    √ does not fan out sibling rules and measure-only acquisition creates no episode (226 ms)
+    √ updates repeated true in the same episode and clears only fresh false evidence; restart retry does not add effects (372 ms)
+    √ persists loss through grace expiry without closing and resets clearing after a gap (278 ms)
+    √ rejects correlation/unsupported predicates atomically and retains a dead letter (195 ms)
+    √ pins authenticated publisher/source until explicit newer projection handover (268 ms)
+    √ withdrawal atomically closes old episodes with immutable configuration evidence; old frame cannot reopen (237 ms)
+    √ rolls back acquisition and configuration withdrawal when durable outbox persistence fails (257 ms)
+    √ retains cumulative counter control with both display flags off, rejects regression, and records epoch discontinuity (202 ms)
+    √ uses authenticated controller and reports truthful default-off capabilities (99 ms)
+    √ retains lost-ACK intent across restart, verifies exact receipt, and serializes open/observe/close (404 ms)
+    √ purges six actual active collections with tenant scoping and idempotence (474 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        41.814 s
+Ran all test suites within paths "services/analytics/src/services/measurement-v2.service.spec.ts".

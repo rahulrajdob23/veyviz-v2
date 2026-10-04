@@ -1,0 +1,12 @@
+'use strict';
+require('reflect-metadata');
+const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+const {AppService}=require('../../../../services/alerts/dist/app.service');
+const receiver=Object.create(AppService.prototype);
+receiver.ensureCameraAllowed('owned-camera',['owned-camera']);
+assert.throws(()=>receiver.ensureCameraAllowed('other-camera',['owned-camera']),error=>error.getStatus()===404);
+const source=fs.readFileSync('services/api-gateway/src/api/alerts/alerts.controller.ts','utf8');
+assert(source.includes('DeliveryQuerySchema'));
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+fs.writeFileSync(__dirname+'/N03-scope-seam-preflight.json',JSON.stringify({passed:true,downstreamHiddenCameraStatus:404,queryContract:'DeliveryQuerySchema; omit unsupported siteId selector',appSourceSha256:sha('services/alerts/src/app.service.ts'),appDistSha256:sha('services/alerts/dist/app.service.js'),checks:2},null,2)+'\n');
+console.log('Scope seam preflight passed: allowed camera succeeds; hidden camera returns404.');

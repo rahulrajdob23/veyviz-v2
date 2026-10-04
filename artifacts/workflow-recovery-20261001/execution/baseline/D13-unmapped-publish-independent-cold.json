@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-10-03T05:58:55.270Z",
+  "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d12-d13-2026-10-03T05-52-28.522Z-40607a3a-27a7-4340-b90f-c24f471308bc.json",
+  "artifactSha256": "71565bba733b0cffa8880ce3901cb419f4726a0e7d8cf72da7af1286609fbe97",
+  "independentColdWholeRowsEqual": true,
+  "counts": {
+    "calibrations": 2,
+    "criteria": 1,
+    "events": 2
+  },
+  "wholeSha256": "1cce9cf9ef7688132486dbe1bdebdf952f4cb70edcfdf987389e0bc23259320a",
+  "limits": "Native compatibility, condition-only and new unmapped advanced save/publish refusal; browser clear/remap and complete D13 pending."
+}

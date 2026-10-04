@@ -1,0 +1,15 @@
+{
+  "createdAt": "2026-10-03T09:42:30.374Z",
+  "rows": [
+    {
+      "file": "DA07-native-scope-runner.cjs",
+      "copy": "DA07-after-original-DA07-native-scope-runner.cjs",
+      "sha256": "4b528d477c07a2e562de28a7379384c1a8ca6e438b2336d3d66e0c48f5fd69f8"
+    },
+    {
+      "file": "DA07-gateway-fixture.cjs",
+      "copy": "DA07-after-original-DA07-gateway-fixture.cjs",
+      "sha256": "fcbafbbaa8fd4a5300814aed3bddf6d135ff660da9b18b15ae8ecf051fb8b4e1"
+    }
+  ]
+}

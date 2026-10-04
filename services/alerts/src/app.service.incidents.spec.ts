@@ -151,7 +151,7 @@ describe('AppService incidentCountsByCamera', () => {
       },
     ];
     const updateOne = jest.fn(() => query({}));
-    const appendInSession = jest.fn(async () => ({
+    const appendInSession = jest.fn(async (_input: unknown) => ({
       created: true,
       event: { revision: 1 },
     }));
@@ -446,7 +446,7 @@ describe('AppService incidentCountsByCamera', () => {
     const updateOne = jest.fn(() => ({
       exec: jest.fn().mockResolvedValue({}),
     }));
-    const appendInSession = jest.fn(async () => ({
+    const appendInSession = jest.fn(async (_input: unknown) => ({
       created: true,
       event: { revision: 42 },
     }));

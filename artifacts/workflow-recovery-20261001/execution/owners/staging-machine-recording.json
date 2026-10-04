@@ -1,0 +1,156 @@
+{
+  "prefix": "workflow-owner-20261002-fde507d6",
+  "tenantId": "gated-community",
+  "sourceRevision": "Staging unchanged; local R2 changes are not deployed",
+  "steps": [
+    {
+      "actor": "human-admin",
+      "method": "GET",
+      "url": "/web-api/service-clients/workflow-owner-20261002-fde507d6-client",
+      "status": 200,
+      "result": {
+        "data": {
+          "clientId": "workflow-owner-20261002-fde507d6-client",
+          "tenantId": "gated-community",
+          "createdAt": "2026-10-01T19:44:51.988Z",
+          "createdBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "updatedAt": "2026-10-02T01:57:07.004Z",
+          "updatedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "adminStatus": "active",
+          "displayName": "workflow-owner-20261002-fde507d6 synthetic recording client",
+          "environment": "isolated-workflow-fixture",
+          "permissionModel": "scoped_runtime_bundle_v2",
+          "requestedPurposes": [
+            "recordings_ingest"
+          ],
+          "lastBootstrapIssuedAt": "2026-10-02T01:57:07.002Z",
+          "requestedCapabilities": [
+            "recordings.ingest.write"
+          ],
+          "topologySyncAssociation": {
+            "tenantId": "gated-community",
+            "serviceClientId": "workflow-owner-20261002-fde507d6-client",
+            "associationVersion": 1,
+            "enabled": false
+          },
+          "permissionModelLabel": "Scoped runtime bundle (v2)",
+          "permissionModelState": "scoped",
+          "capabilitiesEnforced": true,
+          "watchlistSyncEnabled": false,
+          "grantedRuntimePermissions": [
+            "recordings.ingest.write"
+          ],
+          "effectiveRuntimePermissions": [
+            "recordings.ingest.write"
+          ],
+          "onboardingState": "certificate_active",
+          "certificateSummary": {
+            "issuer": "veyviz-staging service-client CA",
+            "serial": "4c9486ca90a1e4d3f1952815861129c2",
+            "validTo": "2027-10-02T01:57:07.609Z",
+            "clientId": "workflow-owner-20261002-fde507d6-client",
+            "tenantId": "gated-community",
+            "validFrom": "2026-10-02T01:57:07.609Z",
+            "fingerprint": "91f3a3a543c87e187cc06704ca54d1d2a5877de593ba8805fbabde363209f1bb",
+            "csrFingerprint": "6903ba014bcb79cb0808d1bada3b736f8c1013691b560c85c19e4cff21332340",
+            "publicKeyFingerprint": "eeb0a6a3c083d963424eb76293aeb698c1f204f51bdfcfe51d5b2ddcbc66e591",
+            "status": "active"
+          }
+        }
+      }
+    },
+    {
+      "actor": "human-admin",
+      "method": "POST",
+      "url": "/web-api/service-clients/workflow-owner-20261002-fde507d6-client/revoke-active-certificate",
+      "status": 201,
+      "request": {},
+      "result": {
+        "data": {
+          "clientId": "workflow-owner-20261002-fde507d6-client",
+          "serial": "4c9486ca90a1e4d3f1952815861129c2",
+          "revokedAt": "2026-10-02T01:59:07.135Z"
+        }
+      }
+    },
+    {
+      "actor": "human-admin",
+      "method": "POST",
+      "url": "/web-api/service-clients/bootstrap-token",
+      "status": 201,
+      "responseBodyBytes": 3051,
+      "responseKeys": [
+        "data"
+      ]
+    },
+    {
+      "actor": "own-one-time-bootstrap-token",
+      "method": "POST",
+      "url": "/api/service-clients/bootstrap-cert",
+      "status": 201,
+      "responseKeys": [
+        "data"
+      ]
+    },
+    {
+      "actor": "own-service-client-mtls",
+      "method": "POST",
+      "url": "/ingest-api/api/media/recordings/upload-url",
+      "status": 201,
+      "result": {
+        "resultOmitted": "Owner media coordinates and ephemeral upload URL held only in memory"
+      }
+    },
+    {
+      "actor": "own-service-client-mtls",
+      "method": "POST",
+      "url": "/ingest-api/api/media/recordings",
+      "status": 201,
+      "result": {
+        "resultOmitted": "Owner media coordinates and ephemeral upload URL held only in memory"
+      }
+    }
+  ],
+  "fixture": {
+    "siteId": "workflow-owner-20261002-fde507d6-site",
+    "floorId": "workflow-owner-20261002-fde507d6-floor",
+    "zoneId": "workflow-owner-20261002-fde507d6-zone",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera",
+    "clientId": "workflow-owner-20261002-fde507d6-client",
+    "roleId": "workflow-owner-20261002-fde507d6-role"
+  },
+  "replacedOwnEphemeralCertificate": true,
+  "resumedOwnFixture": true,
+  "bootstrapRoute": {
+    "protocol": "https:",
+    "host": "staging.veyviz.com",
+    "path": "/api/service-clients/bootstrap-cert"
+  },
+  "certificate": {
+    "fingerprint": "2c8812b2569851e9f2715c60e426aab85b29937647ba67e6cbdba142929884f3",
+    "validTo": "2027-10-02T01:59:08.158Z",
+    "secretMaterialStored": false
+  },
+  "upload": {
+    "status": 200,
+    "bytes": 4392489,
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f"
+  },
+  "readback": {
+    "status": 200,
+    "bytes": 4392489,
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f"
+  },
+  "decodedPlayback": {
+    "before": {
+      "duration": 16.466667,
+      "currentTime": 1.734347,
+      "decodedFrames": 26
+    },
+    "afterSeek": {
+      "currentTime": 8.313162,
+      "decodedFrames": 34
+    }
+  },
+  "completed": true
+}

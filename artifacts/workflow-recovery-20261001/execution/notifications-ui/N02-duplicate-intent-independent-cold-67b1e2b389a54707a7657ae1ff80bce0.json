@@ -1,0 +1,56 @@
+{
+  "completed": true,
+  "runId": "67b1e2b389a54707a7657ae1ff80bce0",
+  "tenantId": "n02-67b1e2b389a54707a765",
+  "sourceId": "duplicate-intent-67b1e2b389a54707a7657ae1ff80bce0",
+  "dbName": "n02_dup_67b1e2b389a54707a7657ae1ff80bce0",
+  "ownerReceipt": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N02-duplicate-intent-owner-2026-10-03T08-07-26.698Z-67b1e2b389a54707a7657ae1ff80bce0.json",
+  "independentProcess": true,
+  "stage": "closed",
+  "wholeColdRows": {
+    "jobs": 1,
+    "attempts": 1,
+    "job": {
+      "id": "6ac0b7bf355624c8bbe04c03",
+      "sourceId": "duplicate-intent-67b1e2b389a54707a7657ae1ff80bce0",
+      "sourceDomain": "alerts",
+      "channel": "whatsapp",
+      "provider": "aisensy",
+      "status": "retry_dead",
+      "providerAcceptanceState": "indeterminate",
+      "attemptCount": 1,
+      "idempotencyKeyHash": "0dc4c1bfa41a98db32dd57d017a37445489b8df3a0901d1c69b483375738f63d",
+      "providerRequestKeyHash": "241dab897ee7ab5765cc39ced7326f0571658d6ed9ec6788e94c1453224a412d",
+      "rawWholeDocumentSha256": "2149f68b6a4b6a673304bfc65aac0d71064ac7a0cd6ebc45f708918b6529c538"
+    },
+    "attempt": {
+      "deliveryJobId": "6ac0b7bf355624c8bbe04c03",
+      "attemptNumber": 1,
+      "status": "failed",
+      "providerAcceptanceState": "indeterminate",
+      "rawWholeDocumentSha256": "10871a6353adf19a637fde5e9b2451f052f8f312db630e642b5e5e1bc5315bab"
+    },
+    "totalForIntent": {
+      "jobs": 1,
+      "attempts": 1
+    }
+  },
+  "requestEffectAccounting": {
+    "acceptedLoopbackEffectsFromOwnerReceipt": 1,
+    "receiptFieldCorrection": "owner receipt requestBodyHashes are request-metadata hashes, not body hashes; no payload-hash claim is made here."
+  },
+  "relevantSourceDistSha256": {
+    "services/alerts/src/notification.service.ts": "130fda99bfd742c331ad1c633bd8852a407b836ce49471999479908341577330",
+    "services/alerts/dist/notification.service.js": "6bd86d5311353fa34cd5c5223d65663d0d91d2815b33d7236ea86f12dbd693ff",
+    "services/alerts/src/services/delivery-outbox.service.ts": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511",
+    "services/alerts/dist/services/delivery-outbox.service.js": "4b2de7abb90f0071f5b6b5ccfbc6568866181099a1c34fe8278f4759ee1b760c",
+    "services/alerts/src/models/delivery-job.model.ts": "5cb4ec8ed8325a1b1151d9ae0b047405861778468a99334ade0a4df6b5efac04",
+    "services/alerts/dist/models/delivery-job.model.js": "78c5aca903f41c8085ff6fb8d78e68c4c0523c05ddd9ac641644936b9da2426a",
+    "services/alerts/src/models/delivery-attempt.model.ts": "5fd48d3dcd53946d6fcd327e2aa8f6a60d8b8eb59e611c10ef87a3ee2a503968",
+    "services/alerts/dist/models/delivery-attempt.model.js": "f11488adb40d89b4fd81019fdd11c3e124dd91ead802b00340caa7faac77072c",
+    "libs/shared/src/domain/delivery-outbox.ts": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd",
+    "libs/shared/dist/domain/delivery-outbox.js": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84"
+  },
+  "sourceDistMatchesOwnerReceipt": true,
+  "finishedAt": "2026-10-03T08:08:34.162Z"
+}

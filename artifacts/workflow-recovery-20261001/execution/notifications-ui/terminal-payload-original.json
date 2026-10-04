@@ -1,0 +1,35 @@
+{
+  "completed": false,
+  "runId": "b0effad573b04a07acd521bbee1220ce",
+  "tenantId": "workflow-notify-b0effad573b0",
+  "dbName": "workflow_notifications_ui_b0effad573b04a07acd521bbee1220ce",
+  "checks": [],
+  "effects": {
+    "httpAccepted": 1,
+    "smtpAccepted": 0
+  },
+  "productResponsesFulfilled": false,
+  "limitations": [
+    "Native local E2E session and controlled Gateway identity/IAM leaves; no Keycloak/mTLS proof.",
+    "Actual compiled NotificationService adapters, delivery Mongo models, owner TCP, Gateway guards/filter and Web. Synthetic Alert rows seed only read fixtures; no Alert creation proof.",
+    "Receivers bind strictly 127.0.0.1 and cap HTTP/SMTP acceptance at two each. No external host/message or deployment.",
+    "Lost ACK has no provider receipt: callback reconciliation cannot be promised for that job. Positive callback uses a separate actual known receipt.",
+    "No public resend implementation or UI control: 404/read-only plus owner refusal is narrow proof, not a implemented retry journey.",
+    "N07 covers missing snapshot text fallback only; no GCS upload, expired URL, non-JPEG or oversized evidence coverage.",
+    "N08 covers cold persisted recipient/payload snapshot only; queued adapter replacement/worker-crash variants remain unproven. N09 not run."
+  ],
+  "failure": {
+    "name": "TypeError",
+    "frames": [
+      "    at Hash.update (node:internal/crypto/hash:142:11)",
+      "    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\connected-ui.cjs:71:426)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    ]
+  },
+  "finishedAt": "2026-10-02T08:01:28.158Z",
+  "sourceHashes": {
+    "services/alerts/src/services/delivery-outbox.service.ts": "abed58cc37017b8b9fe8ff29aac8da617e990235264d24692457866d2f888705",
+    "services/api-gateway/src/common/delivery-proof-sanitization.ts": "0e04b36b525534bdfb728a1b5d8076e8b4da1db900e0510169ca2902b4b504c2",
+    "apps/web/lib/delivery-truth.ts": "163ffacd36fe897b14c484beaad8b15e28913e234c1df1ad91f7200d6ec72406"
+  }
+}

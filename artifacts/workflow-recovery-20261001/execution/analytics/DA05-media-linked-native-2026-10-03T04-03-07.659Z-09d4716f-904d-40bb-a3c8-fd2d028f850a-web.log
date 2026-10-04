@@ -1,0 +1,16 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:55071
+   - Network:      http://127.0.0.1:55071
+
+ ✓ Starting...
+ ✓ Ready in 1363ms
+(node:17204) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=tenant-09d4716f-904d-40bb-a3c8-fd2d028f850a-M base=http://localhost:8080 public=http://localhost:8080
+{"ts":"2026-10-03T04:03:22.702Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b4258d9e-cdc2-4ce9-be57-c36b8de53e5f","method":"GET","routePath":"/web-api/alerts","upstreamPath":"/api/alerts","upstreamGroup":"alerts","statusCode":200,"durationMs":86.498}
+[auth-redis] connection unavailable: 

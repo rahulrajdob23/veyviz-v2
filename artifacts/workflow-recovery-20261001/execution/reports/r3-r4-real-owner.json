@@ -1,0 +1,61 @@
+{
+  "status": "passed",
+  "capturedAt": "2026-10-02T04:44:14.112Z",
+  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "authorityFixtureSource": "workflow_rule_episode_b2f913df9f5a4b82a4a8081c20f08257",
+  "fixtureManifestId": "10c14c2b-71a5-41c2-8fb2-1eca1b673d20",
+  "ruleId": "workflow-recovery-reports-forecast-10c14c2b-71a5-41c2-8fb2-1eca1b673d20",
+  "runId": "RPT-fixture-10c14c2b-71a5-41c2-8fb2-1eca1b673d20",
+  "scope": {
+    "tenantId": "tenant-a",
+    "siteId": "site-a",
+    "cameraIds": [
+      "resource-a",
+      "local-a"
+    ],
+    "timezone": "UTC",
+    "from": 1783641600000,
+    "to": 1790899200000
+  },
+  "throughRevision": 168,
+  "fixtureCoverage": {
+    "tenantId": "tenant-a",
+    "siteId": "site-a",
+    "cameraIds": [
+      "resource-a",
+      "local-a"
+    ],
+    "throughRevision": 168,
+    "sourceContractVersion": "alerts.incidents.changes.page.v2",
+    "completeFrom": "2026-07-10T00:00:00.000Z",
+    "completeThrough": "2026-10-02T00:00:00.000Z",
+    "claim": "as_of_committed_owner_detections",
+    "provenance": {
+      "kind": "synthetic_fixture_manifest",
+      "manifestId": "10c14c2b-71a5-41c2-8fb2-1eca1b673d20"
+    }
+  },
+  "forecast": {
+    "metric": "daily_detection_count",
+    "unit": "detections",
+    "siteId": "site-a",
+    "timezone": "UTC",
+    "sourceRevision": "alerts.incidents.changes.page.v2@168",
+    "watermark": "168",
+    "capturedAt": "2026-10-02T04:44:01.918Z"
+  },
+  "checks": [
+    "84 open+observe+close episodes through actual authenticated owner: 168 detection changes; closures do not fabricate detections",
+    "Actual Reports transaction/buckets preserve detection-vs-incident units; absent authority unavailable; explicit fixture-only authority accepted",
+    "Same scoped revision/identities comparable without closure feed; real v1/v2 independent revision bases not comparable despite equal totals",
+    "Actual Mongo report run freezes forecast/method/source audit; later owner revision preserves saved HTML and forecast"
+  ],
+  "fixturesRetained": true,
+  "limitations": [
+    "Coverage authority is explicitly synthetic fixture-only; no existing product owner checkpoint proves 84 days",
+    "Isolated camera/site/type authority fixture documents copied from prior real owner harness; no Topology create-route acceptance claim",
+    "Notification/provider/storage/workflow adapters substituted; no external send",
+    "Detection counts and membership only; no open/closed/as-of/duration metric claim",
+    "No other projection families, deployment, or live Web acceptance"
+  ]
+}

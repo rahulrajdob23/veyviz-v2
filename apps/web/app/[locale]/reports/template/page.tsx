@@ -17,7 +17,7 @@ import {
   canFetchProtectedFrontendData,
   hasAccess,
 } from '@/lib/access-control';
-import { buildDashboardReportTemplateRequest } from '@/lib/report-run';
+import { buildDashboardReportTemplateRequest, buildReportScopeLink } from '@/lib/report-run';
 import { formatReportReviewNumber } from '@/lib/report-review-values';
 
 export const dynamic = 'force-dynamic';
@@ -25,20 +25,19 @@ export const dynamic = 'force-dynamic';
 type TemplateDataResponse =
   | {
       data?: ReportData;
+      html?: string;
     }
   | ReportData;
 
-type TemplateHtmlResponse = {
-  html?: string;
-};
 
 type Filters = {
   windowMinutes: string;
   site: string;
+  timezone: string;
 };
 
 /** Why a preview could not be shown. Held as a copy key so no raw error text ever reaches a reader. */
-type LoadFailure = 'reportUnavailable' | 'previewUnavailable' | 'loadFailedGeneric';
+type LoadFailure = 'reportUnavailable' | 'previewUnavailable' | 'loadFailedGeneric' | 'invalidTimezone';
 
 const CLAIM_STATUS_LABEL_KEYS = {
   supported: 'claimSupported',
@@ -140,16 +139,20 @@ function TemplateInner() {
     [params],
   );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const initialKey = useRef(params?.get('idempotencyKey') ?? undefined);
+  const pendingPreview = useRef<{ scope: string; key: string }>();
 
   const [filters, setFilters] = useState<Filters>(() => ({
-    windowMinutes: '60',
+    windowMinutes: Number(params?.get('windowMs')) > 0 ? String(Number(params?.get('windowMs')) / 60_000) : '60',
     site: buildDashboardReportTemplateRequest({ site: params?.get('site') ?? '' }).site ?? '',
+    timezone: params?.get('timezone') ?? '',
   }));
   const [data, setData] = useState<ReportData | null>(null);
   const [html, setHtml] = useState('');
   const [error, setError] = useState<LoadFailure | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
+  const [previewKey, setPreviewKey] = useState<string>();
 
   const loadPreview = async (nextFilters = filters) => {
     if (!canFetchTemplatePreview) {
@@ -161,57 +164,55 @@ function TemplateInner() {
       const request = buildDashboardReportTemplateRequest({
         windowMinutes: nextFilters.windowMinutes,
         site: nextFilters.site,
+        timezone: nextFilters.timezone,
       });
       const dataUrl = new URL('/web-api/reports/template-data', window.location.origin);
-      const htmlUrl = new URL('/web-api/reports/template-html', window.location.origin);
+      const scope = JSON.stringify(request);
+      const idempotencyKey = pendingPreview.current?.scope === scope
+        ? pendingPreview.current.key : initialKey.current ?? crypto.randomUUID();
+      initialKey.current = undefined;
+      pendingPreview.current = { scope, key: idempotencyKey };
+      dataUrl.searchParams.set('idempotencyKey', idempotencyKey);
+      if (request.timezone) dataUrl.searchParams.set('timezone', request.timezone);
       if (request.windowMs !== undefined) {
         dataUrl.searchParams.set('windowMs', String(request.windowMs));
-        htmlUrl.searchParams.set('windowMs', String(request.windowMs));
       }
       if (request.site) {
         dataUrl.searchParams.set('site', request.site);
-        htmlUrl.searchParams.set('site', request.site);
       }
 
-      const [dataRes, htmlRes] = await Promise.all([
-        fetch(dataUrl.toString(), {
+      const dataRes = await fetch(dataUrl.toString(), {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
-        }),
-        fetch(htmlUrl.toString(), {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
-          cache: 'no-store',
-        }),
-      ]);
+        });
 
       const dataText = await dataRes.text();
-      const htmlText = await htmlRes.text();
       const dataJson = dataText ? (JSON.parse(dataText) as TemplateDataResponse) : null;
-      const htmlJson = htmlText ? (JSON.parse(htmlText) as TemplateHtmlResponse) : null;
       const payload =
         dataJson && (dataJson as ReportData).meta
           ? (dataJson as ReportData)
           : dataJson && 'data' in dataJson
             ? ((dataJson.data as ReportData) ?? null)
             : null;
-      const nextHtml = typeof htmlJson?.html === 'string' ? htmlJson.html : '';
+      const nextHtml = dataJson && 'html' in dataJson && typeof dataJson.html === 'string' ? dataJson.html : '';
 
       if (!dataRes.ok || !payload) {
         throw new Error('reportUnavailable');
       }
-      if (!htmlRes.ok || !nextHtml) {
+      if (!nextHtml) {
         throw new Error('previewUnavailable');
       }
 
       setData(payload);
       setHtml(nextHtml);
+      setPreviewKey(idempotencyKey);
+      pendingPreview.current = undefined;
       setLastRefreshedAt(new Date().toLocaleString());
     } catch (err) {
-      const reason = err instanceof Error ? err.message : '';
+      const reason = err instanceof RangeError ? 'invalidTimezone' : err instanceof Error ? err.message : '';
       setError(
-        reason === 'reportUnavailable' || reason === 'previewUnavailable'
+        reason === 'reportUnavailable' || reason === 'previewUnavailable' || reason === 'invalidTimezone'
           ? reason
           : 'loadFailedGeneric',
       );
@@ -281,12 +282,9 @@ function TemplateInner() {
     );
   }
 
-  if (error) {
-    return <div className="p-8 text-sm text-red-600">{t(error)}</div>;
-  }
-
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-6 text-slate-950 md:px-6">
+      {error ? <div role="alert" className="p-8 text-sm text-red-600">{t(error)}</div> : null}
       {!headless ? (
         <header className="mx-auto mb-4 flex max-w-[1680px] flex-wrap items-center justify-between gap-3">
           <div>
@@ -310,7 +308,13 @@ function TemplateInner() {
               className="bg-slate-950 text-white hover:bg-slate-800 hover:text-white"
               asChild
             >
-              <Link href="/reports">{t('backToReports')}</Link>
+              <Link href={buildReportScopeLink('/reports', {
+                windowMs: data?.meta.runContext?.from && data.meta.runContext.to
+                  ? Date.parse(data.meta.runContext.to) - Date.parse(data.meta.runContext.from) : undefined,
+                site: data?.meta.runContext?.site,
+                idempotencyKey: previewKey,
+                timezone: data?.meta.runContext?.timezone,
+              })}>{t('backToReports')}</Link>
             </Button>
           </div>
         </header>
@@ -340,6 +344,12 @@ function TemplateInner() {
                   }
                   placeholder={t('sitePlaceholder')}
                   className="bg-white"
+                />
+                <Input
+                  aria-label={t('timezoneLabel')}
+                  value={filters.timezone}
+                  onChange={event => setFilters(current => ({ ...current, timezone: event.target.value }))}
+                  placeholder={t('timezonePlaceholder')}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Button type="button" onClick={() => void loadPreview()} disabled={loading}>

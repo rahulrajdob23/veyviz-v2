@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),crypto=require('node:crypto');
+const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const build=fs.readFileSync('apps/web/.next/BUILD_ID','utf8').trim();
+if(build!=='umMT45tK4q-1YirBqZNQi'||hash('apps/web/app/[locale]/lnpr/page.tsx')!=='728d397002d7d89c99f8b47d1c66a7a4397a2ad2b7bbe8895a944a150905bc74')throw Error('Unreviewed focus source/build');
+let driver=fs.readFileSync(__dirname+'/lp04-focus-diagnostic-connected.cjs','utf8');
+if(!driver.includes('"48f2KkSWM-nEEIJr7ygqm"'))throw Error('Known original build guard missing');
+driver=driver.replaceAll('lp04-focus-diagnostic-','lp04-focus-after-').replace('"48f2KkSWM-nEEIJr7ygqm"',JSON.stringify(build));
+fs.writeFileSync(__dirname+'/lp04-focus-after-connected.cjs',driver);
+fs.copyFileSync(__dirname+'/lp04-focus-diagnostic-browser.cjs',__dirname+'/lp04-focus-after-browser.cjs');
+console.log('NEW LP04 after driver; six exact original save/retry/cold/focus oracles retained.');

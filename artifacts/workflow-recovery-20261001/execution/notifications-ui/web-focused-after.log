@@ -1,0 +1,13 @@
+PASS lib/delivery-truth.spec.ts
+  customer delivery truth
+    √ treats explicit and legacy dry runs as test-only (2 ms)
+    √ maps queue, send, submission, retry, and failure without provider jargon (1 ms)
+    √ keeps ambiguous acceptance unknown even after terminal retries (1 ms)
+    √ requires authenticated matching callback evidence for delivered/read
+    √ uses recipient labels and safe masked fallback (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        0.658 s
+Ran all test suites matching /lib\\delivery-truth.spec.ts/i.

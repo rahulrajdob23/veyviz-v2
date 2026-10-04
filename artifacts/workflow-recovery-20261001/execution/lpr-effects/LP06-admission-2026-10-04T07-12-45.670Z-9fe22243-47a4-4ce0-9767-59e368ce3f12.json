@@ -1,0 +1,16 @@
+{
+    "capturedAt":  "2026-10-04T07:12:45.6911889Z",
+    "admitted":  true,
+    "stage":  "admitted",
+    "hostAvailableMiB":  583,
+    "vmAvailableMiB":  5822,
+    "parentHeapMiB":  128,
+    "workerHeapMiB":  128,
+    "simultaneousChildren":  1,
+    "marginMiB":  64,
+    "rule":  "host \u003e=1536 OR host \u003e=512 AND actual Docker VM \u003e=1536; aggregate measured RSS +64 \u003c= host",
+    "completed":  true,
+    "parentProbe":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-effects\\LP06-parent-load-2026-10-04T07-12-45.670Z-9fe22243-47a4-4ce0-9767-59e368ce3f12.json",
+    "workerProbe":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-effects\\LP06-worker-load-2026-10-04T07-12-45.670Z-9fe22243-47a4-4ce0-9767-59e368ce3f12.json",
+    "measuredAggregateRssMiB":  203
+}

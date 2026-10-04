@@ -1,0 +1,232 @@
+{
+  "capturedAt": "2026-10-02T11:11:32.936Z",
+  "runId": "464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+  "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+  "dbName": "veyviz_prod_analytics",
+  "stage": "complete",
+  "fixedClock": "2026-10-02T11:11:30.000Z",
+  "checks": [
+    {
+      "name": "actual Topology policy/publication/readiness creates one derived count source",
+      "passed": true,
+      "calibrationVersion": 1,
+      "cursor": "2",
+      "configurationHash": "3fb637f4626b2bc9bf96b6a258adc76591cdb281984ddb4921508dafe0017196"
+    },
+    {
+      "name": "actual count_zone TCP ingest is read as available7 by unchanged native operator-facts factory",
+      "passed": true,
+      "operatorFactHash": "8a14891eab9a6a9d32ed804f949423f65238b706037a3cde16ebdf199521c474",
+      "persistedEvents": 1,
+      "broadcasts": 1
+    },
+    {
+      "name": "R16 en: native available Analytics admits non-null summary input; AIoff noHTTP",
+      "passed": true,
+      "metricHash": "035e8ef8e986e6d5f51572d1ca153c3dca179b5d7dd4f7e9b7fe0ac3cd12eebf",
+      "frozenInputHash": "fbcb4a8e1affdf7664fa7002c60f9ec13db2bc29d75eed8426b04570605fec6a"
+    },
+    {
+      "name": "R15/R16 en accepted: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-accepted"
+    },
+    {
+      "name": "R15/R16 en prose-refused: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-prose-refused"
+    },
+    {
+      "name": "R16 ar: native available Analytics admits non-null summary input; AIoff noHTTP",
+      "passed": true,
+      "metricHash": "39c48b8385b99cb297f57a950ac0278ed97cfed0f81c0ae635deec8a5d564ad6",
+      "frozenInputHash": "decd35b938f5a52baa186ce1cc78d124b1788dde71d5cd53c96e2c8d03d2a9ef"
+    },
+    {
+      "name": "R15/R16 ar accepted: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-accepted"
+    },
+    {
+      "name": "R15/R16 ar prose-refused: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-prose-refused"
+    },
+    {
+      "name": "R15 actual source label instructions excluded from every selector request",
+      "passed": true,
+      "modelRequests": 4
+    },
+    {
+      "name": "later actual owner count27 cannot rewrite any frozen count7/summary/HTML",
+      "passed": true,
+      "laterOperatorFactHash": "97e46ab257ba79b5ae44aad6b641eb902b5ed831e75c05872f5513aee13d73f4",
+      "retainedRunCount": 4
+    }
+  ],
+  "requests": [
+    {
+      "variant": "accepted",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "eb29f3f91c1bfbef237ce327ae187a510db4154d8e7c12d05163691270e2b938",
+      "factIds": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true
+    },
+    {
+      "variant": "prose-refused",
+      "locale": "en",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "eb29f3f91c1bfbef237ce327ae187a510db4154d8e7c12d05163691270e2b938",
+      "factIds": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true
+    },
+    {
+      "variant": "accepted",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "13f40a8eb2b55cdc69efe3be53694aa8ab0306d0a104e14de380bd716d1420e6",
+      "factIds": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true
+    },
+    {
+      "variant": "prose-refused",
+      "locale": "ar",
+      "keys": [
+        "catalogue",
+        "locale",
+        "localeTag"
+      ],
+      "catalogueHash": "13f40a8eb2b55cdc69efe3be53694aa8ab0306d0a104e14de380bd716d1420e6",
+      "factIds": [
+        "C-001",
+        "C-002"
+      ],
+      "injectionAbsent": true
+    }
+  ],
+  "runs": [
+    {
+      "locale": "en",
+      "variant": "accepted",
+      "context": {
+        "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+        "site": "site-a",
+        "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-accepted",
+        "from": "2026-10-02T10:11:30.000Z",
+        "to": "2026-10-02T11:11:30.000Z",
+        "generatedAt": "2026-10-02T11:11:30.000Z",
+        "locale": "en",
+        "timezone": "UTC"
+      },
+      "frozenInputHash": "09674422ccc745f076e5ae8242decd11ec179b1053f4c6232c213c99b7dd18e5",
+      "metricHash": "035e8ef8e986e6d5f51572d1ca153c3dca179b5d7dd4f7e9b7fe0ac3cd12eebf",
+      "summaryHash": "cc28eb9978c7bdd0fd6b4e80671b545b8b64d43d2660e49d46567fa4f6bfefed",
+      "htmlHash": "9c75c9cd9dffdaf6c480a729dcc4554a4167573ecb82ad3d5ac75b537f7e728b",
+      "snapshotHash": "5149404effb6bf3b64d14146f68875869b2d00a5755878c9359bdc84de2d571a"
+    },
+    {
+      "locale": "en",
+      "variant": "prose-refused",
+      "context": {
+        "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+        "site": "site-a",
+        "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-prose-refused",
+        "from": "2026-10-02T10:11:30.000Z",
+        "to": "2026-10-02T11:11:30.000Z",
+        "generatedAt": "2026-10-02T11:11:30.000Z",
+        "locale": "en",
+        "timezone": "UTC"
+      },
+      "frozenInputHash": "7f80520a59cbccb75b76700091e60efb5327f82175fb48185df5b7b6a35a3135",
+      "metricHash": "035e8ef8e986e6d5f51572d1ca153c3dca179b5d7dd4f7e9b7fe0ac3cd12eebf",
+      "summaryHash": "cc28eb9978c7bdd0fd6b4e80671b545b8b64d43d2660e49d46567fa4f6bfefed",
+      "htmlHash": "c27dc15440475e21ac8120ab19436c74b39262690f0ed4dbc86cbf4fa7945186",
+      "snapshotHash": "5ecdf4707120c7b73e16505a41ea195b8f0fbe5c9bb351da380ddc2aa9653b49"
+    },
+    {
+      "locale": "ar",
+      "variant": "accepted",
+      "context": {
+        "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+        "site": "site-a",
+        "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-accepted",
+        "from": "2026-10-02T10:11:30.000Z",
+        "to": "2026-10-02T11:11:30.000Z",
+        "generatedAt": "2026-10-02T11:11:30.000Z",
+        "locale": "ar",
+        "timezone": "UTC"
+      },
+      "frozenInputHash": "433523b1301b74d2b030e6dc953ac404023f168560d5485ed3068e0b5f6d4312",
+      "metricHash": "39c48b8385b99cb297f57a950ac0278ed97cfed0f81c0ae635deec8a5d564ad6",
+      "summaryHash": "8c1e4877d4d4854c3a8a473f2bb9fd0a1d6a26c3efeca770cdad737fb637ba1d",
+      "htmlHash": "d20b01217334e0b6f035853cfff94d2f63b1d30ad3a9c1a0f3126316f76c5658",
+      "snapshotHash": "e14889fd435b393e215523652553522ce4bef9423f5f0c136f9d55a51e94ff41"
+    },
+    {
+      "locale": "ar",
+      "variant": "prose-refused",
+      "context": {
+        "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+        "site": "site-a",
+        "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-prose-refused",
+        "from": "2026-10-02T10:11:30.000Z",
+        "to": "2026-10-02T11:11:30.000Z",
+        "generatedAt": "2026-10-02T11:11:30.000Z",
+        "locale": "ar",
+        "timezone": "UTC"
+      },
+      "frozenInputHash": "1617227edd643f45984e06f08a5ebb73034eccf7bbd774fce93264aef41d7437",
+      "metricHash": "39c48b8385b99cb297f57a950ac0278ed97cfed0f81c0ae635deec8a5d564ad6",
+      "summaryHash": "8c1e4877d4d4854c3a8a473f2bb9fd0a1d6a26c3efeca770cdad737fb637ba1d",
+      "htmlHash": "e8b347201feb0d034e3478961fc1b6229dad2ba1a42ac4bfe5c35c261abd7c69",
+      "snapshotHash": "bbc3650f2029003cf760dad837b8e98d95ce1963be2a8e3d0630a6809cb16e9e"
+    }
+  ],
+  "hashes": {
+    "summary-admission-real-analytics.cjs": "c8e698aadf1c100eb9d0099c72a55d10346bcee54f1d8d10db5d8db9760936e8",
+    "SUMMARY-ADMISSION-PREPARED.md": "db8ca754fe6fba2cb9f54341ee17359247900d4617703f6254121ac6906e1374",
+    "compiled:analytics/operator-facts/operator-fact.controller": "83dcb4385470120182112b0f796235b2f20b2a4cf833a26ca01c8d97d169af23",
+    "compiled:analytics/operator-facts/topology-operator-fact-runtime": "1b24275e750574fd9d2bb4c4c3f93261320dd46b9870b9b374336cbe7494c06e",
+    "compiled:analytics/services/analytics.service": "b80e03c49f34dc9383b0aadb50a4a01eb145322ccede74cbfb3af415a094f9c7",
+    "compiled:topology/services/camera-calibrations.service": "2fdae7318162fdc10820704ef716ed63cd72e1d8bc007b3f5aa6306ce9783b0b",
+    "compiled:topology/services/camera-calibration-readiness.service": "759086b9c5ef7902338beecd323817ebda5cc9fb17009fa99ad4951346d61a7d",
+    "compiled:topology/services/derived-measurement-configuration.service": "16a8a0280dbf41e040a41c6a1f4fef59b4a39a73ecd9baad224fa3f222bf346c",
+    "compiled:reports/services/reports.service": "e618b589743918f09a1a03365c05ad9850b8651c9361fdda7f482ba8f024497b",
+    "compiled:reports/services/report-summary-llm.service": "be60634534143d0e076c8dd2cff5c11081bead0c33bb2d5f8dcbf6b6015a12b0",
+    "compiled:reports/services/report-summary-facts": "07c5a997e8d93da8b528583a2e40dd2ae026f069be470f1a5bf3ebe757641db8",
+    "compiled:reports/services/report-snapshots.service": "cc3d0572b4a8861442bfbf747041038791ada7ad9b2ecd6b030767d88ca12928"
+  },
+  "fixturesRetained": true,
+  "limitations": [
+    "Local replica-set Mongo only; native Analytics default database with a unique run-owned tenant. No cleanup/drop or other-tenant mutation.",
+    "Retained isolated camera authority is copied into this tenant as a declared real-store fixture; camera create/Gateway identity/IAM are not tested.",
+    "Actual Topology policy transaction, legacy calibration publication, and validated readiness owner ingress. Synthetic worker ACK/count input is not external worker application, media decode or inference proof.",
+    "Actual Analytics legacy count_zone TCP intake and native Topology-backed operator-facts factory. Canonical V2 stores are a different owner path and are not claimed.",
+    "Actual Alerts empty-tenant journal owner is exercised. Other site-owner RPC doors are absent and fail unavailable; no fabricated success/zero response.",
+    "Actual public ReportsService buildTemplateData/buildTemplateHtml and frozen Mongo readback; no Web/Gateway, storage/PDF, recipient, deployment or real model provider.",
+    "Crossing/site estimates, rolling histories and forecast coverage remain unavailable. A direct area count does not establish a complete site count or add a selectable summary sentence."
+  ],
+  "completed": true
+}

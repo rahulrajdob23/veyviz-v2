@@ -1,0 +1,22 @@
+{
+  "at": "2026-10-03T03:51:34.074Z",
+  "approvedRootEvidence": "../ai-sync/AI06-AI07-root-build-and-source-proof.json",
+  "pairs": 306,
+  "unchanged": 305,
+  "deltas": [
+    {
+      "before": {
+        "source": "libs/contracts/src/generated/internal-command-catalog.ts",
+        "dist": "libs/contracts/dist/generated/internal-command-catalog.js",
+        "sourceSha256": "c4742fad73f6e3e0fb264c5988ef47afd1c68f089104a4517d556709739924bb",
+        "distSha256": "23dabf403dbff3720c9d0f618ce16f52454194be82c7091fc90d367b8fbec369"
+      },
+      "after": {
+        "source": "libs/contracts/src/generated/internal-command-catalog.ts",
+        "dist": "libs/contracts/dist/generated/internal-command-catalog.js",
+        "sourceSha256": "f6c81e2cca3f11919cb7f16e908c0e531743ce74841ea547b5d16accd9d29b0d",
+        "distSha256": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6"
+      }
+    }
+  ]
+}

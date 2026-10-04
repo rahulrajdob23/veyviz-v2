@@ -1,0 +1,22 @@
+{
+  "status": "pass",
+  "checks": [
+    "default false: creation/gateway/repair agree",
+    "default true: creation/gateway/repair agree",
+    "cost-cell false: creation/gateway/repair agree",
+    "cost-cell true: creation/gateway/repair agree",
+    "Default and cost-cell exact canonical parity enforced"
+  ],
+  "sources": [
+    {
+      "file": "deploy/k8s/base/platform-core/tenancy/deployment.yaml",
+      "sha256": "bb0efae7347e9fb0749c4301695391dc3cbde03417d742fc912ad4cadb85401d"
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "sha256": "6a1d9c456bd292151bc564ca8b05dd53468123c72600e62252c992d8c4ce0c01"
+    }
+  ],
+  "publicationApproved": false,
+  "deployed": false
+}

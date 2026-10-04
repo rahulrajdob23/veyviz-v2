@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "family": "D16",
+  "mainReceipt": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D16-postcommit-resume-2026-10-03T16-53-11.823Z-e6b274e0-4b16-4cb9-b8ef-f5d36f484d51.json",
+  "mainSha": "cf8b75cd968e67740e037ab279d1a73f8bfef74481389207b94b2313c82dae1a",
+  "independentCold": "artifacts/workflow-recovery-20261001/execution/drawing/D16-independent-cold-2026-10-03T16-58-37.065Z-808a9716-9779-4d56-8df2-a8db0281986a.json",
+  "coldSha": "63ff692074f0ceafd53ee87469d149e23f7d8c2e8b1569d9b9f524fb4b3871b6",
+  "nativeColdChecks": 4,
+  "buildId": "6X1gp20FVY5TWcQdT_cOv",
+  "qualification": "Original actual UI precommit loss/retry and postcommit loss/owner commit retained once. Corrected native BFF retry uses explicitly reconstructed normalized committed-content DTO with actual previous acknowledgment token, not captured wire bytes. Real200/reload preserves audit, IDs, active count and publishedv4; only two existing taxonomy validation fence revisions advance+1. Focused28/canonicalTopologybuild pass; changed-content conflict guards retained. One standalone cold, failed originals preserved. No deployment/external sends."
+}

@@ -159,6 +159,7 @@ test('controlled owner fixture grants only the validated version, capacity and e
   assert.equal(saved.grant.association.tenantId, 'tenant-a');
   assert.deepEqual(saved.scopeCameraRelations, [{ scopeRef: 'scope-1', cameraRef: 'camera-1' }]);
   assert.equal((calls[0] as any).tenantId, 'tenant-a');
+  assert.equal((calls[0] as any).serviceClientId, 'ai-1');
 });
 for (const bad of [
   { capabilityVersions: { fixture_capability: '2' } },

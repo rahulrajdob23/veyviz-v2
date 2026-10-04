@@ -161,5 +161,7 @@ describe('ApiDomainModule route wiring', () => {
     expect(bundle.providers.map((provider) => provider.name)).toContain(
       'ForensicsService',
     );
+    expect(bundle.controllers.map(controller => controller.name)).toContain('MediaController');
+    expect(bundle.providers.map(provider => provider.name)).toEqual(expect.arrayContaining(['MediaService','StorageService']));
   });
 });

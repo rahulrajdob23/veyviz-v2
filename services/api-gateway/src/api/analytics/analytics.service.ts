@@ -71,7 +71,11 @@ type AnalyticsQueueBreachesQuery = {
 
 type AlertStatsMessage = InternalMessage & {
   tenantId: string;
+  view: 'incidents';
+  from: number;
+  to: number;
   agentId?: string;
+  siteId?: string;
   cameraIds?: string[];
   severity?: string;
 };
@@ -492,7 +496,11 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    period: { from?: number; to?: number; siteId?: string } = {},
   ) {
+    const now = Date.now();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
     return this.sendScoped(
       tenantId,
       'analytics.infrastructure.read',
@@ -519,8 +527,11 @@ export class AnalyticsService {
                 withInternalToken({
                   tenantId,
                   agentId,
-                  cameraIds: allowedCameraIds,
-                  severity: 'critical,high,medium,low,attention',
+                  view: 'incidents',
+                  from: period.from ?? startOfToday.getTime(),
+                  to: period.to ?? now,
+                  ...(period.siteId ? { siteId: period.siteId } : {}),
+                  cameraIds: allowedCameraIds ?? [],
                 }) satisfies AlertStatsMessage,
               )
               .pipe(defaultIfEmpty(undefined)),
@@ -1166,14 +1177,31 @@ export class AnalyticsService {
 
     return {
       ...base,
+      ...(stats.completeness === 'complete' || stats.completeness === 'partial'
+        ? { completeness: stats.completeness }
+        : {}),
+      ...(stats.timeBasis === 'detection_event_time'
+        ? { timeBasis: stats.timeBasis }
+        : {}),
+      ...(stats.metric === 'grouped_incidents' ? { metric: stats.metric } : {}),
+      ...(typeof stats.from === 'number' && Number.isSafeInteger(stats.from)
+        ? { from: stats.from }
+        : {}),
+      ...(typeof stats.to === 'number' && Number.isSafeInteger(stats.to)
+        ? { to: stats.to }
+        : {}),
+      ...(typeof stats.generatedAt === 'string' &&
+      stats.generatedAt.length <= 40 && Number.isFinite(Date.parse(stats.generatedAt))
+        ? { generatedAt: stats.generatedAt }
+        : {}),
       alertsByFloor:
-        alertsByFloor.length > 0
+        Array.isArray(stats.byFloorCategory)
           ? alertsByFloor
           : Array.isArray(base.alertsByFloor)
             ? base.alertsByFloor
             : [],
       alertsByZone:
-        alertsByZone.length > 0
+        Array.isArray(stats.byZoneCategory)
           ? alertsByZone
           : Array.isArray(base.alertsByZone)
             ? base.alertsByZone

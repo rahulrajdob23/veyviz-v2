@@ -1,8 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
+import {
+  MeasurementIngestOutcomeSchema,
+  type CanonicalCameraMeasurementFrameV2,
+} from '@veyviz/shared/dist/domain/measurement-v2';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
+import type { RequestUser } from '../../auth/types';
 import { recordQueueBreachIngestion } from '../../common/production-observability';
 
 type InternalPayload = {
@@ -77,6 +83,31 @@ export class AiRuleMeasurementsService {
         downstream: this.unwrapData(downstream),
       },
     };
+  }
+
+  async ingestFrame(
+    tenantId: string,
+    body: CanonicalCameraMeasurementFrameV2,
+    user?: RequestUser,
+  ) {
+    if (
+      user?.principalType !== 'client' ||
+      user.authnMethod !== 'service-client-mtls' ||
+      user.tenantId !== tenantId ||
+      !user.sub
+    ) {
+      throw new ForbiddenException('Measurement frames require an authenticated service client');
+    }
+    const response = await sendNestTcpInternalRpc(
+      this.analyticsClient,
+      {
+        command: 'analytics.measurement-frame.submit',
+        tenantId,
+        payload: this.withInternalToken({ tenantId, body, publisherId: user.sub }),
+      },
+      { timeoutMs: 5000 },
+    );
+    return { data: MeasurementIngestOutcomeSchema.parse(this.unwrapData(response)) };
   }
 
   private withInternalToken<T extends InternalPayload>(

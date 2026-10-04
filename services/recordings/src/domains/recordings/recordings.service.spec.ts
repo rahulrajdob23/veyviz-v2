@@ -1,7 +1,22 @@
 import { NotFoundException } from '@nestjs/common';
 import { RecordingsDomainService } from './recordings.service';
+import { of } from 'rxjs';
 
 describe('RecordingsDomainService', () => {
+  it('validates optional recording site against canonical topology membership before ingest', async () => {
+    const recordings = { ingest: jest.fn().mockResolvedValue({ id: 'recording-a' }) };
+    const topology = { send: jest.fn((pattern) => of(pattern.cmd === 'sites.list' ?
+      { data: [{ id: 'site-a', tenantId: 'tenant-a' }, { id: 'site-b', tenantId: 'tenant-a' }] } :
+      { data: [{ id: 'resource-a', cameraId: 'local-a', siteId: 'site-a', tenantId: 'tenant-a' }], meta: { page: 1, limit: 200 } })) };
+    const service = new RecordingsDomainService(recordings as never, topology as never);
+    const body = { recordingId: 'recording-a', camera: { id: 'local-a' }, site: { id: 'site-a' },
+      floor: { id: 'floor-a' }, zone: { id: 'zone-a' }, time: { start: 100, end: 200 },
+      media: { bucket: 'bucket', objectKey: 'tenants/tenant-a/clip.mp4' } };
+    await service.ingest({ tenantId: 'tenant-a', internalToken, body });
+    expect(recordings.ingest).toHaveBeenCalledWith({ ...body, camera: { id: 'resource-a' } }, 'tenant-a');
+    await expect(service.ingest({ tenantId: 'tenant-a', internalToken, body: { ...body, site: { id: 'site-b' } } })).rejects.toThrow('does not belong');
+    expect(recordings.ingest).toHaveBeenCalledTimes(1);
+  });
   const internalToken = 'test-internal-token';
 
   beforeEach(() => {

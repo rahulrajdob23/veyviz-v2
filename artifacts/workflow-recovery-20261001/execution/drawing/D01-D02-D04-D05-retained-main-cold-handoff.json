@@ -1,0 +1,101 @@
+{
+  "main": {
+    "receipt": "D01-D02-D04-D05-resume-2026-10-03T15-12-12.428Z-7e8c3213-06f7-4599-8886-e9dd17f0f160.json",
+    "sha": "7ddb5ef3783a9e02cab661fa4f7692195c3d0824d164bb02b4be0528dfd73585",
+    "exit": 0,
+    "passed": 4,
+    "sourceGraphFiles": 382,
+    "directPairs": 70,
+    "cleanupErrors": [],
+    "closedPorts": [
+      3001,
+      3100
+    ],
+    "retainedAOwnerDigest": "f19b7714556b2c8da371cd80c529feca23d12f9bcad0a82d6b6b22299a82300b",
+    "realBrowserNewSaves": 2,
+    "realNativePublications": 2
+  },
+  "cold": {
+    "receipt": "D01-D02-D04-D05-independent-cold-2026-10-03T15-13-40.865Z-365019f6-ec8e-4d85-949e-e80366571991.json",
+    "sha": "6e186c8d7a67fa6fc9d9343110d52eb93e22ca425b08c928f9acd7c11aaa4593",
+    "exit": 1,
+    "requiredChecksPassed": [
+      "native_current_camera_draft_publication_exact_D01_D02_D04_D05",
+      "immutable_old_rule_payloads_and_original_calibration_preserved",
+      "unchanged_B_and_native_stable_taxonomy_keys"
+    ],
+    "failure": {
+      "name": "AssertionError",
+      "code": "ERR_ASSERTION",
+      "message": "actual_Analytics_projection_v2_exists"
+    },
+    "beforeWholePresent": true,
+    "afterWholePresent": false,
+    "missingMandatoryClause": "Independent whole CURRENT before/after unchanged remains unexecuted due added downstream assertion; root audit required.",
+    "cleanupErrors": []
+  },
+  "extraUnprovenControl": {
+    "name": "actual_Analytics_projection_v2_exists",
+    "compiledControllerDependencies": [
+      "AnalyticsDomainService",
+      "MeasurementConfigProjectionService",
+      "MeasurementV2Service"
+    ],
+    "configuredProviders": [
+      "AnalyticsDomainService",
+      "MeasurementV2Service"
+    ],
+    "missingFixtureDependency": "MeasurementConfigProjectionService",
+    "source": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts:41",
+    "actualTopologyOutbox": [
+      {
+        "calibrationVersion": {
+          "$numberInt": "1"
+        },
+        "projectionSeq": {
+          "$numberInt": "1"
+        },
+        "status": "retry_pending",
+        "attempts": {
+          "$numberInt": "1"
+        },
+        "deliveredAt": null
+      },
+      {
+        "calibrationVersion": {
+          "$numberInt": "2"
+        },
+        "projectionSeq": {
+          "$numberInt": "2"
+        },
+        "status": "retry_pending",
+        "attempts": {
+          "$numberInt": "1"
+        },
+        "deliveredAt": null
+      }
+    ],
+    "qualification": "Analytics acknowledgment/copy is unproven. Topology actual published complete revisions and new browser owner read are preserved; no product bug or downstream acceptance claim.",
+    "compiledMissingDependencyMessage": "Measurement configuration owner is unavailable",
+    "dependencyQualification": "Read-only compiled constructor mapping plus exact fixture provider list; native RPC error was not retained, so missing-dependency message is source-inferred, not an observed raw error."
+  },
+  "originalFailuresUnchanged": [
+    {
+      "file": "D01-D02-D04-D05-2026-10-03T14-46-08.806Z-23b8f09b-930a-4fd4-a25b-a7acd9a69e5e.json",
+      "sha": "1037277d7ef6bd3b9d73190b8dd2681a5980700b39fcf0bdfa9a7b41a8aca583"
+    },
+    {
+      "file": "D01-D02-D04-D05-2026-10-03T14-55-38.762Z-55bed896-448b-4ed1-b6b5-1bfff8674f1e.json",
+      "sha": "52e7ad5c101a5dced795eb7666b59a4601a4283e820e1b9c08de58ffeedc85c3"
+    },
+    {
+      "file": "D01-D02-D04-D05-2026-10-03T15-02-42.056Z-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2.json",
+      "sha": "b17ce7f9612f15f8ba53b62966789f1ceaa741c041c3743f0a7359d49df3860e"
+    }
+  ],
+  "limits": [
+    "A original draw/save qualified by original source graph; resumed sameDB source graph/current owner digest identical. No whole historical unchanged claim; two legitimate native publications preserve original history plus membership supersession.",
+    "Disabled C intended; Operations unavailable; no physical worker/downstream Analytics acceptance.",
+    "No source/build/shared ledger edits; no cold/browser/owner replay after failure."
+  ]
+}

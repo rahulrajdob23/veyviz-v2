@@ -16,6 +16,7 @@ import {
 import { readPositiveInt } from '../common/values';
 import { aggregateForensicsStatus } from '../services/forensics.store';
 import {
+  isTerminalInternalTaskStatus,
   isTimeoutEligibleInternalTaskStatus,
   normalizeInternalTaskStatus,
 } from '../orchestrator/forensics-state-machine';
@@ -114,6 +115,10 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   private async processClaim(record: ForensicsDispatchRecord): Promise<void> {
     let externalJobId: string | undefined;
     try {
+      if (!await this.outbox.isDispatchCurrent(record)) return;
+      if (record.attemptCount > record.maxAttempts) {
+        throw new Error('Forensics dispatch attempts exhausted after an expired claim');
+      }
       if (record.request.target === 'ai_inbox') {
         if (!this.aiInbox || !isAiInboxTargetEnabled()) {
           throw new Error('Forensics AI Inbox target is unavailable');
@@ -124,6 +129,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
           record.tenantId,
         );
         const { target: _target, ...processorRequest } = record.request;
+        if (!await this.outbox.isDispatchCurrent(record)) return;
         const result = await this.processor.submitSearchTask({
           ...processorRequest,
           processorEndpointUrl,
@@ -132,8 +138,10 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'forensics task failed';
+      if (!await this.outbox.isDispatchCurrent(record)) return;
       if (record.attemptCount >= record.maxAttempts) {
-        await this.outbox.markDead(record, message);
+        try { await this.outbox.markDead(record, message); }
+        catch (fenceError) { if (String(fenceError).includes('dispatch claim lost')) return; throw fenceError; }
         try {
           await this.store.updateSearch(record.tenantId, record.searchId, (current) =>
             this.markTaskFailed(current, record, message),
@@ -148,7 +156,8 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
-      await this.outbox.markRetry(record, message);
+      try { await this.outbox.markRetry(record, message); }
+      catch (fenceError) { if (String(fenceError).includes('dispatch claim lost')) return; throw fenceError; }
       this.logger.warn(
         `Retrying forensics dispatch ${record.searchId}:${record.taskId} after attempt ${record.attemptCount}: ${message}`,
       );
@@ -212,6 +221,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     if (!task) {
       return next;
     }
+    if (isTerminalInternalTaskStatus(normalizeInternalTaskStatus(task))) return current;
 
     const nowIso = new Date().toISOString();
     task.updatedAt = nowIso;
@@ -236,6 +246,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     if (!task) {
       return next;
     }
+    if (isTerminalInternalTaskStatus(normalizeInternalTaskStatus(task))) return current;
 
     const nowIso = new Date().toISOString();
     task.updatedAt = nowIso;

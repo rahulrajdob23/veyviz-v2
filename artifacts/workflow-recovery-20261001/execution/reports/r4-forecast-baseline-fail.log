@@ -1,0 +1,29 @@
+FAIL src/services/report-forecast.spec.ts
+  ● Test suite failed to run
+
+    src/services/report-forecast.spec.ts:1:107 - error TS2307: Cannot find module './report-forecast' or its corresponding type declarations.
+
+    1 import { buildDailyDetectionForecast, empiricalAbsoluteErrorBand, type DailyDetectionForecastInput } from './report-forecast';
+                                                                                                                ~~~~~~~~~~~~~~~~~~~
+    src/services/report-forecast.spec.ts:12:32 - error TS7006: Parameter 'point' implicitly has an 'any' type.
+
+    12     expect(result.forecast.map(point => [point.point,point.lower,point.upper])).toEqual(Array(7).fill([count,count,count]));
+                                      ~~~~~
+    src/services/report-forecast.spec.ts:15:35 - error TS7006: Parameter 'band' implicitly has an 'any' type.
+
+    15     expect(result.calibration.map(band => band.sampleCount)).toEqual([49,48,47,46,45,44,43]);
+                                         ~~~~
+    src/services/report-forecast.spec.ts:21:32 - error TS7006: Parameter 'point' implicitly has an 'any' type.
+
+    21     expect(result.forecast.map(point=>point.point)).toEqual([0,10,20,30,40,50,60]);
+                                      ~~~~~
+    src/services/report-forecast.spec.ts:65:73 - error TS7006: Parameter 'point' implicitly has an 'any' type.
+
+    65     expect(result.status).toBe('available'); expect(result.forecast.map(point=>point.day)).toEqual(['2026-03-26','2026-03-27','2026-03-28','2026-03-29','2026-03-30','2026-03-31','2026-04-01']);
+                                                                               ~~~~~
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        4.57 s
+Ran all test suites matching /src\\services\\report-forecast.spec.ts/i.

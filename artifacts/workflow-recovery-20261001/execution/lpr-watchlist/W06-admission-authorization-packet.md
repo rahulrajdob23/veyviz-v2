@@ -1,0 +1,9 @@
+W06 authorization packet is concrete and read-only. Prepared helper syntax and9 isolation predicates passed; helper SHA cdb7c7fe781a54c8ae6375fcc8aad5a233436624c5eafb268f22ba0088d56e7f. All26 original collections, existing F06 role and real clip bytes remain exact; proposed target is empty.
+
+Proposed permission scope: ONE business-data clone workflow_w06_26ad8a1446c443b1aafeb17999870e63, retaining exact F06 tenant/camera/site/recording/window/bytes; three NEW custom human operator/viewer/foreign-viewer roles and site memberships. Existing roles/bindings are excluded. Operator gains exactly five missing actions: watchlist.people.read, watchlist.matches.read, watchlist.people.write, analytics.infrastructure.read, report.summary.read. Viewer has reads only; foreign viewer is genuinely authenticated in w06-foreign-26ad8a14, bound only to its new empty-camera site.
+
+Native mutators are catalog ensurePermissionCatalogEntries, roles.upsert and bindings.upsert, with actual security-outbox transactions and PolicyAudit entries in one NEW owned audit PostgreSQL database. No existing role expansion or machine/client/certificate changes.
+
+Human-auth prerequisite: actual Keycloak-issued user subjects and authorization-code login. If absent, local realm/user enrollment/credentials and missing human OIDC configuration need explicit additional authorization. No synthetic session/JWT or client-as-viewer substitution.
+
+SourceScope, final R09 Reports freeze and OpenHTTPauth/runtime/browser admission remain open. No mutation/init/runtime/browser occurred. Root must request the specific authorization before execution.

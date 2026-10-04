@@ -1,0 +1,53 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/analytics/O1-grouped-infrastructure-source-before/services__alerts__src__app.service.incident-analytics.spec.ts b/services/alerts/src/app.service.incident-analytics.spec.ts
+index 6281ec68c..4138c75ff 100644
+--- a/artifacts/workflow-recovery-20261001/execution/analytics/O1-grouped-infrastructure-source-before/services__alerts__src__app.service.incident-analytics.spec.ts
++++ b/services/alerts/src/app.service.incident-analytics.spec.ts
+@@ -16,6 +16,48 @@ describe('Alerts-owned grouped incident analytics', () => {
+ 
+   beforeEach(() => aggregate.mockReset().mockResolvedValue([]));
+ 
++  it('groups floor/category and zone/category by incident before counting, without the item limit', async () => {
++    const byFloorCategory = [
++      { floorId: 'floor-a', floorName: 'Floor A', category: 'operational', count: 74 },
++      { floorId: 'floor-a', floorName: 'Floor A', category: 'suspicious', count: 3 },
++    ];
++    const byZoneCategory = [
++      { zoneId: 'zone-a', zoneName: 'Zone A', category: 'operational', count: 74 },
++    ];
++    aggregate.mockResolvedValue([{ byFloorCategory, byZoneCategory, items: [] }]);
++    expect(await service.incidentAnalytics(query)).toMatchObject({ byFloorCategory, byZoneCategory });
++    const facets = aggregate.mock.calls[0][0].at(-1).$facet;
++    for (const [facet, field] of [['byFloorCategory', 'floor'], ['byZoneCategory', 'zone']] as const) {
++      expect(facets[facet][1].$group._id).toBe('$incidentId');
++      expect(facets[facet][3].$group).toEqual({
++        _id: {
++          id: { $ifNull: [`$${field}Id`, 'unknown'] },
++          category: { $ifNull: ['$category', 'unknown'] },
++        },
++        name: { $first: `$${field}Name` },
++        count: { $sum: 1 },
++      });
++      expect(facets[facet]).toContainEqual({
++        $project: {
++          _id: 0,
++          [`${field}Id`]: '$_id.id',
++          [`${field}Name`]: '$name',
++          category: '$_id.category',
++          count: 1,
++        },
++      });
++      expect(facets[facet].some((stage: object) => '$limit' in stage)).toBe(false);
++    }
++  });
++
++  it('returns authoritative empty crossgroups when no incidents match', async () => {
++    expect(await service.incidentAnalytics({ ...query, cameraIds: [] })).toMatchObject({
++      byFloorCategory: [],
++      byZoneCategory: [],
++    });
++    expect(aggregate.mock.calls[0][0][0].$match.cameraId).toEqual({ $in: [] });
++  });
++
+   it('counts a group of 74 detections as one incident and 74 detections', async () => {
+     // Mongo's facet result: the pipeline shape below pins the real grouping operation.
+     aggregate.mockResolvedValue([

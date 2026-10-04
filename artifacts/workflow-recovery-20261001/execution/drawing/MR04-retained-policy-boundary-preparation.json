@@ -1,0 +1,2114 @@
+{
+  "preparationOnly": true,
+  "literal": "Below/equal/above each limit; schedule closed/open; independent cooldown and reset. Comparison boundary and schedule timezone explicit; suppress only intended rule; no cross-rule policy bleed.",
+  "policy": {
+    "file": "two-rule-policy-frame-2026-10-02T13-20-56.567Z-3047ee62-1761-4705-9485-4f84e9377cd6.json",
+    "sha": "13f80fc296a0e9f9fb635ab1446576d18eae6e7f01c7331996f387524596ab19",
+    "completedChecks": 14,
+    "cases": [
+      {
+        "name": "schedule",
+        "dbName": "workflow_two_rules_583c280db6a842f7a656abf53d30cb80",
+        "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+        "clock": "2026-10-05T04:29:59.000Z",
+        "rules": [
+          {
+            "ruleId": "queue-rule",
+            "ruleRevisionId": "queue-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "queue_depth",
+                  "comparison": "gte",
+                  "value": 10
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "windows",
+              "timezone": "Asia/Kolkata",
+              "windows": [
+                {
+                  "days": [
+                    "mon"
+                  ],
+                  "startMinuteOfDay": 600,
+                  "endMinuteOfDay": 601
+                }
+              ]
+            },
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 0,
+              "evidenceLossGraceSeconds": 0
+            }
+          },
+          {
+            "ruleId": "crowd-rule",
+            "ruleRevisionId": "crowd-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 15
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "UTC",
+              "windows": []
+            },
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 0,
+              "evidenceLossGraceSeconds": 0
+            }
+          }
+        ],
+        "frames": [
+          {
+            "offset": 0,
+            "eventId": "frame-schedule-0-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:29:59.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 1,
+              "measurement_current_state": 2,
+              "measurement_history": 1,
+              "rule_episodes": 1,
+              "analytics_business_outbox": 1,
+              "alerts": 1,
+              "alerts_incident_journal": 1,
+              "alerts_incident_changes": 1
+            }
+          },
+          {
+            "offset": 1,
+            "eventId": "frame-schedule-1-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:00.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 2,
+              "measurement_current_state": 2,
+              "measurement_history": 1,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 3,
+              "alerts": 3,
+              "alerts_incident_journal": 3,
+              "alerts_incident_changes": 3
+            }
+          },
+          {
+            "offset": 60,
+            "eventId": "frame-schedule-2-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:59.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 3,
+              "measurement_current_state": 2,
+              "measurement_history": 2,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 5,
+              "alerts": 5,
+              "alerts_incident_journal": 5,
+              "alerts_incident_changes": 5
+            }
+          },
+          {
+            "offset": 61,
+            "eventId": "frame-schedule-3-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:31:00.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 4,
+              "measurement_current_state": 2,
+              "measurement_history": 2,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 7,
+              "alerts": 6,
+              "alerts_incident_journal": 6,
+              "alerts_incident_changes": 6
+            }
+          }
+        ],
+        "checks": [
+          "t+0s: queue detections0/incidents0, crowd detections1/active incident1; exact frame replay unchanged",
+          "t+1s: queue detections1/incidents1, crowd detections2/active incident1; exact frame replay unchanged",
+          "t+60s: queue detections2/incidents1, crowd detections3/active incident1; exact frame replay unchanged",
+          "t+61s: queue detections2/incidents1, crowd detections4/active incident1; exact frame replay unchanged",
+          "Exact delivered native ACKs and cold identities; queue-only closure creates no detection/notification and preserves active crowd"
+        ],
+        "final": {
+          "counts": {
+            "measurement_inbox": 4,
+            "measurement_current_state": 2,
+            "measurement_history": 2,
+            "rule_episodes": 2,
+            "analytics_business_outbox": 7,
+            "alerts": 6,
+            "alerts_incident_journal": 6,
+            "alerts_incident_changes": 6
+          },
+          "episodes": [
+            {
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+              "active": true,
+              "phase": "open",
+              "openedAt": 1791174599000,
+              "lastEvidenceAt": 1791174660000
+            },
+            {
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+              "active": false,
+              "phase": "closed",
+              "openedAt": 1791174600000,
+              "closedAt": 1791174660000,
+              "closeReason": "schedule_ended",
+              "cooldownUntil": 1791174660000,
+              "lastEvidenceAt": 1791174659000
+            }
+          ],
+          "incidents": [
+            {
+              "id": "58669d8c-2a04-4a20-910e-865ed29404e4",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 4,
+              "cameraId": "camera-schedule",
+              "siteId": "site-schedule",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            },
+            {
+              "id": "079d68f9-a8a5-4d7c-af24-b9eaf15c530c",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+              "lifecycle": "rule_episode",
+              "status": "closed",
+              "detectionCount": 2,
+              "cameraId": "camera-schedule",
+              "siteId": "site-schedule",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium",
+              "closedAt": 1791174660000,
+              "closeReason": "schedule_ended"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+                "operation": "open",
+                "incidentId": "58669d8c-2a04-4a20-910e-865ed29404e4",
+                "sourceEventId": "frame-schedule-0-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-schedule-0-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T04:29:59.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+              "status": "delivered",
+              "operationSequence": 2,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+                "operation": "observe",
+                "incidentId": "58669d8c-2a04-4a20-910e-865ed29404e4",
+                "sourceEventId": "frame-schedule-1-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-schedule-1-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:00.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+              "status": "delivered",
+              "operationSequence": 3,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+                "operation": "observe",
+                "incidentId": "58669d8c-2a04-4a20-910e-865ed29404e4",
+                "sourceEventId": "frame-schedule-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-schedule-2-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:59.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+              "status": "delivered",
+              "operationSequence": 4,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-f4fc6e90b6b79c63a6fec3c26bb3f64aa9fe4563",
+                "operation": "observe",
+                "incidentId": "58669d8c-2a04-4a20-910e-865ed29404e4",
+                "sourceEventId": "frame-schedule-3-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-schedule-3-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:31:00.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+                "operation": "open",
+                "incidentId": "079d68f9-a8a5-4d7c-af24-b9eaf15c530c",
+                "sourceEventId": "frame-schedule-1-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-schedule-1-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T04:30:00.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+              "status": "delivered",
+              "operationSequence": 2,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+                "operation": "observe",
+                "incidentId": "079d68f9-a8a5-4d7c-af24-b9eaf15c530c",
+                "sourceEventId": "frame-schedule-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-schedule-2-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:59.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.close",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+              "status": "delivered",
+              "operationSequence": 3,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+                "operation": "close",
+                "incidentId": "079d68f9-a8a5-4d7c-af24-b9eaf15c530c",
+                "sourceEventId": "frame-schedule-3-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-schedule-3-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "closedAt": "2026-10-05T04:31:00.000Z",
+              "reason": "schedule_ended"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:02ee9a7d5dcff172b0c42fb6a1d0301f789061064b35c37de43e44d26d7ce9a7",
+              "ts": 1791174600000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-schedule-1-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:0cc0142c12ec37d80767e08a4db56f3279469623d884a4f5e574fa8c536fd7cc",
+              "ts": 1791174599000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-schedule-0-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:686b77d9ef786ee9a25d2bd34bb4b3e2a72d85de6b32da7606011c180148c865",
+              "ts": 1791174659000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-schedule-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:717e8aacf8c027c7801b63f8e811132930fa19bf374b1fe9dbe8912d732b1bd0",
+              "ts": 1791174660000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-schedule-3-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:9489ca09357b004f60c9753ea73c2cf7c9b827ab1e3f392b9f8be16b8992737f",
+              "ts": 1791174600000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-schedule-1-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:c13be7ad13ef117468f0c470e44bf37f659c946e5b5b61e1865dde41185667d6",
+              "ts": 1791174659000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-schedule-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+            }
+          ],
+          "dailyTotal": 6
+        }
+      },
+      {
+        "name": "reset-cooldown",
+        "dbName": "workflow_two_rules_2870ce3a97d349e89f5b57edf04c24e5",
+        "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+        "clock": "2026-10-05T04:29:59.000Z",
+        "rules": [
+          {
+            "ruleId": "queue-rule",
+            "ruleRevisionId": "queue-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "queue_depth",
+                  "comparison": "gte",
+                  "value": 10
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "UTC",
+              "windows": []
+            },
+            "episodePolicy": {
+              "clearDurationSeconds": 10,
+              "cooldownSeconds": 20,
+              "evidenceLossGraceSeconds": 0
+            }
+          },
+          {
+            "ruleId": "crowd-rule",
+            "ruleRevisionId": "crowd-rule-revision",
+            "ruleHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 15
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "UTC",
+              "windows": []
+            },
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 0,
+              "evidenceLossGraceSeconds": 0
+            }
+          }
+        ],
+        "frames": [
+          {
+            "offset": 0,
+            "eventId": "frame-reset-cooldown-0-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:29:59.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 1,
+              "measurement_current_state": 2,
+              "measurement_history": 1,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 2,
+              "alerts": 2,
+              "alerts_incident_journal": 2,
+              "alerts_incident_changes": 2
+            }
+          },
+          {
+            "offset": 1,
+            "eventId": "frame-reset-cooldown-1-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:00.000Z",
+            "queueDepth": 0,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 2,
+              "measurement_current_state": 2,
+              "measurement_history": 1,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 3,
+              "alerts": 3,
+              "alerts_incident_journal": 3,
+              "alerts_incident_changes": 3
+            }
+          },
+          {
+            "offset": 5,
+            "eventId": "frame-reset-cooldown-2-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:04.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 3,
+              "measurement_current_state": 2,
+              "measurement_history": 2,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 5,
+              "alerts": 5,
+              "alerts_incident_journal": 5,
+              "alerts_incident_changes": 5
+            }
+          },
+          {
+            "offset": 6,
+            "eventId": "frame-reset-cooldown-3-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:05.000Z",
+            "queueDepth": 0,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 4,
+              "measurement_current_state": 2,
+              "measurement_history": 2,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 6,
+              "alerts": 6,
+              "alerts_incident_journal": 6,
+              "alerts_incident_changes": 6
+            }
+          },
+          {
+            "offset": 15,
+            "eventId": "frame-reset-cooldown-4-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:14.000Z",
+            "queueDepth": 0,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 5,
+              "measurement_current_state": 2,
+              "measurement_history": 3,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 7,
+              "alerts": 7,
+              "alerts_incident_journal": 7,
+              "alerts_incident_changes": 7
+            }
+          },
+          {
+            "offset": 16,
+            "eventId": "frame-reset-cooldown-5-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:15.000Z",
+            "queueDepth": 0,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 6,
+              "measurement_current_state": 2,
+              "measurement_history": 3,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 9,
+              "alerts": 8,
+              "alerts_incident_journal": 8,
+              "alerts_incident_changes": 8
+            }
+          },
+          {
+            "offset": 35,
+            "eventId": "frame-reset-cooldown-6-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:34.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 7,
+              "measurement_current_state": 2,
+              "measurement_history": 4,
+              "rule_episodes": 2,
+              "analytics_business_outbox": 10,
+              "alerts": 9,
+              "alerts_incident_journal": 9,
+              "alerts_incident_changes": 9
+            }
+          },
+          {
+            "offset": 36,
+            "eventId": "frame-reset-cooldown-7-3047ee62-1761-4705-9485-4f84e9377cd6",
+            "occurredAt": "2026-10-05T04:30:35.000Z",
+            "queueDepth": 12,
+            "occupancy": 20,
+            "coldCounts": {
+              "measurement_inbox": 8,
+              "measurement_current_state": 2,
+              "measurement_history": 4,
+              "rule_episodes": 3,
+              "analytics_business_outbox": 12,
+              "alerts": 11,
+              "alerts_incident_journal": 11,
+              "alerts_incident_changes": 11
+            }
+          }
+        ],
+        "checks": [
+          "t+0s: queue detections1/incidents1, crowd detections1/active incident1; exact frame replay unchanged",
+          "t+1s: queue detections1/incidents1, crowd detections2/active incident1; exact frame replay unchanged",
+          "t+5s: queue detections2/incidents1, crowd detections3/active incident1; exact frame replay unchanged",
+          "t+6s: queue detections2/incidents1, crowd detections4/active incident1; exact frame replay unchanged",
+          "t+15s: queue detections2/incidents1, crowd detections5/active incident1; exact frame replay unchanged",
+          "t+16s: queue detections2/incidents1, crowd detections6/active incident1; exact frame replay unchanged",
+          "t+35s: queue detections2/incidents1, crowd detections7/active incident1; exact frame replay unchanged",
+          "t+36s: queue detections3/incidents2, crowd detections8/active incident1; exact frame replay unchanged",
+          "Exact delivered native ACKs and cold identities; queue-only closure creates no detection/notification and preserves active crowd"
+        ],
+        "final": {
+          "counts": {
+            "measurement_inbox": 8,
+            "measurement_current_state": 2,
+            "measurement_history": 4,
+            "rule_episodes": 3,
+            "analytics_business_outbox": 12,
+            "alerts": 11,
+            "alerts_incident_journal": 11,
+            "alerts_incident_changes": 11
+          },
+          "episodes": [
+            {
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "active": true,
+              "phase": "open",
+              "openedAt": 1791174599000,
+              "lastEvidenceAt": 1791174635000
+            },
+            {
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+              "active": false,
+              "phase": "closed",
+              "openedAt": 1791174599000,
+              "closedAt": 1791174615000,
+              "closeReason": "condition_cleared",
+              "cooldownUntil": 1791174635000,
+              "lastEvidenceAt": 1791174614000
+            },
+            {
+              "ruleId": "queue-rule",
+              "episodeId": "ep-1dd25bf7945d485cb3dc03c50b5e5868dabeac88",
+              "active": true,
+              "phase": "open",
+              "openedAt": 1791174635000,
+              "lastEvidenceAt": 1791174635000,
+              "predecessorEpisodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3"
+            }
+          ],
+          "incidents": [
+            {
+              "id": "877007cd-fded-430d-8ee9-582133436bbb",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 8,
+              "cameraId": "camera-reset-cooldown",
+              "siteId": "site-reset-cooldown",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            },
+            {
+              "id": "ec17c41b-759e-4d00-a961-238865e4bd6a",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+              "lifecycle": "rule_episode",
+              "status": "closed",
+              "detectionCount": 2,
+              "cameraId": "camera-reset-cooldown",
+              "siteId": "site-reset-cooldown",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium",
+              "closedAt": 1791174615000,
+              "closeReason": "condition_cleared"
+            },
+            {
+              "id": "c063bb66-0dae-443f-8b47-faa2b19f9eb7",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-1dd25bf7945d485cb3dc03c50b5e5868dabeac88",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-reset-cooldown",
+              "siteId": "site-reset-cooldown",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "open",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-0-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-0-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T04:29:59.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 2,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "observe",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-1-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-1-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:00.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 3,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "observe",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-2-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:04.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 4,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "observe",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-3-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-3-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:05.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 5,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "observe",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-4-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-4-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:14.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 6,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "observe",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-5-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-5-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:15.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 7,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "observe",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-6-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-6-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:34.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+              "status": "delivered",
+              "operationSequence": 8,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-0054f749400b17152839c1aa4d94146b7533980c",
+                "operation": "observe",
+                "incidentId": "877007cd-fded-430d-8ee9-582133436bbb",
+                "sourceEventId": "frame-reset-cooldown-7-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-7-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:35.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-1dd25bf7945d485cb3dc03c50b5e5868dabeac88",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-1dd25bf7945d485cb3dc03c50b5e5868dabeac88",
+                "operation": "open",
+                "incidentId": "c063bb66-0dae-443f-8b47-faa2b19f9eb7",
+                "sourceEventId": "frame-reset-cooldown-7-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-7-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T04:30:35.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+                "operation": "open",
+                "incidentId": "ec17c41b-759e-4d00-a961-238865e4bd6a",
+                "sourceEventId": "frame-reset-cooldown-0-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-0-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-05T04:29:59.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.observe",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+              "status": "delivered",
+              "operationSequence": 2,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+                "operation": "observe",
+                "incidentId": "ec17c41b-759e-4d00-a961-238865e4bd6a",
+                "sourceEventId": "frame-reset-cooldown-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-2-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "occurredAt": "2026-10-05T04:30:04.000Z"
+            },
+            {
+              "command": "alerts.rule-episode.close",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+              "status": "delivered",
+              "operationSequence": 3,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+                "operation": "close",
+                "incidentId": "ec17c41b-759e-4d00-a961-238865e4bd6a",
+                "sourceEventId": "frame-reset-cooldown-5-3047ee62-1761-4705-9485-4f84e9377cd6"
+              },
+              "sourceEventId": "frame-reset-cooldown-5-3047ee62-1761-4705-9485-4f84e9377cd6",
+              "closedAt": "2026-10-05T04:30:15.000Z",
+              "reason": "condition_cleared"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:24999b417f6849c1fc2d8ad01fa9216a71369c613e6cadb6d0b6c6eddc53c4b9",
+              "ts": 1791174614000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-4-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:2a8ba8d305c8cb10bab63d49afcee00a5a88d548fc48d54c01939ea56e64d85d",
+              "ts": 1791174600000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-1-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:6182c31d77fa0ca95ce68e3e1629256d7604ea496bc9b4d21d6156d7fcf49b17",
+              "ts": 1791174615000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-5-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:9a274391035676bc53c5037bf6fb54fa8a075c285e410ebb7e7e2c101e2787b3",
+              "ts": 1791174605000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-3-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:b2bd7437f687043438a51d8bd75a90dc50898d2e773fe12fac7206aafd2d1a76",
+              "ts": 1791174599000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-0-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:ba151767c117bf2415a23851e564c7f36c521b07918901ffeab22a224ad6202e",
+              "ts": 1791174604000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:c3503e907a6818c1959fe085c0a0ee59cde1d305e2739ba9f06495e771144912",
+              "ts": 1791174599000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-0-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:d68759f286a1c8b7da6602ec1b60212062948ce038c4ea44b7af57dd4b931801",
+              "ts": 1791174634000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-6-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:ddfb7809c639e7e11afd1052714da489f683de2d83485b38ba73a4fa47056430",
+              "ts": 1791174635000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-7-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:eec676cd4b885349b63c892ca2e710f4b7268d8a3bdfec718d1c6e5495c46ae3",
+              "ts": 1791174635000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-7-3047ee62-1761-4705-9485-4f84e9377cd6"
+            },
+            {
+              "id": "rule-episode:f7bea4cee4dfd68f21d0b29cdeef3a9cbebf695161480f45446e08ec9223a50b",
+              "ts": 1791174604000,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-reset-cooldown-2-3047ee62-1761-4705-9485-4f84e9377cd6"
+            }
+          ],
+          "dailyTotal": 11
+        }
+      }
+    ]
+  },
+  "boundary": {
+    "file": "two-rule-frame-alerts-2026-10-02T12-38-54.746Z-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9.json",
+    "sha": "553529da7c0de07e9f55004ac8d4d4d6bbe0700bc6bcb139d13c1e867dd908a9",
+    "completedCases": 9,
+    "cases": [
+      {
+        "name": "neither",
+        "dbName": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+        "tenantId": "tenant-664d6eb2-f59b-4fdc-8412-72bd01c3f475",
+        "comparison": "gte",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 0,
+        "occupancy": 0,
+        "expectedOpenings": 0,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 0,
+            "analytics_business_outbox": 0,
+            "alerts": 0,
+            "alerts_incident_journal": 0,
+            "alerts_incident_changes": 0
+          },
+          "episodes": [],
+          "incidents": [],
+          "outbox": [],
+          "sources": [],
+          "dailyTotal": 0
+        }
+      },
+      {
+        "name": "queue-only",
+        "dbName": "workflow_two_rules_5be1d8b5559745dfa74667d30ce8ead7",
+        "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+        "comparison": "gte",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 12,
+        "occupancy": 0,
+        "expectedOpenings": 1,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 1,
+            "analytics_business_outbox": 1,
+            "alerts": 1,
+            "alerts_incident_journal": 1,
+            "alerts_incident_changes": 1
+          },
+          "episodes": [
+            {
+              "ruleId": "queue-rule",
+              "episodeId": "ep-6cd1d294a6ca9db8772e812479c30db5399a8d3f",
+              "active": true,
+              "phase": "open"
+            }
+          ],
+          "incidents": [
+            {
+              "id": "4effbc5e-c339-45f0-933c-2cd5518e6f7a",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-6cd1d294a6ca9db8772e812479c30db5399a8d3f",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-queue-only",
+              "siteId": "site-queue-only",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-6cd1d294a6ca9db8772e812479c30db5399a8d3f",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-6cd1d294a6ca9db8772e812479c30db5399a8d3f",
+                "operation": "open",
+                "incidentId": "4effbc5e-c339-45f0-933c-2cd5518e6f7a",
+                "sourceEventId": "frame-queue-only-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-queue-only-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:41.772Z"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:4f383c4c4dd1510aa8355bfa67a66abfb5ebf543c79f315e15b4b7058a3e1133",
+              "ts": 1790944721772,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-queue-only-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            }
+          ],
+          "dailyTotal": 1
+        }
+      },
+      {
+        "name": "crowd-only",
+        "dbName": "workflow_two_rules_3480c248156749eb89c5d645fa0003bf",
+        "tenantId": "tenant-dc18e745-ff1d-4b7d-a156-95fc254230da",
+        "comparison": "gte",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 0,
+        "occupancy": 20,
+        "expectedOpenings": 1,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 1,
+            "analytics_business_outbox": 1,
+            "alerts": 1,
+            "alerts_incident_journal": 1,
+            "alerts_incident_changes": 1
+          },
+          "episodes": [
+            {
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-6f87d465f0b8a0f03ef04cac55f78155720e8f2d",
+              "active": true,
+              "phase": "open"
+            }
+          ],
+          "incidents": [
+            {
+              "id": "504853b6-d569-42e4-9b42-6ba5d3c44847",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-6f87d465f0b8a0f03ef04cac55f78155720e8f2d",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-crowd-only",
+              "siteId": "site-crowd-only",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-6f87d465f0b8a0f03ef04cac55f78155720e8f2d",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-dc18e745-ff1d-4b7d-a156-95fc254230da",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-6f87d465f0b8a0f03ef04cac55f78155720e8f2d",
+                "operation": "open",
+                "incidentId": "504853b6-d569-42e4-9b42-6ba5d3c44847",
+                "sourceEventId": "frame-crowd-only-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-crowd-only-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:42.501Z"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:3191d2ba7dfd9b2ffa758bea866de3a50b03a50f70ecfd3ecf684cdc05795623",
+              "ts": 1790944722501,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-crowd-only-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            }
+          ],
+          "dailyTotal": 1
+        }
+      },
+      {
+        "name": "both",
+        "dbName": "workflow_two_rules_e26b5bf82c0f4f8c9d7ed524a57acc3d",
+        "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+        "comparison": "gte",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 12,
+        "occupancy": 20,
+        "expectedOpenings": 2,
+        "final": {
+          "counts": {
+            "measurement_inbox": 2,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 2,
+            "analytics_business_outbox": 3,
+            "alerts": 2,
+            "alerts_incident_journal": 2,
+            "alerts_incident_changes": 2
+          },
+          "episodes": [
+            {
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-698442071b3f83260e3f60ccbff3d1b86795cfab",
+              "active": true,
+              "phase": "open"
+            },
+            {
+              "ruleId": "queue-rule",
+              "episodeId": "ep-00bc2a32e3c3da5fdf4807f35dfa337aca177e5a",
+              "active": false,
+              "phase": "closed",
+              "closeReason": "condition_cleared"
+            }
+          ],
+          "incidents": [
+            {
+              "id": "04551721-2652-440f-ab0f-968fd6658c5e",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-698442071b3f83260e3f60ccbff3d1b86795cfab",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-both",
+              "siteId": "site-both",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            },
+            {
+              "id": "24e0f31e-d958-4a3c-9646-ff6a18633ab9",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-00bc2a32e3c3da5fdf4807f35dfa337aca177e5a",
+              "lifecycle": "rule_episode",
+              "status": "closed",
+              "detectionCount": 1,
+              "cameraId": "camera-both",
+              "siteId": "site-both",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium",
+              "closeReason": "condition_cleared"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-698442071b3f83260e3f60ccbff3d1b86795cfab",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-698442071b3f83260e3f60ccbff3d1b86795cfab",
+                "operation": "open",
+                "incidentId": "04551721-2652-440f-ab0f-968fd6658c5e",
+                "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:43.202Z"
+            },
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-00bc2a32e3c3da5fdf4807f35dfa337aca177e5a",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-00bc2a32e3c3da5fdf4807f35dfa337aca177e5a",
+                "operation": "open",
+                "incidentId": "24e0f31e-d958-4a3c-9646-ff6a18633ab9",
+                "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:43.202Z"
+            },
+            {
+              "command": "alerts.rule-episode.close",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-00bc2a32e3c3da5fdf4807f35dfa337aca177e5a",
+              "status": "delivered",
+              "operationSequence": 2,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-00bc2a32e3c3da5fdf4807f35dfa337aca177e5a",
+                "operation": "close",
+                "incidentId": "24e0f31e-d958-4a3c-9646-ff6a18633ab9",
+                "sourceEventId": "clear-queue-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "clear-queue-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:72537cab7d92e1d78c9f54a32b9f3e80a1f32aedd75aed54d08233d52e363bcb",
+              "ts": 1790944723202,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            },
+            {
+              "id": "rule-episode:9c3419d76f2f68c319e17490d66652d20ae8d550641f32c63347e5d2acc4892c",
+              "ts": 1790944723202,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            }
+          ],
+          "dailyTotal": 2
+        }
+      },
+      {
+        "name": "both-below",
+        "dbName": "workflow_two_rules_6ce7494b3b1b4fb3b6c79813cf82ce86",
+        "tenantId": "tenant-1e55f5dc-f8e0-498d-b0a4-c270aeec8b50",
+        "comparison": "gt",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 9,
+        "occupancy": 14,
+        "expectedOpenings": 0,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 0,
+            "analytics_business_outbox": 0,
+            "alerts": 0,
+            "alerts_incident_journal": 0,
+            "alerts_incident_changes": 0
+          },
+          "episodes": [],
+          "incidents": [],
+          "outbox": [],
+          "sources": [],
+          "dailyTotal": 0
+        }
+      },
+      {
+        "name": "both-equal",
+        "dbName": "workflow_two_rules_21e07ce65d2d49cea9be8c1fc7c2ba0a",
+        "tenantId": "tenant-4687b721-1e3f-440c-9931-5ce54750c78b",
+        "comparison": "gt",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 10,
+        "occupancy": 15,
+        "expectedOpenings": 0,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 0,
+            "analytics_business_outbox": 0,
+            "alerts": 0,
+            "alerts_incident_journal": 0,
+            "alerts_incident_changes": 0
+          },
+          "episodes": [],
+          "incidents": [],
+          "outbox": [],
+          "sources": [],
+          "dailyTotal": 0
+        }
+      },
+      {
+        "name": "queue-just-above",
+        "dbName": "workflow_two_rules_e668502de0224c588cf0b6be948bd285",
+        "tenantId": "tenant-54649e91-5713-45fe-90f2-637b6962e4d4",
+        "comparison": "gt",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 11,
+        "occupancy": 15,
+        "expectedOpenings": 1,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 1,
+            "analytics_business_outbox": 1,
+            "alerts": 1,
+            "alerts_incident_journal": 1,
+            "alerts_incident_changes": 1
+          },
+          "episodes": [
+            {
+              "ruleId": "queue-rule",
+              "episodeId": "ep-8af232655e52bad076de26e2f16c273a13569f6c",
+              "active": true,
+              "phase": "open"
+            }
+          ],
+          "incidents": [
+            {
+              "id": "3aaaa4bd-cc88-4949-8554-d1d6f969360b",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-8af232655e52bad076de26e2f16c273a13569f6c",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-queue-just-above",
+              "siteId": "site-queue-just-above",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-8af232655e52bad076de26e2f16c273a13569f6c",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-54649e91-5713-45fe-90f2-637b6962e4d4",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-8af232655e52bad076de26e2f16c273a13569f6c",
+                "operation": "open",
+                "incidentId": "3aaaa4bd-cc88-4949-8554-d1d6f969360b",
+                "sourceEventId": "frame-queue-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-queue-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:45.463Z"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:800c45fc7ff4d2bf172a68973f9f74d413e93a5324ffa36e8c3c12f6ea2b5391",
+              "ts": 1790944725463,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-queue-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            }
+          ],
+          "dailyTotal": 1
+        }
+      },
+      {
+        "name": "crowd-just-above",
+        "dbName": "workflow_two_rules_2e4002df5db540d59006cd23c72377e2",
+        "tenantId": "tenant-f5e80521-66ce-4886-88b7-52bbeaebb825",
+        "comparison": "gt",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 10,
+        "occupancy": 16,
+        "expectedOpenings": 1,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 1,
+            "analytics_business_outbox": 1,
+            "alerts": 1,
+            "alerts_incident_journal": 1,
+            "alerts_incident_changes": 1
+          },
+          "episodes": [
+            {
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-26b1d35a3cc1e34d6e18443abe05f0c508dba53f",
+              "active": true,
+              "phase": "open"
+            }
+          ],
+          "incidents": [
+            {
+              "id": "96294e48-4082-4560-b173-5088fc5dfb73",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-26b1d35a3cc1e34d6e18443abe05f0c508dba53f",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-crowd-just-above",
+              "siteId": "site-crowd-just-above",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-26b1d35a3cc1e34d6e18443abe05f0c508dba53f",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-f5e80521-66ce-4886-88b7-52bbeaebb825",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-26b1d35a3cc1e34d6e18443abe05f0c508dba53f",
+                "operation": "open",
+                "incidentId": "96294e48-4082-4560-b173-5088fc5dfb73",
+                "sourceEventId": "frame-crowd-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-crowd-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:46.185Z"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:711bb2196af162085029edddaecaeaad5b72f0ef5eaa70c7fdb323bd1311db04",
+              "ts": 1790944726185,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-crowd-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            }
+          ],
+          "dailyTotal": 1
+        }
+      },
+      {
+        "name": "both-just-above",
+        "dbName": "workflow_two_rules_9f96f23658164e1f98806f8a6c680a40",
+        "tenantId": "tenant-9bd4f7a8-43fb-4d8e-97df-6c7642d99e02",
+        "comparison": "gt",
+        "queueThreshold": 10,
+        "crowdThreshold": 15,
+        "queueDepth": 11,
+        "occupancy": 16,
+        "expectedOpenings": 2,
+        "final": {
+          "counts": {
+            "measurement_inbox": 1,
+            "measurement_current_state": 2,
+            "measurement_history": 1,
+            "rule_episodes": 2,
+            "analytics_business_outbox": 2,
+            "alerts": 2,
+            "alerts_incident_journal": 2,
+            "alerts_incident_changes": 2
+          },
+          "episodes": [
+            {
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-1212444fede5c6c141e163299e4bf0f71ada87e7",
+              "active": true,
+              "phase": "open"
+            },
+            {
+              "ruleId": "queue-rule",
+              "episodeId": "ep-e2c583616aa566cfb3b7e934f4cecb0a83354d2a",
+              "active": true,
+              "phase": "open"
+            }
+          ],
+          "incidents": [
+            {
+              "id": "37e11f4f-0815-49be-8290-b29524b9db3e",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-1212444fede5c6c141e163299e4bf0f71ada87e7",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-both-just-above",
+              "siteId": "site-both-just-above",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            },
+            {
+              "id": "16cbb238-56fe-43e6-94ec-dab687fff0e5",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-e2c583616aa566cfb3b7e934f4cecb0a83354d2a",
+              "lifecycle": "rule_episode",
+              "status": "active",
+              "detectionCount": 1,
+              "cameraId": "camera-both-just-above",
+              "siteId": "site-both-just-above",
+              "type": "synthetic_threshold_pair",
+              "severity": "medium"
+            }
+          ],
+          "outbox": [
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "crowd-rule",
+              "episodeId": "ep-1212444fede5c6c141e163299e4bf0f71ada87e7",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-9bd4f7a8-43fb-4d8e-97df-6c7642d99e02",
+                "ruleId": "crowd-rule",
+                "episodeId": "ep-1212444fede5c6c141e163299e4bf0f71ada87e7",
+                "operation": "open",
+                "incidentId": "37e11f4f-0815-49be-8290-b29524b9db3e",
+                "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:46.897Z"
+            },
+            {
+              "command": "alerts.rule-episode.open",
+              "ruleId": "queue-rule",
+              "episodeId": "ep-e2c583616aa566cfb3b7e934f4cecb0a83354d2a",
+              "status": "delivered",
+              "operationSequence": 1,
+              "ownerReceipt": {
+                "status": "accepted",
+                "tenantId": "tenant-9bd4f7a8-43fb-4d8e-97df-6c7642d99e02",
+                "ruleId": "queue-rule",
+                "episodeId": "ep-e2c583616aa566cfb3b7e934f4cecb0a83354d2a",
+                "operation": "open",
+                "incidentId": "16cbb238-56fe-43e6-94ec-dab687fff0e5",
+                "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+              },
+              "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9",
+              "geometryId": "geometry-a",
+              "alertTypeKey": "synthetic_threshold_pair",
+              "openedAt": "2026-10-02T12:38:46.897Z"
+            }
+          ],
+          "sources": [
+            {
+              "id": "rule-episode:6d1f74fd9eec000b49f983a0975e890b5b098ceb7cc7250e138cc0f03b142c64",
+              "ts": 1790944726897,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "crowd-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            },
+            {
+              "id": "rule-episode:9e07d4c0cb96092b613f99aedbb042666dbf8d7608caeef1317d9da6e779bc56",
+              "ts": 1790944726897,
+              "type": "synthetic_threshold_pair",
+              "ruleId": "queue-rule",
+              "geometryId": "geometry-a",
+              "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+            }
+          ],
+          "dailyTotal": 2
+        }
+      }
+    ]
+  },
+  "pins": [
+    {
+      "source": "services/analytics/src/services/measurement-v2.service.ts",
+      "sourceSha256": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668",
+      "dist": "services/analytics/dist/services/measurement-v2.service.js",
+      "distSha256": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1",
+      "currentSourceSHA": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668",
+      "currentDistSHA": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-config-projection.service.ts",
+      "sourceSha256": "5ada013f57ce54b6b85b8237fd3864f7e899ffef02d5af016e5799d5f4715aea",
+      "dist": "services/analytics/dist/services/measurement-config-projection.service.js",
+      "distSha256": "43135a4ab5a70b8f89c2fd886c9191f55604d2e191e52f6e4e799cbd4420ee55",
+      "currentSourceSHA": "5ada013f57ce54b6b85b8237fd3864f7e899ffef02d5af016e5799d5f4715aea",
+      "currentDistSHA": "43135a4ab5a70b8f89c2fd886c9191f55604d2e191e52f6e4e799cbd4420ee55",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-outbox.service.ts",
+      "sourceSha256": "72de0d184e703e9a4ca8f714c10fa39a8192dc7e4f703118e299bef2e7dc8e13",
+      "dist": "services/analytics/dist/services/measurement-v2-outbox.service.js",
+      "distSha256": "0353f7ac29027a38211735ec721db2fdae1eefce9a5c7beb882cfa15dc76daa8",
+      "currentSourceSHA": "72de0d184e703e9a4ca8f714c10fa39a8192dc7e4f703118e299bef2e7dc8e13",
+      "currentDistSHA": "0353f7ac29027a38211735ec721db2fdae1eefce9a5c7beb882cfa15dc76daa8",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-episode.ts",
+      "sourceSha256": "6d77a4baed5e7a52b6106c6b54690cfe0b4293c7b273bf866b6ab68de10ae9d8",
+      "dist": "services/analytics/dist/services/measurement-v2-episode.js",
+      "distSha256": "b2074bd03b78d23a1c1df1b4847d524c8dd3046c70c952b7dd03e36227dc8ea1",
+      "currentSourceSHA": "6d77a4baed5e7a52b6106c6b54690cfe0b4293c7b273bf866b6ab68de10ae9d8",
+      "currentDistSHA": "b2074bd03b78d23a1c1df1b4847d524c8dd3046c70c952b7dd03e36227dc8ea1",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-evaluator.ts",
+      "sourceSha256": "0be00c346749f11e54b885193733f425c75fc6fcff461b5b512398a1b3c577c8",
+      "dist": "services/analytics/dist/services/measurement-v2-evaluator.js",
+      "distSha256": "360c8145c4617fb0ba109efa51c284760300160c4fe99c86f94e0134769ed72f",
+      "currentSourceSHA": "0be00c346749f11e54b885193733f425c75fc6fcff461b5b512398a1b3c577c8",
+      "currentDistSHA": "360c8145c4617fb0ba109efa51c284760300160c4fe99c86f94e0134769ed72f",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/models/measurement-v2.model.ts",
+      "sourceSha256": "ba82e836b816c48bf685705948ae31334f971f6580918ee9bf323c09bac16996",
+      "dist": "services/analytics/dist/models/measurement-v2.model.js",
+      "distSha256": "af83609b2845ada319c5e2367429c24418fdb4bfe989737a004b7aa49dbcb91f",
+      "currentSourceSHA": "ba82e836b816c48bf685705948ae31334f971f6580918ee9bf323c09bac16996",
+      "currentDistSHA": "af83609b2845ada319c5e2367429c24418fdb4bfe989737a004b7aa49dbcb91f",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/services/__fixtures__/measurement-config.fixture.ts",
+      "sourceSha256": "f16a6dc2b50e9806920cb57526acbd1c374abf64b8de14a19a5b389d167c232e",
+      "dist": "services/analytics/dist/services/__fixtures__/measurement-config.fixture.js",
+      "distSha256": "3e46841d5a462d78bb74546711fcb04cebedd122b128908651b5bac8ff0159ac",
+      "currentSourceSHA": "f16a6dc2b50e9806920cb57526acbd1c374abf64b8de14a19a5b389d167c232e",
+      "currentDistSHA": "3e46841d5a462d78bb74546711fcb04cebedd122b128908651b5bac8ff0159ac",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "sourceSha256": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+      "dist": "services/analytics/dist/domains/analytics-core/analytics-core.controller.js",
+      "distSha256": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+      "currentSourceSHA": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+      "currentDistSHA": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+      "sourceSha256": "a7c40aef9616046041e31cf4641a145cde4c326d125ca3819f2e21c36dc3360e",
+      "dist": "services/api-gateway/dist/api/topology/ai-rule-measurements.controller.js",
+      "distSha256": "eb59ef9b1a550d80d260da9a6afee81459a24aabdf42f620a93b8cb629506a48",
+      "currentSourceSHA": "a7c40aef9616046041e31cf4641a145cde4c326d125ca3819f2e21c36dc3360e",
+      "currentDistSHA": "eb59ef9b1a550d80d260da9a6afee81459a24aabdf42f620a93b8cb629506a48",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+      "sourceSha256": "9c024929cb453e9c5d24ae9bc2f144bb3568dab6d1c8e28b62b24ae5db38fe32",
+      "dist": "services/api-gateway/dist/api/topology/ai-rule-measurements.service.js",
+      "distSha256": "be28509de1834b21dc543e7276fdd2e8f344686f14853a7c9211ecab3aed0d34",
+      "currentSourceSHA": "9c024929cb453e9c5d24ae9bc2f144bb3568dab6d1c8e28b62b24ae5db38fe32",
+      "currentDistSHA": "be28509de1834b21dc543e7276fdd2e8f344686f14853a7c9211ecab3aed0d34",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
+      "sourceSha256": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+      "dist": "services/api-gateway/dist/auth/internal-or-service-client-media-ingest.guard.js",
+      "distSha256": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+      "currentSourceSHA": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+      "currentDistSHA": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "sourceSha256": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "dist": "services/api-gateway/dist/auth/permissions-resolver.service.js",
+      "distSha256": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7",
+      "currentSourceSHA": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "currentDistSHA": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "sourceSha256": "adee9e4ac5b41dd3809c6a2695cd0ec94620701437fa020c90fb794c751e243c",
+      "dist": "services/alerts/dist/app.service.js",
+      "distSha256": "441e9c7e3bea7798ae2143e1c6e517a27b4717542b388cedcc8d795e3c4cccc4",
+      "currentSourceSHA": "4a20520e6bbb46a62891a7cd8459b3b0a79b92abdc5745bd1d41af0634bcc359",
+      "currentDistSHA": "64dbceda16661aa7ffb247908a7e65fd9746f22dd7505313c57922f8b64dca4c",
+      "historicalSourceSame": false,
+      "historicalDistSame": false,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "sourceSha256": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "dist": "services/alerts/dist/domains/alerts/alerts.service.js",
+      "distSha256": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b",
+      "currentSourceSHA": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "currentDistSHA": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "sourceSha256": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "dist": "services/alerts/dist/domains/alerts/alerts.controller.js",
+      "distSha256": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251",
+      "currentSourceSHA": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "currentDistSHA": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/dto/rule-episode.dto.ts",
+      "sourceSha256": "2bea7336d578b3cffe23fe0bc34242e085af6832ed71254a2015eb0b4f66a9c5",
+      "dist": "services/alerts/dist/dto/rule-episode.dto.js",
+      "distSha256": "d9791ed6b1d60e6e297c6a48cdc3d720729518bc78a8a83e936d1373a9ff6ffe",
+      "currentSourceSHA": "2bea7336d578b3cffe23fe0bc34242e085af6832ed71254a2015eb0b4f66a9c5",
+      "currentDistSHA": "d9791ed6b1d60e6e297c6a48cdc3d720729518bc78a8a83e936d1373a9ff6ffe",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/services/alert-types.service.ts",
+      "sourceSha256": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+      "dist": "services/alerts/dist/services/alert-types.service.js",
+      "distSha256": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18",
+      "currentSourceSHA": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+      "currentDistSHA": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-journal.service.ts",
+      "sourceSha256": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "dist": "services/alerts/dist/services/alerts-incident-journal.service.js",
+      "distSha256": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee",
+      "currentSourceSHA": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "currentDistSHA": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-changes.service.ts",
+      "sourceSha256": "e7c2dfab0053ca5fce2d701ce130b651f6f49fbe18f2668b38ae20b11e6adc30",
+      "dist": "services/alerts/dist/services/alerts-incident-changes.service.js",
+      "distSha256": "0ab6fc6d1a49690bafd963e0742f280e6e1b0a8603eb234b44983927ed4cf0d3",
+      "currentSourceSHA": "e7c2dfab0053ca5fce2d701ce130b651f6f49fbe18f2668b38ae20b11e6adc30",
+      "currentDistSHA": "0ab6fc6d1a49690bafd963e0742f280e6e1b0a8603eb234b44983927ed4cf0d3",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/models/alert.model.ts",
+      "sourceSha256": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+      "dist": "services/alerts/dist/models/alert.model.js",
+      "distSha256": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4",
+      "currentSourceSHA": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+      "currentDistSHA": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/models/alert-incident.model.ts",
+      "sourceSha256": "adefe8d3d25f38881f7a4406090765c48e3c73b72097c84be991de6dec3fc595",
+      "dist": "services/alerts/dist/models/alert-incident.model.js",
+      "distSha256": "b0df5d266a47b266d321676f7ea463c8356308069d18187612102a44f0a64788",
+      "currentSourceSHA": "adefe8d3d25f38881f7a4406090765c48e3c73b72097c84be991de6dec3fc595",
+      "currentDistSHA": "b0df5d266a47b266d321676f7ea463c8356308069d18187612102a44f0a64788",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "sourceSha256": "2c705890d99abbb17a0e6921334c4da8979efe633e2331878858d811258ccbda",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "distSha256": "a3eb095dc415112a4f33fd620849e5d27d885d238c3de17e7c47a97cf9509b68",
+      "currentSourceSHA": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "currentDistSHA": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae",
+      "historicalSourceSame": false,
+      "historicalDistSame": false,
+      "fresh": true
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "sourceSha256": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "distSha256": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5",
+      "currentSourceSHA": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "currentDistSHA": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "sourceSha256": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "distSha256": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+      "currentSourceSHA": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+      "currentDistSHA": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387",
+      "historicalSourceSame": false,
+      "historicalDistSame": false,
+      "fresh": true
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "sourceSha256": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "distSha256": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+      "currentSourceSHA": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "currentDistSHA": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/analytics/src/domains/analytics/analytics.service.ts",
+      "sourceSha256": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+      "dist": "services/analytics/dist/domains/analytics/analytics.service.js",
+      "distSha256": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0",
+      "currentSourceSHA": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+      "currentDistSHA": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/common/problem.filter.ts",
+      "sourceSha256": "32c33d7e3a85b4ee4bb093efffb2381eab2c12aff21bc3248dddfe6b36cb87e3",
+      "dist": "services/api-gateway/dist/common/problem.filter.js",
+      "distSha256": "1c54a884bdf1a1f7e36b9da74e9fe08d315e829d21ba35fd2601a0fcb88285f9",
+      "currentSourceSHA": "b8638c17ed36b5f5d61fd652805544304081fc986bbb0462c2d9ae3bd26ac125",
+      "currentDistSHA": "31b4c90c16d3bfff297ec5746925da654b6cb521eb4a218388746b6deb9856fc",
+      "historicalSourceSame": false,
+      "historicalDistSame": false,
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/i18n/app-i18n.service.ts",
+      "sourceSha256": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+      "dist": "services/api-gateway/dist/i18n/app-i18n.service.js",
+      "distSha256": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755",
+      "currentSourceSHA": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+      "currentDistSHA": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/http-rpc-exception.filter.ts",
+      "sourceSha256": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+      "dist": "services/alerts/dist/http-rpc-exception.filter.js",
+      "distSha256": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa",
+      "currentSourceSHA": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+      "currentDistSHA": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/models/alert-type.model.ts",
+      "sourceSha256": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "dist": "services/alerts/dist/models/alert-type.model.js",
+      "distSha256": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd",
+      "currentSourceSHA": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "currentDistSHA": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-journal.model.ts",
+      "sourceSha256": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+      "dist": "services/alerts/dist/models/alerts-incident-journal.model.js",
+      "distSha256": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74",
+      "currentSourceSHA": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+      "currentDistSHA": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-change.model.ts",
+      "sourceSha256": "6b86a5bf48f81fc42ac723f041acecf5774c2b87269b18f913bf1cf96652d541",
+      "dist": "services/alerts/dist/models/alerts-incident-change.model.js",
+      "distSha256": "095eb8d3b6f66ca5142ce12c848babb7d3146826bf1db586190058a4d1ec6f4c",
+      "currentSourceSHA": "6b86a5bf48f81fc42ac723f041acecf5774c2b87269b18f913bf1cf96652d541",
+      "currentDistSHA": "095eb8d3b6f66ca5142ce12c848babb7d3146826bf1db586190058a4d1ec6f4c",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "libs/shared/src/domain/measurement-v2.ts",
+      "sourceSha256": "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4",
+      "dist": "libs/shared/dist/domain/measurement-v2.js",
+      "distSha256": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "currentSourceSHA": "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4",
+      "currentDistSHA": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "libs/shared/src/domain/measurement-v2-flags.ts",
+      "sourceSha256": "81d1b72dd4e4864c332931ed3494e3e8f35196c816f6f3bd9577c9ae3149c66b",
+      "dist": "libs/shared/dist/domain/measurement-v2-flags.js",
+      "distSha256": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "currentSourceSHA": "81d1b72dd4e4864c332931ed3494e3e8f35196c816f6f3bd9577c9ae3149c66b",
+      "currentDistSHA": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    },
+    {
+      "source": "libs/shared/src/domain/alert-type.ts",
+      "sourceSha256": "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6",
+      "dist": "libs/shared/dist/domain/alert-type.js",
+      "distSha256": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "currentSourceSHA": "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6",
+      "currentDistSHA": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "historicalSourceSame": true,
+      "historicalDistSame": true,
+      "fresh": true
+    }
+  ],
+  "sourceProof": [
+    {
+      "file": "services/analytics/src/services/measurement-v2-evaluator.ts",
+      "lines": [
+        4,
+        32
+      ],
+      "semantics": "Explicit per-predicate gt/gte boundaries; rule selected bindings only."
+    },
+    {
+      "file": "services/analytics/src/services/measurement-v2-episode.ts",
+      "lines": [
+        10,
+        17
+      ],
+      "semantics": "Named timezone; start inclusive/end exclusive."
+    },
+    {
+      "file": "services/analytics/src/services/measurement-v2.service.ts",
+      "lines": [
+        145,
+        160,
+        164,
+        173,
+        174
+      ],
+      "semantics": "Rule-owned cooldown; true resets clearing; false duration; reopen predecessor after own cooldown."
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/two-rule-policy-frame-real-owner.cjs",
+      "lines": [
+        275,
+        335,
+        344
+      ],
+      "semantics": "Per-frame declared count, siblingactive, ACK identity, exact replay, no closing detection checks."
+    }
+  ],
+  "missing": "ONE independent read-only cold of the two retained policy DBs and nine retained boundary DBs, exact original selected native identity/state/count match plus whole CURRENT before/after and source custody. No ingestion/clone/publication needed.",
+  "limits": [
+    "Synthetic principal middleware and camera/permission grants; no Device Identity, PostgreSQL, Redis or mTLS proof",
+    "Synthetic camera/site records and validated owner projection input; Drawing publication/compilation is separate evidence",
+    "Actual HTTP schema/guard, native Analytics Mongo transactions/outbox and authenticated Alerts/Topology TCP; no canned product response",
+    "Storage disabled; notification and workflow downstream leaves are local recorded sinks, not provider delivery or durable notification workflow proof",
+    "Per-frame process-local Date.now fixture clock is event time+1000ms; host clock unchanged; native runtime background sweep is stopped after initialization",
+    "Frame-driven schedule/reset/cooldown only; no autonomous sweep, DST, physical sensor accuracy, historical quiet-window grouping or full MR04 acceptance"
+  ],
+  "notClaimed": [
+    "Historical whole raw BSON baseline absent; do not infer historical whole equality.",
+    "Machine identity/mTLS/physical inference and Drawing owner publication are separate evidence.",
+    "No autonomous sweep or DST scenario is required or added."
+  ],
+  "runtimeStarted": false
+}

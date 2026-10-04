@@ -2,7 +2,7 @@ import type { ReportLocaleContext } from '../i18n/report-i18n';
 import { compareNumberAsc, compareNumberDesc, compareText, stableSort } from '../utils/sort';
 import type { ReportTemplateData, ReportZoneFlowEntry } from './report-contract';
 
-export type ReportPdfData = ReportTemplateData;
+export type ReportPdfData = ReportTemplateData & {forecast?:import('./report-forecast').DailyDetectionForecast};
 export type ZoneFlowEntry = ReportZoneFlowEntry;
 
 /**

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -20,6 +21,7 @@ import { RecordingIngestInput } from '../dto/media.dto';
 import { normalizeId, normalizeString } from '../utils/normalize';
 import { parseGcsUrl, sanitizeObjectKey } from '../utils/storage';
 import { RecordingsMediaOwnerService } from './media-owner.service';
+import { recordingsReportSummarySchema, type ReportOwnerScope } from '@veyviz/contracts';
 
 type ScopedRecordingListQuery = RecordingListQuery & {
   cameraIds?: string[];
@@ -55,13 +57,79 @@ export class RecordingsService {
     private readonly mediaOwner?: RecordingsMediaOwnerService,
   ) {}
 
+  async summarizeReportScope(scope: ReportOwnerScope, cameraKeys: string[], canonicalByKey: Record<string, string>) {
+    const capturedAt = new Date().toISOString();
+    const rows = cameraKeys.length ? await this.recordingModel.find({
+      tenantId: scope.tenantId, siteId: scope.siteId, cameraId: { $in: cameraKeys }, identityVersion: 1,
+      tStart: { $lt: scope.to }, tEnd: { $gt: scope.from },
+    }).sort({ tStart: 1, id: 1, _id: 1 }).limit(5_001).maxTimeMS(2_000).lean().exec() : [];
+    const truncated = rows.length > 5_000;
+    const indexed = new Map<string, Array<[number, number]>>();
+    const available = new Map<string, Array<[number, number]>>();
+    let confirmedSegments = 0, missingSegments = 0, unknownSegments = 0;
+    const validRows = rows.slice(0, 5_000).filter((row) => row.identityVersion === 1 && Number.isSafeInteger(row.tStart) && Number.isSafeInteger(row.tEnd) && row.tEnd > row.tStart);
+    let probes = 0;
+    // ponytail: probe only 20 objects per summary; raise after a measured owner deadline budget.
+    for (let offset = 0; offset < validRows.length; offset += 10) {
+      const outcomes = await Promise.all(validRows.slice(offset, offset + 10).map(async (row) => {
+        const cameraId = canonicalByKey[row.cameraId];
+        if (!cameraId || row.tenantId !== scope.tenantId || row.siteId !== scope.siteId) throw new Error('Recording row scope mismatch');
+        const interval: [number, number] = [Math.max(scope.from, row.tStart), Math.min(scope.to, row.tEnd)];
+        const intervals = indexed.get(cameraId) ?? [];
+        intervals.push(interval);
+        indexed.set(cameraId, intervals);
+        let state: 'available' | 'missing' | 'unknown' = 'unknown';
+        if (row.storageBucket && row.vaultKey && probes++ < 20) {
+          const key = sanitizeObjectKey(row.storageBucket, row.vaultKey);
+          if (key && this.isTenantScopedObjectKey(scope.tenantId, key)) {
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            try {
+              state = await Promise.race([this.storage.inspectObjectAvailability(row.storageBucket, key),
+                new Promise<'unknown'>((resolve) => { timer = setTimeout(() => resolve('unknown'), 500); })]);
+            } catch { state = 'unknown'; } finally { if (timer) clearTimeout(timer); }
+          }
+        }
+        if (state === 'available') {
+          const intervals = available.get(cameraId) ?? [];
+          intervals.push(interval);
+          available.set(cameraId, intervals);
+        }
+        return state;
+      }));
+      for (const state of outcomes) {
+        if (state === 'available') confirmedSegments++;
+        else if (state === 'missing') missingSegments++;
+        else unknownSegments++;
+      }
+    }
+    const coverage = (map: Map<string, Array<[number, number]>>) => scope.cameraIds.map((cameraId) => {
+      const intervals = (map.get(cameraId) ?? []).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      let durationMs = 0, end = scope.from;
+      for (const [start, stop] of intervals) { durationMs += Math.max(0, stop - Math.max(start, end)); end = Math.max(end, stop); }
+      return { cameraId, durationMs, gapsMs: scope.to - scope.from - durationMs };
+    });
+    const reason = truncated ? 'Retained interval query truncated at 5000 rows.' : validRows.length !== rows.length ?
+      'Malformed retained intervals excluded.' : 'Retained index has no historical completeness watermark or retention coverage proof.';
+    const evidence = { capturedAt, dataThrough: null, completeness: 'partial' as const,
+      basis: 'retained_indexed_intervals', reason: `Historical unverified identities excluded. ${reason}` };
+    return recordingsReportSummarySchema.parse({ scope,
+      indexed: { ...evidence, segments: validRows.length, cameras: coverage(indexed) },
+      mediaAvailable: { ...evidence, basis: 'current_owner_object_metadata_checks',
+        reason: unknownSegments ? `${evidence.reason} Media availability unknown for unverified objects or bounded/failed probes.` : evidence.reason,
+        confirmedSegments, missingSegments, unknownSegments, cameras: coverage(available) },
+      playback: { capturedAt, dataThrough: null, completeness: 'unavailable', basis: 'decoded_playback',
+        reason: 'Object metadata checks do not prove decoded playback.' },
+    });
+  }
+
   async ingest(dto: RecordingIngestInput, tenantId: string) {
     if (!this.mediaOwner) {
       throw new ServiceUnavailableException('recording media owner policy is unavailable');
     }
     this.mediaOwner.assertIngestAllowed(dto);
     const normalizedTenantId = this.requireTenantId(tenantId, 'recording ingest');
-    if (!dto?.recordingId) {
+    const recordingId = normalizeId(dto?.recordingId);
+    if (!recordingId) {
       throw new BadRequestException('recordingId is required');
     }
     const rawCameraId = normalizeId(dto.camera?.id) ?? dto.camera?.id;
@@ -95,33 +163,42 @@ export class RecordingsService {
 
     const doc = await this.recordingModel
       .findOneAndUpdate(
-        { id: dto.recordingId, tenantId: normalizedTenantId },
+        { id: recordingId, tenantId: normalizedTenantId, identityVersion: 1 },
         {
-          tenantId: normalizedTenantId,
-          id: dto.recordingId,
-          cameraId,
-          cameraName: normalizeString(dto.camera?.name) ?? dto.camera.id,
-          siteId: normalizeId(dto.site?.id),
-          siteName: normalizeString(dto.site?.name),
-          floorId,
-          floorName: normalizeString(dto.floor?.name) ?? dto.floor.id,
-          zoneId,
-          zoneName: normalizeString(dto.zone?.name) ?? dto.zone.id,
-          tStart: dto.time.start,
-          tEnd: dto.time.end,
-          vaultKey: tenantScopedObjectKey,
-          storageBucket: dto.media.bucket,
-          publicUrl,
-          durationSeconds: dto.media.durationSeconds,
-          sizeBytes: dto.media.sizeBytes,
-          meta: dto.metadata,
+          $setOnInsert: { identityVersion: 1 },
+          $set: {
+            tenantId: normalizedTenantId,
+            id: recordingId,
+            cameraId,
+            cameraName: normalizeString(dto.camera?.name) ?? dto.camera.id,
+            siteId: normalizeId(dto.site?.id),
+            siteName: normalizeString(dto.site?.name),
+            floorId,
+            floorName: normalizeString(dto.floor?.name) ?? dto.floor.id,
+            zoneId,
+            zoneName: normalizeString(dto.zone?.name) ?? dto.zone.id,
+            tStart: dto.time.start,
+            tEnd: dto.time.end,
+            vaultKey: tenantScopedObjectKey,
+            storageBucket: dto.media.bucket,
+            publicUrl,
+            durationSeconds: dto.media.durationSeconds,
+            sizeBytes: dto.media.sizeBytes,
+            meta: dto.metadata,
+          },
         },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       )
       .lean()
-      .exec();
+      .exec()
+      .catch((error: unknown) => {
+        if (error && typeof error === 'object' && (error as { code?: number }).code === 11000) {
+          throw new ConflictException('recording identity is already bound to an unverified historical recording');
+        }
+        throw error;
+      });
 
-    return { id: doc?.id ?? dto.recordingId };
+    return { id: doc?.id ?? recordingId };
   }
 
   private requireCanonicalCameraResourceId(input: string) {
@@ -137,18 +214,18 @@ export class RecordingsService {
     const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
 
     const targetCamera = normalizeId(cameraResourceId ?? cameraId ?? camera);
-    const filter: FilterQuery<RecordingEntity> = { tenantId: normalizedTenantId };
+    const filter: FilterQuery<RecordingEntity> = { tenantId: normalizedTenantId, identityVersion: 1 };
 
     const normalizedSiteId = normalizeId(siteId);
     if (normalizedSiteId) filter.siteId = normalizedSiteId;
 
-    if (targetCamera && targetCamera !== 'all') {
-      filter.cameraId = targetCamera;
-    } else if (Array.isArray(query.cameraIds)) {
+    if (Array.isArray(query.cameraIds)) {
       const normalizedCameraIds = query.cameraIds
         .map((cameraKey) => normalizeId(cameraKey) ?? cameraKey)
         .filter((cameraKey): cameraKey is string => Boolean(cameraKey));
-      filter.cameraId = normalizedCameraIds.length > 0 ? { $in: normalizedCameraIds } : { $in: [] };
+      filter.cameraId = { $in: targetCamera && targetCamera !== 'all' ? normalizedCameraIds.filter((cameraKey) => cameraKey === targetCamera) : normalizedCameraIds };
+    } else if (targetCamera && targetCamera !== 'all') {
+      filter.cameraId = targetCamera;
     }
 
     if (from !== undefined) filter.tEnd = { $gte: from };
@@ -505,6 +582,7 @@ export class RecordingsService {
   private async loadScopedRecording(id: string, tenantId?: string, allowedCameraIds?: string[]) {
     const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
     const record = await this.findRecording(id, normalizedTenantId);
+    if (record.identityVersion !== 1) throw new NotFoundException(`Recording ${id} not found`);
     this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
     return { normalizedTenantId, record };
   }
@@ -523,7 +601,7 @@ export class RecordingsService {
     const orFilter: FilterQuery<RecordingEntity> =
       filters.length > 1 ? { $or: filters } : filters[0];
 
-    const filter: FilterQuery<RecordingEntity> = { ...orFilter, tenantId: normalizedTenantId };
+    const filter: FilterQuery<RecordingEntity> = { ...orFilter, tenantId: normalizedTenantId, identityVersion: 1 };
 
     const record = await this.recordingModel.findOne(filter).lean().exec();
 
@@ -745,7 +823,7 @@ export class RecordingsService {
     );
     const normalizedCameraId = normalizeId(cameraId) ?? cameraId;
     if (!normalizedAllowedCameraIds.has(normalizedCameraId)) {
-      throw new NotFoundException(`Recording for camera "${cameraId}" not found`);
+      throw new NotFoundException('Recording not found');
     }
   }
 

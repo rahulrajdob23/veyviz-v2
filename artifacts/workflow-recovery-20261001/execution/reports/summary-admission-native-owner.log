@@ -1,0 +1,10 @@
+{
+  "artifact": "summary-admission-real-analytics-2026-10-02T11-09-27.813Z-7ec4f3e8-432e-4476-8cfb-f07ff2d79058.json",
+  "completed": false,
+  "stage": "prepare",
+  "checks": [],
+  "error": {
+    "name": "Error",
+    "message": "rtspUrl is required"
+  }
+}

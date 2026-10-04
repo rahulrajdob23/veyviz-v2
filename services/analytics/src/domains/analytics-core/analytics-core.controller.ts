@@ -1,14 +1,46 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Optional } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AnalyticsDomainService } from '../analytics/analytics.service';
 import { DASHBOARD_READ_MODEL_COMMANDS } from './dashboard-read-model.commands';
+import { MeasurementConfigProjectionService } from '../../services/measurement-config-projection.service';
+import { requireInternalServiceToken } from '../internal-auth';
+import { z } from 'zod';
+import { MEASUREMENT_V2_TOPOLOGY_COMMANDS } from '@veyviz/contracts';
+import {MeasurementV2Service} from '../../services/measurement-v2.service';
+
+const projectionRequest=z.object({tenantId:z.string().min(1),projection:z.unknown(),internalToken:z.string().optional()}).strict();
+const frameRequest=z.object({tenantId:z.string().min(1).max(200),publisherId:z.string().min(1).max(200),body:z.unknown(),internalToken:z.string().optional()}).strict();
+const capabilityRequest=z.object({tenantId:z.string().min(1).max(200),internalToken:z.string().optional()}).strict();
 
 type AnalyticsControllerPayload<TMethod extends keyof AnalyticsDomainService> =
   AnalyticsDomainService[TMethod] extends (payload: infer TPayload) => unknown ? TPayload : never;
 
 @Controller()
 export class AnalyticsCoreController {
-  constructor(private readonly analyticsService: AnalyticsDomainService) {}
+  constructor(private readonly analyticsService: AnalyticsDomainService,
+    @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
+    @Optional() private readonly measurementV2?:MeasurementV2Service) {}
+
+  @MessagePattern({cmd:'analytics.measurement-frame.submit'})
+  submitMeasurementFrame(@Payload() input:unknown){
+    const payload=frameRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement frame');
+    if(!this.measurementV2)throw new Error('Measurement ingress owner is unavailable');
+    return this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body);
+  }
+  @MessagePattern({cmd:'analytics.measurement-capabilities.read'})
+  readMeasurementCapabilities(@Payload() input:unknown){
+    const payload=capabilityRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement capabilities');
+    if(!this.measurementV2)throw new Error('Measurement ingress owner is unavailable');
+    return this.measurementV2.capabilities(payload.tenantId);
+  }
+
+  @MessagePattern({cmd:MEASUREMENT_V2_TOPOLOGY_COMMANDS.projectConfiguration})
+  projectMeasurementConfiguration(@Payload() input:unknown){
+    const payload=projectionRequest.parse(input);
+    requireInternalServiceToken(payload,'analytics measurement configuration');
+    if(!this.measurementConfiguration)throw new Error('Measurement configuration owner is unavailable');
+    return this.measurementConfiguration.project(payload.tenantId,payload.projection);
+  }
 
   @MessagePattern({ cmd: 'analytics.perimeters' })
   analyticsPerimeters(@Payload() payload: AnalyticsControllerPayload<'analyticsPerimeters'>) {

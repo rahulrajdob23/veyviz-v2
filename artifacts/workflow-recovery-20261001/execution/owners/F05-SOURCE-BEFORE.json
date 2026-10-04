@@ -1,0 +1,81 @@
+{
+  "capturedAt": "2026-10-03T02:46:01.235Z",
+  "baseline": "F05-evidence-revocation-baseline-4bcfb012-19e3-4bc9-bff4-7a804aec43d2.json",
+  "baselineSha256": "ff37ecfb76c5a568f4888ea395fbb7bb15eb6183532a3dfc7fa24e15a64e8a51",
+  "entries": [
+    {
+      "file": "libs/contracts/src/api-gateway-commands.ts",
+      "sha256": "5b14c30ee6157aa28e7488a6537044bd2aaf9511069b144deb2dda6e363382c9",
+      "bytes": 41294,
+      "dist": "libs/contracts/dist/api-gateway-commands.js",
+      "distSha256": "0781bd678006db2dc90cfae4cad8958c23ea2adf613c568e8d416e49699e1e2a"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics-owner.facade.ts",
+      "sha256": "0760ae753448c5531d9551669968f6536ff3634b8762f55372710322a05d03ed",
+      "bytes": 14676,
+      "dist": "services/forensics/dist/domains/forensics/forensics-owner.facade.js",
+      "distSha256": "1142a5a0a1c3444ec083615e9ae1a2ccfd4519b4ee01697ae41574959f1acd55"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.service.ts",
+      "sha256": "24f89ba1db48d94c9962cc192fbc86cda34a370e86be94833a8c6a6ffe88ae24",
+      "bytes": 51068,
+      "dist": "services/forensics/dist/domains/forensics/forensics.service.js",
+      "distSha256": "d042ad5abf49fc6697bb1134a1f66af28cc458b8a6ab0716bb50d42a6d6fcd53"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "sha256": "f2cc8ca1485db3b1d0fe5967a6737565ae27c7cc16555c98cd813d4fdda42044",
+      "bytes": 2871,
+      "dist": "services/forensics/dist/domains/forensics/forensics.controller.js",
+      "distSha256": "850a91d91df78edb682702b5c576c0ab2cba08caf62a3d9f345a3d675b1132cf"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "sha256": "6bc52af13dcb28f90ff2c9c62c6f4c19651f215180d5887086977e9d548485c8",
+      "bytes": 14057,
+      "dist": "services/api-gateway/dist/api/forensics/forensics.service.js",
+      "distSha256": "cfa8cf397cb5b9c5b9af232d1a40dad64d7de720cc7acf6f1525089f55487bf9"
+    },
+    {
+      "file": "services/api-gateway/src/api/media/media.service.ts",
+      "sha256": "cc3aa315d42a8e07b7c4d21419023af26bfb01091a3eb8788147b1957bb32d0e",
+      "bytes": 16647,
+      "dist": "services/api-gateway/dist/api/media/media.service.js",
+      "distSha256": "a68c0a5f82b03addceb26737232920ac5807714ef5207ccf95b3543357644bfe"
+    },
+    {
+      "file": "services/api-gateway/src/api/media/media.controller.ts",
+      "sha256": "9f8a06cf2788d400a828cca634d8543a1caf1fcd926b4218392af6df2590cfa0",
+      "bytes": 7368,
+      "dist": "services/api-gateway/dist/api/media/media.controller.js",
+      "distSha256": "a7f8063d77c4827dd236f912c21d6859541eb7152570dd8abf2d3169b4cc4e7d"
+    },
+    {
+      "file": "services/api-gateway/src/api-domain.module.ts",
+      "sha256": "76fe7a55d5dfd0e1760d0c8d0f84f41db84a6e95696d0b4c5bb963c2e0f61859",
+      "bytes": 18651,
+      "dist": "services/api-gateway/dist/api-domain.module.js",
+      "distSha256": "f281cede08a5b53bcecd1360c889199ac368d73f1cf3f9dcefc9d83b6c1e89b2"
+    },
+    {
+      "file": "services/api-gateway/src/common/rpc-http-error.ts",
+      "sha256": "b45e8c886e108326153bbb7297795b9d2dbc9bf51c76d6b6a37a8674738c98fc",
+      "bytes": 6221,
+      "dist": "services/api-gateway/dist/common/rpc-http-error.js",
+      "distSha256": "8d92c0d296e081f6ba5db947a19e6ff2887b31d069a7a933ad4b21d7ddae8a9d"
+    },
+    {
+      "file": "services/api-gateway/src/common/rpc-http-error.spec.ts",
+      "sha256": "8995b1d7a8eded867c64de107767b465e84d5c7c9ae7b94d623a2a76372bfc1d",
+      "bytes": 5662
+    },
+    {
+      "file": "services/api-gateway/src/api-domain.module.spec.ts",
+      "sha256": "96c92ac4dec4c6fd26b8a7dcf5ecb99fb19492b91c6d0771a0c719d763ecece7",
+      "bytes": 6535
+    }
+  ],
+  "qualification": "This current source/dist snapshot is captured after the closed baseline and before any repair. The copied original baseline driver had no loaded-module guard; this snapshot is not falsely represented as a baseline preflight guard."
+}

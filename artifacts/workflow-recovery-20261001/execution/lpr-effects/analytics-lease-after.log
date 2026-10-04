@@ -1,0 +1,52 @@
+{
+  "artifact": "analytics-lease-real-mongo-2026-10-02T09-27-07.877Z-1f030162-99fc-415f-adf1-dd6bf6bd0df0.json",
+  "completed": true,
+  "checks": [
+    {
+      "name": "Active Analytics claim remains exclusive before expiry",
+      "pass": true,
+      "actual": {
+        "oldAttempt": 1,
+        "reclaimedAttempt": 2
+      }
+    },
+    {
+      "name": "Expired claim reuses exact event and stale acknowledged worker cannot finish new lease",
+      "pass": true,
+      "actual": {
+        "modifiedCount": 0,
+        "retainedStatus": "processing"
+      }
+    },
+    {
+      "name": "Duplicate real receiver receipt remains one cold fact",
+      "pass": true,
+      "actual": 1
+    },
+    {
+      "name": "Stale failed worker cannot overwrite reclaimed lease",
+      "pass": true,
+      "actual": {
+        "modifiedCount": 0,
+        "retainedStatus": "processing",
+        "attemptCount": 2
+      }
+    },
+    {
+      "name": "Analytics secondary failure never loses native decision; real replay/restart converges",
+      "pass": true,
+      "actual": {
+        "tenantId": "fixture-stale-failure-e381179d-bad8-4c8a-b093-15e3e7320e7c",
+        "eventId": "b5da36dd-74f6-4a82-91da-d18075173897",
+        "staleModified": 0,
+        "retainedBeforeRecovery": "processing",
+        "finalStatus": "published",
+        "refusal": {
+          "name": "Error",
+          "status": 503,
+          "message": "controlled Analytics unavailable"
+        }
+      }
+    }
+  ]
+}

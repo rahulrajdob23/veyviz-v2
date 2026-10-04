@@ -1,0 +1,194 @@
+{
+  "schema": "veyviz.b03.staging-auth-navigation-confirmed.v1",
+  "status": "passed",
+  "startedAt": "2026-10-03T15:10:56.952Z",
+  "environment": "staging.veyviz.com",
+  "mode": "fresh isolated browser; real OIDC login and profile logout; protected read-only Alerts route",
+  "usernameEmailCompatible": true,
+  "credentialValuesRecorded": false,
+  "targetPath": "/en/alerts?severity=high",
+  "timings": [
+    {
+      "stage": "initial direct protected route",
+      "status": "passed",
+      "durationMs": 4750
+    },
+    {
+      "stage": "initial real sign in and callback return",
+      "status": "passed",
+      "durationMs": 2967
+    },
+    {
+      "stage": "profile-menu own-session sign out",
+      "status": "passed",
+      "durationMs": 1210
+    },
+    {
+      "stage": "same protected URL after logout",
+      "status": "passed",
+      "durationMs": 200
+    },
+    {
+      "stage": "real sign in returns to original protected destination",
+      "status": "passed",
+      "durationMs": 1386
+    },
+    {
+      "stage": "final own-session cleanup sign out",
+      "status": "passed",
+      "durationMs": 1177
+    }
+  ],
+  "redirectChecks": [
+    {
+      "stage": "initial sign in redirect",
+      "loginPath": "/en/login",
+      "callbackPath": "/en/alerts?severity=high",
+      "callbackMatchesTarget": true,
+      "providerOrigin": "https://staging.veyviz.com",
+      "returnedPath": "/en/alerts?severity=high",
+      "returnMatched": true
+    },
+    {
+      "stage": "post-logout sign in redirect",
+      "loginPath": "/en/login",
+      "callbackPath": "/en/alerts?severity=high",
+      "callbackMatchesTarget": true,
+      "providerOrigin": "https://staging.veyviz.com",
+      "returnedPath": "/en/alerts?severity=high",
+      "returnMatched": true
+    }
+  ],
+  "authChecks": [
+    {
+      "stage": "initial sign in authenticated session read",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "stage": "first isolated session after profile sign out",
+      "status": 200,
+      "authenticated": false,
+      "authenticatedAfterLogout": false
+    },
+    {
+      "stage": "post-logout sign in authenticated session read",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "stage": "final isolated session after profile sign out",
+      "status": 200,
+      "authenticated": false,
+      "authenticatedAfterLogout": false
+    }
+  ],
+  "safeResponses": [
+    {
+      "path": "/en/alerts",
+      "resourceType": "document",
+      "status": 307
+    },
+    {
+      "path": "/en/login",
+      "resourceType": "document",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/en/alerts",
+      "resourceType": "document",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/en/login",
+      "resourceType": "document",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/en/alerts",
+      "resourceType": "document",
+      "status": 307
+    },
+    {
+      "path": "/en/login",
+      "resourceType": "document",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/en/alerts",
+      "resourceType": "document",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    },
+    {
+      "path": "/en/login",
+      "resourceType": "document",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/session",
+      "resourceType": "fetch",
+      "status": 200
+    }
+  ],
+  "buildQualification": {
+    "nextStaticBuildIds": [
+      "css",
+      "chunks",
+      "media"
+    ],
+    "releaseCommitMapping": "not established"
+  },
+  "limitations": [
+    "No natural clock expiry was observed; this is own-session application logout/relogin only."
+  ],
+  "initialNavigationStatus": 200,
+  "postLogoutNavigationStatus": 200,
+  "browserClosed": true,
+  "contextClosed": true,
+  "completedAt": "2026-10-03T15:11:11.433Z"
+}

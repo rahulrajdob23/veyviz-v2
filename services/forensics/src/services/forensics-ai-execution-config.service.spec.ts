@@ -151,6 +151,49 @@ function makeService(options: { fencedTenants?: string[] } = {}) {
 }
 
 describe('Forensics AI execution config owner', () => {
+  describe('assignment profile validation', () => {
+    const originalEnabled = process.env.FORENSICS_AI_INBOX_ENABLED;
+    afterEach(() => {
+      if (originalEnabled === undefined) delete process.env.FORENSICS_AI_INBOX_ENABLED;
+      else process.env.FORENSICS_AI_INBOX_ENABLED = originalEnabled;
+    });
+    const request = { tenantId: 'tenant-a', serviceClientId: 'worker-a',
+      requestedCapabilityVersions: { 'forensics.face_search.v1': '1' }, kinds: ['read_investigation'] };
+    it('uses the actual active configuration revision and new server-owned capacity one without writing', async () => {
+      process.env.FORENSICS_AI_INBOX_ENABLED = 'true';
+      const { service, rows } = makeService();
+      await service.revise('tenant-a', 'worker-a', input, 'admin-a');
+      await service.revise('tenant-a', 'worker-a', { ...input, modelRef: 'mock_model_v2' }, 'admin-a');
+      const before = structuredClone(rows);
+      expect(await service.validateAssignmentProfile(request)).toEqual({
+        validationRevision: 'forensics-face-search-v1-config-2',
+        capabilityVersions: { 'forensics.face_search.v1': '1' },
+        capabilityLimits: { 'forensics.face_search.v1': 1 }, kinds: ['read_investigation'],
+      });
+      expect(rows).toEqual(before);
+    });
+    it.each([
+      { requestedCapabilityVersions: { face_search: 'v1' } },
+      { requestedCapabilityVersions: { 'forensics.face_search.v1': '2' } },
+      { kinds: ['observation_analysis'] },
+    ])('refuses an unimplemented profile %j', async mutation => {
+      process.env.FORENSICS_AI_INBOX_ENABLED = 'true';
+      const { service } = makeService();
+      await service.revise('tenant-a', 'worker-a', input, 'admin-a');
+      await expect(service.validateAssignmentProfile({ ...request, ...mutation })).rejects.toMatchObject({ status: 400 });
+    });
+    it('fails closed for disabled intake, missing/foreign configuration and latest disabled revision', async () => {
+      const { service } = makeService();
+      await service.revise('tenant-a', 'worker-a', input, 'admin-a');
+      process.env.FORENSICS_AI_INBOX_ENABLED = 'false';
+      await expect(service.validateAssignmentProfile(request)).rejects.toBeInstanceOf(ServiceUnavailableException);
+      process.env.FORENSICS_AI_INBOX_ENABLED = 'true';
+      await expect(service.validateAssignmentProfile({ ...request, tenantId: 'tenant-b' })).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(service.validateAssignmentProfile({ ...request, serviceClientId: 'worker-b' })).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await service.revise('tenant-a', 'worker-a', { ...input, state: 'disabled' }, 'admin-a');
+      await expect(service.validateAssignmentProfile(request)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+  });
   it('appends monotonic immutable revisions independently per tenant and assigned client', async () => {
     const { service, rows, calls } = makeService();
     const first = await service.revise('tenant-a', 'worker-a', input, 'admin-a');

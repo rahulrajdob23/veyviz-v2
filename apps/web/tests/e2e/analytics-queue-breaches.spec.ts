@@ -103,8 +103,7 @@ function buildKnownQueueBreachFixture() {
 
   const items = [...detectionsByIncident.entries()].map(([incidentId, detections]) => {
     const latest = detections.reduce((current, event) => (event.ts > current.ts ? event : current));
-    const latestEvent = { ...latest };
-    delete latestEvent.incidentId;
+    const { incidentId: _incidentId, ...latestEvent } = latest;
     return {
       ...latestEvent,
       id: incidentId,
@@ -446,4 +445,43 @@ test('Arabic Analytics preserves zero and unavailable direct-reading states', as
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
+});
+test('A10 history pane excludes closed controls and restores its actual opener', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockAnalyticsWorkspace(page, () => undefined);
+  await page.route('**/web-api/analytics/unit-history*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) }),
+  );
+  await page.goto('/ar/analytics', { waitUntil: 'domcontentloaded' });
+  const pane = page.locator('div.fixed.inset-y-0.z-50');
+  const opener = page.getByRole('button').filter({ hasText: 'Zone East - Camera 1' });
+  await expect(opener).toBeVisible();
+  await expect(pane).toHaveAttribute('inert', '');
+  const closedButtons = pane.locator('button');
+  for (let index = 0; index < await closedButtons.count(); index += 1) {
+    await closedButtons.nth(index).evaluate((button: HTMLElement) => button.focus());
+    await expect(closedButtons.nth(index)).not.toBeFocused();
+  }
+  for (const closeBy of ['Escape', 'button', 'backdrop'] as const) {
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(pane).not.toHaveAttribute('inert', '');
+    await pane.locator('button').first().focus();
+    await expect(pane.locator('button').first()).toBeFocused();
+    if (closeBy === 'Escape') await page.keyboard.press('Escape');
+    else if (closeBy === 'button') await pane.locator('button').first().click();
+    else await page.locator('div.fixed.inset-0.z-40').dispatchEvent('click');
+    await expect(pane).toHaveAttribute('inert', '');
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect.poll(() => pane.evaluate((element) => element.contains(document.activeElement))).toBe(false);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const row = page.getByRole('row').filter({ hasText: 'Zone East - Camera 1' });
+  await row.click();
+  await pane.locator('button').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('tabindex', '-1');
 });

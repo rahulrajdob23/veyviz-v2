@@ -1,0 +1,47 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\models\measurement-v2.model.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\services\measurement-config-projection.service.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\services\measurement-v2-episode.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\domains\analytics-core\analytics-core.controller.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\domains\analytics\analytics.service.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\services\analytics-queries.service.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\services\measurement-v2.service.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\services\measurement-v2-evaluator.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/services/measurement-workflow.mongo.spec.ts (10.721 s)
+[Nest] 36388  - 02/10/2026, 8:20:21 am   ERROR [DrawingRevisionsService] measurement configuration seed failed for tenant-a/agent-9-cam-99 at calibration version 12
+NotFoundException: camera not found
+    at resolveCameraByRegistryId (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\camera-registry-lookup.ts:38:9)
+    at DrawingRevisionsService.seedAdmittedTenant (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\drawing-revisions.service.ts:1222:24)
+    at DrawingRevisionsService.seedAll (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\drawing-revisions.service.ts:1176:22)
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\services\topology\src\services\drawing-revisions.service.spec.ts:1134:5)
+PASS src/services/drawing-revisions.service.spec.ts
+[Nest] 36388  - 02/10/2026, 8:20:21 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+[Nest] 36388  - 02/10/2026, 8:20:21 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+[Nest] 36388  - 02/10/2026, 8:20:21 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 0 target(s) considered
+[Nest] 36388  - 02/10/2026, 8:20:21 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+[Nest] 36388  - 02/10/2026, 8:20:21 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 2 target(s) considered
+[Nest] 36388  - 02/10/2026, 8:20:21 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 0 target(s) considered
+[Nest] 36388  - 02/10/2026, 8:20:21 am     LOG [DrawingRevisionsService] measurement configuration seed swept 1/1 admitted tenant(s), 1 target(s) considered
+PASS src/services/camera-calibrations.service.spec.ts
+PASS src/services/measurement-config-delivery.service.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       74 passed, 74 total
+Snapshots:   0 total
+Time:        12.588 s, estimated 22 s
+Ran all test suites matching /src\\services\\measurement-workflow.mongo.spec.ts|src\\services\\drawing-revisions.service.spec.ts|src\\services\\camera-calibrations.service.spec.ts|src\\services\\measurement-config-delivery.service.spec.ts/i.

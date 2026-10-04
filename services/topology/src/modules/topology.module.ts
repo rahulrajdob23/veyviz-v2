@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { TaxonomyFenceService } from '../services/taxonomy-fence.service';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
 import { TopologyDomainController } from '../domains/topology/topology.controller';
 import { AiSyncReportController } from '../domains/topology/ai-sync-report.controller';
@@ -13,6 +14,7 @@ import { CameraCalibrationFramesService } from '../services/camera-calibration-f
 import { CameraCalibrationReadinessService } from '../services/camera-calibration-readiness.service';
 import { AiRuleCriteriaService } from '../services/ai-rule-criteria.service';
 import { DrawingRevisionsService } from '../services/drawing-revisions.service';
+import { MeasurementConfigDeliveryService } from '../services/measurement-config-delivery.service';
 import { TenantPurgeService } from '../services/tenant-purge.service';
 import { FeaturesService } from '../services/features.service';
 import { AiCameraRegistryService } from '../services/ai-camera-registry.service';
@@ -42,6 +44,7 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
     TopologyHealthController,
   ],
   providers: [
+    TaxonomyFenceService,
     AgentsService,
     CamerasService,
     SitesService,
@@ -52,6 +55,7 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
     CameraCalibrationReadinessService,
     AiRuleCriteriaService,
     DrawingRevisionsService,
+    MeasurementConfigDeliveryService,
     TenantPurgeService,
     FeaturesService,
     AiCameraRegistryService,

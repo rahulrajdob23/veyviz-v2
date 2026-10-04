@@ -251,7 +251,7 @@ export class TopologyOperatorFactConfigurationOwner
       });
   }
 
-  async read(request: { tenantId: string; siteId: string }) {
+  async read(request: { tenantId: string; siteId: string; allowedCameraIds?: string[] }) {
     const reply = await firstValueFrom(
       this.client
         .send(
@@ -259,6 +259,7 @@ export class TopologyOperatorFactConfigurationOwner
           {
             tenantId: request.tenantId,
             siteId: request.siteId,
+            ...(request.allowedCameraIds === undefined ? {} : { allowedCameraIds: request.allowedCameraIds }),
             internalToken: this.readInternalServiceToken(),
           },
         )

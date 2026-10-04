@@ -1,0 +1,52 @@
+
+Running 2 tests using 1 worker
+
+(node:23332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\e2e\report-connected-owner.spec.ts:32:7 › connected Reports owner UI (local identity/IAM seams) › retries a committed preview after owner change and rotates the key for a new scope (3.0s)
+(node:10596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 [chromium] › tests\e2e\report-connected-owner.spec.ts:58:7 › connected Reports owner UI (local identity/IAM seams) › renders actual Arabic paired HTML at a mobile viewport without page overflow (1.3s)
+
+
+  1) [chromium] › tests\e2e\report-connected-owner.spec.ts:32:7 › connected Reports owner UI (local identity/IAM seams) › retries a committed preview after owner change and rotates the key for a new scope 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      41 |     expect(committed.data.incidentFacts.sourceAudit.selected).toBe('owner');
+      42 |     expect(committed.data.forecast).toMatchObject({status:'unavailable',reason:'history_owner_unavailable'});
+    > 43 |     const changed=await request.post(`${manifest!.gatewayUrl}/qa/observe`);expect(changed.ok()).toBe(true);expect((await changed.json()).revision).toBeGreaterThan(committed.data.incidentFacts.journalCursor.throughRevision);
+         |                                                                                                 ^
+      44 |     const retryResponse=page.waitForResponse(response=>response.url().includes('/web-api/reports/template-data')&&response.status()===200);
+      45 |     await page.getByRole('button',{name:'Refresh preview',exact:true}).click();
+      46 |     const retry=await (await retryResponse).json();expect(keys[1]).toBe(keys[0]);expect(retry.data.meta).toEqual(committed.data.meta);expect(retry.data.incidentFacts).toEqual(committed.data.incidentFacts);expect(retry.html).toBe(committed.html);
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\report-connected-owner.spec.ts:43:97
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\e2e\report-connected-owner.spec.ts:32:7 › connected Reports owner UI (local identity/IAM seams) › retries a committed preview after owner change and rotates the key for a new scope 
+  1 passed (8.8s)

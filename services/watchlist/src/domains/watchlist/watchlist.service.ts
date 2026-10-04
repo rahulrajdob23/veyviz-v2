@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import type { ClientProxy } from '@nestjs/microservices';
+import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
+import { reportOwnerSummaryRequestSchema, watchlistReportSummarySchema } from '@veyviz/contracts';
+import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
+import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { WatchlistAlertMatchProjectionSchema } from '../../dto/watchlist-match-projection.dto';
 import {
   WatchlistAlertPolicyUpdateSchema,
@@ -35,7 +40,12 @@ export class WatchlistDomainService {
     private readonly watchlist: WatchlistService,
     private readonly alertPolicy: WatchlistAlertPolicyService,
     private readonly tenantPurge: WatchlistTenantPurgeService,
-  ) {}
+    @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+  ) {
+    this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
+  }
+  private readonly topologyClient: Pick<ClientProxy, 'send'>;
 
   async list(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
@@ -137,31 +147,20 @@ export class WatchlistDomainService {
     payload: InternalMessage & {
       siteId?: string;
       cameraIds?: string[];
+      allowedCameraIds?: string[];
       from?: number;
       to?: number;
     },
   ) {
     requireInternalServiceToken(payload);
-    const tenantId = this.requireTenant(payload);
-    if (
-      !payload.siteId?.trim() ||
-      !Array.isArray(payload.cameraIds) ||
-      payload.cameraIds.length > 10_000 ||
-      payload.cameraIds.some((cameraId) => typeof cameraId !== 'string' || !cameraId.trim()) ||
-      !Number.isSafeInteger(payload.from) ||
-      !Number.isSafeInteger(payload.to) ||
-      Number(payload.from) >= Number(payload.to)
-    ) {
-      throw new BadRequestException(
-        'A valid site, camera scope, and [from, to) window are required',
-      );
-    }
-    return this.watchlist.summarizeReportScope(tenantId, {
-      siteId: payload.siteId.trim(),
-      cameraIds: [...new Set(payload.cameraIds.map((cameraId) => cameraId.trim()))].sort(),
-      from: Number(payload.from),
-      to: Number(payload.to),
-    });
+    const request = reportOwnerSummaryRequestSchema.parse(payload);
+    const resolved = await resolveReportOwnerScope(request, (cmd, body) => firstValueFrom(
+      this.topologyClient.send({ cmd }, { ...body, internalToken: request.internalToken })
+        .pipe(timeout(2_000), defaultIfEmpty(undefined)),
+    ));
+    return watchlistReportSummarySchema.parse(await this.watchlist.summarizeReportScope(request.tenantId, {
+      ...resolved.scope, cameraKeys: resolved.cameraKeys,
+    }));
   }
 
   async ingestAlertMatch(payload: IngestAlertMatchMessage) {

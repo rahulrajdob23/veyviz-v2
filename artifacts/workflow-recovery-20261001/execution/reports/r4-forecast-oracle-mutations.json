@@ -1,0 +1,23 @@
+{
+  "baseline": "golden_pass",
+  "lagMutation": "detected",
+  "trainingBoundaryMutation": "detected",
+  "mutatedPoints": [
+    2,
+    12,
+    22,
+    32,
+    42,
+    52,
+    62
+  ],
+  "mutatedSampleCounts": [
+    77,
+    76,
+    75,
+    74,
+    73,
+    72,
+    71
+  ]
+}

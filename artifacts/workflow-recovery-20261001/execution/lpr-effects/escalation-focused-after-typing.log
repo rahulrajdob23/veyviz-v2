@@ -1,0 +1,46 @@
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+[Nest] 18992  - 02/10/2026, 2:56:59 pm    WARN [LprAuthorityService] Visit decision saved; escalation delivery remains pending
+PASS src/domains/lpr-authority.service.spec.ts (7.934 s)
+  LprAuthorityService
+    √ upserts vehicle policies into the tenant-scoped native LPR read model (9 ms)
+    √ updates policy mode by identity without requiring the plate again or resetting omitted fields (3 ms)
+    √ preserves createdBy while updating vehicle policies (1 ms)
+    √ records authority flags on native visit sessions and notifies alerts-service (6 ms)
+    √ serializes appended visitor logs with stable public visit context (1 ms)
+    √ records denied-entry decisions without mutating the vehicle policy (2 ms)
+    √ records authorized-once decisions without mutating the vehicle policy (2 ms)
+    √ persists one action without Ledger for concurrent and lost-response retries (2 ms)
+    √ rejects idempotency payload conflicts without a second action or ledger event (29 ms)
+    √ persists one escalation Alert with the stable intent id and reuses its durable receipt (3 ms)
+    √ derives a stable retry key from the trusted principal and ignores a body-supplied principal (1 ms)
+    √ rejects a durable decision when the internal caller omits its trusted principal (1 ms)
+    √ denies a cross-tenant decision before writing or emitting effects (1 ms)
+    √ durably saves denied_entry while Ledger is unavailable (1 ms)
+    √ durably saves authorized_once while Ledger is unavailable (1 ms)
+    √ durably saves authorized_by_manager while Ledger is unavailable
+    √ durably saves false_read while Ledger is unavailable
+    √ durably saves escalated while Ledger is unavailable (1 ms)
+    √ durably saves resolved while Ledger is unavailable (1 ms)
+    √ returns the durable receipt when escalation fails and retries the same pending intent (6 ms)
+    √ recovers a processing escalation left by a crashed request without another decision (2 ms)
+    √ keeps escalation pending without an exact durable owner id (undefined) (1 ms)
+    √ keeps escalation pending without an exact durable owner id (null) (1 ms)
+    √ keeps escalation pending without an exact durable owner id ({}) (1 ms)
+    √ keeps escalation pending without an exact durable owner id ({"id":"different-alert"}) (1 ms)
+    √ keeps escalation pending without an exact durable owner id ({"acknowledged":true,"alertId":"broadcast-only"}) (1 ms)
+    √ keeps suppressed and empty-stream Alert responses pending (2 ms)
+    √ does not claim emitted in the receipt when the acknowledged effect no longer owns its claim (1 ms)
+    √ keeps incomplete escalation evidence pending while preserving the saved decision (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       29 passed, 29 total
+Snapshots:   0 total
+Time:        8.224 s
+Ran all test suites within paths "src/domains/lpr-authority.service.spec.ts".

@@ -1,0 +1,38 @@
+{
+  "source": "E:\\vw\\veyviz-mobile-app-v2",
+  "target": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+  "files": [
+    {
+      "file": "services/tenancy/src/iam-identity-provisioner.ts",
+      "sha256": "0fdfca89b680bf181013873d4ff89a95a85b9a12fc591cebb5e2b4ca5ad03f50",
+      "sameAsTestedSourceNormalized": true
+    },
+    {
+      "file": "services/tenancy/src/iam-identity-provisioner.spec.ts",
+      "sha256": "769f1cfd9505d5fa66851c39408453031ecda9fe7c54fd45077d5db0fc0f2f90",
+      "sameAsTestedSourceNormalized": true
+    },
+    {
+      "file": "services/iam/src/tenant-client-reconcile.main.ts",
+      "sha256": "207380ea176fc2835fb8c147323fa36a4ba57d80f359d8ade5d6100493a7bab0",
+      "sameAsTestedSourceNormalized": true
+    },
+    {
+      "file": "services/iam/src/tenant-client-reconcile.main.spec.ts",
+      "sha256": "56e5abd4130e41edaed164cbc39b522f16ecd28b755fdfc25173a80d04ab5135",
+      "sameAsTestedSourceNormalized": true
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+      "sha256": "3418e7d106b35492a275048eed30609138fc293c077415175c7fdd74b7a61256",
+      "sameAsTestedSourceNormalized": true
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "sha256": "d6ba5631f17c6229ccb01a6064245037998b966da5eac116db331a84c03eb534",
+      "nativePolicyOnly": true,
+      "excludesOtherRootUncommittedHelmEdits": true
+    }
+  ],
+  "reviewWorktreeEol": "LF; source checkout original CRLF bytes preserved"
+}

@@ -19,6 +19,12 @@ function formatTime(timestamp: number | undefined, locale: string) {
   );
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 export function IncidentSummaryDetails({
   summary,
   detectionCount,
@@ -31,6 +37,17 @@ export function IncidentSummaryDetails({
   const isRtl = isRtlLocale(locale);
   const provenance = buildAiRuleAlertProvenance(payload);
   const hasDetectionCount = typeof detectionCount === 'number' && Number.isFinite(detectionCount);
+  const aiRule = asRecord(payload?.aiRule);
+  const metrics = asRecord(aiRule.metrics);
+  const thresholds = asRecord(aiRule.thresholds);
+  const measurements = [
+    ['ai_rule_queue_threshold', 'queueDepth', 'queueDepthThreshold', 'queueDepth'],
+    ['crowd_threshold_exceeded', 'occupancy', 'crowdThreshold', 'occupancy'],
+    ['ai_rule_dwell_threshold', 'dwellSeconds', 'dwellThresholdSeconds', 'dwellSeconds'],
+    ['ai_rule_restricted_presence', 'occupancy', 'presenceThreshold', 'occupancy'],
+    ['ai_rule_restricted_presence', 'dwellSeconds', 'dwellThresholdSeconds', 'dwellSeconds'],
+  ] as const;
+  const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
   return (
     <>
@@ -53,6 +70,28 @@ export function IncidentSummaryDetails({
           })}
         </p>
       )}
+      {measurements.map(([type, metric, threshold, label]) => {
+        const value = metrics[metric];
+        const limit = thresholds[threshold];
+        if (
+          aiRule.thresholdType !== type ||
+          typeof value !== 'number' ||
+          !Number.isFinite(value) ||
+          value < 0
+        ) {
+          return null;
+        }
+        const hasLimit = typeof limit === 'number' && Number.isFinite(limit) && limit >= 0;
+        return (
+          <p key={metric} className="text-foreground mt-2 min-w-0 text-sm [overflow-wrap:anywhere]">
+            {t(hasLimit ? 'alertSheet.measurement' : 'alertSheet.measurementWithoutLimit', {
+              label: t(`alertSheet.measurementLabels.${label}`),
+              value: numberFormat.format(value),
+              limit: hasLimit ? numberFormat.format(limit) : '',
+            })}
+          </p>
+        );
+      })}
       {provenance.length > 0 && (
         <details className="border-border/60 mt-3 rounded-md border px-3 py-2 text-xs">
           <summary className="text-foreground cursor-pointer font-medium">

@@ -1,0 +1,7 @@
+[generation-delivery-browser] actual owned Topology and empty Alerts snapshot
+(node:36480) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[generation-delivery-browser] actual scoped Gateway and cold diagnostic leaf
+[generation-delivery-browser] fresh compiled Web startup
+[generation-delivery-browser] connected native generation/refusal consumers
+{"receipt":"R01-R03-joined-2026-10-03T08-05-44.433Z-45aa5eaf-531f-419d-95b4-e7fd4987ad6e.json","completed":false,"stage":"connected native generation/refusal consumers","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Retain actual failure; no oracle waived\n\n1 !== 0\n"}}

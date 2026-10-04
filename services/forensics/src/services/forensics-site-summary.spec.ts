@@ -41,6 +41,9 @@ describe('ForensicsStore site summary', () => {
         '2026-09-12T00:00:00.000Z',
       ],
     );
+    const sql = query.mock.calls[0]?.[0].replace(/\s+/g, ' ');
+    expect(sql).toContain('LEFT JOIN forensics_results r ON r.task_id = t.task_id AND r.tenant_id = $1');
+    expect(sql).not.toContain('forensics_search_results');
     expect(summary).toEqual({
       tenantId: 'tenant-a',
       siteRef: 'site-a',

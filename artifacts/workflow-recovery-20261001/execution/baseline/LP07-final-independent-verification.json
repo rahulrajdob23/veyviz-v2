@@ -1,0 +1,34 @@
+{
+  "capturedAt": "2026-10-02T23:48:40.036Z",
+  "status": "passed",
+  "family": "LP07",
+  "localComplete": true,
+  "receipt": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP07-policy-lifecycle-2026-10-02T23-43-36.493Z-8bbf3c89-983d-4aaa-b465-3eafaf3f5ef3.json",
+  "receiptSha256": "d77fcca5e5d25eea951ddf29a85f21e17a3de078f7fdff790ad8cd47d5708c77",
+  "checks": 9,
+  "nativePairs": 45,
+  "qualifiedBeforeSources": [
+    {
+      "source": "services/lpr/src/domains/lpr-read.schemas.ts",
+      "basis": "Exact retained before source; native LP07 preceded authorized R04 core edit",
+      "snapshot": "R04-core-before-lpr-read.schemas.ts"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
+      "basis": "Exact retained before source; native LP07 preceded authorized R04 core edit",
+      "snapshot": "R04-core-before-lpr-recognition-materializer.service.ts"
+    }
+  ],
+  "cleanup": {
+    "ownedResourcesClosed": true,
+    "resources": 11
+  },
+  "limits": [
+    "Native internally authenticated LPR TCP controllers, actual Mongo policies/recognitions/visits/outbox and independent cold owner reads; synthetic principal and trusted camera scope are input leaves.",
+    "No Gateway/browser, human IAM/OIDC, device mTLS, physical recognition, gate actuation or notification/provider delivery claim.",
+    "Policy associations are creation-time visit snapshots; policy inventory is current tenant-wide state, distinct from saved operator decisions.",
+    "Secondary endpoints are genuinely unserved loopback. Outbox commands remain pending; no dispatcher or fake secondary ACK is used.",
+    "Real clock only; no Date override or host clock change. All fixtures are UUID isolated and retained."
+  ],
+  "basis": "Supported native policy create/edit/disable/delete changes only new recognition; exact historical visits/actions/replay/independent cold native reads retained, no physical gate/provider inference"
+}

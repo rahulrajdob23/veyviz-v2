@@ -1,0 +1,46 @@
+[Nest] 22880  - 03/10/2026, 7:37:09 pm   ERROR [I18nService] No resolvers provided! nestjs-i18n won't work properly, please follow the quick-start guide: https://nestjs-i18n.com/quick-start
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [NestFactory] Starting Nest application... +444ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [InstanceLoader] I18nModule dependencies initialized +34ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [InstanceLoader] NativeSocketFixtureModule dependencies initialized +1ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RoutesResolver] WsTicketController {/api/ws}: +707ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/ws/ticket, POST} route +2ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RoutesResolver] AlertsController {/api/alerts}: +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts/provider-delivery-callbacks/v1, POST} route +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts, GET} route +1ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts/taxonomy, GET} route +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, GET} route +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, PUT} route +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts/stats, GET} route +1ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts/incidents/:incidentId, GET} route +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts/:alertId/deliveries, GET} route +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [RouterExplorer] Mapped {/api/alerts, POST} route +0ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [NestApplication] Nest application successfully started +40ms
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG API running at http://127.0.0.1:55367
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG Swagger docs disabled (API_DOCS_ENABLED=false)
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [api-gateway] startup: route groups: ; instance: default
+[Nest] 22880  - 03/10/2026, 7:37:10 pm     LOG [api-gateway] listening on http://localhost:55367  |  WS alerts: /ws/alerts
+{"ts":"2026-10-03T14:07:11.487Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"a9cbeee2-fecc-4038-9ebd-0a8df50ec420","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":39.087}
+{"ts":"2026-10-03T14:07:11.503Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"a9cbeee2-fecc-4038-9ebd-0a8df50ec420","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":15.252}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm    WARN [PermissionsResolverService] {"event":"policy_audit_record_dropped","action":"iam.permission.enforce","decision":"allow","reason":"connect ECONNREFUSED 127.0.0.1:55340"}
+{"ts":"2026-10-03T14:07:11.533Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":6.303}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm    WARN [TenantState] {"event":"tenant_state_catalog_read_refused","reason":"never_published","detail":"tenancy has published no catalog yet"}
+{"ts":"2026-10-03T14:07:11.626Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":11.835}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm     LOG [RealtimeWs] [WS] Authenticated connection via lnpr ticket for tenant: a08-2d01bf634f364380b3a1
+{"ts":"2026-10-03T14:07:11.651Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"bd160e6b-2fd3-4ed2-b8af-3fd5b4619d6f","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.2}
+{"ts":"2026-10-03T14:07:11.664Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"bd160e6b-2fd3-4ed2-b8af-3fd5b4619d6f","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":11.915}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm    WARN [PermissionsResolverService] {"event":"policy_audit_record_dropped","action":"iam.permission.enforce","decision":"allow","reason":"connect ECONNREFUSED 127.0.0.1:55340"}
+{"ts":"2026-10-03T14:07:11.682Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":9.912}
+{"ts":"2026-10-03T14:07:11.710Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":13.89}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm     LOG [RealtimeWs] [WS] Authenticated connection via lnpr ticket for tenant: a08-2d01bf634f364380b3a1
+{"ts":"2026-10-03T14:07:11.732Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"669f81cd-8d8f-4492-8977-997231f812f5","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.69}
+{"ts":"2026-10-03T14:07:11.742Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"669f81cd-8d8f-4492-8977-997231f812f5","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":8.89}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm    WARN [PermissionsResolverService] {"event":"policy_audit_record_dropped","action":"iam.permission.enforce","decision":"allow","reason":"connect ECONNREFUSED 127.0.0.1:55340"}
+{"ts":"2026-10-03T14:07:11.756Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":6.338}
+{"ts":"2026-10-03T14:07:11.785Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":13.364}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm     LOG [RealtimeWs] [WS] Authenticated connection via lnpr ticket for tenant: a08-2d01bf634f364380b3a1
+{"ts":"2026-10-03T14:07:11.798Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"42b96547-459b-4491-b3a0-a827bc3fac84","tenantId":"a08foreign-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.27}
+{"ts":"2026-10-03T14:07:11.805Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"42b96547-459b-4491-b3a0-a827bc3fac84","tenantId":"a08foreign-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":6.7}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm    WARN [PermissionsResolverService] {"event":"policy_audit_record_dropped","action":"iam.permission.enforce","decision":"allow","reason":"connect ECONNREFUSED 127.0.0.1:55340"}
+{"ts":"2026-10-03T14:07:11.816Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08foreign-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":5.904}
+{"ts":"2026-10-03T14:07:11.839Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"a08foreign-2d01bf634f364380b3a1","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":10.743}
+[Nest] 22880  - 03/10/2026, 7:37:11 pm     LOG [RealtimeWs] [WS] Authenticated connection via lnpr ticket for tenant: a08foreign-2d01bf634f364380b3a1

@@ -1,0 +1,16 @@
+{
+  "capturedAt": "2026-10-03T08:39:52.706Z",
+  "files": [
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "beforeSha256": "86ada49fe9c7912e7ba30e5506128d0b55b28786832bd3d8643c4027567a5788",
+      "sha256": "c51439b7961b334a8756e7b9d8d5936b208b2f8e38d136cdb7cb3036fdcee37a"
+    },
+    {
+      "path": "services/reports/src/services/reports.service.spec.ts",
+      "beforeSha256": "4665a252c1c59866f99150eac72a689d0a9a6283f71fcdbb2de5e0b47e3cb5c4",
+      "sha256": "84f5db1c08fdde2276b36aa1d27f07f1a5eb8e5f395714fef7c16bc30bf93303"
+    }
+  ],
+  "scope": "Scoped name and time-range display only; branding preparedFor/location and raw ISO context remain unchanged. Existing catalog identity tests use all-site mode; explicit scoped/all branding+nonUTC tests added."
+}

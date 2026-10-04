@@ -61,7 +61,7 @@ export class AiSyncReportService {
         reportType: 'applied',
         reportKey: 'topology',
         orderingValue: cursor,
-        appliedRevision: report.revision,
+        ...(report.status === 'applied' ? { appliedRevision: report.revision } : {}),
         report,
       });
     }

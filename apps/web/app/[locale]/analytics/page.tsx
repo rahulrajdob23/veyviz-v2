@@ -18,6 +18,8 @@ import {
   Camera,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
+import { readIncidentPeriod, type IncidentPeriod } from '@/lib/incident-period';
 import { performLogout } from '@/lib/logout';
 import { useAgents, useCameras } from '@/hooks/use-mock-data';
 import type {
@@ -72,11 +74,18 @@ import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useLnprStats, useLprVisitSummary } from '@/hooks/use-lnpr';
-import { ANALYTICS_NAV_ACCESS, canAccessAdminDrawingTools, hasAccess } from '@/lib/access-control';
+import {
+  ALERTS_NAV_ACCESS,
+  ANALYTICS_NAV_ACCESS,
+  canAccessAdminDrawingTools,
+  hasAccess,
+} from '@/lib/access-control';
 import { ALERT_CATEGORIES, alertCategoryLabelKey, type AlertCategory } from '@/lib/alert-taxonomy';
 import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import { buildAnalyticsCameraUnitHistoryId } from '@/lib/dashboard-camera-identity';
 import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
+import type { Route } from 'next';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
 import { OccupancyCorrection } from '@/components/analytics/occupancy-correction';
@@ -517,7 +526,7 @@ function DirectoryCard({
   subtitle?: string;
   badge?: React.ReactNode;
   metrics: Array<{ label: string; value: React.ReactNode }>;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
     <button
@@ -551,6 +560,19 @@ function DirectoryCard({
 }
 
 export default function AnalyticsPage() {
+  const query = useSearchParams();
+  const copy = getAnalyticsCopy(useLocale());
+  const selection = readIncidentPeriod(query);
+  if (selection.status === 'pending') {
+    return <MenuRouteGate menuId="analytics"><p role="status" className="p-6">{copy.page.incidentPeriod.pending}</p></MenuRouteGate>;
+  }
+  if (selection.status === 'invalid') {
+    return <MenuRouteGate menuId="analytics"><p role="alert" className="p-6">{copy.page.incidentPeriod.invalid}</p></MenuRouteGate>;
+  }
+  return <AnalyticsContent fixedPeriod={selection.status === 'fixed' ? selection.period : undefined} />;
+}
+
+function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const locale = useLocale();
   const analyticsCopy = getAnalyticsCopy(locale);
   const isArabic = locale.toLowerCase().startsWith('ar');
@@ -566,6 +588,7 @@ export default function AnalyticsPage() {
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
   const canReadCameras = hasAccess(access, { any: ['camera.streams.read'] });
   const canUseAnalyticsRealtime = hasAccess(access, ANALYTICS_NAV_ACCESS);
+  const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, ALERTS_NAV_ACCESS);
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
   const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
   const { cameras } = useCameras({ enabled: !accessLoading && canReadCameras });
@@ -625,6 +648,16 @@ export default function AnalyticsPage() {
   // ─── Slide-Over ─────────────────────────────────────────────────────
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity | null>(null);
   const [drillDownRange, setDrillDownRange] = useState<string>('Day');
+  const drilldownOpenerRef = useRef<HTMLElement | null>(null);
+  const openEntity = (entity: SelectedEntity, opener: HTMLElement) => {
+    drilldownOpenerRef.current = opener;
+    setSelectedEntity(entity);
+  };
+  useEffect(() => {
+    if (!selectedEntity && drilldownOpenerRef.current?.isConnected) {
+      drilldownOpenerRef.current.focus({ preventScroll: true });
+    }
+  }, [selectedEntity]);
 
   // ─── Data State ─────────────────────────────────────────────────────
   const [isLoading, setIsLoading] = useState(true);
@@ -706,6 +739,16 @@ export default function AnalyticsPage() {
       ? undefined
       : agents.find((a) => (a.name ?? a.id) === selectedFloor)?.id;
   const lprRangeFilter = useMemo(() => resolveAnalyticsLprRange(timeRange), [timeRange]);
+  const incidentRange = fixedPeriod ?? lprRangeFilter;
+  const alertsSearch = new URLSearchParams({
+    view: 'incidents',
+    timeBasis: 'detection_event_time',
+    from: String(incidentRange.from),
+    to: String(incidentRange.to),
+    category: alertCategoryFilter,
+  });
+  if (operatorFactsSiteId) alertsSearch.set('siteId', operatorFactsSiteId);
+  if (agentIdForFilter) alertsSearch.set('floorId', agentIdForFilter);
   const queueCameraOptions = useMemo(
     () =>
       cameras.reduce<Array<{ id: string; name: string }>>((items, camera) => {
@@ -726,13 +769,13 @@ export default function AnalyticsPage() {
   );
   const queueBreachesQuery = useMemo(() => {
     const params = new URLSearchParams();
-    params.set('from', String(lprRangeFilter.from));
-    params.set('to', String(lprRangeFilter.to));
+    params.set('from', String(incidentRange.from));
+    params.set('to', String(incidentRange.to));
     if (agentIdForFilter) {
       params.set('agentId', agentIdForFilter);
       params.set('floorId', agentIdForFilter);
     }
-    addTrimmedQueryParam(params, 'siteId', queueFilterApplied.siteId);
+    addTrimmedQueryParam(params, 'siteId', queueFilterApplied.siteId || operatorFactsSiteId || '');
     addTrimmedQueryParam(params, 'zoneId', queueFilterApplied.zoneId);
     addTrimmedQueryParam(params, 'cameraId', queueFilterApplied.cameraId);
     addTrimmedQueryParam(params, 'ruleIntent', queueFilterApplied.ruleIntent);
@@ -742,8 +785,9 @@ export default function AnalyticsPage() {
     return params.toString();
   }, [
     agentIdForFilter,
-    lprRangeFilter.from,
-    lprRangeFilter.to,
+    operatorFactsSiteId,
+    incidentRange.from,
+    incidentRange.to,
     queueFilterApplied.calibrationVersion,
     queueFilterApplied.cameraId,
     queueFilterApplied.geometryId,
@@ -774,7 +818,7 @@ export default function AnalyticsPage() {
     if (accessLoading || !access) return;
     const refreshToken = beginAnalyticsRefresh(dashboardRefreshCursorRef.current, {
       agentId: agentIdForFilter,
-      range: timeRange,
+      range: `${timeRange}:${operatorFactsSiteId ?? 'all'}:${fixedPeriod?.from ?? ''}:${fixedPeriod?.to ?? ''}`,
     });
     setIsLoading(true);
     setError(null);
@@ -829,6 +873,14 @@ export default function AnalyticsPage() {
         return;
       }
       const qs = agentIdForFilter ? `?agentId=${encodeURIComponent(agentIdForFilter)}` : '';
+      const incidentParams = new URLSearchParams();
+      if (agentIdForFilter) incidentParams.set('agentId', agentIdForFilter);
+      if (operatorFactsSiteId) incidentParams.set('siteId', operatorFactsSiteId);
+      if (fixedPeriod) {
+        incidentParams.set('from', String(fixedPeriod.from));
+        incidentParams.set('to', String(fixedPeriod.to));
+      }
+      const incidentQs = incidentParams.size ? `?${incidentParams}` : '';
       const rangeQs = `range=${timeRange.toLowerCase()}`;
 
       // Use allSettled so one failing endpoint doesn't crash the whole tab
@@ -838,7 +890,7 @@ export default function AnalyticsPage() {
             ? fetchWithAuth<GlobalKpis>(`/api/analytics/global-kpis${qs}`)
             : Promise.resolve(null),
           allowedSections.infrastructure
-            ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${qs}`)
+            ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${incidentQs}`)
             : Promise.resolve(null),
           allowedSections.trends
             ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[] }>(
@@ -1005,6 +1057,9 @@ export default function AnalyticsPage() {
     access,
     accessLoading,
     agentIdForFilter,
+    operatorFactsSiteId,
+    fixedPeriod?.from,
+    fixedPeriod?.to,
     allowedSections,
     hasAnyPrimaryAnalyticsAccess,
     t,
@@ -1549,11 +1604,27 @@ export default function AnalyticsPage() {
                   <div className="bg-border hidden h-4 w-px sm:block" />
 
                   {/* Switchable Alerts Module */}
+                  {fixedPeriod && (
+                    <p className="text-muted-foreground w-full text-xs"><bdi>{interpolateAnalyticsCopy(analyticsCopy.page.incidentPeriod.fixed, {
+                      from: new Date(fixedPeriod.from).toISOString(),
+                      to: new Date(fixedPeriod.to).toISOString(),
+                      site: operatorFactsSiteId ?? analyticsCopy.page.incidentPeriod.allSites,
+                    })}</bdi></p>
+                  )}
                   <div className="flex w-full flex-wrap items-center gap-3 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 xl:w-auto">
                     <AlertTriangle size={16} className="text-rose-500 dark:text-rose-400" />
                     <span className="text-xs font-bold text-rose-500 dark:text-rose-400">
                       {t('infrastructure.alerts')}
                     </span>
+                    {canOpenAlerts && (
+                      <Link
+                        href={`/alerts?${alertsSearch}` as Route}
+                        className="text-xs font-semibold underline underline-offset-4"
+                        title={t('infrastructure.openAlertsHint')}
+                      >
+                        {t('infrastructure.openAlerts')}
+                      </Link>
+                    )}
                     <div className="bg-muted ms-2 flex items-center rounded p-0.5">
                       <button
                         onClick={() => setAlertViewType('floor')}
@@ -1616,6 +1687,11 @@ export default function AnalyticsPage() {
                         }`}
                       </span>
                     </div>
+                    {canOpenAlerts && (
+                      <p className="text-muted-foreground w-full text-xs">
+                        {t('infrastructure.openAlertsHint')}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -2335,8 +2411,8 @@ export default function AnalyticsPage() {
                                 },
                                 { label: t('directory.open'), value: t('directory.viewHistory') },
                               ]}
-                              onClick={() =>
-                                setSelectedEntity({ ...c, type: 'camera', floor: floorName })
+                              onClick={(event) =>
+                                openEntity({ ...c, type: 'camera', floor: floorName }, event.currentTarget)
                               }
                             />
                           );
@@ -2377,8 +2453,9 @@ export default function AnalyticsPage() {
                               return (
                                 <tr
                                   key={c.id}
-                                  onClick={() =>
-                                    setSelectedEntity({ ...c, type: 'camera', floor: floorName })
+                                  tabIndex={-1}
+                                  onClick={(event) =>
+                                    openEntity({ ...c, type: 'camera', floor: floorName }, event.currentTarget)
                                   }
                                   className="hover:bg-muted/40 group cursor-pointer transition-colors"
                                 >
@@ -2453,7 +2530,7 @@ export default function AnalyticsPage() {
                               value: formatMinutes(s.dwellMinutes),
                             },
                           ]}
-                          onClick={() => setSelectedEntity(s)}
+                          onClick={(event) => openEntity(s, event.currentTarget)}
                         />
                       ))}
                       {directoryData.stores.length === 0 && (
@@ -2487,7 +2564,8 @@ export default function AnalyticsPage() {
                           {directoryData.stores.map((s) => (
                             <tr
                               key={s.id}
-                              onClick={() => setSelectedEntity(s)}
+                              tabIndex={-1}
+                              onClick={(event) => openEntity(s, event.currentTarget)}
                               className="hover:bg-muted/40 group cursor-pointer transition-colors"
                             >
                               <td className="px-4 py-4">
@@ -2581,7 +2659,7 @@ export default function AnalyticsPage() {
                                   value: analyticsCopy.common.unavailable,
                                 },
                               ]}
-                              onClick={() => setSelectedEntity(p)}
+                              onClick={(event) => openEntity(p, event.currentTarget)}
                             />
                           </div>
                         );
@@ -2629,7 +2707,8 @@ export default function AnalyticsPage() {
                               <tr
                                 key={p.id}
                                 data-measurement-trust={crossing.trust}
-                                onClick={() => setSelectedEntity(p)}
+                                tabIndex={-1}
+                                onClick={(event) => openEntity(p, event.currentTarget)}
                                 className="hover:bg-muted/40 group cursor-pointer transition-colors"
                               >
                                 <td className="px-4 py-4">
@@ -2712,7 +2791,7 @@ export default function AnalyticsPage() {
                               value: formatMinutes(p.dwellMinutes),
                             },
                           ]}
-                          onClick={() => setSelectedEntity(p)}
+                          onClick={(event) => openEntity(p, event.currentTarget)}
                         />
                       ))}
                       {directoryData.perimeters.length === 0 && (
@@ -2746,7 +2825,8 @@ export default function AnalyticsPage() {
                           {directoryData.perimeters.map((p) => (
                             <tr
                               key={p.id}
-                              onClick={() => setSelectedEntity(p)}
+                              tabIndex={-1}
+                              onClick={(event) => openEntity(p, event.currentTarget)}
                               className="hover:bg-muted/40 group cursor-pointer transition-colors"
                             >
                               <td className="px-4 py-4">
@@ -2820,6 +2900,7 @@ export default function AnalyticsPage() {
             isArabic ? 'left-0 border-r' : 'right-0 border-l',
             selectedEntity ? 'translate-x-0' : isArabic ? '-translate-x-full' : 'translate-x-full',
           )}
+          inert={!selectedEntity}
           tabIndex={-1}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {

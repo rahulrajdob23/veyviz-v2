@@ -14,7 +14,7 @@ it('requires the internal caller and verifies the signature before any outbox mu
   delete process.env.META_PHONE_NUMBER_ID_FILE;
   try {
     const outbox = {
-      recordMetaProviderCallback: jest.fn(async () => ({ applied: true })),
+      recordMetaProviderCallbacks: jest.fn(async () => ({ applied: true })),
     };
     const controller = new MetaDeliveryCallbackController(outbox as never);
     const body = JSON.stringify({
@@ -51,11 +51,28 @@ it('requires the internal caller and verifies the signature before any outbox mu
     await expect(
       controller.ingest({ ...payload, signature: `sha256=${'0'.repeat(64)}` }),
     ).rejects.toThrow('signature');
-    expect(outbox.recordMetaProviderCallback).not.toHaveBeenCalled();
+    expect(outbox.recordMetaProviderCallbacks).not.toHaveBeenCalled();
     await expect(controller.ingest(payload)).resolves.toEqual({ accepted: 1 });
-    expect(outbox.recordMetaProviderCallback).toHaveBeenCalledWith(
-      expect.objectContaining({ providerMessageId: 'wamid-1', state: 'read' }),
+    expect(outbox.recordMetaProviderCallbacks).toHaveBeenCalledWith(
+      [expect.objectContaining({ providerMessageId: 'wamid-1', state: 'read' })],
     );
+    const batch = JSON.parse(body);
+    batch.entry[0].changes[0].value.statuses.push({
+      ...batch.entry[0].changes[0].value.statuses[0], id: 'wamid-2',
+    });
+    const signed = (value: unknown) => {
+      const raw = JSON.stringify(value);
+      return { internalToken: 'test-internal-token', rawBodyBase64: Buffer.from(raw).toString('base64'),
+        signature: 'sha256=' + createHmac('sha256', 'test-app-secret').update(raw).digest('hex') };
+    };
+    await expect(controller.ingest(signed(batch))).resolves.toEqual({ accepted: 2 });
+    expect(outbox.recordMetaProviderCallbacks).toHaveBeenLastCalledWith([
+      expect.objectContaining({ providerMessageId: 'wamid-1', state: 'read' }),
+      expect.objectContaining({ providerMessageId: 'wamid-2', state: 'read' }),
+    ]);
+    batch.entry[0].changes[0].value.statuses = [];
+    await expect(controller.ingest(signed(batch))).resolves.toEqual({ accepted: 0 });
+    expect(outbox.recordMetaProviderCallbacks).toHaveBeenLastCalledWith([]);
   } finally {
     process.env = previous;
   }

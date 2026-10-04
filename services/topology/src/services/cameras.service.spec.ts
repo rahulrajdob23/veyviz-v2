@@ -8,6 +8,37 @@ function createLeanExec<T>(value: T) {
 }
 
 describe('CamerasService capability settings', () => {
+  it('keeps name order with unique tie-breakers for scoped camera pagination', async () => {
+    const exec = jest.fn().mockResolvedValue([]);
+    const query: any = { sort: jest.fn().mockReturnThis(), skip: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnValue({ exec }) };
+    const find = jest.fn().mockReturnValue(query);
+    const service = new CamerasService({ find } as never, undefined as never, undefined as never,
+      undefined as never, undefined as never);
+    await service.list({ siteId: 'site-a', page: 2, limit: 200 }, 'tenant-a');
+    expect(find).toHaveBeenCalledWith({ tenantId: 'tenant-a', siteId: 'site-a' });
+    expect(query.sort).toHaveBeenCalledWith({ name: 1, id: 1, _id: 1 });
+    expect(query.skip).toHaveBeenCalledWith(200);
+    expect(query.limit).toHaveBeenCalledWith(200);
+  });
+  it('looks up exact canonical or local references with tenant and optional agent scope while preserving the existing local camera filter', async () => {
+    const exec = jest.fn().mockResolvedValue([]);
+    const chain: any = { sort: jest.fn().mockReturnThis(), skip: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnValue({ exec }) };
+    const find = jest.fn().mockReturnValue(chain);
+    const service = new CamerasService({ find } as never, undefined as never, undefined as never,
+      undefined as never, undefined as never);
+    for (const agentId of ['agent-a', undefined]) {
+      await expect(service.list({ cameraRef: 'exact-ref', agentId, page: 1, limit: 2 }, 'tenant-a'))
+        .resolves.toEqual({ data: [], meta: { page: 1, limit: 2 } });
+      expect(find).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', ...(agentId ? { agentId } : {}),
+        $or: [{ id: 'exact-ref' }, { cameraId: 'exact-ref' }] });
+      expect(chain.skip).toHaveBeenLastCalledWith(0);
+      expect(chain.limit).toHaveBeenLastCalledWith(2);
+    }
+    await service.list({ cameraId: 'local-only', agentId: 'agent-a' }, 'tenant-a');
+    expect(find).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'local-only' });
+  });
   const createTopologySyncOutbox = () => ({
     withTransaction: jest
       .fn()

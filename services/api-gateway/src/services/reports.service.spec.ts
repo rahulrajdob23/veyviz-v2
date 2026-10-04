@@ -3,6 +3,7 @@ jest.mock('../common/internal-tcp-client', () => ({
 }));
 
 import { of } from 'rxjs';
+import { createHash } from 'node:crypto';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { ReportsService } from './reports.service';
 
@@ -11,20 +12,91 @@ const mockedCreateInternalTcpClient =
     typeof createInternalTcpClient
   >;
 
+describe('ReportsService original artifact access', () => {
+  const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  beforeEach(() => {process.env.INTERNAL_SERVICE_TOKEN = 'artifact-fixture-token';});
+  afterAll(() => {
+    if (originalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = originalToken;
+  });
+  const user = {sub: 'viewer-a', principalType: 'user', principalIds: ['group-a']} as never;
+  function setup() {
+    const bytes = Buffer.from('%PDF-1.7\noriginal');
+    const metadata = {reportId: 'run-a', filename: 'original.pdf', contentType: 'application/pdf',
+      version: createHash('sha256').update(bytes).digest('hex'), sizeBytes: bytes.length,
+      generatedAt: '2026-10-02T00:00:00.000Z'};
+    const send = jest.fn().mockReturnValue(of({...metadata, bytesBase64: bytes.toString('base64')}));
+    mockedCreateInternalTcpClient.mockReturnValue({send} as never);
+    const resolver = {resolveAllowedCameraIds: jest.fn().mockResolvedValue(['registry-a'])};
+    const service = new ReportsService({currentLocale: () => 'en'} as never, resolver as never);
+    return {service, send, resolver, metadata, bytes};
+  }
+  it('reauthorizes every cold read/refresh using actual principal, permission and IP; public IDs cannot choose scope', async () => {
+    const {service, send, resolver, metadata, bytes} = setup();
+    const first = await service.artifactRead('tenant-a', 'run-a', true, user, '127.0.0.1');
+    expect('bytes' in first && first.bytes).toEqual(bytes);
+    send.mockReturnValue(of(metadata));
+    await service.artifactRead('tenant-a', 'run-a', false, user, '127.0.0.1');
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenLastCalledWith('tenant-a', 'user', ['viewer-a', 'group-a'],
+      'report.summary.read', '127.0.0.1');
+    expect(send).toHaveBeenLastCalledWith({cmd: 'reports.artifact.read'}, expect.objectContaining({
+      tenantId: 'tenant-a', reportRunId: 'run-a', allowedCameraIds: ['registry-a'], includeBytes: false}));
+    resolver.resolveAllowedCameraIds.mockResolvedValue([]);
+    send.mockReturnValue(of({data: []}));
+    expect(await service.artifactHistory('tenant-a', user, '127.0.0.1')).toEqual({data: []});
+    expect(send).toHaveBeenLastCalledWith({cmd: 'reports.artifact.history'}, expect.objectContaining({allowedCameraIds: []}));
+  });
+  it('missing principal, resolver, or unavailable IAM never reaches Reports', async () => {
+    const {service, send, resolver} = setup();
+    await expect(service.artifactRead('tenant-a', 'run-a', false)).rejects.toThrow('Report access authority is unavailable');
+    const missing = new ReportsService({currentLocale: () => 'en'} as never);
+    await expect(missing.artifactRead('tenant-a', 'run-a', false, user)).rejects.toThrow('Report access authority is unavailable');
+    resolver.resolveAllowedCameraIds.mockRejectedValue(new Error('IAM unavailable'));
+    await expect(service.artifactHistory('tenant-a', user)).rejects.toThrow();
+    expect(send).not.toHaveBeenCalled();
+  });
+  it.each(['digest', 'size', 'identity', 'base64', 'storage'])('refuses %s corruption without exposing private receipt fields', async variant => {
+    const {service, send, metadata, bytes} = setup();
+    const value: any = {...metadata, bytesBase64: bytes.toString('base64')};
+    if (variant === 'digest') value.version = 'a'.repeat(64);
+    if (variant === 'size') value.sizeBytes++;
+    if (variant === 'identity') value.reportId = 'another-run';
+    if (variant === 'base64') value.bytesBase64 += '\n';
+    if (variant === 'storage') value.objectKey = 'private-object';
+    send.mockReturnValue(of(value));
+    await expect(service.artifactRead('tenant-a', 'run-a', true, user)).rejects.toThrow('Report artifact is unavailable');
+  });
+});
+
 describe('ReportsService delivery proofs', () => {
+  it('preserves the preview key through the internal template contract for data and HTML', async () => {
+    const send = jest.fn().mockReturnValue(of({ data: {}, html: '<html></html>' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const service = new ReportsService({ currentLocale: () => 'en' } as never);
+    await service.templateData(60_000, 'site-a', 'tenant-a', 'preview-report-123', 'America/New_York');
+    await service.templateHtml(60_000, 'site-a', 'tenant-a', 'preview-report-123', 'America/New_York');
+    for (const command of ['reports.template_data', 'reports.template_html']) {
+      expect(send).toHaveBeenCalledWith({ cmd: command }, expect.objectContaining({
+        tenantId: 'tenant-a', site: 'site-a', windowMs: 60_000, locale: 'en',
+        idempotencyKey: 'preview-report-123', timezone: 'America/New_York',
+      }));
+    }
+  });
   it('forwards the report retry key to the owner without generating a new key', async () => {
     const send = jest.fn().mockReturnValue(of({ reportId: 'report-1' }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
     const service = new ReportsService({ currentLocale: () => 'en' } as never);
     await service.run('tenant-a', {
       idempotencyKey: 'retry-report-123',
+      timezone: 'America/New_York',
       email: false,
     });
     expect(send).toHaveBeenCalledWith(
       { cmd: 'reports.run' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        idempotencyKey: 'retry-report-123',
+        idempotencyKey: 'retry-report-123', timezone: 'America/New_York',
       }),
     );
   });

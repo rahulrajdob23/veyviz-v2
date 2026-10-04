@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "checks": [
+    "actual retained calibration parses and durable baseline equals input",
+    "one invalid event rejects whole candidate; received advances while last-good active and applied checkpoint remain exact",
+    "new consumer reconstructs exact persisted received/applied/last-good rejection state",
+    "later valid correction applies with hash/checkpoint and retained diagnostic",
+    "restart after correction retains exact active configuration",
+    "empty polling records receipt without refreshing successful application or last-good",
+    "unsupported snapshot version rejects without replacing last-good"
+  ],
+  "fixture": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D03-D06-2026-10-03T15-39-57.603Z-2a9ab106-5aa8-4df4-bd61-6c04e65d6caa.json",
+  "qualification": "pure local consumer selfcheck; controlled invalid events and camera/site metadata; no native Hub/application acceptance"
+}

@@ -1,0 +1,103 @@
+{
+  "completed": true,
+  "checks": [
+    {
+      "name": "W05 native Next chunked unknown-length HTTP upload413 with explicit error and no owner write",
+      "passed": true,
+      "observed": {
+        "status": 413,
+        "bytes": 20971567,
+        "chunkBytes": 65536,
+        "declaredLength": null,
+        "error": "REQUEST_BODY_TOO_LARGE",
+        "unchangedRows": true
+      }
+    },
+    {
+      "name": "W05 actual browser invalid image400 retains name/note/image and selected site context with no native row",
+      "passed": true,
+      "observed": {
+        "status": 400,
+        "inputSha": "2e14f351960f0039161fe42ce8144a091e0c19ca3655e576955468aac9811686",
+        "photoOwnershipScope": "tenant",
+        "selectedContextSiteId": "w05-site-a",
+        "unchangedRows": true
+      }
+    },
+    {
+      "name": "W05 actual browser oversized request413 retains name/note/image and scope with no native row",
+      "passed": true,
+      "observed": {
+        "status": 413,
+        "inputBytes": 16777284,
+        "inputSha": "4ee4a367b0e87d6a8a81bc8d521e054a4e73a253c136b3d72b31ffacde622433",
+        "unchangedRows": true,
+        "currentTenant": "w05-f9fbb318-ea80-46f8-81c6-695e19b16faa"
+      }
+    },
+    {
+      "name": "W05 corrected retry persists exactly one original-tenant profile and exact PNG; independent Mongo/context cold reopen agrees",
+      "passed": true,
+      "observed": {
+        "personId": "85295a53-f56f-4bd2-a9a6-129a7d1cc944",
+        "rows": 1,
+        "photoBytes": 68,
+        "photoSha": "9f201b9fd87990511950c9f2833b67c04c8d45e81025276172ecab3e345eb96f",
+        "notesPreserved": true,
+        "nativeColdRead": true
+      }
+    },
+    {
+      "name": "W05 actual native IAM site-only principal cannot read tenant-wide photos with any site query; foreign tenant404 leaks no private bytes and rows unchanged",
+      "passed": true,
+      "observed": {
+        "siteBinding": "w05-site-b",
+        "profileScope": "tenant",
+        "refusals": [
+          {
+            "route": "/api/watchlist",
+            "status": 403,
+            "responseBytes": 135
+          },
+          {
+            "route": "/api/watchlist?siteId=w05-site-b",
+            "status": 403,
+            "responseBytes": 153
+          },
+          {
+            "route": "/api/watchlist/85295a53-f56f-4bd2-a9a6-129a7d1cc944",
+            "status": 403,
+            "responseBytes": 172
+          },
+          {
+            "route": "/api/watchlist/85295a53-f56f-4bd2-a9a6-129a7d1cc944?siteId=w05-site-a",
+            "status": 403,
+            "responseBytes": 190
+          },
+          {
+            "route": "/api/watchlist/85295a53-f56f-4bd2-a9a6-129a7d1cc944?siteId=w05-site-b",
+            "status": 403,
+            "responseBytes": 190
+          }
+        ],
+        "foreignStatus": 404,
+        "unchanged": true
+      }
+    }
+  ],
+  "posts": [
+    {
+      "status": 400,
+      "requestBytes": 334
+    },
+    {
+      "status": 413,
+      "requestBytes": 22369992
+    },
+    {
+      "status": 201,
+      "requestBytes": 372
+    }
+  ],
+  "blocked": 2
+}

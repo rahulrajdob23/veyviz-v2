@@ -1,0 +1,28 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 580ms
+(node:11076) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=workflow-lpr-d878b48a8c40 base=http://localhost:8080 public=http://localhost:8080
+{"ts":"2026-10-02T08:43:43.894Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"8927778e-80e9-4382-9001-9e5eaff648f0","method":"GET","routePath":"/web-api/lpr/visit-sessions","upstreamPath":"/api/lpr/visit-sessions","upstreamGroup":"core","statusCode":200,"durationMs":24.168}
+[auth] keycloak tenant=workflow-lpr-d878b48a8c40 base=http://localhost:8080 public=http://localhost:8080
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-02T08:43:44.395Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"15644983-29f2-41b7-8125-289ab0f00437","method":"GET","routePath":"/web-api/analytics/lpr-visit-sessions","upstreamPath":"/api/analytics/lpr-visit-sessions","upstreamGroup":"core","statusCode":200,"durationMs":29.036}
+{"ts":"2026-10-02T08:43:44.411Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"be70fd0d-b0d0-4227-b348-6ddcbadf6693","method":"GET","routePath":"/web-api/analytics/lpr-visit-summary","upstreamPath":"/api/analytics/lpr-visit-summary","upstreamGroup":"core","statusCode":200,"durationMs":21.642}
+{"ts":"2026-10-02T08:43:44.423Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b1817ed7-56b3-47dc-9364-76dbe3b46227","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"core","statusCode":404,"durationMs":5.317}
+{"ts":"2026-10-02T08:43:44.432Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"d4f0303b-7b0c-47bd-97b0-4854bce797e4","method":"GET","routePath":"/web-api/agents","upstreamPath":"/api/agents","upstreamGroup":"topology","statusCode":404,"durationMs":22.139}
+{"ts":"2026-10-02T08:43:44.439Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"cafe53d1-7541-4b46-85ce-a558fdd29de3","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":200,"durationMs":38.036}
+{"ts":"2026-10-02T08:43:44.450Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"bfb49132-bc20-4606-8079-00e4c80074bb","method":"GET","routePath":"/web-api/alerts/taxonomy","upstreamPath":"/api/alerts/taxonomy","upstreamGroup":"alerts","statusCode":404,"durationMs":19.402}
+{"ts":"2026-10-02T08:43:44.464Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"86530c87-2752-4240-89f2-d2b313d2a78e","method":"GET","routePath":"/web-api/alerts","upstreamPath":"/api/alerts","upstreamGroup":"alerts","statusCode":404,"durationMs":15.06}
+{"ts":"2026-10-02T08:43:44.469Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"eafbb089-acae-4a03-b670-c30b07658dbf","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":13.333}
+{"ts":"2026-10-02T08:43:44.473Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"859f5074-d5a4-481d-b8e7-7d858e3bfe27","method":"GET","routePath":"/web-api/lpr/visit-sessions/owned-authorized_by_manager","upstreamPath":"/api/lpr/visit-sessions/owned-authorized_by_manager","upstreamGroup":"core","statusCode":200,"durationMs":12.915}
+{"ts":"2026-10-02T08:43:44.474Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"cd897d3a-7f82-4e73-8a7a-221cde2f2ab9","method":"GET","routePath":"/web-api/live/cameras","upstreamPath":"/api/live/cameras","upstreamGroup":"core","statusCode":404,"durationMs":6.282}
+[auth-redis] connection unavailable: 

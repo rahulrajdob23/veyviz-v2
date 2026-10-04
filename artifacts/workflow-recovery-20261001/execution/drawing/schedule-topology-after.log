@@ -1,0 +1,35 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\camera-calibration.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\ai-rule-criteria.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\ai-rule-measurements.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\measurement-v2.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/services/camera-calibrations.service.spec.ts
+  CameraCalibrationsService
+    √ refuses canonical schedule Mars/Olympus_Mons before the draft CAS, revision, projection, or receipt writes (8 ms)
+    √ refuses canonical schedule Asia/Kolkataa before the draft CAS, revision, projection, or receipt writes (2 ms)
+    √ rejects a reviewed draft replaced by a second save before any publication writes (16 ms)
+    √ returns the committed publication for an exact retry without reading the changed draft (2 ms)
+    √ refuses reviewed publication in the explicit nontransactional fallback (2 ms)
+    √ requires a reviewed draft token and request ID at the owner boundary (1 ms)
+    √ saves a draft without appending a topology sync event (1 ms)
+    √ persists the selected Alert Type in the same drawing draft as its named rule (1 ms)
+    √ accepts an explicit legacy Alert Type clear marker in a drawing draft (1 ms)
+    √ publishes a draft with the next calibration version and emits a sync event (2 ms)
+    √ rejects an out-of-scope Alert Type on first publication even without saved criteria (10 ms)
+    √ rejects publish when the persisted draft still has blocking rule validation errors (1 ms)
+    √ rejects publish when persisted geometry is not typed as an AI rule (1 ms)
+    √ rejects a draft with a mismatched immutable frame reference (1 ms)
+    √ deletes the latest published calibration and emits a topology tombstone
+
+Test Suites: 1 passed, 1 total
+Tests:       15 passed, 15 total
+Snapshots:   0 total
+Time:        4.165 s, estimated 5 s
+Ran all test suites matching /src\\services\\camera-calibrations.service.spec.ts/i.

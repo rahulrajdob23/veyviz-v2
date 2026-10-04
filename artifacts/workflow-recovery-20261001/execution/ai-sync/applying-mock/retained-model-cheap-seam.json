@@ -1,0 +1,79 @@
+{
+  "status": "pass",
+  "originalFailedReceipt": "01e1801c-e397-4c36-a471-99a78d9f3e35",
+  "tenantId": "applying-01e1801c",
+  "database": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+  "modelChecks": [
+    {
+      "model": "SiteEntity",
+      "inputValid": true
+    },
+    {
+      "model": "ZoneEntity",
+      "inputCount": 0
+    },
+    {
+      "model": "AgentEntity",
+      "inputValid": true
+    },
+    {
+      "model": "CameraEntity",
+      "inputValid": true
+    }
+  ],
+  "newInputs": {
+    "site": {
+      "tenantId": "applying-01e1801c",
+      "id": "site-ai03",
+      "name": "Owned legacy sync fixture"
+    },
+    "zone": null,
+    "agent": {
+      "tenantId": "applying-01e1801c",
+      "id": "floor-ai03",
+      "siteId": "site-ai03",
+      "name": "Owned local consumer connector",
+      "lastSeen": 1791046697222
+    },
+    "camera": {
+      "tenantId": "applying-01e1801c",
+      "id": "camera-ai03",
+      "siteId": "site-ai03",
+      "agentId": "floor-ai03",
+      "cameraId": "video-ai03",
+      "name": "Owned AI03 camera",
+      "permitted": true,
+      "rtspUrl": "rtsp://127.0.0.1/owned-synthetic",
+      "enabledAiRuleIntents": [
+        "queue_zone"
+      ]
+    }
+  },
+  "zoneInputs": 0,
+  "partial": {
+    "sites": [
+      {
+        "_id": {
+          "$oid": "6ac13399e00731bb6875da33"
+        },
+        "id": "site-ai03",
+        "tenantId": "applying-01e1801c",
+        "name": "Owned legacy sync fixture"
+      }
+    ],
+    "cameras": [],
+    "camera_calibration_frames": [],
+    "topology_sync_events": [],
+    "agents": [],
+    "camera_calibrations": [],
+    "zones": [],
+    "ai_rule_criteria": [],
+    "sync_counters": [],
+    "ai_sync_reports": []
+  },
+  "readOnlyUnchanged": true,
+  "helperHashes": {
+    "native-consumer-retained.cjs": "600472e6edcdab8cf2ca51983cf7e0de42a324893b0bf7d6a8017df42fa72c34",
+    "legacy-publication-retained.cjs": "31696f933eb9fc717cd8f8fb51074f9296b03561a3c134643ddc40750910f54d"
+  }
+}

@@ -1,0 +1,556 @@
+{
+  "status": "passed-lp03-twelve-uncertainty",
+  "startedAt": "2026-10-02T20:32:55.011Z",
+  "checks": [
+    {
+      "id": "LP03",
+      "variant": "precommit: denied_entry uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-precommit-denied_entry",
+        "decision": "denied_entry",
+        "scenario": "precommit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "e30379ec-6278-441d-94f7-1a13dd263ea0",
+        "note": "Uncertain precommit denied_entry note",
+        "actor": "e2e-admin",
+        "time": 1790973177375,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "precommit: authorized_once uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-precommit-authorized_once",
+        "decision": "authorized_once",
+        "scenario": "precommit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "9ef456e3-9a9b-418b-b2c3-e43eaf360226",
+        "note": "Uncertain precommit authorized_once note",
+        "actor": "e2e-admin",
+        "time": 1790973180153,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "precommit: authorized_by_manager uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-precommit-authorized_by_manager",
+        "decision": "authorized_by_manager",
+        "scenario": "precommit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "2f094a58-f172-43ac-a705-d965af0df75b",
+        "note": "Uncertain precommit authorized_by_manager note",
+        "actor": "e2e-admin",
+        "time": 1790973182935,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "precommit: false_read uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-precommit-false_read",
+        "decision": "false_read",
+        "scenario": "precommit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "6e409d83-927e-41f9-84f2-d8a746c7ee44",
+        "note": "Uncertain precommit false_read note",
+        "actor": "e2e-admin",
+        "time": 1790973185796,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "precommit: escalated uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-precommit-escalated",
+        "decision": "escalated",
+        "scenario": "precommit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "c970ec2c-6c65-4894-a51e-a48b7300c431",
+        "note": "Uncertain precommit escalated note",
+        "actor": "e2e-admin",
+        "time": 1790973188461,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "precommit: resolved uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-precommit-resolved",
+        "decision": "resolved",
+        "scenario": "precommit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "2f752be6-3e93-420b-b377-2b2a32dc934e",
+        "note": "Uncertain precommit resolved note",
+        "actor": "e2e-admin",
+        "time": 1790973190944,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "lost-after-commit: denied_entry uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-lost-after-commit-denied_entry",
+        "decision": "denied_entry",
+        "scenario": "lost-after-commit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "992b729d-5023-49f4-9e63-91d67a42e523",
+        "note": "Uncertain lost-after-commit denied_entry note",
+        "actor": "e2e-admin",
+        "time": 1790973193277,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "lost-after-commit: authorized_once uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-lost-after-commit-authorized_once",
+        "decision": "authorized_once",
+        "scenario": "lost-after-commit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "7f9cab2c-4ed1-42d6-8810-a6a6fdc44375",
+        "note": "Uncertain lost-after-commit authorized_once note",
+        "actor": "e2e-admin",
+        "time": 1790973196006,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "lost-after-commit: authorized_by_manager uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-lost-after-commit-authorized_by_manager",
+        "decision": "authorized_by_manager",
+        "scenario": "lost-after-commit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "4e829eac-574c-4bea-be06-aeb08cf1de6d",
+        "note": "Uncertain lost-after-commit authorized_by_manager note",
+        "actor": "e2e-admin",
+        "time": 1790973198604,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "lost-after-commit: false_read uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-lost-after-commit-false_read",
+        "decision": "false_read",
+        "scenario": "lost-after-commit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "f17f6f0a-8c41-4a30-bf61-f7bb55896780",
+        "note": "Uncertain lost-after-commit false_read note",
+        "actor": "e2e-admin",
+        "time": 1790973201278,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "lost-after-commit: escalated uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-lost-after-commit-escalated",
+        "decision": "escalated",
+        "scenario": "lost-after-commit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "144eed41-e5d2-4349-b64b-37a6c43bc667",
+        "note": "Uncertain lost-after-commit escalated note",
+        "actor": "e2e-admin",
+        "time": 1790973203725,
+        "coldOwnerAndBrowser": true
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "lost-after-commit: resolved uncertain transport → same-key retry → cold history",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-lost-after-commit-resolved",
+        "decision": "resolved",
+        "scenario": "lost-after-commit",
+        "attempts": 2,
+        "sameKey": true,
+        "durableActions": 1,
+        "actionId": "26eb47ac-33af-4f3b-b685-cfd95fc6c38b",
+        "note": "Uncertain lost-after-commit resolved note",
+        "actor": "e2e-admin",
+        "time": 1790973206300,
+        "coldOwnerAndBrowser": true
+      }
+    }
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/web-api/lpr/visit-sessions",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [
+    {
+      "path": "/api/auth/_log",
+      "method": "POST"
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "matrixVariants": [],
+  "limitations": [
+    "LP03 transport faults only: six before-commit and six lost-after-native-commit actions; pending escalation stays a retry; native local JWE/controlled IAM identity leaves, no Keycloak, external delivery or physical gate proof."
+  ],
+  "currentStep": "Open owned visit owned-lost-after-commit-resolved",
+  "confirmations": [
+    {
+      "visitId": "owned-precommit-denied_entry",
+      "decision": "denied_entry",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH001"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-precommit-denied_entry"
+        },
+        {
+          "label": "Decision",
+          "value": "Denied entry"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a denied-entry decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-precommit-authorized_once",
+      "decision": "authorized_once",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH002"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-precommit-authorized_once"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized once"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-once decision to this visit history; it does not open or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-precommit-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH003"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-precommit-authorized_by_manager"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized by manager"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-precommit-false_read",
+      "decision": "false_read",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH004"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-precommit-false_read"
+        },
+        {
+          "label": "Decision",
+          "value": "False read"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a false-read decision to this visit history; it does not delete the detection."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-precommit-escalated",
+      "decision": "escalated",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH005"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-precommit-escalated"
+        },
+        {
+          "label": "Decision",
+          "value": "Escalated"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-precommit-resolved",
+      "decision": "resolved",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH006"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-precommit-resolved"
+        },
+        {
+          "label": "Decision",
+          "value": "Resolved"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a resolved decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-lost-after-commit-denied_entry",
+      "decision": "denied_entry",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH007"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-lost-after-commit-denied_entry"
+        },
+        {
+          "label": "Decision",
+          "value": "Denied entry"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a denied-entry decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-lost-after-commit-authorized_once",
+      "decision": "authorized_once",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH008"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-lost-after-commit-authorized_once"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized once"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-once decision to this visit history; it does not open or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-lost-after-commit-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH009"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-lost-after-commit-authorized_by_manager"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized by manager"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-lost-after-commit-false_read",
+      "decision": "false_read",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH010"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-lost-after-commit-false_read"
+        },
+        {
+          "label": "Decision",
+          "value": "False read"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a false-read decision to this visit history; it does not delete the detection."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-lost-after-commit-escalated",
+      "decision": "escalated",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH011"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-lost-after-commit-escalated"
+        },
+        {
+          "label": "Decision",
+          "value": "Escalated"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-lost-after-commit-resolved",
+      "decision": "resolved",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH012"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-lost-after-commit-resolved"
+        },
+        {
+          "label": "Decision",
+          "value": "Resolved"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a resolved decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    }
+  ],
+  "finishedAt": "2026-10-02T20:33:27.331Z"
+}

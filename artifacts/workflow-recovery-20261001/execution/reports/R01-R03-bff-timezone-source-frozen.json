@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2026-10-03T08:16:34.035Z",
+  "files": [
+    {
+      "path": "apps/web/app/web-api/reports/run/route.ts",
+      "sha256": "a56bc835c3a9d04e979ba4dcfa9ae10a577da1c9c7c59e7dc83b1b0892a45659"
+    },
+    {
+      "path": "apps/web/app/web-api/reports/run/route.spec.ts",
+      "sha256": "c6f59c5b796012b98152f077988f2802c7d455b7117dd1229e40f46806c4b8e1"
+    }
+  ],
+  "before": "R01-R03-bff-run-before.ts",
+  "focused": {
+    "tests": 7,
+    "passed": 7,
+    "log": "R01-R03-bff-timezone-focused-after-order-correction.log"
+  },
+  "boundaries": [
+    "BFF run strict schema now validates optional timezone using existing normalizeReportTimezoneInput. Authentication and mutation checks unchanged; unknown fields still rejected.",
+    "BFF template-data forwards original GET query or POST text; template-html forwards GET query without additional schema.",
+    "ReportsPage payload includes trimmed selected timezone and idempotencyKey, buildReportPageRequest preserves both; actual failed-run trace already confirms both reach BFF.",
+    "requestDashboardReport accepts Record<string,unknown> and serializes input.payload unchanged; sole product caller is DashboardHub using existing default payload, not paired preview flow. It neither strips timezone nor replaces keys."
+  ],
+  "remaining": "Parent single Web build required before qualified joined run; no native/Gateway/Contracts changes."
+}

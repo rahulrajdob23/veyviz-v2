@@ -1581,23 +1581,10 @@ export default function LnprPage() {
           )
         : undefined;
       if (keyCollision) return;
-      const savedDecision = pendingIntent
-        ? selectedVisit.visitDecisions.find(
-            (entry) =>
-              entry.idempotencyKey === pendingIntent.idempotencyKey &&
-              entry.createdBySubject === authenticatedPrincipalId,
-          )
-        : selectedVisit.latestVisitDecision?.decision === decision &&
-            selectedVisit.latestVisitDecision.createdBySubject === authenticatedPrincipalId &&
-            selectedVisit.latestVisitDecision.idempotencyKey
-          ? selectedVisit.latestVisitDecision
-          : undefined;
       let idempotencyKey =
         pendingEscalation?.decision === decision && canRetryPendingEscalation
           ? pendingEscalation.idempotencyKey
-          : (visitDecisionKeys.current.get(intent) ??
-            pendingIntent?.idempotencyKey ??
-            (savedDecision?.decision === decision ? savedDecision.idempotencyKey : undefined));
+          : (visitDecisionKeys.current.get(intent) ?? pendingIntent?.idempotencyKey);
       if (!idempotencyKey) {
         idempotencyKey = `lnpr-visit-decision:${crypto.randomUUID()}`;
       }
@@ -1607,7 +1594,6 @@ export default function LnprPage() {
           : undefined) ??
         pendingIntent?.approvalNote ??
         visitDecisionNotes.current.get(intent) ??
-        (savedDecision?.decision === decision ? savedDecision.approvalNote : undefined) ??
         note.trim();
       try {
         if (
@@ -3121,10 +3107,12 @@ function LprVisitInspector({
   const isRtl = isRtlLocale(locale);
   const t = useTranslations('lnpr') as TranslationFn;
   const durationLabels = useDurationLabels(t);
+  const decisionDialogRef = React.useRef<HTMLDivElement>(null);
   const [decisionConfirmation, setDecisionConfirmation] = React.useState<{
     visitId: string;
     decision: LprVisitDecisionValue;
     note: string;
+    previousReceiptKey?: string;
   } | null>(null);
   const confirmationVisitId = selectedVisit?.id;
   React.useEffect(() => {
@@ -3180,7 +3168,9 @@ function LprVisitInspector({
     policyState.alertOnDetection && !policyState.automateGateAccess && !policyState.restrictEntry;
   const policyButtonClass = `${lprActionButtonClass} disabled:cursor-not-allowed disabled:opacity-60`;
   const confirmationFeedback =
-    decisionConfirmation && visitDecisionFeedback?.decision === decisionConfirmation.decision
+    decisionConfirmation &&
+    visitDecisionFeedback?.decision === decisionConfirmation.decision &&
+    visitDecisionFeedback.idempotencyKey !== decisionConfirmation.previousReceiptKey
       ? visitDecisionFeedback
       : null;
   const confirmationRetrying = Boolean(
@@ -3194,6 +3184,10 @@ function LprVisitInspector({
   const confirmationSaved = confirmationFeedback?.status === 'saved' && !confirmationRetrying;
   const confirmationDone = confirmationSaved || confirmationUnavailable;
   const decisionUnavailable = visitDecisionFeedback?.status === 'unavailable';
+  React.useEffect(() => {
+    const dialog = decisionDialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+  }, [decisionBusy, confirmationFeedback]);
 
   return (
     <>
@@ -3626,6 +3620,10 @@ function LprVisitInspector({
                               setDecisionConfirmation({
                                 visitId: selectedVisit.id,
                                 decision,
+                                previousReceiptKey:
+                                  retryDecision === decision
+                                    ? undefined
+                                    : visitDecisionFeedback?.idempotencyKey,
                                 note:
                                   retryDecision === decision
                                     ? retryDecisionNote ||
@@ -3641,12 +3639,7 @@ function LprVisitInspector({
                               (decision === 'escalated' && pendingEscalationByAnotherPrincipal) ||
                               Boolean(retryDecision && retryDecision !== decision) ||
                               refreshing ||
-                              stale ||
-                              (selectedVisit.latestVisitDecision?.decision === decision &&
-                                !retryDecision &&
-                                !['pending', 'processing'].includes(
-                                  selectedVisit.latestVisitDecision.notificationStatus ?? '',
-                                ))
+                              stale
                             }
                           >
                             {visitDecisionPending === decision
@@ -3928,7 +3921,7 @@ function LprVisitInspector({
         }}
       >
         {decisionConfirmation && selectedVisit?.id === decisionConfirmation.visitId && (
-          <DialogContent className="max-w-lg">
+          <DialogContent ref={decisionDialogRef} className="max-w-lg">
             <DialogHeader>
               <DialogTitle>{t('inspector.decisionDialog.title')}</DialogTitle>
               <DialogDescription>{t('inspector.decisionDialog.description')}</DialogDescription>

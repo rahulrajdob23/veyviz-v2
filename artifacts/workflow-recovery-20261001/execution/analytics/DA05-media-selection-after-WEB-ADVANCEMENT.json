@@ -1,0 +1,24 @@
+{
+  "beforeId": "pCxnj8Nk44S3W8REsh72h",
+  "afterId": "FK7_CfQ1UmOataQrIIxVS",
+  "delta": [
+    {
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "beforeSha256": "de6dac1654b7c2229332c281ab62066b29da0944b4c386bb7a5a6197e86048d1",
+      "afterSha256": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "beforeSha256": "956444ecb22c7061203a2455511ff60c3b644a02dee862761c0d7b4c16621ea9",
+      "afterSha256": "6f2a334e9d943751b65f1466549539c2f99544407aa68ee636a6d85432126f1a"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "beforeSha256": "5d920631dcaca997f1c02a604bb515ba385f48332d3761e73f4d50786a8c8243",
+      "afterSha256": "6ef0ad59f45cb82fe3a697ce6abebd7fd6fc6529416d5ebd015e44e2e08d15e1"
+    }
+  ],
+  "remaining27OriginalRecordsUnchanged": true,
+  "sourceBefore": "DA05-MEDIA-SELECTION-SOURCE-BEFORE.json",
+  "sourceFreeze": "DA05-MEDIA-SELECTION-SOURCE-FROZEN.json"
+}

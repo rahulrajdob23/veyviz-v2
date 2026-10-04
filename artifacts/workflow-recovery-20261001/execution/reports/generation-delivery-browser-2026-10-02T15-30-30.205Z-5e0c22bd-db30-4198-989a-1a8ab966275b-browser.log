@@ -1,0 +1,14 @@
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:8188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:8188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] [chromium] › tests\e2e\report-generation-delivery-connected-owner.spec.ts:41:6 › actual generated report survives native post-commit recipient refusal › Reports email-enabled run commits PDF, shows separate refusal, suppresses empty-job controls/polls, and survives cold reopen
+[1A[2K[2/2] [chromium] › tests\e2e\report-generation-delivery-connected-owner.spec.ts:56:6 › actual generated report survives native post-commit recipient refusal › Dashboard native site selector and Send report honor the same refusal with no queue toast/poll and retain original report history
+[1A[2K  2 passed (14.4s)

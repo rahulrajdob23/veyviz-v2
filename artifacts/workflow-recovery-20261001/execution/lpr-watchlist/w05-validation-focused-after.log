@@ -1,0 +1,13 @@
+PASS src/services/watchlist.service.spec.ts (11.09 s)
+[Nest] 19612  - 03/10/2026, 12:13:42 am    WARN [WatchlistService] Failed to sign watchlist attachment for tenant=tenant-a person=person-1: Cannot read properties of undefined (reading 'url')
+[Nest] 19612  - 03/10/2026, 12:13:42 am    WARN [WatchlistService] Failed to sign watchlist attachment for tenant=tenant-b person=person-2: Cannot read properties of undefined (reading 'url')
+[Nest] 19612  - 03/10/2026, 12:13:42 am    WARN [WatchlistService] Failed to sign watchlist attachment for tenant=tenant-a person=person-1: signing key unavailable
+[Nest] 19612  - 03/10/2026, 12:13:42 am     LOG [StorageService] Google Cloud Storage is configured
+[Nest] 19612  - 03/10/2026, 12:13:42 am     LOG [StorageService] Google Cloud Storage is configured
+PASS src/services/storage.service.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       19 passed, 19 total
+Snapshots:   0 total
+Time:        11.928 s, estimated 19 s
+Ran all test suites matching /src\\services\\watchlist.service.spec.ts|src\\services\\storage.service.spec.ts/i.

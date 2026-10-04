@@ -1,0 +1,188 @@
+{
+  "artifact": "escalation-autonomous-real-mongo-2026-10-02T09-56-06.720Z-4ecc6e45-9a83-4010-a00b-28a4c7a403f2.json",
+  "completed": true,
+  "checks": [
+    {
+      "name": "Actual outage retains one decision and pending intent before any durable Alert",
+      "pass": true,
+      "actual": {
+        "action": {
+          "id": "c484f66c-d628-4ed0-aa7f-1f84d44e8f17",
+          "action": "visit_decision",
+          "decision": "escalated",
+          "principalId": "fixture-human",
+          "idempotencyKey": "835a5363-4da0-4504-9f68-32b3c0d0d73a",
+          "idempotencyPayloadHash": "76d53de04b2e92ee8ac719f0b81c6db42d362bfc113463bd749038489406e733",
+          "status": "recorded",
+          "approvalNote": "Synthetic isolated owner workflow",
+          "createdAt": 1790934961665,
+          "createdBySubject": "fixture-human",
+          "notificationIntent": {
+            "status": "pending",
+            "alertId": "lpr-escalated:fixture-a6f16bf5-bfb6-4c53-b4e4-ac8978201122:c484f66c-d628-4ed0-aa7f-1f84d44e8f17",
+            "nextAttemptAt": 1790934991694,
+            "claimId": "c37ff146-3819-4c17-bc9a-066d0e234fea",
+            "claimedAt": 1790934961675
+          }
+        },
+        "cameraId": "registry-camera",
+        "actionCount": 1,
+        "sourceAlertCount": 0,
+        "workflowCount": 0
+      }
+    },
+    {
+      "name": "Cold adaptive poller recovers exact durable Alert without another human request",
+      "pass": true,
+      "actual": {
+        "action": {
+          "id": "c484f66c-d628-4ed0-aa7f-1f84d44e8f17",
+          "action": "visit_decision",
+          "decision": "escalated",
+          "principalId": "fixture-human",
+          "idempotencyKey": "835a5363-4da0-4504-9f68-32b3c0d0d73a",
+          "idempotencyPayloadHash": "76d53de04b2e92ee8ac719f0b81c6db42d362bfc113463bd749038489406e733",
+          "status": "recorded",
+          "approvalNote": "Synthetic isolated owner workflow",
+          "createdAt": 1790934961665,
+          "createdBySubject": "fixture-human",
+          "notificationIntent": {
+            "status": "emitted",
+            "alertId": "lpr-escalated:fixture-a6f16bf5-bfb6-4c53-b4e4-ac8978201122:c484f66c-d628-4ed0-aa7f-1f84d44e8f17",
+            "nextAttemptAt": 1790935021694,
+            "claimId": "e20a7a4a-97c2-496a-bea0-e7943d27beaa",
+            "claimedAt": 1790935021694,
+            "emittedAt": 1790935021694
+          }
+        },
+        "cameraId": "registry-camera",
+        "actionCount": 1,
+        "sourceAlertCount": 1,
+        "workflowCount": 1
+      }
+    },
+    {
+      "name": "Lost ACK and cold retry preserve stored Alert id, camera, and decision time",
+      "pass": true,
+      "actual": [
+        {
+          "phase": "durable_owner_result",
+          "id": "lpr-escalated:fixture-a6f16bf5-bfb6-4c53-b4e4-ac8978201122:c484f66c-d628-4ed0-aa7f-1f84d44e8f17",
+          "ts": 1790934961665,
+          "cameraId": "registry-camera",
+          "fault": "lost_ack"
+        },
+        {
+          "phase": "durable_owner_result",
+          "id": "lpr-escalated:fixture-a6f16bf5-bfb6-4c53-b4e4-ac8978201122:c484f66c-d628-4ed0-aa7f-1f84d44e8f17",
+          "ts": 1790934961665,
+          "cameraId": "registry-camera",
+          "fault": "none"
+        }
+      ]
+    },
+    {
+      "name": "Expired lease is reclaimed once and stale success/failure cannot overwrite it",
+      "pass": true,
+      "actual": {
+        "staleEmitted": false,
+        "stalePending": false,
+        "status": "processing"
+      }
+    },
+    {
+      "name": "Concurrent cold workers produce one durable source Alert/workflow",
+      "pass": true,
+      "actual": {
+        "action": {
+          "id": "87aa5dba-4aec-4bf0-b9d4-ea0b8cd89b30",
+          "action": "visit_decision",
+          "decision": "escalated",
+          "principalId": "fixture-human",
+          "idempotencyKey": "037f0863-a9af-4496-baad-524f7f56ec42",
+          "idempotencyPayloadHash": "76d53de04b2e92ee8ac719f0b81c6db42d362bfc113463bd749038489406e733",
+          "status": "recorded",
+          "approvalNote": "Synthetic isolated owner workflow",
+          "createdAt": 1790934965703,
+          "createdBySubject": "fixture-human",
+          "notificationIntent": {
+            "status": "emitted",
+            "alertId": "lpr-escalated:fixture-a6f16bf5-bfb6-4c53-b4e4-ac8978201122:87aa5dba-4aec-4bf0-b9d4-ea0b8cd89b30",
+            "nextAttemptAt": 1790934995729,
+            "claimId": "c448ed92-7777-4620-8bc2-f06065a476d6",
+            "claimedAt": 1790935026729,
+            "emittedAt": 1790935026729
+          }
+        },
+        "cameraId": "registry-camera",
+        "actionCount": 1,
+        "sourceAlertCount": 1,
+        "workflowCount": 1
+      }
+    },
+    {
+      "name": "Historical processing intent without claimedAt is recovered without human replay",
+      "pass": true,
+      "actual": {
+        "action": {
+          "id": "f3e98d9f-4940-49b7-9524-b29a8ef3e91b",
+          "action": "visit_decision",
+          "decision": "escalated",
+          "principalId": "fixture-human",
+          "idempotencyKey": "54b77296-06c2-458e-86c6-77db58a5fb2a",
+          "idempotencyPayloadHash": "76d53de04b2e92ee8ac719f0b81c6db42d362bfc113463bd749038489406e733",
+          "status": "recorded",
+          "approvalNote": "Synthetic isolated owner workflow",
+          "createdAt": 1790934965997,
+          "createdBySubject": "fixture-human",
+          "notificationIntent": {
+            "status": "emitted",
+            "alertId": "lpr-escalated:fixture-a6f16bf5-bfb6-4c53-b4e4-ac8978201122:f3e98d9f-4940-49b7-9524-b29a8ef3e91b",
+            "nextAttemptAt": 1790934996030,
+            "claimId": "e8bcd2ef-9819-4096-9e8f-0a7664e514c7",
+            "claimedAt": 1790934996030,
+            "emittedAt": 1790934996030
+          }
+        },
+        "cameraId": "registry-camera",
+        "actionCount": 1,
+        "sourceAlertCount": 1,
+        "workflowCount": 1
+      }
+    },
+    {
+      "name": "Malformed historical intent is backed off and cannot monopolize bounded recovery",
+      "pass": true,
+      "actual": {
+        "malformedStatus": "pending",
+        "nextAttemptAt": 1790935026487,
+        "following": {
+          "action": {
+            "id": "d5ef8375-d2ac-4c50-96c7-39a9e7ff56fd",
+            "action": "visit_decision",
+            "decision": "escalated",
+            "principalId": "fixture-human",
+            "idempotencyKey": "0ac6806b-8472-498d-82bf-6e936167acf1",
+            "idempotencyPayloadHash": "76d53de04b2e92ee8ac719f0b81c6db42d362bfc113463bd749038489406e733",
+            "status": "recorded",
+            "approvalNote": "Synthetic isolated owner workflow",
+            "createdAt": 1790934966461,
+            "createdBySubject": "fixture-human",
+            "notificationIntent": {
+              "status": "emitted",
+              "alertId": "lpr-escalated:fixture-a6f16bf5-bfb6-4c53-b4e4-ac8978201122:d5ef8375-d2ac-4c50-96c7-39a9e7ff56fd",
+              "nextAttemptAt": 1790934996487,
+              "claimId": "17112990-94db-4b22-9cb9-ea306f07940d",
+              "claimedAt": 1790934996487,
+              "emittedAt": 1790934996487
+            }
+          },
+          "cameraId": "registry-camera",
+          "actionCount": 1,
+          "sourceAlertCount": 1,
+          "workflowCount": 1
+        }
+      }
+    }
+  ]
+}

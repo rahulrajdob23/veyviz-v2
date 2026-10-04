@@ -73,19 +73,21 @@ export class LprAnalyticsSummaryDispatcher implements OnModuleInit, OnModuleDest
         claimed += 1;
         try {
           await this.publish(event);
-          await this.outbox.markPublished(event);
-          published += 1;
+          const result = await this.outbox.markPublished(event);
+          if (result.modifiedCount === 1) published += 1;
         } catch (error) {
-          await this.outbox.markDeliveryFailed(event, error);
-          failed += 1;
-          this.logger.warn(
-            JSON.stringify({
-              event: 'lpr_analytics_summary_delivery_failed',
-              tenantHash: this.outbox.tenantHash(event.tenantId),
-              eventId: event.eventId,
-              reason: error instanceof Error ? error.name : 'unknown_error',
-            }),
-          );
+          const result = await this.outbox.markDeliveryFailed(event, error);
+          if (result.modifiedCount === 1) {
+            failed += 1;
+            this.logger.warn(
+              JSON.stringify({
+                event: 'lpr_analytics_summary_delivery_failed',
+                tenantHash: this.outbox.tenantHash(event.tenantId),
+                eventId: event.eventId,
+                reason: error instanceof Error ? error.name : 'unknown_error',
+              }),
+            );
+          }
         }
       }
       return { claimed, published, failed, skipped: false };

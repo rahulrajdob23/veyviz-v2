@@ -1,9 +1,10 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { existsSync, readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -24,8 +25,13 @@ import {
 import { renderReportAttachmentEmail, renderReportDeliveryEmail } from './report-email-renderer';
 import { buildReportCharts } from './report-charts';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
-import { renderReportPdf } from './report-pdf.renderer';
+import { renderReportPdf, resolveReportRendererMode } from './report-pdf.renderer';
 import { buildReportEvidence } from './report-evidence';
+import { buildSummaryCatalogue, buildSummaryCaveat } from './report-summary-facts';
+import { reportArtifactBinding, reportArtifactObjectKey, reportArtifactSchema, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
+import { authorizeReportArtifact, reportArtifactMetadata } from './report-artifact-access';
+import { MAX_REPORT_ARTIFACT_BYTES, reportArtifactAccessScopeSchema, reportArtifactReadResponseSchema } from '@veyviz/contracts/dist/report-artifact-access';
+import { listReportSiteCameras } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { buildReportTemplateData } from './report-template.builder';
 import { stabilizeReportPdfData, type ReportLocaleInput } from './report-pdf';
 import {
@@ -36,12 +42,13 @@ import {
   type ReportOperatorFacts,
 } from './report-metrics';
 import { StorageService } from './storage.service';
-import { ReportSettingsService, type ReportSettingsValue } from './report-settings.service';
+import { ReportSettingsService, normalizeReportRecipientEmails, type ReportRecipientSites, type ReportSettingsValue } from './report-settings.service';
 import { ReportSummaryLlmService, type GenerateSummaryInput } from './report-summary-llm.service';
 import { ReportSnapshotsService } from './report-snapshots.service';
 import {
   deriveReportIncidentFacts,
   materializeReportIncidentFacts,
+  reportIncidentIdentityEvidence,
   ReportIncidentJournalPageSchema,
   type ReportIncidentFactsWithSnapshot,
 } from './report-incident-facts';
@@ -72,7 +79,7 @@ import {
   ReportsNatsPublisher,
   type ReportsNatsTenantContext,
 } from '../events/reports-nats-publisher';
-import { DeliveryOutboxService } from './delivery-outbox.service';
+import { DeliveryOutboxService, type ReportDeliveryDispatchContext } from './delivery-outbox.service';
 import {
   REPORT_TENANT_CATALOG_ENV,
   TENANT_REPORT_CATALOG_READER,
@@ -80,6 +87,9 @@ import {
 } from './tenant-report-catalog.reader';
 import { createReportDeliveryFailureMetric } from '../observability/report-delivery-observability';
 import { ReportIncidentProjectionService } from './report-incident-projection.service';
+import {readReportIncidentSourceMode,buildIncidentSourceAudit} from './report-source-reconciliation';
+import {adaptDailyDetectionForecast,forecastHistoryWindow,REPORT_FORECAST_HISTORY_READER,type ReportForecastHistoryReader} from './report-forecast-owner-adapter';
+import type {DailyDetectionForecast} from './report-forecast';
 
 type SiteScope = {
   agents: AgentEntity[];
@@ -95,10 +105,10 @@ type SiteScope = {
 const CAMERA_HEALTH_ONLINE_STATUSES = new Set(['online', 'up', 'healthy']);
 const REPORT_IDENTITY_FIELD_MAX_LENGTH = 160;
 const MINUTE_MS = 60 * 1000;
-// Long enough for a full generate-render-store-enqueue pass on a slow tenant, short
-// enough that a pod killed mid-tick has its minute retaken while that minute is still
-// running. It only ever holds one tick, so an over-long lease cannot stall the next one.
+// Long enough for a full generate-render-store-enqueue pass on a slow tenant.
+// Expired incomplete firings are resumed independently of the current cron minute.
 const SCHEDULED_TICK_LEASE_MS = 5 * MINUTE_MS;
+const SCHEDULED_TICK_RECOVERY_LIMIT = 10;
 // The tick rows are a lock, not a record; Mongo's TTL monitor clears them. Kept long
 // enough that the collection is still readable when someone asks why a report ran twice.
 const SCHEDULED_TICK_RETENTION_MS = 7 * 24 * 60 * MINUTE_MS;
@@ -108,6 +118,8 @@ const OPERATOR_FACT_READ_TIMEOUT_MS = 5_000;
 type LiveStateSnapshot = Pick<LiveStateEntity, 'cameraId' | 'status' | 'updatedAt'>;
 type OfflineCameraEntry = NonNullable<TemplateData['analytics']['offlineCameras']>[number];
 type ReportLiveStateSummary = {
+  observedFrom: string | null;
+  dataThrough: string | null;
   cameraTotal: number;
   cameraOnline: number;
   cameraDegraded: number;
@@ -195,6 +207,7 @@ type TemplateData = ReportTemplateData;
 type TemplateDataWithOperatorFacts = TemplateData & {
   operatorFacts: ReportOperatorFacts;
   siteFacts?: SiteReportFacts;
+  forecast?:DailyDetectionForecast;
 };
 
 function normalizeReportTimezone(value?: string) {
@@ -250,6 +263,9 @@ export class ReportsService implements OnModuleDestroy {
     private readonly tenantCatalog?: TenantReportCatalogReader,
     @Optional()
     private readonly incidentProjection?: ReportIncidentProjectionService,
+    @Optional()
+    @Inject(REPORT_FORECAST_HISTORY_READER)
+    private readonly forecastHistoryReader?:ReportForecastHistoryReader,
   ) {
     if (this.deliveryOutbox) {
       this.deliveryOutbox.registerAdapter(
@@ -342,12 +358,26 @@ export class ReportsService implements OnModuleDestroy {
   };
 
   private async readIncidentFacts(
+    tenantId:string,site:string,cameraIds:string[],from:number,to:number,timezone:string,
+  ):Promise<ReportIncidentFactsWithSnapshot>{
+    const mode=readReportIncidentSourceMode(process.env.REPORTS_INCIDENT_SOURCE_MODE);
+    const selected=mode==='owner'?'owner':'legacy';
+    const [legacy,owner]=await Promise.all([
+      mode==='owner'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'legacy'),
+      mode==='legacy'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'owner'),
+    ]);
+    const facts=selected==='owner'?owner:legacy;
+    if(!facts)throw new Error('Selected incident source is unavailable');
+    return {...facts,sourceAudit:buildIncidentSourceAudit(mode,selected,new Date().toISOString(),legacy,owner)};
+  }
+  private async readIncidentFactsSource(
     tenantId: string,
     site: string,
     cameraIds: string[],
     from: number,
     to: number,
     timezone: string,
+    source:'legacy'|'owner',
   ): Promise<ReportIncidentFactsWithSnapshot> {
     if (to <= from) {
       throw new Error('Incident facts require a non-empty report time range');
@@ -361,7 +391,8 @@ export class ReportsService implements OnModuleDestroy {
         tlsOptions: this.internalTlsOptions(host, ['ALERTS_SERVICE_TLS_ENABLED']),
       },
     });
-    if (this.incidentProjection) {
+    if (source==='owner') {
+      if(!this.incidentProjection)throw new Error('Owner incident projection is unavailable; source fallback is disabled');
       return this.incidentProjection.readFacts(
         { tenantId, siteId: site, cameraIds, from, to, timezone },
         new Date().toISOString(),
@@ -496,14 +527,25 @@ export class ReportsService implements OnModuleDestroy {
         timezone,
       },
     });
-    return materializeReportIncidentFacts(facts, {
+    const scope={
       tenantId,
       siteId: site,
       cameraIds,
       from,
       to,
       timezone,
-    });
+    };
+    return materializeReportIncidentFacts(facts,scope,{identityEvidence:reportIncidentIdentityEvidence(journal.events,scope,'alerts.incidents.journal.page.v1',facts.journalCursor)});
+  }
+
+  private async readDetectionForecast(input:{tenantId:string;siteId:string;cameraIds:string[];timezone:string;capturedAt:string;incidentFacts:ReportIncidentFactsWithSnapshot}):Promise<DailyDetectionForecast>{
+    if(!this.forecastHistoryReader)return adaptDailyDetectionForecast(input);
+    const window=forecastHistoryWindow(input.capturedAt,input.timezone);
+    let history:Awaited<ReturnType<ReportForecastHistoryReader>>;
+    try{history=await this.forecastHistoryReader({tenantId:input.tenantId,siteId:input.siteId,cameraIds:[...input.cameraIds],timezone:input.timezone,...window});}
+    catch{return {...adaptDailyDetectionForecast(input),reason:'history_owner_read_failed'};}
+    if(input.incidentFacts.sourceAudit?.selected==='owner'&&history.facts.journalCursor.throughRevision!==input.incidentFacts.journalCursor.throughRevision)return {...adaptDailyDetectionForecast(input),reason:'history_revision_changed'};
+    return adaptDailyDetectionForecast({...input,history});
   }
 
   private analyticsOwnerClient(): ClientProxy {
@@ -706,7 +748,7 @@ export class ReportsService implements OnModuleDestroy {
       reportRunId: input.reportRunId ?? this.createReportId(input.tenantId, now),
       tenantId: input.tenantId,
       site: input.site,
-      locale: localeContext.locale,
+      locale: createReportI18n(input.localeInput).locale,
       timezone,
       from,
       to: generatedAt,
@@ -986,6 +1028,32 @@ export class ReportsService implements OnModuleDestroy {
     };
   }
 
+  private async resolveAuthoritativeCameras(site: string, tenantId: string) {
+    if (site === 'all') throw new Error('Site inventory requires one selected site');
+    const inventory = await listReportSiteCameras({tenantId,siteId:site},
+      (command,payload)=>this.readSiteOwner('topology',command,payload));
+    if (inventory.keys.size > 500) throw new Error('Whole-site reports support at most 500 cameras');
+    return inventory;
+  }
+
+  async validateReportRecipientSites(tenantId: string, assignments: ReportRecipientSites[]) {
+    const selected = new Set(assignments.flatMap(row => row.siteIds));
+    if (!selected.size) return;
+    let reply: unknown;
+    try { reply = await this.readSiteOwner('topology', 'sites.list', { tenantId }); }
+    catch { throw new ServiceUnavailableException('Report recipient site inventory is unavailable'); }
+    const rows = (reply as { data?: unknown })?.data;
+    if (!Array.isArray(rows) || rows.length > 10_000 || rows.some(row => !row ||
+      row.tenantId !== tenantId || typeof row.id !== 'string' || !row.id || row.id !== row.id.trim()) ||
+      new Set(rows.map(row => row.id)).size !== rows.length) {
+      throw new ServiceUnavailableException('Report recipient site inventory is unavailable');
+    }
+    const sites = new Set(rows.map(row => row.id));
+    if ([...selected].some(site => !sites.has(site))) {
+      throw new BadRequestException('Report recipient sites must belong to this tenant');
+    }
+  }
+
   private summarizeLiveStates(
     states: LiveStateSnapshot[],
     cameras: SiteScope['cameras'],
@@ -1007,9 +1075,18 @@ export class ReportsService implements OnModuleDestroy {
     let cameraDegraded = 0;
     let cameraOffline = 0;
     let cameraUnknown = 0;
+    let earliestObservedAt: number | undefined;
+    let latestObservedAt: number | undefined;
     const offlineCameras: OfflineCameraEntry[] = [];
     for (const cameraId of configuredCameraIds) {
       const state = latestStateByCamera.get(cameraId);
+      const observedAt = typeof state?.updatedAt === 'number'
+        ? new Date(state.updatedAt).getTime()
+        : Number.NaN;
+      if (Number.isFinite(observedAt)) {
+        earliestObservedAt = Math.min(earliestObservedAt ?? observedAt, observedAt);
+        latestObservedAt = Math.max(latestObservedAt ?? observedAt, observedAt);
+      }
       const normalizedStatus =
         typeof state?.status === 'string' ? state.status.trim().toLowerCase() : '';
       if (CAMERA_HEALTH_ONLINE_STATUSES.has(normalizedStatus)) {
@@ -1021,8 +1098,8 @@ export class ReportsService implements OnModuleDestroy {
         offlineCameras.push({
           cameraId,
           location: cameraNamesById.get(cameraId) ?? cameraId,
-          lastHeartbeat: state?.updatedAt
-            ? new Date(state.updatedAt).toISOString().replace('T', ' ').slice(0, 19)
+          lastHeartbeat: state?.updatedAt && Number.isFinite(observedAt)
+            ? new Date(observedAt).toISOString().replace('T', ' ').slice(0, 19)
             : 'Unknown',
         });
       } else {
@@ -1035,6 +1112,8 @@ export class ReportsService implements OnModuleDestroy {
     );
 
     const template = {
+      observedFrom: earliestObservedAt === undefined ? null : new Date(earliestObservedAt).toISOString(),
+      dataThrough: latestObservedAt === undefined ? null : new Date(latestObservedAt).toISOString(),
       cameraTotal: configuredCameraIds.length,
       cameraOnline,
       cameraDegraded,
@@ -1135,7 +1214,9 @@ export class ReportsService implements OnModuleDestroy {
    * to be unfinished and its claim to be absent or expired, so a crashed holder's minute
    * is retaken once the lease runs out and a live holder's is not.
    */
-  private async claimScheduledTick(tenantId: string, tickKey: string, now: number) {
+  private async claimScheduledTick(
+    tenantId: string, tickKey: string, now: number, executionContext?: ReportRunContext,
+  ) {
     const claimToken = `${this.workerId}:${randomUUID()}`;
     const claimedAt = new Date(now);
     try {
@@ -1157,8 +1238,11 @@ export class ReportsService implements OnModuleDestroy {
             $setOnInsert: {
               tenantId,
               tickKey,
+              scheduledAt: new Date(Math.floor(now / MINUTE_MS) * MINUTE_MS),
+              ...(executionContext ? { executionContext } : {}),
               expiresAt: new Date(now + SCHEDULED_TICK_RETENTION_MS),
             },
+            $unset: { lastError: '' },
           },
           { upsert: true, new: true },
         )
@@ -1187,15 +1271,74 @@ export class ReportsService implements OnModuleDestroy {
       .exec();
   }
 
-  private async releaseScheduledTick(tenantId: string, tickKey: string, claimToken: string) {
+  private async releaseScheduledTick(
+    tenantId: string, tickKey: string, claimToken: string, lastError?: string,
+  ) {
     // `claimToken` in the filter is what stops a replica whose lease already expired from
     // releasing the claim a second replica now holds.
     await this.scheduledTickModel
       .updateOne(
         { tenantId, tickKey, claimToken },
-        { $unset: { claimToken: '', claimExpiresAt: '' } },
+        { ...(lastError ? { $set: { lastError } } : {}), $unset: { claimToken: '', claimExpiresAt: '' } },
       )
       .exec();
+  }
+
+  private async recoverScheduledTicks(
+    tenantId: string, settings: ReportSettingsValue, site: string, windowMs: number,
+    recipients: string[] | null, now: number,
+  ) {
+    const available = {
+      tenantId, completedAt: { $exists: false }, expiresAt: { $gt: new Date(now) },
+      $or: [{ claimExpiresAt: { $exists: false } }, { claimExpiresAt: { $lte: new Date(now) } }],
+    };
+    const ticks = await this.scheduledTickModel.find(available)
+      .sort({ updatedAt: 1, _id: 1 }).limit(SCHEDULED_TICK_RECOVERY_LIMIT).lean().exec();
+    for (const tick of ticks) {
+      let claimToken: string | undefined;
+      let failure = 'scheduled_tick_time_unverified';
+      try {
+        // Legacy expiry is insert-only and was written from the first claim clock.
+        // Its UTC minute must reproduce the exact key; a local wall time is never guessed.
+        const initialTime = tick.scheduledAt?.getTime() ??
+          new Date(tick.expiresAt).getTime() - SCHEDULED_TICK_RETENTION_MS;
+        const scheduledAt = Math.floor(initialTime / MINUTE_MS) * MINUTE_MS;
+        if (!Number.isSafeInteger(scheduledAt) || scheduledAt > now) throw new Error(failure);
+        const original = this.shouldRunScheduledReport(tenantId, settings, scheduledAt);
+        failure = 'scheduled_tick_schedule_withdrawn_or_mismatched';
+        if (!original.due || original.tickKey !== tick.tickKey) throw new Error(failure);
+        failure = 'scheduled_tick_recipients_unavailable';
+        if (!recipients?.length) throw new Error(failure);
+        const context = tick.executionContext
+          ? normalizeReportRunContext(tick.executionContext)
+          : this.buildExecutionContext({ tenantId, site, windowMs, now: scheduledAt,
+              localeInput: { locale: settings.locale, timezone: original.timezone } });
+        failure = 'scheduled_tick_scope_changed';
+        if (context.site !== site) throw new Error(failure);
+        const from = Date.parse(context.from ?? ''), to = Date.parse(context.to ?? '');
+        failure = 'scheduled_tick_context_invalid';
+        if (context.tenantId !== tenantId || context.reportRunId !== this.createReportId(tenantId, scheduledAt) ||
+            !Number.isSafeInteger(from) || !Number.isSafeInteger(to - from) || to !== scheduledAt || from >= to ||
+            context.generatedAt !== context.to || !context.timezone || !['en', 'ar'].includes(context.locale ?? '') ||
+            normalizeReportTimezone(context.timezone) !== normalizeReportTimezone(original.timezone)) throw new Error(failure);
+        claimToken = await this.claimScheduledTick(tenantId, tick.tickKey, now);
+        if (!claimToken) continue;
+        failure = 'scheduled_tick_generation_failed';
+        // Frozen facts/artifact and the outbox's natural source key win on replay.
+        // A legacy row whose saved scope disagrees fails instead of generating new facts.
+        const result = await this.run(to - from, site, true, tenantId, recipients,
+          { locale: context.locale, timezone: context.timezone }, context, undefined, 'configured');
+        if (result.delivery?.email?.retryable) {
+          failure = 'scheduled_tick_delivery_unavailable';
+          throw new DeliveryProviderError(failure, { retryable: true });
+        }
+        await this.completeScheduledTick(tenantId, tick.tickKey, claimToken);
+      } catch (error) {
+        if (claimToken) await this.releaseScheduledTick(tenantId, tick.tickKey, claimToken, failure);
+        else await this.scheduledTickModel.updateOne({ ...available, tickKey: tick.tickKey }, { $set: { lastError: failure } }).exec();
+        this.logger.error(`Scheduled report recovery failed for tenant ${tenantId}: ${failure}`);
+      }
+    }
   }
 
   @Cron(CronExpression.EVERY_MINUTE)
@@ -1220,15 +1363,8 @@ export class ReportsService implements OnModuleDestroy {
       try {
         const settings = await this.reportSettings.getSettings(currentTenantId);
         const schedule = this.shouldRunScheduledReport(currentTenantId, settings, now);
-        if (!schedule.due) {
-          continue;
-        }
 
         const legacyFallback = schedule.legacyFallback;
-        const localeInput: ReportLocaleInput = {
-          ...(settings.locale ? { locale: settings.locale } : {}),
-          ...(schedule.timezone ? { timezone: schedule.timezone } : {}),
-        };
         const recipients =
           settings.delivery.email.useConfiguredRecipients === false
             ? null
@@ -1236,6 +1372,15 @@ export class ReportsService implements OnModuleDestroy {
               ? settings.emails
               : [];
         const sendEmail = legacyFallback ? true : settings.delivery.email.enabled;
+
+        const tenantSite = this.resolveTenantReportSiteScope(currentTenantId, site);
+        await this.recoverScheduledTicks(currentTenantId, settings, tenantSite, windowMs, recipients, now);
+
+        if (!schedule.due) continue;
+        const localeInput: ReportLocaleInput = {
+          ...(settings.locale ? { locale: settings.locale } : {}),
+          ...(schedule.timezone ? { timezone: schedule.timezone } : {}),
+        };
 
         if (!sendEmail) {
           continue;
@@ -1257,12 +1402,6 @@ export class ReportsService implements OnModuleDestroy {
 
         // Everything above is a pure decision. The lease is taken here, immediately
         // before the only side effect, so a replica that loses the race has done no work.
-        const claimToken = await this.claimScheduledTick(currentTenantId, schedule.tickKey, now);
-        if (!claimToken) {
-          continue;
-        }
-
-        const tenantSite = this.resolveTenantReportSiteScope(currentTenantId, site);
         // The run identity is derived from the tick, not from Date.now(), so the delivery
         // job's natural key (tenant + sourceId + channel + recipient) is the same value for
         // every replica that runs this firing. The unique index on that key is what makes a
@@ -1274,8 +1413,10 @@ export class ReportsService implements OnModuleDestroy {
           localeInput,
           now: Math.floor(now / MINUTE_MS) * MINUTE_MS,
         });
+        const claimToken = await this.claimScheduledTick(currentTenantId, schedule.tickKey, now, executionContext);
+        if (!claimToken) continue;
         try {
-          await this.run(
+          const result = await this.run(
             windowMs,
             tenantSite,
             sendEmail,
@@ -1283,12 +1424,18 @@ export class ReportsService implements OnModuleDestroy {
             recipients,
             localeInput,
             executionContext,
+            undefined,
+            'configured',
           );
+          if (result.delivery?.email?.retryable) {
+            throw new DeliveryProviderError('scheduled_tick_delivery_unavailable', { retryable: true });
+          }
           await this.completeScheduledTick(currentTenantId, schedule.tickKey, claimToken);
         } catch (error) {
           // Hand the lease straight back rather than waiting it out: a transient failure
           // should be retryable by whichever replica ticks next inside the same minute.
-          await this.releaseScheduledTick(currentTenantId, schedule.tickKey, claimToken);
+          await this.releaseScheduledTick(currentTenantId, schedule.tickKey, claimToken,
+            error instanceof DeliveryProviderError ? 'scheduled_tick_delivery_unavailable' : 'scheduled_tick_generation_failed');
           throw error;
         }
       } catch (error) {
@@ -1308,6 +1455,7 @@ export class ReportsService implements OnModuleDestroy {
     localeInput?: ReportLocaleInput,
     executionContext?: ReportRunContext,
     natsTenantContext?: ReportsNatsTenantContext,
+    recipientSelection: 'configured' | 'explicit' = 'explicit',
   ) {
     let runContext: ReportRunContext | undefined;
     try {
@@ -1335,25 +1483,80 @@ export class ReportsService implements OnModuleDestroy {
         runContext,
       );
       runContext = templateData.meta.runContext ?? runContext;
-      const { pdfBuffer, filename } = await this.renderBrandedPdf(
-        templateData,
-        localeInput,
-        runContext,
-      );
-      const link = await this.storePdf(pdfBuffer, filename, tenantId);
-      const emailDelivery = sendEmail
-        ? ((await this.sendEmail(
+      let pdfBuffer: Buffer | Uint8Array;
+      let filename: string;
+      let link: string | null;
+      const row = await this.reportSnapshots.readRun(tenantId,runContext.reportRunId!);
+      const bucket = row.artifact?.bucket ?? process.env.GCS_REPORTS_BUCKET;
+      if (row.artifact && !this.storage.isEnabled()) throw new Error('Committed report artifact storage is unavailable');
+      if (bucket && this.storage.isEnabled()) {
+        const objectKey = reportArtifactObjectKey(tenantId,row.reportRunId);
+        const binding = (version:string) => reportArtifactBinding(row,version);
+        if (row.artifact?.objectKey && row.artifact.objectKey !== objectKey) throw new Error('Report artifact key mismatch');
+        let stored = await this.storage.inspectReportArtifact(bucket,objectKey,binding,row.artifact);
+        if (!stored) {
+          const rendered = await this.renderBrandedPdf(templateData,runContext,runContext);
+          stored = await this.storage.createReportArtifact({bucket,objectKey,buffer:this.toBuffer(rendered.pdfBuffer),
+            filename:rendered.filename,rendererVersion:`${REPORT_ARTIFACT_RENDERER_VERSION}:${resolveReportRendererMode()}`,binding});
+        }
+        const winner = await this.reportSnapshots.saveArtifact(tenantId,row.reportRunId,stored.artifact);
+        // Mongo winner and object generation are both immutable; never return losing renderer bytes.
+        const verified = await this.storage.inspectReportArtifact(bucket,objectKey,binding,winner);
+        if (!verified) throw new Error('Committed report artifact could not be read');
+        pdfBuffer = verified.buffer;
+        filename = winner.filename;
+        link = await this.storage.signReportArtifact(winner);
+      } else {
+        const rendered = await this.renderBrandedPdf(templateData,localeInput,runContext);
+        pdfBuffer = rendered.pdfBuffer;
+        filename = rendered.filename;
+        link = await this.storePdf(pdfBuffer,filename,tenantId);
+      }
+      let emailDelivery: Array<{ _id?: unknown; id?: string; recipientMasked?: string; status?: string;
+        providerAcceptanceState?: string; state?: string; dryRun?: boolean;
+        callbackEvidence?: { authenticatedCallback?: boolean; state?: string } }> = [];
+      let deliveryFailure: { status: 'failed' | 'unknown'; providerAcceptanceState?: string; retryable: boolean } | undefined;
+      if (sendEmail) {
+        try {
+          emailDelivery = (await this.sendEmail(
             templateData,
             link,
             filename,
             pdfBuffer,
             recipients,
             runContext,
-          )) ?? [])
-        : [];
+            recipientSelection,
+          )) ?? [];
+        } catch (error) {
+          // The PDF is already committed. Delivery cannot turn it into a failed generation.
+          const definiteRefusal = error instanceof DeliveryProviderError && !error.acceptanceIndeterminate;
+          deliveryFailure = {
+            status: definiteRefusal && !error.retryable || error instanceof BadRequestException ? 'failed' : 'unknown',
+            providerAcceptanceState: definiteRefusal ? (error.retryable ? 'not_started' : 'rejected') : undefined,
+            retryable: definiteRefusal && error.retryable,
+          };
+          // A lost enqueue acknowledgement may still have created jobs. Read their actual state.
+          if (this.deliveryOutbox) {
+            try {
+              emailDelivery = await this.deliveryOutbox.listForTenant({ tenantId,
+                sourceDomain: 'reports', sourceId: runContext.reportRunId, channel: 'email' });
+            } catch { /* Delivery state remains unknown when the owner cannot be read. */ }
+          }
+          this.logger.warn('Report generated; email delivery did not complete');
+        }
+      }
       const providerAccepted =
         emailDelivery.length > 0 &&
-        emailDelivery.every((job) => job.providerAcceptanceState === 'accepted');
+        emailDelivery.every((job) => job.providerAcceptanceState === 'accepted' && !job.dryRun);
+      const acceptanceStates = new Set(emailDelivery.map(job => job.providerAcceptanceState));
+      const emailStatus = !sendEmail ? 'not_requested'
+        : emailDelivery.length === 0 ? deliveryFailure?.status ?? 'unknown'
+        : emailDelivery.some(job => job.providerAcceptanceState === 'indeterminate' || job.state === 'unknown') ? 'unknown'
+        : emailDelivery.some(job => job.status === 'failed' || job.status === 'retry_dead') ? 'failed'
+        : emailDelivery.some(job => job.status === 'retry_scheduled') ? 'retry_scheduled'
+        : emailDelivery.every(job => job.dryRun === true) ? 'test_mode'
+        : providerAccepted ? 'provider_accepted'
+        : emailDelivery.every(job => job.status === 'queued' || job.status === 'sending') ? 'queued' : 'unknown';
       await this.publishReportGeneratedEvent({
         natsTenantContext,
         runContext,
@@ -1377,26 +1580,36 @@ export class ReportsService implements OnModuleDestroy {
         delivery: {
           email: {
             requested: sendEmail,
-            status: !sendEmail
-              ? 'not_requested'
-              : providerAccepted
-                ? 'provider_accepted'
-                : 'queued',
+            status: emailStatus,
+            // Only a known pre-submit failure without a durable job needs scheduler recovery.
+            retryable: emailDelivery.length === 0 && deliveryFailure?.retryable === true,
             providerAcceptanceState: !sendEmail
               ? undefined
               : providerAccepted
                 ? 'accepted'
-                : 'not_started',
+                : emailDelivery.length === 0 ? (deliveryFailure ? deliveryFailure.providerAcceptanceState : 'not_started')
+                  : acceptanceStates.size === 1 ? emailDelivery[0].providerAcceptanceState : undefined,
             recipientCount: emailDelivery.length,
             jobs: emailDelivery.map((job) => ({
-              deliveryJobId: String(job._id ?? ''),
+              deliveryJobId: String(job._id ?? job.id ?? ''),
               recipientMasked: job.recipientMasked,
               status: job.status,
               providerAcceptanceState: job.providerAcceptanceState,
+              ...(job.state ? { state: job.state } : {}),
+              ...(job.dryRun !== undefined ? { dryRun: job.dryRun } : {}),
+              ...(job.callbackEvidence ? { callbackEvidence: job.callbackEvidence } : {}),
             })),
             semantics: !sendEmail
               ? 'Email delivery was not requested'
-              : providerAccepted
+              : emailStatus === 'failed'
+                ? 'Report generated; email delivery was refused or failed'
+                : emailStatus === 'unknown'
+                  ? 'Report generated; email delivery status is unavailable'
+                : emailStatus === 'retry_scheduled'
+                  ? 'Report generated; the delivery job will retry'
+                : emailStatus === 'test_mode'
+                  ? 'Report generated in test mode; no message was sent'
+                : providerAccepted
                 ? 'Provider accepted the message for processing; recipient delivery is not confirmed'
                 : 'Queued for provider submission; recipient delivery is not confirmed',
           },
@@ -1514,8 +1727,9 @@ export class ReportsService implements OnModuleDestroy {
       windowMs,
       locale: createReportI18n(localeInput ?? context).locale,
       timezone: context.timezone,
-      from,
-      to: now,
+      ...((unnormalizedContext as ReportRunContext & { relativeWindow?: boolean }).relativeWindow === true
+        ? { mode: 'relative' }
+        : { from, to: now }),
     });
     const saved = context.reportRunId
       ? await this.reportSnapshots.read(tenantId, context.reportRunId, snapshotScope)
@@ -1524,6 +1738,19 @@ export class ReportsService implements OnModuleDestroy {
     const i18n = createReportI18n(localeInput ?? context);
     const tenantFilter = { tenantId };
     const scope = await this.resolveSiteScope(site, tenantId);
+    let authoritative: Awaited<ReturnType<ReportsService['resolveAuthoritativeCameras']>> | undefined;
+    try {
+      authoritative = await this.resolveAuthoritativeCameras(site,tenantId);
+      const originalCameras = scope.cameras;
+      scope.cameraIds = [...authoritative.aliases.keys()].sort();
+      scope.cameras = [...authoritative.keys].map(([id,aliases])=>{
+        const original = originalCameras.find(camera=>aliases.includes(camera.cameraId));
+        return {...original,cameraId:id,siteId:site,agentId:original?.agentId ?? '',name:original?.name ?? id};
+      });
+    } catch {
+      // Legacy copies cannot establish full current site scope; keep their facts explicitly partial.
+      authoritative = undefined;
+    }
     const { agents, agentIds, cameraIds } = scope;
     const incidentFacts = await this.readIncidentFacts(
       tenantId,
@@ -1533,12 +1760,23 @@ export class ReportsService implements OnModuleDestroy {
       now,
       context.timezone,
     );
+    if (!authoritative) {
+      incidentFacts.completeness = 'partial';
+      incidentFacts.reportSnapshot.completeness = 'partial';
+      if(incidentFacts.reportSnapshot.identityEvidence)incidentFacts.reportSnapshot.identityEvidence.completeness='partial';
+      if(incidentFacts.sourceAudit){
+        for(const source of Object.values(incidentFacts.sourceAudit.sources))source.completeness='partial';
+        if(incidentFacts.sourceAudit.mode==='shadow')incidentFacts.sourceAudit.comparison={...incidentFacts.sourceAudit.comparison,status:'not_comparable',reasons:[...incidentFacts.sourceAudit.comparison.reasons,'camera_scope_unavailable']};
+      }
+    }
     const reportIdentity = this.resolveTenantReportIdentity({
       tenantId,
       agents,
       preparedForFallback: i18n.strings.preparedForFallback,
     });
-    const reportSiteName = reportIdentity.siteName;
+    const reportSiteName = context.site && context.site !== 'all'
+      ? context.site
+      : reportIdentity.siteName;
     const operatorFacts = operatorFactsForReportWindow(
       await this.readOperatorFacts(tenantId, site),
       {
@@ -1603,9 +1841,12 @@ export class ReportsService implements OnModuleDestroy {
       .select('cameraId status updatedAt')
       .lean()
       .exec();
-    const liveStateSummary = this.summarizeLiveStates(liveStates, scope.cameras);
+    const liveStateSummary = this.summarizeLiveStates(liveStates.map(state=>({...state,
+      cameraId:authoritative?.aliases.get(state.cameraId) ?? state.cameraId})), scope.cameras);
     const cameraHealth: SiteCameraHealthSnapshot = {
       capturedAt: new Date().toISOString(),
+      observedFrom: liveStateSummary.observedFrom,
+      dataThrough: liveStateSummary.dataThrough,
       configuredCameras: liveStateSummary.cameraTotal,
       onlineCameras: liveStateSummary.cameraOnline,
       degradedCameras: liveStateSummary.cameraDegraded,
@@ -1613,9 +1854,9 @@ export class ReportsService implements OnModuleDestroy {
       unreportedCameras: liveStateSummary.cameraUnknown,
     };
     const siteFacts = await readSiteReportFacts(
-      { tenantId, siteId: site, cameraIds, from, to: now },
-      this.readSiteOwner,
-      cameraHealth,
+      { tenantId, siteId: site, cameraIds:authoritative ? [...authoritative.keys.keys()].sort() : cameraIds, from, to: now },
+      authoritative ? this.readSiteOwner : async()=>{throw new Error('Whole-site camera scope was not established by the topology owner');},
+      authoritative ? cameraHealth : undefined,
     );
 
     const occupancyMetrics = buildWindowScopedOccupancyMetrics({
@@ -1742,7 +1983,7 @@ export class ReportsService implements OnModuleDestroy {
         dateFrom: context.from ?? new Date(from).toISOString(),
         dateTo: context.to,
         classification: i18n.strings.classification,
-        window: i18n.formatTimeRange(context.from, context.to),
+        window: `${i18n.formatTimeRange(context.from, context.to, context.timezone)} (${context.timezone})`,
         locale: i18n.locale,
         direction: i18n.direction,
         runContext: context,
@@ -1815,7 +2056,9 @@ export class ReportsService implements OnModuleDestroy {
       operatorFacts,
       incidentFacts,
       siteFacts,
+      forecast:await this.readDetectionForecast({tenantId,siteId:site,cameraIds,timezone:context.timezone,capturedAt:template.meta.generatedAt,incidentFacts}),
       sourceAvailability: {
+        scope: authoritative ? 'available' : 'unavailable',
         incidents: incidentFacts.completeness,
         analytics: operatorFacts.status,
         cameras: 'snapshot',
@@ -1824,6 +2067,7 @@ export class ReportsService implements OnModuleDestroy {
         ),
       },
     }) as TemplateDataWithOperatorFacts;
+    (templateWithOperatorFacts as TemplateDataWithOperatorFacts & {sourceAvailability:Record<string,string>}).sourceAvailability.forecast=templateWithOperatorFacts.forecast!.status;
     templateWithOperatorFacts.evidence = buildReportEvidence(templateWithOperatorFacts, {
       tenantId,
       site,
@@ -1832,11 +2076,47 @@ export class ReportsService implements OnModuleDestroy {
       to: templateWithOperatorFacts.meta.dateTo ?? templateWithOperatorFacts.meta.generatedAt,
     });
 
+    const catalogue = buildSummaryCatalogue(templateWithOperatorFacts);
+    const caveat = buildSummaryCaveat(templateWithOperatorFacts);
+    templateWithOperatorFacts.summary.text = [...Object.values(catalogue).slice(0, 4), caveat].filter(Boolean).join(' ') ||
+      (i18n.locale === 'ar' ? 'الحقائق الموثقة غير متاحة لهذا التقرير.' : 'Checked facts are unavailable for this report.');
+    if (summaryInput) { summaryInput.catalogue = catalogue; summaryInput.caveat = caveat; }
+
     const frozen = await this.reportSnapshots.freeze(tenantId, reportId, snapshotScope, {
+      ...(authoritative?.keys.size ? {accessScope: {basis: 'topology_owner_v1', tenantId, siteId: site,
+        cameraIds: [...authoritative.keys.keys()].sort()}} : {}),
       template: stabilizeReportPdfData(templateWithOperatorFacts),
       summaryInput,
+      summaryValidation: 'fact-id-v1',
     });
     return this.renderFrozenSnapshot(frozen);
+  }
+
+  async artifactHistory(tenantId: string, allowedCameraIds: string[]) {
+    const rows = await this.reportSnapshots.listArtifacts(tenantId);
+    const data = [];
+    for (const row of rows) {
+      try {
+        authorizeReportArtifact(row, tenantId, allowedCameraIds);
+        data.push(reportArtifactMetadata(row));
+      } catch { /* Unknown or denied freezes do not reveal that a run exists. */ }
+    }
+    return {data};
+  }
+
+  async readArtifact(tenantId: string, reportRunId: string, allowedCameraIds: string[], includeBytes: boolean) {
+    try {
+      const row = await this.reportSnapshots.readRun(tenantId, reportRunId);
+      authorizeReportArtifact(row, tenantId, allowedCameraIds);
+      const metadata = reportArtifactMetadata(row);
+      if (!row.artifact || metadata.sizeBytes > MAX_REPORT_ARTIFACT_BYTES || !this.storage.isEnabled() ||
+        row.artifact.objectKey !== reportArtifactObjectKey(tenantId, reportRunId)) throw new Error();
+      const stored = await this.storage.inspectReportArtifact(row.artifact.bucket, row.artifact.objectKey,
+        version => reportArtifactBinding(row, version), row.artifact);
+      if (!stored || stored.buffer.length > MAX_REPORT_ARTIFACT_BYTES) throw new Error();
+      return reportArtifactReadResponseSchema.parse({...metadata,
+        ...(includeBytes ? {bytesBase64: stored.buffer.toString('base64')} : {})});
+    } catch { throw new NotFoundException('Report artifact is unavailable'); }
   }
 
   private async renderFrozenSnapshot(row: ReportRunEntity): Promise<TemplateDataWithOperatorFacts> {
@@ -1851,6 +2131,10 @@ export class ReportsService implements OnModuleDestroy {
       template.summary.text = saved.summary ?? summary;
     } else {
       template.summary.text = row.summary;
+    }
+    if (row.snapshot.summaryValidation !== 'fact-id-v1') {
+      template.summary.text = (template.meta.locale === 'ar' ?
+        'ملخص سابق غير متحقق من حقائقه: ' : 'Legacy summary (facts unchecked): ') + template.summary.text;
     }
     return template;
   }
@@ -1869,8 +2153,12 @@ export class ReportsService implements OnModuleDestroy {
       localeInput,
       executionContext,
     );
+    return this.renderTemplateHtml(templateData, localeInput ?? executionContext);
+  }
+
+  renderTemplateHtml(templateData: TemplateDataWithOperatorFacts, localeInput?: ReportLocaleInput) {
     const resolvedLocaleInput =
-      localeInput ?? executionContext ?? templateData.meta.runContext ?? templateData.meta;
+      localeInput ?? templateData.meta.runContext ?? templateData.meta;
     return renderEnterpriseReportHtml({
       data: templateData,
       localeInput: resolvedLocaleInput,
@@ -2485,6 +2773,7 @@ export class ReportsService implements OnModuleDestroy {
     pdfBuffer: Buffer | Uint8Array,
     recipients?: string[] | null,
     executionContext?: ReportRunContext,
+    recipientSelection: 'configured' | 'explicit' = 'explicit',
   ) {
     const asBuffer = this.toBuffer(pdfBuffer);
     const to = this.resolveRecipients(recipients, {
@@ -2521,6 +2810,7 @@ export class ReportsService implements OnModuleDestroy {
         failureCorrelationId: executionContext?.reportRunId ?? data.meta.reportId,
         failureTenantId: executionContext?.tenantId,
         skipWarning: 'Email report skipped: SMTP env incomplete',
+        recipientSelection,
       })) ?? []
     );
   }
@@ -2546,8 +2836,20 @@ export class ReportsService implements OnModuleDestroy {
     failureCorrelationId?: string;
     failureTenantId?: string;
     skipWarning: string;
+    recipientSelection?: 'configured' | 'explicit';
   }) {
-    const { to, filename, pdf, emailContent, reportArtifact, sourceId, tenantId } = params;
+    const { filename, pdf, emailContent, reportArtifact, sourceId, tenantId } = params;
+    const authority = await this.readReportDeliveryAuthority(tenantId, sourceId);
+    const to = normalizeReportRecipientEmails(params.to).filter(recipient => {
+      const allowed = authority.settings?.delivery?.email?.enabled === true &&
+        normalizeReportRecipientEmails(authority.settings?.emails).includes(recipient) &&
+        authority.settings.delivery.email.recipientSites?.some(row => row.email === recipient && row.siteIds.includes(authority.scope.siteId));
+      if (!allowed && params.recipientSelection !== 'configured') {
+        throw new DeliveryProviderError('Report recipient is not assigned to the frozen report site', { retryable: false });
+      }
+      return allowed;
+    });
+    if (!to.length) throw new BadRequestException('No report recipients are assigned to the frozen report site');
     const host = process.env.SMTP_HOST;
     const user = this.resolveSecretEnv(['SMTP_USER'], ['SMTP_USER_FILE']);
     const pass = this.resolveSecretEnv(['SMTP_PASS'], ['SMTP_PASS_FILE']);
@@ -2559,6 +2861,8 @@ export class ReportsService implements OnModuleDestroy {
       contentType: 'application/pdf',
     };
     const adapter = this.createReportEmailAdapter({ host, user, pass, from });
+    for (const recipient of to) await this.assertReportRecipientAuthorized({ tenantId: tenantId!,
+      sourceDomain: 'reports', sourceId, recipientHash: hashDeliveryRecipient(recipient) }, recipient, [attachment]);
 
     if (this.deliveryOutbox && tenantId) {
       return Promise.all(
@@ -2582,6 +2886,7 @@ export class ReportsService implements OnModuleDestroy {
               correlationId: sourceId,
               requester: params.requester,
               payload: {
+                tenantId,
                 from,
                 to: recipient,
                 subject: emailContent.subject,
@@ -2608,14 +2913,6 @@ export class ReportsService implements OnModuleDestroy {
       return undefined;
     }
 
-    const { default: nodemailer } = await import('nodemailer');
-    const transporter = nodemailer.createTransport({
-      host,
-      port: Number(process.env.SMTP_PORT ?? '587'),
-      secure: /^true$/i.test(process.env.SMTP_SECURE ?? 'false'),
-      auth: { user, pass },
-    });
-
     const mailOptions: SendMailOptions = {
       from,
       to,
@@ -2626,6 +2923,17 @@ export class ReportsService implements OnModuleDestroy {
     };
 
     try {
+      for (const recipient of to) {
+        await this.assertReportRecipientAuthorized({ tenantId: tenantId!, sourceDomain: 'reports',
+          sourceId, recipientHash: hashDeliveryRecipient(recipient) }, recipient, [attachment]);
+      }
+      const { default: nodemailer } = await import('nodemailer');
+      const transporter = nodemailer.createTransport({
+        host,
+        port: Number(process.env.SMTP_PORT ?? '587'),
+        secure: /^true$/i.test(process.env.SMTP_SECURE ?? 'false'),
+        auth: { user, pass },
+      });
       await transporter.sendMail(mailOptions);
       return to.map((recipient) => ({
         _id: '',
@@ -2700,12 +3008,22 @@ export class ReportsService implements OnModuleDestroy {
     user?: string;
     pass?: string;
     from?: string;
-  }): DeliveryProviderAdapter {
+  }): DeliveryProviderAdapter & {
+    send: (payload: DeliveryMessagePayload & { tenantId?: unknown },
+      context?: ReportDeliveryDispatchContext) => ReturnType<DeliveryProviderAdapter['send']>;
+  } {
     return {
       channel: 'email',
       provider: 'smtp',
-      send: async (payload) => {
-        const message = payload as DeliveryMessagePayload;
+      send: async (payload: DeliveryMessagePayload & { tenantId?: unknown }, context?: ReportDeliveryDispatchContext) => {
+        const message = payload as DeliveryMessagePayload & { tenantId?: unknown };
+        // Cold dispatch supplies the stored job tenant; message fields are never authority.
+        if (message.tenantId !== undefined && message.tenantId !== context?.tenantId) {
+          throw new DeliveryProviderError('Report recipient authorization tenant mismatch', {
+            retryable: false,
+          });
+        }
+        await this.assertReportRecipientAuthorized(context, message.to, message.attachments);
         if (!config.host || !config.user || !config.pass || !config.from) {
           throw new DeliveryProviderError('SMTP report provider unavailable', {
             retryable: false,
@@ -2737,6 +3055,72 @@ export class ReportsService implements OnModuleDestroy {
         };
       },
     };
+  }
+
+  private async readReportDeliveryAuthority(tenantId: unknown, sourceId: unknown) {
+    if (typeof tenantId !== 'string' || !tenantId.trim() || typeof sourceId !== 'string' || !sourceId.trim()) {
+      throw new DeliveryProviderError('Report recipient authorization context unavailable', { retryable: false });
+    }
+    let row: ReportRunEntity;
+    let settings: ReportSettingsValue;
+    try {
+      settings = await this.reportSettings.getSettings(tenantId);
+      row = await this.reportSnapshots.readRun(tenantId, sourceId);
+    } catch (error) {
+      throw new DeliveryProviderError('Report recipient authorization lookup unavailable', {
+        retryable: !(error instanceof Error && error.message === 'Frozen report run does not exist'),
+      });
+    }
+    const scope = reportArtifactAccessScopeSchema.safeParse(row?.snapshot?.accessScope);
+    if (!scope.success || row?.tenantId !== tenantId || row.reportRunId !== sourceId || scope.data.tenantId !== tenantId) {
+      throw new DeliveryProviderError('Report delivery requires the frozen owner site scope', { retryable: false });
+    }
+    return { row, scope: scope.data, settings };
+  }
+
+  private async assertReportRecipientAuthorized(context: ReportDeliveryDispatchContext | undefined,
+    recipient: unknown, attachments: DeliveryMessagePayload['attachments']) {
+    const recipients = normalizeReportRecipientEmails([recipient]);
+    if (!context || context.sourceDomain !== 'reports' || recipients.length !== 1 ||
+      context.recipientHash !== hashDeliveryRecipient(recipients[0])) {
+      throw new DeliveryProviderError('Report recipient authorization context unavailable', {
+        retryable: false,
+      });
+    }
+    const { row, scope, settings } = await this.readReportDeliveryAuthority(context.tenantId, context.sourceId);
+    if (settings?.delivery?.email?.enabled !== true ||
+        !normalizeReportRecipientEmails(settings?.emails).includes(recipients[0]) ||
+        !settings.delivery.email.recipientSites?.some(assignment =>
+          assignment.email === recipients[0] && assignment.siteIds.includes(scope.siteId))) {
+      throw new DeliveryProviderError('Report recipient is no longer authorized', {
+        retryable: false,
+      });
+    }
+    const receipt = reportArtifactSchema.safeParse(row.artifact);
+    const attachment = attachments?.[0];
+    if (!receipt.success || row.summary === undefined || receipt.data.sizeBytes > MAX_REPORT_ARTIFACT_BYTES ||
+      receipt.data.objectKey !== reportArtifactObjectKey(context.tenantId, context.sourceId) ||
+      receipt.data.reportBinding !== reportArtifactBinding(row, receipt.data.rendererVersion) ||
+      attachments?.length !== 1 || !attachment || attachment.filename !== receipt.data.filename ||
+      attachment.contentType !== 'application/pdf' || typeof attachment.contentBase64 !== 'string' ||
+      attachment.contentBase64.length > Math.ceil(MAX_REPORT_ARTIFACT_BYTES / 3) * 4 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(attachment.contentBase64)) {
+      throw new DeliveryProviderError('Report delivery requires the original committed PDF', { retryable: false });
+    }
+    const bytes = Buffer.from(attachment.contentBase64, 'base64');
+    if (bytes.length !== receipt.data.sizeBytes || createHash('sha256').update(bytes).digest('hex') !== receipt.data.sha256) {
+      throw new DeliveryProviderError('Report delivery PDF does not match the original run', { retryable: false });
+    }
+    try {
+      if (!this.storage.isEnabled()) throw new Error('Storage unavailable');
+      const stored = await this.storage.inspectReportArtifact(receipt.data.bucket, receipt.data.objectKey,
+        version => reportArtifactBinding(row, version), receipt.data);
+      if (!stored) throw new Error('Original PDF unavailable');
+    } catch (error) {
+      throw new DeliveryProviderError('Report delivery original PDF lookup unavailable', {
+        retryable: (error as { code?: number })?.code !== 404,
+      });
+    }
   }
 
   private providerMessageId(result: unknown) {

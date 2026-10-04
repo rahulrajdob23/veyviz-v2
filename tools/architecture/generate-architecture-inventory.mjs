@@ -472,7 +472,7 @@ async function scanGatewayClientSends(
       });
     }
 
-    for (const command of scanAuditedGatewayHelperCalls(rel, text)) {
+    for (const command of scanAuditedGatewayHelperCalls(rel, text, sharedCommandConstants)) {
       findings.push({ file: rel, command });
     }
   }
@@ -539,7 +539,7 @@ function findLocalVariableInitializer(source, name, usageIndex) {
   return source.slice(start, end < 0 ? undefined : end).trim();
 }
 
-function scanAuditedGatewayHelperCalls(file, source) {
+function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
   const normalized = file.replace(/\\/g, '/');
   const helperNames = normalized.endsWith('services/api-gateway/src/api/device/device.service.ts')
     ? ['sendTopology', 'rawSendTopology']
@@ -547,6 +547,21 @@ function scanAuditedGatewayHelperCalls(file, source) {
       ? ['sendIdentity']
       : [];
   const commands = [];
+  // Audited Forensics adapters sign the human purpose, validate the payload and
+  // forward via sendPublicStatus; mutations reuse that same sender.
+  if (normalized.endsWith('services/api-gateway/src/api/forensics/forensics.service.ts')) {
+    const pattern = /\bthis\.(?:sendPublicStatus|mutateSearch)\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS(?:\s*\.\s*[A-Za-z_$][\w$]*)+)/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = resolveSharedCommandConstant(match[1].replace(/\s*\.\s*/g, '.'), sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
+  }
+  // This shared RPC helper builds client.send({cmd: request.command}, request.payload).
+  // Only static commands in the audited V2 Gateway service are resolved here.
+  if (normalized.endsWith('services/api-gateway/src/api/topology/ai-rule-measurements.service.ts')) {
+    const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*command:\s*(['"`])([^'"`]+)\1/g;
+    for (const match of source.matchAll(pattern)) commands.push(match[2]);
+  }
   for (const name of helperNames) {
     const pattern = new RegExp(`\\b${name}\\b[^\\(]{0,300}\\(\\s*(['"\\x60])([^'"\\x60]+)\\1`, 'g');
     for (const match of source.matchAll(pattern)) commands.push(match[2]);

@@ -1,0 +1,61 @@
+{
+  "completed": false,
+  "capturedAt": "2026-10-02T17:04:00.102Z",
+  "dbName": "workflow_lpr_watchlist_ce9917f965cd44f0871423a0ed5ba4ec",
+  "tenantId": "workflow-lpr-ce9917f965cd",
+  "buildId": "RAX1GXwFvUTxF7ODyxvNJ",
+  "checks": [
+    {
+      "variant": "Actual LPR UI HTTP read prerequisite",
+      "path": "/api/analytics/lpr-visit-sessions",
+      "status": 200
+    },
+    {
+      "variant": "Actual LPR UI HTTP read prerequisite",
+      "path": "/api/analytics/lpr-visit-summary",
+      "status": 200
+    },
+    {
+      "variant": "Actual LPR UI HTTP read prerequisite",
+      "path": "/api/analytics/lnpr-stats",
+      "status": 200
+    },
+    {
+      "variant": "Actual LPR UI HTTP read prerequisite",
+      "path": "/api/lpr/vehicle-policies",
+      "status": 200
+    },
+    {
+      "variant": "Actual LPR UI HTTP read prerequisite",
+      "path": "/api/lpr/purposes",
+      "status": 200
+    }
+  ],
+  "secondaryAttempts": [],
+  "redisPrerequisite": {
+    "status": "unavailable",
+    "error": "ECONNREFUSED"
+  },
+  "limitations": [
+    "Native local E2E human session plus controlled Gateway identity/IAM leaves; no Keycloak/mTLS acceptance.",
+    "LP02 only: actual Gateway LPR controller, strict DTOs, permissions/roles guards and LPR owner persistence; auxiliary Topology HTTP adapter forwards to its actual TCP owner.",
+    "Watchlist Redis on 127.0.0.1:51471 is unavailable and its unrelated owner is not started; no Watchlist flow is exercised.",
+    "Process-local DNS maps only api-gateway-core/api-gateway-alerts to fixture loopback; product host/port allowlists remain active.",
+    "LPR secondary Alerts/Recordings dependencies fail explicitly; no successful notification, Ledger or provider acceptance.",
+    "No deployment, staging business write or external message; isolated local fixtures retained."
+  ],
+  "failure": {
+    "name": "AssertionError",
+    "frames": [
+      "    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\double-activation-connected-browser-retry.cjs:153:12)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    ]
+  },
+  "finishedAt": "2026-10-02T17:04:04.543Z",
+  "sourceHashes": {
+    "services/lpr/src/domains/lpr-authority.service.ts": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+    "services/watchlist/src/services/watchlist.store.ts": "8355240c1d69919918d852dd5fccb0b13d2ec83fba97af584dea2f0e707ab8b9",
+    "apps/web/app/[locale]/lnpr/page.tsx": "0dc2e020fa784730ee8186618879eb620cafa6bb2f8bd47fd649c1f6210c42e4",
+    "apps/web/components/watchlist/watchlist-workspace.tsx": "05b956129588697837239c17df9fab46b5d97d12edd3129ad3ec2b385bc82840"
+  }
+}

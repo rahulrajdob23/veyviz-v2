@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { TaxonomyFenceService, type TaxonomyMutation } from '../../services/taxonomy-fence.service';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { AiCameraScopeCheckSchema } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
@@ -74,6 +75,7 @@ type SiteCommandMessage = InternalMessage & {
 
 type OperatorFactConfigurationMessage = InternalMessage & {
   siteId?: string;
+  allowedCameraIds?: string[];
 };
 
 type OperatorFactConfigurationAdminMessage = OperatorFactConfigurationMessage & {
@@ -83,6 +85,7 @@ type OperatorFactConfigurationAdminMessage = OperatorFactConfigurationMessage & 
 };
 
 type TopologySyncMessage = InternalMessage & {
+  includeMeasurementConfig?: boolean;
   after?: string;
   limit?: number;
   entityTypes?: string[] | string;
@@ -110,6 +113,7 @@ type CameraCalibrationMessage = InternalMessage & {
   actorId?: string;
   frameId?: string;
   resolvedAlertTypes?: Record<string, ResolvedAlertType | null>;
+  publishRequestId?: string;
 };
 
 type CameraCalibrationReadinessMessage = InternalMessage & {
@@ -182,6 +186,7 @@ export class TopologyDomainService {
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
     private readonly tenantPurgeService: TenantPurgeService,
     private readonly siteOperatorFacts: SiteOperatorFactConfigurationService,
+    private readonly taxonomyFences: TaxonomyFenceService = undefined!,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {
@@ -353,7 +358,7 @@ export class TopologyDomainService {
     ) {
       throw new BadRequestException('siteId is required');
     }
-    return this.siteOperatorFacts.ownerSnapshot(tenantId, payload.siteId);
+    return this.siteOperatorFacts.ownerSnapshot(tenantId, payload.siteId, payload.allowedCameraIds);
   }
 
   async operatorFactConfigurationAdminRead(payload: OperatorFactConfigurationAdminMessage) {
@@ -494,14 +499,14 @@ export class TopologyDomainService {
   async topologySyncSnapshot(payload: TopologySyncMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    return this.topologySync.getSnapshot(tenantId);
+    return this.topologySync.getSnapshot(tenantId, payload.includeMeasurementConfig === true);
   }
 
   async topologySyncChanges(payload: TopologySyncMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const entityTypes = this.normalizeTopologySyncEntityTypes(payload.entityTypes);
-    return this.topologySync.listChanges(tenantId, payload.after, payload.limit, entityTypes);
+    return this.topologySync.listChanges(tenantId, payload.after, payload.limit, entityTypes, payload.includeMeasurementConfig === true);
   }
 
   async polygonsList(payload: PolygonMessage) {
@@ -548,7 +553,7 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
-    return this.cameraCalibrations.getForCamera(tenantId, registryId);
+    return this.cameraCalibrations.getForCamera(tenantId, registryId, payload.publishRequestId);
   }
 
   async cameraCalibrationSaveDraft(payload: CameraCalibrationMessage) {
@@ -574,6 +579,7 @@ export class TopologyDomainService {
         actorId: payload.actorId,
       },
       payload.resolvedAlertTypes,
+      payload.body,
     );
   }
 
@@ -753,6 +759,18 @@ export class TopologyDomainService {
       tenantId,
       this.requireIdentifier(payload.alertTypeKey, 'alertTypeKey'),
     );
+  }
+
+  async taxonomyMutationReserve(payload: InternalMessage & TaxonomyMutation) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.taxonomyFences.reserve({ tenantId, operationId: payload.operationId, keys: payload.keys });
+  }
+
+  async taxonomyMutationFinish(payload: InternalMessage & TaxonomyMutation) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.taxonomyFences.finish({ tenantId, operationId: payload.operationId, keys: payload.keys });
   }
 
   async drawingRuleDeactivate(payload: DrawingRevisionMessage) {

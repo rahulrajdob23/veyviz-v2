@@ -1,0 +1,203 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\delivery-outbox-hash.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\delivery-outbox.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\report-artifact-access.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\report-owner-scope.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\index.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\tenant-context.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\rpc-envelope.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\contract-error.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\api-gateway-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\ai-wakeup-v1.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\ai-scope-v1.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\generated\internal-command-catalog.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\private-media.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\mobile-v1.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\device-identity-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\iam-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\tenancy-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\health\index.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\health\health-contract.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\observability-boundary.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\operations-ledger-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\live-readiness.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\mobile-v1-p0.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\media-endpoints-v3.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\customer-stabilization-v1-3.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\billing-entitlements.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\billing-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\measurement-v2-commands.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\operator-facts.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\ai-assignment-resolution-v1.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\report-owner-summary.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\adaptive-poller.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\tenant-catalog-projection.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\operations-ledger.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/services/reports.service.spec.ts (27.572 s)
+  √ reads Forensics report facts only through the fixed HTTPS Gateway route (17 ms)
+  √ rejects insecure Gateway origins and unsupported Forensics commands before fetching (131 ms)
+  √ rejects a report retry key reused with a different absolute time range (121 ms)
+  √ freezes scoped owner facts before the summary and reuses them after owner data changes (50 ms)
+  √ keeps whole-site facts unavailable when topology authority fails instead of treating empty copies as zero (16 ms)
+  √ counts authoritative current cameras even when Reports legacy copies have not replicated (12 ms)
+  √ uses the owner grouped total rather than mirror detection rows and rejects wrong scope (21 ms)
+  √ reads the tenant journal and freezes half-open grouped event facts with its cursor (15 ms)
+  √ reads and freezes the v2 owner snapshot and change page in the report run (14 ms)
+  √ replays after a cursor reset, pins pagination to one watermark, and freezes the final cursor (14 ms)
+  √ refuses to freeze report incident facts while an Alerts journal gap persists after replay (5 ms)
+  ReportsService regression coverage
+    √ uses the Analytics transport setting instead of the global internal TLS default (4 ms)
+    √ reads the trusted site facts itself and ignores caller-supplied report values (23 ms)
+    √ keeps the current verified count snapshot in a rolling report and labels its time meaning (59 ms)
+    √ omits current daily facts from a historical report in export, HTML, PDF source, and email (25 ms)
+    √ marks trusted counts unavailable when Analytics returns a malformed answer (7 ms)
+    √ keeps reporting-day totals unavailable when the Analytics owner has no boundary (34 ms)
+    √ keeps the report honest when the Analytics owner cannot be reached (8 ms)
+    √ builds canonical report data from the selected site and previous window metrics (13 ms)
+    √ freezes configured cameras and keeps missing live state unknown in the site health snapshot (7 ms)
+    √ does not turn an absent or invalid retained timestamp into collection time (undefined, online) (8 ms)
+    √ does not turn an absent or invalid retained timestamp into collection time (NaN, online) (6 ms)
+    √ does not turn an absent or invalid retained timestamp into collection time (NaN, offline) (6 ms)
+    √ uses tenant-specific report identity from the premium shared catalog (7 ms)
+    √ falls back to legacy report identity envs when tenant catalog does not include the tenant (6 ms)
+    √ ignores malformed tenant report catalog values without failing report generation (7 ms)
+    √ does not coerce alerts with missing categories into operational report totals (10 ms)
+    √ aggregates queue breach alert provenance into report data without crossing tenants (9 ms)
+    √ uses the llm summary text when the client returns localized content (8 ms)
+    √ returns exact site-scoped aggregate totals for reporting windows (4 ms)
+    √ returns the original committed report after a wrong-site recipient refusal, with no delivery job or generation failure (18 ms)
+    √ keeps a saved report after delivery failure without inventing a queue or provider acceptance (9 ms)
+    √ keeps a saved report after delivery failure without inventing a queue or provider acceptance (8 ms)
+    √ keeps a saved report after delivery failure without inventing a queue or provider acceptance (9 ms)
+    √ reads actual queued jobs after a lost enqueue response instead of substituting an empty queue (9 ms)
+    √ reads actual retry_scheduled jobs after a lost enqueue response instead of substituting an empty queue (9 ms)
+    √ reads actual retry_dead jobs after a lost enqueue response instead of substituting an empty queue (9 ms)
+    √ reads actual retry_dead jobs after a lost enqueue response instead of substituting an empty queue (11 ms)
+    √ still rejects artifact generation failure without attempting delivery (8 ms)
+    √ reuses one execution context for a run without recomputing the time window (12 ms)
+    √ drops the synthetic avgDwellTime placeholder from customer-facing KPI data (6 ms)
+    √ attaches source-backed evidence for important report claims (10 ms)
+    √ renders enterprise HTML from the canonical report payload (17 ms)
+    √ does not fall back to global email recipients when an empty recipient list is explicit (1 ms)
+    √ loads report SMTP credentials from mounted secret files (11 ms)
+    √ enqueues report PDF artifact delivery through the durable delivery outbox per recipient (4 ms)
+    √ links a stored generated report PDF artifact to its durable delivery job (11 ms)
+    √ refuses an uncommitted generated PDF before durable SMTP enqueue (13 ms)
+    √ emits tenant-safe report delivery failure metrics when SMTP send fails (5 ms)
+    √ fails closed in production instead of bypassing a missing durable outbox (4 ms)
+    √ honors stored scheduling, locale, and delivery settings for scheduled runs (6 ms)
+    √ discovers scheduled report tenants from the catalog without querying the agent collection (3 ms)
+    send-time report recipient authority
+      √ refuses different site before SMTP (2 ms)
+      √ refuses missing assignments before SMTP (2 ms)
+      √ refuses empty assignments before SMTP (2 ms)
+      √ requires stored run authority and refuses forged recipients, scope, or original PDF bytes (2 ms)
+      √ uses actual tenant site inventory for assignment writes and refuses foreign or unavailable inventory (4 ms)
+      √ filters configured recipients by the frozen scope but refuses explicit unassigned members before queueing (16 ms)
+      √ retains original run authority after cold reconstruction and distinguishes missing objects from infrastructure outages (4 ms)
+      √ refuses withdrawn recipients before SMTP without redirecting (5 ms)
+      √ refuses replaced recipients before SMTP without redirecting (3 ms)
+      √ refuses disabled recipients before SMTP without redirecting (1 ms)
+      √ refuses missing settings recipients before SMTP without redirecting (1 ms)
+      √ fails closed on recipient lookup outage without exposing its error (2 ms)
+      √ refuses messages without trusted dispatch tenant authority (2 ms)
+      √ authorizes an old queued payload using the stored dispatch tenant (4 ms)
+      √ refuses payload tenant disagreement before any settings lookup or SMTP (2 ms)
+      √ rechecks still-authorized provider retries and retains the original destination (5 ms)
+      √ refuses withdrawal between provider attempts before a second SMTP submission (3 ms)
+      √ guards direct local attachment delivery with the same current authority (3 ms)
+    scheduled tick lease
+      √ recovers an expired hourly firing outside its due minute using its persisted interval (7 ms)
+      √ only recovers the original saved firing when its initial delivery failure is retryable=true (8 ms)
+      √ only recovers the original saved firing when its initial delivery failure is retryable=false (4 ms)
+      √ leaves an existing active hourly lease exclusive outside the firing minute (4 ms)
+      √ replays generation before a missing completion receipt with the same natural delivery identity (6 ms)
+      √ recovers a legacy insert-only expiry only when its UTC minute reproduces the exact tick key (5 ms)
+      √ refuses ambiguous legacy provenance before reclaiming or generating and retains a reason (4 ms)
+      √ refuses recovery after schedule withdrawal without generating old facts into a new scope (3 ms)
+      √ refuses recovery after site scope change without generating old facts into a new scope (3 ms)
+      √ bounds recovery to ten existing tenant ticks per pass and never catches up absent firings (53 ms)
+      √ lets exactly one replica run a firing when two tick at the same minute (5 ms)
+      √ creates no second delivery job when a lapsed lease lets a second replica rerun the firing (7 ms)
+      √ does not run the report when the lock cannot be read (5 ms)
+  runtime tenant catalog source
+    √ enumerates the tenants the runtime catalog carries, including ones the ConfigMap has never seen (5 ms)
+    √ falls back to the deployed catalog while the runtime catalog has never answered (3 ms)
+    √ takes report identity from the catalog entry and keeps every per-field fallback (9 ms)
+    √ normalises catalog identity fields exactly as the deployed catalog is normalised (11 ms)
+  frozen report presentation scope
+    √ labels site-a without substituting tenant branding for a selected site (11 ms)
+    √ labels all without substituting tenant branding for a selected site (7 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       89 passed, 89 total
+Snapshots:   0 total
+Time:        29.334 s
+Ran all test suites within paths "src/services/reports.service.spec.ts".

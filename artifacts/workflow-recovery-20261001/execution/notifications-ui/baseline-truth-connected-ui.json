@@ -1,0 +1,186 @@
+{
+  "completed": false,
+  "runId": "f2ea5a9a35224349b4c9997f01ca2833",
+  "tenantId": "workflow-notify-f2ea5a9a3522",
+  "dbName": "workflow_notifications_ui_f2ea5a9a35224349b4c9997f01ca2833",
+  "checks": [
+    {
+      "id": "N07",
+      "variant": "actual missing snapshot falls back to one text email",
+      "status": "pass",
+      "result": {
+        "sourceId": "owned-media-f2ea5a9a35224349b4c9997f01ca2833",
+        "state": "submitted",
+        "attachments": 0,
+        "actualReceiverMime": {
+          "text": true,
+          "attachment": false
+        }
+      }
+    },
+    {
+      "id": "N02/N03/N06",
+      "variant": "cold owner reads unknown; future retries and unkeyed resend do not send again",
+      "status": "pass",
+      "result": {
+        "logicalJobs": 2,
+        "providerAcceptance": "indeterminate",
+        "secondSend": false
+      }
+    },
+    {
+      "id": "N01/N04/N05",
+      "variant": "actual authenticated callback exact correlation; denials unchanged",
+      "status": "pass",
+      "result": {
+        "actualAuthenticatedState": "delivered",
+        "duplicateHarmless": true,
+        "denialStatuses": [
+          403,
+          404,
+          404
+        ]
+      }
+    },
+    {
+      "id": "N03/N08",
+      "variant": "cold durable summary and actual RPC retry/resend leave unknown unchanged",
+      "status": "pass",
+      "result": {
+        "unchangedRetainedSummaries": 2,
+        "terminalPayloadRemoved": true,
+        "secondSend": false
+      }
+    }
+  ],
+  "effects": {
+    "httpAccepted": 2,
+    "smtpAccepted": 2
+  },
+  "productResponsesFulfilled": false,
+  "limitations": [
+    "Native local E2E session and controlled Gateway identity/IAM leaves; no Keycloak/mTLS proof.",
+    "Actual compiled NotificationService adapters, delivery Mongo models, owner TCP, Gateway guards/filter and Web. Synthetic Alert rows seed only read fixtures; no Alert creation proof.",
+    "Receivers bind strictly 127.0.0.1 and cap HTTP/SMTP acceptance at two each. No external host/message or deployment.",
+    "Lost ACK has no provider receipt: callback reconciliation cannot be promised for that job. Positive callback uses a separate actual known receipt.",
+    "No public resend implementation or UI control: 404/read-only plus owner refusal is narrow proof, not a implemented retry journey.",
+    "N07 covers missing snapshot text fallback only; no GCS upload, expired URL, non-JPEG or oversized evidence coverage.",
+    "N08 covers cold recipient hash and retained payload summary only; terminal raw payload is intentionally removed. Queued adapter replacement/worker-crash variants remain unproven. N09 not run."
+  ],
+  "buildId": "aTb-QDmBnmlU2Qx5S09As",
+  "browser": {
+    "status": "failed",
+    "startedAt": "2026-10-02T08:04:38.493Z",
+    "checks": [
+      {
+        "id": "N02/N03/N06",
+        "variant": "owned-http-f2ea5a9a35224349b4c9997f01ca2833: actual cold owner and Gateway unknown oracle",
+        "status": "failed",
+        "errorType": "AssertionError",
+        "frames": [
+          "    at delivery (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:30:382)",
+          "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:49:379",
+          "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:14:142)",
+          "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:49:7)"
+        ]
+      },
+      {
+        "id": "N02/N06",
+        "variant": "owned-http-f2ea5a9a35224349b4c9997f01ca2833: actual sheet honest unknown and cold reopen same logical job",
+        "status": "failed",
+        "errorType": "AssertionError",
+        "frames": [
+          "    at open (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:37:88)",
+          "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:50:135",
+          "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:14:142)",
+          "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:50:7)"
+        ]
+      },
+      {
+        "id": "N02/N03/N06",
+        "variant": "owned-smtp-f2ea5a9a35224349b4c9997f01ca2833: actual cold owner and Gateway unknown oracle",
+        "status": "failed",
+        "errorType": "AssertionError",
+        "frames": [
+          "    at delivery (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:30:382)",
+          "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:49:379",
+          "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:14:142)",
+          "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:49:7)"
+        ]
+      },
+      {
+        "id": "N02/N06",
+        "variant": "owned-smtp-f2ea5a9a35224349b4c9997f01ca2833: actual sheet honest unknown and cold reopen same logical job",
+        "status": "failed",
+        "errorType": "AssertionError",
+        "frames": [
+          "    at open (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:37:88)",
+          "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:50:135",
+          "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:14:142)",
+          "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:50:7)"
+        ]
+      },
+      {
+        "id": "N03/N05",
+        "variant": "nonexistent public resend; actual owner refuses ambiguous job unchanged",
+        "status": "pass",
+        "result": {
+          "publicStatus": 404,
+          "unchangedJob": true,
+          "secondSendAttempt": false
+        }
+      },
+      {
+        "id": "N01/N04",
+        "variant": "authenticated known receipt survives actual Gateway and cold sheet",
+        "status": "failed",
+        "errorType": "AssertionError",
+        "frames": [
+          "    at delivery (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:30:382)",
+          "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:53:357",
+          "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:14:142)",
+          "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\browser.cjs:53:5)"
+        ]
+      },
+      {
+        "id": "N05",
+        "variant": "wrong human principal denied and owner unchanged",
+        "status": "pass",
+        "result": {
+          "denied": 403,
+          "ownerUnchanged": true
+        }
+      }
+    ],
+    "requests": [
+      {
+        "path": "/web-api/alerts/owned-http-f2ea5a9a35224349b4c9997f01ca2833/deliveries",
+        "status": 200
+      },
+      {
+        "path": "/web-api/alerts/owned-smtp-f2ea5a9a35224349b4c9997f01ca2833/deliveries",
+        "status": 200
+      },
+      {
+        "path": "/web-api/alerts/owned-known-f2ea5a9a35224349b4c9997f01ca2833/deliveries",
+        "status": 200
+      }
+    ],
+    "blockedMutations": [],
+    "observations": [],
+    "productResponsesFulfilled": false,
+    "limitations": [
+      "N02/N03/N06 and N01/N04/N05 finite variants only; N07 missing-media variant is in owner driver; N08 snapshot only; N09 not run.",
+      "No public retry/resend control exists. This proves its absence and existing owner refusal, not a new resend workflow.",
+      "Controlled local identity/IAM; no camera-scoped permission completeness claim."
+    ],
+    "currentStep": "wrong human principal denied and owner unchanged",
+    "finishedAt": "2026-10-02T08:04:40.263Z"
+  },
+  "finishedAt": "2026-10-02T08:04:40.341Z",
+  "sourceHashes": {
+    "services/alerts/src/services/delivery-outbox.service.ts": "abed58cc37017b8b9fe8ff29aac8da617e990235264d24692457866d2f888705",
+    "services/api-gateway/src/common/delivery-proof-sanitization.ts": "0e04b36b525534bdfb728a1b5d8076e8b4da1db900e0510169ca2902b4b504c2",
+    "apps/web/lib/delivery-truth.ts": "163ffacd36fe897b14c484beaad8b15e28913e234c1df1ad91f7200d6ec72406"
+  }
+}

@@ -43,6 +43,8 @@ type WatchlistPersonContext = {
 
 type RecordingContext = {
   recordingId: string;
+  tStart?: unknown;
+  tEnd?: unknown;
   cameraId?: string;
   zoneId?: string;
   meta?: Record<string, unknown>;
@@ -162,7 +164,18 @@ function prepareSource(input: ForensicsFacadeStartInput): ForensicsSearchSource 
     zoneId: actualZoneId,
     siteId: actualSiteId,
     url: signedUrl,
+    recordingInterval: ownerRecordingInterval(recording),
   };
+}
+
+function ownerRecordingInterval(recording: RecordingContext) {
+  if (recording.tStart === undefined || recording.tEnd === undefined) return undefined;
+  const { tStart, tEnd } = recording;
+  if (typeof tStart !== 'number' || typeof tEnd !== 'number' || !Number.isSafeInteger(tStart) || !Number.isSafeInteger(tEnd) ||
+    Math.abs(tStart) > 8640000000000000 || Math.abs(tEnd) > 8640000000000000 || tStart >= tEnd) {
+    throw new BadRequestException('Recording owner interval is invalid');
+  }
+  return { from: new Date(tStart).toISOString(), to: new Date(tEnd).toISOString(), basis: 'recordings_owner' as const };
 }
 
 function buildFaceReferences(attachments: FaceAttachment[] | undefined) {

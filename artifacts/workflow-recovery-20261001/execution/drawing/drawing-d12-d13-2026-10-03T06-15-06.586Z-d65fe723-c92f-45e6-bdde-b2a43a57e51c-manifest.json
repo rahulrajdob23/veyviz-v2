@@ -1,0 +1,22 @@
+{
+  "mode": "D12_RENAMED",
+  "tenantId": "d12-renamed-taxonomy-d65fe723-c92f-45e6-bdde-b2a43a57e51c",
+  "registryId": "coordinate-camera",
+  "frame": {
+    "sourceFrameId": "coordinate-camera:calibration-frame:760fba3b-c1b9-4803-81e4-5038820122e1",
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false
+  },
+  "initialEvents": 0,
+  "webUrl": "http://127.0.0.1:3100",
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "leafControl": "d6f975c8-2478-4932-92cc-76906218257f",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\drawing-d12-d13-2026-10-03T06-15-06.586Z-d65fe723-c92f-45e6-bdde-b2a43a57e51c",
+  "typeId": "6ac09d6b4547aafca6a53c5b",
+  "typeKey": "d12-renamed-owned-type",
+  "replacementTypeKey": "d12-renamed-replacement-type"
+}

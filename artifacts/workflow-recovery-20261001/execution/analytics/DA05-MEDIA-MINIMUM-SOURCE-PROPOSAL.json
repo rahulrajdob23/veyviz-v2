@@ -1,0 +1,61 @@
+{
+  "at": "2026-10-03T04:19:58.972Z",
+  "failureReceipt": "DA05-media-scoped-native-2026-10-03T04-14-54.574Z-32400bfe-a941-4946-9373-31046606d3e8.json",
+  "receiptSha256": "f6b0c3623024e115d887c6b08970b6c98056f86248751a3da3267ae6a2ebcfe9",
+  "coldAuditSha256": "29a40005417ee0b7f79e5f5326482064707bc96bcd1997eee9531a8aebba2f93",
+  "actualCause": "Alerts AlertSheet raw modal img/video have no onError state. mediaUnavailable renders only when metadata has no URL. Real resource failures retain a broken img/native video error4 with no unavailable message or Retry. DashboardAlertSheet duplicates the video path and uses AlertSnapshotImage for image fallback; it likewise has no explicit retry.",
+  "actualFaults": [
+    {
+      "kind": "missing",
+      "status": 404
+    },
+    {
+      "kind": "denied",
+      "status": 503
+    },
+    {
+      "kind": "expired-credential",
+      "status": 503
+    },
+    {
+      "kind": "network",
+      "status": 500
+    }
+  ],
+  "actualControls": "Healthy PNG1x1 and MP4readyState4/video1280x720/duration16.466667 decoded. Pending actual loopback read completed200. Expired legacy public URL sanitized to the same private proxy and decoded. All4 external recoveries returned200 and decoded the same canonical source after close/reopen.",
+  "leaseRequested": [
+    {
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "sha256": "9f83ce55be07ab5cda4329855f47ae5fd75a92b42e30bb1ca1760744d4738ed7"
+    },
+    {
+      "file": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "sha256": "d155cb36063f2f992e8a07009a972a52e9ff8de592e26fec3bf74084864380c6"
+    },
+    {
+      "file": "apps/web/i18n/messages/dashboard.ts",
+      "sha256": "aa152e165e600215481cc3fef3cfd3bdad5efbee25170d86a67c7fdfaf1d7e83"
+    },
+    {
+      "file": "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+      "sha256": "a955a60d75a3f31f89f374692529908cdd3d7636764a04d49809df222e194775"
+    }
+  ],
+  "minimumChange": [
+    "Only the two local media dialogs: explicit per-owner/per-media error state from native img/video onError; localized existing mediaUnavailable rolealert and existing historyRetry button.",
+    "Explicit user Retry increments one local attempt counter, clears failed state, remounts the same media owner. Use bounded retry=<counter> only on the element src after explicit Retry so failed native video resources get a new request; canonical evidence URLs, copied/exported links and all camera/site/time/rule handoffs remain unchanged.",
+    "Snapshot modal in Dashboard can use a local raw img with onError, matching Alerts. Other shared AlertSnapshotImage callers and its public component contract stay untouched; no shared helper edit required.",
+    "Actual loading state from image load and video loadedData with a new alertSheet.mediaLoading EN/AR catalog label. This describes a request in flight, not an invented owner processing/expiry state.",
+    "Adjacent focused spec uses CRC-valid PNG and existing owned MP4 for real decoder/error/retry behavior under its explicitly mocked HTTP seam. Native after proof independently repeats all7 actual owner/storage cases."
+  ],
+  "noLocaleJsonEdits": true,
+  "afterOracles": [
+    "Preserve frozen original failure and all18 native measurements/rows.",
+    "Capture real DOM native error events before conditional unmount; retain exact initial canonical src/error/dimensions and statuses for all4 faults.",
+    "Each fault shows exactly1 localized Retry and unavailable rolealert. Recover only external storage, click actual product Retry, assert exact same origin/path/owner ID plus only retry=1; actual positive image/video decode.",
+    "Independent cold owner rows original6/3/8/6/1 and all7 media rows remain whole-equal. Current guards28Web/306native with only root-reviewed permission pair and Webbuild advancements.",
+    "EN/AR and keyboard Escape/focus proof; Dashboard caller requires its own bounded browser observation, not source-only coverage."
+  ],
+  "stillOpen": "DA08 scoped mixed-case site read failure and actual destination-owner handoffs remain separate. No physical owner processing/expiry or provider credential authority claim.",
+  "productEdits": 0
+}

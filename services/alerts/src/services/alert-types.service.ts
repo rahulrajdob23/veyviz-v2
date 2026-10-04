@@ -3,9 +3,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { TaxonomyOperationService } from './taxonomy-operation.service';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -49,6 +51,7 @@ export class AlertTypesService {
   constructor(
     @InjectModel(AlertTypeEntity.name)
     private readonly model: Model<AlertTypeDocument>,
+    private readonly taxonomyOperations: TaxonomyOperationService = undefined!,
   ) {}
 
   async loadDefaults(
@@ -119,6 +122,13 @@ export class AlertTypesService {
   ) {
     const query = this.buildIdQuery(id, tenantId);
     await this.assertTaxonomyMutationAllowed(query);
+    if (patch.enabled === false || patch.key !== undefined || patch.scope !== undefined) {
+      const existing = await this.model.findOne(query).lean().exec();
+      if (!existing) throw new NotFoundException(`Alert type ${id} not found`);
+      if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+      const result = await this.taxonomyOperations.mutate(tenantId, existing, 'update', patch as Record<string, unknown>);
+      return this.serialize(result as unknown as AlertTypeEntity);
+    }
     const updated = await this.model
       .findOneAndUpdate(query, { $set: patch }, { new: true })
       .lean();
@@ -159,6 +169,17 @@ export class AlertTypesService {
     }
     if (existing && (existing.policyRevision ?? 0) >= input.revision) {
       return this.serialize(existing);
+    }
+
+    if (existing && (
+      input.policy.enabled === false || input.policy.scope !== undefined
+    )) {
+      if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+      const result = await this.taxonomyOperations.mutate(input.tenantId, existing, 'update', {
+        ...input.policy, tenantId: input.tenantId, policyOwner: owner,
+        policyRevision: input.revision, policyIdempotencyKey: idempotencyKey,
+      });
+      return this.serialize(result as unknown as AlertTypeEntity);
     }
 
     const updated = await this.model
@@ -203,14 +224,23 @@ export class AlertTypesService {
   async delete(id: string, tenantId: string) {
     const query = this.buildIdQuery(id, tenantId);
     await this.assertTaxonomyMutationAllowed(query);
-    const res = await this.model.findOneAndDelete(query);
-    if (!res) {
+    const existing = await this.model.findOne(query).lean().exec();
+    if (!existing) {
       throw new NotFoundException(`Alert type ${id} not found`);
     }
-    return {
-      id,
-      deleted: true,
-    };
+    if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+    await this.taxonomyOperations.mutate(tenantId, existing, 'delete');
+    return { id, deleted: true };
+  }
+
+  async purgeTaxonomyOperations(tenantId: string) {
+    if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+    return this.taxonomyOperations.purgeTenant(tenantId);
+  }
+
+  async taxonomyOperationStatus(tenantId: string, operationId: string) {
+    if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+    return this.taxonomyOperations.status(tenantId, operationId);
   }
 
   async resolve(

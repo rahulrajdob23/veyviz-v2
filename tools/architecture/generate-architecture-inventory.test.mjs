@@ -236,6 +236,22 @@ test('resolves nested command constants without leaf collisions and preserves un
   );
 });
 
+test('resolves audited Forensics human forwarding helpers without claiming arbitrary helpers', async () => {
+  const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(path.join(repoRoot, 'libs/contracts/src/forensics-commands.ts'),
+    "export const API_GATEWAY_INTERNAL_COMMANDS = { forensics: { searchesStart: 'forensics.searches.start', searchesGet: 'forensics.searches.get', searchesCancel: 'forensics.searches.cancel', searchesRetry: 'forensics.searches.retry' } } as const;");
+  const calls = ['sendPublicStatus(API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart, payload)',
+    'sendPublicStatus(API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet, payload)',
+    'mutateSearch(API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel, id, body)',
+    'mutateSearch(API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry, id, body)'].map(call => `this.${call};`).join('\n');
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/forensics/forensics.service.ts'), calls);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/unrelated-helper.service.ts'), calls);
+  const inventory = await buildArchitectureInventory(repoRoot);
+  assert.deepEqual(inventory.gatewayClientSends.filter(item => item.command.startsWith('forensics.searches.')), [
+    'forensics.searches.cancel', 'forensics.searches.get', 'forensics.searches.retry', 'forensics.searches.start',
+  ].map(command => ({ file: 'services/api-gateway/src/api/forensics/forensics.service.ts', command })));
+});
+
 test('resolves Gateway helper forwarding, local command choices, and typed command templates', async () => {
   const repoRoot = await makeFixtureRepo();
   await writeFileEnsured(
@@ -317,6 +333,19 @@ test('resolves Gateway helper forwarding, local command choices, and typed comma
     ),
     'the helper implementation parameter remains visible as unresolved source evidence',
   );
+});
+
+test('resolves the actual V2 Gateway internal RPC sender without cataloging future declarations', async () => {
+  const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'),
+    `function ingest() { return sendNestTcpInternalRpc(this.analyticsClient, {
+      command: 'analytics.measurement-frame.submit', tenantId, payload: body
+    }); }
+    const futureDeclaration = 'analytics.measurement-frame.batch.submit';\n`,
+  );
+  const inventory = await buildArchitectureInventory(repoRoot);
+  assert.deepEqual(inventory.gatewayClientSends.filter(item => item.file.endsWith('ai-rule-measurements.service.ts')).map(item => item.command), ['analytics.measurement-frame.submit']);
 });
 
 async function makeFixtureRepo() {

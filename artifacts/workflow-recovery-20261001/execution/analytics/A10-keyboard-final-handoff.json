@@ -1,0 +1,67 @@
+{
+  "completedEvidence": true,
+  "acceptanceDecision": "root only",
+  "main": "A10-keyboard-native-tail-2026-10-04T03-35-34.663Z-6ca8d167-c71c-4563-aaec-7dc94eefa84c.json",
+  "mainSHA": "7ee6778ed7363222bbc93434bbae8eddf75379765fda8b5a5fe89f39e7e87c80",
+  "cold": "A10-keyboard-native-tail-2026-10-04T03-35-34.663Z-6ca8d167-c71c-4563-aaec-7dc94eefa84c-retained-core-independent-cold.json",
+  "coldSHA": "6ae06ec20984e67f69f6a4476abd28525415311f953247692984a80f4c777733",
+  "coldMainSHAMatchesFinal": true,
+  "globalMainExit1Preserved": true,
+  "qualification": "A10-keyboard-aborted-auth-only-qualification.json",
+  "qualificationSHA": "ec4bb1c3c1b35210b42b721671cb2eb9e6a2d7f149f676d8516f9c5bedf83f75",
+  "nativeKeyboardCorePasses": 7,
+  "coldPasses": 4,
+  "wholeOwner": {
+    "collections": 19,
+    "rows": 60,
+    "beforeSHA": "033154acf326be57ba7ec7a66f449bdf97a9735fb154ab0449d9dd4706b9ad0a",
+    "afterSHA": "033154acf326be57ba7ec7a66f449bdf97a9735fb154ab0449d9dd4706b9ad0a",
+    "readOnly": true
+  },
+  "source": {
+    "before": "A10-keyboard-fix-before/custody.json",
+    "after": "A10-keyboard-fix-before/current-custody.json",
+    "minimumDiff": "A10-keyboard-fix-before/minimum-page-boolean.diff",
+    "pageBefore": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a",
+    "pageAfter": "1358105a61c84d38a6ec73b3dda208b5e1b6b67b838eb1effdeb8b8818b63402",
+    "EOL": "LF preserved",
+    "nativePairs": 60,
+    "webFiles": 4
+  },
+  "build": {
+    "receipt": "A10-keyboard-web-build-boolean.json",
+    "exitCode": 0,
+    "BUILD_ID": "FGrcIRfyh3CPVyDe0vUP_",
+    "heapMiB": 1536,
+    "workers": 1
+  },
+  "regression": {
+    "path": "apps/web/tests/e2e/analytics-queue-breaches.spec.ts",
+    "before": "A10-keyboard-before-admitted-test.log",
+    "result": "One admitted actual old-build expected missing-inert failure; after behavior validated by genuine native keyboard tail, not separate mocked-suite rerun."
+  },
+  "retainedRace": {
+    "receipt": "A10-connected-native-race-resume-2026-10-04T02-48-49.725Z-1d3da3f3-bdbd-44f0-a7c0-555e145c24d3.json",
+    "passes": 5,
+    "buildId": "PHv4HRyfDblV6aSF3A27o",
+    "qualification": "Exact analytics page before bytes match original race source. New source delta only native inert/currentTarget opener tracking/close focus; race not replayed on new build. Other three Web/native60 pairs unchanged."
+  },
+  "excludedOnly": {
+    "assertion": "blockedNonReadRequests==0",
+    "actual": 2,
+    "paths": [
+      "/api/auth/discovery",
+      "/web-api/ws-ticket"
+    ],
+    "method": "POST",
+    "status": -1,
+    "fulfilledProductResponses": 0,
+    "businessWrites": 0
+  },
+  "limits": [
+    "Actual compiled Web/BFF and native local owners with synthetic human session/controlled IAM; no fresh native IAM/Keycloak, deployed staging, mTLS or inference claim.",
+    "Original typing failure, heap768 typecheck failure, initial fixture-name fault, original race viewport failure and final extra-assertion EXIT1 remain preserved.",
+    "No historical original database audit repeated; one scoped owner clone raw audit only."
+  ],
+  "resources": "A10-owned process list empty, no 3001/3100 listeners, native parent cleanup no errors, cold connection closed."
+}

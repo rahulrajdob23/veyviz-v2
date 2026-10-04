@@ -1,0 +1,45 @@
+✔ canonical execution correlation is strict and explicit without widening legacy-shaped V2 transport fixtures (8.8486ms)
+✔ publication requires an exact reviewed timestamp and stable request identity (0.648ms)
+✔ complete rule-set drafts retain independent rules on one geometry and reject invalid references (27.1634ms)
+✔ canonical schedule timezone is executable before a draft can be published (1.5199ms)
+✔ the dist artifacts under test were built from the current sources (0.5037ms)
+✔ count_zone is a first-class alerting intent (owner ruling 2026-08-19) (0.1424ms)
+✔ a count_zone binding on occupancy parses; the same binding on queue_depth is refused (0.3608ms)
+✔ a line intent cannot bind a polygon-only measurement kind (0.1956ms)
+✔ ignore_region is never an alerting intent and never a measurement kind (0.2075ms)
+✔ every alerting intent declares a geometry and at least one measurement kind (0.3575ms)
+✔ a V2 frame parses, and schemaVersion 1 is refused (0.381ms)
+✔ one frame carries observations for several drawings, capped at the declared limit (2.66ms)
+✔ tenantId is optional on the wire because authority is the mTLS client or the Redis key (0.2533ms)
+✔ an unknown field is refused rather than silently dropped (0.1227ms)
+✔ the observation union carries exactly MEASUREMENT_KINDS — no more, no fewer (0.1053ms)
+✔ a dwell observation states measurable, so aggregate occupancy can never be read as dwell (0.1451ms)
+✔ line crossing carries a cumulative epoch counter, not a replay-sensitive delta (0.2168ms)
+✔ a condition group holds at most the declared predicate cap and never an expression string (0.2935ms)
+✔ individual dwell is one composite predicate, so N-people-each-for-T is expressible (0.0863ms)
+✔ duplicate and conflict are distinct outcomes and must not be collapsed (0.1315ms)
+✔ a rejected outcome must carry a stable reason code; an accepted one need not (0.1244ms)
+✔ the reject reasons stay measurement reasons and do not absorb the bridge transport reasons (0.0655ms)
+✔ the nine V2 analytics collections are named and none is registered yet (0.0483ms)
+✔ an unset environment yields exactly the shipped defaults (0.1519ms)
+✔ V2 ingest and the rule engine are OFF by default; legacy adapters are ON (0.0508ms)
+✔ only the exact string true enables, so a typo fails closed (0.1364ms)
+✔ an unrecognised rule engine mode falls back to off, never to shadow or active (0.0775ms)
+✔ an EMPTY allowlist admits nobody, not everybody (0.076ms)
+✔ a listed tenant needs ingest enabled too; either gate alone refuses (0.093ms)
+✔ the four flag names are exactly the four the plan names (0.0487ms)
+✔ geometry carries points and nothing else — no intent, no threshold, no alert (0.3978ms)
+✔ a line is exactly two points and a polygon is at least three (0.2323ms)
+✔ an activation request cannot supply server-assigned identity (0.1349ms)
+✔ a count_zone rule is expressible and persistable end to end (0.3837ms)
+✔ the projection is a whole active set with a strictly positive per-tenant sequence (0.3257ms)
+✔ a projection with nothing active is a legal whole active set, not an absence (0.1281ms)
+✔ the geometry map is keyed on the binding and the rule, never on the geometry id (0.1586ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.0184

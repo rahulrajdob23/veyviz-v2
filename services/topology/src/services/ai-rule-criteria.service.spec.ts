@@ -46,6 +46,7 @@ describe('AiRuleCriteriaService', () => {
         ],
         rule: {
           ruleId: 'rule_lpr_gate_1',
+          alertTypeKey: 'lobby_queue',
           intent: 'lpr_gate',
           objectClass: 'vehicle',
           gateDirection: 'entry',
@@ -64,6 +65,7 @@ describe('AiRuleCriteriaService', () => {
         ],
         rule: {
           ruleId: 'rule_queue_1',
+          alertTypeKey: 'lobby_queue',
           intent: 'queue_zone',
           objectClass: 'person',
           countBehavior: 'count_latest',
@@ -82,6 +84,7 @@ describe('AiRuleCriteriaService', () => {
     geometryId: 'cal_poly_queue_1',
     ruleId: 'rule_queue_1',
     criteriaRevisionId: 'crit-queue-1',
+    alertTypeKey: 'lobby_queue',
     criteriaHash: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     active: true,
     enabled: true,
@@ -101,6 +104,7 @@ describe('AiRuleCriteriaService', () => {
     geometryId: 'cal_line_lpr_gate_1',
     ruleId: 'rule_lpr_gate_1',
     criteriaRevisionId: 'crit-lpr-1',
+    alertTypeKey: 'lobby_queue',
     criteriaHash: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     active: true,
     enabled: true,
@@ -173,13 +177,19 @@ describe('AiRuleCriteriaService', () => {
       appendAiRuleCriteriaDelete: jest.fn().mockResolvedValue(undefined),
       appendAiRuleCriteriaUpsert: jest.fn().mockResolvedValue(undefined),
     };
+    const taxonomy = { resolve: jest.fn().mockResolvedValue({
+      lobby_queue: { key: 'lobby_queue', enabled: true, scope: { siteIds: ['site-1'] } },
+      crowd_alert: { key: 'crowd_alert', enabled: true, scope: { siteIds: ['site-1'] } },
+      other_site_queue: { key: 'other_site_queue', enabled: true, scope: { siteIds: ['another-site'] } },
+    }) };
     const service = new AiRuleCriteriaService(
       criteriaModel as unknown as ConstructorParameters<typeof AiRuleCriteriaService>[0],
       cameraModel as unknown as ConstructorParameters<typeof AiRuleCriteriaService>[1],
       calibrationModel as unknown as ConstructorParameters<typeof AiRuleCriteriaService>[2],
       outbox as never,
+      taxonomy as never,
     );
-    return { service, criteriaModel, cameraModel, calibrationModel, outbox };
+    return { service, criteriaModel, cameraModel, calibrationModel, outbox, taxonomy };
   }
 
   it('saves a verified Alert Type and readable rule name in the hashed criteria', async () => {
@@ -219,6 +229,15 @@ describe('AiRuleCriteriaService', () => {
     );
   });
 
+  it('refuses a condition-only edit of an unmapped historical alert rule without changing active criteria', async () => {
+    const historical = { ...publishedCalibration, perimeterPolygons: publishedCalibration.perimeterPolygons.map(polygon => ({ ...polygon, rule: { ...polygon.rule, alertTypeKey: undefined } })) };
+    const { service, criteriaModel, outbox } = makeService({ publishedRow: historical });
+    await expect(service.activateRevision('tenant-a', camera.id, { ...queueCriteria, alertTypeKey: undefined })).rejects.toThrow('Alert Type is required for edited alert criteria');
+    expect(criteriaModel.create).not.toHaveBeenCalled();
+    expect(criteriaModel.updateMany).not.toHaveBeenCalled();
+    expect(outbox.appendAiRuleCriteriaUpsert).not.toHaveBeenCalled();
+  });
+
   it.each([
     undefined,
     null,
@@ -228,7 +247,13 @@ describe('AiRuleCriteriaService', () => {
   ])(
     'refuses unverified or incompatible Alert Type mapping before saving (%j)',
     async (alertType) => {
-      const { service, criteriaModel } = makeService();
+      const { service, criteriaModel, taxonomy } = makeService({ publishedRow: {
+        ...publishedCalibration,
+        perimeterPolygons: publishedCalibration.perimeterPolygons.map((polygon) => ({
+          ...polygon, rule: { ...polygon.rule, alertTypeKey: 'lobby_queue' },
+        })),
+      } });
+      taxonomy.resolve.mockResolvedValue({ lobby_queue: alertType });
       await expect(
         service.activateRevision(
           'tenant-a',

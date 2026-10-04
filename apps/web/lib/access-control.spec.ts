@@ -16,6 +16,7 @@ import {
   SERVICE_CLIENT_MANAGE_ACCESS,
   SETTINGS_NAV_ACCESS,
   canAccessAdminDrawingTools,
+  canReadDashboardStatsForSite,
   canFetchProtectedFrontendData,
   canManageRedisPublishers,
   canRevokeIamBindings,
@@ -23,6 +24,40 @@ import {
 } from '@/lib/access-control';
 
 describe('access-control matchers', () => {
+  it('opens dashboard statistics only for the enabled site and a history permission', () => {
+    const access = {
+      principalType: 'user' as const,
+      principalIds: ['fixture-user'],
+      roles: [],
+      permissions: ['analytics.history.read'],
+      scopedPermissions: [],
+      runtimeCapabilities: { dashboardStatsSiteId: 'site-a' },
+    };
+
+    expect(canReadDashboardStatsForSite(access, 'site-a')).toBe(true);
+    expect(canReadDashboardStatsForSite(access, 'site-b')).toBe(false);
+    expect(canReadDashboardStatsForSite(access, null)).toBe(false);
+    expect(
+      canReadDashboardStatsForSite(
+        { principalType: 'user', principalIds: ['fixture-user'], roles: [],
+          permissions: ['analytics.history.read'], scopedPermissions: [] },
+        'site-a',
+      ),
+    ).toBe(false);
+    expect(
+      canReadDashboardStatsForSite(
+        { ...access, runtimeCapabilities: { dashboardStatsSiteId: null } },
+        'site-a',
+      ),
+    ).toBe(false);
+    expect(
+      canReadDashboardStatsForSite(
+        { ...access, permissions: [], runtimeCapabilities: { dashboardStatsSiteId: 'site-a' } },
+        'site-a',
+      ),
+    ).toBe(false);
+  });
+
   it('lets LPR settings users reach the settings workspace', () => {
     expect(
       hasAccess(

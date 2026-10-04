@@ -291,6 +291,7 @@ const WATCHLIST_BUNDLE: RouteBundle = {
 
 const FORENSICS_BUNDLE: RouteBundle = {
   controllers: [
+    MediaController,
     ForensicsController,
     ForensicsReportSummaryInternalController,
     AiJobsController,
@@ -298,6 +299,8 @@ const FORENSICS_BUNDLE: RouteBundle = {
   ],
   providers: [
     ForensicsService,
+    MediaService,
+    StorageService,
     ServiceClientsService,
     AiJobsService,
     ForensicsClientPrincipalGuard,

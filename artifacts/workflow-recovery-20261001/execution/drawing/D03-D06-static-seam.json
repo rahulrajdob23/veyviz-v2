@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "Retained revision2 and actual native draft DTO",
+      "passed": true
+    },
+    {
+      "name": "Actual selectors and delete confirmation",
+      "passed": true
+    },
+    {
+      "name": "Queue area occupancy actual runtime supports",
+      "passed": true
+    },
+    {
+      "name": "Additional binding defaults/schedule",
+      "passed": true
+    },
+    {
+      "name": "Actual stored factory-generated rule names and DTO parse",
+      "passed": true
+    },
+    {
+      "name": "Duplicate shape remaps geometry/binding/rule IDs",
+      "passed": true
+    },
+    {
+      "name": "Delete references/native omission withdrawals",
+      "passed": true
+    },
+    {
+      "name": "All expected predicate/review/schedule DTO fields",
+      "passed": true
+    }
+  ],
+  "retained": {
+    "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing/D01-D02-D04-D05-resume-2026-10-03T15-12-12.428Z-7e8c3213-06f7-4599-8886-e9dd17f0f160.json",
+    "sha": "7ddb5ef3783a9e02cab661fa4f7692195c3d0824d164bb02b4be0528dfd73585",
+    "dbName": "workflow_basic_aa0a87613e174ac5bdb61d3b23156eb2",
+    "tenantId": "drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2",
+    "nativeOwnerDigestRecipe": "sha256(JSON.stringify(retained.D05.after.draft))",
+    "nativeOwnerDigest": "aec36e4c50f9ddfb5385c3dd69f58edeae5eb2fec6838986208eb69ef1e428a2"
+  },
+  "source": {
+    "apps/web/components/drawing/DrawingRuleSetEditor.tsx": "a315040ff11e309b51d0d46e695dfc60397e92f58e787110503c696165b47f63",
+    "apps/web/lib/calibration/drawing-rule-set-editor.ts": "bbd3b95ed88ca809076f8b8885d5cde88e2d0f23b06a708bb7f611377001dfa9",
+    "apps/web/components/drawing/VideoCanvasOverlay.tsx": "374b9c3eb822cc8e2eb29a944de1542526c31c5701741aa9d1ff15e8efbfef31",
+    "services/topology/src/services/drawing-revisions.service.ts": "65208118e4fc46f046f8268d15a5f427b0ff6beb44784d0a4f82f38d0199ff3f",
+    "services/analytics/src/services/measurement-v2.service.ts": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668",
+    "libs/shared/src/domain/measurement-v2.ts": "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4"
+  },
+  "helpers": [
+    {
+      "file": "D03-D06-connected.cjs",
+      "sha": "58a1f109b47a46ac3ff76b7b8d51457508bcff854a1138509f1fb04b8f32958f"
+    },
+    {
+      "file": "D03-D06-browser.cjs",
+      "sha": "70e54ec4408e15376106bd1a75d1cbf56daa8fd916bc403344e134949e8749cf"
+    }
+  ],
+  "limits": [
+    "Static source/DTO preparation; actual native returned capability is separately required, no fabricated replies. No seed/taxonomy/frame writes. No downstream Analytics/worker controls."
+  ]
+}

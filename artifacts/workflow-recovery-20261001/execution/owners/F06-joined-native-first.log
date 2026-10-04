@@ -1,0 +1,4 @@
+[Nest] 26392  - 03/10/2026, 11:41:15 am     LOG [ForensicsDbService] Forensics PostgreSQL connected and migrations are current.
+(node:26392) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+{"output":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F06-joined-native-2026-10-03T06-11-12.490Z-c4535ff0-ba9a-4807-b9a2-78aefe853521.json","status":"fixture_or_runtime_failure","checks":[{"name":"native scoped Forensics outcomes admitted into actual Reports fact mapper and frozen cold snapshot without PII","passed":true}],"error":{"name":"BadRequestException","status":400,"message":"Agent \"controlled-agent\" is not registered"},"cleanupErrors":[]}

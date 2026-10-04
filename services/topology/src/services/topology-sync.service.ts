@@ -1,3 +1,4 @@
+import { CameraCalibrationCompiledSchema } from '@veyviz/shared/dist/domain/camera-calibration';
 import { BadRequestException, GoneException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type {
@@ -41,10 +42,10 @@ export class TopologySyncService {
     private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
   ) {}
 
-  async getSnapshot(tenantId: string): Promise<{ data: TopologySyncSnapshot }> {
+  async getSnapshot(tenantId: string, includeMeasurementConfig = false): Promise<{ data: TopologySyncSnapshot }> {
     const session = await this.topologySyncEventModel.db.startSession();
     try {
-      return (await session.withTransaction(() => this.readSnapshot(tenantId, session), {
+      return (await session.withTransaction(() => this.readSnapshot(tenantId, session, includeMeasurementConfig), {
         readConcern: { level: 'snapshot' },
       })) as { data: TopologySyncSnapshot };
     } finally {
@@ -55,6 +56,7 @@ export class TopologySyncService {
   private async readSnapshot(
     tenantId: string,
     session: ClientSession,
+    includeMeasurementConfig: boolean,
   ): Promise<{ data: TopologySyncSnapshot }> {
     // Mongo transaction operations must run sequentially on the same session.
     const [sites, zones, cameras, cameraCalibrations, agents, latestEvent] = [
@@ -77,7 +79,7 @@ export class TopologySyncService {
         .lean<CameraEntity[]>()
         .exec(),
       await this.cameraCalibrationModel
-        .find({ tenantId, status: 'published' })
+        .find({ tenantId, calibrationVersion: { $exists: true } })
         .session(session)
         .sort({ registryId: 1, calibrationVersion: -1 })
         .lean<CameraCalibrationEntity[]>()
@@ -114,14 +116,15 @@ export class TopologySyncService {
         sites: sites.map((site) => toTopologySyncSite(site)),
         zones: zones.map((zone) => toTopologySyncZone(zone, agentSiteById.get(zone.floorId))),
         cameras: cameras.map((camera) => toTopologySyncCamera(camera)),
-        cameraCalibrations: Array.from(latestCalibrationByCamera.values()).map((calibration) =>
-          toTopologySyncCameraCalibration(calibration),
-        ),
+        cameraCalibrations: Array.from(latestCalibrationByCamera.values())
+          .filter((calibration) => calibration.status === 'published')
+          .map(calibration => toTopologySyncCameraCalibration(calibration, includeMeasurementConfig)),
         aiRuleCriteria: criteria
           .filter(
             (row) =>
+              latestCalibrationByCamera.get(row.registryId)?.status === 'published' &&
               latestCalibrationByCamera.get(row.registryId)?.calibrationVersion ===
-              row.calibrationVersion,
+                row.calibrationVersion,
           )
           .map(toTopologySyncAiRuleCriteria),
         nextCursor: latestEvent ? String(latestEvent.seq) : '0',
@@ -134,6 +137,7 @@ export class TopologySyncService {
     after?: string,
     limit = 100,
     entityTypes?: TopologySyncEntityType[],
+    includeMeasurementConfig = false,
   ): Promise<{ data: TopologySyncChangesResponse }> {
     const normalizedAfter = this.parseCursor(after);
     const [earliest, latest] = await Promise.all([
@@ -202,7 +206,11 @@ export class TopologySyncService {
       occurredAt: event.occurredAt.toISOString(),
       schemaVersion: event.schemaVersion,
       entityVersion: event.entityVersion,
-      payload: event.payload as TopologySyncChange['payload'],
+      payload: event.entityType === 'cameraCalibration' && event.payload
+        ? includeMeasurementConfig && event.payload.measurementConfigProjection
+          ? CameraCalibrationCompiledSchema.parse(event.payload)
+          : (({ measurementConfigProjection, ...legacy }) => legacy)(event.payload) as TopologySyncChange['payload']
+        : event.payload as TopologySyncChange['payload'],
       tombstone: event.tombstone as TopologySyncChange['tombstone'],
     }));
 

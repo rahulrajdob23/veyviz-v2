@@ -1,0 +1,1676 @@
+{
+  "artifact": "D08-history-each-incremental-phases",
+  "startedAt": "2026-10-03T18:41:15.491Z",
+  "steps": [
+    {
+      "at": "2026-10-03T18:41:15.492Z",
+      "name": "native_baseline_read",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:15.499Z",
+      "name": "native_baseline_read",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:15.500Z",
+      "name": "assert:current_owned_D08_draft_exact",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:15.501Z",
+      "name": "assert:current_owned_D08_draft_exact",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:15.502Z",
+      "name": "assert:D06_v4_exact",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:15.503Z",
+      "name": "assert:D06_v4_exact",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:15.724Z",
+      "name": "navigate_to_owned_drawing",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:15.983Z",
+      "name": "navigate_to_owned_drawing",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:17.305Z",
+      "name": "assert:real_BFF_initial_owner_read",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:17.306Z",
+      "name": "assert:real_BFF_initial_owner_read",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:17.309Z",
+      "name": "expect:toBeVisible at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:17.389Z",
+      "name": "expect:toBeVisible at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:17.390Z",
+      "name": "select_existing_owned_rule_option",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:17.447Z",
+      "name": "select_existing_owned_rule_option",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:17.447Z",
+      "name": "activate_select_tool",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:17.523Z",
+      "name": "activate_select_tool",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:17.557Z",
+      "name": "assert:original_rule_present_in_selector",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:17.557Z",
+      "name": "assert:original_rule_present_in_selector",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:17.558Z",
+      "name": "capture_actual_initial_dirty_and_save_state",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:17.559Z",
+      "name": "snapshot:before_new_shape",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.067Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.067Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.068Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.069Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.082Z",
+      "name": "snapshot:before_new_shape",
+      "state": "after",
+      "detail": {
+        "label": "before_new_shape",
+        "editorVisible": true,
+        "selectedRuleId": "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3"
+        ],
+        "ruleName": "D08 final schedule disabled",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "29",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "6c05af11-7bed-4e3c-b2f0-1e4a06dadbec",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Start time",
+          "End time",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": false,
+        "saveDraftDisabled": false,
+        "undoEnabled": false,
+        "redoEnabled": false,
+        "canvasFingerprint": "442x318:b5723d15",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:18.082Z",
+      "name": "capture_actual_initial_dirty_and_save_state",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:18.083Z",
+      "name": "initial_save_dirty_actual_state",
+      "state": "evidence",
+      "detail": {
+        "dirty": false,
+        "saveDraftDisabled": false,
+        "selectedRuleId": "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3"
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:18.084Z",
+      "name": "assert:saved_source_initially_clean",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.084Z",
+      "name": "assert:saved_source_initially_clean",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.085Z",
+      "name": "assert:initial_selection_is_existing_owned_rule",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.086Z",
+      "name": "assert:initial_selection_is_existing_owned_rule",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.086Z",
+      "name": "begin_temporary_count_zone_draw",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.151Z",
+      "name": "begin_temporary_count_zone_draw",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:18.160Z",
+      "name": "assert:drawing_canvas_geometry_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.160Z",
+      "name": "assert:drawing_canvas_geometry_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.161Z",
+      "name": "draw_polygon_vertex_1",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.207Z",
+      "name": "draw_polygon_vertex_1",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:18.208Z",
+      "name": "draw_polygon_vertex_2",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.250Z",
+      "name": "draw_polygon_vertex_2",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:18.251Z",
+      "name": "draw_polygon_vertex_3",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.300Z",
+      "name": "draw_polygon_vertex_3",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:18.301Z",
+      "name": "commit_temporary_shape_with_enter",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.328Z",
+      "name": "commit_temporary_shape_with_enter",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:18.329Z",
+      "name": "expect:toBeEnabled at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.334Z",
+      "name": "expect:toBeEnabled at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.335Z",
+      "name": "select_temporary_created_rule",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.383Z",
+      "name": "select_temporary_created_rule",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:18.390Z",
+      "name": "assert:new_local_rule_identity",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.391Z",
+      "name": "assert:new_local_rule_identity",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.399Z",
+      "name": "assert:new_rule_identity_differs",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.400Z",
+      "name": "assert:new_rule_identity_differs",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.400Z",
+      "name": "snapshot:draw_create",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.910Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.910Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.911Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.911Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.923Z",
+      "name": "snapshot:draw_create",
+      "state": "after",
+      "detail": {
+        "label": "draw_create",
+        "editorVisible": true,
+        "selectedRuleId": "rule_4758261d-9801-4316-b315-20b3675ec31c",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+          "rule_4758261d-9801-4316-b315-20b3675ec31c"
+        ],
+        "ruleName": "D08 owned shape edit",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "25",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "cdc678e9-be35-4724-a30c-e679a159484e",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": false,
+        "canvasFingerprint": "442x318:a65d864e",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:18.924Z",
+      "name": "assert:draw_selects_new_rule",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.924Z",
+      "name": "assert:draw_selects_new_rule",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.925Z",
+      "name": "assert:draw_marks_draft_dirty",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.925Z",
+      "name": "assert:draw_marks_draft_dirty",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:18.926Z",
+      "name": "assert:draw_adds_one_rule_option",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:18.927Z",
+      "name": "assert:draw_adds_one_rule_option",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:19.406Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:19.406Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:19.408Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:19.409Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:19.898Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:19.899Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:19.899Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:19.900Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:20.394Z",
+      "name": "assert:pre_drag_pointer_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:20.394Z",
+      "name": "assert:pre_drag_pointer_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:20.395Z",
+      "name": "assert:pre_drag_pointer_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:20.396Z",
+      "name": "assert:pre_drag_pointer_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:20.396Z",
+      "name": "assert:canvas_available_for_drag_after_raster_capture",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:20.397Z",
+      "name": "assert:canvas_available_for_drag_after_raster_capture",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:20.397Z",
+      "name": "assert:canvas_raster_dimensions_stable_before_drag",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:20.398Z",
+      "name": "assert:canvas_raster_dimensions_stable_before_drag",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:20.398Z",
+      "name": "drag_coordinates",
+      "state": "evidence",
+      "detail": {
+        "canvasBox": {
+          "x": 391,
+          "y": 429,
+          "width": 442,
+          "height": 318
+        },
+        "raster": {
+          "width": 442,
+          "height": 318
+        },
+        "viewport": {
+          "width": 1280,
+          "height": 1000
+        },
+        "start": {
+          "x": 488.24,
+          "y": 508.5
+        },
+        "end": {
+          "x": 501.5,
+          "y": 518.04
+        },
+        "sourcePoint": {
+          "x": 0.22,
+          "y": 0.25
+        },
+        "destinationPoint": {
+          "x": 0.25,
+          "y": 0.28
+        },
+        "gesture": "single pointer drag from first polygon vertex"
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:20.399Z",
+      "name": "one_pointer_drag_gesture",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:20.553Z",
+      "name": "one_pointer_drag_gesture",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:21.057Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:21.058Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:21.059Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:21.059Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:21.565Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:21.566Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:21.566Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:21.567Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:21.596Z",
+      "name": "one_drag_raster_delta",
+      "state": "evidence",
+      "detail": {
+        "before": {
+          "width": 442,
+          "height": 318,
+          "saved": true
+        },
+        "after": {
+          "width": 442,
+          "height": 318,
+          "changedPixelsOutsideVertexHandles": 2014,
+          "changedBounds": {
+            "minX": 97,
+            "minY": 78,
+            "maxX": 255,
+            "maxY": 150
+          },
+          "maskedVertexHandleRadius": 14
+        }
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:21.597Z",
+      "name": "assert:canvas_raster_dimensions_unchanged_across_drag",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:21.597Z",
+      "name": "assert:canvas_raster_dimensions_unchanged_across_drag",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:21.598Z",
+      "name": "assert:one_drag_changes_rendered_geometry",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:21.599Z",
+      "name": "assert:one_drag_changes_rendered_geometry",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:21.600Z",
+      "name": "assert:one_drag_changes_polygon_edges_outside_handle_hover_regions",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:21.601Z",
+      "name": "assert:one_drag_changes_polygon_edges_outside_handle_hover_regions",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:21.601Z",
+      "name": "snapshot:drag_one_gesture",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.117Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.118Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.119Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.119Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.128Z",
+      "name": "snapshot:drag_one_gesture",
+      "state": "after",
+      "detail": {
+        "label": "drag_one_gesture",
+        "editorVisible": true,
+        "selectedRuleId": "rule_4758261d-9801-4316-b315-20b3675ec31c",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+          "rule_4758261d-9801-4316-b315-20b3675ec31c"
+        ],
+        "ruleName": "D08 owned shape edit",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "25",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "cdc678e9-be35-4724-a30c-e679a159484e",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": false,
+        "canvasFingerprint": "442x318:e0fdb00e",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:22.129Z",
+      "name": "assert:drag_keeps_selection",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.130Z",
+      "name": "assert:drag_keeps_selection",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.130Z",
+      "name": "assert:drag_keeps_selected_shape_editor",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.130Z",
+      "name": "assert:drag_keeps_selected_shape_editor",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.131Z",
+      "name": "assert:drag_keeps_selected_geometry_identity",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.131Z",
+      "name": "assert:drag_keeps_selected_geometry_identity",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.132Z",
+      "name": "assert:drag_keeps_dirty",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.132Z",
+      "name": "assert:drag_keeps_dirty",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.133Z",
+      "name": "assert:drag_keeps_rule_name",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.133Z",
+      "name": "assert:drag_keeps_rule_name",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.134Z",
+      "name": "assert:drag_keeps_threshold",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.134Z",
+      "name": "assert:drag_keeps_threshold",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.135Z",
+      "name": "rename_rule",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.197Z",
+      "name": "rename_rule",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:22.199Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.206Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.207Z",
+      "name": "snapshot:rename",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.716Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.717Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.718Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.718Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.730Z",
+      "name": "snapshot:rename",
+      "state": "after",
+      "detail": {
+        "label": "rename",
+        "editorVisible": true,
+        "selectedRuleId": "rule_4758261d-9801-4316-b315-20b3675ec31c",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+          "rule_4758261d-9801-4316-b315-20b3675ec31c"
+        ],
+        "ruleName": "D08 history each rename",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "25",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "cdc678e9-be35-4724-a30c-e679a159484e",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": false,
+        "canvasFingerprint": "442x318:e0fdb00e",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:22.731Z",
+      "name": "assert:created_threshold_numeric",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.732Z",
+      "name": "assert:created_threshold_numeric",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.732Z",
+      "name": "edit_threshold",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.759Z",
+      "name": "edit_threshold",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:22.760Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:22.765Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:22.766Z",
+      "name": "snapshot:threshold_edit",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.279Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.280Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.281Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.283Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.304Z",
+      "name": "snapshot:threshold_edit",
+      "state": "after",
+      "detail": {
+        "label": "threshold_edit",
+        "editorVisible": true,
+        "selectedRuleId": "rule_4758261d-9801-4316-b315-20b3675ec31c",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+          "rule_4758261d-9801-4316-b315-20b3675ec31c"
+        ],
+        "ruleName": "D08 history each rename",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "26",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "cdc678e9-be35-4724-a30c-e679a159484e",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": false,
+        "canvasFingerprint": "442x318:e0fdb00e",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:23.305Z",
+      "name": "undo_threshold",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.381Z",
+      "name": "undo_threshold",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:23.382Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.386Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.387Z",
+      "name": "snapshot:undo_threshold",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.907Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.907Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.908Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.909Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.918Z",
+      "name": "snapshot:undo_threshold",
+      "state": "after",
+      "detail": {
+        "label": "undo_threshold",
+        "editorVisible": true,
+        "selectedRuleId": "rule_4758261d-9801-4316-b315-20b3675ec31c",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+          "rule_4758261d-9801-4316-b315-20b3675ec31c"
+        ],
+        "ruleName": "D08 history each rename",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "25",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "cdc678e9-be35-4724-a30c-e679a159484e",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": true,
+        "canvasFingerprint": "442x318:e0fdb00e",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:23.919Z",
+      "name": "assert:undo_threshold_selection",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.920Z",
+      "name": "assert:undo_threshold_selection",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.921Z",
+      "name": "assert:undo_threshold_keeps_rename",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.921Z",
+      "name": "assert:undo_threshold_keeps_rename",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.922Z",
+      "name": "assert:undo_threshold_restores_value",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.923Z",
+      "name": "assert:undo_threshold_restores_value",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.923Z",
+      "name": "assert:undo_threshold_keeps_dragged_geometry",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.924Z",
+      "name": "assert:undo_threshold_keeps_dragged_geometry",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.924Z",
+      "name": "assert:undo_threshold_keeps_dirty",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.925Z",
+      "name": "assert:undo_threshold_keeps_dirty",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.931Z",
+      "name": "assert:undo_threshold_enables_redo",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.932Z",
+      "name": "assert:undo_threshold_enables_redo",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.933Z",
+      "name": "undo_rename",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.984Z",
+      "name": "undo_rename",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:23.986Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:23.991Z",
+      "name": "expect:toHaveValue at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:23.992Z",
+      "name": "snapshot:undo_rename",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.509Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.510Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.511Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.514Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.529Z",
+      "name": "snapshot:undo_rename",
+      "state": "after",
+      "detail": {
+        "label": "undo_rename",
+        "editorVisible": true,
+        "selectedRuleId": "rule_4758261d-9801-4316-b315-20b3675ec31c",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+          "rule_4758261d-9801-4316-b315-20b3675ec31c"
+        ],
+        "ruleName": "D08 owned shape edit",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "25",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "cdc678e9-be35-4724-a30c-e679a159484e",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": true,
+        "canvasFingerprint": "442x318:e0fdb00e",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:24.530Z",
+      "name": "assert:undo_rename_selection",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.532Z",
+      "name": "assert:undo_rename_selection",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.533Z",
+      "name": "assert:undo_rename_restores_name",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.534Z",
+      "name": "assert:undo_rename_restores_name",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.536Z",
+      "name": "assert:undo_rename_keeps_threshold",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.538Z",
+      "name": "assert:undo_rename_keeps_threshold",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.539Z",
+      "name": "assert:undo_rename_keeps_dragged_geometry",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.541Z",
+      "name": "assert:undo_rename_keeps_dragged_geometry",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.542Z",
+      "name": "assert:undo_rename_keeps_dirty",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.543Z",
+      "name": "assert:undo_rename_keeps_dirty",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.552Z",
+      "name": "assert:undo_rename_enables_redo",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.552Z",
+      "name": "assert:undo_rename_enables_redo",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:24.553Z",
+      "name": "undo_drag",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:24.609Z",
+      "name": "undo_drag",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:24.610Z",
+      "name": "snapshot:undo_drag",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.117Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.118Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.119Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.119Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.131Z",
+      "name": "snapshot:undo_drag",
+      "state": "after",
+      "detail": {
+        "label": "undo_drag",
+        "editorVisible": true,
+        "selectedRuleId": "rule_4758261d-9801-4316-b315-20b3675ec31c",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+          "rule_4758261d-9801-4316-b315-20b3675ec31c"
+        ],
+        "ruleName": "D08 owned shape edit",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "25",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "cdc678e9-be35-4724-a30c-e679a159484e",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": true,
+        "canvasFingerprint": "442x318:a65d864e",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:25.132Z",
+      "name": "assert:undo_drag_selection",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.132Z",
+      "name": "assert:undo_drag_selection",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.133Z",
+      "name": "assert:undo_drag_keeps_name",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.133Z",
+      "name": "assert:undo_drag_keeps_name",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.134Z",
+      "name": "assert:undo_drag_keeps_threshold",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.134Z",
+      "name": "assert:undo_drag_keeps_threshold",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.135Z",
+      "name": "assert:undo_drag_restores_pre_drag_rendered_geometry",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.136Z",
+      "name": "assert:undo_drag_restores_pre_drag_rendered_geometry",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.137Z",
+      "name": "assert:undo_drag_keeps_dirty",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.138Z",
+      "name": "assert:undo_drag_keeps_dirty",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.143Z",
+      "name": "assert:undo_drag_enables_redo",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.143Z",
+      "name": "assert:undo_drag_enables_redo",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.144Z",
+      "name": "undo_draw_creation",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.212Z",
+      "name": "undo_draw_creation",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:41:25.213Z",
+      "name": "expect:toHaveCount at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.224Z",
+      "name": "expect:toHaveCount at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.225Z",
+      "name": "snapshot:undo_draw",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.737Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.738Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.738Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.739Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.754Z",
+      "name": "snapshot:undo_draw",
+      "state": "after",
+      "detail": {
+        "label": "undo_draw",
+        "editorVisible": true,
+        "selectedRuleId": "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3"
+        ],
+        "ruleName": "D08 final schedule disabled",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "29",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "6c05af11-7bed-4e3c-b2f0-1e4a06dadbec",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Start time",
+          "End time",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": true,
+        "saveDraftDisabled": false,
+        "undoEnabled": true,
+        "redoEnabled": true,
+        "canvasFingerprint": "442x318:6d753cf4",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:41:25.755Z",
+      "name": "assert:undo_create_restores_previous_selection",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.755Z",
+      "name": "assert:undo_create_restores_previous_selection",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.756Z",
+      "name": "assert:undo_create_restores_original_rule_list",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.756Z",
+      "name": "assert:undo_create_restores_original_rule_list",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:41:25.757Z",
+      "name": "assert:undo_create_restores_actual_initial_dirty_state",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:41:25.758Z",
+      "name": "assert:undo_create_restores_actual_initial_dirty_state",
+      "state": "failed",
+      "detail": {
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "undo_create_restores_actual_initial_dirty_state\n\ntrue !== false\n",
+        "stack": [
+          "AssertionError [ERR_ASSERTION]: undo_create_restores_actual_initial_dirty_state",
+          "",
+          "true !== false",
+          "",
+          "    at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:3:921)",
+          "    at Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:31:355)"
+        ]
+      }
+    }
+  ]
+}

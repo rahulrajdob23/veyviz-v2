@@ -1,0 +1,22 @@
+# R3/R4 source checkpoint — 2026-10-02
+
+Source is ready for the coordinator's serialized test slot; latest changes are not yet a pass claim.
+
+- R3: `REPORTS_INCIDENT_SOURCE_MODE=legacy|shadow|owner`, default owner. Reads explicit sources; owner failure does not fall back. Shadow selects legacy and freezes both source provenance and comparison diagnostics. Equal totals do not establish equivalence: exact scope, revision basis/revision, complete non-overflow identity evidence and aggregates must agree. Independent journal v1/change v2 sequence spaces remain `not_comparable`. Detection-event-time counts/membership do not require synthetic lifecycle events. Old saved runs are read before source selection and preserve their original facts.
+- R4: approved past-weekday mean helper integrated with typed revision/scope-bound 84-local-day coverage adapter. Runtime has no registered authenticated coverage reader, so new reports freeze unavailable diagnostics. `baselineComplete`, retained rows and oldest timestamps do not establish event-time coverage. An explicit synthetic fixture descriptor is rejected on the product path; only the isolated proof opts into it. HTML and reduced-fidelity PDF show availability and empirical intervals without a 90% coverage guarantee.
+- No additional persistent collection, owner coverage/backfill service, source lifecycle event, deployment or external send was introduced.
+
+Modified product leases: `reports.service.ts`, `reports.service.spec.ts`, `report-incident-facts.ts`, `report-incident-projection.service.ts`, `report-pdf.ts`, `report-pdf.renderer.ts`, `report-enterprise-html.renderer.ts`. New Reports helpers/specs: `report-source-reconciliation.ts/.spec.ts`, `report-source-selection.spec.ts`, `report-forecast-owner-adapter.ts/.spec.ts`, `report-forecast-renderer.ts/.spec.ts`, `__fixtures__/report-forecast-owner.fixture.ts`. Drawing owns the frozen `report-forecast.ts/.spec.ts` methodology helper. Existing R1/R2/R5 edits remain intact.
+
+Serialized verification, from repository root:
+
+1. `rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/run-r3-r4-focused.cjs` — eight focused suites followed by Reports build; logs adjacent.
+2. After compiled Alerts/Topology/Reports readiness and local replica-set readiness: `rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/r3-r4-real-owner.cjs`.
+
+The connected harness creates a fresh UUID database, copies only prior isolated camera/site/type authority fixture documents, then creates 84 open/observe/close episodes via actual authenticated Alerts Nest TCP. It checks 168 detections/84 distinct memberships, actual Reports Mongo projection and daily buckets, absence/synthetic rejection on the product adapter, explicit fixture-only forecast, real v1/v2 revision ambiguity, actual HTML and insert-only saved run stability after an owner revision. All fixture records remain retained. Notification/provider/storage/workflow seams are controlled; no Topology creation-route, product historical-authority or family completion claim.
+
+Coordinator result: eight focused suites **110 PASS**, log `r3-r4-focused-resume.log`. Reports build and connected owner harness are queued/running; do not count them as passed until their exact results are saved.
+
+Additional serialized integration spec: `services/reports/src/services/report-incident-projection.mongo.spec.ts`, with `REPORTS_PROJECTION_MONGO_URI=mongodb://127.0.0.1:51469/?replicaSet=workflowRecoveryLocal`, then `rtk proxy node node_modules/jest/bin/jest.js --config services/reports/package.json --runInBand --runTestsByPath services/reports/src/services/report-incident-projection.mongo.spec.ts`. It retains a fresh UUID database, uses actual Alerts change service and an explicitly controlled fixture source transaction, then actual Reports transactions for correction/day/floor movement, incident reassignment, deletion/replay, site movement, cursor-write fault abort, cold catchup and bucket-cursor repair. It makes no public correction/deletion writer or full owner-family readiness claim. This new spec has not yet run.
+
+Remaining acceptance: build/connected harness and new Mongo spec; overflow/reset/missing-tail owner variants retain their focused-test boundaries; broader R3 nonadditive/gauge families remain separate. R4 product forecast remains unavailable until an authenticated owner descriptor backed by a durable contiguous event-time coverage invariant exists.

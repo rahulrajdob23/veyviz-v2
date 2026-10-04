@@ -33,7 +33,10 @@ const OPERATOR_REALM = 'veyviz-operators';
  * @param rolePermissionRows rows already sitting in iam_role_permissions for the tenant — the
  *   contaminated state a bootstrap run that predates this guard would have left behind.
  */
-function harness(rolePermissionRows: Array<{ roleId: string; permissionId: string }> = []) {
+function harness(
+  rolePermissionRows: Array<{ roleId: string; permissionId: string }> = [],
+  securityOutbox?: unknown,
+) {
   const permissionModel = {
     // The catalog is GLOBAL and complete: every key asked for exists, for every tenant. That is
     // the whole reason the existence check cannot be the defence, so the harness models it.
@@ -82,9 +85,80 @@ function harness(rolePermissionRows: Array<{ roleId: string; permissionId: strin
     bindingModel as never,
     { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
     audit as never,
+    securityOutbox as never,
   );
   return { service, permissionModel, roleModel, rolePermissionModel, bindingModel, audit };
 }
+
+describe('permission catalog deletion authorization invalidation', () => {
+  it('invalidates non-live grants only for the catalog mappings actually removed', async () => {
+    const previousEnabled = process.env.IAM_CATALOG_MUTATION_ENABLED;
+    const previousTenant = process.env.IAM_CATALOG_GOVERNANCE_TENANT;
+    process.env.IAM_CATALOG_MUTATION_ENABLED = 'true';
+    process.env.IAM_CATALOG_GOVERNANCE_TENANT = 'platform';
+    try {
+      const securityOutbox = {
+        withSecurityTransaction: jest.fn(
+          async (_operation: string, handler: (session: unknown) => Promise<unknown>) =>
+            handler({ id: 'session-1' }),
+        ),
+        principalInvalidation: jest.fn((event: unknown) => event),
+        appendMany: jest.fn().mockResolvedValue(undefined),
+      };
+      const { service, permissionModel, rolePermissionModel, bindingModel } = harness(
+        [],
+        securityOutbox,
+      );
+      Object.assign(permissionModel, {
+        findOne: jest.fn(() => chain({ key: 'analytics.global_kpis.read' })),
+        deleteOne: jest.fn(() => chain({ deletedCount: 1 })),
+      });
+      rolePermissionModel.find.mockReturnValue(
+        chain([
+          { tenantId: 'tenant-a', roleId: 'role-1', permissionId: 'analytics.global_kpis.read' },
+          { tenantId: 'tenant-b', roleId: 'role-2', permissionId: 'analytics.global_kpis.read' },
+        ]),
+      );
+      rolePermissionModel.deleteMany.mockReturnValue(chain({ deletedCount: 2 }));
+      bindingModel.find.mockImplementation((filter?: unknown) => {
+        expect(filter).toEqual({
+          $or: [
+            { tenantId: 'tenant-a', roleId: 'role-1' },
+            { tenantId: 'tenant-b', roleId: 'role-2' },
+          ],
+        });
+        return chain([
+          { tenantId: 'tenant-a', principalType: 'user', principalId: 'reader-a', scope: 'global' },
+          { tenantId: 'tenant-b', principalType: 'user', principalId: 'reader-b', scope: 'global' },
+        ]);
+      });
+      await service.deletePermission('analytics.global_kpis.read', 'platform', 'operator');
+      expect(securityOutbox.principalInvalidation.mock.calls.map(([event]) => event)).toEqual([
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          principalId: 'reader-a',
+          reason: 'permission_deleted',
+          authorizationChange: 'reduction',
+        }),
+        expect.objectContaining({
+          tenantId: 'tenant-b',
+          principalId: 'reader-b',
+          reason: 'permission_deleted',
+          authorizationChange: 'reduction',
+        }),
+      ]);
+      expect(securityOutbox.appendMany).toHaveBeenCalledWith(
+        { id: 'session-1' },
+        expect.any(Array),
+      );
+    } finally {
+      if (previousEnabled === undefined) delete process.env.IAM_CATALOG_MUTATION_ENABLED;
+      else process.env.IAM_CATALOG_MUTATION_ENABLED = previousEnabled;
+      if (previousTenant === undefined) delete process.env.IAM_CATALOG_GOVERNANCE_TENANT;
+      else process.env.IAM_CATALOG_GOVERNANCE_TENANT = previousTenant;
+    }
+  });
+});
 
 async function refusalMessage(run: () => Promise<unknown>): Promise<string> {
   try {

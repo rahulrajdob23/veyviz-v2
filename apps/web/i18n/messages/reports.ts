@@ -1,15 +1,31 @@
 export const REPORTS_MESSAGES = {
   en: {
     reports: {
+      template: {
+        timezoneLabel: 'Report timezone (IANA)',
+        timezonePlaceholder: 'Service default, or America/New_York',
+        invalidTimezone: 'Choose a valid IANA timezone, such as America/New_York.',
+      },
       page: {
+        timezoneLabel: 'Report timezone (IANA)',
+        timezonePlaceholder: 'Service default, or America/New_York',
+        invalidTimezone: 'Choose a valid IANA timezone, such as America/New_York.',
+        generatedDeliveryFailed: 'The report was saved. Email delivery was refused or failed; no delivery is confirmed.',
+        generatedDeliveryUnknown: 'The report was saved. Email delivery status is unavailable; no delivery is confirmed.',
+        historyTitle: 'Recent saved reports',
+        historyEmpty: 'No recent saved reports are available for your camera access.',
+        historyUnavailable: 'Saved reports could not be loaded.',
+        openArtifact: 'Open original PDF',
+        refreshArtifact: 'Check PDF access',
+        artifactUnavailable: 'This PDF is unavailable. The saved report remains in your history.',
         emailRecipientsChecking: 'Checking report email recipients...',
-        emailRecipientsAvailable: 'Report email recipients are configured.',
+        emailRecipientsAvailable: 'A report recipient is assigned to this site.',
         emailRecipientsMissing:
-          'Add at least one recipient in report settings before enabling email delivery.',
+          'Select a site with an assigned report recipient before enabling email delivery.',
         emailRecipientsUnavailable:
           'Report recipients could not be checked, so email delivery is unavailable.',
         emailRecipientsRequired:
-          'Email delivery is unavailable until at least one report recipient is configured.',
+          'Email delivery requires a report recipient assigned to this site.',
         deliveryStatusPermissionRequired:
           'You can create this report, but your access does not include its delivery status.',
       },
@@ -17,15 +33,31 @@ export const REPORTS_MESSAGES = {
   },
   ar: {
     reports: {
+      template: {
+        timezoneLabel: 'المنطقة الزمنية للتقرير (IANA)',
+        timezonePlaceholder: 'الافتراضية للخدمة، أو Asia/Riyadh',
+        invalidTimezone: 'اختر منطقة زمنية صالحة مثل Asia/Riyadh.',
+      },
       page: {
+        timezoneLabel: 'المنطقة الزمنية للتقرير (IANA)',
+        timezonePlaceholder: 'الافتراضية للخدمة، أو Asia/Riyadh',
+        invalidTimezone: 'اختر منطقة زمنية صالحة مثل Asia/Riyadh.',
+        generatedDeliveryFailed: 'تم حفظ التقرير. تم رفض إرسال البريد الإلكتروني أو فشل؛ لم يتم تأكيد التسليم.',
+        generatedDeliveryUnknown: 'تم حفظ التقرير. حالة إرسال البريد الإلكتروني غير متاحة؛ لم يتم تأكيد التسليم.',
+        historyTitle: 'التقارير المحفوظة الأخيرة',
+        historyEmpty: 'لا توجد تقارير محفوظة حديثة متاحة للكاميرات المسموح لك بالوصول إليها.',
+        historyUnavailable: 'تعذر تحميل التقارير المحفوظة.',
+        openArtifact: 'فتح ملف PDF الأصلي',
+        refreshArtifact: 'التحقق من الوصول إلى PDF',
+        artifactUnavailable: 'ملف PDF هذا غير متاح. يبقى التقرير المحفوظ في سجلك.',
         emailRecipientsChecking: 'جارٍ التحقق من مستلمي البريد الإلكتروني للتقرير...',
-        emailRecipientsAvailable: 'تم إعداد مستلمي البريد الإلكتروني للتقرير.',
+        emailRecipientsAvailable: 'يوجد مستلم تقارير معيّن لهذا الموقع.',
         emailRecipientsMissing:
-          'أضف مستلمًا واحدًا على الأقل من إعدادات التقارير قبل تفعيل الإرسال بالبريد الإلكتروني.',
+          'اختر موقعًا له مستلم تقارير معيّن قبل تفعيل الإرسال بالبريد الإلكتروني.',
         emailRecipientsUnavailable:
           'تعذر التحقق من مستلمي التقرير، لذا لا يتوفر الإرسال بالبريد الإلكتروني.',
         emailRecipientsRequired:
-          'لا يتوفر الإرسال بالبريد الإلكتروني حتى يتم إعداد مستلم واحد على الأقل للتقرير.',
+          'يتطلب الإرسال بالبريد الإلكتروني مستلم تقارير معيّنًا لهذا الموقع.',
         deliveryStatusPermissionRequired:
           'يمكنك إنشاء هذا التقرير، لكن صلاحياتك لا تشمل عرض حالة تسليمه.',
       },

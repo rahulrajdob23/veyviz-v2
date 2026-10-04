@@ -1,0 +1,7 @@
+{
+  "exitCode": 0,
+  "command": "node ../../node_modules/next/dist/bin/next build",
+  "cwd": "apps/web",
+  "buildId": "r2qb0KaG5SACGNsuie7qg",
+  "overlaySha256": "2ad1e49d666e6a5f76439e15bf214dbeaeb870dfdfd351dfc53f547e30dc57ac"
+}

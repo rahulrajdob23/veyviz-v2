@@ -1,0 +1,308 @@
+diff --git a/apps/web/components/dashboard/hub-dashboard.tsx b/apps/web/components/dashboard/hub-dashboard.tsx
+index cb475c21c..498527077 100644
+--- a/apps/web/components/dashboard/hub-dashboard.tsx
++++ b/apps/web/components/dashboard/hub-dashboard.tsx
+@@ -88,6 +88,7 @@ import { useFiltersStore } from '@/store/filters';
+ import {
+   INVENTORY_NAV_ACCESS,
+   REPORT_EXECUTE_ACCESS,
++  canReadDashboardStatsForSite,
+   hasAccess,
+   isForbiddenErrorMessage,
+ } from '@/lib/access-control';
+@@ -1381,7 +1382,7 @@ export function HubDashboardExperience() {
+     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
+   }, [siteFilterId, sites]);
+   const siteSelectionRequired = siteFilterId === 'all' && sites.length > 1;
+-  const canReadSiteEstimateHistory = hasAccess(access, { any: ['analytics.history.read'] });
++  const canReadSiteEstimateHistory = canReadDashboardStatsForSite(access, operatorFactsSiteId);
+   const estimateStream = useDashboardStatsStream(
+     canReadSiteEstimateHistory ? operatorFactsSiteId : null,
+     { mode: 'rolling', durationMs: 24 * 60 * 60 * 1000 },
+diff --git a/apps/web/lib/access-control.spec.ts b/apps/web/lib/access-control.spec.ts
+index c83744c17..83c42473c 100644
+--- a/apps/web/lib/access-control.spec.ts
++++ b/apps/web/lib/access-control.spec.ts
+@@ -16,6 +16,7 @@ import {
+   SERVICE_CLIENT_MANAGE_ACCESS,
+   SETTINGS_NAV_ACCESS,
+   canAccessAdminDrawingTools,
++  canReadDashboardStatsForSite,
+   canFetchProtectedFrontendData,
+   canManageRedisPublishers,
+   canRevokeIamBindings,
+@@ -23,6 +24,36 @@ import {
+ } from '@/lib/access-control';
+ 
+ describe('access-control matchers', () => {
++  it('opens dashboard statistics only for the enabled site and a history permission', () => {
++    const access = {
++      permissions: ['analytics.history.read'],
++      scopedPermissions: [],
++      runtimeCapabilities: { dashboardStatsSiteId: 'site-a' },
++    };
++
++    expect(canReadDashboardStatsForSite(access, 'site-a')).toBe(true);
++    expect(canReadDashboardStatsForSite(access, 'site-b')).toBe(false);
++    expect(canReadDashboardStatsForSite(access, null)).toBe(false);
++    expect(
++      canReadDashboardStatsForSite(
++        { permissions: ['analytics.history.read'], scopedPermissions: [] },
++        'site-a',
++      ),
++    ).toBe(false);
++    expect(
++      canReadDashboardStatsForSite(
++        { ...access, runtimeCapabilities: { dashboardStatsSiteId: null } },
++        'site-a',
++      ),
++    ).toBe(false);
++    expect(
++      canReadDashboardStatsForSite(
++        { ...access, permissions: [], runtimeCapabilities: { dashboardStatsSiteId: 'site-a' } },
++        'site-a',
++      ),
++    ).toBe(false);
++  });
++
+   it('lets LPR settings users reach the settings workspace', () => {
+     expect(
+       hasAccess(
+diff --git a/apps/web/lib/access-control.ts b/apps/web/lib/access-control.ts
+index f5393e2d3..3a6effbea 100644
+--- a/apps/web/lib/access-control.ts
++++ b/apps/web/lib/access-control.ts
+@@ -4,6 +4,9 @@ export type EffectiveAccessSummary = {
+   roles: string[];
+   permissions: string[];
+   scopedPermissions?: string[];
++  runtimeCapabilities?: {
++    dashboardStatsSiteId?: string | null;
++  };
+ };
+ 
+ export type PermissionMatcher = {
+@@ -308,6 +311,17 @@ export function hasAccess(
+   return anyChecks.some(Boolean);
+ }
+ 
++export function canReadDashboardStatsForSite(
++  access: EffectiveAccessSummary | null | undefined,
++  siteId: string | null | undefined,
++): boolean {
++  return Boolean(
++    siteId &&
++      hasAccess(access, { any: ['analytics.history.read'] }) &&
++      access?.runtimeCapabilities?.dashboardStatsSiteId === siteId,
++  );
++}
++
+ export function hasDirectAccess(
+   access: Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> | null | undefined,
+   matcher?: PermissionMatcher,
+diff --git a/apps/web/tests/e2e/prod-matrix.spec.ts b/apps/web/tests/e2e/prod-matrix.spec.ts
+index ec3e59c54..68f89749f 100644
+--- a/apps/web/tests/e2e/prod-matrix.spec.ts
++++ b/apps/web/tests/e2e/prod-matrix.spec.ts
+@@ -296,7 +296,15 @@ function collectPageProblems(page: Page) {
+   page.on('response', async (response) => {
+     const status = response.status();
+     if (status >= 500 || status === 403) {
+-      problems.push(`response:${status}:${response.url()}`);
++      const request = response.request();
++      let scope: string | undefined;
++      try {
++        const payload = request.postDataJSON() as { scope?: unknown } | null;
++        scope = typeof payload?.scope === 'string' ? payload.scope : undefined;
++      } catch {
++        // Keep the health signal even when a request body is not JSON.
++      }
++      problems.push(`response:${status}:${response.url()}${scope ? `:scope=${scope}` : ''}`);
+     }
+   });
+   return problems;
+diff --git a/context/CURRENT_TASK.md b/context/CURRENT_TASK.md
+index c23b1d759..1500bee8c 100644
+--- a/context/CURRENT_TASK.md
++++ b/context/CURRENT_TASK.md
+@@ -1,3 +1,17 @@
++## 2026-10-01 — Workflow recovery planning completed
++
++User requested root-cause analysis and an extensive implementation/testing plan after Drawing and wider workflow gaps. Reviewed plan: `artifacts/workflow-recovery-20261001/IMPLEMENTATION-AND-RECOVERY-PLAN.md`; 133 proposed scenario families: `artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md`; source evidence and Astra/Jev review records are in that folder (local artifacts, ignored by Git).
++
++Inspected HEAD is `b275164d7d41117ce8c6681eca31cb682ec16dee`. Saved artifacts attribute staging Helm139 to that SHA and record a successful 330-second workload observation; they do not establish full feature acceptance. Dashboard/IAM/access-control/matrix/Helm edits and dashboard-stats trial-scope files remain separately uncommitted. Preserve them. Saved `pushedReachable: false` is a provenance discrepancy to investigate, not proof of an unpushed deployment.
++
++Drawing's legacy save/sync/intake path still needs coherent V2 migration; Reports lacks required fact/audit/summary coverage. Plan explicitly separates code presence, mocked checks, real owner integration and staging acceptance. No application implementation, tests, deployment or external messages were performed in this planning turn. First implementation tranche: G0/G1 baseline/evidence/real fixtures, then Astra-medium D0 contract and empty-camera multi-rule persistence reproduction; parallel report freeze/retry reproduction. Planning brains: Astra medium and direct Jev; executors: Luna high for low effort, Sol 6.1 high for medium/high, Astra medium (maximum) for exceptional work, with exclusive file leases.
++
++User additionally requires Jev wherever useful to reduce token usage. Operating policy: `artifacts/workflow-recovery-20261001/JEV-ORCHESTRATION-PLAN.md`. Use deterministic tools first, then direct Jev for bounded ambiguous routing, evidence selection, coverage, failure triage and prioritization. Reuse approved packet-family contracts; replace duplicate full Astra reviews for low-risk packets with Jev screening plus source verification and required tests. Astra medium remains mandatory for new contracts, consequential/cross-owner decisions and release review; all Astra roles capped at medium. No new orchestration service. Track available tokens, escalations and rework; no savings percentage without comparable evidence. Historical evaluator outputs are not current model-routing authority.
++
++Historical handoff below is retained for context; its uncommitted-baseline and broad completion language is superseded by this entry.
++
++---
++
+ ## 2026-10-01 — Continuation release candidate
+ 
+ Branch `codex/release-v2`; all planned source changes are in the primary checkout, not yet
+diff --git a/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml b/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml
+index a96bd973b..dabb0e9f1 100644
+--- a/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml
++++ b/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml
+@@ -854,6 +854,7 @@ data:
+   API_PORT: '3001'
+   CONFIG_PROFILE: alerts
+   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
++  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
+   DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
+   ENABLE_GATEWAY_ALERTS_WS: 'false'
+   FORENSICS_SERVICE_HOST: forensics-service
+@@ -947,6 +948,7 @@ data:
+   CONNECTOR_BOOTSTRAP_BASE: {{ printf "https://%s/connector-bootstrap" .Values.tenant.domains.ingest | default "" | quote }}
+   CONNECTOR_MQTT_PUBLIC_URL: {{ include "veyviz-hub.machineIngressMqttPublicUrl" . | quote }}
+   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
++  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
+   DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
+   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/device/bootstrap-cert
+   DEVICE_MTLS_ENFORCE: 'true'
+diff --git a/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml b/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml
+index 31e931d34..c315e60e6 100644
+--- a/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml
++++ b/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml
+@@ -825,6 +825,7 @@ data:
+   API_PORT: '3001'
+   CONFIG_PROFILE: alerts
+   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
++  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
+   DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
+   ENABLE_GATEWAY_ALERTS_WS: 'false'
+   FORENSICS_SERVICE_HOST: forensics-service
+@@ -917,6 +918,7 @@ data:
+   CONNECTOR_BOOTSTRAP_BASE: {{ printf "https://%s/connector-bootstrap" .Values.tenant.domains.ingest | default "" | quote }}
+   CONNECTOR_MQTT_PUBLIC_URL: {{ include "veyviz-hub.machineIngressMqttPublicUrl" . | quote }}
+   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
++  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
+   DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
+   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/device/bootstrap-cert
+   DEVICE_MTLS_ENFORCE: 'true'
+diff --git a/services/api-gateway/src/api/iam/iam.controller.spec.ts b/services/api-gateway/src/api/iam/iam.controller.spec.ts
+index 273206671..4d54c16f1 100644
+--- a/services/api-gateway/src/api/iam/iam.controller.spec.ts
++++ b/services/api-gateway/src/api/iam/iam.controller.spec.ts
+@@ -138,6 +138,44 @@ describe('IamController binding revoke route', () => {
+ });
+ 
+ describe('IamController current access', () => {
++  it('reports the enabled dashboard statistics site separately from permissions', async () => {
++    const previousEnabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
++    const previousScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
++    process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
++    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'demo:site-a';
++    const resolver: ResolverMock = {
++      resolvePermissions: jest.fn().mockResolvedValue([]),
++      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
++      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
++      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
++    };
++
++    try {
++      const controller = new IamController({} as never, resolver as never);
++      const result = await controller.currentAccess('demo', {
++        id: 'req-1',
++        headers: {},
++        user: requestUser({
++          sub: 'user-1',
++          principalType: 'user',
++          principalIds: ['user-1'],
++        }),
++      } as never);
++
++      expect(result.permissions).toEqual([]);
++      expect(result.runtimeCapabilities).toEqual({
++        dashboardStatsSiteId: 'site-a',
++      });
++    } finally {
++      if (previousEnabled === undefined)
++        delete process.env.DASHBOARD_STATS_STREAM_ENABLED;
++      else process.env.DASHBOARD_STATS_STREAM_ENABLED = previousEnabled;
++      if (previousScope === undefined)
++        delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
++      else process.env.DASHBOARD_STATS_TRIAL_SCOPE = previousScope;
++    }
++  });
++
+   it('includes Operations Ledger permissions in scoped access checks for navigation', async () => {
+     const resolver: ResolverMock = {
+       resolvePermissions: jest.fn().mockResolvedValue([]),
+diff --git a/services/api-gateway/src/api/iam/iam.controller.ts b/services/api-gateway/src/api/iam/iam.controller.ts
+index 30616a506..44e1c041b 100644
+--- a/services/api-gateway/src/api/iam/iam.controller.ts
++++ b/services/api-gateway/src/api/iam/iam.controller.ts
+@@ -14,6 +14,7 @@ import { ApiTags } from '@nestjs/swagger';
+ import type { Request } from 'express';
+ import { Roles } from '../../auth/roles.decorator';
+ import { RequirePermission } from '../../auth/permissions.decorator';
++import { resolveDashboardStatsTrialSite } from '../../ws/dashboard-stats-trial-scope';
+ import { expandPermissionAliases } from '../../auth/permission-aliases';
+ import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+ import { Tenant } from '../../auth/tenant.decorator';
+@@ -145,6 +146,9 @@ export class IamController {
+       roles: user.roles ?? [],
+       permissions,
+       scopedPermissions,
++      runtimeCapabilities: {
++        dashboardStatsSiteId: resolveDashboardStatsTrialSite(tenantId),
++      },
+     };
+   }
+ 
+diff --git a/services/reports/src/domains/reports/reports.service.spec.ts b/services/reports/src/domains/reports/reports.service.spec.ts
+index 01b7b433a..7374eece9 100644
+--- a/services/reports/src/domains/reports/reports.service.spec.ts
++++ b/services/reports/src/domains/reports/reports.service.spec.ts
+@@ -2,6 +2,7 @@ import { ReportsDomainService } from './reports.service';
+ import type { ReportSettingsService } from '../../services/report-settings.service';
+ import type { ReportsService } from '../../services/reports.service';
+ import type { DeliveryOutboxService } from '../../services/delivery-outbox.service';
++import { createReportsServiceFixture, FIXED_NOW } from '../../services/__fixtures__/reports-service.fixture';
+ 
+ function createService(reportSettings: object, reports: object, deliveryOutbox: object = {}) {
+   return new ReportsDomainService(
+@@ -23,6 +24,39 @@ describe('ReportsDomainService', () => {
+     jest.restoreAllMocks();
+   });
+ 
++  it('R01 returns preview data and HTML from one frozen run despite a later owner read', async () => {
++    const fixture = createReportsServiceFixture();
++    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
++    const service = createService({}, fixture.service);
++    const preview = await service.templateData({
++      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000,
++    });
++    expect(preview).toHaveProperty('html');
++    expect((preview as { html?: string }).html).toContain(preview.data.meta.reportId);
++    expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
++  });
++
++  it('R02 reuses the frozen relative window after a delayed identical retry and rejects a changed scope', async () => {
++    const fixture = createReportsServiceFixture();
++    const clock = jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
++    const reports = {
++      run: (...args: Parameters<ReportsService['run']>) => fixture.service.buildTemplateData(
++        args[0], args[1], args[3], args[5], args[6],
++      ),
++    };
++    const service = createService({}, reports);
++    const request = {
++      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000,
++      idempotencyKey: 'delayed-retry-42', email: false, timezone: 'UTC', locale: 'en',
++    };
++    const first = await service.run(request);
++    clock.mockReturnValue(FIXED_NOW + 30_000);
++    expect(await service.run(request)).toEqual(first);
++    await expect(service.run({ ...request, site: 'site-b' })).rejects.toThrow('different report scope');
++    await expect(service.run({ ...request, windowMs: 60_000 })).rejects.toThrow('different report scope');
++    expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
++  });
++
+   it('returns Arabic display text from localized template data', async () => {
+     const reportSettings = {
+       getEmails: jest.fn(),

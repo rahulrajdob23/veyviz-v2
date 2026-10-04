@@ -1,0 +1,25 @@
+{
+  "capturedAt": "2026-10-03T04:00:56.171Z",
+  "rows": [
+    {
+      "path": "AI06-AI07-native-assignment-after.cjs",
+      "sha256": "bc58ef5e26661330568951396831ec0de2568c043de8a2391990ba02e4e9fe92"
+    },
+    {
+      "path": "AI06-AI07-transport-checks.cjs",
+      "sha256": "4a4f9f66f458c7c49b822cb0fbc86e0fc05055a5c2230657d0a0720dbf80fd87"
+    },
+    {
+      "path": "AI06-AI07-publication.cjs",
+      "sha256": "a6fd2a2a63c5c67e64fd11271f5fb46682a548595fd216354aed84514867d6b4"
+    },
+    {
+      "path": "AI06-AI07-local-pki.cjs",
+      "sha256": "b346a0d05f0a1407765820fd180376dbd4bfba8695c84aef588ffd4a3db12327"
+    },
+    {
+      "path": "AI06-AI07-connector-courier.py",
+      "sha256": "a473f6a1370bccfdbfd6d3743e9aa9ad3037ba2d406458667668417f7dc166b7"
+    }
+  ]
+}

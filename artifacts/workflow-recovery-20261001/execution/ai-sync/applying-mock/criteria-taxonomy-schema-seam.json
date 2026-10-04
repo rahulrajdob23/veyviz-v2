@@ -1,0 +1,30 @@
+{
+  "status": "pass",
+  "type": "local-applying-queue",
+  "criteria": {
+    "tenantId": "applying-01e1801c",
+    "siteId": "site-ai03",
+    "registryId": "camera-ai03",
+    "cameraId": "video-ai03",
+    "calibrationVersion": 1,
+    "geometryId": "queue-geometry-0",
+    "ruleId": "queue-rule-0",
+    "alertTypeKey": "local-applying-queue",
+    "criteriaRevisionId": "cheap-schema-only",
+    "criteriaHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "active": true,
+    "enabled": true,
+    "severity": "medium",
+    "schedule": {
+      "mode": "always_active",
+      "timezone": "Asia/Kolkata"
+    },
+    "contributesToOccupancy": false,
+    "contributesToAnalytics": true,
+    "intent": "queue_zone",
+    "objectClass": "person",
+    "queueDepthThreshold": 10,
+    "countBehavior": "count_latest"
+  },
+  "wiring": "AiRuleCriteriaService fifth constructor argument = actual TaxonomyFenceService"
+}

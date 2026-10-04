@@ -11,7 +11,7 @@ const fullHtml = `<!doctype html><html><body><main><h1>Veyviz Intelligence Repor
 const sparseHtml =
   '<!doctype html><html><body><main><h1>Veyviz Intelligence Report</h1><section>Methodology & Caveats</section></main></body></html>';
 
-test.describe('enterprise report preview and output flows', () => {
+test.describe('isolated report UI preview and output flows', () => {
   test('uses the linked site for the first preview request and keeps manual refresh controls', async ({
     page,
   }) => {
@@ -20,19 +20,19 @@ test.describe('enterprise report preview and output flows', () => {
     const requestUrls: string[] = [];
     await page.route('**/web-api/reports/template-data**', async (route) => {
       requestUrls.push(route.request().url());
+      const query = new URL(route.request().url()).searchParams;
+      const to = Date.parse(enterpriseReportFixture.meta.dateTo!);
+      const data = { ...enterpriseReportFixture, meta: { ...enterpriseReportFixture.meta,
+        runContext: { site: query.get('site')!, from: new Date(to - Number(query.get('windowMs'))).toISOString(),
+          to: new Date(to).toISOString() } } };
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: enterpriseReportFixture }),
+        body: JSON.stringify({ data, html: fullHtml }),
       });
     });
     await page.route('**/web-api/reports/template-html**', async (route) => {
-      requestUrls.push(route.request().url());
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ html: fullHtml }),
-      });
+      throw new Error('Preview must use the HTML paired with its frozen data');
     });
 
     await page.goto('/en/reports/template?site=r1a-test-mall', {
@@ -41,11 +41,10 @@ test.describe('enterprise report preview and output flows', () => {
     await expect(page.getByRole('heading', { name: 'Report preview', level: 1 })).toBeVisible({
       timeout: 60_000,
     });
-    await expect.poll(() => requestUrls.length).toBe(2);
+    await expect.poll(() => requestUrls.length).toBe(1);
 
-    const initialRequests = requestUrls.slice(0, 2);
+    const initialRequests = requestUrls.slice(0, 1);
     expect(initialRequests.map((url) => new URL(url).searchParams.get('site'))).toEqual([
-      'r1a-test-mall',
       'r1a-test-mall',
     ]);
 
@@ -53,13 +52,53 @@ test.describe('enterprise report preview and output flows', () => {
     await expect(siteInput).toHaveValue('r1a-test-mall');
     await siteInput.fill('manually-selected-site');
     await page.getByRole('button', { name: 'Refresh preview' }).click();
-    await expect.poll(() => requestUrls.length).toBe(4);
+    await expect.poll(() => requestUrls.length).toBe(2);
 
-    const refreshedRequests = requestUrls.slice(2, 4);
+    const refreshedRequests = requestUrls.slice(1, 2);
     expect(refreshedRequests.map((url) => new URL(url).searchParams.get('site'))).toEqual([
       'manually-selected-site',
-      'manually-selected-site',
     ]);
+    const firstKey = new URL(requestUrls[0]).searchParams.get('idempotencyKey');
+    const refreshedKey = new URL(requestUrls[1]).searchParams.get('idempotencyKey');
+    expect(firstKey).toBeTruthy();
+    expect(refreshedKey).not.toBe(firstKey);
+    const back = page.getByRole('link', { name: 'Back to reports' });
+    const backUrl = new URL(await back.getAttribute('href') ?? '', 'http://example.test');
+    expect(backUrl.searchParams.get('idempotencyKey')).toBe(refreshedKey);
+    expect(backUrl.searchParams.get('site')).toBe('manually-selected-site');
+    expect(backUrl.searchParams.get('windowMs')).toBe('3600000');
+    let runBody: Record<string, unknown> | undefined;
+    await page.route('**/web-api/reports/recipients', route => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ emails: [] }),
+    }));
+    await page.route('**/web-api/reports/run', async route => {
+      runBody = JSON.parse(route.request().postData() ?? '{}');
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reportId: 'fixture-run' }) });
+    });
+    await back.click();
+    await expect(page.locator('form input:not([type="checkbox"])').nth(0)).toHaveValue('60');
+    await page.getByRole('button', { name: /run/i }).click();
+    await expect.poll(() => runBody?.idempotencyKey).toBe(refreshedKey);
+    expect(runBody).toMatchObject({ site: 'manually-selected-site', windowMs: 3_600_000, email: false });
+  });
+
+  test('keeps the pending preview key after a lost response and allows retry controls', async ({ page }) => {
+    await seedLocalSession(page.context(), 'admin');
+    const keys: Array<string | null> = [];
+    await page.route('**/web-api/reports/template-data**', async route => {
+      keys.push(new URL(route.request().url()).searchParams.get('idempotencyKey'));
+      if (keys.length === 1) { await route.abort('failed'); return; }
+      await route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify({ data: enterpriseReportFixture, html: fullHtml }) });
+    });
+    await page.goto('/en/reports/template');
+    const previewError = page.locator('main [role="alert"]');
+    await expect(previewError).toBeVisible();
+    await page.getByRole('button', { name: 'Refresh preview' }).click();
+    await expect(previewError).toHaveCount(0);
+    await expect.poll(() => keys.length).toBe(2);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[0]).toBeTruthy();
   });
 
   test('renders the enterprise HTML preview and review surfaces from canonical report data', async ({
@@ -111,7 +150,7 @@ test.describe('enterprise report preview and output flows', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: enterpriseReportFixture }),
+        body: JSON.stringify({ data: enterpriseReportFixture, html: fullHtml }),
       });
     });
 
@@ -172,7 +211,7 @@ test.describe('enterprise report preview and output flows', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: sparseFixture }),
+        body: JSON.stringify({ data: sparseFixture, html: sparseHtml }),
       });
     });
 

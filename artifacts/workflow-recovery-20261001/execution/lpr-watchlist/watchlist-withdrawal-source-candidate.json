@@ -1,0 +1,21 @@
+{
+  "capturedAt": "2026-10-02T12:56:27.702Z",
+  "status": "source_candidate_not_reproduced",
+  "family": "W04",
+  "evidence": {
+    "source": "services/watchlist/src/services/watchlist.store.ts",
+    "deletePerson": "Reads owner then deletes Mongo before Redis cache delete/stream tombstone; if Redis exec fails afterwards, retry observes no record and returns before withdrawal append.",
+    "downstream": "services/alerts/src/app.service.ts fresh getPerson refuses deleted profile, so missed worker withdrawal is separate from false incident creation."
+  },
+  "requiredReproduction": [
+    "Actual native Watchlist and real Mongo/Redis profile create; retain real sync cursor",
+    "Interrupt only Redis transport after native Mongo delete and before native withdrawal append",
+    "Recreate owner and retry delete; cold Mongo deletion and sync tombstone or explicit snapshot reset required",
+    "Late actual Alerts intake must independently refuse deleted owner and create no incident/effect"
+  ],
+  "blocker": "Actual Redis 127.0.0.1:51471 refused in latest host probe; no mocked Redis replacement can establish this boundary.",
+  "limits": [
+    "Read-only source tracing only; not a confirmed product defect or acceptance proof",
+    "Existing connected15 does not cover this specific delete/stream failure boundary"
+  ]
+}

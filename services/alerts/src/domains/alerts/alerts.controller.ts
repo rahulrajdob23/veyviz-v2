@@ -17,6 +17,21 @@ export class AlertsDomainController {
     return this.alertsService.create(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.rule-episode.open' })
+  openRuleEpisode(@Payload() payload: AlertsControllerPayload<'openRuleEpisode'>) {
+    return this.alertsService.openRuleEpisode(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.rule-episode.observe' })
+  observeRuleEpisode(@Payload() payload: AlertsControllerPayload<'observeRuleEpisode'>) {
+    return this.alertsService.observeRuleEpisode(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.rule-episode.close' })
+  closeRuleEpisode(@Payload() payload: AlertsControllerPayload<'closeRuleEpisode'>) {
+    return this.alertsService.closeRuleEpisode(payload);
+  }
+
   @MessagePattern({ cmd: 'alerts.list' })
   list(@Payload() payload: AlertsControllerPayload<'list'>) {
     return this.alertsService.list(payload);
@@ -106,6 +121,11 @@ export class AlertsDomainController {
     @Payload() payload: AlertsControllerPayload<'updateAlertType'>,
   ) {
     return this.alertsService.updateAlertType(payload);
+  }
+
+  @MessagePattern({ cmd: 'taxonomy.mutation.status' })
+  taxonomyMutationStatus(@Payload() payload: AlertsControllerPayload<'taxonomyMutationStatus'>) {
+    return this.alertsService.taxonomyMutationStatus(payload);
   }
 
   @MessagePattern({ cmd: 'alert-types.upsert-owned-policy' })

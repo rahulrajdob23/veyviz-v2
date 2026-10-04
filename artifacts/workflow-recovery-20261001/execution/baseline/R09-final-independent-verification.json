@@ -1,0 +1,31 @@
+{
+  "status": "pass",
+  "capturedAt": "2026-10-04T09:44:35.444Z",
+  "checks": [
+    "18 focused checks/two suites, canonical build0, four exact source-before copies/two output pairs,192 native source/dist pairs plus one dist-only record verified at closure; main4/one cold4 and resources closed.",
+    "Every27 actual HTML/PDFKit scalar resolves its stored40-envelope audit; unknown provenance remains null with reasons; native stale direct fact retains source/time without inventing current value.",
+    "One new corrected report in same clone; all previous frozen rows including failed row exact; owner change touches site/counter/one event only; independent whole cold graph and retained original input hashes exact.",
+    "Retained24 original frozen reports preserved; literal R09 metadata/freeze proof qualified to native clone wiring and actual HTML/reduced PDFKit, without Web visual or external delivery claims."
+  ],
+  "main": {
+    "path": "R09-native-corrected-freeze-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+    "sha256": "b6746b6d0ee8776fa73efbe5d86f8ad35cb53fb8bab9b115af28076345c69a22"
+  },
+  "cold": {
+    "path": "R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+    "sha256": "7fca5d1a60410f61b80050bd4ab0c26cf85346eaed760eac764322f3c8f7dd69"
+  },
+  "focusedChecks": 18,
+  "renderedScalars": 27,
+  "auditedEnvelopes": 40,
+  "currentNativePairs": 193,
+  "limits": [
+    "Reconstructed local exported native class wiring with generic Mongo owner exact clone database; canonical fixed-name application factory/transport not proved.",
+    "Actual native Topology/Analytics/Alerts RPC and ReportsService; site-authorized native catalog, no human IAM or new security identity.",
+    "Retained initial7/later27 native intake reused; fresh current source is27; no calibration/count/publication replay, no exterior-boundary/crossing/ML claim.",
+    "HTML and explicit reduced-fidelity PDFKit audit consumers; Web source inventory only, no visual/PDF Chromium/R18 proof.",
+    "Absent optional LPR/Watchlist/Recordings RPC handlers genuinely unavailable, never canned owner success."
+  ],
+  "deployment": false,
+  "externalSends": 0
+}

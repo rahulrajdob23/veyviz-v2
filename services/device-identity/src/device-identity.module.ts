@@ -16,6 +16,8 @@ import { RuntimeProjectionOutboxWorker } from './domain/runtime-projection-outbo
 import { IamDeviceRuntimeClient } from './domain/iam-device-runtime.client';
 import { AiWorkerAuthorityService } from './domain/ai-worker-authority.service';
 import { AiWorkerController } from './domain/ai-worker.controller';
+import { AI_ASSIGNMENT_VALIDATOR } from './domain/service-client-ai-assignment';
+import { ForensicsAssignmentValidationClient } from './domain/forensics-assignment-validation.client';
 
 @Module({
   controllers: [
@@ -38,6 +40,8 @@ import { AiWorkerController } from './domain/ai-worker.controller';
     RuntimeProjectionOutboxWorker,
     IamDeviceRuntimeClient,
     AiWorkerAuthorityService,
+    ForensicsAssignmentValidationClient,
+    { provide: AI_ASSIGNMENT_VALIDATOR, useExisting: ForensicsAssignmentValidationClient },
   ],
 })
 export class DeviceIdentityModule {}

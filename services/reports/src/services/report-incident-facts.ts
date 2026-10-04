@@ -167,18 +167,30 @@ export const ReportIncidentSnapshotSchema = z.object({
     })
     .optional(),
   missingData: z.array(z.enum(['alerts_baseline_incomplete'])).optional(),
+  identityEvidence: z.object({
+    revisionBasis:z.string().min(1),ownerRevision:z.number().int().nonnegative(),
+    completeness:z.enum(['complete','partial']),overflow:z.boolean(),
+    sourceEventIds:z.array(z.string().min(1)).max(50_000),incidentIds:z.array(z.string().min(1)).max(50_000),
+  }).strict().optional(),
 });
 
 export type ReportIncidentFacts = z.infer<typeof ReportIncidentFactsSchema>;
 export type ReportIncidentSnapshot = z.infer<typeof ReportIncidentSnapshotSchema>;
 export type ReportIncidentFactsWithSnapshot = ReportIncidentFacts & {
   reportSnapshot: ReportIncidentSnapshot;
+  sourceAudit?:import('./report-source-reconciliation').ReportIncidentSourceAudit;
 };
 export type ReportIncidentJournalEvent = z.infer<typeof incidentJournalEvent>;
 export type ReportIncidentChange = z.infer<typeof incidentChange>;
 export type ReportIncidentMetricEvent = z.infer<typeof detectionFacts> & {
   tenantId: string;
 };
+export function reportIncidentIdentityEvidence(events:Array<ReportIncidentJournalEvent|ReportIncidentMetricEvent>,scope:z.infer<typeof reportWindow>,revisionBasis:string,cursor:z.infer<typeof journalCursor>):NonNullable<ReportIncidentSnapshot['identityEvidence']>{
+  const selected=events.filter(event=>event.tenantId===scope.tenantId&&event.occurredAt>=scope.from&&event.occurredAt<scope.to&&(scope.siteId==='all'||event.siteId===scope.siteId||scope.cameraIds.includes(event.cameraId)));
+  const sourceEventIds=[...new Set(selected.map(event=>event.sourceEventId))].sort(),incidentIds=[...new Set(selected.map(event=>event.incidentId))].sort();
+  const overflow=sourceEventIds.length>50_000||incidentIds.length>50_000;
+  return {revisionBasis,ownerRevision:cursor.throughRevision,completeness:cursor.baselineComplete?'complete':'partial',overflow,sourceEventIds:overflow?[]:sourceEventIds,incidentIds:overflow?[]:incidentIds};
+}
 
 function breakdownByIncident(
   events: Array<ReportIncidentJournalEvent | ReportIncidentMetricEvent>,
@@ -396,6 +408,7 @@ export function materializeReportIncidentFacts(
       recoveryReason?: 'bucket_projection_mismatch';
     };
     missingData?: Array<'alerts_baseline_incomplete'>;
+    identityEvidence?:ReportIncidentSnapshot['identityEvidence'];
   } = {},
 ): ReportIncidentFactsWithSnapshot {
   const reportSnapshot = ReportIncidentSnapshotSchema.parse({
@@ -420,6 +433,7 @@ export function materializeReportIncidentFacts(
       : {}),
     ...(snapshot.freshness ? { freshness: snapshot.freshness } : {}),
     ...(snapshot.missingData ? { missingData: snapshot.missingData } : {}),
+    ...(snapshot.identityEvidence ? {identityEvidence:snapshot.identityEvidence}:{}),
   });
   return { ...facts, to: scope.to, reportSnapshot };
 }

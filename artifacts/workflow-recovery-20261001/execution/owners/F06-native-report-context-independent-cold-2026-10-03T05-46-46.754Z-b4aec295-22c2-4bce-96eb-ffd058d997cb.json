@@ -1,0 +1,52 @@
+{
+  "runId": "b4aec295-22c2-4bce-96eb-ffd058d997cb",
+  "sourceReceipt": "F06-native-report-context-2026-10-03T05-46-16.108Z-b4aec295-22c2-4bce-96eb-ffd058d997cb.json",
+  "capturedAt": "2026-10-03T05:46:46.754Z",
+  "checks": [
+    {
+      "name": "exact native source/dist custody",
+      "passed": true,
+      "pairs": 150
+    },
+    {
+      "dataset": "searches",
+      "passed": true,
+      "count": 2
+    },
+    {
+      "dataset": "tasks",
+      "passed": true,
+      "count": 2
+    },
+    {
+      "dataset": "results",
+      "passed": true,
+      "count": 2
+    },
+    {
+      "dataset": "callbacks",
+      "passed": true,
+      "count": 2
+    },
+    {
+      "dataset": "audit",
+      "passed": true,
+      "count": 4
+    },
+    {
+      "name": "one frozen Reports fact snapshot equals retained native owner facts",
+      "passed": true
+    },
+    {
+      "name": "frozen aggregate excludes person/search/task identifiers",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "Fresh PostgreSQL/Mongo readers verify retained callback outcomes and frozen owner fact snapshot. No full ReportsService generation, rendered Report or browser/clip handoff claim."
+  ],
+  "status": "passed",
+  "cleanupErrors": [],
+  "closedAt": "2026-10-03T05:46:47.902Z",
+  "driverSha256": "01391bba56337255799be897cc08535ca98efee771ebbad50842196b540ef101"
+}

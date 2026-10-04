@@ -1,0 +1,23 @@
+PASS src/domains/forensics/forensics-owner.facade.spec.ts (5.469 s)
+[Nest] 38444  - 02/10/2026, 8:03:18 am   ERROR [RpcExceptionsHandler] boom
+Error: boom
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\services\forensics\src\http-rpc-exception.filter.spec.ts:71:46)
+    at Promise.then.completed (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\utils.js:298:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\utils.js:231:10)
+    at _callCircusTest (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:316:40)
+    at _runTest (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:252:3)
+    at _runTestsForDescribeBlock (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:126:9)
+    at _runTestsForDescribeBlock (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:121:9)
+    at run (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:71:3)
+    at runAndTransformResultsToJestFormat (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\legacy-code-todo-rewrite\jestAdapterInit.js:122:21)
+    at jestAdapter (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\legacy-code-todo-rewrite\jestAdapter.js:79:19)
+    at runTestInternal (E:\vw\veyviz-mobile-app-v2\node_modules\jest-runner\build\runTest.js:367:16)
+    at runTest (E:\vw\veyviz-mobile-app-v2\node_modules\jest-runner\build\runTest.js:444:34)
+PASS src/http-rpc-exception.filter.spec.ts
+PASS src/dependencies/dependency-facade.service.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       21 passed, 21 total
+Snapshots:   0 total
+Time:        7.624 s, estimated 9 s

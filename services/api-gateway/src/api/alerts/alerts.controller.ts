@@ -137,13 +137,19 @@ export class AlertsController {
     @Query(new ZodValidationPipe(DeliveryQuerySchema))
     query: DeliveryQueryInput,
     @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.alertsService.listDeliveries(tenantId, {
-      sourceId: alertId,
-      channel: query.channel,
-      provider: query.provider,
-      status: query.status,
-    });
+    return this.alertsService.listDeliveries(
+      tenantId,
+      {
+        sourceId: alertId,
+        channel: query.channel,
+        provider: query.provider,
+        status: query.status,
+      },
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
+    );
   }
 
   @Post()

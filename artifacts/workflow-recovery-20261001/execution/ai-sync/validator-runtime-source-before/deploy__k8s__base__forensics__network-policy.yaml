@@ -1,0 +1,181 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-ingress-boundary
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/public-https-surface: public-https-via-api-gateway-core
+    connectivity.veyviz.com/private-machine-media-surface: private-machine-media-via-api-gateway-core
+    connectivity.veyviz.com/human-browser-routes: /api/forensics/searches,/api/forensics/searches/:id
+    connectivity.veyviz.com/machine-routes: /api/forensics/webhook,/api/forensics/callbacks/search-results
+    storage.veyviz.com/authority: cloud-sql-postgresql
+    storage.veyviz.com/redis-durable-authority: 'false'
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: forensics
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - protocol: TCP
+          port: 7001
+    # The callee half of `forensics.tenant.purge`; caller half is `tenancy-service-egress-boundary`
+    # plus `FORENSICS_SERVICE_HOST`/`_PORT` in deploy/k8s/base/platform-core/tenancy/.
+    #
+    # OPENING THE SOCKET IS NOT THE SAME AS BEING ABLE TO CALL, and forensics is the one owner where
+    # the difference is load-bearing. `services/forensics/src/domains/internal-auth.ts` does NOT
+    # accept the shared static `INTERNAL_SERVICE_TOKEN`: it delegates to `requireInternalServiceJwt`,
+    # which requires a SIGNED JWT with issuer `veyviz-api-gateway`, audience
+    # `veyviz-forensics-service` and a `tokenUse: 'internal_service'` claim. Tenancy mints no such
+    # token. So this rule makes the connection possible and the application layer will still refuse
+    # it until that is resolved -- which is the correct order (a refused call is a recorded refusal;
+    # a dropped packet is an `unreachable` retried until the attempt budget is gone).
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - protocol: TCP
+          port: 7001
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-owner-dependencies-egress
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/part-of: veyviz-hub
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    connectivity.veyviz.com/egress-surface: forensics-owner-dependencies
+    connectivity.veyviz.com/least-privilege: dependency-facade-only
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-service
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <cluster-dns-ip>/32
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+      ports:
+        - protocol: TCP
+          port: 7011
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-processor-egress-placeholder
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/activation-ref: forensics-processor-enabled
+    connectivity.veyviz.com/egress-surface: processor-egress-placeholder
+    connectivity.veyviz.com/real-hosts-in-base: 'false'
+    connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
+    processor.veyviz.com/allowlist-ref: forensics-approved-processor-base-urls
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: forensics
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-cloudsql-egress-placeholder
+  labels:
+    app.kubernetes.io/name: forensics
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics
+  annotations:
+    veyviz.io/scaffold: 'true'
+    connectivity.veyviz.com/egress-surface: cloudsql-postgres-placeholder
+    connectivity.veyviz.com/real-hosts-in-base: 'false'
+    connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
+    storage.veyviz.com/authority: cloud-sql-postgresql
+spec:
+  podSelector:
+    matchLabels:
+      veyviz.io/service-pack: forensics
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <forensics-cloudsql-private-ip>/32
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-migrate-cloudsql-egress
+  labels:
+    app.kubernetes.io/name: forensics-migrate
+    app.kubernetes.io/component: network-policy
+    veyviz.io/capability-pack: forensics
+    veyviz.io/service-pack: forensics-migrate
+  annotations:
+    connectivity.veyviz.com/egress-surface: cloudsql-postgres-private-ip
+    connectivity.veyviz.com/real-ip-blocks-in-base: 'false'
+    storage.veyviz.com/authority: cloud-sql-postgresql
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-migrate
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: <forensics-cloudsql-private-ip>/32
+      ports:
+        - protocol: TCP
+          port: 5432

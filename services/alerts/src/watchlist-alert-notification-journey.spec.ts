@@ -1,4 +1,5 @@
 import { of } from 'rxjs';
+import { Types } from 'mongoose';
 import { AppService } from './app.service';
 import { NotificationService } from './notification.service';
 import { AlertsWatchlistProjectionDispatcher } from './services/alerts-watchlist-projection-dispatcher';
@@ -39,7 +40,7 @@ describe('Watchlist alert owner journey', () => {
         const existing = workflowRows.get(key);
         if (existing) return { created: false, event: existing };
         const row = {
-          ...input,
+          ...(input as any),
           _id: key,
           status: 'pending',
           attemptCount: 0,
@@ -121,7 +122,7 @@ describe('Watchlist alert owner journey', () => {
           if (pattern.cmd === 'watchlist.match_threshold.resolve') {
             return of({
               resolved: true,
-              thresholdApplied: 0.6,
+              thresholdApplied: person.similarityThreshold,
               thresholdSource: 'person',
               profileRevision: 7,
             });
@@ -149,6 +150,7 @@ describe('Watchlist alert owner journey', () => {
       input: Record<string, any>,
     ) {
       Object.assign(this, input);
+      this.payload = new Types.Map(Object.entries(input.payload ?? {}));
       this._id = { toString: () => alertId };
       this.save = jest.fn(async () => alertRows.push(this));
     };
@@ -266,6 +268,9 @@ describe('Watchlist alert owner journey', () => {
           watchlistPersonId: person.id,
           cameraResourceId: camera.id,
           decision: 'matched',
+          matchScore: 0.92,
+          thresholdApplied: 0.6,
+          profileRevision: 7,
           evidenceState: 'still',
         }),
       }),
@@ -330,5 +335,62 @@ describe('Watchlist alert owner journey', () => {
         expect.stringContaining(`${tenantId}:alerts:${alertId}:whatsapp:`),
       ]),
     );
+    const effectsBefore = {
+      alerts: alertRows.length,
+      workflows: workflowRows.size,
+      notifications: deliveryOutbox.enqueueAndSend.mock.calls.length,
+      realtime: realtimeEvents.length,
+      matches: ownerMatches.size,
+    };
+    for (const [suffix, similarity, suppliedThreshold] of [
+      ['below', 0.2, 0.6],
+      ['no-match', 0, 0.6],
+      ['indeterminate', undefined, 0.6],
+      ['supplied-lower-threshold', 0.5, 0.1],
+    ] as const) {
+      await expect(service.create({
+        ...(input as any),
+        id: `${alertId}-${suffix}`,
+        payload: { similarity, watchlistThresholdApplied: suppliedThreshold,
+          watchlistThresholdSource: 'person', profileRevision: 7 },
+      }, tenantId)).resolves.toEqual(expect.objectContaining({ suppressed: true }));
+    }
+    person.similarityThreshold = 0.95;
+    await expect(service.create({ ...(input as any), id: `${alertId}-delayed-old-policy` }, tenantId))
+      .resolves.toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+    jest.spyOn(watchlistEvents, 'resolveMatchThreshold')
+      .mockRejectedValueOnce(new Error('controlled owner unavailable'));
+    await expect(service.create({ ...(input as any), id: `${alertId}-owner-unavailable` }, tenantId))
+      .resolves.toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_indeterminate' }));
+    await expect(service.handleAlert({ tenantId, id: `${alertId}-direct-notify`,
+      deviceId: camera.id, type: 'watchlist_match', category: 'suspicious', severity: 'high',
+      message: 'Controlled direct notification negative',
+      createdAt: new Date().toISOString(), watchlistPersonId: person.id,
+      payload: { similarity: 0.2, watchlistThresholdApplied: 0.1, watchlistThresholdSource: 'person' },
+    })).resolves.toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+    await expect(service.handleAlert({ tenantId, id: `${alertId}-custom-explicit-person`,
+      deviceId: camera.id, type: 'custom_person_alert', category: 'suspicious', severity: 'high',
+      message: 'Controlled custom type with explicit Watchlist identity',
+      createdAt: new Date().toISOString(), watchlistPersonId: person.id,
+      payload: { similarity: 0.2, watchlistThresholdApplied: 0.1, watchlistThresholdSource: 'person' },
+    })).resolves.toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+    expect({
+      alerts: alertRows.length,
+      workflows: workflowRows.size,
+      notifications: deliveryOutbox.enqueueAndSend.mock.calls.length,
+      realtime: realtimeEvents.length,
+      matches: ownerMatches.size,
+    }).toEqual(effectsBefore);
+    const watchlistLookups = () => watchlistClient.send.mock.calls.filter(
+      ([pattern]) => ['watchlist.get', 'watchlist.match_threshold.resolve'].includes(pattern.cmd),
+    ).length;
+    const lookupCount = watchlistLookups();
+    await expect(service.handleAlert({ tenantId, id: `${alertId}-ordinary-uuid-tag`,
+      deviceId: camera.id, type: 'camera_offline', category: 'operational', severity: 'high',
+      message: 'Ordinary camera event', createdAt: new Date().toISOString(),
+      payload: { tags: ['c8c9edf2-b73f-4cf1-8884-9c1acaa8c307'] },
+    })).resolves.toEqual(expect.objectContaining({ acknowledged: true }));
+    expect(watchlistLookups()).toBe(lookupCount);
+    expect(ownerMatches.size).toBe(effectsBefore.matches);
   });
 });

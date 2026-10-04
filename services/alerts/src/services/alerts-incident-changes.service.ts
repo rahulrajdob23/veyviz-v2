@@ -266,6 +266,11 @@ export class AlertsIncidentChangesService implements OnModuleInit {
               tenantId,
               incidentId: { $type: 'string', $regex: /\S/ },
             })
+            .select({
+              _id: 1, id: 1, incidentId: 1, ts: 1, cameraId: 1, siteId: 1,
+              floorId: 1, floorName: 1, zoneId: 1, zoneName: 1,
+              type: 1, category: 1, severity: 1,
+            })
             .sort({ ts: 1, _id: 1 })
             .session(session)
             .lean()

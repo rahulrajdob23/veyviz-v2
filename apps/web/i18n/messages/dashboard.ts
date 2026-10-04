@@ -1,6 +1,14 @@
 export const DASHBOARD_MESSAGES = {
   en: {
     dashboard: {
+      incidentPeriod: {
+        pending: 'Loading incident period...',
+        invalid: 'Invalid incident period. Supply one integer from and to value, with from no later than to.',
+        fixed: 'Incident period (UTC): {from} to {to} · Site: {site}',
+        allSites: 'All authorized sites',
+        detected: 'Grouped incidents with detections in this period',
+        none: 'No incidents detected in this period',
+      },
       header: {
         dashboardTitle: 'Dashboard',
         siteStatsSubtitle: 'Site stats',
@@ -25,6 +33,10 @@ export const DASHBOARD_MESSAGES = {
         reportFailedTitle: 'Failed to send report',
         reportFailedDescription: 'Unable to trigger report generation right now.',
         reportSentTitle: 'Report queued',
+        reportGeneratedTitle: 'Report saved',
+        reportGeneratedDescription: 'The report is available in saved report history.',
+        reportGeneratedDeliveryFailedDescription: 'The report was saved. Email delivery was refused or failed; no delivery is confirmed.',
+        reportDeliveryUnknownDescription: 'The report was saved. Email delivery status is unavailable; no delivery is confirmed.',
         reportSentDescription: 'A delivery job was created for the configured recipients.',
         reportMissingIdDescription: 'The report service did not return a tracking identifier.',
         reportTestModeTitle: 'Test mode',
@@ -179,6 +191,14 @@ export const DASHBOARD_MESSAGES = {
         detectionHistory: 'Detection history · {count}',
         historyLoading: 'Loading source detections…',
         historyUnavailable: 'Detection history could not be loaded.',
+        historyRetry: 'Retry',
+        measurement: '{label}: {value} · Limit: {limit}',
+        measurementWithoutLimit: '{label}: {value} · Limit not reported',
+        measurementLabels: {
+          queueDepth: 'Queue depth',
+          occupancy: 'Occupancy',
+          dwellSeconds: 'Dwell time (seconds)',
+        },
         historyEmpty: 'No source detections are available.',
         sourceEventImageAlt: 'Detection image',
         sourceEventDetails: 'Source event data',
@@ -190,6 +210,7 @@ export const DASHBOARD_MESSAGES = {
         snapshotAlt: 'Alert snapshot full-size preview',
         recordingClipTitle: 'Alert recording clip',
         mediaUnavailable: 'Media unavailable',
+        mediaLoading: 'Loading media…',
         viewRecordingClip: 'View alert recording clip',
         deliveryTitle: 'Delivery',
         deliveryLoading: 'Loading delivery proof...',
@@ -273,6 +294,14 @@ export const DASHBOARD_MESSAGES = {
   },
   ar: {
     dashboard: {
+      incidentPeriod: {
+        pending: 'جارٍ تحميل فترة الحوادث...',
+        invalid: 'فترة الحوادث غير صالحة. أدخل قيمة صحيحة واحدة لكل من from وto، على ألا تتجاوز البداية النهاية.',
+        fixed: 'فترة الحوادث (UTC): {from} إلى {to} · الموقع: {site}',
+        allSites: 'جميع المواقع المصرح بها',
+        detected: 'حوادث مجمعة لها رصد خلال هذه الفترة',
+        none: 'لم تُرصد حوادث خلال هذه الفترة',
+      },
       header: {
         dashboardTitle: 'لوحة المعلومات',
         siteStatsSubtitle: 'إحصاءات الموقع',
@@ -308,6 +337,10 @@ export const DASHBOARD_MESSAGES = {
           '\u0641\u0634\u0644 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0631\u064a\u0631',
         reportFailedDescription:
           '\u062a\u0639\u0630\u0631 \u062a\u0634\u063a\u064a\u0644 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0622\u0646.',
+        reportGeneratedTitle: 'تم حفظ التقرير',
+        reportGeneratedDescription: 'التقرير متاح في سجل التقارير المحفوظة.',
+        reportGeneratedDeliveryFailedDescription: 'تم حفظ التقرير. تم رفض إرسال البريد الإلكتروني أو فشل؛ لم يتم تأكيد التسليم.',
+        reportDeliveryUnknownDescription: 'تم حفظ التقرير. حالة إرسال البريد الإلكتروني غير متاحة؛ لم يتم تأكيد التسليم.',
         reportSentTitle:
           '\u062a\u0645\u062a \u062c\u062f\u0648\u0644\u0629 \u0627\u0644\u062a\u0642\u0631\u064a\u0631',
         reportSentDescription:
@@ -514,6 +547,14 @@ export const DASHBOARD_MESSAGES = {
           '\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0627\u0644\u0623\u0635\u0644\u064a\u0629...',
         historyUnavailable:
           '\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a.',
+        historyRetry: 'إعادة المحاولة',
+        measurement: '{label}: {value} · الحد: {limit}',
+        measurementWithoutLimit: '{label}: {value} · لم يُذكر الحد',
+        measurementLabels: {
+          queueDepth: 'طول الطابور',
+          occupancy: 'الإشغال',
+          dwellSeconds: 'مدة البقاء (بالثواني)',
+        },
         historyEmpty:
           '\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0623\u0635\u0644\u064a\u0629 \u0645\u062a\u0627\u062d\u0629.',
         sourceEventImageAlt:
@@ -535,6 +576,7 @@ export const DASHBOARD_MESSAGES = {
           '\u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
         mediaUnavailable:
           '\u0627\u0644\u0648\u0633\u064a\u0637 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
+        mediaLoading: 'جارٍ تحميل الوسيط…',
         viewRecordingClip:
           '\u0639\u0631\u0636 \u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
         deliveryTitle: '\u0627\u0644\u062a\u0633\u0644\u064a\u0645',

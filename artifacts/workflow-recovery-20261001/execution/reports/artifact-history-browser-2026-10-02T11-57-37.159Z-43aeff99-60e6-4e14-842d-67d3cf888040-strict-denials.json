@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "nativeViewerUi": "permission denied",
+  "backendIAM": "controlled general read grant with zero cameras",
+  "viewerDownload": 404,
+  "viewerRefresh": 404,
+  "statuses": {
+    "unknown": 401,
+    "foreign": 404,
+    "no-grant": 403
+  },
+  "anonymous": 401,
+  "queryScope": 400,
+  "bodyScope": 400,
+  "storageReadsAdded": 0
+}

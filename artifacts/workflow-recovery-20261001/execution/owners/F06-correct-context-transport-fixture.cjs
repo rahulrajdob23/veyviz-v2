@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const dir=__dirname,file=path.join(dir,'F06-native-report-context-checks.cjs'),before=fs.readFileSync(file,'utf8'),sha=text=>crypto.createHash('sha256').update(text).digest('hex');
+assert.equal(sha(before),'ee26fde6d7fa1efe507bd2a13e0008249055267f5ae5b26c37613e7ba3097f9c');
+fs.writeFileSync(path.join(dir,'F06-native-report-context-checks-before-transport-envelope.cjs'),before);
+fs.copyFileSync(path.join(dir,'F06-native-report-context.cjs'),path.join(dir,'F06-native-report-context-before-transport-envelope.cjs'));
+let after=before.replace("observed.push(value);return value;","observed.push(value);return value.data;");assert(after!==before);
+const anchor="    const expected={searches_total:2";
+assert(after.includes(anchor));after=after.replace(anchor,"    receipt.reportContextDiagnostics={scope,ownerReplies:observed,siteFacts:facts};\n"+anchor);
+fs.writeFileSync(file,after);
+fs.writeFileSync(path.join(dir,'F06-context-transport-fixture-correction.json'),JSON.stringify({capturedAt:new Date().toISOString(),beforeSha256:sha(before),afterSha256:sha(after),reason:'Actual ReportOwnerRead consumes unwrapped aggregate; raw Forensics TCP owner returns data envelope. This fixture now adapts its actual response the same way as native Gateway internal summary route. Golden counts/scope/PII/source pairs unchanged.'},null,2)+'\n');
+console.log(JSON.stringify({beforeSha256:sha(before),afterSha256:sha(after)}));

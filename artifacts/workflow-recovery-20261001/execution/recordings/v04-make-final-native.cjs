@@ -1,0 +1,12 @@
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto');
+const buildId = process.argv[2];
+assert.match(buildId ?? '', /^[A-Za-z0-9_-]{8,64}$/, 'Pass only the root-reviewed build ID');
+assert.equal(fs.readFileSync('apps/web/.next/BUILD_ID', 'utf8').trim(), buildId);
+const source = 'apps/web/app/[locale]/recordings/page.tsx';
+const expectedHash = 'c7f88a561bd4805f57b4807549b80326c15d09a7f0a58d956bf4ca752f4eb34c';
+assert.equal(crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'), expectedHash);
+let runner = fs.readFileSync(path.join(__dirname, 'v04-native-after-resource-release.cjs'), 'utf8');
+assert.ok(runner.includes("assert.equal(proof.buildId, '0jjnd6Ox7Mx3xMjeZsLO-');"));
+runner = runner.replaceAll('v04-native-browser.cjs', 'v04-retry-token-browser.cjs').replaceAll('0jjnd6Ox7Mx3xMjeZsLO-', buildId);
+runner = runner.replace(`assert.equal(proof.buildId, '${buildId}');`, `assert.equal(proof.buildId, '${buildId}'); assert.equal(hash('${source}'), '${expectedHash}', 'Only the reviewed Recordings source may run');`);
+fs.writeFileSync(path.join(__dirname, 'v04-native-after-retry-token.cjs'), runner, { flag: 'wx' });

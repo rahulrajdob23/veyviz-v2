@@ -1,0 +1,19 @@
+FAIL src/services/reports.service.spec.ts
+  ● Test suite failed to run
+
+    src/services/reports.service.ts:1332:24 - error TS2339: Property 'timezone' does not exist on type 'ScheduledTickDecision'.
+      Property 'timezone' does not exist on type '{ due: false; legacyFallback: boolean; }'.
+
+    1332           ...(schedule.timezone ? { timezone: schedule.timezone } : {}),
+                                ~~~~~~~~
+    src/services/reports.service.ts:1332:56 - error TS2339: Property 'timezone' does not exist on type 'ScheduledTickDecision'.
+      Property 'timezone' does not exist on type '{ due: false; legacyFallback: boolean; }'.
+
+    1332           ...(schedule.timezone ? { timezone: schedule.timezone } : {}),
+                                                                ~~~~~~~~
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        9.893 s
+Ran all test suites within paths "src/services/reports.service.spec.ts".

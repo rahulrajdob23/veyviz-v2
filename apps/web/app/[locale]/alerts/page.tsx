@@ -109,6 +109,7 @@ import {
 import { useRegisterContextPanel } from '@/components/layout/context-panel';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
+import { useFiltersStore, type SiteOption } from '@/store/filters';
 
 type DisplayAlert = AlertListItem & {
   incidentId?: string;
@@ -344,7 +345,7 @@ function useAlertFilters(
         ...ALERT_FILTER_DEFAULT,
         cameraKey: cameraFilter,
         cameraId: cameraFilter,
-        siteId: normalizeId(params?.get('siteId')) || 'all',
+        siteId: params?.get('siteId')?.trim() || 'all',
         severity: initialSeverity,
         type: initialType,
         category:
@@ -410,7 +411,7 @@ function filterAlerts(
     if (filters.cameraId !== 'all' && normalizeId(alert.cameraId) !== filters.cameraId) {
       return false;
     }
-    if (filters.siteId !== 'all' && normalizeId(alert.siteId) !== filters.siteId) {
+    if (filters.siteId !== 'all' && normalizeId(alert.siteId) !== normalizeId(filters.siteId)) {
       return false;
     }
     if (filters.floorId !== 'all' && normalizeId(alert.floorId) !== filters.floorId) {
@@ -525,7 +526,7 @@ function MobileAlertCard({
   onSelect,
 }: {
   alert: DisplayAlert;
-  onSelect: (alert: DisplayAlert) => void;
+  onSelect: (alert: DisplayAlert, trigger: HTMLButtonElement) => void;
 }) {
   const tDashboard = useTranslations('dashboard');
   const t = useTranslations('alerts');
@@ -540,7 +541,7 @@ function MobileAlertCard({
     <button
       type="button"
       className="border-border/50 hover:bg-muted/40 flex w-full flex-col gap-3 border-b px-4 py-4 text-left transition-colors last:border-b-0"
-      onClick={() => onSelect(alert)}
+      onClick={(event) => onSelect(alert, event.currentTarget)}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -606,6 +607,7 @@ function MobileAlertCard({
 
 interface AlertFiltersContentProps {
   filtersState: ReturnType<typeof useAlertFilters>;
+  siteOptions: SiteOption[];
   alertTypeOptions: AlertTypeOption[];
   categoryOptions: string[];
   tagOptions: string[];
@@ -619,6 +621,7 @@ interface AlertFiltersContentProps {
 // every render, remounting the filter inputs and losing focus mid-typing (React error #185).
 function AlertFiltersContent({
   filtersState,
+  siteOptions,
   alertTypeOptions,
   categoryOptions,
   tagOptions,
@@ -631,6 +634,33 @@ function AlertFiltersContent({
   const severityLabel = useSeverityLabel();
   return (
     <div className="space-y-4 pb-2">
+      <div className="space-y-2">
+        <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+          {t('filters.site')}
+        </Label>
+        <Select
+          value={filtersState.filters.siteId}
+          onValueChange={(siteId) => filtersState.update({ siteId })}
+        >
+          <SelectTrigger aria-label={t('filters.site')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('filters.allSites')}</SelectItem>
+            {filtersState.filters.siteId !== 'all' &&
+            !siteOptions.some((site) => site.id === filtersState.filters.siteId) ? (
+              <SelectItem value={filtersState.filters.siteId}>
+                {filtersState.filters.siteId} ({t('filters.siteUnavailable')})
+              </SelectItem>
+            ) : null}
+            {siteOptions.map((site) => (
+              <SelectItem key={site.id} value={site.id}>
+                {site.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label className="text-muted-foreground text-xs uppercase tracking-wide">
@@ -760,7 +790,13 @@ function AlertFiltersContent({
           {t('filters.camera')}
         </Label>
         <Select
-          value={filtersState.filters.cameraKey}
+          value={
+            cameraOptionsMeta.find(
+              (meta) =>
+                meta.cameraId === filtersState.filters.cameraId ||
+                meta.key === filtersState.filters.cameraKey,
+            )?.key ?? filtersState.filters.cameraKey
+          }
           onValueChange={(cameraKey) => {
             const meta = cameraOptionsMeta.find((m) => m.key === cameraKey);
             filtersState.update({ cameraKey, cameraId: meta?.cameraId ?? cameraKey });
@@ -892,6 +928,8 @@ export default function AlertsPage() {
 
   const { data: session } = useSession();
   const tenantId = resolveAlertsTenant(session?.tenant);
+  const sites = useFiltersStore((state) => state.sites);
+  const siteOptions = useMemo(() => sites.filter((site) => site.registered), [sites]);
 
   const [page, setPage] = useState(() => {
     const p = parseInt(searchParams?.get('page') ?? '1', 10);
@@ -1220,7 +1258,10 @@ export default function AlertsPage() {
   );
 
   const cameraOptionsMeta = useMemo(
-    () => Array.from(registryCameraMap.values()),
+    () =>
+      Array.from(
+        new Map(Array.from(registryCameraMap.values()).map((meta) => [meta.key, meta])).values(),
+      ),
     [registryCameraMap],
   );
   const cameraFilterIsUnavailable =
@@ -1684,16 +1725,25 @@ export default function AlertsPage() {
   const totalSize = rowVirtualizer.getTotalSize();
 
   const [selectedAlert, setSelectedAlert] = useState<DisplayAlert | null>(null);
+  const selectedAlertTenantRef = useRef<string | null>(null);
+  const alertTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const selectAlert = (alert: DisplayAlert, trigger: HTMLButtonElement) => {
+    selectedAlertTenantRef.current = tenantId;
+    alertTriggerRef.current = trigger;
+    setSelectedAlert(alert);
+  };
   const linkedAlertId = searchParams?.get('alertId')?.trim() ?? '';
   const openedLinkedAlertRef = useRef('');
   useEffect(() => {
     const alertId = linkedAlertId.trim();
-    if (!alertId || openedLinkedAlertRef.current === alertId) return;
+    const selectionKey = JSON.stringify([tenantId, alertId]);
+    if (!alertId || openedLinkedAlertRef.current === selectionKey) return;
     const linkedAlert = combinedAlerts.find((alert) => alert.id.trim() === alertId);
     if (!linkedAlert) return;
-    openedLinkedAlertRef.current = alertId;
+    openedLinkedAlertRef.current = selectionKey;
+    selectedAlertTenantRef.current = tenantId;
     setSelectedAlert(linkedAlert);
-  }, [combinedAlerts, linkedAlertId]);
+  }, [combinedAlerts, linkedAlertId, tenantId]);
 
   const matchingAlertsTotal = Math.max((total ?? 0) + liveOnlyCount, filteredAlerts.length);
   const visibleStart = filteredAlerts.length > 0 ? (page - 1) * limit + 1 : 0;
@@ -1720,6 +1770,7 @@ export default function AlertsPage() {
     () => (
       <AlertFiltersContent
         filtersState={filtersState}
+        siteOptions={siteOptions}
         alertTypeOptions={alertTypeOptions}
         categoryOptions={categoryOptions}
         tagOptions={tagOptions}
@@ -1731,6 +1782,7 @@ export default function AlertsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       filtersState.filters, // re-render filter panel when filter values change
+      siteOptions,
       alertTypeOptions,
       categoryOptions,
       tagOptions,
@@ -1752,6 +1804,21 @@ export default function AlertsPage() {
   return (
     <MenuRouteGate menuId="alerts">
       <div className="flex h-full flex-col gap-4 overflow-x-hidden">
+        {filtersState.filters.siteId !== 'all' && (
+          <p
+            data-testid="alerts-site-scope"
+            role={
+              siteOptions.some((site) => site.id === filtersState.filters.siteId)
+                ? undefined
+                : 'alert'
+            }
+            className="text-sm"
+          >
+            {t('filters.site')}:{' '}
+            {siteOptions.find((site) => site.id === filtersState.filters.siteId)?.name ??
+              `${filtersState.filters.siteId} (${t('filters.siteUnavailable')})`}
+          </p>
+        )}
         {/* Live badge strip above table — mobile visible since TopBar PanelRight handles filter trigger */}
         {liveOnlyCount > 0 && (
           <div className="flex items-center gap-2">
@@ -1933,7 +2000,7 @@ export default function AlertsPage() {
                   ) : (
                     <div className="divide-border/40 divide-y">
                       {filteredAlerts.map((alert) => (
-                        <MobileAlertCard key={alert.id} alert={alert} onSelect={setSelectedAlert} />
+                        <MobileAlertCard key={alert.id} alert={alert} onSelect={selectAlert} />
                       ))}
                     </div>
                   )}
@@ -2010,7 +2077,7 @@ export default function AlertsPage() {
                             width: '100%',
                             transform: `translateY(${row.start}px)`,
                           }}
-                          onClick={() => setSelectedAlert(alert)}
+                          onClick={(event) => selectAlert(alert, event.currentTarget)}
                         >
                           {/* Time — short on mobile */}
                           <span className="text-foreground text-xs font-medium">
@@ -2184,8 +2251,13 @@ export default function AlertsPage() {
         </div>
 
         <AlertSheet
-          alert={selectedAlert}
+          alert={
+            selectedAlert && selectedAlertTenantRef.current === tenantId
+              ? (combinedAlerts.find((alert) => alert.id === selectedAlert.id) ?? selectedAlert)
+              : null
+          }
           navigationSearch={searchParams?.toString() ?? ''}
+          returnFocusTo={alertTriggerRef.current}
           onClose={() => setSelectedAlert(null)}
         />
       </div>
@@ -2196,10 +2268,12 @@ export default function AlertsPage() {
 function AlertSheet({
   alert,
   navigationSearch,
+  returnFocusTo,
   onClose,
 }: {
   alert: DisplayAlert | null;
   navigationSearch: string;
+  returnFocusTo: HTMLButtonElement | null;
   onClose: () => void;
 }) {
   const tDashboard = useTranslations('dashboard');
@@ -2207,11 +2281,31 @@ function AlertSheet({
   const severityLabel = useSeverityLabel();
   const warningCopy = useAlertWarningCopy();
   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const [mediaLoading, setMediaLoading] = useState(true);
+  const [mediaRetryToken, setMediaRetryToken] = useState(0);
+  const mediaTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
   const [deliveriesFailed, setDeliveriesFailed] = useState(false);
   const warnings = alert ? buildAlertWarnings(alert, warningCopy) : [];
   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
+  const mediaUrl = mediaDialog === 'clip' ? evidenceMedia.videoUrl : evidenceMedia.imageUrl;
+  const mediaSrc = mediaUrl && mediaRetryToken > 0
+    ? `${mediaUrl}${mediaUrl.includes('?') ? '&' : '?'}retry=${mediaRetryToken}`
+    : mediaUrl;
+  useEffect(() => {
+    setMediaFailed(false);
+    setMediaLoading(true);
+    setMediaRetryToken(0);
+  }, [alert?.id, evidenceMedia.imageUrl, evidenceMedia.videoUrl]);
+  const openMediaDialog = (kind: 'snapshot' | 'clip', trigger: HTMLButtonElement) => {
+    mediaTriggerRef.current = trigger;
+    setMediaFailed(false);
+    setMediaLoading(true);
+    setMediaRetryToken(0);
+    setMediaDialog(kind);
+  };
   const rule = alert ? extractAiRuleAlertExportFields(alert.payload) : {};
   const cameraParams = new URLSearchParams(navigationSearch);
   const recordingParams = new URLSearchParams(navigationSearch);
@@ -2284,11 +2378,20 @@ function AlertSheet({
   return (
     <>
       <Sheet open={!!alert} onOpenChange={(open) => !open && onClose()}>
-        <SheetContent side="right" className="w-full max-w-lg space-y-4 overflow-x-hidden">
+        <SheetContent
+          side="right"
+          className="w-full max-w-lg space-y-4 overflow-x-hidden"
+          onCloseAutoFocus={(event) => {
+            if (returnFocusTo?.isConnected) {
+              event.preventDefault();
+              returnFocusTo.focus();
+            }
+          }}
+        >
           {alert && (
             <>
               <SheetHeader>
-                <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
+                <SheetTitle className="flex flex-wrap items-center gap-2 pr-6 text-lg font-semibold">
                   <Badge variant="outline" className="uppercase">
                     {severityLabel(alert.severity)}
                   </Badge>
@@ -2297,9 +2400,9 @@ function AlertSheet({
                       alertCategoryLabelKey(alert.category as AlertFilterState['category']),
                     )}
                   </Badge>
-                  {alert.typeLabel}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{alert.typeLabel}</span>
                 </SheetTitle>
-                <SheetDescription className="text-muted-foreground text-sm">
+                <SheetDescription className="text-muted-foreground min-w-0 text-sm [overflow-wrap:anywhere]">
                   {new Date(alert.ts).toLocaleString()} - {alert.cameraName}
                 </SheetDescription>
                 {(alert.floorName || alert.zoneName) && (
@@ -2342,8 +2445,8 @@ function AlertSheet({
               {(evidenceMedia.imageUrl || evidenceMedia.videoUrl) && (
                 <button
                   type="button"
-                  onClick={() =>
-                    evidenceMedia.imageUrl ? setMediaDialog('snapshot') : setMediaDialog('clip')
+                  onClick={(event) =>
+                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip', event.currentTarget)
                   }
                   className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
                   aria-label={tDashboard('alertSheet.openSnapshotPreview')}
@@ -2364,7 +2467,7 @@ function AlertSheet({
               {evidenceMedia.videoUrl && (
                 <button
                   type="button"
-                  onClick={() => setMediaDialog('clip')}
+                  onClick={(event) => openMediaDialog('clip', event.currentTarget)}
                   className="text-primary text-left text-sm underline"
                 >
                   {t('detail.viewClip')}
@@ -2372,19 +2475,34 @@ function AlertSheet({
               )}
               <div className="flex min-w-0 flex-wrap gap-2">
                 {alert.cameraId && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-auto min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  >
                     <Link href={cameraHref as Route}>{tDashboard('alertSheet.openLiveFeed')}</Link>
                   </Button>
                 )}
                 {alert.cameraId && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-auto min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  >
                     <Link href={recordingHref as Route}>
                       {tDashboard('alertSheet.openRecording')}
                     </Link>
                   </Button>
                 )}
                 {rule.aiRuleId && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-auto min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  >
                     <Link href={ruleHref as Route}>
                       {rule.aiRuleName || tDashboard('alertSheet.openRule')}
                     </Link>
@@ -2433,7 +2551,15 @@ function AlertSheet({
         </SheetContent>
       </Sheet>
       <Dialog open={mediaDialog !== null} onOpenChange={(open) => !open && setMediaDialog(null)}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-5xl p-4">
+        <DialogContent
+          className="w-[calc(100vw-2rem)] max-w-5xl p-4"
+          onCloseAutoFocus={(event) => {
+            if (mediaTriggerRef.current?.isConnected) {
+              event.preventDefault();
+              mediaTriggerRef.current.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               {mediaDialog === 'clip'
@@ -2447,25 +2573,46 @@ function AlertSheet({
             </DialogDescription>
           </DialogHeader>
           <div className="bg-muted/30 overflow-hidden rounded-lg border">
-            {mediaDialog === 'clip' && evidenceMedia.videoUrl ? (
+            {mediaFailed ? (
+              <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-sm">
+                <p>{tDashboard('alertSheet.mediaUnavailable')}</p>
+                <Button variant="outline" onClick={() => {
+                  setMediaRetryToken((value) => value + 1);
+                  setMediaFailed(false);
+                  setMediaLoading(true);
+                }}>
+                  {tDashboard('alertSheet.historyRetry')}
+                </Button>
+              </div>
+            ) : mediaDialog === 'clip' && mediaSrc ? (
               <video
-                key={evidenceMedia.videoUrl}
-                src={evidenceMedia.videoUrl}
+                key={mediaSrc}
+                src={mediaSrc}
                 className="max-h-[75vh] w-full bg-black"
                 controls
                 autoPlay
                 playsInline
+                onLoadedData={() => setMediaLoading(false)}
+                onError={() => setMediaFailed(true)}
               />
-            ) : evidenceMedia.imageUrl ? (
+            ) : mediaDialog === 'snapshot' && mediaSrc ? (
               <img
-                src={evidenceMedia.imageUrl}
+                key={mediaSrc}
+                src={mediaSrc}
                 alt={tDashboard('alertSheet.snapshotAlt')}
                 className="max-h-[75vh] w-full object-contain"
+                onLoad={() => setMediaLoading(false)}
+                onError={() => setMediaFailed(true)}
               />
             ) : (
               <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
                 {tDashboard('alertSheet.mediaUnavailable')}
               </div>
+            )}
+            {mediaSrc && mediaLoading && !mediaFailed && (
+              <p role="status" className="text-muted-foreground p-3 text-center text-sm">
+                {tDashboard('alertSheet.mediaLoading')}
+              </p>
             )}
           </div>
         </DialogContent>

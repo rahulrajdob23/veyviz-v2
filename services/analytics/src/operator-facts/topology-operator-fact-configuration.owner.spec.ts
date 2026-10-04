@@ -84,6 +84,16 @@ describe('TopologyOperatorFactConfigurationOwner', () => {
     ).toThrow('invalid reporting policy');
   });
 
+  it.each([{ allowedCameraIds: [] }, { allowedCameraIds: ['canonical-camera-a'] }])('forwards the exact authorized camera scope %j', async ({ allowedCameraIds }) => {
+    const send = jest.fn().mockReturnValue(of(reply));
+    const owner = new TopologyOperatorFactConfigurationOwner({ send } as unknown as ClientProxy);
+    await expect(owner.read({ ...target, allowedCameraIds })).resolves.toEqual(reply);
+    expect(send).toHaveBeenCalledWith(
+      { cmd: TOPOLOGY_OPERATOR_FACT_CONFIGURATION_COMMAND },
+      { ...target, allowedCameraIds, internalToken: 'test-token' },
+    );
+  });
+
   it('does not mistake absent owner records for zero or complete exterior coverage', () => {
     const parsed = parseTopologyOperatorFactOwnerSnapshot(reply, target);
     expect(parsed.authority.areas).toEqual([]);

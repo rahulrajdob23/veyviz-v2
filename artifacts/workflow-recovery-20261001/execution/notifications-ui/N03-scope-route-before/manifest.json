@@ -1,0 +1,22 @@
+{
+  "cause": "Exact GET delivery-history route absent from scoped fallback; Gateway awaits native tenant/camera-authorized detail before notification list.",
+  "actualBefore": "N03-readonly-2026-10-03T07-05-10.796Z-77759ea1-14c3-425c-be9e-e3851e743773.json",
+  "regressionBefore": {
+    "sameSiteGET": "ForbiddenException: insufficient permission",
+    "siblingAndWriteDenials": 3
+  },
+  "files": [
+    {
+      "source": "services/api-gateway/src/auth/permissions.guard.ts",
+      "before": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N03-scope-route-before/permissions.guard.ts",
+      "beforeSha256": "a83aa5c6da7f33d691ad6c980b567b7e0a2e53d5f46b66577d371bd641c1d6cf",
+      "afterSha256": "06ca64dde7f5eeee08ddc61cb0b3f12ed369d717e066c6e8c28917f2bc4d642d"
+    },
+    {
+      "source": "services/api-gateway/src/auth/permissions.guard.spec.ts",
+      "before": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N03-scope-route-before/permissions.guard.spec.ts",
+      "beforeSha256": "c714590c61b58df0b8459adb508e35828d488142ea1428996b5197c4df84dea9",
+      "afterSha256": "13a637900374092dbc5ee1055d0b7aae9ea2ff4d0cef1ec437d6af60d7736faf"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "completed": false,
+  "runId": "199705cf-e5b3-4f2b-85e2-331fbf106aaa",
+  "containerName": "workflow-native-keycloak-199705cf-e5b3-4f2b-85e2-331fbf106aaa",
+  "imageTag": "quay.io/keycloak/keycloak:24.0.4",
+  "imageDigest": "sha256:ff02c932f0249c58f32b8ff1b188a48cc90809779a3a05931ab67f5672400ad0",
+  "hostPort": 50620,
+  "memoryBytes": 805306368,
+  "javaHeap": "-Xms384m -Xmx384m",
+  "volumes": [],
+  "externalNetworkPublished": false,
+  "secretValuesInFilesLogsArtifacts": false,
+  "generatedClientSecretKeys": [
+    "KEYCLOAK_CLIENT_SECRET_API",
+    "KEYCLOAK_CLIENT_SECRET_WEB",
+    "KEYCLOAK_CLIENT_SECRET_BRIDGE",
+    "MOBILE_OIDC_NATIVE_CLIENT_SECRET"
+  ],
+  "stage": "connected_native_check",
+  "cleanup": {
+    "createAttempted": true,
+    "created": true,
+    "started": true,
+    "stopped": true,
+    "otherContainersTouched": false,
+    "containerRemoved": false
+  },
+  "freeMemoryBytesAtGate": 1883185152,
+  "checker": "customer-native-policy-keycloak-connected.cjs",
+  "baseUrl": "http://127.0.0.1:50620/keycloak",
+  "readiness": {
+    "status": 200,
+    "issuerPath": "/keycloak/realms/master"
+  },
+  "connectedCheckExitCode": 1,
+  "error": {
+    "name": "Error",
+    "code": "connected_check_exit_1"
+  },
+  "failedStage": "connected_native_check"
+}

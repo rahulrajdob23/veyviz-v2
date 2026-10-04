@@ -1,0 +1,26 @@
+{
+  "at": "2026-10-03T03:54:47.251Z",
+  "status": 200,
+  "contentType": "image/png",
+  "bytes": 68,
+  "sha256": "95c8fb4766cc215f2ed5a9ea3684154ce62d18c9db3b7a80c8e5ab24929e7c2a",
+  "requests": [
+    {
+      "method": "GET",
+      "key": "tenants/owned-da05-preflight/alerts/owned-da05-healthy-bounded-transport-preflight/snapshot.png",
+      "mode": "healthy",
+      "media": false,
+      "range": null,
+      "at": "2026-10-03T03:54:47.232Z"
+    },
+    {
+      "method": "GET",
+      "key": "tenants/owned-da05-preflight/alerts/owned-da05-healthy-bounded-transport-preflight/snapshot.png",
+      "mode": "healthy",
+      "media": true,
+      "range": null,
+      "at": "2026-10-03T03:54:47.245Z"
+    }
+  ],
+  "qualification": "Actual GatewayStorage + installed Google SDK owned loopback object transport preflight only; no product UI admission claim."
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "relative": "services/tenancy/src/iam-identity-provisioner.ts",
+    "before": "9e7f471228816e86e7f619518af280feccaebd30d108f126c5cb503be223aefb",
+    "after": "ca877ffde9349075238d8007dbceaa6b4c81f100bf4b4db480fbe6f98710da92",
+    "eol": "\r\n"
+  },
+  {
+    "relative": "services/tenancy/src/iam-identity-provisioner.spec.ts",
+    "before": "1cc0e61eb054e961aff6c18b6d7fa282ef9e9fcfb4637b16e9fc1e67ca2c1b43",
+    "after": "8085adb04af29c2d1f8423d8573cb1bf14b81a6ade5d9f2799b223b5ed967f1a",
+    "eol": "\r\n"
+  },
+  {
+    "relative": "services/iam/src/tenant-client-reconcile.main.ts",
+    "before": "bf919d2988290bffb6941b9dc872ab86a44a714bfc6ed1b06a5f5b461e4b5be4",
+    "after": "a162222dec2334ec058450ce9e5f77df40285b03ac4fb9fc293693be7f7ab18f",
+    "eol": "\r\n"
+  },
+  {
+    "relative": "services/iam/src/tenant-client-reconcile.main.ts",
+    "before": "a162222dec2334ec058450ce9e5f77df40285b03ac4fb9fc293693be7f7ab18f",
+    "after": "d4060ae16e362787bb321564918ca1b9cf99942adfd1984c572e534d414c8787",
+    "eol": "\r\n"
+  },
+  {
+    "relative": "services/iam/src/tenant-client-reconcile.main.spec.ts",
+    "before": "b64f6fa21cc6d9f81afbcd20a57de9d210877ce921ae460146a6ff1d461afb75",
+    "after": "d2c593ff1f953553baa7f415ec8f98d3dfbebfc721804a83417105fcb6b322cc",
+    "eol": "\r\n"
+  },
+  {
+    "relative": "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+    "before": "a05c789b891eb25119c88c41125ba184813c4292d1cf5a0516f258b3ed59c496",
+    "after": "e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e",
+    "eol": "\r\n"
+  },
+  {
+    "relative": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+    "before": "a6de28f80eb5605ed3f942f2101bcbb62122e40cc951121dfcba2c498aa38dea",
+    "after": "35a063b9ecb5ab91fc75f270250ab7c8c4afb23a2ddda7c6507e9bfedef2b70e",
+    "eol": "\n"
+  }
+]

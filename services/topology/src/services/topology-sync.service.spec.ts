@@ -616,3 +616,22 @@ it('completes a publication before advancing a limited changes page', async () =
     correlationId: 'publication-1',
   });
 });
+
+
+it('machine opt-in preserves the publication cursor and immutable compiled payload while legacy changes strip only the opt-in field', async () => {
+  const fixture=require('../../../../artifacts/workflow-recovery-20261001/execution/drawing/D07-retained-compiled-fixture.json');
+  const payload={...fixture.calibration,measurementConfigProjection:fixture.projection};
+  const rows=[{seq:1,eventId:'compiled-1',correlationId:'publication-compiled',type:'topology.camera.upsert',entityType:'camera',entityId:'camera-1',occurredAt:new Date(),schemaVersion:1,payload:{id:'camera-1'}},
+    {seq:2,eventId:'compiled-2',correlationId:'publication-compiled',type:'topology.cameraCalibration.upsert',entityType:'cameraCalibration',entityId:fixture.calibration.id,occurredAt:new Date(),schemaVersion:1,payload}];
+  const model={findOne:jest.fn().mockReturnValueOnce(createSortedLeanQuery({seq:1})).mockReturnValueOnce(createSortedLeanQuery({seq:2})).mockReturnValueOnce(createSortedLeanQuery({seq:1})).mockReturnValueOnce(createSortedLeanQuery({seq:2})),find:jest.fn()
+    .mockReturnValueOnce(createSortedLeanQuery([rows[0]])).mockReturnValueOnce(createSortedLeanQuery([rows[1]]))
+    .mockReturnValueOnce(createSortedLeanQuery([rows[0]])).mockReturnValueOnce(createSortedLeanQuery([rows[1]]))};
+  const service=new TopologySyncService({} as never,{} as never,{} as never,{} as never,{} as never,model as never,{} as never);
+  const legacy=await service.listChanges(fixture.calibration.tenantId,'0',1,undefined);
+  const opted=await service.listChanges(fixture.calibration.tenantId,'0',1,undefined,true);
+  expect(legacy.data.nextCursor).toBe('2');expect(opted.data.nextCursor).toBe('2');
+  expect(legacy.data.changes.map(x=>x.publicationId)).toEqual(opted.data.changes.map(x=>x.publicationId));
+  expect(legacy.data.changes[1].payload).toEqual(fixture.calibration);
+  expect(opted.data.changes[1].payload).toEqual(payload);expect(rows[1].payload).toEqual(payload);
+  expect(model.find).toHaveBeenCalledWith(expect.objectContaining({tenantId:fixture.calibration.tenantId}));
+});

@@ -6,8 +6,44 @@ import {
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ProblemDetailsFilter } from './problem.filter';
+import { MediaRangeNotSatisfiableException } from '../services/storage.service';
 import { tenantSuspendedException } from '../auth/tenant-state';
 import type { AppI18nService } from '../i18n/app-i18n.service';
+
+describe('trusted local media range response headers', () => {
+  function caught(error: unknown) {
+    const i18n = { localeFromRequest: () => 'en', t: (key: string) => key,
+      translateMessage: (value: unknown) => typeof value === 'string' ? value : undefined,
+      formatValidationErrors: () => [] } as unknown as AppI18nService;
+    const response = { status: jest.fn().mockReturnThis(), type: jest.fn().mockReturnThis(),
+      json: jest.fn(), setHeader: jest.fn() };
+    new ProblemDetailsFilter(i18n).catch(error, { switchToHttp: () => ({
+      getResponse: () => response, getRequest: () => ({ method: 'GET', url: '/api/media/recordings/owned/clip' }),
+    }) } as never);
+    return response;
+  }
+
+  it.each([0, 12, Number.MAX_SAFE_INTEGER])('preserves local416 and bounded known size%s', (size) => {
+    const response = caught(new MediaRangeNotSatisfiableException(size));
+    expect(response.status).toHaveBeenCalledWith(416);
+    expect(response.setHeader).toHaveBeenCalledWith('Content-Range', `bytes */${size}`);
+    expect(response.setHeader).toHaveBeenCalledWith('Accept-Ranges', 'bytes');
+    expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
+    expect(response.json).toHaveBeenCalledWith(expect.objectContaining({ status: 416 }));
+  });
+
+  it.each([
+    new HttpException({ statusCode: 416, message: 'refused', contentRange: 'bytes */12' }, 416),
+    { statusCode: 416, message: 'refused', contentRange: 'bytes */12' },
+    new HttpException({ message: 'bad', contentRange: 'bytes */12\r\nX-Injected: value' }, 400),
+    new MediaRangeNotSatisfiableException(Number.POSITIVE_INFINITY),
+    new MediaRangeNotSatisfiableException(Number.MAX_SAFE_INTEGER + 1),
+  ])('does not propagate arbitrary/unsafe error metadata as response headers', (error) => {
+    const response = caught(error);
+    expect(response.setHeader.mock.calls.some(([name]) => name === 'Content-Range' || name === 'Accept-Ranges')).toBe(false);
+    expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
+  });
+});
 
 describe('ProblemDetailsFilter log sanitization', () => {
   const originalError = Logger.prototype.error;

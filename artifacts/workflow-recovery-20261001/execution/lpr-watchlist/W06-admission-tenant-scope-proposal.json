@@ -1,0 +1,154 @@
+{
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "status": "PENDING specific human tenant-subset authorization",
+  "originalPacketSha256": "ca0dbe5686ff57f792ce97e5615d3c75e1cb3603c7ee74af94ca42f6c699f6f6",
+  "executed": false,
+  "roles": [
+    {
+      "id": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "name": "W06 isolated operator site reads",
+      "tenantId": "f06-8c48a3cf",
+      "builtIn": false,
+      "permissionIds": [
+        "alerts.alerts.read",
+        "recording.files.read",
+        "camera.registry.read",
+        "topology.sites.read",
+        "analytics.infrastructure.read"
+      ],
+      "subject": "REAL_KEYCLOAK_OPERATOR_SUB_PENDING",
+      "bindingId": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "humanKey": "operator"
+    },
+    {
+      "id": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+      "bindingId": "35f15049-98a9-414a-a286-074db1d25804",
+      "name": "W06 isolated operator tenant Watchlist Reports",
+      "humanKey": "operator",
+      "tenantId": "f06-8c48a3cf",
+      "builtIn": false,
+      "subject": "REAL_KEYCLOAK_OPERATOR_SUB_PENDING",
+      "scope": "global",
+      "permissionIds": [
+        "watchlist.people.read",
+        "watchlist.matches.read",
+        "report.summary.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "id": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "name": "W06 isolated viewer site reads",
+      "tenantId": "f06-8c48a3cf",
+      "builtIn": false,
+      "permissionIds": [
+        "alerts.alerts.read",
+        "recording.files.read",
+        "camera.registry.read",
+        "topology.sites.read",
+        "analytics.infrastructure.read"
+      ],
+      "subject": "REAL_KEYCLOAK_VIEWER_SUB_PENDING",
+      "bindingId": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "humanKey": "viewer"
+    },
+    {
+      "id": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+      "bindingId": "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+      "name": "W06 isolated viewer tenant Watchlist Reports",
+      "humanKey": "viewer",
+      "tenantId": "f06-8c48a3cf",
+      "builtIn": false,
+      "subject": "REAL_KEYCLOAK_VIEWER_SUB_PENDING",
+      "scope": "global",
+      "permissionIds": [
+        "watchlist.people.read",
+        "watchlist.matches.read",
+        "report.summary.read"
+      ]
+    },
+    {
+      "id": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "name": "W06 isolated foreign viewer site reads",
+      "tenantId": "w06-foreign-26ad8a14",
+      "builtIn": false,
+      "permissionIds": [
+        "alerts.alerts.read",
+        "recording.files.read",
+        "camera.registry.read",
+        "topology.sites.read",
+        "analytics.infrastructure.read"
+      ],
+      "subject": "REAL_KEYCLOAK_FOREIGN_SUB_PENDING",
+      "bindingId": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+      "scope": "site",
+      "scopeId": "W06-foreign-site-26ad8a14",
+      "humanKey": "foreign"
+    },
+    {
+      "id": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+      "bindingId": "ed120b33-516e-495f-97de-70a03a34b62c",
+      "name": "W06 isolated foreign viewer tenant Watchlist Reports",
+      "humanKey": "foreign",
+      "tenantId": "w06-foreign-26ad8a14",
+      "builtIn": false,
+      "subject": "REAL_KEYCLOAK_FOREIGN_SUB_PENDING",
+      "scope": "global",
+      "permissionIds": [
+        "watchlist.people.read",
+        "watchlist.matches.read",
+        "report.summary.read"
+      ]
+    }
+  ],
+  "newRoleCount": 6,
+  "newBindingCount": 6,
+  "newHumans": 3,
+  "newRealms": 2,
+  "exactAddedCatalogKeys": [
+    "watchlist.people.read",
+    "watchlist.matches.read",
+    "watchlist.people.write",
+    "analytics.infrastructure.read",
+    "report.summary.read"
+  ],
+  "sourcePins": {
+    "services/iam/src/domain/iam.service.ts": "62d241ba288bf2b2bef4d7016ab8c3ddec5afda44684d4650b7e31182375e5db",
+    "services/iam/dist/domain/iam.service.js": "021df803385d6bd45895a448159ee99d04ca9674e6aaeba16c1ada98a6090c6a",
+    "services/iam/src/models/iam-principal-binding.model.ts": "8e84dc0228ff97d35eee1336c3a9beb17e31cdf0200efd816cf449ee3026a816",
+    "services/iam/src/models/iam-role-permission.model.ts": "c48926a328817d08f0f2f02189a5b9cf4d2706f339e2df280eaff258dc62f4bf",
+    "services/api-gateway/src/auth/permissions.guard.ts": "bf0eccff211dbddeaa919969e6bf747f4806511c8f4982b2ca49c9a0d933f53e",
+    "services/api-gateway/dist/auth/permissions.guard.js": "fc33f84f9496b5dc993bb4625c6eaaa65d5de4aeab577853db7d737ea3392192",
+    "services/api-gateway/src/api/iam/iam.controller.ts": "d0236b32df43415be9657f6b7e64999068c8ce933bf95752821f25fba1addbec",
+    "services/api-gateway/src/api/reports/reports.controller.ts": "254727be3e70ec22f4de25bca3be94b73f195440297ecd8a14ca12254516718b"
+  },
+  "bindingGranularity": {
+    "roleMutator": "IamService.upsertRole:1213",
+    "bindingMutator": "IamService.upsertBinding:1648",
+    "bindingValidation": "resolveRolePermissionsForValidation(tenantId,roleId); one roleId/scope/scopeId applies to the whole role",
+    "rolePermissionSchema": "tenantId,roleId,permissionId; no per-action scope",
+    "globalScope": "native scope=global; tenantId remains authoritative, scopeId omitted"
+  },
+  "preserved": {
+    "originalF06Role": {
+      "id": "8fa8ce38-5904-4542-b927-11e07faa95c6",
+      "sha256": "36c0b4cb2f20a2256c553b1361dc8a5d2190dd3ddb453544b60e694310d7cfbc"
+    },
+    "original26WholeCollections": true,
+    "originalApprovedPacketBytes": true,
+    "machineIdentitiesAndCertificates": true,
+    "existingRealmsAndUsers": true
+  },
+  "qualifications": [
+    "All Alerts/Recordings/Analytics and topology camera/site reads remain SITE scoped.",
+    "Global bindings contain only the Watchlist/Reports subset; foreign read keys exist solely in its separate new realm, with no owned-camera site grant.",
+    "No additional permission verb, catalog action, human, realm or machine client is proposed.",
+    "Actual signed subject UUIDs must come from the three real Keycloak accounts; no borrowed identity.",
+    "The original approved three mixed SITE roles have never been created. This pending proposal replaces their planned permission sets and adds only three new tenant-subset roles/bindings.",
+    "Actual Alert incident/preview UI routes still require a separate native guard correction or an explicit execution hold; no global Alerts workaround."
+  ]
+}

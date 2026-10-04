@@ -159,7 +159,7 @@ export async function issueWsTicket(
   const ticket = await new SignJWT({
     tenantId: user.tenantId,
     roles: user.roles,
-    ...(scope === 'dashboard-stats'
+    ...(['alerts', 'dashboard', 'lnpr', 'dashboard-stats'].includes(scope)
       ? {
           principalIds: user.principalIds,
           sourceIp: sourceIp?.trim() || undefined,
@@ -211,14 +211,18 @@ export async function consumeWsTicketForScopes(
       ? payload.roles.filter((role): role is string => typeof role === 'string')
       : [];
     const principalIds = Array.isArray(payload.principalIds)
-      ? payload.principalIds.filter(
-          (id): id is string =>
-            typeof id === 'string' && id.length > 0 && id.length <= 128,
+      ? Array.from(
+          new Set(
+            payload.principalIds
+              .filter((id): id is string => typeof id === 'string')
+              .map((id) => id.trim())
+              .filter((id) => id.length > 0 && id.length <= 128),
+          ),
         )
       : [];
     const sourceIp =
       typeof payload.sourceIp === 'string' && payload.sourceIp.length <= 128
-        ? payload.sourceIp
+        ? payload.sourceIp.trim() || undefined
         : undefined;
     const sid =
       typeof payload.sid === 'string' ? payload.sid.trim() : undefined;

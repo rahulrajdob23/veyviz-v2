@@ -1,0 +1,18 @@
+const fs = require('node:fs');
+const file = 'services/topology/src/services/measurement-workflow.mongo.spec.ts';
+let source = fs.readFileSync(file,'utf8');
+const start = source.indexOf('      // Actual Analytics controller/owner');
+const end = source.indexOf('      await delivery.drain();', start);
+if(start<0 || end<start) throw Error('Fixture markers missing');
+let block = source.slice(start,end);
+block = block.replace('const { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema }', 'const { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema }');
+block = block.replace('      const portProbe = createServer();', `      const { MeasurementV2Service } = require('../../../analytics/dist/services/measurement-v2.service');
+      const measurementRuntime = new MeasurementV2Service(connection);
+      const portProbe = createServer();`);
+block = block.replace('          { provide: MeasurementConfigProjectionService, useValue: projectionOwner },', '          { provide: MeasurementConfigProjectionService, useValue: projectionOwner },\n          { provide: MeasurementV2Service, useValue: measurementRuntime },');
+block = block.replace('      await tcpOwner.listen();', '      await tcpOwner.listen();\n      measurementRuntime.onModuleDestroy(); // Deterministic manually driven episode sweeps in this fixture.');
+source = source.slice(0,start) + source.slice(end);
+const insert = source.indexOf('      const drawing = new DrawingRevisionsService(');
+source = source.slice(0,insert) + block + source.slice(insert);
+source = source.replace('        counters,\n        outbox,\n      );','        counters,\n        outbox,\n        delivery,\n      );');
+fs.writeFileSync(file,source);

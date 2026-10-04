@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BadRequestException, UnprocessableEntityException } from '@nestjs/common';
+import { CameraCalibrationDraftInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
 import { CameraCalibrationsService } from './camera-calibrations.service';
 
 function query<T>(value: T) {
@@ -12,6 +13,10 @@ function query<T>(value: T) {
 }
 
 describe('CameraCalibrationsService', () => {
+  const reviewed = {
+    expectedDraftUpdatedAt: '2026-04-15T10:00:00.000Z',
+    publishRequestId: 'publication-1',
+  };
   const camera = {
     id: 'agent-1-cam-01',
     tenantId: 'tenant-a',
@@ -42,6 +47,141 @@ describe('CameraCalibrationsService', () => {
     perimeterPolygons: [],
     ignoreRegions: [],
   };
+
+  it.each(['Mars/Olympus_Mons', 'Asia/Kolkataa'])('refuses canonical schedule %s before the draft CAS, revision, projection, or receipt writes', async (timezone) => {
+    const draft = {
+      schemaVersion: '1', frame: draftInput.frame, entranceLines: [], ignoreRegions: [],
+      perimeterPolygons: [{ id: 'queue-area', name: 'Queue', enabled: true, areaType: 'queue', points: [{x:0.1,y:0.1},{x:0.8,y:0.1},{x:0.8,y:0.8}], rule: { ruleId:'queue-rule',intent:'queue_zone' } }],
+      updatedAt: new Date(reviewed.expectedDraftUpdatedAt),
+      drawingRuleSet: { schemaVersion:'2', bindings:[{measurementBindingId:'queue-binding',geometryId:'queue-area',measurementKind:'queue_depth',intent:'queue_zone',objectClass:'person',requiredCapabilities:[],currentAnalyticsEnabled:true,historyAnalyticsEnabled:true,siteOccupancyContribution:false,freshnessThresholdSeconds:30,enabled:true}], rules:[{ruleId:'queue-rule',name:'Queue rule',geometryId:'queue-area',measurementBindingIds:['queue-binding'],condition:{operator:'all',predicates:[{predicate:'queue_depth',comparison:'gte',value:12}]},schedule:{mode:'always_active',timezone,windows:[]},episodePolicy:{clearDurationSeconds:0,cooldownSeconds:0,evidenceLossGraceSeconds:0},enabled:true,reviewStatus:'approved'}] },
+    };
+    const model = {
+      findOne: jest.fn()
+        .mockReturnValueOnce(query(null)) // Receipt does not exist.
+        .mockReturnValueOnce(query(draft))
+        .mockReturnValueOnce(query(null)), // No previously published calibration.
+      // If validation incorrectly accepts the timezone, capture the actual draft-CAS request.
+      // Returning no matched row stops the fixture at that write attempt without persistence.
+      findOneAndUpdate: jest.fn(() => query(null)),
+      updateOne: jest.fn(),
+    };
+    const revisions = { assertRuntimeCapabilities:jest.fn().mockResolvedValue(undefined), publishCalibrationRuleSet:jest.fn() };
+    const outbox = { withTransaction:jest.fn(async (_label, operation) => operation('session')), appendCameraCalibrationUpsert:jest.fn() };
+    const service = new CameraCalibrationsService(model as any,{findOne:()=>query(camera)} as any,{} as any,outbox as any,{} as any,undefined,undefined,revisions as any);
+    const rejection = await service.publishDraft('tenant-a',camera.id,{},undefined,reviewed).catch(error => error);
+    // Keep the attempted write first: a baseline failure prints the captured CAS operation.
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(rejection).toMatchObject({response:{message:'invalid camera calibration draft',issues:expect.arrayContaining([expect.objectContaining({path:'drawingRuleSet.rules.0.schedule.timezone'})])}});
+    expect(model.updateOne).not.toHaveBeenCalled();
+    expect(revisions.assertRuntimeCapabilities).not.toHaveBeenCalled();
+    expect(revisions.publishCalibrationRuleSet).not.toHaveBeenCalled();
+    expect(outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();
+  });
+
+  it('rejects a reviewed draft replaced by a second save before any publication writes', async () => {
+    const model = {
+      findOne: jest
+        .fn()
+        .mockReturnValueOnce(query(null))
+        .mockReturnValueOnce(
+          query({
+            ...draftInput,
+            updatedAt: new Date('2026-04-15T10:01:00.000Z'),
+          }),
+        ),
+      findOneAndUpdate: jest.fn(),
+    };
+    const outbox = { withTransaction: jest.fn(async (_label, operation) => operation('session')) };
+    const service = new CameraCalibrationsService(
+      model as any,
+      { findOne: () => query(camera) } as any,
+      {} as any,
+      outbox as any,
+      {} as any,
+    );
+    await expect(
+      service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed),
+    ).rejects.toThrow('Drawing draft changed');
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('returns the committed publication for an exact retry without reading the changed draft', async () => {
+    const committed = {
+      ...camera,
+      registryId: camera.id,
+      frame: draftInput.frame,
+      entranceLines: [],
+      perimeterPolygons: [],
+      status: 'published',
+      calibrationVersion: 4,
+      reviewedPublication: reviewed,
+      publicationResult: { status: 'published', calibrationVersion: 4 },
+      updatedAt: new Date(reviewed.expectedDraftUpdatedAt),
+    };
+    const model = { findOne: jest.fn(() => query(committed)), findOneAndUpdate: jest.fn() };
+    const service = new CameraCalibrationsService(
+      model as any,
+      { findOne: () => query(camera) } as any,
+      {} as any,
+      {
+        withTransaction: async (_label: string, operation: (session: string) => Promise<unknown>) =>
+          operation('session'),
+      } as any,
+      {} as any,
+    );
+    const result = await service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed);
+    expect(result.data.calibrationVersion).toBe(4);
+    expect(model.findOne).toHaveBeenCalledTimes(1);
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+    await expect(
+      service.publishDraft('tenant-a', camera.id, {}, undefined, {
+        ...reviewed,
+        expectedDraftUpdatedAt: '2026-04-15T10:02:00.000Z',
+      }),
+    ).rejects.toThrow('different reviewed draft');
+    await expect(
+      service.publishDraft('tenant-a', camera.id, {}, undefined, {
+        ...reviewed,
+        changeReason: 'altered',
+      }),
+    ).rejects.toThrow('different reviewed draft');
+    const read = await service.getForCamera('tenant-a', camera.id, reviewed.publishRequestId);
+    expect(read.data.publication?.result).toEqual(committed.publicationResult);
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('refuses reviewed publication in the explicit nontransactional fallback', async () => {
+    const model = { findOne: jest.fn() };
+    const service = new CameraCalibrationsService(
+      model as any,
+      {} as any,
+      {} as any,
+      {
+        withTransaction: async (_label: string, operation: (session: null) => Promise<unknown>) =>
+          operation(null),
+      } as any,
+      {} as any,
+    );
+    await expect(
+      service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed),
+    ).rejects.toThrow('requires MongoDB transaction support');
+    expect(model.findOne).not.toHaveBeenCalled();
+  });
+
+  it('requires a reviewed draft token and request ID at the owner boundary', async () => {
+    const outbox = { withTransaction: jest.fn() };
+    const service = new CameraCalibrationsService(
+      {} as any,
+      {} as any,
+      {} as any,
+      outbox as any,
+      {} as any,
+    );
+    await expect(service.publishDraft('tenant-a', camera.id)).rejects.toThrow(
+      'Reviewed draft timestamp',
+    );
+    expect(outbox.withTransaction).not.toHaveBeenCalled();
+  });
 
   it('saves a draft without appending a topology sync event', async () => {
     const savedDraft = {
@@ -125,8 +265,10 @@ describe('CameraCalibrationsService', () => {
       calibrationModel as any,
       cameraModel as any,
       { assertFrameReference: jest.fn().mockResolvedValue(undefined) } as any,
-      { appendCameraCalibrationUpsert: jest.fn() } as any,
+      { appendCameraCalibrationUpsert: jest.fn(), withTransaction: (_label: string, operation: (session: object) => unknown) => operation({}) } as any,
       { rebindForPublishedCalibration: jest.fn() } as any,
+      undefined, undefined, undefined,
+      { resolve: jest.fn().mockResolvedValue({ after_hours_entry: { key: 'after_hours_entry', enabled: true } }) } as any,
     );
 
     const input = {
@@ -189,6 +331,33 @@ describe('CameraCalibrationsService', () => {
     expect(calibrationModel.findOneAndUpdate.mock.calls[0][1].entranceLines[0].rule).toMatchObject({
       alertTypeKey: null,
     });
+  });
+
+  it.each([null, undefined])('refuses cleared legacy mapping %s before publication writes', async (alertTypeKey) => {
+    const line = { ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line', alertTypeKey } };
+    const draft = { ...draftInput, schemaVersion: '1', entranceLines: [line], updatedAt: new Date(reviewed.expectedDraftUpdatedAt), legacyAlertRuleIds: ['legacy-alert'] };
+    const model = { findOne: jest.fn().mockReturnValueOnce(query(null)).mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(null)), findOneAndUpdate: jest.fn(), updateOne: jest.fn() };
+    const outbox = { withTransaction: jest.fn(async (_label, operation) => operation('session')), appendCameraCalibrationUpsert: jest.fn() };
+    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, {} as any, outbox as any, {} as any);
+    await expect(service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed)).rejects.toThrow('Alert Type is required for edited alert rule legacy-alert');
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(model.updateOne).not.toHaveBeenCalled();
+    expect(outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();
+  });
+
+  it('retains a previously mapped legacy rule requirement across saves that omit the key', async () => {
+    const existing = { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line', alertTypeKey: 'mapped-type' } }], createdAt: new Date(0), updatedAt: new Date(0) };
+    const model = { findOne: jest.fn().mockReturnValue(query(existing)), findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)) };
+    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any);
+    await service.saveDraft('tenant-a', camera.id, { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line' } }] });
+    expect(model.findOneAndUpdate.mock.calls[0][1].legacyAlertRuleIds).toEqual(['legacy-alert']);
+  });
+
+  it('keeps unmapped counting-only legacy drafts outside the alert-mapping requirement', async () => {
+    const model = { findOne: jest.fn().mockReturnValue(query(null)), findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)) };
+    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any);
+    await service.saveDraft('tenant-a', camera.id, { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'count-only', intent: 'entry_line' } }] });
+    expect(model.findOneAndUpdate.mock.calls[0][1].legacyAlertRuleIds).toEqual([]);
   });
 
   it('publishes a draft with the next calibration version and emits a sync event', async () => {
@@ -254,7 +423,11 @@ describe('CameraCalibrationsService', () => {
       findOne: jest.fn().mockReturnValue(query(camera)),
     };
     const calibrationModel = {
-      findOne: jest.fn().mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(latest)),
+      findOne: jest
+        .fn()
+        .mockReturnValueOnce(query(null))
+        .mockReturnValueOnce(query(draft))
+        .mockReturnValueOnce(query(latest)),
       findOneAndUpdate: jest.fn().mockReturnValue(query(published)),
     };
     const outbox = {
@@ -274,6 +447,8 @@ describe('CameraCalibrationsService', () => {
         rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
         deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
       } as any,
+      undefined, undefined, undefined,
+      { resolve: jest.fn(async () => resolvedAlertTypes) } as any,
     );
 
     const resolvedAlertTypes = {
@@ -288,6 +463,7 @@ describe('CameraCalibrationsService', () => {
       'agent-1-cam-01',
       { actorId: 'admin-user' },
       resolvedAlertTypes,
+      reviewed,
     );
 
     expect(result.data.status).toBe('published');
@@ -325,6 +501,7 @@ describe('CameraCalibrationsService', () => {
 
   it('rejects an out-of-scope Alert Type on first publication even without saved criteria', async () => {
     const draft = {
+      updatedAt: new Date(reviewed.expectedDraftUpdatedAt),
       ...draftInput,
       entranceLines: [
         {
@@ -344,7 +521,11 @@ describe('CameraCalibrationsService', () => {
     };
     const cameraModel = { findOne: jest.fn().mockReturnValue(query(camera)) };
     const calibrationModel = {
-      findOne: jest.fn().mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(null)),
+      findOne: jest
+        .fn()
+        .mockReturnValueOnce(query(null))
+        .mockReturnValueOnce(query(draft))
+        .mockReturnValueOnce(query(null)),
       findOneAndUpdate: jest.fn(),
     };
     const outbox = {
@@ -359,6 +540,8 @@ describe('CameraCalibrationsService', () => {
       { assertFrameReference: jest.fn() } as any,
       outbox as any,
       { rebindForPublishedCalibration: jest.fn() } as any,
+      undefined, undefined, undefined,
+      { resolve: jest.fn().mockResolvedValue({ other_site_entry: { key: 'other_site_entry', enabled: true, scope: { siteIds: ['another-site'] } } }) } as any,
     );
 
     await expect(
@@ -373,6 +556,7 @@ describe('CameraCalibrationsService', () => {
             scope: { siteIds: ['another-site'] },
           },
         },
+        reviewed,
       ),
     ).rejects.toThrow('alert type other_site_entry is scoped to other sites');
     expect(calibrationModel.findOneAndUpdate).not.toHaveBeenCalled();
@@ -455,9 +639,15 @@ describe('CameraCalibrationsService', () => {
     );
 
     await expect(
-      service.publishDraft('tenant-a', 'agent-1-cam-01', {
-        actorId: 'admin-user',
-      }),
+      service.publishDraft(
+        'tenant-a',
+        'agent-1-cam-01',
+        {
+          actorId: 'admin-user',
+        },
+        undefined,
+        reviewed,
+      ),
     ).rejects.toThrow(BadRequestException);
     expect(calibrationModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();
@@ -526,9 +716,15 @@ describe('CameraCalibrationsService', () => {
     );
 
     await expect(
-      service.publishDraft('tenant-a', 'agent-1-cam-01', {
-        actorId: 'admin-user',
-      }),
+      service.publishDraft(
+        'tenant-a',
+        'agent-1-cam-01',
+        {
+          actorId: 'admin-user',
+        },
+        undefined,
+        reviewed,
+      ),
     ).rejects.toThrow(BadRequestException);
     expect(calibrationModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
@@ -652,4 +848,80 @@ describe('CameraCalibrationsService', () => {
       result.data,
     );
   });
+  function staleReplayFixture() {
+    const input = {
+      ...draftInput,
+      perimeterPolygons: [{ id: 'queue-area', areaType: 'queue', points: [{x:0.1,y:0.1},{x:0.8,y:0.1},{x:0.8,y:0.8}] }],
+      ignoreRegions: [{ id: 'ignore-area', points: [{x:0.1,y:0.1},{x:0.2,y:0.1},{x:0.2,y:0.2}] }],
+      detectionGate: { enabled: false, minConfidence: 0.5 },
+      drawingRuleSet: { schemaVersion:'2', bindings:[{measurementBindingId:'queue-binding',geometryId:'queue-area',measurementKind:'queue_depth',intent:'queue_zone',objectClass:'person',requiredCapabilities:[],currentAnalyticsEnabled:true,historyAnalyticsEnabled:true,siteOccupancyContribution:false,freshnessThresholdSeconds:30,enabled:true}], rules:[{ruleId:'queue-rule',name:'Queue rule',geometryId:'queue-area',measurementBindingIds:['queue-binding'],condition:{operator:'all',predicates:[{predicate:'queue_depth',comparison:'gte',value:12}]},schedule:{mode:'always_active',timezone:'UTC',windows:[]},episodePolicy:{clearDurationSeconds:0,cooldownSeconds:30,evidenceLossGraceSeconds:15},enabled:true,reviewStatus:'approved'}] },
+      validationErrors: [],
+    };
+    const current = { ...CameraCalibrationDraftInputSchema.parse(input), id:camera.id+':calibration:draft', tenantId:'tenant-a', registryId:camera.id, cameraId:camera.cameraId, agentId:camera.agentId, siteId:camera.siteId, status:'draft', createdAt:new Date(reviewed.expectedDraftUpdatedAt), updatedAt:new Date('2026-04-15T10:01:00.000Z'), createdBy:'original-actor', updatedBy:'original-actor' };
+    const model = { findOne:jest.fn(()=>query(current)), findOneAndUpdate:jest.fn(), updateOne:jest.fn() };
+    const cameras = { findOne:jest.fn(()=>query(camera)) };
+    const frames = { assertFrameReference:jest.fn().mockResolvedValue(undefined) };
+    const service = new CameraCalibrationsService(model as any,cameras as any,frames as any,{} as any,{} as any);
+    return {input:{...input,expectedDraftUpdatedAt:reviewed.expectedDraftUpdatedAt},current,model,cameras,frames,service};
+  }
+
+  it('returns the complete current normalized draft on exact stale save replay without writes or audit changes', async () => {
+    const f=staleReplayFixture(),before=JSON.stringify(f.current);
+    const result=await f.service.saveDraft('tenant-a',camera.id,f.input,{actorId:'retry-actor'});
+    expect(result.data.audit.updatedAt).toBe(f.current.updatedAt.toISOString());
+    expect(result.data.audit.updatedBy).toBe('original-actor');
+    expect(result.data.drawingRuleSet).toEqual(f.current.drawingRuleSet);
+    expect(result.data.ignoreRegions).toEqual(f.current.ignoreRegions);
+    expect(result.data.detectionGate).toEqual(f.current.detectionGate);
+    expect(JSON.stringify(f.current)).toBe(before);
+    expect(f.cameras.findOne).toHaveBeenCalledWith({tenantId:'tenant-a',id:camera.id});
+    expect(f.frames.assertFrameReference).toHaveBeenCalledTimes(1);
+    expect(f.model.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(f.model.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each(['frame','entranceLines','perimeterPolygons','ignoreRegions','detectionGate','drawingRuleSet','validationErrors'])('stale save with changed %s still conflicts and leaves current draft untouched', async field => {
+    const f=staleReplayFixture(),before=JSON.stringify(f.current),input:any=JSON.parse(JSON.stringify(f.input));
+    if(field==='frame')input.frame.width=1280;
+    else if(field==='detectionGate')input.detectionGate.minConfidence=0.7;
+    else if(field==='drawingRuleSet')input.drawingRuleSet.rules[0].condition.predicates[0].value=13;
+    else if(field==='validationErrors')input.validationErrors=[{code:'warning',message:'Changed warning',severity:'warning'}];
+    else input[field][0].name='Changed '+field;
+    await expect(f.service.saveDraft('tenant-a',camera.id,input)).rejects.toMatchObject({status:409});
+    expect(JSON.stringify(f.current)).toBe(before);
+    expect(f.model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('exact stale replay still validates schema version and immutable frame authority before returning', async () => {
+    const f=staleReplayFixture();
+    await expect(f.service.saveDraft('tenant-a',camera.id,{...f.input,schemaVersion:'2'})).rejects.toBeInstanceOf(BadRequestException);
+    f.frames.assertFrameReference.mockRejectedValueOnce(new UnprocessableEntityException('calibration frame hash mismatch'));
+    await expect(f.service.saveDraft('tenant-a',camera.id,f.input)).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(f.model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+});
+
+
+it.each([false,true])('compiled publication persists exact native projection in the same transaction before sync; persistenceFailure=%s', async failure => {
+  const f=require('../../../../artifacts/workflow-recovery-20261001/execution/drawing/D07-retained-compiled-fixture.json');
+  const session={},order:string[]=[],stamp=new Date(f.calibration.audit.updatedAt);
+  const draft={...f.calibration,status:'draft',id:'native-draft',updatedAt:stamp};
+  const published={...draft,status:'published',calibrationVersion:f.projection.calibrationVersion,id:f.calibration.id};
+  const model={findOneAndUpdate:jest.fn().mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(published)),
+    updateOne:jest.fn(()=>({exec:async()=>{order.push('persist');if(failure)throw new Error('projection store failed');}}))};
+  const outbox={withTransaction:jest.fn(async(_label,op)=>op(session)),appendCameraCalibrationUpsert:jest.fn(async()=>{order.push('sync');})};
+  const revisions={assertRuntimeCapabilities:jest.fn().mockResolvedValue(undefined),publishCalibrationRuleSet:jest.fn(async()=>{order.push('compile');return f.projection;})};
+  const service=new CameraCalibrationsService(model as any,{} as any,{} as any,outbox as any,{deactivateForCalibration:jest.fn()} as any,
+    undefined,undefined,revisions as any,{resolve:async()=>Object.fromEntries(f.calibration.drawingRuleSet.rules.filter((r: {alertTypeKey?: string})=>r.alertTypeKey).map((r: {alertTypeKey?: string})=>[r.alertTypeKey,{key:r.alertTypeKey,enabled:true,scope:{siteIds:[f.calibration.siteId]}}]))} as any);
+  jest.spyOn(service as any,'findPublication').mockResolvedValue(null);
+  jest.spyOn(service as any,'resolveCamera').mockResolvedValue({id:f.calibration.registryId,cameraId:f.calibration.cameraId,agentId:f.calibration.agentId,siteId:f.calibration.siteId,tenantId:f.calibration.tenantId});
+  jest.spyOn(service as any,'findDraft').mockResolvedValue(draft);
+  jest.spyOn(service as any,'findLatestAnyVersion').mockResolvedValue({...published,calibrationVersion:f.projection.calibrationVersion-1});
+  jest.spyOn(service as any,'assertMeasurementTargets').mockResolvedValue(undefined);
+  const pending=service.publishDraft(f.calibration.tenantId,f.calibration.registryId,{},undefined,{expectedDraftUpdatedAt:stamp.toISOString(),publishRequestId:'compiled-regression'});
+  if(failure){await expect(pending).rejects.toThrow('projection store failed');expect(outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();expect(order).toEqual(['compile','persist']);}
+  else {const result=await pending;expect(order).toEqual(['compile','persist','sync']);expect(result.data).not.toHaveProperty('measurementConfigProjection');
+    expect(model.updateOne).toHaveBeenCalledWith({tenantId:f.calibration.tenantId,id:f.calibration.id},{$set:{measurementConfigProjection:f.projection}},{session});
+    expect(outbox.appendCameraCalibrationUpsert).toHaveBeenCalledWith(session,f.calibration.tenantId,expect.objectContaining({measurementConfigProjection:f.projection}));}
 });

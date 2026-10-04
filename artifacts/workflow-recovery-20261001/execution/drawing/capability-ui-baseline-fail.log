@@ -1,0 +1,82 @@
+[WebServer] (node:28432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31716) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:23496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [auth-redis] connection unavailable: 
+(node:23496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:31716) Warning: `--localstorage-file` was provided without a valid path
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+  x  1 [chromium] › tests\e2e\drawing-ai-rules.spec.ts:936:5 › canonical publication requires actual runtime capabilities, approved supported rules and saves the full set (routed API) (8.7s)
+
+
+  1) [chromium] › tests\e2e\drawing-ai-rules.spec.ts:936:5 › canonical publication requires actual runtime capabilities, approved supported rules and saves the full set (routed API) 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeEnabled[2m([22m[2m)[22m failed
+
+    Locator:  getByRole('button', { name: 'Publish Calibration', exact: true })
+    Expected: enabled
+    Received: disabled
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeEnabled" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('button', { name: 'Publish Calibration', exact: true })[22m
+    [2m    9 × locator resolved to <button disabled class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 rounded-md px-3">…</button>[22m
+    [2m      - unexpected value "disabled"[22m
+
+
+      955 |   await expect(publish).toBeDisabled();
+      956 |   await editor.getByLabel('Review status', { exact: true }).selectOption('approved');
+    > 957 |   await expect(publish).toBeEnabled();
+          |                         ^
+      958 |   await editor.getByRole('button', { name: 'Add condition', exact: true }).click();
+      959 |   await editor.getByLabel('Condition type', { exact: true }).nth(1).selectOption('detection_confidence');
+      960 |   await expect(publish).toBeDisabled();
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-ai-rules.spec.ts:957:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-canonical-ea93c-es-the-full-set-routed-API--chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-canonical-ea93c-es-the-full-set-routed-API--chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\drawing-ai-rules-canonical-ea93c-es-the-full-set-routed-API--chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-canonical-ea93c-es-the-full-set-routed-API--chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\drawing-ai-rules-canonical-ea93c-es-the-full-set-routed-API--chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\e2e\drawing-ai-rules.spec.ts:936:5 › canonical publication requires actual runtime capabilities, approved supported rules and saves the full set (routed API) 

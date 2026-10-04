@@ -1,0 +1,145 @@
+{
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "responses": [
+    {
+      "stage": "owned_container_create",
+      "containerName": "workflow-w06-keycloak-26ad8a14",
+      "exitCode": 0
+    },
+    {
+      "stage": "owned_container_start",
+      "containerName": "workflow-w06-keycloak-26ad8a14",
+      "exitCode": 0
+    },
+    {
+      "stage": "realm_absence",
+      "realm": "f06-8c48a3cf",
+      "status": 404
+    },
+    {
+      "stage": "native_realm_ensure_returned",
+      "realm": "f06-8c48a3cf"
+    },
+    {
+      "stage": "new_realm_role_catalog_before",
+      "realm": "f06-8c48a3cf",
+      "roleNames": [
+        "default-roles-f06-8c48a3cf",
+        "offline_access",
+        "uma_authorization"
+      ]
+    },
+    {
+      "stage": "new_realm_role_catalog_after",
+      "realm": "f06-8c48a3cf",
+      "roleNames": [
+        "default-roles-f06-8c48a3cf",
+        "offline_access",
+        "uma_authorization",
+        "viewer"
+      ]
+    },
+    {
+      "stage": "human_web_client_create",
+      "realm": "f06-8c48a3cf",
+      "clientId": "hub-web",
+      "status": 201
+    },
+    {
+      "stage": "realm_absence",
+      "realm": "w06-foreign-26ad8a14",
+      "status": 404
+    },
+    {
+      "stage": "native_realm_ensure_returned",
+      "realm": "w06-foreign-26ad8a14"
+    },
+    {
+      "stage": "new_realm_role_catalog_before",
+      "realm": "w06-foreign-26ad8a14",
+      "roleNames": [
+        "default-roles-w06-foreign-26ad8a14",
+        "offline_access",
+        "uma_authorization"
+      ]
+    },
+    {
+      "stage": "new_realm_role_catalog_after",
+      "realm": "w06-foreign-26ad8a14",
+      "roleNames": [
+        "default-roles-w06-foreign-26ad8a14",
+        "offline_access",
+        "uma_authorization",
+        "viewer"
+      ]
+    },
+    {
+      "stage": "human_web_client_create",
+      "realm": "w06-foreign-26ad8a14",
+      "clientId": "hub-web",
+      "status": 201
+    },
+    {
+      "stage": "new_human_create",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "status": 201
+    },
+    {
+      "stage": "new_human_native_lookup",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "subjects": [
+        "e1c24432-8b1d-43d3-bc92-82bb20013ec7"
+      ]
+    },
+    {
+      "stage": "native_new_human_viewer_enrollment",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "e1c24432-8b1d-43d3-bc92-82bb20013ec7",
+      "success": true
+    },
+    {
+      "stage": "new_human_role_mappings",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "e1c24432-8b1d-43d3-bc92-82bb20013ec7",
+      "roleNames": [
+        "default-roles-f06-8c48a3cf",
+        "viewer"
+      ]
+    },
+    {
+      "stage": "new_human_create",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "status": 201
+    },
+    {
+      "stage": "new_human_native_lookup",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "subjects": [
+        "674ed24a-51c1-43f4-a3ad-e8ea8e2cef7c"
+      ]
+    },
+    {
+      "stage": "native_new_human_viewer_enrollment",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "674ed24a-51c1-43f4-a3ad-e8ea8e2cef7c",
+      "success": true
+    },
+    {
+      "stage": "new_human_role_mappings",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "674ed24a-51c1-43f4-a3ad-e8ea8e2cef7c",
+      "roleNames": [
+        "default-roles-f06-8c48a3cf",
+        "viewer"
+      ]
+    }
+  ]
+}

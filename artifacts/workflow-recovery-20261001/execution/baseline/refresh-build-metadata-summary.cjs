@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
+const file=path.join(__dirname,'update-runtime-checkpoint.cjs');let source=fs.readFileSync(file,'utf8');
+const before="Current completed Web BUILD_ID ${fs.readFileSync(path.join(root,'apps/web/.next/BUILD_ID'),'utf8').trim()}.";
+assert.equal(source.split(before).length,2);
+source=source.replace(before,"Current Web metadata BUILD_ID ${fs.existsSync(path.join(root,'apps/web/.next/BUILD_ID')) ? fs.readFileSync(path.join(root,'apps/web/.next/BUILD_ID'),'utf8').trim() : 'unavailable during rebuild'}; completed build and native receipts qualify runtime, not metadata alone.");
+const old='V04 native corrupt-media retry and A01/DA01 identical literal incident period are executing against the fresh build; no pass until exact workflows and cold reads agree.';
+assert.equal(source.split(old).length,2);
+source=source.replace(old,'V04 four actual native fault recoveries plus two reader checks pass. A01/DA01 original literal-period and mixed-case-site workflow awaits fresh site-ID repair build and exact three-screen/cold result. R07 native observation-freshness omission reproduced and narrow Reports repair is underway.');
+fs.writeFileSync(file,source);console.log('Checkpoint distinguishes build metadata from completed runtime receipts.');

@@ -2,7 +2,7 @@ jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
 }));
 
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { AlertsService } from './alerts.service';
 
@@ -275,7 +275,7 @@ describe('AlertsService taxonomy catalog', () => {
 
   it('returns only sanitized, masked delivery proof fields', async () => {
     const recipientHash = `sha256:${'a'.repeat(64)}`;
-    const send = jest.fn().mockReturnValue(
+    const send = jest.fn().mockReturnValueOnce(of({ id: 'alert-1' })).mockReturnValue(
       of({
         data: [
           {
@@ -307,14 +307,44 @@ describe('AlertsService taxonomy catalog', () => {
     );
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
     const service = new AlertsService(
-      { resolveAllowedCameraIds: jest.fn() } as never,
+      { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) } as never,
       { currentLocale: jest.fn().mockReturnValue('en') } as never,
       { list: jest.fn() } as never,
     );
 
-    const response = await service.listDeliveries('tenant-a', {
-      sourceId: 'alert-1',
-    });
+    const response = await service.listDeliveries(
+      'tenant-a',
+      { sourceId: 'alert-1' },
+      {
+        sub: 'scoped-reader',
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalIds: ['scoped-reader'],
+        roles: ['viewer'],
+        permissions: [],
+        raw: {},
+      },
+      '127.0.0.8',
+    );
+    expect(send).toHaveBeenNthCalledWith(
+      1,
+      { cmd: 'alerts.detail' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        id: 'alert-1',
+        permissionId: 'alerts.alerts.read',
+        allowedCameraIds: ['cam-1'],
+      }),
+    );
+    expect(send).toHaveBeenNthCalledWith(
+      2,
+      { cmd: 'notification-deliveries.list' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        sourceDomain: 'alerts',
+        sourceId: 'alert-1',
+      }),
+    );
 
     expect(response).toEqual({
       data: [
@@ -345,6 +375,116 @@ describe('AlertsService taxonomy catalog', () => {
     expect(serialized).not.toContain('raw-token');
     expect(serialized).not.toContain('payload');
     expect(serialized).not.toContain('idempotencyKey');
+  });
+
+  it.each([404, 503])(
+    'does not read delivery jobs when source authorization fails with %p',
+    async (statusCode) => {
+      const failure = { statusCode, message: 'Source unavailable' };
+      const send = jest.fn().mockReturnValue(throwError(() => failure));
+      mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+      const resolveAllowedCameraIds = jest.fn().mockResolvedValue([]);
+      const service = new AlertsService(
+        { resolveAllowedCameraIds } as never,
+        { currentLocale: () => 'en' } as never,
+        { list: jest.fn() } as never,
+      );
+      const user = {
+        sub: 'scope-denied-reader',
+        principalType: 'user' as const,
+        principalIds: ['scope-denied-reader'],
+        tenantId: 'tenant-a',
+        roles: ['viewer'],
+        permissions: ['alerts.alerts.read'],
+        raw: {},
+      };
+
+      await expect(
+        service.listDeliveries(
+          'tenant-a',
+          { sourceId: 'canonical-open-event' },
+          user,
+          '127.0.0.9',
+        ),
+      ).rejects.toBe(failure);
+      expect(resolveAllowedCameraIds).toHaveBeenCalledWith(
+        'tenant-a',
+        'user',
+        ['scope-denied-reader'],
+        'alerts.alerts.read',
+        '127.0.0.9',
+      );
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledWith(
+        { cmd: 'alerts.detail' },
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          id: 'canonical-open-event',
+          allowedCameraIds: [],
+        }),
+      );
+    },
+  );
+
+  it.each(['canonical-open-event', '507f1f77bcf86cd799439011'])(
+    'authorizes and reads the same persisted notification source %s',
+    async (sourceId) => {
+      const send = jest
+        .fn()
+        .mockReturnValueOnce(of({ id: sourceId, cameraId: 'cam-1' }))
+        .mockReturnValueOnce(of({ data: [] }));
+      mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+      const service = new AlertsService(
+        { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) } as never,
+        { currentLocale: () => 'en' } as never,
+        { list: jest.fn() } as never,
+      );
+      const user = {
+        sub: 'scoped-reader',
+        tenantId: 'tenant-a',
+        principalType: 'user' as const,
+        principalIds: ['scoped-reader'],
+        roles: ['viewer'],
+        permissions: [],
+        raw: {},
+      };
+
+      await expect(
+        service.listDeliveries('tenant-a', { sourceId }, user),
+      ).resolves.toEqual({ data: [] });
+      expect(send).toHaveBeenNthCalledWith(
+        1,
+        { cmd: 'alerts.detail' },
+        expect.objectContaining({ tenantId: 'tenant-a', id: sourceId }),
+      );
+      expect(send).toHaveBeenNthCalledWith(
+        2,
+        { cmd: 'notification-deliveries.list' },
+        expect.objectContaining({ tenantId: 'tenant-a', sourceId }),
+      );
+    },
+  );
+
+  it('does not widen delivery source access when the principal is missing', async () => {
+    const failure = { statusCode: 404, message: 'Alert not found' };
+    const send = jest.fn().mockReturnValue(throwError(() => failure));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const resolveAllowedCameraIds = jest.fn();
+    const service = new AlertsService(
+      { resolveAllowedCameraIds } as never,
+      { currentLocale: () => 'en' } as never,
+      { list: jest.fn() } as never,
+    );
+
+    await expect(
+      service.listDeliveries('tenant-a', { sourceId: 'alert-1' }),
+    ).rejects.toBe(failure);
+    expect(resolveAllowedCameraIds).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'alerts.detail' },
+      expect.objectContaining({ allowedCameraIds: [] }),
+    );
   });
 
   it('dispatches alert detail and acknowledge through cataloged contracts', async () => {

@@ -1,0 +1,96 @@
+{
+  "createdAt": "2026-10-02T22:45:19.704Z",
+  "phase": "proposal only, no product lease",
+  "files": [
+    {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "sha256": "07c56f55cb16bb5938c9a48aa300465e3c5c8179298094580069bc821831bc3f",
+      "snapshot": "R04-before-actor-lpr-read.service.ts"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.service.spec.ts",
+      "sha256": "6c09bfe229c601aafac9eb1bce5dcb75cb45d35db86c1bc16b3f82c6237f25fe",
+      "snapshot": "R04-before-actor-lpr-read.service.spec.ts"
+    },
+    {
+      "path": "libs/contracts/src/report-owner-summary.ts",
+      "sha256": "401539494d18bfcf41eb7be5ce3eec1298841b959709faee05cf099bb9e5aee2",
+      "snapshot": "R04-before-actor-report-owner-summary.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.ts",
+      "sha256": "97352dbac40997eea76fe6a4d1a9ec258b724c735aee2aa50b8d2782c185dd6f",
+      "snapshot": "R04-before-actor-report-site-facts.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.spec.ts",
+      "sha256": "87cb339fb7c40354fe11cbdf5ae4ff788be7642c7739af29909a2faeadf3ae23",
+      "snapshot": "R04-before-actor-report-site-facts.spec.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-summary-facts.ts",
+      "sha256": "a0db5e83685acb995536d470f2e123f194d2a202d7e57c6b7fbdc61b52e8d5cc",
+      "snapshot": "R04-before-actor-report-summary-facts.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-summary-facts.spec.ts",
+      "sha256": "d8048032e00bff44aeae6b8f6c335d48c8ab12d96f3797d1ff8990615ecf1086",
+      "snapshot": "R04-before-actor-report-summary-facts.spec.ts"
+    },
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "sha256": "e9ee1073fd7a0272017521c2e38607632b221b46dd6803c551284864114d6547",
+      "snapshot": "R04-before-actor-report-enterprise-html.renderer.ts"
+    }
+  ],
+  "newFocusedContractCheck": "libs/contracts/src/report-owner-summary.contract.test.mjs",
+  "ownerToFacts": {
+    "actors": {
+      "fields": [
+        "events",
+        "distinctActors",
+        "unknownActorEvents"
+      ],
+      "source": "lpr.report_summary",
+      "factsKey": "lprActors",
+      "metrics": {
+        "decisionEvents": "events",
+        "distinctActors": "distinctActors",
+        "unknownActorEvents": "unknownActorEvents"
+      },
+      "basis": "decision_time_retained_principals",
+      "window": "action.createdAt >= from && action.createdAt < to",
+      "dedup": "reuse existing visit/action ID and principal+idempotency legacy identity",
+      "principal": "nonempty string action.principalId only; createdBySubject/body/display names cannot authorize; missing/invalid principal unknown",
+      "coverage": "partial retained records; no retention watermark"
+    },
+    "policyHits": {
+      "source": "lpr.report_summary",
+      "factsKey": "lprPolicyHits",
+      "completeness": "unavailable",
+      "basis": "historical_policy_evaluations_not_retained",
+      "reason": "Immutable event-time evaluated-policy results are absent from retained recognition and outbox history; rebuildable visit associations/current inventory/decisions cannot establish historical policy hits",
+      "metrics": "absent"
+    }
+  },
+  "compatibility": "Optional new owner sections; missing older section -> explicit unavailable facts, never zero",
+  "rendering": {
+    "html": "existing Object.entries(facts.sources) automatically shows statuses/reason/time audit/counts; add only Arabic source/metric labels",
+    "summary": "existing buildSummaryCatalogue source loop; one English/Arabic lprActors count-only sentence; unavailable policyHits excluded from positive facts"
+  },
+  "exactCallers": [
+    "LprReadController.reportSummary -> LprReadService.getReportSummary",
+    "getReportSummary -> lprReportSummarySchema.parse",
+    "Reports readSiteReportFacts -> lpr.report_summary -> lprReportSummarySchema.parse",
+    "ReportsService freezes siteFacts and sourceAvailability",
+    "renderEnterpriseReportHtml.siteFactsSection -> generic source loop",
+    "buildSummaryCatalogue -> explicit known source sentence map",
+    "report-owner-summary.fixture feeds existing service/site/summary focused tests; optional sections preserve unchanged fixtures"
+  ],
+  "nativeAfter": {
+    "original": "four supported matching evaluations +9 decisions +3 trusted principals; original6 checks/frozen mutation/cold/denials unchanged",
+    "refusal": "supported missing principal request with spoofed body actorId refuses and raw state unchanged",
+    "unknownControl": "separate UUID-derived legacy database with explicitly declared INITIAL action missing principalId and spoofed createdBySubject; actual native owner/report/cold derives unknown1, distinctActors0",
+    "acceptance": "first-stage actor aggregate/unsupported policy-hit proof only; FULL R04 remains incomplete"
+  }
+}

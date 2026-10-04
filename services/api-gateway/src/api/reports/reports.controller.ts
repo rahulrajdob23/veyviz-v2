@@ -2,11 +2,13 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Post,
   Put,
   Query,
   Req,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -30,6 +32,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
 import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
+import { reportArtifactIdSchema } from '@veyviz/contracts/dist/report-artifact-access';
 
 const MAX_REPORT_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
 const MAX_TEMPLATE_METADATA_KEYS = 20;
@@ -69,6 +72,17 @@ const ReportWindowSchema = z
   .strict();
 
 type ReportWindowInput = z.infer<typeof ReportWindowSchema>;
+
+const reportTimezoneSchema = z.string().trim().min(1).max(120).refine(value => {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; }
+  catch { return false; }
+}, 'A valid IANA timezone is required').optional();
+
+export const ReportPreviewSchema = ReportWindowSchema.extend({
+  timezone: reportTimezoneSchema,
+  idempotencyKey: z.string().trim().min(8).max(200).optional(),
+}).strict();
+type ReportPreviewInput = z.infer<typeof ReportPreviewSchema>;
 
 const ReportSettingsScheduleSchema = z
   .object({
@@ -123,6 +137,7 @@ const ReportRunContextSchema = z
   .strict();
 
 export const RunReportSchema = ReportWindowSchema.extend({
+  timezone: reportTimezoneSchema,
   idempotencyKey: z.string().trim().min(8).max(200).optional(),
   email: z.boolean().optional(),
   recipients: ReportEmailListSchema.optional(),
@@ -190,6 +205,15 @@ export const ReportRecipientsSchema = z
             enabled: z.boolean().optional(),
             recipients: ReportEmailListSchema.optional(),
             useConfiguredRecipients: z.boolean().optional(),
+            recipientSites: z.array(z.object({
+              email: ReportEmailSchema,
+              siteIds: z.array(z.string().trim().min(1).max(256)
+                .regex(/^[^\s/\\\u0000-\u001f\u007f]+$/)
+                .refine(id => id !== 'all' && id !== '*'))
+                .max(500).transform(ids => [...new Set(ids)].sort()),
+            }).strict()).max(100)
+              .refine(rows => new Set(rows.map(row => row.email)).size === rows.length)
+              .optional(),
           })
           .strict()
           .optional(),
@@ -214,6 +238,7 @@ export const ReportRecipientsSchema = z
     }
   })
   .transform<ReportSettingsUpdatePayload>((value) => {
+    const hasAssignments = value.delivery?.email?.recipientSites !== undefined;
     const emails = value.delivery?.email?.recipients ?? value.emails ?? [];
     const enabled = value.delivery?.email?.enabled ?? emails.length > 0;
     const useConfiguredRecipients =
@@ -228,9 +253,11 @@ export const ReportRecipientsSchema = z
         : {}),
       delivery: {
         email: {
-          enabled,
+          ...(!hasAssignments || value.delivery?.email?.enabled !== undefined ? { enabled } : {}),
           recipients: emails,
-          useConfiguredRecipients,
+          ...(!hasAssignments || value.delivery?.email?.useConfiguredRecipients !== undefined ? { useConfiguredRecipients } : {}),
+          ...(value.delivery?.email?.recipientSites !== undefined
+            ? { recipientSites: value.delivery.email.recipientSites } : {}),
         },
       },
     };
@@ -246,6 +273,39 @@ export class ReportsController {
     private readonly reports: ReportsService,
     private readonly reportSettings: ReportSettingsService,
   ) {}
+
+  @Get('/history')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermission('report.summary.read')
+  artifactHistory(@Tenant() tenantId: string, @Req() request: Request & {user?: RequestUser},
+    @Query(new ZodValidationPipe(z.object({}).strict())) _query: Record<string, never>) {
+    return this.reports.artifactHistory(tenantId, request.user, request.ip);
+  }
+
+  @Get('/:reportId/artifact')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @RequirePermission('report.summary.read')
+  async artifactDownload(@Param('reportId', new ZodValidationPipe(reportArtifactIdSchema)) reportId: string,
+    @Tenant() tenantId: string, @Req() request: Request & {user?: RequestUser},
+    @Query(new ZodValidationPipe(z.object({}).strict())) _query: Record<string, never>) {
+    const result = await this.reports.artifactRead(tenantId, reportId, true, request.user, request.ip);
+    if (!('bytes' in result) || !Buffer.isBuffer(result.bytes)) throw new Error('Report artifact is unavailable');
+    return new StreamableFile(result.bytes, {type: 'application/pdf', length: result.sizeBytes,
+      disposition: `inline; filename*=UTF-8''${encodeURIComponent(result.filename).replace(/['()*]/g,
+        value => `%${value.charCodeAt(0).toString(16).toUpperCase()}`)}`});
+  }
+
+  @Post('/:reportId/artifact/refresh')
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermission('report.summary.read')
+  async artifactRefresh(@Param('reportId', new ZodValidationPipe(reportArtifactIdSchema)) reportId: string,
+    @Tenant() tenantId: string, @Req() request: Request & {user?: RequestUser},
+    @Body(new ZodValidationPipe(z.object({}).strict())) _body: Record<string, never>,
+    @Query(new ZodValidationPipe(z.object({}).strict())) _query: Record<string, never>) {
+    const result = await this.reports.artifactRead(tenantId, reportId, false, request.user, request.ip);
+    return {...result, href: `/web-api/reports/${encodeURIComponent(reportId)}/artifact`};
+  }
 
   @Post('provider-delivery-callbacks/v1')
   providerDeliveryCallback(@Req() req: Request) {
@@ -292,37 +352,37 @@ export class ReportsController {
   @Post('/template-data')
   @RequirePermission('report.template_data.read')
   async templateData(
-    @Body(new ZodValidationPipe(ReportWindowSchema)) body: ReportWindowInput,
+    @Body(new ZodValidationPipe(ReportPreviewSchema)) body: ReportPreviewInput,
     @Tenant() tenantId: string,
   ) {
-    return this.reports.templateData(body.windowMs, body.site, tenantId);
+    return this.reports.templateData(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone);
   }
 
   @Get('/template-data')
   @RequirePermission('report.template_data.read')
   async templateDataPreview(
-    @Query(new ZodValidationPipe(ReportWindowSchema)) query: ReportWindowInput,
+    @Query(new ZodValidationPipe(ReportPreviewSchema)) query: ReportPreviewInput,
     @Tenant() tenantId: string,
   ) {
-    return this.reports.templateData(query.windowMs, query.site, tenantId);
+    return this.reports.templateData(query.windowMs, query.site, tenantId, query.idempotencyKey, query.timezone);
   }
 
   @Post('/template-html')
   @RequirePermission('report.template_data.read')
   async templateHtml(
-    @Body(new ZodValidationPipe(ReportWindowSchema)) body: ReportWindowInput,
+    @Body(new ZodValidationPipe(ReportPreviewSchema)) body: ReportPreviewInput,
     @Tenant() tenantId: string,
   ) {
-    return this.reports.templateHtml(body.windowMs, body.site, tenantId);
+    return this.reports.templateHtml(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone);
   }
 
   @Get('/template-html')
   @RequirePermission('report.template_data.read')
   async templateHtmlPreview(
-    @Query(new ZodValidationPipe(ReportWindowSchema)) query: ReportWindowInput,
+    @Query(new ZodValidationPipe(ReportPreviewSchema)) query: ReportPreviewInput,
     @Tenant() tenantId: string,
   ) {
-    return this.reports.templateHtml(query.windowMs, query.site, tenantId);
+    return this.reports.templateHtml(query.windowMs, query.site, tenantId, query.idempotencyKey, query.timezone);
   }
 
   @Get('/recipients')

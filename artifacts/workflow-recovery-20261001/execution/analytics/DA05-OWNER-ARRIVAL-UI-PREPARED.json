@@ -1,0 +1,37 @@
+{
+  "preparedAt": "2026-10-03T06:57:41.646Z",
+  "artifactOnly": true,
+  "executed": false,
+  "command": "node artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-arrival-route-refresh-native-authority-owner.cjs --native-only --arrival-ui",
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-arrival-route-refresh-native-authority-owner.cjs",
+      "sha256": "13b8ad5eb3af5b41e202c508c534c0296eb94dd4baafd76206323386385b1a13"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-arrival-route-refresh-support.cjs",
+      "sha256": "c74cfbfbbe0095830f82f804f7ab5493e6dbda530e39f30eafdcba67020878d9"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-arrival-route-refresh-browser.cjs",
+      "sha256": "d2201902b18af82a3f86507996d942553f539ad4dfc56e13c43f068f56e40ed8"
+    }
+  ],
+  "currentNativePins": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-arrival-scope-after-native-pins.json",
+  "currentWebPins": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-mapped-authority-after-Web-pins.json",
+  "needsRootBrowserLease": true,
+  "controls": [
+    "Same browser/context declared synthetic initial identity",
+    "Actual owner create no refs -> visible same linked detail no snapshot/clip controls",
+    "Actual supported same-ID ingest from native fixture callback, no network success fulfills",
+    "Actual browser route reload with exact alert/camera/site IDs preserved",
+    "Actual BFF owner read -> canonical preview/clip -> actual IMG/VIDEOdecode",
+    "English and Arabic/RTL exact same-owned refs; modal Escape initiating focus return",
+    "Original25native goldens retained; entire owner state independently cold compared"
+  ],
+  "limits": [
+    "Route refresh/reopen; no explicit in-place metadata Refresh button",
+    "No authority or claim of Processing enum",
+    "Canonical repair and browser after remain pending root source/runtime coordination"
+  ]
+}

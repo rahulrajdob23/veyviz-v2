@@ -1,13 +1,50 @@
 import 'reflect-metadata';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import {
   ReportRecipientsSchema,
   RunReportSchema,
+  ReportPreviewSchema,
   ReportsController,
 } from './reports.controller';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 
+describe('original report artifact routes', () => {
+  it('requires summary permission for all three access doors and forwards current principal/IP', async () => {
+    for (const method of ['artifactHistory', 'artifactDownload', 'artifactRefresh'] as const) {
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype[method])).toEqual(['report.summary.read']);
+    }
+    const user = {sub: 'viewer-a'};
+    const request = {user, ip: '127.0.0.1'} as never;
+    const metadata = {reportId: 'run-a', filename: 'original.pdf', contentType: 'application/pdf',
+      version: 'a'.repeat(64), sizeBytes: 12, generatedAt: '2026-10-02T00:00:00.000Z'};
+    const reports = {artifactHistory: jest.fn().mockResolvedValue({data: [metadata]}),
+      artifactRead: jest.fn().mockResolvedValue(metadata)};
+    const controller = new ReportsController(reports as never, {} as never);
+    await controller.artifactHistory('tenant-a', request, {});
+    expect(reports.artifactHistory).toHaveBeenCalledWith('tenant-a', user, '127.0.0.1');
+    const refreshed = await controller.artifactRefresh('run-a', 'tenant-a', request, {}, {});
+    expect(reports.artifactRead).toHaveBeenCalledWith('tenant-a', 'run-a', false, user, '127.0.0.1');
+    expect(refreshed.href).toBe('/web-api/reports/run-a/artifact');
+    reports.artifactRead.mockResolvedValue({...metadata, bytes: Buffer.from('%PDF-original')} as never);
+    const pdf = await controller.artifactDownload('run-a', 'tenant-a', request, {});
+    expect(pdf.getStream()).toBeDefined();
+    expect(reports.artifactRead).toHaveBeenLastCalledWith('tenant-a', 'run-a', true, user, '127.0.0.1');
+  });
+});
+
 describe('ReportRecipientsSchema', () => {
+  it('accepts bounded preview identity and rejects unsupported scope or identity fields', () => {
+    expect(ReportPreviewSchema.parse({ windowMs: '60000', site: 'site-a', idempotencyKey: 'preview-123' })).toEqual({
+      windowMs: 60_000, site: 'site-a', idempotencyKey: 'preview-123',
+    });
+    for (const key of ['short', 'a'.repeat(201)]) {
+      expect(() => ReportPreviewSchema.parse({ idempotencyKey: key })).toThrow();
+    }
+    expect(() => ReportPreviewSchema.parse({ reportRunId: 'arbitrary-run' })).toThrow();
+    expect(() => ReportPreviewSchema.parse({ windowMs: 0 })).toThrow();
+    expect(() => ReportPreviewSchema.parse({ site: 's'.repeat(121) })).toThrow();
+  });
   it('accepts a bounded report retry key while rejecting unknown fields', () => {
     expect(
       RunReportSchema.parse({
@@ -34,6 +71,30 @@ describe('ReportRecipientsSchema', () => {
         },
       },
     });
+  });
+
+  it('preserves normalized explicit site assignments without supplying defaults on legacy writes', () => {
+    const input = { emails: ['Ops@Example.com'], delivery: { email: {
+      recipientSites: [{ email: 'Ops@Example.com', siteIds: ['site-b', 'site-a', 'site-a'] }],
+    } } };
+    expect(ReportRecipientsSchema.parse(input).delivery?.email?.recipientSites).toEqual([
+      { email: 'ops@example.com', siteIds: ['site-a', 'site-b'] },
+    ]);
+    expect(ReportRecipientsSchema.parse(input).delivery?.email).not.toHaveProperty('enabled');
+    expect(ReportRecipientsSchema.parse(input).delivery?.email).not.toHaveProperty('useConfiguredRecipients');
+    expect(ReportRecipientsSchema.parse({...input, delivery: {email: {
+      ...input.delivery.email, enabled: false, useConfiguredRecipients: false,
+    }}}).delivery?.email).toMatchObject({enabled: false, useConfiguredRecipients: false});
+    expect(ReportRecipientsSchema.parse({ emails: ['ops@example.com'] }).delivery?.email)
+      .not.toHaveProperty('recipientSites');
+    for (const siteIds of [['all'], ['*'], ['site/path']]) {
+      expect(() => ReportRecipientsSchema.parse({ ...input, delivery: { email: {
+        recipientSites: [{ email: 'ops@example.com', siteIds }],
+      } } })).toThrow();
+    }
+    expect(() => ReportRecipientsSchema.parse({ ...input, delivery: { email: {
+      recipientSites: [{ email: 'ops@example.com', siteIds: [] }, { email: 'OPS@example.com', siteIds: [] }],
+    } } })).toThrow();
   });
 
   it('accepts expanded settings fields without dropping delivery metadata', () => {
@@ -95,6 +156,16 @@ describe('ReportRecipientsSchema', () => {
 });
 
 describe('ReportsController', () => {
+  it('keeps summary strict when preview accepts a key, and forwards POST preview keys', async () => {
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, ReportsController, 'summary');
+    const body = Object.values(args).find((arg: any) => arg.index === 0) as any;
+    expect(() => body.pipes[0].transform({ windowMs: 60_000, idempotencyKey: 'preview-123' }, { type: 'body' })).toThrow();
+    const input = { windowMs: 60_000, site: 'site-a', idempotencyKey: 'preview-123' };
+    await controller.templateData(input, 'tenant-1');
+    await controller.templateHtml(input, 'tenant-1');
+    expect(reports.templateData).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-1', 'preview-123', undefined);
+    expect(reports.templateHtml).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-1', 'preview-123', undefined);
+  });
   const reports = {
     run: jest.fn(async () => ({ ok: true })),
     listDeliveries: jest.fn(async () => ({ data: [] })),
@@ -239,7 +310,7 @@ describe('ReportsController', () => {
   it('proxies template preview requests through the canonical template-data path', async () => {
     await expect(
       controller.templateDataPreview(
-        { windowMs: 3600000, site: 'north' } as any,
+        { windowMs: 3600000, site: 'north', idempotencyKey: 'preview-123' } as any,
         'tenant-1',
       ),
     ).resolves.toEqual({ data: true });
@@ -247,13 +318,15 @@ describe('ReportsController', () => {
       3600000,
       'north',
       'tenant-1',
+      'preview-123',
+      undefined,
     );
   });
 
   it('proxies enterprise HTML preview requests through the canonical template-html path', async () => {
     await expect(
       controller.templateHtmlPreview(
-        { windowMs: 3600000, site: 'north' } as any,
+        { windowMs: 3600000, site: 'north', idempotencyKey: 'preview-123' } as any,
         'tenant-1',
       ),
     ).resolves.toEqual({ html: '<html></html>' });
@@ -261,6 +334,8 @@ describe('ReportsController', () => {
       3600000,
       'north',
       'tenant-1',
+      'preview-123',
+      undefined,
     );
   });
 
@@ -290,4 +365,11 @@ describe('ReportsController', () => {
     );
     expect(reports.run).not.toHaveBeenCalled();
   });
+});
+
+it('accepts a chosen IANA timezone only for preview and generation; invalid/array values fail before RPC', () => {
+  for (const schema of [ReportPreviewSchema, RunReportSchema]) {
+    expect(schema.parse({ timezone: ' America/New_York ' })).toMatchObject({ timezone: 'America/New_York' });
+    for (const timezone of ['Invalid/Nowhere', '', ['UTC'], 'a'.repeat(121)]) expect(() => schema.parse({ timezone })).toThrow();
+  }
 });

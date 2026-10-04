@@ -1,0 +1,271 @@
+{
+  "at": "2026-10-03T05:00:19.346Z",
+  "receipt": {
+    "file": "DA05-media-after-native-2026-10-03T04-48-11.823Z-e087bd0c-380a-488a-b8b5-05cf9d9efeaa.json",
+    "sha256": "748fa4fd234a15165633be40bcb16881d7f492d7563e9d1c40076bd79ff15f15",
+    "status": "failed",
+    "closedAt": "2026-10-03T04:49:40.837Z"
+  },
+  "audit": {
+    "file": "DA05-media-after-native-2026-10-03T04-48-11.823Z-e087bd0c-380a-488a-b8b5-05cf9d9efeaa-independent-audit.json",
+    "sha256": "f7bbaa7632aec69e7260856abe4dcead685429032118f00022fa5cdd5c28eca1"
+  },
+  "nativeChecks": 18,
+  "englishVariants": [
+    {
+      "kind": "healthy",
+      "transportStatus": 200,
+      "image": {
+        "src": "/web-api/media/alerts/owned-da05-healthy-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-healthy-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "complete": true,
+        "naturalWidth": 1,
+        "naturalHeight": 1
+      },
+      "video": {
+        "src": "/web-api/media/alerts/owned-da05-healthy-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-healthy-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "readyState": 4,
+        "error": null,
+        "duration": 16.466667,
+        "videoWidth": 1280,
+        "videoHeight": 720
+      },
+      "snapshotFocusReturned": false,
+      "videoFocusReturned": false
+    },
+    {
+      "kind": "missing",
+      "transportStatus": 404,
+      "image": {
+        "type": "error",
+        "tag": "IMG",
+        "src": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "dialogTitle": "Alert snapshot",
+        "complete": true,
+        "naturalWidth": 0,
+        "naturalHeight": 0
+      },
+      "video": {
+        "type": "error",
+        "tag": "VIDEO",
+        "src": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "dialogTitle": "Alert recording clip",
+        "readyState": 0,
+        "error": 4,
+        "duration": null,
+        "videoWidth": 0,
+        "videoHeight": 0
+      },
+      "afterImageRetry": {
+        "src": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview?retry=1",
+        "naturalWidth": 1,
+        "naturalHeight": 1,
+        "complete": true
+      },
+      "afterVideoRetry": {
+        "src": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip?retry=1",
+        "readyState": 4,
+        "error": null,
+        "videoWidth": 1280,
+        "videoHeight": 720
+      },
+      "sameIntendedAsset": true,
+      "unavailableCopy": 1,
+      "retryControls": 1,
+      "videoUnavailableCopy": 1,
+      "videoRetryControls": 1,
+      "snapshotFocusReturned": false,
+      "videoFocusReturned": false,
+      "imageRetryFocusReturned": false
+    },
+    {
+      "kind": "denied",
+      "transportStatus": 503,
+      "image": {
+        "type": "error",
+        "tag": "IMG",
+        "src": "/web-api/media/alerts/owned-da05-denied-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-denied-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "dialogTitle": "Alert snapshot",
+        "complete": true,
+        "naturalWidth": 0,
+        "naturalHeight": 0
+      },
+      "video": {
+        "type": "error",
+        "tag": "VIDEO",
+        "src": "/web-api/media/alerts/owned-da05-denied-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-denied-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "dialogTitle": "Alert recording clip",
+        "readyState": 0,
+        "error": 4,
+        "duration": null,
+        "videoWidth": 0,
+        "videoHeight": 0
+      },
+      "afterImageRetry": {
+        "src": "/web-api/media/alerts/owned-da05-denied-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview?retry=1",
+        "naturalWidth": 1,
+        "naturalHeight": 1,
+        "complete": true
+      },
+      "afterVideoRetry": {
+        "src": "/web-api/media/alerts/owned-da05-denied-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip?retry=1",
+        "readyState": 4,
+        "error": null,
+        "videoWidth": 1280,
+        "videoHeight": 720
+      },
+      "sameIntendedAsset": true,
+      "unavailableCopy": 1,
+      "retryControls": 1,
+      "videoUnavailableCopy": 1,
+      "videoRetryControls": 1,
+      "snapshotFocusReturned": false,
+      "videoFocusReturned": false,
+      "imageRetryFocusReturned": false
+    },
+    {
+      "kind": "expired-credential",
+      "transportStatus": 503,
+      "image": {
+        "type": "error",
+        "tag": "IMG",
+        "src": "/web-api/media/alerts/owned-da05-expired-credential-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-expired-credential-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "dialogTitle": "Alert snapshot",
+        "complete": true,
+        "naturalWidth": 0,
+        "naturalHeight": 0
+      },
+      "video": {
+        "type": "error",
+        "tag": "VIDEO",
+        "src": "/web-api/media/alerts/owned-da05-expired-credential-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-expired-credential-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "dialogTitle": "Alert recording clip",
+        "readyState": 0,
+        "error": 4,
+        "duration": null,
+        "videoWidth": 0,
+        "videoHeight": 0
+      },
+      "afterImageRetry": {
+        "src": "/web-api/media/alerts/owned-da05-expired-credential-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview?retry=1",
+        "naturalWidth": 1,
+        "naturalHeight": 1,
+        "complete": true
+      },
+      "afterVideoRetry": {
+        "src": "/web-api/media/alerts/owned-da05-expired-credential-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip?retry=1",
+        "readyState": 4,
+        "error": null,
+        "videoWidth": 1280,
+        "videoHeight": 720
+      },
+      "sameIntendedAsset": true,
+      "unavailableCopy": 1,
+      "retryControls": 1,
+      "videoUnavailableCopy": 1,
+      "videoRetryControls": 1,
+      "snapshotFocusReturned": false,
+      "videoFocusReturned": false,
+      "imageRetryFocusReturned": false
+    },
+    {
+      "kind": "network",
+      "transportStatus": 500,
+      "image": {
+        "type": "error",
+        "tag": "IMG",
+        "src": "/web-api/media/alerts/owned-da05-network-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-network-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "dialogTitle": "Alert snapshot",
+        "complete": true,
+        "naturalWidth": 0,
+        "naturalHeight": 0
+      },
+      "video": {
+        "type": "error",
+        "tag": "VIDEO",
+        "src": "/web-api/media/alerts/owned-da05-network-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-network-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+        "dialogTitle": "Alert recording clip",
+        "readyState": 0,
+        "error": 4,
+        "duration": null,
+        "videoWidth": 0,
+        "videoHeight": 0
+      },
+      "afterImageRetry": {
+        "src": "/web-api/media/alerts/owned-da05-network-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview?retry=1",
+        "naturalWidth": 1,
+        "naturalHeight": 1,
+        "complete": true
+      },
+      "afterVideoRetry": {
+        "src": "/web-api/media/alerts/owned-da05-network-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip?retry=1",
+        "readyState": 4,
+        "error": null,
+        "videoWidth": 1280,
+        "videoHeight": 720
+      },
+      "sameIntendedAsset": true,
+      "unavailableCopy": 1,
+      "retryControls": 1,
+      "videoUnavailableCopy": 1,
+      "videoRetryControls": 1,
+      "snapshotFocusReturned": false,
+      "videoFocusReturned": false,
+      "imageRetryFocusReturned": false
+    },
+    {
+      "kind": "pending",
+      "transportStatus": 200,
+      "image": {
+        "src": "/web-api/media/alerts/owned-da05-pending-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-pending-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "complete": true,
+        "naturalWidth": 1,
+        "naturalHeight": 1
+      },
+      "snapshotFocusReturned": false,
+      "pendingLoadingCopy": "Loading media…"
+    },
+    {
+      "kind": "expired-url",
+      "transportStatus": 200,
+      "image": {
+        "src": "/web-api/media/alerts/owned-da05-expired-url-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "currentSrc": "http://127.0.0.1:49212/web-api/media/alerts/owned-da05-expired-url-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+        "complete": true,
+        "naturalWidth": 1,
+        "naturalHeight": 1
+      },
+      "snapshotFocusReturned": false
+    }
+  ],
+  "actualStorageRequestCount": 83,
+  "failedArabicControl": {
+    "name": "Error",
+    "message": "expect(locator).toBeVisible() failed\n\nLocator: getByRole('dialog').first().getByRole('button', { name: 'فتح معاينة لقطة التنبيه', exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for getByRole('dialog').first().getByRole('button', { name: 'فتح معاينة لقطة التنبيه', exact: true })\n",
+    "stack": [
+      "Error: expect(locator).toBeVisible() failed",
+      "",
+      "Locator: getByRole('dialog').first().getByRole('button', { name: 'فتح معاينة لقطة التنبيه', exact: true })",
+      "Expected: visible",
+      "Timeout: 5000ms"
+    ],
+    "stage": "actual-native-media-fault-browser"
+  },
+  "qualifications": [
+    "Seven original English media controls completed actual native status/decoder/retry checks; overall run failed extra Arabic control and measured all media modal return-focus false.",
+    "No product response fulfilled; native cold original and seven media objects remain unchanged.",
+    "Current Alerts owner has no processing or expiry field: pending labels an actual read in flight; legacy expired URL initial input is sanitized, not actual signed expiry proof.",
+    "Full DA05/DA08 open: modal focus, early Arabic deep-link detail omission, mixed-case site selector, destination owner handoffs, Dashboard runtime and browser-menu zoom."
+  ],
+  "sourceFix": "DA05-MEDIA-FOCUS-SOURCE-FROZEN.json"
+}

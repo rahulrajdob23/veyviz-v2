@@ -119,6 +119,23 @@ describe('AiSyncReportService', () => {
     );
   });
 
+  it('records rejection without replacing or inventing the last applied revision', async () => {
+    const rejection = {
+      ...APPLIED,
+      cursor: '6',
+      revision: 'topology-rev-bad',
+      status: 'rejected',
+      reason: 'invalid_configuration',
+    };
+    await expect(send('applied', rejection)).resolves.toEqual({
+      accepted: true,
+      idempotent: false,
+    });
+    const update = reports.findOneAndUpdate.mock.calls[0][1];
+    expect(update.$set).toEqual(expect.objectContaining({ orderingValue: 6, report: rejection }));
+    expect(update.$set).not.toHaveProperty('appliedRevision');
+  });
+
   it('returns snapshot recovery for an expired cursor and rejects noncanonical cursors', async () => {
     await expect(send('applied', { ...APPLIED, cursor: '0' })).rejects.toBeInstanceOf(
       GoneException,

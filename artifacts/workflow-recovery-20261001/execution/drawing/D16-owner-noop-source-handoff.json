@@ -1,0 +1,67 @@
+{
+  "records": [
+    {
+      "file": "services/topology/src/services/camera-calibrations.service.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D16-owner-noop-before\\camera-calibrations.service.ts",
+      "sha256": "57520165d6096b271d9ce705c6159ed8fb58858f9e0ee54431d8dbc6153f623d",
+      "bytes": 25543,
+      "crlf": 0,
+      "lf": 703,
+      "beforeSha256": "57520165d6096b271d9ce705c6159ed8fb58858f9e0ee54431d8dbc6153f623d",
+      "afterSha256": "6fec3a1a028d9e27ef0e2fe6312dad97e0a59f8b0d7d7af88732ce1669eed1ec",
+      "afterBytes": 25855,
+      "afterCrlf": 0,
+      "afterLf": 708
+    },
+    {
+      "file": "services/topology/src/services/camera-calibrations.service.spec.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D16-owner-noop-before\\camera-calibrations.service.spec.ts",
+      "sha256": "e374db06acd79ce435e7de2096b99dc963c15c644a2e59c1895a303421b4af3d",
+      "bytes": 30723,
+      "crlf": 0,
+      "lf": 850,
+      "beforeSha256": "e374db06acd79ce435e7de2096b99dc963c15c644a2e59c1895a303421b4af3d",
+      "afterSha256": "c250f52db685790fc93573d16b57ff5935e2704e92a6ab284d3d203b8823be8a",
+      "afterBytes": 35385,
+      "afterCrlf": 0,
+      "afterLf": 903
+    }
+  ],
+  "delta": "node:util deep equality in existing stale-token branch; both sides use existing complete copyCalibrationPayload and parseDraft; helper accepts parsed draft type as well as owner entity",
+  "draftSchemaFields": [
+    "expectedDraftUpdatedAt",
+    "schemaVersion",
+    "frame",
+    "entranceLines",
+    "perimeterPolygons",
+    "ignoreRegions",
+    "detectionGate",
+    "drawingRuleSet",
+    "validationErrors"
+  ],
+  "onlyExcludedField": "expectedDraftUpdatedAt",
+  "normalizedOptionalFields": true,
+  "securityGuardsUnchanged": [
+    "tenant/camera resolve",
+    "input/schema/V2 references",
+    "taxonomy native authority",
+    "measurement targets",
+    "immutable frame reference",
+    "existing V2 downgrade guard"
+  ],
+  "validationMetadataQualification": "Existing mapped taxonomy resolve increments fence revision; replay returns current calibration/audit without owner update. Fence service untouched.",
+  "tests": {
+    "before": {
+      "expectedFailure": 1,
+      "skipped": 27,
+      "log": "D16-owner-noop-regression-before.log"
+    },
+    "after": {
+      "passed": 28,
+      "total": 28,
+      "command": "node ../../node_modules/jest/bin/jest.js --runInBand src/services/camera-calibrations.service.spec.ts",
+      "cwd": "services/topology",
+      "log": "D16-owner-noop-focused-after.log"
+    }
+  }
+}

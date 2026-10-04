@@ -1,0 +1,16 @@
+{
+  "runId": "c5a34ca5-b76c-4ab0-825a-66f1d5a96cb5",
+  "tenantId": "workflow-v03-c5a34ca5-b76",
+  "dbName": "workflow_v03_c5a34ca5b76c4ab0825a66f1d5a96cb5",
+  "recordingId": "v03-exact-c5a34ca5-b76c-4ab0-825a-66f1d5a96cb5",
+  "cameraId": "v03-camera-owned",
+  "siteId": "v03-site-owned",
+  "floorId": "v03-floor-owned",
+  "zoneId": "v03-zone-owned",
+  "tStart": 1790848800000,
+  "tEnd": 1790848805000,
+  "filterFrom": 1790848740000,
+  "filterTo": 1790848790000,
+  "pageFrom": 1790848800000,
+  "pageTo": 1790849400000
+}

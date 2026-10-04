@@ -1,0 +1,26 @@
+[archex SPLADE] model=naver/splade-cocondenser-ensembledistil device=cuda:0 batch_size=5
+[archex SPLADE] encoding 45565 chunks on cuda:0
+[archex SPLADE] encoded 120/45565 chunks on cuda:0
+[archex SPLADE] encoded 285/45565 chunks on cuda:0
+[archex SPLADE] encoded 470/45565 chunks on cuda:0
+[archex SPLADE] encoded 655/45565 chunks on cuda:0
+[archex SPLADE] encoded 820/45565 chunks on cuda:0
+[archex SPLADE] encoded 980/45565 chunks on cuda:0
+[archex SPLADE] encoded 1130/45565 chunks on cuda:0
+[archex SPLADE] encoded 1305/45565 chunks on cuda:0
+[archex SPLADE] encoded 1480/45565 chunks on cuda:0
+[archex SPLADE] encoded 1635/45565 chunks on cuda:0
+[archex SPLADE] encoded 1845/45565 chunks on cuda:0
+[archex SPLADE] encoded 2050/45565 chunks on cuda:0
+[archex SPLADE] encoded 2235/45565 chunks on cuda:0
+[archex SPLADE] encoded 2430/45565 chunks on cuda:0
+[archex SPLADE] encoded 2610/45565 chunks on cuda:0
+[archex SPLADE] encoded 2765/45565 chunks on cuda:0
+[archex SPLADE] encoded 2930/45565 chunks on cuda:0
+[archex SPLADE] encoded 3055/45565 chunks on cuda:0
+[archex SPLADE] encoded 3180/45565 chunks on cuda:0
+[archex SPLADE] encoded 3300/45565 chunks on cuda:0
+[archex SPLADE] encoded 3425/45565 chunks on cuda:0
+[archex SPLADE] encoded 3540/45565 chunks on cuda:0
+[archex SPLADE] encoded 3670/45565 chunks on cuda:0
+[archex SPLADE] encoded 3850/45565 chunks on cuda:0

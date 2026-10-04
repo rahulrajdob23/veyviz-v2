@@ -1,0 +1,92 @@
+{
+  "status": "failed",
+  "capturedAt": "2026-10-04T05:14:17.497Z",
+  "stages": [
+    {
+      "name": "native_setup_start",
+      "at": "2026-10-04T05:14:17.611Z"
+    }
+  ],
+  "checks": [],
+  "limits": [
+    "Retained native create/owned-image/save/reopen/browser prefix is reused; this missing-tail fixture creates one new owned enabled profile because the retained original is withdrawn.",
+    "Local controlled AI index; actual verified HTTPS fetch and current native certificate-purpose authority. No worker endpoint, Hub Watchlist APPLIED route, broker/MQTT transport, recognition accuracy, phone UI, deployment or external messaging claim.",
+    "Image storage leaf is the owned valid inline PNG returned by native Watchlist HTTPS, not external storage. Profile version uses exact native updatedAt/createdAt milliseconds plus canonical fetched profile hash and native stream cursor.",
+    "Watchlist site scope is alertPolicy.scope; sync remains tenant-wide under registered certificate identity. No camera/site existence or policy enforcement claim.",
+    "Disable retains native Watchlist historical match projection; delete purges that projection. Local applied-revision metadata remains in receipt; withdrawn image bytes and active membership are removed. No Alerts-history claim."
+  ],
+  "helperPins": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W01-W04-main.cjs",
+      "sha": "c91613feaeee92b6f93d44925383c3cc154ee8d7a26359a9cab829efb6c63db5"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W01-W04-runtime.cjs",
+      "sha": "6af0fdebe089f0491e28e01106579a4f1dc6c9935712a931ffa5d7a3727c74a9"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W01-W04-identity.cjs",
+      "sha": "0054887db30bf325f79f8c526db62fa03fec59298759340aab879db34e5600fe"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/W01-W04-index.cjs",
+      "sha": "1439bbc35aec1729af35fbf937153a4ad591eb12d142e85a9b230894d911dd51"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "sha": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/identity.cjs",
+      "sha": "336da3bac76f5b58a35e8d73f86cb2235f9131054fd079db07b890898745666e"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/issued-credentials.cjs",
+      "sha": "30c8cea1cc74f42a7a67f34790a7e06f61951ae851d9a47dd44a1d3de729848b"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/withdrawal-machine-reconnect-real-owner.cjs",
+      "sha": "9e5577067faac32555a0c25f760efb3567efcfd153e5a5f165bd19cd1c0c0db5"
+    }
+  ],
+  "originalReceiptSha": "adf0bc09f57b717725561a2fd1d1c356fc23897cfbdc891e126bdbb92ee3f8d1",
+  "originalWholeBefore": {
+    "integration_delivery_state": {
+      "count": 1,
+      "sha": "450dba74d73d1cc81cdfd2582635adbaeac400dd15a0d286c39964df2f898645"
+    },
+    "watchlist_matches": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_people": {
+      "count": 1,
+      "sha": "45229dd510ab715371988bbd36ee0d54364ae18ba63ccd90a620ab5a9d9bb26e"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "runId": "7b0b8c06-9b0d-4122-969d-021f2f6bc841",
+  "tenantId": "w01w04-7b0b8c06-9b0d-4122-969d-021f2f6bc841",
+  "dbName": "workflow_w01w04_7b0b8c069b0d4122969d021f2f6bc841",
+  "personId": "75c4a7fd-672f-4fc8-b8d9-bcb630d49f96",
+  "identityDatabase": "workflow_ai_sync_6ca788fa6d084e8f8fdb1a874c3d16b8",
+  "stateDirectory": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W01-W04-state-7b0b8c06-9b0d-4122-969d-021f2f6bc841",
+  "error": {
+    "name": "AssertionError",
+    "message": "issued_credential_custody",
+    "code": "ERR_ASSERTION"
+  },
+  "frames": [],
+  "frameSanitization": "Assertion diff public-certificate fragments removed offline; failure status/message/stages retained."
+}

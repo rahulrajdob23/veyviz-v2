@@ -1,5 +1,5 @@
 import { LprAuthorityService } from './lpr-authority.service';
-import { of, throwError } from 'rxjs';
+import { EMPTY, of, ReplaySubject, throwError, type Observable } from 'rxjs';
 
 function chainLean<T>(value: T) {
   return {
@@ -7,12 +7,14 @@ function chainLean<T>(value: T) {
   };
 }
 
-type DecisionDelivery = { status?: string; claimedAt?: number; claimId?: string };
+type DecisionDelivery = { status?: string; claimedAt?: number; claimId?: string; nextAttemptAt?: number; alertId?: string };
 type DecisionRecord = {
   id: string;
   action: string;
   principalId?: string;
   idempotencyKey?: string;
+  decision?: string;
+  createdAt?: number;
   notificationIntent?: DecisionDelivery;
   ledgerDelivery?: DecisionDelivery;
 };
@@ -94,6 +96,12 @@ describe('LprAuthorityService', () => {
       )
         return { modifiedCount: 0 };
       if (
+        Array.isArray(match?.$or) &&
+        '$or' in match.$or[0] &&
+        action[effect]?.status === 'pending' &&
+        (action[effect]?.nextAttemptAt ?? 0) > Date.now()
+      ) return { modifiedCount: 0 };
+      if (
         match?.['notificationIntent.claimId'] &&
         match['notificationIntent.claimId'] !== action[effect]?.claimId
       )
@@ -103,8 +111,10 @@ describe('LprAuthorityService', () => {
       action[effect] = { ...(action[effect] ?? {}), status };
       const claimId = set[`operatorActions.$[action].${effect}.claimId`];
       const claimedAt = set[`operatorActions.$[action].${effect}.claimedAt`];
+      const nextAttemptAt = set[`operatorActions.$[action].${effect}.nextAttemptAt`];
       if (typeof claimId === 'string') action[effect]!.claimId = claimId;
       if (typeof claimedAt === 'number') action[effect]!.claimedAt = claimedAt;
+      if (typeof nextAttemptAt === 'number') action[effect]!.nextAttemptAt = nextAttemptAt;
       return { modifiedCount: 1 };
     });
     const visitSessionModel = {
@@ -112,8 +122,18 @@ describe('LprAuthorityService', () => {
         chainLean(query.tenantId === session.tenantId ? session : null),
       ),
       updateOne,
+      aggregate: jest.fn(() => ({ exec: async () => session.operatorActions
+        .filter(action => action.decision === 'escalated' && (
+          (action.notificationIntent?.status === 'pending' && (action.notificationIntent.nextAttemptAt ?? 0) <= Date.now()) ||
+          (action.notificationIntent?.status === 'processing' && (action.notificationIntent.claimedAt ?? 0) <= Date.now() - 30_000)
+        ))
+        .map(action => ({ ...session, operatorActions: action })) })),
     };
-    const alertsClient = { send: jest.fn().mockReturnValue(of({ ok: true })) };
+    const alertsClient = {
+      send: jest.fn((_pattern: unknown, payload: { body?: { id?: string } }): Observable<unknown> =>
+        of({ id: payload.body?.id }),
+      ),
+    };
     const ledgerClient = { send: jest.fn().mockReturnValue(of({ id: 'ledger-1' })) };
     return {
       service: new LprAuthorityService(
@@ -124,6 +144,7 @@ describe('LprAuthorityService', () => {
       ),
       session,
       updateOne,
+      visitSessionModel,
       alertsClient,
       ledgerClient,
     };
@@ -250,6 +271,27 @@ describe('LprAuthorityService', () => {
     const update = vehiclePolicyModel.findOneAndUpdate.mock.calls[0][1];
     expect(update.$set).not.toHaveProperty('createdBy');
     expect(update.$setOnInsert).toEqual({ createdBy: 'operator@example.test' });
+  });
+
+  it('updates policy mode by identity without requiring the plate again or resetting omitted fields', async () => {
+    const existingPolicy = {
+      _id: 'policy-1', tenantId: 'tenant-a', plateText: 'MH 12 AB 1234',
+      normalizedPlateText: 'MH12AB1234', mode: 'monitor', enabled: false,
+      alertOnDetection: true, restrictEntry: false, automateGateAccess: false,
+      notes: 'Keep this note', severity: 'high', expiresAt: 1_900_000_000_000,
+    };
+    const { service, vehiclePolicyModel } = makeService();
+    vehiclePolicyModel.findOne.mockReturnValue(chainLean(existingPolicy));
+    vehiclePolicyModel.findOneAndUpdate.mockReturnValue(chainLean(existingPolicy));
+    await service.upsertVehiclePolicy({ tenantId: 'tenant-a', id: 'policy-1', mode: 'restrict' });
+    expect(vehiclePolicyModel.findOne).toHaveBeenCalledWith({
+      tenantId: 'tenant-a', $or: [{ id: 'policy-1' }],
+    });
+    expect(vehiclePolicyModel.findOneAndUpdate.mock.calls[0][1].$set).toEqual(
+      expect.objectContaining({ plateText: existingPolicy.plateText, mode: 'restrict',
+        enabled: false, notes: existingPolicy.notes, severity: 'high',
+        expiresAt: existingPolicy.expiresAt, restrictEntry: true }),
+    );
   });
 
   it('preserves createdBy while updating vehicle policies', async () => {
@@ -588,7 +630,7 @@ describe('LprAuthorityService', () => {
     expect(ledgerClient.send).not.toHaveBeenCalled();
   });
 
-  it('atomically emits one escalation notification intent and never claims it in the receipt', async () => {
+  it('persists one escalation Alert with the stable intent id and reuses its durable receipt', async () => {
     const { service, session, alertsClient, ledgerClient } = makeDurableDecisionService();
     const command = {
       tenantId: 'tenant-a',
@@ -615,11 +657,19 @@ describe('LprAuthorityService', () => {
     expect(alertsClient.send).toHaveBeenCalledTimes(1);
     expect(ledgerClient.send).not.toHaveBeenCalled();
     expect(alertsClient.send).toHaveBeenCalledWith(
-      { cmd: 'alerts.notify' },
+      { cmd: 'alerts.create' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        id: expect.stringContaining('lpr-escalated:tenant-a:'),
-        type: 'lpr_visit_escalated',
+        body: expect.objectContaining({
+          id: expect.stringContaining('lpr-escalated:tenant-a:'),
+          cameraId: 'cam-1',
+          ts: expect.any(Number),
+          type: 'lpr_visit_escalated',
+          alertTypeKey: 'lpr_visit_escalated',
+          payload: expect.objectContaining({
+            lpr: expect.objectContaining({ sessionId: 'visit-1', actionId: first.actionId }),
+          }),
+        }),
       }),
     );
   });
@@ -740,7 +790,62 @@ describe('LprAuthorityService', () => {
     });
     expect(session.operatorActions).toHaveLength(1);
     expect(alertsClient.send).toHaveBeenCalledTimes(2);
-    expect(alertsClient.send.mock.calls[0][1].id).toEqual(alertsClient.send.mock.calls[1][1].id);
+    expect(alertsClient.send.mock.calls[0][1].body?.id).toEqual(
+      alertsClient.send.mock.calls[1][1].body?.id,
+    );
+  });
+
+  it.each([
+    undefined,
+    null,
+    {},
+    { id: 'different-alert' },
+    { acknowledged: true, alertId: 'broadcast-only' },
+  ])('keeps escalation pending without an exact durable owner id (%j)', async (response) => {
+    const { service, session, alertsClient } = makeDurableDecisionService();
+    alertsClient.send.mockImplementationOnce(() => of(response));
+    const command = {
+      tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'operator-1',
+      idempotencyKey: 'refused-ack', body: { decision: 'escalated' },
+    };
+    await expect(service.recordVisitDecision(command)).resolves.toMatchObject({
+      status: 'recorded', notificationStatus: 'pending',
+    });
+    const retry = await service.recordVisitDecision(command);
+    expect(retry).toMatchObject({ status: 'recorded', replayed: true, notificationStatus: 'emitted' });
+    expect(session.operatorActions).toHaveLength(1);
+    expect(alertsClient.send.mock.calls[0][1].body?.id).toEqual(alertsClient.send.mock.calls[1][1].body?.id);
+  });
+
+  it('keeps suppressed and empty-stream Alert responses pending', async () => {
+    const { service, alertsClient } = makeDurableDecisionService();
+    alertsClient.send.mockImplementationOnce((_pattern, payload) =>
+      of({ id: payload.body?.id, suppressed: true }),
+    );
+    alertsClient.send.mockReturnValueOnce(EMPTY);
+    const command = {
+      tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'operator-1',
+      idempotencyKey: 'suppressed-ack', body: { decision: 'escalated' },
+    };
+    await expect(service.recordVisitDecision(command)).resolves.toMatchObject({ notificationStatus: 'pending' });
+    await expect(service.recordVisitDecision(command)).resolves.toMatchObject({ notificationStatus: 'pending', replayed: true });
+  });
+
+  it('does not claim emitted in the receipt when the acknowledged effect no longer owns its claim', async () => {
+    const { service, updateOne } = makeDurableDecisionService();
+    const apply = updateOne.getMockImplementation()!;
+    updateOne.mockImplementation(async (query, update) => {
+      if (update.$set?.['operatorActions.$[action].notificationIntent.status'] === 'emitted') {
+        return { modifiedCount: 0 };
+      }
+      return apply(query, update);
+    });
+    const receipt = await service.recordVisitDecision({
+      tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'operator-1',
+      body: { decision: 'escalated' },
+    });
+    expect(receipt.status).toBe('recorded');
+    expect(receipt.notificationStatus).not.toBe('emitted');
   });
 
   it('keeps incomplete escalation evidence pending while preserving the saved decision', async () => {
@@ -756,5 +861,77 @@ describe('LprAuthorityService', () => {
     ).resolves.toMatchObject({ status: 'recorded', notificationStatus: 'pending' });
     expect(session.operatorActions).toHaveLength(1);
     expect(alertsClient.send).not.toHaveBeenCalled();
+  });
+
+  it('recovers the stored escalation after backoff from a cold worker without a human replay', async () => {
+    const { service, session, alertsClient, visitSessionModel } = makeDurableDecisionService();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    try {
+      alertsClient.send.mockReturnValueOnce(throwError(() => new Error('Alerts unavailable')));
+      await service.recordVisitDecision({
+        tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'operator-1',
+        body: { decision: 'escalated' },
+      });
+      const action = session.operatorActions[0];
+      const worker = new LprAuthorityService(visitSessionModel as never, {} as never, {} as never, alertsClient as never);
+      await expect(worker.recoverEscalatedDecisions()).resolves.toEqual({ selected: 0, skipped: false });
+      clock.mockReturnValue(1_800_000_030_000);
+      await expect(worker.recoverEscalatedDecisions()).resolves.toEqual({ selected: 1, skipped: false });
+      expect(action.notificationIntent?.status).toBe('emitted');
+      expect(session.operatorActions).toHaveLength(1);
+      expect(alertsClient.send).toHaveBeenLastCalledWith(
+        { cmd: 'alerts.create' },
+        expect.objectContaining({ body: expect.objectContaining({
+          id: action.notificationIntent?.alertId, cameraId: 'cam-1', ts: action.createdAt,
+        }) }),
+      );
+      expect(alertsClient.send).toHaveBeenCalledTimes(2);
+    } finally { clock.mockRestore(); }
+  });
+
+  it('backs off malformed historical evidence while another stored intent can recover', async () => {
+    const { service, session, alertsClient } = makeDurableDecisionService();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    try {
+      alertsClient.send.mockReturnValueOnce(throwError(() => new Error('outage')));
+      alertsClient.send.mockReturnValueOnce(throwError(() => new Error('outage')));
+      for (const key of ['malformed', 'valid']) await service.recordVisitDecision({
+        tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'operator-1',
+        idempotencyKey: key, body: { decision: 'escalated' },
+      });
+      session.operatorActions[0].createdAt = Number.NaN;
+      delete session.operatorActions[0].notificationIntent!.nextAttemptAt;
+      clock.mockReturnValue(1_800_000_030_000);
+      await expect(service.recoverEscalatedDecisions()).resolves.toMatchObject({ selected: 2 });
+      expect(session.operatorActions[0].notificationIntent).toMatchObject({
+        status: 'pending', nextAttemptAt: 1_800_000_060_000,
+      });
+      expect(session.operatorActions[1].notificationIntent?.status).toBe('emitted');
+      expect(alertsClient.send).toHaveBeenCalledTimes(3);
+    } finally { clock.mockRestore(); }
+  });
+
+  it('prevents local recovery overlap and stops the adaptive poller on destruction', async () => {
+    const { service, session, alertsClient } = makeDurableDecisionService();
+    alertsClient.send.mockReturnValueOnce(throwError(() => new Error('outage')));
+    await service.recordVisitDecision({
+      tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'operator-1',
+      body: { decision: 'escalated' },
+    });
+    delete session.operatorActions[0].notificationIntent!.nextAttemptAt;
+    const ack = new ReplaySubject<unknown>(1);
+    alertsClient.send.mockReturnValueOnce(ack);
+    const first = service.recoverEscalatedDecisions();
+    await expect(service.recoverEscalatedDecisions()).resolves.toEqual({ selected: 0, skipped: true });
+    ack.next({ id: session.operatorActions[0].notificationIntent!.alertId });
+    ack.complete();
+    await expect(first).resolves.toMatchObject({ selected: 1 });
+    jest.useFakeTimers();
+    try {
+      service.onModuleInit();
+      expect(jest.getTimerCount()).toBe(1);
+      service.onModuleDestroy();
+      expect(jest.getTimerCount()).toBe(0);
+    } finally { service.onModuleDestroy(); jest.useRealTimers(); }
   });
 });

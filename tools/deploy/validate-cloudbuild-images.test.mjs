@@ -123,8 +123,8 @@ test('Mobile Experience runtime pins fixed OpenSSL libraries and excludes npm to
   const dockerfile = await fs.readFile('services/mobile-experience/Dockerfile', 'utf8');
 
   assert.match(dockerfile, /FROM node@sha256:[a-f0-9]{64} AS runner/u);
-  assert.match(dockerfile, /libcrypto3=3\.5\.8-r0/u);
-  assert.match(dockerfile, /libssl3=3\.5\.8-r0/u);
+  assert.match(dockerfile, /libcrypto3=3\.5\.9-r0/u);
+  assert.match(dockerfile, /libssl3=3\.5\.9-r0/u);
   assert.match(dockerfile, /sh \/strip-package-managers\.sh/u);
   assert.doesNotMatch(dockerfile, /FROM node:(?:latest|\d|alpine)/u);
 });
@@ -220,6 +220,27 @@ test('Cloud Build validator rejects duplicate OpenSSL patch blocks in a runner s
 
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /runner stage.*found 2/u);
+});
+
+test('Node runner accepts only reviewed matching OpenSSL pairs and rejects downgrade or mismatch', () => {
+  const digest = 'a'.repeat(64);
+  for (const [cryptoPatch, sslPatch, accepted] of [[8, 8, true], [9, 9, true], [7, 7, false], [9, 8, false], [8, 9, false], [10, 10, false]]) {
+    const result = validateCloudBuildImages(
+      {
+        options: { requestedVerifyOption: 'VERIFIED' },
+        steps: [{ id: 'alerts-service', name: `docker.io/library/docker@sha256:${digest}`, args: ['build', '-f', 'services/alerts/Dockerfile', '.'] }],
+        images: [],
+      },
+      { 'services/alerts/Dockerfile': [
+        `FROM node@sha256:${digest} AS runner`,
+        'RUN apk add --no-cache \\',
+        `      'libcrypto3=3.5.${cryptoPatch}-r0' \\`,
+        `      'libssl3=3.5.${sslPatch}-r0'`,
+        'USER node',
+      ].join('\n') },
+    );
+    assert.equal(result.issues.some(issue => issue.includes('fixed Node runtime OpenSSL')), !accepted, `pair ${cryptoPatch}/${sslPatch}`);
+  }
 });
 
 test('VerneMQ is rebuilt from the pinned vendor base with current TLS and Erlang packages', async () => {

@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-03T05:13:58.350Z",
+  "records": [
+    {
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "beforeSha256": "de6dac1654b7c2229332c281ab62066b29da0944b4c386bb7a5a6197e86048d1",
+      "afterSha256": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+      "hunks": 3
+    },
+    {
+      "file": "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+      "beforeSha256": "37a17de6be07a23f3d8222474cb3b7f595c6c38e9d30691534e111744e5b0cb1",
+      "afterSha256": "6c04da5e7cf7755ad070ed93c9055f4777a9f09414561d98846e382b288bdba7",
+      "hunks": 3
+    }
+  ],
+  "syntacticDiagnostics": 0,
+  "hubFocusFrozenUnchanged": true,
+  "derivedSameIdOnly": true,
+  "selectionTenantBound": true,
+  "cacheTransformUnchanged": true,
+  "sharedHelperUnchanged": true,
+  "focusedAfterCanonicalBuildRequired": true
+}

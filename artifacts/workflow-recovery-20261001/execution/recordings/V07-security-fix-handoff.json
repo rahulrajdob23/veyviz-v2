@@ -1,0 +1,126 @@
+{
+  "capturedAt": "2026-10-03T13:42:47.006Z",
+  "files": {
+    "services/recordings/src/utils/normalize.ts": {
+      "before": {
+        "sha256": "1b0e04a0cb5eb660580eccf9cda2eb59534ca87243f886cfdb633def181070fa",
+        "bytes": 244
+      },
+      "after": {
+        "sha256": "a743551e22ee4307457d817ed8737d1bbc7dd21bf930f5e81ee8f4afafb2fdbe",
+        "bytes": 230
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/utils/normalize.ts"
+    },
+    "services/recordings/src/models/recording.model.ts": {
+      "before": {
+        "sha256": "904abba2fbbb7f953bdbed08950e4ea525e59ff90a6b5e8f726fb1d9df4ecb71",
+        "bytes": 1654
+      },
+      "after": {
+        "sha256": "55ae43057ce2b58ba39455c744173facbdebb4301964afbbdb457044e46ad37e",
+        "bytes": 1709
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/models/recording.model.ts"
+    },
+    "services/recordings/src/services/recordings.service.ts": {
+      "before": {
+        "sha256": "0e2b08889c7f8779bedebee2a64249d8d735a747e11255413000560baab45796",
+        "bytes": 34479
+      },
+      "after": {
+        "sha256": "53a11293ea5dcccf56b87fec4596fb77e477f37f1cea6e2dfcb53cb5169024b2",
+        "bytes": 35200
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/services/recordings.service.ts"
+    },
+    "services/recordings/src/models/recording-export-job.model.ts": {
+      "before": {
+        "sha256": "21156578d0f6aea7c735feb1fd050557c0fb2cf1b8eda5d5d9c79c53cb834215",
+        "bytes": 3960
+      },
+      "after": {
+        "sha256": "87af3a5b6cd281785aab15182a404ed5eb925b1de2c43eb8b4397b2953a6cca1",
+        "bytes": 4015
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/models/recording-export-job.model.ts"
+    },
+    "services/recordings/src/services/recording-export-jobs.service.ts": {
+      "before": {
+        "sha256": "30a6602b844b5a427e80eebbffb7678853f253b6fe8200c04b3b02fe1a374dbb",
+        "bytes": 31157
+      },
+      "after": {
+        "sha256": "036b17050e94176cf8fc8d26b428baf798a00cae57cbe6987c09255e47a3e3b5",
+        "bytes": 31603
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/services/recording-export-jobs.service.ts"
+    },
+    "services/recordings/src/models/recording.model.spec.ts": {
+      "before": {
+        "sha256": "d009555c027b9126c4355ca93eb60c5554719ec9e1257f7ed88b9f5593397165",
+        "bytes": 897
+      },
+      "after": {
+        "sha256": "69d337a7ada2f460fb42af469a3499af6bf0545f78146771a12feb8010469c29",
+        "bytes": 1211
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/models/recording.model.spec.ts"
+    },
+    "services/recordings/src/models/recording-export-job.model.spec.ts": {
+      "before": {
+        "sha256": "60f8a78edb047d2a16ba6f7379007ba5289368e2424b077a8ffa499e69e8a231",
+        "bytes": 1755
+      },
+      "after": {
+        "sha256": "3f0b38c086ca7fce7d624821ab6b2e7cc54180d7ad5c788cf76f8fdbe0892fb8",
+        "bytes": 2078
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/models/recording-export-job.model.spec.ts"
+    },
+    "services/recordings/src/services/recordings.service.spec.ts": {
+      "before": {
+        "sha256": "3cc6b15f71b9b9020fb7e3389a4c71c444d54671f0de701a9ab7a5b0a64361df",
+        "bytes": 25134
+      },
+      "after": {
+        "sha256": "96ae3f18c8a380db5709021acf30cbf14c5d59e98c06abadbfeaf6547782e38f",
+        "bytes": 30726
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/services/recordings.service.spec.ts"
+    },
+    "services/recordings/src/services/recording-export-jobs.service.spec.ts": {
+      "before": {
+        "sha256": "9945de7ad3abaed7ea76584921b24583f2e5a9ec267bd8cc5df2002d047044a7",
+        "bytes": 23480
+      },
+      "after": {
+        "sha256": "91dc6bfd64d7a7f93830b4671c6c5ed13e43ba675a5e6ba724718c037ba38995",
+        "bytes": 26217
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/services/recording-export-jobs.service.spec.ts"
+    },
+    "services/recordings/src/services/recording-report-summary.spec.ts": {
+      "before": {
+        "sha256": "e9ac48e678ecfbd5ef32f0c00821310a3de4071253474ea6117476acf174cdd4",
+        "bytes": 2803
+      },
+      "after": {
+        "sha256": "80fb3eb2e269b4a96f2a56af92a1948ba73458a539902cfa6035640976fcc7a4",
+        "bytes": 3798
+      },
+      "beforeCopy": "artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-before/services/recordings/src/services/recording-report-summary.spec.ts"
+    }
+  },
+  "verification": {
+    "cwd": "services/recordings",
+    "command": "rtk proxy node ../../node_modules/jest/bin/jest.js --runInBand src/services/recordings.service.spec.ts src/services/recording-report-summary.spec.ts src/services/recording-export-jobs.service.spec.ts src/models/recording.model.spec.ts src/models/recording-export-job.model.spec.ts --json --outputFile=../../artifacts/workflow-recovery-20261001/execution/recordings/V07-security-fix-focused.json",
+    "passed": 65,
+    "failed": 0,
+    "suites": 5,
+    "build": false,
+    "runtime": false
+  },
+  "compatibility": "All unmarked historical recording/export rows hidden; bytes intact, no backfill or marker repair. Expiry-only export selection/cleanup and tenant purge retain all-row eligibility.",
+  "earlyTestQualification": "Original summary provenance check failed before the fix; two first-red suites had test compilation errors, retained in focused-red.json/log. No claim that those suites ran before implementation."
+}

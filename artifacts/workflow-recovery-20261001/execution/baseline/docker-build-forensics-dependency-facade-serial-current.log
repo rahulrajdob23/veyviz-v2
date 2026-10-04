@@ -1,0 +1,226 @@
+ Image workflow-recovery-local-forensics-dependency-facade Building 
+ Image workflow-recovery-local-device-identity-service Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-iam-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 3.03kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.69kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 0.4s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 1.04MB 0.1s done
+#7 DONE 0.1s
+
+#8 [builder  1/14] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#8 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.0s done
+#8 DONE 0.0s
+
+#9 [builder  2/14] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  3/14] WORKDIR /app
+#10 CACHED
+
+#11 [builder  4/14] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  5/14] COPY services/forensics/package.json services/forensics/package.json
+#12 DONE 0.0s
+
+#13 [builder  6/14] COPY libs/shared/package.json libs/shared/package.json
+#13 DONE 0.0s
+
+#14 [builder  7/14] COPY libs/contracts/package.json libs/contracts/package.json
+#14 DONE 0.0s
+
+#15 [builder  8/14] COPY tsconfig.base.json ./tsconfig.base.json
+#15 DONE 0.0s
+
+#16 [builder  9/14] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile --config.auto-install-peers=false --filter @veyviz/shared... --filter @veyviz/forensics...
+#16 0.401 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#16 4.297 Scope: 3 of 4 workspace projects
+#16 5.894 
+#16 5.894    ╭──────────────────────────────────────────────────────────────────╮
+#16 5.894    │                                                                  │
+#16 5.894    │                Update available! 9.12.3 → 12.8.1.                │
+#16 5.894    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#16 5.894    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#16 5.894    │                                                                  │
+#16 5.894    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#16 5.894    │                                                                  │
+#16 5.894    ╰──────────────────────────────────────────────────────────────────╯
+#16 5.894 
+#16 6.139 Progress: resolved 0, reused 1, downloaded 0, added 0
+#16 6.269 services/forensics                       |  WARN  deprecated eslint@8.57.1
+#16 7.151 Progress: resolved 188, reused 185, downloaded 2, added 0
+#16 8.152 Progress: resolved 732, reused 717, downloaded 13, added 0
+#16 9.152 Progress: resolved 738, reused 717, downloaded 19, added 0
+#16 10.04  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#16 10.08 .                                        | +737 ++++++++++++++++++++++++++++++++
+#16 10.31 Progress: resolved 738, reused 717, downloaded 19, added 1
+#16 11.31 Progress: resolved 738, reused 717, downloaded 19, added 349
+#16 12.31 Progress: resolved 738, reused 717, downloaded 19, added 699
+#16 12.94 Progress: resolved 738, reused 717, downloaded 19, added 737, done
+#16 13.15 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#16 14.00 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#16 14.00 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#16 14.00 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#16 14.00 .../node_modules/@nestjs/core postinstall:                                          
+#16 14.00 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#16 14.00 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#16 14.09 .../node_modules/@nestjs/core postinstall:                              Annual budget: $127,113
+#16 14.09 .../node_modules/@nestjs/core postinstall:                              Current balance: $19,512
+#16 14.10 .../node_modules/@nestjs/core postinstall:                                          
+#16 14.10 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#16 14.10 .../node_modules/@nestjs/core postinstall:                                          
+#16 14.29 .../node_modules/@nestjs/core postinstall: Done
+#16 15.63 . prepare$ husky install
+#16 15.90 . prepare: husky - install command is DEPRECATED
+#16 15.91 . prepare: HUSKY=0 skip install
+#16 15.91 . prepare: Done
+#16 15.94 Done in 12.8s
+#16 DONE 16.1s
+
+#17 [builder 10/14] COPY libs/shared ./libs/shared
+#17 DONE 0.2s
+
+#18 [builder 11/14] COPY libs/contracts ./libs/contracts
+#18 DONE 0.0s
+
+#19 [builder 12/14] COPY services/forensics ./services/forensics
+#19 DONE 0.1s
+
+#20 [builder 13/14] RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/forensics build
+#20 0.894 
+#20 0.894 > @veyviz/shared@0.0.1 build /app/libs/shared
+#20 0.894 > tsc -p tsconfig.build.json
+#20 0.894 
+#20 6.737 
+#20 6.737 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 6.737 > tsc -p tsconfig.build.json
+#20 6.737 
+#20 15.04 
+#20 15.04 > @veyviz/forensics@0.0.1 prebuild /app/services/forensics
+#20 15.04 > pnpm --filter @veyviz/contracts run build && pnpm --filter @veyviz/shared run build
+#20 15.04 
+#20 15.64 
+#20 15.64 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 15.64 > tsc -p tsconfig.build.json
+#20 15.64 
+#20 22.07 
+#20 22.07 > @veyviz/shared@0.0.1 build /app/libs/shared
+#20 22.07 > tsc -p tsconfig.build.json
+#20 22.07 
+#20 27.43 
+#20 27.43 > @veyviz/forensics@0.0.1 build /app/services/forensics
+#20 27.43 > nest build
+#20 27.43 
+#20 DONE 33.8s
+
+#21 [builder 14/14] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --config.auto-install-peers=false --filter @veyviz/forensics deploy --prod /out   && sh /prune-node-runtime.sh /out
+#21 0.981 Packages are copied from the content-addressable store to the virtual store.
+#21 0.981   Content-addressable store is at: /pnpm/store/v3
+#21 0.981   Virtual store is at:             ../out/node_modules/.pnpm
+#21 1.080 Progress: resolved 1, reused 0, downloaded 0, added 0
+#21 2.085 Progress: resolved 6, reused 2, downloaded 4, added 0
+#21 3.086 Progress: resolved 22, reused 2, downloaded 20, added 0
+#21 3.554 services/forensics                       |  WARN  deprecated eslint@8.57.1
+#21 4.086 Progress: resolved 37, reused 2, downloaded 35, added 0
+#21 5.087 Progress: resolved 40, reused 2, downloaded 38, added 0
+#21 6.087 Progress: resolved 41, reused 2, downloaded 39, added 0
+#21 7.535 Progress: resolved 41, reused 2, downloaded 40, added 0
+#21 8.536 Progress: resolved 89, reused 2, downloaded 86, added 0
+#21 9.535 Progress: resolved 138, reused 2, downloaded 135, added 0
+#21 10.53 Progress: resolved 176, reused 2, downloaded 173, added 0
+#21 11.54 Progress: resolved 226, reused 2, downloaded 223, added 0
+#21 12.54 Progress: resolved 287, reused 2, downloaded 284, added 0
+#21 13.54 Progress: resolved 338, reused 2, downloaded 334, added 0
+#21 14.54 Progress: resolved 382, reused 2, downloaded 378, added 0
+#21 15.54 Progress: resolved 423, reused 2, downloaded 420, added 0
+#21 16.54 Progress: resolved 474, reused 2, downloaded 471, added 0
+#21 17.54 Progress: resolved 542, reused 2, downloaded 538, added 0
+#21 18.55 Progress: resolved 617, reused 2, downloaded 611, added 0
+#21 19.55 Progress: resolved 731, reused 2, downloaded 727, added 0
+#21 20.27  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#21 20.31 .                                        | +108 +++++++++++
+#21 20.55 Progress: resolved 740, reused 2, downloaded 736, added 106
+#21 20.93 Progress: resolved 740, reused 2, downloaded 736, added 108, done
+#21 20.98 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#21 21.60 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#21 21.60 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#21 21.60 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#21 21.60 .../node_modules/@nestjs/core postinstall:                                          
+#21 21.60 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#21 21.60 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#21 21.66 .../node_modules/@nestjs/core postinstall:                              Annual budget: $127,113
+#21 21.66 .../node_modules/@nestjs/core postinstall:                              Current balance: $19,512
+#21 21.66 .../node_modules/@nestjs/core postinstall:                                          
+#21 21.66 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#21 21.66 .../node_modules/@nestjs/core postinstall:                                          
+#21 21.89 .../node_modules/@nestjs/core postinstall: Done
+#21 22.12 . prepare$ husky install
+#21 22.21 . prepare: husky - install command is DEPRECATED
+#21 22.21 . prepare: HUSKY=0 skip install
+#21 22.22 . prepare: Done
+#21 22.22  WARN  Issues with peer dependencies found
+#21 22.22 .
+#21 22.22 └─┬ @commitlint/cli 19.8.1
+#21 22.22   └─┬ @commitlint/load 19.8.1
+#21 22.22     └─┬ cosmiconfig-typescript-loader 6.2.0
+#21 22.22       └── ✕ missing peer @types/node@"*"
+#21 22.22 Peer dependencies that should be installed:
+#21 22.22   @types/node@"*"
+#21 22.22 
+#21 22.22 services/forensics
+#21 22.22 └─┬ ts-loader 9.5.4
+#21 22.22   └── ✕ missing peer webpack@5.104.1
+#21 22.22 Peer dependencies that should be installed:
+#21 22.22   webpack@5.104.1
+#21 22.22 
+#21 DONE 22.9s
+
+#22 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#22 CACHED
+
+#23 [runner 3/5] WORKDIR /app
+#23 CACHED
+
+#24 [runner 4/5] COPY --from=builder /out ./
+#24 DONE 0.8s
+
+#25 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#25 DONE 0.7s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 1.2s done
+#26 exporting manifest sha256:133dfe01de5fe928cba7e4372c9b483ac4cb434eb54c26057c981b0c88b2dd4e 0.0s done
+#26 exporting config sha256:524a9a6376ecf62e18fb63b90369140171223a847ccce1e3e20f7d0c6bb8e13e 0.0s done
+#26 exporting attestation manifest sha256:f4151b6ef5abad441a8eab51f8bd6408203f2420ae402b6f3a67e025cdfb4558 0.0s done
+#26 exporting manifest list sha256:ae2572021a5f96b83ed33ce94c50b9a53dcd2c0935f0f15ddda1befcff2a2447 0.0s done
+#26 naming to docker.io/library/workflow-recovery-local-forensics-dependency-facade:latest done
+#26 unpacking to docker.io/library/workflow-recovery-local-forensics-dependency-facade:latest
+#26 unpacking to docker.io/library/workflow-recovery-local-forensics-dependency-facade:latest 1.3s done
+#26 DONE 2.6s
+
+#27 resolving provenance for metadata file
+#27 DONE 0.0s
+ Image workflow-recovery-local-forensics-dependency-facade Built 

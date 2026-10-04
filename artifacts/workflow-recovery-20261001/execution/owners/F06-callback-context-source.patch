@@ -1,0 +1,56 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/owners/F06-callback-context-source-before/services__forensics__src__domains__forensics__forensics.service.ts b/services/forensics/src/domains/forensics/forensics.service.ts
+index 67ace5920..87a3f8e8b 100644
+--- a/artifacts/workflow-recovery-20261001/execution/owners/F06-callback-context-source-before/services__forensics__src__domains__forensics__forensics.service.ts
++++ b/services/forensics/src/domains/forensics/forensics.service.ts
+@@ -45,6 +45,7 @@ import {
+   ForensicsCallbackSchema,
+   ForensicsSearchRecordSchema,
+   ForensicsSearchStartSchema,
++  type ForensicsCallback,
+   type ForensicsCallbackEvent,
+   type ForensicsCallbackHistoryItem,
+   type ForensicsSearchPerson,
+@@ -724,7 +725,7 @@ export class ForensicsDomainService {
+     }
+ 
+     this.assertCallbackCorrelation(body, current, task);
+-    const enrichedEvent = this.enrichCallbackEvent(rawEvent, current, task);
++    const enrichedEvent = this.enrichCallbackEvent(rawEvent, current, task, body);
+     let duplicate = false;
+     const projected = await this.store.updateSearch(
+       tenantId,
+@@ -991,6 +992,7 @@ export class ForensicsDomainService {
+     event: ForensicsCallbackEvent,
+     record: SearchRecord,
+     task: SearchRecord['tasks'][number],
++    callback: ForensicsCallback,
+   ): ForensicsCallbackEvent {
+     const person = record.people.find((entry) => entry.personId === task.personId);
+     const sourceSnapshot = {
+@@ -1005,9 +1007,15 @@ export class ForensicsDomainService {
+       sourceId: event.eventId,
+     };
+ 
+-    return {
+-      ...event,
++    return normalizeForensicsCallbackEvent({
++      searchId: record.id,
+       taskId: event.taskId ?? task.taskId,
++      personId: task.personId,
++      personName: task.personName,
++      callbackEventId: event.eventId,
++      receivedAt: event.receivedAt,
++      rawPayloadSnapshot: event.payloadSnapshot,
++      callback,
+       requestSnapshot: {
+         source: record.source,
+         person: person
+@@ -1020,7 +1028,7 @@ export class ForensicsDomainService {
+         requestId: record.requestId,
+       },
+       sourceSnapshot,
+-    };
++    });
+   }
+ 
+   private wasCallbackAlreadyApplied(

@@ -1,0 +1,199 @@
+import {Injectable,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
+import {InjectConnection} from '@nestjs/mongoose';
+import type {Connection,ClientSession} from 'mongoose';
+import {CanonicalCameraMeasurementFrameV2Schema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
+import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/shared/dist/domain/measurement-v2-flags';
+import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS,MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
+import {evaluateMeasurementRuleCondition} from './measurement-v2-evaluator';
+import {episodeCloseIntent,episodeOutboxRow,measurementPayloadHash,ruleScheduleActive,firstScheduleEnd} from './measurement-v2-episode';
+
+class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
+/** Canonical V2 has its own ingress. Legacy AiRuleMeasurementEvent and threshold processing stay intact. */
+@Injectable()
+export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
+  private timer?:ReturnType<typeof setInterval>;
+  constructor(@InjectConnection() private readonly connection:Connection){}
+  private model(name:string){return this.connection.model<Record<string,any>>(name);}
+  async onModuleInit(){
+    for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS){
+      const model=this.connection.models[name]??this.connection.model(name,schema);
+      await model.createIndexes();
+    }
+    this.timer=setInterval(()=>{void this.sweepEpisodes().catch(()=>{/* A failed sweep retries persisted state on the next tick. */});},1000);
+    this.timer.unref();
+  }
+  onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
+  capabilities(tenantId:string){
+    const flags=readMeasurementV2Flags(process.env);
+    return {data:{schemaVersion:2,tenantId,evaluatorVersion:'scalar-v2-1',available:isMeasurementV2EnabledForTenant(flags,tenantId)&&flags.ruleEngineMode==='active',supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
+  }
+  private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string,body:unknown){
+    await this.model('MeasurementDeadLetter').updateOne({tenantId,eventId,payloadHash,reason},{$setOnInsert:{tenantId,eventId,payloadHash,reason,body,recordedAt:new Date()}},{upsert:true});
+  }
+  async submit(tenantId:string,publisherId:string,input:unknown):Promise<{data:MeasurementIngestOutcome}>{
+    const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input);
+    const eventId=parsed.success?parsed.data.eventId:typeof (input as any)?.eventId==='string'?(input as any).eventId.slice(0,200):'invalid-frame';
+    const payloadHash=measurementPayloadHash({tenantId,publisherId,body:parsed.success?parsed.data:input});
+    const rejected=async(reason:MeasurementRejectReason)=>{await this.deadLetter(tenantId,eventId,payloadHash,reason,input);return {data:{eventId,result:'rejected' as const,reason}};};
+    if(!parsed.success)return rejected('schema_invalid');
+    const frame=parsed.data;
+    if(Buffer.byteLength(JSON.stringify(frame))>MEASUREMENT_V2_LIMITS.maxFrameBytes)return rejected('frame_too_large');
+    const prior=await this.model('MeasurementInbox').findOne({tenantId,eventId}).lean();
+    if(prior){
+      if(prior.payloadHash===payloadHash)return {data:{...prior.outcome,result:'duplicate'}};
+      await this.deadLetter(tenantId,eventId,payloadHash,'conflict',frame);return {data:{eventId,result:'conflict'}};
+    }
+    const flags=readMeasurementV2Flags(process.env);
+    if(!isMeasurementV2EnabledForTenant(flags,tenantId)||flags.ruleEngineMode!=='active')return rejected('capability_disabled');
+    if(frame.tenantId!==undefined&&frame.tenantId!==tenantId)return rejected('tenant_mismatch');
+    const at=Date.parse(frame.occurredAt),now=Date.now();
+    if(at>now+120_000||Date.parse(frame.emittedAt)>now+120_000)return rejected('clock_skew_too_large');
+    if(now-at>86_400_000)return rejected('replay_too_old');
+    if(!Number.isSafeInteger(frame.sequence)||!frame.projectionSeq||!frame.ruleTargets||frame.observations.some(o=>!o.measurementBindingId||!o.bindingRevisionId||!o.bindingHash))return rejected('execution_correlation_missing');
+    if(frame.observations.some(o=>Object.entries(o).some(([key,value])=>['occupancy','queueDepth','subjectCount','qualifyingSubjectCount'].includes(key)&&typeof value==='number'&&!Number.isSafeInteger(value))||(o.measurementKind==='line_crossing'&&(!Number.isSafeInteger(o.counter.totalIn)||!Number.isSafeInteger(o.counter.totalOut)))))return rejected('schema_invalid');
+    const session=await this.connection.startSession();
+    let outcome:MeasurementIngestOutcome={eventId,result:'accepted'};
+    try{
+      // Mongo retries transient transaction conflicts; a unique bootstrap collision needs a fresh transaction.
+      for(let attempt=0;attempt<4;attempt++){
+        try{
+          await session.withTransaction(async()=>{
+            const existing=await this.model('MeasurementInbox').findOne({tenantId,eventId}).session(session).lean();
+            if(existing){if(existing.payloadHash!==payloadHash)throw new FrameRejection('schema_invalid');outcome={...existing.outcome,result:'duplicate'};return;}
+            const configModel=this.model(MeasurementConfigProjectionEntity.name);
+            const row=await configModel.findOne({tenantId,registryId:frame.registryId}).session(session).lean();
+            if(!row)throw new FrameRejection('configuration_unavailable');
+            const p=row.projection as MeasurementConfigProjectionV2;
+            if(p.calibrationVersion!==frame.calibrationVersion)throw new FrameRejection('calibration_unknown');
+            if(p.projectionSeq!==frame.projectionSeq)throw new FrameRejection('configuration_stale');
+            this.validateExecution(frame,p);
+            // Serialize execution against publication/withdrawal, preventing snapshot-isolation write skew.
+            await configModel.updateOne({_id:row._id,projectionSeq:frame.projectionSeq},{$inc:{executionFence:1}},{session});
+            const freshBindings=new Set<string>();
+            const discontinuousBindings=new Set<string>();
+            let reason:MeasurementRejectReason|undefined;
+            for(const observation of frame.observations){
+              const binding=p.bindings.find(b=>b.measurementBindingId===observation.measurementBindingId)!;
+              const filter={tenantId,registryId:p.registryId,geometryId:observation.geometryId,measurementKind:observation.measurementKind,measurementBindingId:binding.measurementBindingId};
+              const current=await this.model('MeasurementCurrentState').findOne(filter).session(session).lean();
+              const sourceChanged=current?.publisherId!==undefined&&(current.publisherId!==publisherId||current.sourceInstanceId!==frame.sourceInstanceId);
+              const handover=sourceChanged&&p.projectionSeq>(current.projectionSeq??0);
+              const ordered=!current?.publisherId||handover||(!sourceChanged&&frame.sequence>current.sequence&&at>=current.occurredAt);
+              const fresh=now-at<=binding.freshnessThresholdSeconds*1000&&ordered;
+              const blockedSource=sourceChanged&&!handover;
+              if(blockedSource)reason='source_handover_required';else if(!fresh)reason=reason??'stale_replay';
+              const counter=observation.measurementKind==='line_crossing'?observation.counter:undefined;
+              if(fresh&&counter&&!handover&&current?.counter?.counterEpoch===counter.counterEpoch&&(counter.totalIn<current.counter.totalIn||counter.totalOut<current.counter.totalOut))throw new FrameRejection('counter_epoch_regressed');
+              const discontinuous=handover||Boolean(counter&&current?.counter&&current.counter.counterEpoch!==counter.counterEpoch);
+              if(discontinuous)discontinuousBindings.add(binding.measurementBindingId);
+              // The row's control plane is retained even with display-current disabled; no gauge is stored then.
+              const update:any={$inc:{historyFence:1},$setOnInsert:filter};
+              if(fresh){
+                freshBindings.add(binding.measurementBindingId);
+                update.$set={bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,projectionSeq:p.projectionSeq,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,analyticsEnabled:binding.currentAnalyticsEnabled,discontinuous,...(counter?{counter}:{})};
+                if(binding.currentAnalyticsEnabled)update.$set.observation=observation;else update.$unset={observation:1};
+              }
+              await this.model('MeasurementCurrentState').updateOne(filter,update,{session,upsert:true});
+              if(binding.historyAnalyticsEnabled){
+                // The control-row write serializes sampling independently of current-state visibility.
+                const nearby=await this.model('MeasurementHistory').exists({...filter,occurredAt:{$gt:at-5000,$lt:at+5000}}).session(session);
+                if(!nearby)await this.model('MeasurementHistory').create([{...filter,eventId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,retainedAt:new Date(now),observation,discontinuous}],{session});
+              }
+            }
+            for(const target of frame.ruleTargets!){
+              const rule=p.rules.find(r=>r.ruleId===target.ruleId)!;
+              const allFresh=rule.measurementBindingIds.every(id=>freshBindings.has(id));
+              if(allFresh)await this.evaluateEpisode(tenantId,frame,p,rule,at,session,rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)));
+              // A replay never rewrites an active episode; absent/stale evidence is marked by the durable sweep.
+            }
+            outcome={eventId,result:'accepted',...(reason?{reason}:{})};
+            await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome}],{session});
+          });break;
+        }catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
+      }
+      return {data:outcome};
+    }catch(error){
+      const winner=await this.model('MeasurementInbox').findOne({tenantId,eventId}).lean();
+      if(winner){if(winner.payloadHash===payloadHash)return {data:{...winner.outcome,result:'duplicate'}};await this.deadLetter(tenantId,eventId,payloadHash,'conflict',frame);return {data:{eventId,result:'conflict'}};}
+      if(error instanceof FrameRejection)return rejected(error.reason);
+      throw error;
+    }finally{await session.endSession();}
+  }
+  private validateExecution(frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2){
+    for(const o of frame.observations){
+      const b=p.bindings.find(b=>b.measurementBindingId===o.measurementBindingId);
+      if(!b)throw new FrameRejection('binding_unknown');
+      if(!b.enabled)throw new FrameRejection('binding_disabled');
+      if(b.bindingRevisionId!==o.bindingRevisionId||b.bindingHash!==o.bindingHash)throw new FrameRejection('binding_revision_mismatch');
+      if(b.geometryId!==o.geometryId)throw new FrameRejection('geometry_unknown');
+      if(b.measurementKind!==o.measurementKind||b.objectClass!==o.objectClass)throw new FrameRejection('incompatible_measurement_kind');
+    }
+    for(const target of frame.ruleTargets!){
+      const rule=p.rules.find(r=>r.ruleId===target.ruleId);
+      if(!rule)throw new FrameRejection('rule_unknown');
+      if(!rule.enabled||!rule.active||rule.reviewStatus!=='approved')throw new FrameRejection('rule_disabled');
+      if(rule.ruleRevisionId!==target.ruleRevisionId||rule.ruleHash!==target.ruleHash)throw new FrameRejection('rule_revision_mismatch');
+      if(evaluateMeasurementRuleCondition(rule,p.bindings,frame.observations).status==='unavailable')throw new FrameRejection('unsupported_evidence');
+    }
+  }
+  private async enqueue(operation:'open'|'observe'|'close',payload:any,registryId:string,session:ClientSession){
+    const episode=await this.model('RuleEpisode').findOneAndUpdate({tenantId:payload.tenantId,ruleId:payload.ruleId,episodeId:payload.episodeId},{$inc:{outboxSequence:1}},{session,new:true}).lean();
+    if(!episode)throw new Error('Outbox intent has no durable rule episode');
+    await this.model('AnalyticsBusinessOutbox').create([episodeOutboxRow(operation,payload,registryId,episode.outboxSequence,episode.predecessorEpisodeId)],{session});
+  }
+  private async closeEpisode(episode:any,at:number,reason:string,eventId:string|undefined,session:ClientSession){
+    await this.model('RuleEpisode').updateOne({_id:episode._id,active:true},{$set:{active:false,phase:'closed',closedAt:at,closeReason:reason,cooldownUntil:at+episode.ruleSnapshot.episodePolicy.cooldownSeconds*1000},$unset:{clearSince:1}},{session});
+    await this.enqueue('close',episodeCloseIntent(episode,at,reason,eventId),episode.registryId,session);
+  }
+  private async evaluateEpisode(tenantId:string,frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2,rule:DrawingRuleRevisionV2,at:number,session:ClientSession,discontinuous=false){
+    if(!rule.alertTypeKey)return;
+    const episodes=this.model('RuleEpisode');
+    let active=await episodes.findOne({tenantId,ruleId:rule.ruleId,active:true}).session(session).lean();
+    const scheduleEnd=active?firstScheduleEnd(rule,active.lastEvidenceAt,at):undefined;
+    if(scheduleEnd!==undefined){await this.closeEpisode(active,scheduleEnd,'schedule_ended',frame.eventId,session);active=null;}
+    if(!ruleScheduleActive(rule,at)){if(active)await this.closeEpisode(active,at,'schedule_ended',frame.eventId,session);return;}
+    const condition=evaluateMeasurementRuleCondition(rule,p.bindings,frame.observations);
+    const freshness=Math.min(...rule.measurementBindingIds.map(id=>p.bindings.find(b=>b.measurementBindingId===id)!.freshnessThresholdSeconds))*1000;
+    const measuredEvidence={occurredAt:frame.occurredAt,observations:frame.observations.filter(o=>rule.measurementBindingIds.includes(o.measurementBindingId!))};
+    if(condition.status==='true'){
+      if(active){
+        await episodes.updateOne({_id:active._id},{$set:{phase:'open',lastEvidenceAt:at,lastSourceEventId:frame.eventId},$unset:{clearSince:1,evidenceLostAt:1,evidenceLossDeadline:1}},{session});
+        await this.enqueue('observe',{tenantId,ruleId:rule.ruleId,episodeId:active.episodeId,sourceEventId:frame.eventId,occurredAt:frame.occurredAt,measuredEvidence},p.registryId,session);return;
+      }
+      const previous=await episodes.findOne({tenantId,ruleId:rule.ruleId,active:false}).sort({closedAt:-1}).session(session).lean();
+      if(previous?.cooldownUntil>at)return;
+      const episodeId=`ep-${measurementPayloadHash({tenantId,ruleId:rule.ruleId,eventId:frame.eventId}).slice(0,40)}`;
+      const geometry=p.geometries.find(g=>g.geometryRevisionId===p.geometryRevisionIdByRuleId[rule.ruleId])!;
+      const payload={tenantId,ruleId:rule.ruleId,episodeId,ruleRevisionId:rule.ruleRevisionId,ruleHash:rule.ruleHash,registryId:p.registryId,cameraId:p.cameraId,siteId:p.siteId,calibrationVersion:p.calibrationVersion,geometryId:rule.geometryId,geometryRevisionId:geometry.geometryRevisionId,geometryHash:geometry.geometryHash,alertTypeKey:rule.alertTypeKey,...(rule.severityOverride?{severityOverride:rule.severityOverride}:{}),openedAt:frame.occurredAt,sourceEventId:frame.eventId,measurementBindingIds:rule.measurementBindingIds,measuredEvidence};
+      await episodes.create([{tenantId,ruleId:rule.ruleId,ruleRevisionId:rule.ruleRevisionId,ruleHash:rule.ruleHash,registryId:p.registryId,episodeId,active:true,phase:'open',openedAt:at,lastEvidenceAt:at,lastSourceEventId:frame.eventId,projectionSeq:p.projectionSeq,ruleSnapshot:rule,openIntent:payload,...(previous?{predecessorEpisodeId:previous.episodeId}:{})}],{session});
+      await this.enqueue('open',payload,p.registryId,session);return;
+    }
+    if(!active)return;
+    const continuous=!discontinuous&&active.phase!=='evidence_lost'&&at-active.lastEvidenceAt<=freshness;
+    const clearSince=continuous&&active.clearSince!==undefined?active.clearSince:at;
+    if(at-clearSince>=rule.episodePolicy.clearDurationSeconds*1000){await this.closeEpisode(active,at,'condition_cleared',frame.eventId,session);return;}
+    await episodes.updateOne({_id:active._id},{$set:{phase:'clearing',clearSince,lastEvidenceAt:at,lastSourceEventId:frame.eventId},$unset:{evidenceLostAt:1,evidenceLossDeadline:1}},{session});
+  }
+  async sweepEpisodes(now=Date.now()){
+    const active=await this.model('RuleEpisode').find({active:true}).lean();
+    for(const episode of active){
+      const session=await this.connection.startSession();
+      try{await session.withTransaction(async()=>{
+        const current=await this.model('RuleEpisode').findOne({_id:episode._id,active:true}).session(session).lean();if(!current)return;
+        const config=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId:current.tenantId,registryId:current.registryId}).session(session).lean();if(!config)return;
+        const p=config.projection as MeasurementConfigProjectionV2,rule=current.ruleSnapshot as DrawingRuleRevisionV2;
+        const scheduleEnd=firstScheduleEnd(rule,current.lastEvidenceAt,now);
+        if(scheduleEnd!==undefined){await this.closeEpisode(current,scheduleEnd,'schedule_ended',undefined,session);return;}
+        const thresholds=rule.measurementBindingIds.map(id=>p.bindings.find(b=>b.measurementBindingId===id)?.freshnessThresholdSeconds).filter((x):x is number=>x!==undefined);
+        const lostAt=current.lastEvidenceAt+(thresholds.length?Math.min(...thresholds):0)*1000;
+        if(now>lostAt&&current.phase!=='evidence_lost')await this.model('RuleEpisode').updateOne({_id:current._id,active:true},{$set:{phase:'evidence_lost',evidenceLostAt:lostAt,evidenceLossDeadline:lostAt+rule.episodePolicy.evidenceLossGraceSeconds*1000},$unset:{clearSince:1}},{session});
+        // Grace expiry never closes. Only fresh sustained clearing, schedule/configuration end or owner resolution may close.
+      });}finally{await session.endSession();}
+    }
+  }
+  async purgeTenant(tenantId:string){
+    const result:Record<string,number>={};
+    for(const {name} of MEASUREMENT_V2_DURABLE_MODELS)result[MEASUREMENT_V2_PURGE_KEYS[name]]=(await this.model(name).deleteMany({tenantId}).exec()).deletedCount;
+    return result;
+  }
+}

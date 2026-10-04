@@ -1,0 +1,86 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\contracts\dist\generated\internal-command-catalog.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+FAIL src/services/camera-calibrations.service.spec.ts (9.932 s)
+  CameraCalibrationsService
+    × refuses canonical schedule Mars/Olympus_Mons before the draft CAS, revision, projection, or receipt writes (52 ms)
+    × refuses canonical schedule Asia/Kolkataa before the draft CAS, revision, projection, or receipt writes (3 ms)
+    ○ skipped rejects a reviewed draft replaced by a second save before any publication writes
+    ○ skipped returns the committed publication for an exact retry without reading the changed draft
+    ○ skipped refuses reviewed publication in the explicit nontransactional fallback
+    ○ skipped requires a reviewed draft token and request ID at the owner boundary
+    ○ skipped saves a draft without appending a topology sync event
+    ○ skipped persists the selected Alert Type in the same drawing draft as its named rule
+    ○ skipped accepts an explicit legacy Alert Type clear marker in a drawing draft
+    ○ skipped publishes a draft with the next calibration version and emits a sync event
+    ○ skipped rejects an out-of-scope Alert Type on first publication even without saved criteria
+    ○ skipped rejects publish when the persisted draft still has blocking rule validation errors
+    ○ skipped rejects publish when persisted geometry is not typed as an AI rule
+    ○ skipped rejects a draft with a mismatched immutable frame reference
+    ○ skipped deletes the latest published calibration and emits a topology tombstone
+
+  ● CameraCalibrationsService › refuses canonical schedule Mars/Olympus_Mons before the draft CAS, revision, projection, or receipt writes
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 10
+    + Received  +  1
+
+    - Object {
+    -   "response": Object {
+    -     "issues": ArrayContaining [
+    -       ObjectContaining {
+    -         "path": "drawingRuleSet.rules.0.schedule.timezone",
+    -       },
+    -     ],
+    -     "message": "invalid camera calibration draft",
+    -   },
+    - }
+    + [TypeError: Cannot read properties of undefined (reading 'session')]
+
+      59 |     const outbox = { withTransaction:jest.fn(async (_label, operation) => operation('session')), appendCameraCalibrationUpsert:jest.fn() };
+      60 |     const service = new CameraCalibrationsService(model as any,{findOne:()=>query(camera)} as any,{} as any,outbox as any,{} as any,undefined,undefined,revisions as any);
+    > 61 |     await expect(service.publishDraft('tenant-a',camera.id,{},undefined,reviewed)).rejects.toMatchObject({response:{message:'invalid camera calibration draft',issues:expect.arrayContaining([expect.objectContaining({path:'drawingRuleSet.rules.0.schedule.timezone'})])}});
+         |                                                                                            ^
+      62 |     expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+      63 |     expect(model.updateOne).not.toHaveBeenCalled();
+      64 |     expect(revisions.assertRuntimeCapabilities).not.toHaveBeenCalled();
+
+      at Object.toMatchObject (../../../node_modules/expect/build/index.js:218:22)
+      at services/camera-calibrations.service.spec.ts:61:92
+
+  ● CameraCalibrationsService › refuses canonical schedule Asia/Kolkataa before the draft CAS, revision, projection, or receipt writes
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 10
+    + Received  +  1
+
+    - Object {
+    -   "response": Object {
+    -     "issues": ArrayContaining [
+    -       ObjectContaining {
+    -         "path": "drawingRuleSet.rules.0.schedule.timezone",
+    -       },
+    -     ],
+    -     "message": "invalid camera calibration draft",
+    -   },
+    - }
+    + [TypeError: Cannot read properties of undefined (reading 'session')]
+
+      59 |     const outbox = { withTransaction:jest.fn(async (_label, operation) => operation('session')), appendCameraCalibrationUpsert:jest.fn() };
+      60 |     const service = new CameraCalibrationsService(model as any,{findOne:()=>query(camera)} as any,{} as any,outbox as any,{} as any,undefined,undefined,revisions as any);
+    > 61 |     await expect(service.publishDraft('tenant-a',camera.id,{},undefined,reviewed)).rejects.toMatchObject({response:{message:'invalid camera calibration draft',issues:expect.arrayContaining([expect.objectContaining({path:'drawingRuleSet.rules.0.schedule.timezone'})])}});
+         |                                                                                            ^
+      62 |     expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+      63 |     expect(model.updateOne).not.toHaveBeenCalled();
+      64 |     expect(revisions.assertRuntimeCapabilities).not.toHaveBeenCalled();
+
+      at Object.toMatchObject (../../../node_modules/expect/build/index.js:218:22)
+      at services/camera-calibrations.service.spec.ts:61:92
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 13 skipped, 15 total
+Snapshots:   0 total
+Time:        10.243 s
+Ran all test suites matching /src\\services\\camera-calibrations.service.spec.ts/i with tests matching "refuses canonical schedule".

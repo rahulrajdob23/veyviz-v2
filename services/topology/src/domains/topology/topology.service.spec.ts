@@ -207,7 +207,7 @@ describe('TopologyDomainService retained responsibilities', () => {
     await service.featuresList(envelope);
 
     expect(polygons.list).toHaveBeenCalledWith('tenant-a', 'camera-a');
-    expect(cameraCalibrations.getForCamera).toHaveBeenCalledWith('tenant-a', 'camera-a');
+    expect(cameraCalibrations.getForCamera).toHaveBeenCalledWith('tenant-a', 'camera-a', undefined);
     expect(features.list).toHaveBeenCalledWith('tenant-a');
   });
 
@@ -221,7 +221,7 @@ describe('TopologyDomainService retained responsibilities', () => {
     const service = build({ siteOperatorFacts });
 
     await service.operatorFactConfiguration({ ...envelope, siteId: 'site-a' });
-    expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledWith('tenant-a', 'site-a');
+    expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledWith('tenant-a', 'site-a', undefined);
 
     await expect(
       service.operatorFactConfiguration({ ...envelope, internalToken: 'wrong', siteId: 'site-a' }),
@@ -230,6 +230,13 @@ describe('TopologyDomainService retained responsibilities', () => {
       service.operatorFactConfiguration({ ...envelope, siteId: ' site-a' }),
     ).rejects.toThrow('siteId is required');
     expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([{ allowedCameraIds: [] }, { allowedCameraIds: ['canonical-camera-a'] }])('preserves camera scope %j at the native operator-fact owner', async ({ allowedCameraIds }) => {
+    const siteOperatorFacts = { ownerSnapshot: jest.fn().mockResolvedValue({ authority: {}, approvals: [] }) };
+    const service = build({ siteOperatorFacts });
+    await service.operatorFactConfiguration({ ...envelope, siteId: 'site-a', allowedCameraIds });
+    expect(siteOperatorFacts.ownerSnapshot).toHaveBeenCalledWith('tenant-a', 'site-a', allowedCameraIds);
   });
 
   describe('operator-fact setup administrator authorization', () => {
@@ -330,8 +337,12 @@ describe('TopologyDomainService retained responsibilities', () => {
       entityTypes: ['camera', 'device', 'site'],
     });
 
-    expect(topologySync.getSnapshot).toHaveBeenCalledWith('tenant-a');
-    expect(topologySync.listChanges).toHaveBeenCalledWith('tenant-a', '4', 25, ['camera', 'site']);
+    expect(topologySync.getSnapshot).toHaveBeenCalledWith('tenant-a', false);
+    expect(topologySync.listChanges).toHaveBeenCalledWith('tenant-a', '4', 25, ['camera', 'site'], false);
+    await service.topologySyncSnapshot({...envelope,includeMeasurementConfig:true});
+    await service.topologySyncChanges({...envelope,after:'4',includeMeasurementConfig:true});
+    expect(topologySync.getSnapshot).toHaveBeenLastCalledWith('tenant-a',true);
+    expect(topologySync.listChanges).toHaveBeenLastCalledWith('tenant-a','4',undefined,[],true);
   });
 
   it('keeps only narrow owner-facing inventory reference validation', async () => {

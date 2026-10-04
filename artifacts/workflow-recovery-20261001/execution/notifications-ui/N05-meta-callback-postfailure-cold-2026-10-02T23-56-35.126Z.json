@@ -1,0 +1,26 @@
+{
+  "status": "confirmed_partial_write_readonly",
+  "originalReceipt": "N05-meta-callback-connected-owner-2026-10-02T23-54-42.851Z-079a5d8b-4773-4f0d-a2be-133e48bcecda.json",
+  "originalReceiptSha": "702b9bd1fba4ff0c0b35ecbe4c550b6b742725858e6bb2e1415335eaa54af738",
+  "dbName": "n05_meta_079a5d8b47734f0da2be133e48bcecda",
+  "jobs": 2,
+  "attempts": 2,
+  "rejectedBatchStatus": 503,
+  "A": "read",
+  "B": "delivered",
+  "rawAfterSha": "57ae62803edf6226134742ccd4185001d5660dc16acd7d43892a960c1e8a2a03",
+  "readDidNotMutate": true,
+  "recordedPrivacyChecks": {
+    "records": 15,
+    "sha256": "5848bae05f0a03f025fc6ed098699da9343ae55403456f96118105e338b1a728",
+    "secretAbsent": true,
+    "verifyTokenAbsent": true,
+    "providerTokenAbsent": true,
+    "bodyMarkerAbsent": true,
+    "recipientAAbsent": true,
+    "recipientBAbsent": true,
+    "normalNativeLoggerEnabled": true
+  },
+  "noCallbackOrProviderInvoked": true,
+  "capturedAt": "2026-10-02T23:56:35.126Z"
+}

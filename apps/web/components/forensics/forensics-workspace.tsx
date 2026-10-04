@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/select';
 import { useRecordings } from '@/hooks/use-mock-data';
 import { PersonFacePhoto } from '@/components/watchlist/person-face-photo';
+import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { fetchWsTicket } from '@/lib/ws-ticket';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { Link } from '@/i18n/navigation';
@@ -1242,10 +1243,12 @@ function EvidenceInspectorCard({
             </div>
 
             {selectedResult.frameUrl ? (
-              <img
+              <AlertSnapshotImage
                 src={selectedResult.frameUrl}
                 alt={`${selectedResult.personName} search result`}
                 className="h-64 w-full rounded-2xl object-cover"
+                fallbackClassName="h-64 w-full rounded-2xl p-8 text-sm"
+                fallbackLabel={t('inspector.frameUnavailable')}
               />
             ) : (
               <div className="border-border/80 bg-muted/20 text-muted-foreground rounded-2xl border border-dashed p-8 text-sm">
@@ -1470,15 +1473,85 @@ export function ForensicsWorkspace({
   const [timeFrom] = useState(searchParams?.get('timeFrom') ?? '');
   const [timeTo] = useState(searchParams?.get('timeTo') ?? '');
   const [searchStatus, setSearchStatus] = useState<ForensicsSearchStatus | null>(null);
-  const [searchOperationId, setSearchOperationId] = useState<string | null>(null);
+  const [searchOperationId, setSearchOperationId] = useState<string | null>(
+    searchParams?.get('searchId') || null,
+  );
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchAction, setSearchAction] = useState<'cancel' | 'retry' | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [processorIssue, setProcessorIssue] = useState<ForensicsProcessorContractStatus | null>(
     null,
   );
   const [, setForensicsPushConnected] = useState(false);
   const [selectedResultId, setSelectedResultId] = useState<string | null>(null);
   const searchOperationIdRef = useRef<string | null>(null);
+  const latestSearchRef = useRef<ForensicsSearchStatus | null>(null);
+  const retryKeyRef = useRef<{ id: string; key: string } | null>(null);
+
+  const handleSearchReadFailure = useCallback(
+    (id: string, error: unknown, fallback: string) => {
+      if (searchOperationIdRef.current !== id) return;
+      const denied = error instanceof ForensicsApiError && [401, 403, 404].includes(error.status);
+      if (denied) {
+        searchOperationIdRef.current = null;
+        latestSearchRef.current = null;
+        setSearchOperationId(null);
+        setSearchStatus(null);
+        setSelectedResultId(null);
+        setProcessorIssue(null);
+        setSearching(false);
+      }
+      setSearchError(denied ? t('errors.searchUnavailable') : error instanceof Error ? error.message : fallback);
+    },
+    [t],
+  );
+
+  const acceptSearchStatus = useCallback(
+    (status: ForensicsSearchStatus) => {
+      if (status.id !== searchOperationIdRef.current) return;
+      const previous = latestSearchRef.current;
+      if (
+        previous?.id === status.id &&
+        ((TERMINAL_SEARCH_STATES.has(previous.status) &&
+          !TERMINAL_SEARCH_STATES.has(status.status)) ||
+          (previous.cancellation && !status.cancellation) ||
+          Date.parse(previous.updatedAt ?? '') > Date.parse(status.updatedAt ?? ''))
+      )
+        return;
+      latestSearchRef.current = status;
+      setSearchStatus(status);
+      setProcessorIssue(status.processor ?? null);
+      setSearching(!TERMINAL_SEARCH_STATES.has(status.status));
+      setSearchError(
+        status.status === 'error' && !status.cancellation ? t('errors.searchFailed') : null,
+      );
+    },
+    [t],
+  );
+
+  // A saved job link reloads owner state even when its previous attempt is terminal.
+  useEffect(() => {
+    const id = searchParams?.get('searchId');
+    if (!id || latestSearchRef.current?.id === id) return;
+    let disposed = false;
+    searchOperationIdRef.current = id;
+    setSearchOperationId(id);
+    void requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
+      `/web-api/forensics/searches/${encodeURIComponent(id)}`,
+    )
+      .then((payload) => {
+        const status = unwrapData(payload);
+        if (!disposed && status) acceptSearchStatus(status);
+      })
+      .catch((error) => {
+        if (!disposed)
+          handleSearchReadFailure(id, error, t('errors.emptyStatus'));
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [searchParams, acceptSearchStatus, handleSearchReadFailure, t]);
   const {
     segments: recordings,
     loading: recordingsLoading,
@@ -1577,15 +1650,7 @@ export function ForensicsWorkspace({
           if (!searchOperationIdRef.current || status.id !== searchOperationIdRef.current) {
             return;
           }
-          setSearchStatus(status);
-          setSearchOperationId(status.id);
-          if (TERMINAL_SEARCH_STATES.has(status.status)) {
-            setSearching(false);
-            setSearchError(status.status === 'error' ? t('errors.searchFailed') : null);
-            return;
-          }
-          setSearching(true);
-          setSearchError(null);
+          acceptSearchStatus(status);
         } catch {
           // Ignore malformed realtime frames and keep fallback refresh available.
         }
@@ -1611,7 +1676,7 @@ export function ForensicsWorkspace({
       }
       socket?.close();
     };
-  }, [canExecuteSearch, searchOperationId, t]);
+  }, [canExecuteSearch, searchOperationId, acceptSearchStatus]);
 
   useEffect(() => {
     if (!searching || !searchOperationId) {
@@ -1632,18 +1697,12 @@ export function ForensicsWorkspace({
         if (!status) {
           throw new Error(t('errors.emptyStatus'));
         }
-        setSearchStatus(status);
-        if (TERMINAL_SEARCH_STATES.has(status.status)) {
-          setSearching(false);
-          setSearchError(status.status === 'error' ? t('errors.searchFailed') : null);
-          return;
-        }
-        setSearchError(null);
+        acceptSearchStatus(status);
       } catch (pollError) {
         if (cancelled) {
           return;
         }
-        setSearchError(pollError instanceof Error ? pollError.message : t('errors.refreshFailed'));
+        handleSearchReadFailure(searchOperationId, pollError, t('errors.refreshFailed'));
       }
     };
 
@@ -1656,7 +1715,7 @@ export function ForensicsWorkspace({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [searchOperationId, searching, t]);
+  }, [searchOperationId, searching, acceptSearchStatus, handleSearchReadFailure, t]);
 
   useEffect(() => {
     const results = getSearchResults(searchStatus);
@@ -1730,7 +1789,7 @@ export function ForensicsWorkspace({
   }, [matches, summary?.flaggedToday]);
 
   const startSearch = useCallback(async () => {
-    if (!canExecuteSearch) {
+    if (!canExecuteSearch || searchAction) {
       return;
     }
 
@@ -1763,6 +1822,9 @@ export function ForensicsWorkspace({
     setProcessorIssue(null);
     setSearchStatus(null);
     setSearchOperationId(null);
+    searchOperationIdRef.current = null;
+    latestSearchRef.current = null;
+    setActionError(null);
     setSelectedResultId(null);
 
     try {
@@ -1780,12 +1842,12 @@ export function ForensicsWorkspace({
       if (!status?.id) {
         throw new Error(t('errors.noSearchId'));
       }
-      setProcessorIssue(status.processor ?? null);
-      setSearchStatus(status);
+      searchOperationIdRef.current = status.id;
       setSearchOperationId(status.id);
-      if (TERMINAL_SEARCH_STATES.has(status.status)) {
-        setSearching(false);
-      }
+      acceptSearchStatus(status);
+      const url = new URL(window.location.href);
+      url.searchParams.set('searchId', status.id);
+      window.history.replaceState(null, '', url);
     } catch (startError) {
       setSearching(false);
       setProcessorIssue(
@@ -1807,7 +1869,61 @@ export function ForensicsWorkspace({
     sourceMode,
     t,
     zoneId,
+    acceptSearchStatus,
+    searchAction,
   ]);
+
+  const mutateSearch = async (action: 'cancel' | 'retry') => {
+    if (!canExecuteSearch || !searchOperationId || searchAction) return;
+    const id = searchOperationId;
+    setSearchAction(action);
+    setActionError(null);
+    try {
+      let body: { retryKey?: string } = {};
+      if (action === 'retry') {
+        if (retryKeyRef.current?.id !== id) {
+          const storageKey = `forensics-retry:${id}`;
+          const key = window.sessionStorage.getItem(storageKey) || window.crypto.randomUUID();
+          window.sessionStorage.setItem(storageKey, key);
+          retryKeyRef.current = { id, key };
+        }
+        body = { retryKey: retryKeyRef.current.key };
+      }
+      const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
+        `/web-api/forensics/searches/${encodeURIComponent(id)}/${action}`,
+        { method: 'POST', body: JSON.stringify(body) },
+      );
+      const status = unwrapData(payload);
+      if (!status?.id) throw new Error(t('errors.noSearchId'));
+      if (searchOperationIdRef.current !== id) return;
+      searchOperationIdRef.current = status.id;
+      setSearchOperationId(status.id);
+      acceptSearchStatus(status);
+      const url = new URL(window.location.href);
+      url.searchParams.set('searchId', status.id);
+      window.history.replaceState(null, '', url);
+      if (action === 'retry') setMobileStep('results');
+    } catch {
+      setActionError(t('errors.actionUnconfirmed'));
+      // Cancel is idempotent; a read can resolve a response lost after commit.
+      if (action === 'cancel') {
+        try {
+          const payload = await requestJson<
+            ForensicsSearchStatus | { data?: ForensicsSearchStatus }
+          >(`/web-api/forensics/searches/${encodeURIComponent(id)}`);
+          const status = unwrapData(payload);
+          if (status) {
+            acceptSearchStatus(status);
+            if (status.cancellation || status.status === 'done') setActionError(null);
+          }
+        } catch {
+          /* Keep the unknown outcome visible and allow an idempotent retry. */
+        }
+      }
+    } finally {
+      setSearchAction(null);
+    }
+  };
 
   const watchlistPanel = (
     <Card className={FORENSICS_PANEL_CLASS} data-testid="forensics-selected-people">
@@ -1952,6 +2068,61 @@ export function ForensicsWorkspace({
         canManageWatchlist={canManageWatchlist}
         onRefresh={refetch}
       />
+
+      {searchStatus ? (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+          data-testid="forensics-job-actions"
+        >
+          <span className="text-sm" role="status">
+            {searchStatus.cancellation
+              ? t('status.cancelled')
+              : t(getUserSearchStatusKey(searchStatus.status))}
+          </span>
+          {canExecuteSearch && !TERMINAL_SEARCH_STATES.has(searchStatus.status) ? (
+            <Button
+              variant="outline"
+              disabled={searchAction !== null}
+              onClick={() => void mutateSearch('cancel')}
+              data-testid="forensics-cancel-search"
+            >
+              {t('actions.cancelSearch')}
+            </Button>
+          ) : null}
+          {canExecuteSearch &&
+          searchStatus.status === 'error' &&
+          searchStatus.source.type === 'recording' ? (
+            <Button
+              variant="outline"
+              disabled={searchAction !== null}
+              onClick={() => void mutateSearch('retry')}
+              data-testid="forensics-retry-search"
+            >
+              {t('actions.retrySearch')}
+            </Button>
+          ) : null}
+          {searchStatus.predecessorSearchId ? (
+            <Link
+              href={`/forensics?searchId=${encodeURIComponent(searchStatus.predecessorSearchId)}`}
+              onClick={navigateWithResolvedHref}
+              data-testid="forensics-previous-search"
+            >
+              {t('actions.previousSearch')}
+            </Link>
+          ) : null}
+          {searchStatus.source.recordingInterval ? (
+            <span className="text-muted-foreground text-sm" data-testid="forensics-committed-window">
+              {t('fields.from', { value: formatTimestamp(searchStatus.source.recordingInterval.from) })}{' '}
+              {t('fields.to', { value: formatTimestamp(searchStatus.source.recordingInterval.to) })}
+            </span>
+          ) : null}
+          {actionError ? (
+            <p role="alert" className="text-destructive text-sm">
+              {actionError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div
         className="bg-card text-card-foreground hidden overflow-hidden rounded-lg border shadow-sm md:grid md:grid-cols-5"

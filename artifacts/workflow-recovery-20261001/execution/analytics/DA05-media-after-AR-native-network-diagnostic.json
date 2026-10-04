@@ -1,0 +1,53 @@
+{
+  "trace": "DA05-media-after-native-2026-10-03T04-48-11.823Z-e087bd0c-380a-488a-b8b5-05cf9d9efeaa-media-trace.zip",
+  "resources": [
+    {
+      "at": "2026-10-03T04:49:30.347Z",
+      "path": "/web-api/alerts",
+      "query": "?view=events&alertId=owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa&limit=200",
+      "rows": [
+        {
+          "id": "owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa",
+          "snapshotUrl": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+          "alertRecordingUrl": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+          "type": "ai_rule_queue_threshold",
+          "cameraId": "registry-o1",
+          "tenantId": "tenant-e087bd0c-380a-488a-b8b5-05cf9d9efeaa-M"
+        }
+      ]
+    },
+    {
+      "at": "2026-10-03T04:49:31.117Z",
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&alertId=owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa&view=events&cameraId=registry-o1",
+      "rows": [
+        {
+          "id": "owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa",
+          "snapshotUrl": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/preview",
+          "alertRecordingUrl": "/web-api/media/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/clip",
+          "type": "ai_rule_queue_threshold",
+          "cameraId": "registry-o1",
+          "tenantId": "tenant-e087bd0c-380a-488a-b8b5-05cf9d9efeaa-M"
+        }
+      ]
+    },
+    {
+      "at": "2026-10-03T04:49:31.118Z",
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "rows": []
+    },
+    {
+      "at": "2026-10-03T04:49:31.238Z",
+      "path": "/web-api/alerts/owned-da05-missing-e087bd0c-380a-488a-b8b5-05cf9d9efeaa/deliveries",
+      "query": "",
+      "rows": []
+    },
+    {
+      "at": "2026-10-03T04:49:31.331Z",
+      "path": "/web-api/live/cameras",
+      "query": "",
+      "rows": []
+    }
+  ]
+}

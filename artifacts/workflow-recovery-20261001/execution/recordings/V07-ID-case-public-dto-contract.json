@@ -1,0 +1,23 @@
+{
+  "kind": "Read-only actual compiled public DTO contract check; no camera/site creation or native runtime",
+  "cameraAccepted": true,
+  "cameraParsed": {
+    "id": "resource-A",
+    "agentId": "floor-site-A",
+    "cameraId": "resource-A-local",
+    "siteId": "site-A",
+    "name": "V07 uppercase contract probe",
+    "permitted": true,
+    "rtspUrl": "rtsp://fixture.invalid/unused"
+  },
+  "siteAccepted": true,
+  "siteParsed": {
+    "id": "site-A",
+    "name": "V07 uppercase site"
+  },
+  "recordingNormalize": {
+    "cameraId": "resource-a",
+    "siteId": "site-a"
+  },
+  "classification": "Uppercase IDs are accepted by the public DTO and source creation path preserves them; not a fixture-only input restriction. Creation runtime itself not executed."
+}

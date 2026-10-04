@@ -1,0 +1,239 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/reports/R09-security-fix-before/report-metrics.ts b/services/reports/src/services/report-metrics.ts
+index 7068aea1d..1b4cff730 100644
+--- a/artifacts/workflow-recovery-20261001/execution/reports/R09-security-fix-before/report-metrics.ts
++++ b/services/reports/src/services/report-metrics.ts
+@@ -15,6 +15,16 @@ export type ReportOperatorFactValue = {
+   businessDate?: string;
+   timezone?: string;
+   timePolicyVersion?: number;
++  provenance?: {
++    responseVersion: string;
++    contractVersion: number;
++    metric: string;
++    unit: string;
++    calculation: string;
++    scope: { kind: string; id: string; label: string };
++    quality: { state: string };
++    source: { perimeterOrBoundaryIds: string[]; methodVersion: string; exactness: string } | null;
++  };
+ };
+ 
+ export type ReportOperatorFacts = {
+@@ -121,6 +131,17 @@ function reportFact(
+       timezone: text(value.timezone) ? value.timezone : undefined,
+       timePolicyVersion:
+         value.timePolicyVersion === null ? undefined : Number(value.timePolicyVersion),
++      provenance: {
++        responseVersion: value.responseVersion,
++        contractVersion: value.contractVersion,
++        metric, unit: expectedUnit, calculation: expectedCalculation,
++        scope: { kind: String(scope.kind), id: String(scope.id), label: String(scope.label) },
++        quality: { state: String(quality.state) },
++        source: {
++          perimeterOrBoundaryIds: [...source.perimeterOrBoundaryIds] as string[],
++          methodVersion: String(source.methodVersion), exactness: String(source.exactness),
++        },
++      },
+     };
+   }
+   if (
+@@ -137,6 +158,12 @@ function reportFact(
+       value: null,
+       reason: value.reason,
+       observedAt: text(value.observedAt) ? value.observedAt : null,
++      provenance: {
++        responseVersion: value.responseVersion, contractVersion: value.contractVersion,
++        metric, unit: expectedUnit, calculation: expectedCalculation,
++        scope: { kind: String(scope.kind), id: String(scope.id), label: String(scope.label) },
++        quality: { state: String(quality.state) }, source: null,
++      },
+     };
+   }
+   return null;
+@@ -1712,3 +1739,186 @@ function roundTo(value: number, digits: number) {
+   const factor = 10 ** digits;
+   return Math.round((value + Number.EPSILON) * factor) / factor;
+ }
++
++/** Audit the emitted metrics, not IDs, clock fields, revisions or evidence bookkeeping.
++ * Missing owner metadata stays unsupported; capture time is never an event watermark.
++ */
++export function buildReportMetricAudit(snapshot: Record<string, unknown>, tenantId: string) {
++  const template = record(snapshot.template) ? snapshot.template : {};
++  const meta = record(template.meta) ? template.meta : {};
++  const context = record(meta.runContext) ? meta.runContext : {};
++  const access = record(snapshot.accessScope) ? snapshot.accessScope : null;
++  const authorizedScope = access?.basis === 'topology_owner_v1' && access.tenantId === tenantId &&
++    text(access.siteId) && Array.isArray(access.cameraIds) && access.cameraIds.every(text)
++    ? { tenantId, siteId: access.siteId, cameraIds: [...access.cameraIds], basis: access.basis } : null;
++  const interval = { from: utcInstant(meta.dateFrom) ? meta.dateFrom : null,
++    to: utcInstant(meta.dateTo) ? meta.dateTo : null, bounds: '[from,to)' };
++  const reportTimezone = ianaTimezone(context.timezone) ? context.timezone : null;
++  const facts = record(template.operatorFacts) ? template.operatorFacts : {};
++  const boundaries = Array.isArray(facts.boundaries) ? facts.boundaries : [];
++  const incident = record(template.incidentFacts) ? template.incidentFacts : {};
++  const incidentSnapshot = record(incident.reportSnapshot) ? incident.reportSnapshot : {};
++  const siteFacts = record(template.siteFacts) ? template.siteFacts : {};
++  const siteSources = record(siteFacts.sources) ? siteFacts.sources : {};
++  const forecast = record(template.forecast) ? template.forecast : {};
++  const evidence = record(template.evidence) ? template.evidence : {};
++  const audit: Record<string, Record<string, unknown>> = {};
++  const units: Record<string, string> = {
++    mallPeopleEstimate:'people', totalOccupancy:'people', peakOccupancy:'people', avgOccupancy:'people',
++    maxOccupancy:'people', totalCount:'people', peakCount:'people', queueDepth:'people', occupancy:'people', subjectCount:'people',
++    cameraHealth:'percent', utilizationPct:'percent', captureRate:'percent', avgCaptureRate:'percent',
++    systemUptimePct:'percent', coveragePct:'percent', pct:'percent', rate:'percent',
++    cameraTotal:'cameras', cameraOffline:'cameras', camerasOnline:'cameras', camerasTotal:'cameras',
++    configuredCameras:'cameras', onlineCameras:'cameras', degradedCameras:'cameras', confirmedOfflineCameras:'cameras', unreportedCameras:'cameras',
++    floorsMonitored:'floors', activeZones:'zones', totalEntries:'crossings', totalIn:'crossings', totalOut:'crossings',
++    netTally:'crossings', totalFlow:'crossings', entries:'crossings', storeEntries:'crossings', passageTraffic:'crossings',
++    minutes:'minutes', sampleCount:'samples', sampleHours:'hour_buckets',
++    indexedCoverageMs:'camera_milliseconds', indexedGapsMs:'camera_milliseconds', mediaCoverageMs:'camera_milliseconds', mediaGapsMs:'camera_milliseconds',
++    recordingSegments:'segments', confirmedSegments:'segments', missingSegments:'segments', unknownSegments:'segments',
++    profileInventory:'profiles', profileChangeEvents:'events', profileUpserts:'events', profileDeletions:'events',
++  };
++  const visit = (value: unknown, key: string, parent: Record<string, unknown>, field: string, segments: string[]) => {
++    if (typeof value === 'number' && Number.isFinite(value) || value === null) {
++      // A null is a metric only where a known metric slot (including owner value) exists.
++      if (value === null && !units[field] &&
++        !['value','count','total','point','lower','upper','candidateMae','windowFlow','flow','male','female','recordCount','supported'].includes(field) &&
++        !key.startsWith('siteFacts.sources.')) return;
++      let unit: string | null = units[field] ?? null;
++      let timezone = reportTimezone;
++      let source: unknown = null, version: unknown = null, watermark: unknown = null;
++      let calculatedAt: unknown = null, dataThrough: unknown = null, completeness: unknown = null, capturedAt: unknown = null;
++      let estimationMethod: unknown = null, metricScope: unknown = null, metricInterval: unknown = interval;
++      const evidenceRef = '/template/' + segments.map(name => name.replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
++      let sourceEvidenceRef: string | null = null;
++      let observedAt: unknown = null, quality: unknown = null, reportEvidenceContract: unknown = null;
++      let reportIncidentContract: unknown = null, operatorFactContract: unknown = null;
++      let forecastSourceRevision: unknown = null, forecastSourceWatermark: unknown = null;
++      let fact: Record<string, unknown> | null = null;
++      if (key.startsWith('operatorFacts.') && field === 'value') fact = parent;
++      if (key === 'kpis.totalEntries' || key === 'kpis.mallPeopleEstimate') {
++        const boundary = record(boundaries[0]) ? boundaries[0] : {};
++        const name = key === 'kpis.totalEntries' ? 'dayEntries' : 'mallEstimate';
++        fact = record(boundary[name]) && boundary[name].value === value ? boundary[name] : null;
++        if (fact) sourceEvidenceRef = '/template/operatorFacts/boundaries/0/' + name;
++      }
++      if (fact && record(fact.provenance)) {
++        const provenance = fact.provenance;
++        source = 'analytics.operator_facts.current';
++        operatorFactContract = {responseVersion:provenance.responseVersion ?? null, contractVersion:provenance.contractVersion ?? null};
++        // The response envelope version is distinct from the retained source method version.
++        version = record(provenance.source) ? provenance.source.methodVersion ?? null : null;
++        unit = text(provenance.unit) ? provenance.unit : null;
++        if (ianaTimezone(fact.timezone)) timezone = fact.timezone;
++        metricScope = record(provenance.scope) ? { tenantId, ...provenance.scope } : null; observedAt = fact.observedAt; quality = provenance.quality;
++        estimationMethod = { calculation: provenance.calculation,
++          ...(record(provenance.source) ? provenance.source : {}) };
++        const reporting = record(facts.reportingTime) ? facts.reportingTime : {};
++        metricInterval = /dayEntries|dayExits|totalEntries/.test(key)
++          ? { from: reporting.startInclusive ?? null, to: reporting.endExclusive ?? null,
++              bounds:'[from,to)', businessDate:fact.businessDate ?? null }
++          : { basis:'current_owner_observation', observedAt:fact.observedAt ?? null, from:null, to:null };
++        sourceEvidenceRef ??= evidenceRef.replace(/\/value$/, '/provenance');
++      } else if (segments[0] === 'siteFacts' && segments[1] === 'sources' && segments[3] === 'metrics') {
++        const name = segments[2]; const owner = record(siteSources[name]) ? siteSources[name] : {};
++        source = owner.source ?? null; dataThrough = owner.dataThrough ?? null; capturedAt = owner.capturedAt ?? null;
++        completeness = owner.completeness ?? null; estimationMethod = owner.basis ?? null;
++        metricScope = owner.attribution === 'tenant_wide' ? { tenantId, attribution:'tenant_wide' } : siteFacts.scope ?? null;
++        metricInterval = ['watchlistProfiles','lprPolicies'].includes(name)
++          ? {basis:'current_tenant_inventory', from:null, to:null, capturedAt}
++          : name === 'systemHealth' ? {basis:'current_camera_status_snapshot', from:null, to:null, capturedAt}
++          : text(owner.timeBasis) ? { ...interval, timeBasis:owner.timeBasis }
++          : {basis:'source_time_basis_unavailable', from:null, to:null};
++        sourceEvidenceRef = '/template/' + segments.slice(0,3).map(name => name.replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
++      } else if (/^alerts\.(total|byCategory|byType|byZone|byFloor)($|\.)|^alertTotals\.|^topAlertCategory\.count$|^floorPerformance\.\d+\.alertCount$/.test(key)) {
++        source = incidentSnapshot.source ?? null;
++        version = incidentSnapshot.sourceContractVersion ?? null;
++        reportIncidentContract = text(incidentSnapshot.schemaVersion) ? incidentSnapshot.schemaVersion : null;
++        const cursor = record(incident.journalCursor) ? incident.journalCursor : {};
++        watermark = cursor.throughRevision ?? null;
++        calculatedAt = utcInstant(incident.generatedAt) ? incident.generatedAt : null;
++        capturedAt = incidentSnapshot.capturedAt ?? null;
++        completeness = incident.completeness ?? null; unit = 'incidents';
++        metricScope = incidentSnapshot.scope ?? null;
++        estimationMethod = incident.timeBasis === 'detection_event_time' ? 'grouped_incidents_by_detection_event_time' : null;
++        sourceEvidenceRef = Object.keys(incidentSnapshot).length ? '/template/incidentFacts/reportSnapshot' : null;
++      } else if (key.startsWith('forecast.')) {
++        const owner = record(forecast.scope) ? forecast.scope : {};
++        source = 'reports.daily_detection_forecast';
++        version = record(forecast.method) ? forecast.method.version ?? null : null;
++        forecastSourceRevision = owner.sourceRevision ?? null; forecastSourceWatermark = owner.watermark ?? null;
++        if (ianaTimezone(owner.timezone)) timezone = owner.timezone;
++        unit = text(owner.unit) ? owner.unit : null; capturedAt = owner.capturedAt ?? null;
++        completeness = forecast.completeness ?? null; metricScope = {siteId:owner.siteId ?? null};
++        estimationMethod = forecast.method ?? null;
++        metricInterval = text(parent.day) ? {day:parent.day, timezone:owner.timezone ?? null}
++          : {basis:'held_out_forecast_evaluation', from:null, to:null};
++        sourceEvidenceRef = record(forecast.scope) ? '/template/forecast/scope' : null;
++      } else if (segments[0] === 'evidence') {
++        source = 'reports.report_evidence';
++        // This is the Reports evidence envelope contract, not an upstream owner version.
++        reportEvidenceContract = text(evidence.schemaVersion) ? evidence.schemaVersion : null;
++        sourceEvidenceRef = segments[1] === 'sources'
++          ? '/template/evidence/sources/' + segments[2] : '/template/evidence/coverage';
++        if (field === 'supported') { unit = 'claims'; estimationMethod = 'supported_report_claim_count'; }
++        // recordCount combines unlike source items; its unit is not established by that label.
++      } else {
++        if (/^analytics\.(hourlyFootfall|footfall|hotColdZones|conversionFunnel|topConversionStore|avgCaptureRate)|^topEntryLocation\.|^zonePerformanceRows\./.test(key)) {
++          source = 'reports.window_scoped_analytics';
++          if (field === 'count') unit = 'crossings';
++        } else if (/^timeAnalysis\.|^floorPerformance\.|^analytics\.(perimeters|occupancyCurve)/.test(key)) {
++          source = 'reports.window_scoped_occupancy';
++          if (field === 'count' || ['morning','afternoon','evening'].includes(field)) unit = 'people';
++        }
++        if (/^kpis\.camera|^cameraHealthBreakdown\./.test(key)) {
++          const health = record(siteSources.systemHealth) ? siteSources.systemHealth : {};
++          source = health.source ?? null; dataThrough = health.dataThrough ?? null; capturedAt = health.capturedAt ?? null;
++          metricInterval = {basis:'current_camera_status_snapshot', from:null, to:null, capturedAt};
++          estimationMethod = health.basis ?? null; metricScope = siteFacts.scope ?? null;
++          sourceEvidenceRef = record(siteSources.systemHealth) ? '/template/siteFacts/sources/systemHealth' : null;
++          if (field === 'online' || field === 'offline') unit = 'cameras';
++        }
++      }
++      const unsupported: Record<string, string> = {};
++      for (const [name, entry] of Object.entries({unit, authorizedScope, timezone, source, version, watermark,
++        calculatedAt, dataThrough, completeness, estimationMethod, metricScope, sourceEvidenceRef})) {
++        if (entry === null || entry === undefined) unsupported[name] = name === 'unit'
++          ? 'Reports has no verified unit/semantics for this metric.'
++          : 'The retained source contract does not establish ' + name + ' for this metric.';
++      }
++      if (!interval.from || !interval.to) unsupported.reportInterval = 'The frozen report does not establish both report interval bounds.';
++      if (record(metricInterval) && !metricInterval.day && (!metricInterval.from || !metricInterval.to))
++        unsupported.interval = 'This source does not establish a historical coverage interval for this metric.';
++      if (value === null) unsupported.value = text(parent.reason) ? parent.reason : 'Metric value unavailable.';
++      audit[key] = {metricKey:key, value, unit, authorizedScope, metricScope, interval:metricInterval, reportInterval:interval, timezone,
++        owner:{source, version, watermark}, calculatedAt, dataThrough, capturedAt, completeness, estimationMethod,
++        evidenceRef, sourceEvidenceRef, ...(reportEvidenceContract !== null ? {reportEvidenceContract} : {}),
++        ...(reportIncidentContract !== null ? {reportIncidentContract} : {}), ...(operatorFactContract !== null ? {operatorFactContract} : {}),
++        ...(forecastSourceRevision !== null || forecastSourceWatermark !== null ? {forecastSourceRevision,forecastSourceWatermark} : {}),
++        ...(observedAt !== null ? {observedAt, quality} : {}), unsupported};
++      return;
++    }
++    if (Array.isArray(value)) value.forEach((item, index) => visit(item, key + '.' + index, {}, String(index), [...segments, String(index)]));
++    else if (record(value)) for (const [name, child] of Object.entries(value)) {
++      if (/^(?:.*Id|.*Ids|.*Version|.*Revision|.*At|from|to|ts|revision|version|cursor|timestamp|bucketStart|horizon|rank)$/.test(name) ||
++        ['provenance','sourceAudit','reportSnapshot','journalCursor','reportingTime','scope','method','completeness','calibration','heldOutCoverage'].includes(name)) continue;
++      if (key === 'forecast' && !['forecast','quality'].includes(name)) continue;
++      if (key === 'forecast.quality' && name !== 'candidateMae') continue;
++      visit(child, key + '.' + name, value, name, [...segments, name]);
++    }
++  };
++  for (const name of ['kpis','demographics','timeAnalysis','floorPerformance','alerts','analytics','dataQuality',
++    'topAlertCategory','topEntryLocation','alertTotals','cameraHealthBreakdown','zonePerformanceRows','operatorFacts','siteFacts','forecast']) {
++    if (name === 'siteFacts') {
++      for (const [sourceName, source] of Object.entries(siteSources)) if (record(source) && record(source.metrics))
++        visit(source.metrics, 'siteFacts.sources.' + sourceName + '.metrics', source, 'metrics', ['siteFacts','sources',sourceName,'metrics']);
++    } else if (template[name] !== undefined) visit(template[name], name, template, name, [name]);
++  }
++  // Only these evidence quantities are rendered; IDs and other coverage bookkeeping are not metrics.
++  if (Array.isArray(evidence.sources)) evidence.sources.forEach((item, index) => {
++    if (record(item) && item.recordCount !== undefined) visit(item.recordCount,
++      'evidence.sources.' + index + '.recordCount', item, 'recordCount', ['evidence','sources',String(index),'recordCount']);
++  });
++  if (record(evidence.coverage) && evidence.coverage.supported !== undefined) visit(evidence.coverage.supported,
++    'evidence.coverage.supported', evidence.coverage, 'supported', ['evidence','coverage','supported']);
++  return audit;
++}

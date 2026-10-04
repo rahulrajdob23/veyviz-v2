@@ -81,6 +81,7 @@ export function toCustomerDeliveryState(job: DeliveryProofStateInput): CustomerD
     return 'read';
   if (authenticatedCallback && callbackState === 'delivered' && Boolean(job.providerDeliveredAt))
     return 'delivered';
+  if (job.providerAcceptanceState === 'indeterminate') return 'unknown';
   if (status === 'queued') return 'queued';
   if (status === 'sending') return 'sending';
   if (status === 'retry_scheduled') return 'retrying';
@@ -138,11 +139,13 @@ export interface DeliveryProviderAdapter<
 
 export class DeliveryProviderError extends Error {
   readonly retryable: boolean;
+  readonly acceptanceIndeterminate: boolean;
 
-  constructor(message: string, options: { retryable?: boolean } = {}) {
+  constructor(message: string, options: { retryable?: boolean; acceptanceIndeterminate?: boolean } = {}) {
     super(message);
     this.name = 'DeliveryProviderError';
     this.retryable = options.retryable ?? true;
+    this.acceptanceIndeterminate = options.acceptanceIndeterminate ?? false;
   }
 }
 

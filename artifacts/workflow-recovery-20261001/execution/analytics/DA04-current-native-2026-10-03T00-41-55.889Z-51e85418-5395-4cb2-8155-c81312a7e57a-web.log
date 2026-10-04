@@ -1,0 +1,18 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:49153
+   - Network:      http://127.0.0.1:49153
+
+ ✓ Starting...
+ ✓ Ready in 554ms
+(node:30520) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=tenant-51e85418-5395-4cb2-8155-c81312a7e57a base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=tenant-51e85418-5395-4cb2-8155-c81312a7e57a base=http://localhost:8080 public=http://localhost:8080
+{"ts":"2026-10-03T00:42:02.852Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"26cda974-50a1-485f-a758-530f76a6d78d","method":"GET","routePath":"/web-api/iam/me","upstreamPath":"/api/iam/me","upstreamGroup":"core","statusCode":404,"durationMs":24.33}
+{"ts":"2026-10-03T00:42:02.857Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"bc7b520c-4c43-4258-a1a1-e6c8a1c68efc","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"core","statusCode":404,"durationMs":25.39}
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 

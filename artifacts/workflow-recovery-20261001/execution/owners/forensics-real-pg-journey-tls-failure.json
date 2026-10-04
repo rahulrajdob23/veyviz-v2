@@ -1,0 +1,71 @@
+{
+  "status": "failed",
+  "stage": "controlled_external_worker_journey",
+  "mongoDbName": "workflow_forensics_routing_c86692da3d1f41be8a25a0ae0a25b5aa",
+  "pgDbName": "workflow_forensics_b6d6c79741f54b059c14ccaf385a4711",
+  "identityDbName": "workflow_identity_b6d6c79741f54b059c14ccaf385a4711",
+  "errorName": "Error",
+  "message": "Empty/error fixture callbacks did not finish",
+  "checks": [
+    "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+    "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read"
+  ],
+  "media": {
+    "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "clipBytes": 4392489,
+    "faceBytes": 5068
+  },
+  "workerEvents": [
+    {
+      "event": "ready",
+      "message": ""
+    },
+    {
+      "event": "failure",
+      "type": "URLError",
+      "message": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1081)>"
+    },
+    {
+      "event": "failure",
+      "type": "URLError",
+      "message": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1081)>"
+    },
+    {
+      "event": "failure",
+      "type": "URLError",
+      "message": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1081)>"
+    }
+  ],
+  "callbackFailures": [],
+  "callbacks": [],
+  "dispatches": [
+    {
+      "search_id": "c181b293-94a4-4036-b9aa-bf405f515253",
+      "task_id": "a86c4a33-774c-471d-872d-2266e838e375",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "c181b293-94a4-4036-b9aa-bf405f515253",
+      "task_id": "e29a8880-9941-44b4-8cb3-81eed1a100b6",
+      "person_id": "person-error",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "c181b293-94a4-4036-b9aa-bf405f515253",
+      "task_id": "f36112e6-eaa9-476c-a6be-bee6084a9a9a",
+      "person_id": "person-a",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    }
+  ],
+  "workerExitCode": null,
+  "workerStderr": "",
+  "capturedAt": "2026-10-02T04:24:04.113Z"
+}

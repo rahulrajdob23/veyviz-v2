@@ -1,0 +1,46 @@
+{
+  "status": "pass",
+  "checks": [
+    "Exact retained policy14 and boundary9 passed; one readonly current cold binds originals/helper, completes and closes all connections.",
+    "All11 current whole graphs exact;34 checks and25 guarded reads preserve explicit threshold membership.",
+    "Exact schedule end/reset/cooldown predecessor and independent active crowd identity retained.",
+    "Current36 pairs unchanged;35 original pairs, four historical advances and one absent historical pin qualified."
+  ],
+  "originals": [
+    {
+      "file": "two-rule-policy-frame-2026-10-02T13-20-56.567Z-3047ee62-1761-4705-9485-4f84e9377cd6.json",
+      "sha": "13f80fc296a0e9f9fb635ab1446576d18eae6e7f01c7331996f387524596ab19"
+    },
+    {
+      "file": "two-rule-frame-alerts-2026-10-02T12-38-54.746Z-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9.json",
+      "sha": "553529da7c0de07e9f55004ac8d4d4d6bbe0700bc6bcb139d13c1e867dd908a9"
+    }
+  ],
+  "cold": {
+    "file": "MR04-independent-cold-2026-10-04T04-54-58.715Z-305d91cb-409a-4c15-9f68-b65a5a899f9a.json",
+    "sha256": "a2aa5197ef16aa1d576a41000f0c062332cd45c50a22fedc09f69168e6e97165",
+    "checks": 34,
+    "databases": 11
+  },
+  "custody": {
+    "name": "current-source-dist-helper-original-custody-explicit-historical-qualification",
+    "pass": true,
+    "pairs": 36,
+    "originalPairs": 35,
+    "historicalChanged": [
+      "services/alerts/src/app.service.ts",
+      "services/topology/src/domains/topology/topology.service.ts",
+      "services/topology/src/services/cameras.service.ts",
+      "services/api-gateway/src/common/problem.filter.ts"
+    ],
+    "absentHistoricalPins": [
+      "services/alerts/src/common/internal-tcp-client.ts"
+    ]
+  },
+  "limits": [
+    "Retained actual strict Gateway HTTP/native Analytics transaction/outbox/Alerts/Topology prefix; no new ingestion or publication.",
+    "Current internal-token-validated native detection detail reads; controlled original principal/projection/model input remains synthetic. No mTLS/DeviceIdentity/physical inference claim.",
+    "Whole raw equality covers CURRENT before/after only; historical whole raw BSON baseline absent. Original selected primitive identity/count/policy facts compared exactly.",
+    "IncidentDetail skipped because it invokes closeStaleIncidents; incident/episode identities and states read directly. No sweep/DST/new policy scenarios."
+  ]
+}

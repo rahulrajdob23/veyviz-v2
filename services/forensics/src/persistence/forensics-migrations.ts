@@ -369,6 +369,22 @@ FORENSICS_DB_MIGRATIONS.push({
   ],
 });
 
+FORENSICS_DB_MIGRATIONS.push({
+  id: '20261002_forensics_retry_receipts_v1',
+  statements: [
+    `ALTER TABLE forensics_searches ADD COLUMN IF NOT EXISTS predecessor_search_id TEXT`,
+    `CREATE TABLE IF NOT EXISTS forensics_retry_receipts (
+      tenant_id TEXT NOT NULL,
+      predecessor_search_id TEXT NOT NULL REFERENCES forensics_searches(search_id) ON DELETE CASCADE,
+      retry_key TEXT NOT NULL,
+      actor_sub TEXT NOT NULL,
+      search_id TEXT NOT NULL REFERENCES forensics_searches(search_id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tenant_id, predecessor_search_id, retry_key)
+    )`,
+  ],
+});
+
 export const FORENSICS_MIGRATIONS = FORENSICS_DB_MIGRATIONS.map((migration) => ({
   id: migration.id,
   name: migration.id,

@@ -1,0 +1,28 @@
+{
+  "capturedAt": "2026-10-03T08:21:39.774Z",
+  "hashes": {
+    "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-connected-owner.cjs": "a8b54b9c6d9040a72b668083b0aa3b344a6494d7a1674c397cb685da56f64d85",
+    "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-loopback-smtp.cjs": "ae4a12ae9cc7193e4f215d6c6eb48cb5366246ab64fd4f6965ec59a89e73dad9",
+    "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-prepared-pins.json": "dfd032c81d6dac66a434367c30a50b18c365446d15c8c3034a63071f9e8caaea",
+    "apps/web/tests/e2e/report-preview-generation-chain-connected-owner.spec.ts": "b2e177bc3f0dfda9a59648f66fc74fc264ac9719a2ee195fdbb85914a1fb5132",
+    "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-prepare-pins.cjs": "83693a93c4f67041ffc3a69dd4efdc5ca8633fb33707e1dd5383c47b5930fc38"
+  },
+  "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-connected-owner.cjs",
+  "proofLimits": [
+    "One valid selected America/New_York /siteA/1h chain; synthetic human grants +native owner inputs; owned FileSDK and capped1 loopback SMTP; no visual/negative/forecast reruns or cloud/deployment."
+  ],
+  "nativePairs": 257,
+  "webBuildId": "wDmce6NhWKfNMrf27dN2D",
+  "guardCorrection": {
+    "added": "services/reports/dist/libs/shared/src/domain/report-run-context.js",
+    "source": "libs/shared/src/domain/report-run-context.ts",
+    "prior256Unchanged": true,
+    "beforeReceipt": "R01-R03-joined-2026-10-03T08-02-53.789Z-65afb274-e03c-490d-8e23-90db5fa33e9d.json"
+  },
+  "bffQualification": {
+    "beforeReceipt": "R01-R03-joined-2026-10-03T08-05-44.433Z-45aa5eaf-531f-419d-95b4-e7fd4987ad6e.json",
+    "reviewedSource": "app/web-api/reports/run/route.ts",
+    "sourceSha256": "a56bc835c3a9d04e979ba4dcfa9ae10a577da1c9c7c59e7dc83b1b0892a45659",
+    "native257AndPriorWeb7Unchanged": true
+  }
+}

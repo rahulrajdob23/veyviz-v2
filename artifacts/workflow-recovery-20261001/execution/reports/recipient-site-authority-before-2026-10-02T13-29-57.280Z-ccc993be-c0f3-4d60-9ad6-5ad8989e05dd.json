@@ -1,0 +1,891 @@
+{
+  "status": "reproduced_gap",
+  "mode": "before",
+  "runNamespace": "ccc993be-c0f3-4d60-9ad6-5ad8989e05dd",
+  "dbName": "workflow_reports_site_ccc993bec0f34d609ad65ad8989e05dd",
+  "fixturesRetained": true,
+  "cases": [
+    {
+      "name": "wrong-site",
+      "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+      "recipient": "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+      "status": "reproduced_gap",
+      "expected": "Report siteA may send only to a recipient currently assigned siteA",
+      "nativeSites": [
+        {
+          "id": "siteA",
+          "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+          "name": "Synthetic A"
+        },
+        {
+          "id": "siteB",
+          "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+          "name": "Synthetic B"
+        }
+      ],
+      "settings": {
+        "emails": [
+          "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+        ],
+        "delivery": {
+          "email": {
+            "enabled": true,
+            "recipients": [
+              "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+            ],
+            "useConfiguredRecipients": true,
+            "recipientSites": [
+              {
+                "email": "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+                "siteIds": [
+                  "siteB"
+                ]
+              }
+            ]
+          }
+        },
+        "locale": "en",
+        "timezone": "UTC",
+        "schedule": {
+          "enabled": false
+        }
+      },
+      "coldSettings": {
+        "emails": [
+          "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+        ],
+        "delivery": {
+          "email": {
+            "enabled": true,
+            "recipients": [
+              "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+            ],
+            "useConfiguredRecipients": true,
+            "recipientSites": [
+              {
+                "email": "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+                "siteIds": [
+                  "siteB"
+                ]
+              }
+            ]
+          }
+        },
+        "locale": "en",
+        "timezone": "UTC",
+        "schedule": {
+          "enabled": false
+        }
+      },
+      "reportId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+      "original": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 0,
+          "jobs": 0,
+          "attempts": 0,
+          "effects": 0,
+          "lifecycleEvents": 0
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "snapshotSha256": "22fb19a32b01d7e9a2ebd014c4416a542b7a8376aadf22d792f43265940b6c5b",
+            "frozenWindow": {
+              "from": "2026-10-02T12:29:56.295Z",
+              "to": "2026-10-02T13:29:56.295Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T13:29:56.319Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "complete",
+                  "scope": {
+                    "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+                    "siteId": "siteA",
+                    "cameraIds": [
+                      "cameraA",
+                      "localA"
+                    ],
+                    "from": 1790944196295,
+                    "to": 1790947796295,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "available",
+              "incidents": "complete",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "forensics": "unavailable",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "systemHealth": "partial",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd",
+              "objectKey": "reports/9ba71dfa4563c9258ace5df46e776888e7c0a127c7c7ca4154d9e8049d69d703/70052fe178356d5ad04037d0dd6298c5914482b6f93a653daf2b4849a9a04957.pdf",
+              "generation": "4ff79ee0-4e0a-4279-a3d8-09e880cff9e8",
+              "sha256": "523414f92991cf5beab02b12a3473d2228c37739531f3b3119ac178314e75684",
+              "sizeBytes": 4383,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc.pdf",
+              "createdAt": "2026-10-02T13:29:56.712Z",
+              "reportBinding": "2daae0c21ba8ce67ed2f3523334a3ee8dd39d7168d93b411cfb030448dd51df7",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [],
+        "jobs": [],
+        "effects": []
+      },
+      "authoritativeScope": {
+        "basis": "topology_owner_v1",
+        "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+        "siteId": "siteA",
+        "cameraIds": [
+          "cameraA"
+        ]
+      },
+      "deliveryResponse": {
+        "reportId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+        "delivery": {
+          "email": {
+            "requested": true,
+            "status": "queued",
+            "providerAcceptanceState": "not_started",
+            "recipientCount": 1,
+            "jobs": [
+              {
+                "deliveryJobId": "6abfb1d4ccf1a71b0fd08999",
+                "recipientMasked": "w***d@fixture.invalid",
+                "status": "queued",
+                "providerAcceptanceState": "not_started"
+              }
+            ],
+            "semantics": "Queued for provider submission; recipient delivery is not confirmed"
+          }
+        }
+      },
+      "observed": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 0,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 1
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "snapshotSha256": "22fb19a32b01d7e9a2ebd014c4416a542b7a8376aadf22d792f43265940b6c5b",
+            "frozenWindow": {
+              "from": "2026-10-02T12:29:56.295Z",
+              "to": "2026-10-02T13:29:56.295Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T13:29:56.319Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "complete",
+                  "scope": {
+                    "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+                    "siteId": "siteA",
+                    "cameraIds": [
+                      "cameraA",
+                      "localA"
+                    ],
+                    "from": 1790944196295,
+                    "to": 1790947796295,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "available",
+              "incidents": "complete",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "forensics": "unavailable",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "systemHealth": "partial",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd",
+              "objectKey": "reports/9ba71dfa4563c9258ace5df46e776888e7c0a127c7c7ca4154d9e8049d69d703/70052fe178356d5ad04037d0dd6298c5914482b6f93a653daf2b4849a9a04957.pdf",
+              "generation": "4ff79ee0-4e0a-4279-a3d8-09e880cff9e8",
+              "sha256": "523414f92991cf5beab02b12a3473d2228c37739531f3b3119ac178314e75684",
+              "sizeBytes": 4383,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc.pdf",
+              "createdAt": "2026-10-02T13:29:56.712Z",
+              "reportBinding": "2daae0c21ba8ce67ed2f3523334a3ee8dd39d7168d93b411cfb030448dd51df7",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [],
+        "jobs": [
+          {
+            "id": "6abfb1d4ccf1a71b0fd08999",
+            "sourceId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+            "status": "sent",
+            "attemptCount": 1,
+            "provider": "smtp",
+            "channel": "email",
+            "recipientHash": "sha256:1499a80f93a639cccc45f9c51629b983ba63a8f1d87b87644556f85e8547f904",
+            "recipientResolvedAt": "2026-10-02T13:29:56.774Z",
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "<efba2866-4e67-514c-4c98-6cfd2b02a6fb@fixture.invalid>"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+            "pdfSha256": "523414f92991cf5beab02b12a3473d2228c37739531f3b3119ac178314e75684",
+            "providerMessageId": "<efba2866-4e67-514c-4c98-6cfd2b02a6fb@fixture.invalid>",
+            "destination": "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+            "mimeSha256": "09dbb4916465c86797b786909906c2dc8dd1c55f2ae8fcf5e25d94de4380cbfd"
+          }
+        ]
+      },
+      "smtpSubmissions": [
+        {
+          "destination": "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+          "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+          "sourceId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+          "pdfSha256": "523414f92991cf5beab02b12a3473d2228c37739531f3b3119ac178314e75684"
+        }
+      ]
+    },
+    {
+      "name": "assigned-positive",
+      "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+      "recipient": "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+      "status": "passed",
+      "expected": "Report siteA may send only to a recipient currently assigned siteA",
+      "nativeSites": [
+        {
+          "id": "siteA",
+          "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+          "name": "Synthetic A"
+        },
+        {
+          "id": "siteB",
+          "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+          "name": "Synthetic B"
+        }
+      ],
+      "settings": {
+        "emails": [
+          "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+        ],
+        "delivery": {
+          "email": {
+            "enabled": true,
+            "recipients": [
+              "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+            ],
+            "useConfiguredRecipients": true,
+            "recipientSites": [
+              {
+                "email": "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+                "siteIds": [
+                  "siteA"
+                ]
+              }
+            ]
+          }
+        },
+        "locale": "en",
+        "timezone": "UTC",
+        "schedule": {
+          "enabled": false
+        }
+      },
+      "coldSettings": {
+        "emails": [
+          "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+        ],
+        "delivery": {
+          "email": {
+            "enabled": true,
+            "recipients": [
+              "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid"
+            ],
+            "useConfiguredRecipients": true,
+            "recipientSites": [
+              {
+                "email": "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+                "siteIds": [
+                  "siteA"
+                ]
+              }
+            ]
+          }
+        },
+        "locale": "en",
+        "timezone": "UTC",
+        "schedule": {
+          "enabled": false
+        }
+      },
+      "reportId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+      "original": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 0,
+          "jobs": 0,
+          "attempts": 0,
+          "effects": 0,
+          "lifecycleEvents": 0
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "snapshotSha256": "98f07929a337cd60882d81349c9fc558e1b44cae2e943d08d3238ff1a456c0a1",
+            "frozenWindow": {
+              "from": "2026-10-02T12:29:57.040Z",
+              "to": "2026-10-02T13:29:57.040Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T13:29:57.054Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "complete",
+                  "scope": {
+                    "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+                    "siteId": "siteA",
+                    "cameraIds": [
+                      "cameraA",
+                      "localA"
+                    ],
+                    "from": 1790944197040,
+                    "to": 1790947797040,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "available",
+              "incidents": "complete",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "forensics": "unavailable",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "systemHealth": "partial",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd",
+              "objectKey": "reports/e99efee4fa1051debb5318ca9a88e8049ace05f397bc45b523573233d856c5c9/7836cc98ea5eca37b1be069e55025281b32eef7ca6f90f900604e03dd305e88b.pdf",
+              "generation": "fe9f2d56-bddb-48ee-9e2f-9007fcebaec8",
+              "sha256": "10855db250395acef326a340ca43e1c77e4fa6f5b15951e3f372ff47d3e1a17d",
+              "sizeBytes": 4382,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-siterecipi-IDEM-48d0820440799e8de793a770.pdf",
+              "createdAt": "2026-10-02T13:29:57.090Z",
+              "reportBinding": "712146fc27951e08dd78fd7228b59bbf00b80efb43713ef1bd3d445c31c72ff7",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [],
+        "jobs": [],
+        "effects": []
+      },
+      "authoritativeScope": {
+        "basis": "topology_owner_v1",
+        "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+        "siteId": "siteA",
+        "cameraIds": [
+          "cameraA"
+        ]
+      },
+      "deliveryResponse": {
+        "reportId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+        "delivery": {
+          "email": {
+            "requested": true,
+            "status": "queued",
+            "providerAcceptanceState": "not_started",
+            "recipientCount": 1,
+            "jobs": [
+              {
+                "deliveryJobId": "6abfb1d5ccf1a71b0fd08c09",
+                "recipientMasked": "a***d@fixture.invalid",
+                "status": "queued",
+                "providerAcceptanceState": "not_started"
+              }
+            ],
+            "semantics": "Queued for provider submission; recipient delivery is not confirmed"
+          }
+        }
+      },
+      "observed": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 0,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 1
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+            "scope": {
+              "site": "siteA",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "snapshotSha256": "98f07929a337cd60882d81349c9fc558e1b44cae2e943d08d3238ff1a456c0a1",
+            "frozenWindow": {
+              "from": "2026-10-02T12:29:57.040Z",
+              "to": "2026-10-02T13:29:57.040Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T13:29:57.054Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "complete",
+                  "scope": {
+                    "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+                    "siteId": "siteA",
+                    "cameraIds": [
+                      "cameraA",
+                      "localA"
+                    ],
+                    "from": 1790944197040,
+                    "to": 1790947797040,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "available",
+              "incidents": "complete",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "forensics": "unavailable",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "systemHealth": "partial",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd",
+              "objectKey": "reports/e99efee4fa1051debb5318ca9a88e8049ace05f397bc45b523573233d856c5c9/7836cc98ea5eca37b1be069e55025281b32eef7ca6f90f900604e03dd305e88b.pdf",
+              "generation": "fe9f2d56-bddb-48ee-9e2f-9007fcebaec8",
+              "sha256": "10855db250395acef326a340ca43e1c77e4fa6f5b15951e3f372ff47d3e1a17d",
+              "sizeBytes": 4382,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-siterecipi-IDEM-48d0820440799e8de793a770.pdf",
+              "createdAt": "2026-10-02T13:29:57.090Z",
+              "reportBinding": "712146fc27951e08dd78fd7228b59bbf00b80efb43713ef1bd3d445c31c72ff7",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [],
+        "jobs": [
+          {
+            "id": "6abfb1d5ccf1a71b0fd08c09",
+            "sourceId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+            "status": "sent",
+            "attemptCount": 1,
+            "provider": "smtp",
+            "channel": "email",
+            "recipientHash": "sha256:155c203bc000144d8f3050536dbec9e23015d6797a5699b432a72ffd714218f8",
+            "recipientResolvedAt": "2026-10-02T13:29:57.147Z",
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "<54bafa2a-2c3f-5ebc-c0e9-fd4d73179509@fixture.invalid>"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+            "pdfSha256": "10855db250395acef326a340ca43e1c77e4fa6f5b15951e3f372ff47d3e1a17d",
+            "providerMessageId": "<54bafa2a-2c3f-5ebc-c0e9-fd4d73179509@fixture.invalid>",
+            "destination": "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+            "mimeSha256": "2350259f51de7144e7e3fde25f96c665bf504a41efecef84ab0997a42b27a175"
+          }
+        ]
+      },
+      "smtpSubmissions": [
+        {
+          "destination": "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+          "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+          "sourceId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+          "pdfSha256": "10855db250395acef326a340ca43e1c77e4fa6f5b15951e3f372ff47d3e1a17d"
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": "loopback SMTP",
+      "at": "2026-10-02T13:29:55.219Z"
+    },
+    {
+      "stage": "native Topology and empty Alerts",
+      "at": "2026-10-02T13:29:55.390Z"
+    },
+    {
+      "stage": "wrong-site",
+      "at": "2026-10-02T13:29:56.024Z"
+    },
+    {
+      "stage": "assigned-positive",
+      "at": "2026-10-02T13:29:56.932Z"
+    }
+  ],
+  "sourceHashes": {},
+  "limitations": [
+    "Prior compiled Reports baseline; all Reports JS bytes match captured fingerprints and nine core pairs match the passed R04 receipt. Changed source is contextual, not current-proof.",
+    "Actual native Topology TCP and empty Alerts journal TCP determine known report site/camera scope; Analytics/LPR/Watchlist/Recordings are genuinely unreachable, summaryInput null.",
+    "Synthetic topology inputs/internal owner token; no human IAM, Device Identity, PostgreSQL, Redis, mTLS or browser proof.",
+    "Native PDFKit original immutable artifact and native delivery outbox are real; local Mongo object SDK leaf and capped fixture.invalid SMTP are controlled boundaries, not GCS or external delivery.",
+    "Baseline native settings service persists explicit assignment after old domain email configuration because old domain drops recipientSites; actual Topology and cold assignment are independently checked. Repaired mode will use actual domain validation."
+  ],
+  "priorCompiledPins": {
+    "services/reports/dist/libs/shared/src/domain/report-contract.js": "c1552a57ede83f8785a3a04b883c2bd77e15c0f5de9897f6b86b49f8ebb32318",
+    "services/reports/dist/libs/shared/src/domain/report-run-context.js": "4f4c745a2b8a33e8865382b63944b1145c4eec4a51ed85bd67b20f32857f81d3",
+    "services/reports/dist/libs/shared/src/i18n.js": "064d3c1fd23d238e86a82ed9c079cdd91c840916be5870435c406186cc70f93d",
+    "services/reports/dist/services/reports/src/app.module.js": "4bed44768fc0bee01501bc085d33de531cd895d2bbd81185248446545b8f09e6",
+    "services/reports/dist/services/reports/src/bootstrap-microservice.js": "9215e71acd697fcdd06a58ccc0800786445acc97403c22361583ed9dedc4798d",
+    "services/reports/dist/services/reports/src/config/mongo.module.js": "221afc5a153e9632bb5f8a489067459462462199bf7b10ccc6218929816684d0",
+    "services/reports/dist/services/reports/src/config/observability.module.js": "8a3faa149d65e7aaa9b6ee4c78f62c778e493118bd520f76e80dc50d8c0eeb16",
+    "services/reports/dist/services/reports/src/domains/internal-auth.js": "7abeff52d7dc7b4be87171f6517a23eedc6dc38e6fe69c13f3337cd003ceed19",
+    "services/reports/dist/services/reports/src/domains/reports/reports.controller.js": "9e8f903385494cb7f67169feacf1166b1a37b95419a1aa39cfa0e3ee0d8c4906",
+    "services/reports/dist/services/reports/src/domains/reports/reports.service.js": "cb1977a5b7ce4de5208c9dd4746458e8ed33f15718b99489b962110051bbc673",
+    "services/reports/dist/services/reports/src/domains/reports/tenant-purge.service.js": "789dd3b2ae87b038ae16217f7896e87873b8a0b1af221232c0c36f6b6afacabc",
+    "services/reports/dist/services/reports/src/events/reports-nats-publisher.js": "68572d9e2f369a3b5af2f63ac76904941ae0512ed393ac0fbe2580d13c1b6f9e",
+    "services/reports/dist/services/reports/src/health/reports-health.controller.js": "ed49bb0b9e7a9f2a8214c85e42d43ec9ec80f24f70297aa71f19d659ca8148e0",
+    "services/reports/dist/services/reports/src/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "services/reports/dist/services/reports/src/i18n/ar/report.js": "bbf36ba41852f1c722dc4b342c24384c335dc5f381a33e3fa7e449230a58cd7a",
+    "services/reports/dist/services/reports/src/i18n/en/report.js": "df937dd9b4227e9d9b2fac77a83bb57adbb88ddcf4d4ccd6197fa766899c955c",
+    "services/reports/dist/services/reports/src/i18n/report-i18n.js": "3052390cb29e42dfe6015f392942fca148d509697ed9dcca34789b912d6d6cbb",
+    "services/reports/dist/services/reports/src/main.js": "50c42047b73233284d6f27b12ca8d2c1b871f3e1011bf4563a7350020578f3d4",
+    "services/reports/dist/services/reports/src/models/agent.model.js": "f5eef948c62314525c7b49be4f62a57e352db1a81b09bb34551c959c3f6415da",
+    "services/reports/dist/services/reports/src/models/alert.model.js": "d574c6346914768371cea90216bb5f582013311b131a6ec7931c48c82f5d4180",
+    "services/reports/dist/services/reports/src/models/camera.model.js": "cfebba4bf86a79e8f8e26419f6c0d93967a95eeeabef83e5db2e6fa96db4becf",
+    "services/reports/dist/services/reports/src/models/delivery-attempt.model.js": "4cc92644b8659be36338d75a69fb6e68b5af400f2a98b2e4eeca247628a33c24",
+    "services/reports/dist/services/reports/src/models/delivery-job.model.js": "2a8c4767fb4d403c3a7486e1d07b74db7db9ce6ae2ba8886b4e57b5c919c2334",
+    "services/reports/dist/services/reports/src/models/incident-projection.model.js": "6d9db844efab8d5a5b7844f6a485f59f346c6370a4199c61ea5caefa8fb81eee",
+    "services/reports/dist/services/reports/src/models/livestate.model.js": "3e6b106be64debdeb9279511c75bae25b7923c44568151bab1d99f0250e4502f",
+    "services/reports/dist/services/reports/src/models/occupancy-event.model.js": "38d2ae8dae56d4459f5824a2e495a10e026c5312bc781e10314ca2dedfe8ecbf",
+    "services/reports/dist/services/reports/src/models/perimeter-event.model.js": "d41cf03e09df77b8de2b8246891b272c6a8b1e11cd39468d73a954c5ef79d32e",
+    "services/reports/dist/services/reports/src/models/perimeter.model.js": "5e3e09e1ce1666ba0cfe6a15d927809538e0f0dbef4a4f564541461db49ebfe4",
+    "services/reports/dist/services/reports/src/models/recording.model.js": "7b867b445eb30a1168b134b3438cbfa8d9f094ad4b0fc86d97832f0e6c2f9114",
+    "services/reports/dist/services/reports/src/models/report-delivery-event.model.js": "5460abf424a98ac0bceda69c4d55e4df20cf826cd76154d2c7382bc55c0ee05d",
+    "services/reports/dist/services/reports/src/models/report-run.model.js": "1cf2248a7925fcca0388cd1c7d0b43394272485fbf7333162e22426855959814",
+    "services/reports/dist/services/reports/src/models/report-settings.model.js": "920092dd6794a9106186f33eebf3600b19d43c58908d250c1d2d97aed5859c9b",
+    "services/reports/dist/services/reports/src/models/scheduled-report-tick.model.js": "56bb7ea8f992b0fec2e409ab572b4245e0167d87832f9da901b8bdb9e8109281",
+    "services/reports/dist/services/reports/src/models/tenant-catalog-state.model.js": "d6bf24dd065cdddf39e740f201318deaccbfca519219cadbeada8f37a6a252da",
+    "services/reports/dist/services/reports/src/modules/reports.module.js": "eed52092a467da8753123629d3342674f7131c0f42195d4eace4214845ddd251",
+    "services/reports/dist/services/reports/src/modules/shared-domain-imports.js": "c317929fdb4193617de6d5831f9571a547bff16ad07e18207f0aa63ba7f97fe6",
+    "services/reports/dist/services/reports/src/observability/delivery-metrics.controller.js": "09350c4219182df45e31450146b4f5d95892d6f55328659c18dbca2a48faab11",
+    "services/reports/dist/services/reports/src/observability/report-delivery-observability.js": "a778d0b61be91e4be091c07186542bbb6db44ec1dd8261cedc3bc92617048d00",
+    "services/reports/dist/services/reports/src/services/delivery-outbox.service.js": "43c64f42a8c33ed827ac1e6031133412d87a4f6f0e6922c3b2ec2f14f93151e1",
+    "services/reports/dist/services/reports/src/services/provider-delivery-callback-v1.js": "995df0a8fc9f406b41479e583436cf2025ebabeb641df005d59a95bf8f1f311e",
+    "services/reports/dist/services/reports/src/services/report-artifact-access.js": "b83eb837167d82f7be4aadde985c3fae134456d282f7fbeb6ef717d547e57b8a",
+    "services/reports/dist/services/reports/src/services/report-artifact.js": "096ab916b203f653a51cdbfa0d5bd3d5258839ebdc8a4057726b1b160e26398c",
+    "services/reports/dist/services/reports/src/services/report-charts.js": "1bb51778476885ea17883aef67c53f39de7ca26448cd76d51dae7cded896eb87",
+    "services/reports/dist/services/reports/src/services/report-contract.js": "8eb2bd20c18dce7ab6cf76e3e5eefd70cd83553eb814c26c857794ce25d0a865",
+    "services/reports/dist/services/reports/src/services/report-email-renderer.js": "ec23b8b77eb05d85c35e34ec6a796118b1bab5b967ee4b6812cd47f0fe86c320",
+    "services/reports/dist/services/reports/src/services/report-enterprise-html.renderer.js": "37489f01141d4db9363e7d8b873faaa293da27b7389f08f1f5f36cd405b415b1",
+    "services/reports/dist/services/reports/src/services/report-evidence.js": "61c262866cb046590ec3376fa2967bcb68b86d4c82700ba11819a499caa99236",
+    "services/reports/dist/services/reports/src/services/report-forecast-owner-adapter.js": "f12ae47e44eecb52a2a8f7ff8bf26fc76d26f547cdcc0f952e8d19eb244d9cb0",
+    "services/reports/dist/services/reports/src/services/report-forecast-renderer.js": "3475e5b10aa9c7a83d532e8fc92f0a2e66ec4f4aabcbd1f49359240b2f63ece6",
+    "services/reports/dist/services/reports/src/services/report-forecast.js": "7af533fb9701a44895a859086e33f9cfaa76f06f86f9f960fe176ddd43b5a664",
+    "services/reports/dist/services/reports/src/services/report-html.renderer.js": "b4d3fb3327ea8b1a78960328c742ae375975945e189e75d84b3b4cbe41abd3aa",
+    "services/reports/dist/services/reports/src/services/report-incident-facts.js": "143512e94aae23775f28cecae0143677350b3deabf3ac4c013bbd89d9b5e22e8",
+    "services/reports/dist/services/reports/src/services/report-incident-projection.service.js": "1ad7036a02148be367c78f58af9e3d679609641e588b0e2bb49fb71272610a2d",
+    "services/reports/dist/services/reports/src/services/report-metrics.js": "68cfe6d5d8fc5d2ce7d36f651edd98d799a5b03be80cdb7424c765f2f8ccb207",
+    "services/reports/dist/services/reports/src/services/report-pdf.js": "163739684b7415fefeda621ab03067f695666e47ae3614641900f751f5df7643",
+    "services/reports/dist/services/reports/src/services/report-pdf.renderer.js": "9c14691fd87f0117d926039a36cb2fe4248a74e415b9ba8bf8e72364eacd4620",
+    "services/reports/dist/services/reports/src/services/report-run-context.js": "85d929b8726cfd09a7ebfdf811323501241830812a60055091e84995a770f33a",
+    "services/reports/dist/services/reports/src/services/report-settings.service.js": "70f3700c06c8c9d1003d08d118277abf4aca90fe6714efc65b2697edd7bea3de",
+    "services/reports/dist/services/reports/src/services/report-site-facts.js": "ab4cfd220f222d04a274ce3709d11ab37b46beca90a82d3e3a0e9a5998af6610",
+    "services/reports/dist/services/reports/src/services/report-snapshots.service.js": "5cd2720468de8ef5e8ee8815e8202a733f24553dbd827e758d9137a83da35cb9",
+    "services/reports/dist/services/reports/src/services/report-source-reconciliation.js": "a00914d60f3879397b54223edd075f93820f7125da462b5ba0d3f81e7d859387",
+    "services/reports/dist/services/reports/src/services/report-summary-facts.js": "07c5a997e8d93da8b528583a2e40dd2ae026f069be470f1a5bf3ebe757641db8",
+    "services/reports/dist/services/reports/src/services/report-summary-llm.service.js": "be60634534143d0e076c8dd2cff5c11081bead0c33bb2d5f8dcbf6b6015a12b0",
+    "services/reports/dist/services/reports/src/services/report-template.builder.js": "84b1b53ad0be89312da33b82b51a8d163af8c4c398611ed4b8ebb2efcede9781",
+    "services/reports/dist/services/reports/src/services/reports.service.js": "9c31e05b90e63a26dadf2d8b48e4186ffcc0dae6ddbf2571138d0821ce3225af",
+    "services/reports/dist/services/reports/src/services/storage.service.js": "a1ac35010f9233957b9a9e084b996f62942fa490cbfec88ce29e2a99fcd3a9f1",
+    "services/reports/dist/services/reports/src/services/tenant-index-maintenance.service.js": "a2b0be042d2623bc8c6f10efc10972e99ba4c49821c3441e7859bee26ead05c8",
+    "services/reports/dist/services/reports/src/services/tenant-report-catalog.reader.js": "bf0454628c5cce0ec9dcf46f62d94ec00c1ca98db278f32d73fd5ff4fef6953c",
+    "services/reports/dist/services/reports/src/services/upload-security.js": "f46b1e9044ecbb45bc210b86580d5b521a074a2b054c9abe5795fc976277616d",
+    "services/reports/dist/services/reports/src/services/__fixtures__/report-forecast-owner.fixture.js": "260dba58ff76da2df28cad7004fce5a3aa24412ebeb565f9a46cdfd26716d5e6",
+    "services/reports/dist/services/reports/src/services/__fixtures__/report-owner-summary.fixture.js": "568c3d85fe4f8ae4622b55e9385568f99c109ba11cc3fcbdebf6dd7432c4cd5b",
+    "services/reports/dist/services/reports/src/services/__fixtures__/reports-service.fixture.js": "4811bfc3777a90f8c706bb3dd533be6c6f5f939d75d9d8b62928f4501a896784",
+    "services/reports/dist/services/reports/src/types/vendor-modules.js": "77f5eec38c5ef075e11892244ccf9e249d82937e07401398df98319568775a17",
+    "services/reports/dist/services/reports/src/utils/html.js": "e269312e068f71f166edf81f676120133b38c1efa63fd72d03bc424aa8e0c0fd",
+    "services/reports/dist/services/reports/src/utils/sort.js": "9537c73b912d284af4abb2b97857734ddd192a7fa4909741febbb35c97ae3d9b",
+    "services/reports/dist/services/reports/src/utils/storage.js": "d862c81f7583dd0d741d7e5ba25445264089f7a77100c908eaf1dd7106c63777"
+  },
+  "priorLibraryTrees": {
+    "libs/shared/dist": {
+      "count": 53,
+      "sha256": "4e882eab69c0f2aa0c1f33dcc0e35d4ed31677e7a0059e1809467ed7cd7e6bd5"
+    },
+    "libs/contracts/dist": {
+      "count": 29,
+      "sha256": "e8847382e0eaa9ed09ec5d31883c75f512ef97587e155e53c15f37e805a6b9dc"
+    }
+  },
+  "nativeOwnerPins": [
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "sourceSha256": "2c705890d99abbb17a0e6921334c4da8979efe633e2331878858d811258ccbda",
+      "distSha256": "a3eb095dc415112a4f33fd620849e5d27d885d238c3de17e7c47a97cf9509b68"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "sourceSha256": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "distSha256": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "sourceSha256": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "distSha256": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "sourceSha256": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+      "distSha256": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191"
+    },
+    {
+      "source": "services/topology/src/models/camera.model.ts",
+      "dist": "services/topology/dist/models/camera.model.js",
+      "sourceSha256": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+      "distSha256": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543"
+    },
+    {
+      "source": "services/topology/src/models/site.model.ts",
+      "dist": "services/topology/dist/models/site.model.js",
+      "sourceSha256": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+      "distSha256": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91"
+    },
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "dist": "services/alerts/dist/app.service.js",
+      "sourceSha256": "adee9e4ac5b41dd3809c6a2695cd0ec94620701437fa020c90fb794c751e243c",
+      "distSha256": "441e9c7e3bea7798ae2143e1c6e517a27b4717542b388cedcc8d795e3c4cccc4"
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.service.js",
+      "sourceSha256": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "distSha256": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b"
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.controller.js",
+      "sourceSha256": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "distSha256": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251"
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-journal.service.ts",
+      "dist": "services/alerts/dist/services/alerts-incident-journal.service.js",
+      "sourceSha256": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "distSha256": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee"
+    },
+    {
+      "source": "services/alerts/src/models/alert.model.ts",
+      "dist": "services/alerts/dist/models/alert.model.js",
+      "sourceSha256": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+      "distSha256": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4"
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-journal.model.ts",
+      "dist": "services/alerts/dist/models/alerts-incident-journal.model.js",
+      "sourceSha256": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+      "distSha256": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74"
+    },
+    {
+      "source": "services/alerts/src/models/alert-type.model.ts",
+      "sourceSha256": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "dist": "services/alerts/dist/models/alert-type.model.js",
+      "distSha256": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd"
+    },
+    {
+      "source": "services/alerts/src/http-rpc-exception.filter.ts",
+      "sourceSha256": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+      "dist": "services/alerts/dist/http-rpc-exception.filter.js",
+      "distSha256": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa"
+    }
+  ],
+  "priorReceipt": {
+    "file": "lpr-facts-admission-2026-10-02T13-00-20.619Z-3f5e3d9b-4840-4478-9f24-2b7972689384.json",
+    "sha256": "6d70162a103785babc8da8cfa480c27bdf0a6c17d8eaf54ee398acc7c56a2908"
+  },
+  "harnessSha256": "7b7d6970e99dc8f2fbbff249abddce0a26ad3744e51d23430c17f2ee1fbec65a",
+  "helpers": {
+    "../lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+    "../ai-sync/runtime.cjs": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+  },
+  "smtp": {
+    "connections": 2,
+    "messages": 2,
+    "accepted": 2,
+    "rejected": 0,
+    "cap": 16,
+    "submissions": [
+      {
+        "destination": "wrong-site-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+        "tenantId": "site-recipient-05ea4c1c-9b37-4e2f-8028-6d0664da1541",
+        "sourceId": "RPT-siterecipi-IDEM-52ff146fd5ef45d7cd13dffc",
+        "pdfSha256": "523414f92991cf5beab02b12a3473d2228c37739531f3b3119ac178314e75684"
+      },
+      {
+        "destination": "assigned-positive-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd@fixture.invalid",
+        "tenantId": "site-recipient-0ec695ef-dc71-4ac8-a79e-4739b72ebef2",
+        "sourceId": "RPT-siterecipi-IDEM-48d0820440799e8de793a770",
+        "pdfSha256": "10855db250395acef326a340ca43e1c77e4fa6f5b15951e3f372ff47d3e1a17d"
+      }
+    ],
+    "failures": []
+  },
+  "finishedAt": "2026-10-02T13:29:57.280Z"
+}

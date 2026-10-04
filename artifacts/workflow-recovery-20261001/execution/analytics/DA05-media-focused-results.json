@@ -1,0 +1,12 @@
+{
+  "at": "2026-10-03T04:35:06.186Z",
+  "noEmitExit": 0,
+  "noEmitLog": "DA05-media-typecheck.log",
+  "summaryFocusedExit": 0,
+  "summaryCases": 6,
+  "summaryLog": "DA05-media-summary-focused-regression.log",
+  "sourceSyntaxErrors": 0,
+  "HubFullReversalPassed": true,
+  "adjacentBrowserAfterBuildPending": true,
+  "nativeAfterPending": true
+}

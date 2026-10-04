@@ -14,6 +14,11 @@ export class RecordingsDomainController {
     return this.recordingsService.list(payload);
   }
 
+  @MessagePattern({ cmd: 'recordings.report_summary' })
+  reportSummary(@Payload() payload: RecordingsControllerPayload<'reportSummary'>) {
+    return this.recordingsService.reportSummary(payload);
+  }
+
   @MessagePattern({ cmd: 'recordings.get' })
   get(@Payload() payload: RecordingsControllerPayload<'get'>) {
     return this.recordingsService.get(payload);

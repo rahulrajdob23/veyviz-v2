@@ -1,0 +1,10 @@
+{
+  "runId": "45aa5eaf-531f-419d-95b4-e7fd4987ad6e",
+  "tenantId": "report-chain-45aa5eaf-531f-419d-95b4-e7fd4987ad6e",
+  "dbName": "report_chain_45aa5eaf531f419d95b4e7fd4987ad6e",
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100",
+  "leafControl": "fd2c6351-0cc2-4a15-91bc-6e03f0f7ec82",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R01-R03-joined-2026-10-03T08-05-44.433Z-45aa5eaf-531f-419d-95b4-e7fd4987ad6e",
+  "email": "g-45aa5eaf@fixture.invalid"
+}

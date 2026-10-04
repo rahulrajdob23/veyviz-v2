@@ -302,10 +302,18 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
     return { search, source, task, person, selectedFace, recording };
   }
 
+  private assertOwnerInterval(source: ForensicsSearchRecord['source'], matches: Array<{ capturedAt: string }>) {
+    const interval = source.type === 'recording' ? source.recordingInterval : undefined;
+    if (interval && matches.some(match => Date.parse(match.capturedAt) < Date.parse(interval.from) || Date.parse(match.capturedAt) >= Date.parse(interval.to))) {
+      throw new BadRequestException('AI face-search match is outside the committed recording interval');
+    }
+  }
+
   async validate(request: AiInboxRequest, result: AiInboxResult) {
     await this.assertCommittedSource(request);
     const { search, task } = await this.loadSearchAndTask(request);
     const facts = FaceSearchFactsSchema.parse(result.facts);
+    this.assertOwnerInterval(search.source, facts.matches);
     const evidence = new Set(result.boundary.evidenceRefs);
     const person = search.people.find((item) => item.personId === task.personId);
     const threshold = person?.similarityThreshold ?? 0;
@@ -345,7 +353,9 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
     );
     if (!search) throw new NotFoundException('Forensics search no longer exists');
     const { source, task } = this.assertSearchBinding(search, request);
+    if (task.internalStatus === 'cancelled') throw new ConflictException('Forensics task is cancelled');
     const facts = FaceSearchFactsSchema.parse(result.facts);
+    this.assertOwnerInterval(search.source, facts.matches);
     const now = new Date().toISOString();
     const unavailable = result.boundary.status === 'unavailable';
     const partial = result.boundary.coverageState === 'partial';

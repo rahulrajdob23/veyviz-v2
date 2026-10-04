@@ -1,0 +1,62 @@
+{
+  "capturedAt": "2026-10-03T02:06:07.660Z",
+  "sourceOnly": true,
+  "files": {
+    "services/alerts/src/models/alert.model.ts": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+    "services/alerts/src/app.service.ts": "55fa47fc429e8243c9994f7fd22c6d32e35c3ecdf03d970418c8533ce47f92ef",
+    "services/alerts/src/domains/alerts/alerts.service.ts": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+    "services/alerts/src/services/media-owner.service.ts": "4df106fdd3900c524a1dc05719d481711f337bf4d4ed65fdd249d9072fe947da",
+    "services/api-gateway/src/api/media/media.service.ts": "cc3aa315d42a8e07b7c4d21419023af26bfb01091a3eb8788147b1957bb32d0e",
+    "apps/web/components/alerts/incident-event-history.tsx": "86e633fff203679affa99d34d1281637d2bcb160205731d6ceec52e44267087d",
+    "apps/web/components/alerts/alert-snapshot-image.tsx": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+    "apps/web/app/[locale]/alerts/page.tsx": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17",
+    "apps/web/lib/media-proxy-url.ts": "66f2a76fe0973e31bbc534fce78426beae6eba72ff64a33e3061061926fe8be9"
+  },
+  "ownerFields": {
+    "alert": [
+      "snapshotUrl",
+      "snapshotBucket",
+      "snapshotObjectKey",
+      "alertRecordingUrl",
+      "alertRecordingBucket",
+      "alertRecordingObjectKey"
+    ],
+    "metadata": [
+      "id",
+      "tenantId",
+      "cameraId",
+      "bucket",
+      "objectKey",
+      "contentType",
+      "fileName"
+    ],
+    "incidentDetail": [
+      "sourceEventIds",
+      "sourceEvents[].id",
+      "sourceEvents[].ts",
+      "sourceEvents[].snapshotUrl",
+      "sourceEvents[].alertRecordingUrl",
+      "detectionCount",
+      "firstSeenAt",
+      "lastSeenAt"
+    ],
+    "notExposed": [
+      "evidence processing status",
+      "asset expiry status",
+      "read-openability guarantee"
+    ]
+  },
+  "nativeSupportedFutureFixture": {
+    "missing": "Native Alert ingest snapshot object ref followed by capped loopback external Google SDK404. Actual media RPC/controller/storage HTTP failures.",
+    "pending": "Capped loopback external object request delayed; label as loading pending actual request, not inferred asset-processing.",
+    "expired": "Owned declared initial legacy publicUrl with expired read credential; native list sanitizes to canonical app proxy and actual read obtains present object independently. Do not claim persistent asset expired solely because old URL expired.",
+    "denied": "Native actual camera-scoped principal refusal. No forged successful product media response.",
+    "recover": "Same canonical alert ID/object path retained. Change only owned external object transport from fault to actual owned bytes; explicit UI owner retry must re-read same native media boundary."
+  },
+  "narrowRuntimeHeld": {
+    "V06": "ProblemDetailsFilter current source guard32c33d7e changes pending. Storage not in current history-only298 pairs.",
+    "Drawing": "D10/D11 own exclusive first browser/Web runtime."
+  },
+  "artifactOnly": true,
+  "noProductChanges": true
+}

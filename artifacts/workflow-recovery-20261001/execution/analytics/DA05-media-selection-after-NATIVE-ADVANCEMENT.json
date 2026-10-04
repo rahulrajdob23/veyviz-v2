@@ -1,0 +1,25 @@
+{
+  "at": "2026-10-03T05:18:10.534Z",
+  "approval": "drawing/D13-root-source-frozen.json",
+  "delta": [
+    {
+      "source": "services/topology/src/models/camera-calibration.model.ts",
+      "dist": "services/topology/dist/models/camera-calibration.model.js",
+      "beforeSourceSha256": "4f70ff586d95612c924d0c0444f856a5502eb0d9e9035c9b8073008b181161ac",
+      "beforeDistSha256": "7056bb2e5ffeec671b2ac52f26f1a85f8c85a4b5a6b0d727883f2f34829aa6e4",
+      "afterSourceSha256": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+      "afterDistSha256": "e6dc28d8355f24adf984e10f5e1557c77014ff65462a62cbdc03be94f9bafe7f",
+      "sourceBefore": "artifacts/workflow-recovery-20261001/execution/drawing/D13-root-source-before/services__topology__src__models__camera-calibration.model.ts"
+    },
+    {
+      "source": "services/topology/src/services/camera-calibrations.service.ts",
+      "dist": "services/topology/dist/services/camera-calibrations.service.js",
+      "beforeSourceSha256": "669cdd2519fd4982cd80de65a48a79f429fa7cf964ecb9e040c9b26100620a22",
+      "beforeDistSha256": "fdc82c21a7a75acba3b2d1bb696051008089ddbd69f0c3ebff67dbb00d5314fe",
+      "afterSourceSha256": "57520165d6096b271d9ce705c6159ed8fb58858f9e0ee54431d8dbc6153f623d",
+      "afterDistSha256": "434c46bdc2161d35f211c7f1fd2c7c32bb5303467ac5814c5937fbdffc9682d1",
+      "sourceBefore": "artifacts/workflow-recovery-20261001/execution/drawing/D13-root-source-before/services__topology__src__services__camera-calibrations.service.ts"
+    }
+  ],
+  "remainingOriginalPairsUnchanged": 304
+}

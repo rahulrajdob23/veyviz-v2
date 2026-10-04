@@ -1,0 +1,105 @@
+
+Running 2 tests using 1 worker
+
+(node:23052) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23052) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [chromium] › tests\e2e\report-connected-owner.spec.ts:25:7 › connected Reports owner UI (local identity/IAM seams) › retries a committed preview after owner change and rotates the key for a new scope (1.9s)
+(node:25856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [chromium] › tests\e2e\report-connected-owner.spec.ts:51:7 › connected Reports owner UI (local identity/IAM seams) › renders actual Arabic paired HTML at a mobile viewport without page overflow (1.6m)
+
+
+  1) [chromium] › tests\e2e\report-connected-owner.spec.ts:25:7 › connected Reports owner UI (local identity/IAM seams) › retries a committed preview after owner change and rotates the key for a new scope 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m200[39m
+    Received: [31m500[39m
+
+      27 |     await page.route('**/web-api/reports/template-data**',async route=>{
+      28 |       keys.push(new URL(route.request().url()).searchParams.get('idempotencyKey')!);
+    > 29 |       if(!committed){const response=await route.fetch();expect(response.status()).toBe(200);committed=await response.json();await route.abort('failed');return;}
+         |                                                                                   ^
+      30 |       await route.continue();
+      31 |     });
+      32 |     await page.goto(`/en/reports/template?site=${manifest!.siteId}`,{waitUntil:'domcontentloaded'});
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\report-connected-owner.spec.ts:29:83
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('main [role="alert"]')
+    Expected: visible
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 60000ms[22m
+    [2m  - waiting for locator('main [role="alert"]')[22m
+
+
+      31 |     });
+      32 |     await page.goto(`/en/reports/template?site=${manifest!.siteId}`,{waitUntil:'domcontentloaded'});
+    > 33 |     await expect(page.locator('main [role="alert"]')).toBeVisible({timeout:60000});
+         |                                                       ^
+      34 |     expect(committed.data.incidentFacts.sourceAudit.selected).toBe('owner');
+      35 |     expect(committed.data.forecast).toMatchObject({status:'unavailable',reason:'history_owner_unavailable'});
+      36 |     const changed=await request.post(`${manifest!.gatewayUrl}/qa/observe`);expect(changed.ok()).toBe(true);expect((await changed.json()).revision).toBeGreaterThan(committed.data.incidentFacts.journalCursor.throughRevision);
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\report-connected-owner.spec.ts:33:55
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests\e2e\report-connected-owner.spec.ts:51:7 › connected Reports owner UI (local identity/IAM seams) › renders actual Arabic paired HTML at a mobile viewport without page overflow 
+
+    [31mTest timeout of 90000ms exceeded.[39m
+
+    Error: page.waitForResponse: Test timeout of 90000ms exceeded.
+
+      51 |   test('renders actual Arabic paired HTML at a mobile viewport without page overflow',async({page})=>{
+      52 |     await page.setViewportSize({width:390,height:844});
+    > 53 |     const response=page.waitForResponse(response=>response.url().includes('/web-api/reports/template-data')&&response.status()===200);
+         |                         ^
+      54 |     await page.goto(`/ar/reports/template?site=${manifest!.siteId}`,{waitUntil:'domcontentloaded'});
+      55 |     const result=await (await response).json();expect(result.data.meta.locale).toBe('ar');expect(result.data.forecast.status).toBe('unavailable');
+      56 |     await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('dir','rtl');
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\report-connected-owner.spec.ts:53:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests\e2e\report-connected-owner.spec.ts:25:7 › connected Reports owner UI (local identity/IAM seams) › retries a committed preview after owner change and rotates the key for a new scope 
+    [chromium] › tests\e2e\report-connected-owner.spec.ts:51:7 › connected Reports owner UI (local identity/IAM seams) › renders actual Arabic paired HTML at a mobile viewport without page overflow 

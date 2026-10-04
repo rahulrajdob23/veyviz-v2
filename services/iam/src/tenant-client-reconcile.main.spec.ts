@@ -12,6 +12,16 @@ it('calls only the explicit owner target and emits no owner details or credentia
   expect(emit.mock.calls[0][0]).not.toContain('must-not-log');
   expect(JSON.parse(emit.mock.calls[0][0])).toMatchObject({ tenantId: 'test-an', actorId: 'operator', success: true });
 });
+it.each(['false', 'TRUE', 'true'])('repairs a customer using native sign-in policy %s without a tenant allowlist', async (value) => {
+  const owner = { ensureClients: jest.fn().mockResolvedValue({ success: true }) };
+  await reconcileTenantClients(owner, { ...env, MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: value }, jest.fn());
+  expect(owner.ensureClients).toHaveBeenCalledWith({ tenantId: 'test-an', nativeCredentialLoginEnabled: value === 'true' });
+});
+it.each(['master', 'platform-operators'])('rejects system realm %s before owner calls', async (tenant) => {
+  const owner = { ensureClients: jest.fn() };
+  await expect(reconcileTenantClients(owner, { ...env, IAM_CLIENT_RECONCILE_TENANTS: JSON.stringify([tenant]), PLATFORM_OPERATOR_REALM: 'platform-operators', MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: 'true' }, jest.fn())).rejects.toThrow();
+  expect(owner.ensureClients).not.toHaveBeenCalled();
+});
 it('preserves explicitly allowlisted native credential behavior and fails the hook on refusal', async () => {
   const owner = { ensureClients: jest.fn().mockResolvedValue({ success: false }) };
   await expect(reconcileTenantClients(owner, { ...env, MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS: 'test-an' }, jest.fn())).rejects.toThrow('refused');

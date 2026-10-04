@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { IanaTimezoneSchema } from './timezone';
+declare const require: (path: './measurement-v2') => typeof import('./measurement-v2');
 
 const NormalizedCoordinateSchema = z.number().finite().min(0).max(1);
 
@@ -380,7 +381,7 @@ export const CameraCalibrationAuditSchema = z
   })
   .strict();
 
-export const CameraCalibrationDraftInputSchema = z
+const CameraCalibrationDraftFieldsSchema = z
   .object({
     expectedDraftUpdatedAt: z.string().datetime({ offset: true }).nullable().optional(),
     schemaVersion: z.literal('1').default('1'),
@@ -389,11 +390,51 @@ export const CameraCalibrationDraftInputSchema = z
     perimeterPolygons: z.array(CameraCalibrationPerimeterPolygonSchema).default([]),
     ignoreRegions: z.array(CameraCalibrationIgnoreRegionSchema).default([]),
     detectionGate: CameraCalibrationDetectionGateSchema.optional(),
+    // V2 and its legacy evidence imports reuse these schemas. Load only when parsing.
+    drawingRuleSet: z
+      .lazy(() => require('./measurement-v2').DrawingRuleSetDraftSchema)
+      .optional(),
     validationErrors: z.array(CameraCalibrationValidationErrorSchema).default([]),
   })
   .strict();
 
-export const CameraCalibrationSchema = CameraCalibrationDraftInputSchema.extend({
+function validateDrawingReferences(
+  draft: z.infer<typeof CameraCalibrationDraftFieldsSchema>,
+  ctx: z.RefinementCtx,
+) {
+  if (!draft.drawingRuleSet) return;
+  const geometries = [...draft.entranceLines, ...draft.perimeterPolygons, ...draft.ignoreRegions];
+  const geometryIds = new Set<string>();
+  geometries.forEach((geometry) => {
+    if (geometryIds.has(geometry.id))
+      ctx.addIssue({ code: 'custom', path: ['drawingRuleSet'], message: 'Duplicate geometry ID' });
+    geometryIds.add(geometry.id);
+  });
+  for (const field of ['bindings', 'rules'] as const)
+    draft.drawingRuleSet[field].forEach((entry, index) => {
+      if (!geometryIds.has(entry.geometryId))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['drawingRuleSet', field, index, 'geometryId'],
+          message: 'Dangling geometry reference',
+        });
+    });
+}
+
+export const CameraCalibrationDraftInputSchema =
+  CameraCalibrationDraftFieldsSchema.superRefine(validateDrawingReferences);
+
+export const CameraCalibrationPublishInputSchema = z
+  .object({
+    expectedDraftUpdatedAt: z.string().datetime({ offset: true }),
+    publishRequestId: z.string().trim().min(1).max(180),
+    changeReason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export type CameraCalibrationPublishInput = z.infer<typeof CameraCalibrationPublishInputSchema>;
+
+const CameraCalibrationModelFieldsSchema = CameraCalibrationDraftFieldsSchema.extend({
   id: z.string().min(1),
   tenantId: z.string().min(1),
   registryId: z.string().min(1),
@@ -405,6 +446,18 @@ export const CameraCalibrationSchema = CameraCalibrationDraftInputSchema.extend(
   calibrationVersion: z.number().int().positive().optional(),
   audit: CameraCalibrationAuditSchema,
 }).strict();
+
+export const CameraCalibrationSchema = CameraCalibrationModelFieldsSchema.superRefine(validateDrawingReferences);
+
+// Opt-in machine response; the legacy model and draft remain strict and unchanged.
+export const CameraCalibrationCompiledSchema = CameraCalibrationModelFieldsSchema.extend({
+  measurementConfigProjection: z.lazy(() => require('./measurement-v2').MeasurementConfigProjectionV2Schema).optional(),
+}).superRefine(validateDrawingReferences).superRefine((calibration, ctx) => {
+  const projection=calibration.measurementConfigProjection;
+  if (!projection) return;
+  for (const key of ['tenantId','siteId','registryId','cameraId','calibrationVersion'] as const)
+    if (projection[key] !== calibration[key]) ctx.addIssue({code:'custom',path:['measurementConfigProjection',key],message:'Compiled configuration scope does not match calibration'});
+});
 
 export const CameraCalibrationTombstoneSchema = z
   .object({

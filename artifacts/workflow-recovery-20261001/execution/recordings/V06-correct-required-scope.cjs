@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const file=path.join(__dirname,'V06-native-range-coverage.cjs');let source=fs.readFileSync(file,'utf8');
+const replace=(before,after)=>{assert.equal(source.split(before).length-1,1,'Exact fixture anchor '+before.slice(0,75));source=source.replace(before,after);};
+replace("{tenantId,siteId,cameraIds:[cameraId,otherCamera],from:t0,to:t0+100000}","{tenantId,siteId,cameraIds:[cameraId,otherCamera],allowedCameraIds:[cameraId,otherCamera],from:t0,to:t0+100000}");
+replace("let conn,cold,emulator,gateway,media,recordDomain;try{","let conn,cold,emulator,gateway,media,recordDomain;const watchdog=setTimeout(()=>{console.error('V06 bounded fixture watchdog');process.exit(2);},90000);try{");
+replace("const before=await cold.collection('recordings')","proof.stage='owner-report-summary';const before=await cold.collection('recordings')");
+replace("const permissions=['recording.files.read']","proof.stage='gateway-bootstrap';const permissions=['recording.files.read']");
+replace("proof.sourcePins=pins();for(const [name,range","proof.sourcePins=pins();proof.stage='range-requests';for(const [name,range");
+replace("catch(e){proof.status='failed';proof.error={name:e.name,message:String(e.message).replace(/https?:\\/\\/\\S+/g,'[URL]').slice(0,260)};}","catch(e){proof.status='failed';proof.error={stage:proof.stage,name:e.name,message:String(e.message).replace(/https?:\\/\\/\\S+/g,'[URL]').slice(0,260),stack:String(e.stack||'').split('\\n').slice(0,4).map(line=>line.replace(/https?:\\/\\/\\S+/g,'[URL]'))};}");
+replace("finally{for(const c of clients)","finally{clearTimeout(watchdog);for(const c of clients)");
+fs.writeFileSync(file,source);

@@ -75,13 +75,17 @@ export class CamerasService {
     if (typeof query.siteId === 'string') filter.siteId = query.siteId;
     if (typeof query.agentId === 'string') filter.agentId = query.agentId;
     if (typeof query.cameraId === 'string') filter.cameraId = query.cameraId;
+    if (typeof query.cameraRef === 'string' && query.cameraRef.trim()) {
+      const cameraRef = query.cameraRef.trim();
+      filter.$or = [{ id: cameraRef }, { cameraId: cameraRef }];
+    }
     if (typeof query.zoneId === 'string') filter.zoneId = query.zoneId;
     if (typeof query.q === 'string' && query.q) filter.$text = { $search: String(query.q) };
 
     const skip = (page - 1) * limit;
     const data = await this.cameraModel
       .find(filter)
-      .sort({ name: 1 })
+      .sort({ name: 1, id: 1, _id: 1 })
       .skip(skip)
       .limit(limit)
       .lean<CameraEntity[]>()

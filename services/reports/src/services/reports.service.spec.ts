@@ -21,6 +21,19 @@ import {
 import type { ReportOwnerRead } from './report-site-facts';
 import type { ReportIncidentOwnerReader } from './report-incident-projection.service';
 import type { ReportIncidentProjectionService } from './report-incident-projection.service';
+import type { ReportRunContext } from './report-run-context';
+import { reportOwnerSummaryFixture } from './__fixtures__/report-owner-summary.fixture';
+import { createHash } from 'node:crypto';
+import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
+import { reportArtifactBinding, reportArtifactObjectKey } from './report-artifact';
+import type { ReportRunEntity } from '../models/report-run.model';
+import type { ReportDeliveryDispatchContext } from './delivery-outbox.service';
+import { DeliveryProviderError } from '@veyviz/shared/dist/domain/delivery-outbox';
+
+// Existing journal fixtures explicitly exercise the legacy mode. Production defaults to owner.
+const previousIncidentSourceMode=process.env.REPORTS_INCIDENT_SOURCE_MODE;
+beforeEach(()=>{process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';});
+afterEach(()=>{if(previousIncidentSourceMode===undefined)delete process.env.REPORTS_INCIDENT_SOURCE_MODE;else process.env.REPORTS_INCIDENT_SOURCE_MODE=previousIncidentSourceMode;});
 
 it('reads Forensics report facts only through the fixed HTTPS Gateway route', async () => {
   const fixture = createReportsServiceFixture({ enableOwnerReads: true });
@@ -157,22 +170,10 @@ it('freezes scoped owner facts before the summary and reuses them after owner da
         from: Number(payload.from),
         to: Number(payload.to),
       };
-      if (command === 'lpr.visit_summary')
-        return {
-          tenantId: 'tenant-1',
-          totalVisits: total,
-          uniqueVehicles: total,
-          monitoredHits: 0,
-          restrictedHits: 0,
-          averageDwellMinutes: 0,
-        };
-      if (command === 'recordings.list') return { meta: { total } };
+      if (command === 'lpr.report_summary' || command === 'recordings.report_summary')
+        return reportOwnerSummaryFixture(command,payload,total);
       if (command === 'watchlist.report_summary')
-        return {
-          scope,
-          coverage: 'retained_owner_records',
-          counts: { matched: total, belowThreshold: 0, indeterminate: 0, unknownDecision: 0 },
-        };
+        return reportOwnerSummaryFixture(command,payload,total);
       if (command === 'notification-deliveries.summary') {
         const states = {
           test_only: 0,
@@ -224,6 +225,27 @@ it('freezes scoped owner facts before the summary and reuses them after owner da
   const frozen = fixture.reportSnapshots.freeze.mock.calls[0][3];
   expect(frozen.template.siteFacts).toEqual(first.siteFacts);
   expect(frozen.summaryInput.facts.siteFacts).toEqual(first.siteFacts);
+});
+
+it('keeps whole-site facts unavailable when topology authority fails instead of treating empty copies as zero', async () => {
+  const fixture = createReportsServiceFixture({cameraDocs:[],agentDocs:[]});
+  (fixture.service as any).resolveAuthoritativeCameras = jest.fn(async()=>{throw new Error('topology unavailable');});
+  const data = await fixture.service.buildTemplateData(60_000,'site-a','tenant-1');
+  expect(data.siteFacts?.sources.lpr.status).toBe('unavailable');
+  expect(data.siteFacts?.sources.recordings.status).toBe('unavailable');
+  expect(data.siteFacts?.sources.systemHealth.status).toBe('unavailable');
+  expect(data.evidence?.claims.find(claim=>claim.id==='C-002')?.status).toBe('partial');
+});
+
+it('counts authoritative current cameras even when Reports legacy copies have not replicated', async () => {
+  const fixture = createReportsServiceFixture({cameraDocs:[],agentDocs:[]});
+  (fixture.service as any).resolveAuthoritativeCameras = jest.fn(async()=>({
+    aliases:new Map([['canonical-new','canonical-new'],['local-new','canonical-new']]),
+    keys:new Map([['canonical-new',['canonical-new','local-new']]])}));
+  const data = await fixture.service.buildTemplateData(60_000,'site-a','tenant-1');
+  expect(data.kpis.cameraTotal).toBe(1);
+  expect(data.siteFacts?.scope.cameraIds).toEqual(['canonical-new']);
+  expect(data.siteFacts?.sources.systemHealth).toMatchObject({status:'partial',metrics:{configuredCameras:1,unreportedCameras:1,confirmedOfflineCameras:0}});
 });
 
 it('uses the owner grouped total rather than mirror detection rows and rejects wrong scope', async () => {
@@ -314,6 +336,7 @@ it('reads the tenant journal and freezes half-open grouped event facts with its 
 });
 
 it('reads and freezes the v2 owner snapshot and change page in the report run', async () => {
+  process.env.REPORTS_INCIDENT_SOURCE_MODE='owner';
   const fixture = createReportsServiceFixture();
   const from = FIXED_NOW - WINDOW_MS;
   const to = FIXED_NOW;
@@ -538,14 +561,50 @@ type ReportsServiceTestAccess = {
   ) => Promise<void>;
   deliveryOutbox?: {
     enqueueAndSend: jest.Mock;
+    listForTenant?: jest.Mock;
   };
   reportSettings: {
     getSettings: jest.Mock;
   };
+  reportSnapshots: { readRun: jest.Mock; saveArtifact?: jest.Mock };
+  storage: { isEnabled: jest.Mock; inspectReportArtifact: jest.Mock; signReportArtifact?: jest.Mock };
+  publishReportGeneratedEvent: (...args: unknown[]) => Promise<void>;
+  publishReportFailedEvent: (...args: unknown[]) => Promise<void>;
+  readSiteOwner: jest.Mock;
+  createReportEmailAdapter: (config: {
+    host: string; user: string; pass: string; from: string;
+  }) => { send: (payload: Record<string, unknown>, context?: ReportDeliveryDispatchContext) => Promise<unknown> };
 };
 
 function reportsTestAccess(service: unknown): ReportsServiceTestAccess {
   return service as ReportsServiceTestAccess;
+}
+
+// Only the persisted-run/storage leaf is controlled here. Native owner + SMTP integration is
+// proved separately; these checks exercise the actual shared send-time authorization path.
+function committedDeliveryFixture(service: unknown, reportRunId = 'report-run-1',
+  filename = 'report.pdf', bytes = Buffer.from('%PDF-1.4')) {
+  const access = reportsTestAccess(service);
+  const row = { tenantId: 'tenant-1', reportRunId, scope: 'frozen-scope', summary: 'Frozen owner summary',
+    snapshot: { template: {}, summaryValidation: 'fact-id-v1', accessScope: {
+      basis: 'topology_owner_v1', tenantId: 'tenant-1', siteId: 'site-a', cameraIds: ['registry-a'],
+    } } } as unknown as ReportRunEntity;
+  row.artifact = { bucket: 'test-only-report-objects', objectKey: reportArtifactObjectKey('tenant-1', reportRunId),
+    generation: '1', sha256: createHash('sha256').update(bytes).digest('hex'), sizeBytes: bytes.length,
+    contentType: 'application/pdf', filename, createdAt: '2026-10-02T10:00:00.000Z',
+    rendererVersion: 'test-renderer-v1', reportBinding: reportArtifactBinding(row, 'test-renderer-v1') };
+  access.reportSnapshots.readRun = jest.fn(async () => row);
+  access.reportSnapshots.saveArtifact = jest.fn(async () => row.artifact);
+  access.reportSettings = { getSettings: jest.fn(async () => ({ emails: ['ops@example.com'], delivery: { email: {
+    enabled: true, recipients: ['ops@example.com'], useConfiguredRecipients: true,
+    recipientSites: [{ email: 'ops@example.com', siteIds: ['site-a'] }],
+  } } })) };
+  access.storage = { isEnabled: jest.fn(() => true), inspectReportArtifact: jest.fn(async () => ({ artifact: row.artifact, buffer: bytes })),
+    signReportArtifact: jest.fn(async () => 'https://test.invalid/original.pdf') };
+  const context: ReportDeliveryDispatchContext = { tenantId: 'tenant-1', sourceDomain: 'reports', sourceId: reportRunId,
+    recipientHash: hashDeliveryRecipient('ops@example.com') };
+  const attachment = { filename, contentBase64: bytes.toString('base64'), contentType: 'application/pdf' };
+  return { access, row, context, attachment };
 }
 
 function testLogger(): TestLogger {
@@ -1055,9 +1114,11 @@ describe('ReportsService regression coverage', () => {
       name: cameraId,
     }));
     const liveStateDocs = [
-      { tenantId: 'tenant-1', cameraId: 'cam-online', status: 'online', updatedAt: FIXED_NOW },
-      { tenantId: 'tenant-1', cameraId: 'cam-degraded', status: 'degraded', updatedAt: FIXED_NOW },
-      { tenantId: 'tenant-1', cameraId: 'cam-offline', status: 'offline', updatedAt: FIXED_NOW },
+      { tenantId: 'tenant-1', cameraId: 'cam-online', status: 'online', updatedAt: FIXED_NOW - 4 * 3600000 },
+      { tenantId: 'tenant-1', cameraId: 'cam-online', status: 'online', updatedAt: FIXED_NOW - 3600000 },
+      { tenantId: 'tenant-1', cameraId: 'cam-degraded', status: 'degraded', updatedAt: FIXED_NOW - 2 * 3600000 },
+      { tenantId: 'tenant-1', cameraId: 'cam-offline', status: 'offline', updatedAt: FIXED_NOW - 3 * 3600000 },
+      { tenantId: 'other-tenant', cameraId: 'foreign-camera', status: 'offline', updatedAt: FIXED_NOW + 3600000 },
     ];
     const fixture = createReportsServiceFixture({ cameraDocs, liveStateDocs });
     const context = { ...OWNER_DAY_CONTEXT, reportRunId: 'camera-health-partial' };
@@ -1079,6 +1140,8 @@ describe('ReportsService regression coverage', () => {
     ]);
     expect(systemHealth).toMatchObject({
       status: 'partial',
+      observedFrom: new Date(FIXED_NOW - 3 * 3600000).toISOString(),
+      dataThrough: new Date(FIXED_NOW - 3600000).toISOString(),
       metrics: {
         configuredCameras: 4,
         onlineCameras: 1,
@@ -1088,10 +1151,35 @@ describe('ReportsService regression coverage', () => {
       },
     });
     expect(systemHealth?.timeBasis).toMatch(/captured at \d{4}-\d{2}-\d{2}T/);
+    expect(systemHealth?.capturedAt).not.toBe(systemHealth?.dataThrough);
+    expect(systemHealth?.timeBasis).toContain('Retained camera status snapshot');
     expect(systemHealth?.reason).toContain('historical uptime');
 
     const frozen = fixture.reportSnapshots.freeze.mock.calls[0][3];
     expect(frozen.template.siteFacts.sources.systemHealth).toEqual(systemHealth);
+  });
+
+  it.each([[undefined, 'online'], [Number.NaN, 'online'], [Number.NaN, 'offline']])('does not turn an absent or invalid retained timestamp into collection time (%s, %s)', async (updatedAt, status) => {
+    const cameraDocs = [{
+      ...DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs[0],
+      id: 'floor-a-camera-observation',
+      cameraId: 'camera-observation',
+    }];
+    const fixture = createReportsServiceFixture({
+      cameraDocs,
+      liveStateDocs: [{ tenantId: 'tenant-1', cameraId: 'camera-observation', status, updatedAt }],
+    });
+    const data = await fixture.service.buildTemplateData(
+      OWNER_DAY_WINDOW_MS, 'site-a', 'tenant-1', undefined,
+      { ...OWNER_DAY_CONTEXT, reportRunId: 'camera-observation-unknown' },
+    );
+    expect(data.siteFacts?.sources.systemHealth).toMatchObject({
+      status: 'available', observedFrom: null, dataThrough: null,
+      metrics: { configuredCameras: 1, onlineCameras: status === 'online' ? 1 : 0, confirmedOfflineCameras: status === 'offline' ? 1 : 0 },
+    });
+    expect(data.siteFacts?.sources.systemHealth.timeBasis).toContain('source observation times are unavailable');
+    expect(data.analytics.systemUptimePct).toBeUndefined();
+    if (status === 'offline') expect(data.analytics.offlineCameras?.[0].lastHeartbeat).toBe('Unknown');
   });
 
   it('uses tenant-specific report identity from the premium shared catalog', async () => {
@@ -1113,7 +1201,7 @@ describe('ReportsService regression coverage', () => {
       async () => {
         const { service } = createReportsServiceFixture();
 
-        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+        const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
 
         expect(data.meta).toMatchObject({
           siteName: 'Full Screen Cinemas',
@@ -1139,7 +1227,7 @@ describe('ReportsService regression coverage', () => {
       async () => {
         const { service } = createReportsServiceFixture();
 
-        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+        const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
 
         expect(data.meta).toMatchObject({
           siteName: 'Legacy Mall',
@@ -1364,6 +1452,75 @@ describe('ReportsService regression coverage', () => {
     expect(agentFilter).toMatchObject({ tenantId: 'tenant-1', siteId: 'site-a' });
   });
 
+  it('returns the original committed report after a wrong-site recipient refusal, with no delivery job or generation failure', async () => {
+    const {service} = createReportsServiceFixture();
+    const {access,row} = committedDeliveryFixture(service);
+    access.logger = testLogger();
+    access.reportSettings.getSettings.mockResolvedValue({emails:['ops@example.com'],delivery:{email:{enabled:true,
+      recipientSites:[{email:'ops@example.com',siteIds:['site-b']}]}}});
+    access.deliveryOutbox = {enqueueAndSend:jest.fn(),listForTenant:jest.fn(async()=>[])};
+    const before = structuredClone(row);
+    const render = jest.spyOn(access,'renderBrandedPdf');
+    const generated = jest.spyOn(access,'publishReportGeneratedEvent');
+    const failed = jest.spyOn(access,'publishReportFailedEvent');
+    const context = {...OWNER_DAY_CONTEXT,reportRunId:'report-run-1'};
+    const result = await service.run(OWNER_DAY_WINDOW_MS,'site-a',true,'tenant-1',['ops@example.com'],undefined,context);
+    expect(result).toMatchObject({reportId:'report-run-1',filename:row.artifact!.filename,
+      link:'https://test.invalid/original.pdf',delivery:{email:{requested:true,status:'failed',
+        providerAcceptanceState:'rejected',retryable:false,recipientCount:0,jobs:[]}}});
+    expect(access.deliveryOutbox.enqueueAndSend).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
+    expect(row).toEqual(before);
+    expect(generated).toHaveBeenCalledWith(expect.objectContaining({runContext:expect.objectContaining({...context,
+      timezone:new Intl.DateTimeFormat('en-US',{timeZone:context.timezone}).resolvedOptions().timeZone}),emailRequested:true}));
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [new DeliveryProviderError('authorization owner unavailable',{retryable:true}),'unknown','not_started',true],
+    [new DeliveryProviderError('acknowledgement lost',{acceptanceIndeterminate:true}),'unknown',undefined,false],
+    [new Error('unclassified delivery fault'),'unknown',undefined,false],
+  ])('keeps a saved report after delivery failure without inventing a queue or provider acceptance',async(error,status,acceptance,retryable)=>{
+    const {service} = createReportsServiceFixture();
+    const {access,row} = committedDeliveryFixture(service);
+    access.logger = testLogger();
+    jest.spyOn(access,'sendEmail').mockRejectedValue(error);
+    const before = structuredClone(row);
+    const result = await service.run(OWNER_DAY_WINDOW_MS,'site-a',true,'tenant-1',['ops@example.com'],undefined,
+      {...OWNER_DAY_CONTEXT,reportRunId:'report-run-1'});
+    expect(result.delivery.email).toMatchObject({status,providerAcceptanceState:acceptance,retryable,jobs:[]});
+    expect(row).toEqual(before);
+  });
+
+  it.each([
+    ['queued','not_started','queued'],['retry_scheduled','rejected','retry_scheduled'],
+    ['retry_dead','rejected','failed'],['retry_dead','indeterminate','unknown'],
+  ])('reads actual %s jobs after a lost enqueue response instead of substituting an empty queue',async(status,acceptance,expected)=>{
+    const {service} = createReportsServiceFixture();
+    const {access} = committedDeliveryFixture(service);
+    access.logger = testLogger();
+    jest.spyOn(access,'sendEmail').mockRejectedValue(new Error('enqueue acknowledgement lost'));
+    const job = {id:'job-1',status,providerAcceptanceState:acceptance,recipientMasked:'o***s@example.com'};
+    access.deliveryOutbox = {enqueueAndSend:jest.fn(),listForTenant:jest.fn(async()=>[job])};
+    const result = await service.run(OWNER_DAY_WINDOW_MS,'site-a',true,'tenant-1',['ops@example.com'],undefined,
+      {...OWNER_DAY_CONTEXT,reportRunId:'report-run-1'});
+    expect(result.delivery.email).toMatchObject({status:expected,retryable:false,recipientCount:1,
+      jobs:[{deliveryJobId:'job-1',status,providerAcceptanceState:acceptance}]});
+    expect(access.deliveryOutbox.listForTenant).toHaveBeenCalledWith({tenantId:'tenant-1',sourceDomain:'reports',
+      sourceId:'report-run-1',channel:'email'});
+  });
+
+  it('still rejects artifact generation failure without attempting delivery',async()=>{
+    const {service} = createReportsServiceFixture();
+    const access = reportsTestAccess(service);
+    access.logger = testLogger();
+    jest.spyOn(access,'renderBrandedPdf').mockRejectedValue(new Error('renderer unavailable'));
+    const send = jest.spyOn(access,'sendEmail');
+    const failed = jest.spyOn(access,'publishReportFailedEvent');
+    await expect(service.run(WINDOW_MS,'site-a',true,'tenant-1',['ops@example.com'])).rejects.toThrow('renderer unavailable');
+    expect(send).not.toHaveBeenCalled();expect(failed).toHaveBeenCalledTimes(1);
+  });
+
   it('reuses one execution context for a run without recomputing the time window', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
 
@@ -1405,11 +1562,12 @@ describe('ReportsService regression coverage', () => {
         delivery: {
           email: {
             requested: true,
-            status: 'queued',
+            status: 'unknown',
+            retryable: false,
             providerAcceptanceState: 'not_started',
             recipientCount: 0,
             jobs: [],
-            semantics: 'Queued for provider submission; recipient delivery is not confirmed',
+            semantics: 'Report generated; email delivery status is unavailable',
           },
         },
       });
@@ -1447,6 +1605,7 @@ describe('ReportsService regression coverage', () => {
           from: expectedWindowIso.from,
           to: expectedWindowIso.to,
         }),
+        'explicit',
       );
       expect(storePdfSpy).toHaveBeenCalledWith(
         Buffer.from('pdf'),
@@ -1505,7 +1664,7 @@ describe('ReportsService regression coverage', () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: 'C-001',
-          text: '1 of 1 cameras were offline at report end.',
+          text: expect.stringContaining('1 of 1 configured cameras were confirmed offline.'),
           type: 'metric',
           evidenceIds: ['E-001'],
           status: 'supported',
@@ -1534,7 +1693,7 @@ describe('ReportsService regression coverage', () => {
     const html = await service.buildTemplateHtml(WINDOW_MS, 'site-a', 'tenant-1');
 
     expect(html).toContain('<!doctype html>');
-    expect(html).toContain('Methodology & Caveats');
+    expect(html).toContain('Methodology &amp; Caveats');
     expect(html).toContain('Evidence Appendix');
     expect(html).toContain('E-001');
     expect(html).toContain('Verified people counts');
@@ -1591,6 +1750,204 @@ describe('ReportsService regression coverage', () => {
     }
   });
 
+  describe('send-time report recipient authority', () => {
+    const config = { host: 'smtp.example.com', user: 'smtp-user', pass: 'smtp-pass', from: 'reports@example.com' };
+    const payload = { tenantId: 'tenant-1', to: 'Ops@Example.com', subject: 'Frozen report', attachments: [{ filename: 'report.pdf', contentType: 'application/pdf', contentBase64: Buffer.from('%PDF-1.4').toString('base64') }] };
+    const context: ReportDeliveryDispatchContext = { tenantId: 'tenant-1', sourceDomain: 'reports',
+      sourceId: 'report-run-1', recipientHash: hashDeliveryRecipient('ops@example.com') };
+    const authorized = { emails: ['ops@example.com'], delivery: { email: { enabled: true,
+      recipientSites: [{email: 'ops@example.com', siteIds: ['site-a']}] } } };
+
+    it.each([['different site', [{email: 'ops@example.com', siteIds: ['site-b']}]],
+      ['missing assignments', undefined], ['empty assignments', []]])('refuses %s before SMTP', async (_label, recipientSites) => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings.getSettings.mockResolvedValue({ ...authorized, delivery: { email: { enabled: true, recipientSites } } });
+      const transport = jest.spyOn(nodemailer, 'createTransport');
+      await expect(access.createReportEmailAdapter(config).send(payload, context)).rejects.toMatchObject({ retryable: false });
+      expect(transport).not.toHaveBeenCalled();
+    });
+
+    it('requires stored run authority and refuses forged recipients, scope, or original PDF bytes', async () => {
+      const { access, row } = committedDeliveryFixture(createReportsServiceFixture().service);
+      const transport = jest.spyOn(nodemailer, 'createTransport');
+      await expect(access.createReportEmailAdapter(config).send({ ...payload, to: 'other@example.com', site: 'site-a' }, context))
+        .rejects.toMatchObject({ retryable: false, message: 'Report recipient authorization context unavailable' });
+      await expect(access.createReportEmailAdapter(config).send({ ...payload, site: 'site-b', attachments: [{
+        ...payload.attachments[0], contentBase64: Buffer.from('changed PDF').toString('base64'),
+      }] }, context)).rejects.toMatchObject({ retryable: false, message: 'Report delivery PDF does not match the original run' });
+      delete row.snapshot.accessScope;
+      await expect(access.createReportEmailAdapter(config).send({ ...payload, site: 'site-a' }, context))
+        .rejects.toMatchObject({ retryable: false, message: 'Report delivery requires the frozen owner site scope' });
+      expect(transport).not.toHaveBeenCalled();
+    });
+
+    it('uses actual tenant site inventory for assignment writes and refuses foreign or unavailable inventory', async () => {
+      const fixture = createReportsServiceFixture();
+      const access = reportsTestAccess(fixture.service);
+      access.readSiteOwner = jest.fn(async () => ({data: [{id: 'site-a', tenantId: 'tenant-1'}]}));
+      await fixture.service.validateReportRecipientSites('tenant-1', [{email: 'ops@example.com', siteIds: ['site-a']}]);
+      expect(access.readSiteOwner).toHaveBeenCalledWith('topology', 'sites.list', {tenantId: 'tenant-1'});
+      await expect(fixture.service.validateReportRecipientSites('tenant-1', [{email: 'ops@example.com', siteIds: ['site-b']}]))
+        .rejects.toThrow('Report recipient sites must belong to this tenant');
+      access.readSiteOwner.mockResolvedValueOnce({data: [{id: 'site-a', tenantId: 'tenant-2'}]});
+      await expect(fixture.service.validateReportRecipientSites('tenant-1', [{email: 'ops@example.com', siteIds: ['site-a']}]))
+        .rejects.toThrow('Report recipient site inventory is unavailable');
+      access.readSiteOwner.mockRejectedValueOnce(new Error('private lookup failure'));
+      await expect(fixture.service.validateReportRecipientSites('tenant-1', [{email: 'ops@example.com', siteIds: ['site-a']}]))
+        .rejects.toThrow('Report recipient site inventory is unavailable');
+    });
+
+    it('filters configured recipients by the frozen scope but refuses explicit unassigned members before queueing', async () => {
+      const fixture = createReportsServiceFixture();
+      const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+      const { access } = committedDeliveryFixture(fixture.service);
+      access.reportSettings.getSettings.mockResolvedValue({ emails: ['ops@example.com', 'other@example.com'], delivery: { email: {
+        enabled: true, recipientSites: [{email: 'ops@example.com', siteIds: ['site-a']},
+          {email: 'other@example.com', siteIds: ['site-b']}],
+      } } });
+      access.deliveryOutbox = {enqueueAndSend: jest.fn(async () => ({status: 'queued'}))};
+      const runContext = {tenantId: 'tenant-1', reportRunId: 'report-run-1', site: 'site-b'};
+      await expect(access.sendEmail(data, null, 'report.pdf', Buffer.from('%PDF-1.4'),
+        ['ops@example.com', 'other@example.com'], runContext, 'explicit'))
+        .rejects.toMatchObject({retryable: false, message: 'Report recipient is not assigned to the frozen report site'});
+      expect(access.deliveryOutbox.enqueueAndSend).not.toHaveBeenCalled();
+      await access.sendEmail(data, null, 'report.pdf', Buffer.from('%PDF-1.4'),
+        ['ops@example.com', 'other@example.com'], runContext, 'configured');
+      expect(access.deliveryOutbox.enqueueAndSend).toHaveBeenCalledTimes(1);
+      expect(access.deliveryOutbox.enqueueAndSend.mock.calls[0][0]).toMatchObject({recipient: 'ops@example.com', sourceId: 'report-run-1'});
+      access.deliveryOutbox.enqueueAndSend.mockClear();
+      access.reportSettings.getSettings.mockResolvedValue({emails: ['ops@example.com'], delivery: {email: {
+        enabled: true, recipientSites: [],
+      }}});
+      await expect(access.sendEmail(data, null, 'report.pdf', Buffer.from('%PDF-1.4'),
+        ['ops@example.com'], runContext, 'configured')).rejects.toThrow('No report recipients are assigned');
+      expect(access.deliveryOutbox.enqueueAndSend).not.toHaveBeenCalled();
+    });
+
+    it('retains original run authority after cold reconstruction and distinguishes missing objects from infrastructure outages', async () => {
+      const first = committedDeliveryFixture(createReportsServiceFixture().service);
+      const cold = committedDeliveryFixture(createReportsServiceFixture().service);
+      cold.access.reportSnapshots.readRun.mockResolvedValue(structuredClone(first.row));
+      const transport = jest.spyOn(nodemailer, 'createTransport');
+      cold.access.storage.inspectReportArtifact.mockRejectedValueOnce(Object.assign(new Error('Missing object'), {code: 404}));
+      await expect(cold.access.createReportEmailAdapter(config).send(payload, first.context))
+        .rejects.toMatchObject({retryable: false, message: 'Report delivery original PDF lookup unavailable'});
+      cold.access.storage.inspectReportArtifact.mockRejectedValueOnce(new Error('private storage failure'));
+      await expect(cold.access.createReportEmailAdapter(config).send(payload, first.context))
+        .rejects.toMatchObject({retryable: true, message: 'Report delivery original PDF lookup unavailable'});
+      expect(transport).not.toHaveBeenCalled();
+      expect(cold.access.reportSnapshots.readRun).toHaveBeenCalledWith('tenant-1', 'report-run-1');
+    });
+
+    it.each([
+      ['withdrawn', { emails: [], delivery: { email: { enabled: true } } }],
+      ['replaced', { emails: ['replacement@example.com'], delivery: { email: { enabled: true } } }],
+      ['disabled', { ...authorized, delivery: { email: { enabled: false } } }],
+      ['missing settings', undefined],
+    ])('refuses %s recipients before SMTP without redirecting', async (_label, settings) => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings = { getSettings: jest.fn(async () => settings) };
+      const transport = jest.spyOn(nodemailer, 'createTransport');
+      const adapter = access.createReportEmailAdapter(config);
+
+      await expect(adapter.send(payload, context)).rejects.toMatchObject({
+        message: 'Report recipient is no longer authorized', retryable: false,
+      });
+      expect(access.reportSettings.getSettings).toHaveBeenCalledWith('tenant-1');
+      expect(transport).not.toHaveBeenCalled();
+      expect(payload.to).toBe('Ops@Example.com');
+    });
+
+    it('fails closed on recipient lookup outage without exposing its error', async () => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings = { getSettings: jest.fn(async () => { throw new Error('database credential detail'); }) };
+      const transport = jest.spyOn(nodemailer, 'createTransport');
+
+      await expect(access.createReportEmailAdapter(config).send(payload, context)).rejects.toMatchObject({
+        message: 'Report recipient authorization lookup unavailable', retryable: true,
+      });
+      expect(transport).not.toHaveBeenCalled();
+    });
+
+    it('refuses messages without trusted dispatch tenant authority', async () => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings = { getSettings: jest.fn(async () => authorized) };
+      const transport = jest.spyOn(nodemailer, 'createTransport');
+
+      await expect(access.createReportEmailAdapter(config).send({ to: payload.to })).rejects.toMatchObject({
+        message: 'Report recipient authorization context unavailable', retryable: false,
+      });
+      expect(access.reportSettings.getSettings).not.toHaveBeenCalled();
+      expect(transport).not.toHaveBeenCalled();
+    });
+
+    it('authorizes an old queued payload using the stored dispatch tenant', async () => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings = { getSettings: jest.fn(async () => authorized) };
+      const sendMail = jest.fn(async () => ({ messageId: 'legacy-accepted' }));
+      jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+      await expect(access.createReportEmailAdapter(config).send({ to: payload.to, attachments: payload.attachments }, context))
+        .resolves.toEqual({ providerMessageId: 'legacy-accepted' });
+      expect(access.reportSettings.getSettings).toHaveBeenCalledWith('tenant-1');
+      expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: payload.to }));
+    });
+
+    it('refuses payload tenant disagreement before any settings lookup or SMTP', async () => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings = { getSettings: jest.fn(async () => authorized) };
+      const transport = jest.spyOn(nodemailer, 'createTransport');
+
+      await expect(access.createReportEmailAdapter(config).send({ ...payload, tenantId: 'tenant-2' }, context))
+        .rejects.toMatchObject({ message: 'Report recipient authorization tenant mismatch', retryable: false });
+      expect(access.reportSettings.getSettings).not.toHaveBeenCalled();
+      expect(transport).not.toHaveBeenCalled();
+    });
+
+    it('rechecks still-authorized provider retries and retains the original destination', async () => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings = { getSettings: jest.fn(async () => authorized) };
+      const sendMail = jest.fn().mockRejectedValueOnce(new Error('temporary SMTP failure'))
+        .mockResolvedValueOnce({ messageId: 'retry-accepted' });
+      jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail } as unknown as ReturnType<typeof nodemailer.createTransport>);
+      const adapter = access.createReportEmailAdapter(config);
+
+      await expect(adapter.send(payload, context)).rejects.toThrow('temporary SMTP failure');
+      await expect(adapter.send(payload, context)).resolves.toEqual({ providerMessageId: 'retry-accepted' });
+      expect(access.reportSettings.getSettings).toHaveBeenCalledTimes(2);
+      expect(sendMail).toHaveBeenNthCalledWith(2, expect.objectContaining({ to: payload.to }));
+    });
+
+    it('refuses withdrawal between provider attempts before a second SMTP submission', async () => {
+      const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+      access.reportSettings = { getSettings: jest.fn().mockResolvedValueOnce(authorized)
+        .mockResolvedValueOnce({ emails: ['replacement@example.com'], delivery: { email: { enabled: true } } }) };
+      const sendMail = jest.fn().mockRejectedValueOnce(new Error('temporary SMTP failure'));
+      jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail } as unknown as ReturnType<typeof nodemailer.createTransport>);
+      const adapter = access.createReportEmailAdapter(config);
+
+      await expect(adapter.send(payload, context)).rejects.toThrow('temporary SMTP failure');
+      await expect(adapter.send(payload, context)).rejects.toMatchObject({ retryable: false, message: 'Report recipient is no longer authorized' });
+      expect(sendMail).toHaveBeenCalledTimes(1);
+    });
+
+    it('guards direct local attachment delivery with the same current authority', async () => {
+      await withEnv({ NODE_ENV: 'test', SMTP_HOST: config.host, SMTP_USER: config.user,
+        SMTP_PASS: config.pass, SMTP_FROM: config.from }, async () => {
+        const { access } = committedDeliveryFixture(createReportsServiceFixture().service);
+        access.reportSettings = { getSettings: jest.fn(async () => ({ emails: [], delivery: { email: { enabled: false } } })) };
+        access.logger = testLogger();
+        const transport = jest.spyOn(nodemailer, 'createTransport');
+
+        await expect(access.sendAttachmentOnlyEmail('report.pdf', Buffer.from('%PDF-1.4'),
+          'site-a', ['ops@example.com'], undefined, {tenantId: context.tenantId, reportRunId: context.sourceId})).rejects.toMatchObject({
+          message: 'Report recipient is not assigned to the frozen report site', retryable: false,
+        });
+        expect(transport).not.toHaveBeenCalled();
+      });
+    });
+  });
+
   it('loads report SMTP credentials from mounted secret files', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'reports-smtp-'));
     const userFile = join(dir, 'user');
@@ -1612,7 +1969,7 @@ describe('ReportsService regression coverage', () => {
         },
         async () => {
           const { service } = createReportsServiceFixture();
-          const serviceAccess = reportsTestAccess(service);
+          const { access: serviceAccess } = committedDeliveryFixture(service, "report-run-1", "Veyviz_Report_test.pdf");
           serviceAccess.logger = testLogger();
 
           const sendMail = jest.fn(async () => undefined);
@@ -1625,6 +1982,8 @@ describe('ReportsService regression coverage', () => {
             Buffer.from('%PDF-1.4'),
             'site-a',
             ['ops@example.com'],
+            undefined,
+            { tenantId: 'tenant-1', reportRunId: 'report-run-1' },
           );
 
           expect(nodemailer.createTransport).toHaveBeenCalledWith(
@@ -1655,7 +2014,7 @@ describe('ReportsService regression coverage', () => {
       },
       async () => {
         const { service } = createReportsServiceFixture();
-        const serviceAccess = reportsTestAccess(service);
+        const { access: serviceAccess } = committedDeliveryFixture(service, "RPT-1", "Veyviz_Report_RPT-1.pdf");
         const deliveryOutbox = {
           enqueueAndSend: jest.fn(async () => ({
             status: 'sent',
@@ -1697,6 +2056,7 @@ describe('ReportsService regression coverage', () => {
             provider: 'smtp',
             idempotencyKey: 'tenant-1:reports:RPT-1:email:ops@example.com',
             payload: expect.objectContaining({
+              tenantId: 'tenant-1',
               reportArtifact: expect.objectContaining({
                 filename: 'Veyviz_Report_RPT-1.pdf',
                 contentType: 'application/pdf',
@@ -1732,7 +2092,7 @@ describe('ReportsService regression coverage', () => {
       },
       async () => {
         const { service } = createReportsServiceFixture();
-        const serviceAccess = reportsTestAccess(service);
+        const { access: serviceAccess } = committedDeliveryFixture(service, "RPT-1", "Veyviz_Report_RPT-1.pdf");
         serviceAccess.logger = testLogger();
         serviceAccess.deliveryOutbox = {
           enqueueAndSend: jest.fn(async () => ({
@@ -1783,7 +2143,7 @@ describe('ReportsService regression coverage', () => {
     );
   });
 
-  it('runs the async report delivery flow from PDF generation to durable SMTP attempt', async () => {
+  it('refuses an uncommitted generated PDF before durable SMTP enqueue', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
     await withEnv(
       {
@@ -1796,7 +2156,7 @@ describe('ReportsService regression coverage', () => {
       },
       async () => {
         const { service } = createReportsServiceFixture();
-        const serviceAccess = reportsTestAccess(service);
+        const {access: serviceAccess, row} = committedDeliveryFixture(service, 'RPT-tenant1-20260325T120000-000');
         serviceAccess.logger = testLogger();
         const deliveryOutbox = {
           enqueueAndSend: jest.fn(async () => ({
@@ -1815,42 +2175,19 @@ describe('ReportsService regression coverage', () => {
           .spyOn(serviceAccess, 'storePdf')
           .mockResolvedValue('https://storage.example.com/reports/Veyviz_Report_RPT-tenant1.pdf');
 
-        const result = await service.run(WINDOW_MS, 'site-a', true, 'tenant-1', [
-          'ops@example.com',
-        ]);
+        // The reduced renderer returns bytes without a committed receipt. It must not send.
+        delete row.artifact;
+        serviceAccess.storage.isEnabled.mockReturnValue(false);
+        await expect(service.run(WINDOW_MS, 'site-a', true, 'tenant-1', ['ops@example.com']))
+          .resolves.toMatchObject({delivery:{email:{status:'failed',providerAcceptanceState:'rejected',jobs:[],retryable:false}}});
 
-        expect(result).toMatchObject({
-          filename: 'Veyviz_Report_RPT-tenant1.pdf',
-          link: 'https://storage.example.com/reports/Veyviz_Report_RPT-tenant1.pdf',
-        });
         expect(renderBrandedPdfSpy).toHaveBeenCalled();
         expect(storePdfSpy).toHaveBeenCalledWith(
           Buffer.from('%PDF-1.4'),
           'Veyviz_Report_RPT-tenant1.pdf',
           'tenant-1',
         );
-        expect(deliveryOutbox.enqueueAndSend).toHaveBeenCalledWith(
-          expect.objectContaining({
-            tenantId: 'tenant-1',
-            sourceDomain: 'reports',
-            recipient: 'ops@example.com',
-            provider: 'smtp',
-            payload: expect.objectContaining({
-              reportArtifact: {
-                filename: 'Veyviz_Report_RPT-tenant1.pdf',
-                url: 'https://storage.example.com/reports/Veyviz_Report_RPT-tenant1.pdf',
-                contentType: 'application/pdf',
-              },
-            }),
-          }),
-          expect.objectContaining({
-            channel: 'email',
-            provider: 'smtp',
-          }),
-        );
-        expect(storePdfSpy.mock.invocationCallOrder[0]).toBeLessThan(
-          deliveryOutbox.enqueueAndSend.mock.invocationCallOrder[0],
-        );
+        expect(deliveryOutbox.enqueueAndSend).not.toHaveBeenCalled();
       },
     );
   });
@@ -1867,7 +2204,7 @@ describe('ReportsService regression coverage', () => {
       },
       async () => {
         const { service } = createReportsServiceFixture();
-        const serviceAccess = reportsTestAccess(service);
+        const { access: serviceAccess } = committedDeliveryFixture(service, "RPT tenant 1", "Veyviz_Report_test.pdf");
         serviceAccess.logger = testLogger();
         jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
           sendMail: jest.fn(async () => {
@@ -1913,7 +2250,7 @@ describe('ReportsService regression coverage', () => {
       },
       async () => {
         const { service } = createReportsServiceFixture();
-        const serviceAccess = reportsTestAccess(service);
+        const { access: serviceAccess } = committedDeliveryFixture(service, "report-run-1", "report.pdf");
 
         await expect(
           serviceAccess.sendAttachmentOnlyEmail(
@@ -1986,6 +2323,8 @@ describe('ReportsService regression coverage', () => {
       // Derived from the tick, not from Date.now(): the same firing produces the same
       // run id on every replica, so the delivery outbox sees one natural key.
       expect.objectContaining({ reportRunId: 'RPT-tenant1-20260325T120000-000' }),
+      undefined,
+      'configured',
     );
   });
 
@@ -2045,6 +2384,8 @@ describe('ReportsService regression coverage', () => {
         timezone: 'Asia/Calcutta',
       },
       expect.objectContaining({ reportRunId: 'RPT-tenant1-20260325T120000-000' }),
+      undefined,
+      'configured',
     );
     expect(distinct).not.toHaveBeenCalled();
     expect(runSpy).toHaveBeenCalledTimes(1);
@@ -2121,6 +2462,145 @@ describe('ReportsService regression coverage', () => {
     const withCatalog = <T>(fn: () => Promise<T>) =>
       withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': {} }) }, fn);
 
+    function schedulerAccess(service: unknown) {
+      return service as {
+        claimScheduledTick: (tenant: string, key: string, now: number, context?: ReportRunContext) => Promise<string | undefined>;
+        buildExecutionContext: (input: { tenantId: string; site: string; windowMs: number; now: number;
+          localeInput: { locale: string; timezone: string } }) => ReportRunContext;
+        shouldRunScheduledReport: (tenant: string, settings: unknown, now: number) => { tickKey: string };
+      };
+    }
+
+    async function leaveClaim(replica: ReturnType<typeof createReplicas>['replicas'][number], now = FIXED_NOW, tenantId = 'tenant-1') {
+      const settings = { ...SCHEDULED_SETTINGS, schedule: { ...SCHEDULED_SETTINGS.schedule, cron: '0 * * * *' } };
+      replica.access.reportSettings.getSettings.mockResolvedValue(settings);
+      const owner = schedulerAccess(replica.service);
+      const context = owner.buildExecutionContext({ tenantId, site: 'all', windowMs: 60 * 60 * 1000, now,
+        localeInput: { locale: 'en', timezone: 'UTC' } });
+      const { tickKey } = owner.shouldRunScheduledReport(tenantId, settings, now);
+      await owner.claimScheduledTick(tenantId, tickKey, now, context);
+      return { context, settings, tickKey };
+    }
+
+    it('recovers an expired hourly firing outside its due minute using its persisted interval', async () => {
+      const { replicas, scheduledTicks } = createReplicas(2);
+      const { context, settings } = await leaveClaim(replicas[0]);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
+      await withEnv({ REPORT_WINDOW_MS: String(2 * 60 * 60 * 1000) }, () => withCatalog(() => replicas[1].service.runScheduled()));
+      expect(replicas[1].runSpy).toHaveBeenCalledWith(60 * 60 * 1000, 'all', true, 'tenant-1', SCHEDULED_SETTINGS.emails,
+        { locale: 'en', timezone: 'UTC' }, context, undefined, 'configured');
+      expect(Array.from(scheduledTicks.docs.values())[0].completedAt).toBeInstanceOf(Date);
+      expect(scheduledTicks.find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-1', completedAt: { $exists: false } }));
+    });
+
+    it.each([true,false])('only recovers the original saved firing when its initial delivery failure is retryable=%s',async retryable=>{
+      const {replicas,scheduledTicks} = createReplicas(2);
+      const {context,settings} = await leaveClaim(replicas[0]);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
+      replicas[1].runSpy.mockResolvedValueOnce({reportId:context.reportRunId,filename:'scheduled.pdf',link:null,
+        window:{from:FIXED_FROM,to:FIXED_NOW},site:'all',delivery:{email:{retryable,jobs:[]}}} as never);
+      jest.spyOn(Date,'now').mockReturnValue(FIXED_NOW+6*60*1000);
+      await withCatalog(()=>replicas[1].service.runScheduled());
+      const tick = Array.from(scheduledTicks.docs.values())[0];
+      if(retryable){
+        expect(tick.completedAt).toBeUndefined();expect(tick.lastError).toBe('scheduled_tick_delivery_unavailable');
+        expect(tick.claimToken).toBeUndefined();
+        await withCatalog(()=>replicas[1].service.runScheduled());
+        expect(replicas[1].runSpy).toHaveBeenCalledTimes(2);
+        expect(replicas[1].runSpy.mock.calls[1][6]).toEqual(context);
+        expect(tick.completedAt).toBeInstanceOf(Date);
+      }else{
+        expect(tick.completedAt).toBeInstanceOf(Date);
+        await withCatalog(()=>replicas[1].service.runScheduled());
+        expect(replicas[1].runSpy).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it('leaves an existing active hourly lease exclusive outside the firing minute', async () => {
+      const { replicas, scheduledTicks } = createReplicas(2);
+      const { settings } = await leaveClaim(replicas[0]);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 60 * 1000);
+      await withCatalog(() => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).not.toHaveBeenCalled();
+      expect(scheduledTicks.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(Array.from(scheduledTicks.docs.values())[0].completedAt).toBeUndefined();
+    });
+
+    it('replays generation before a missing completion receipt with the same natural delivery identity', async () => {
+      const { replicas, scheduledTicks, deliveryJobs } = createReplicas(2);
+      const { context, settings } = await leaveClaim(replicas[0]);
+      await replicas[0].service.run(60 * 60 * 1000, 'all', true, 'tenant-1', settings.emails,
+        { locale: 'en', timezone: 'UTC' }, context);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
+      await withCatalog(() => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).toHaveBeenCalledTimes(1);
+      expect(replicas[1].runSpy.mock.calls[0][6]).toEqual(context);
+      expect(deliveryJobs.size).toBe(1);
+      expect(Array.from(scheduledTicks.docs.values())[0].completedAt).toBeInstanceOf(Date);
+    });
+
+    it('recovers a legacy insert-only expiry only when its UTC minute reproduces the exact tick key', async () => {
+      const { replicas, scheduledTicks } = createReplicas(2);
+      const { context, settings } = await leaveClaim(replicas[0]);
+      const tick = Array.from(scheduledTicks.docs.values())[0];
+      delete tick.scheduledAt; delete tick.executionContext;
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
+      await withEnv({ REPORT_WINDOW_MS: String(60 * 60 * 1000) }, () => withCatalog(() => replicas[1].service.runScheduled()));
+      expect(replicas[1].runSpy.mock.calls[0][6]).toEqual(context);
+      expect(tick.completedAt).toBeInstanceOf(Date);
+    });
+
+    it('refuses ambiguous legacy provenance before reclaiming or generating and retains a reason', async () => {
+      const { replicas, scheduledTicks } = createReplicas(2);
+      const { settings } = await leaveClaim(replicas[0]);
+      const tick = Array.from(scheduledTicks.docs.values())[0];
+      delete tick.scheduledAt; delete tick.executionContext;
+      tick.expiresAt = new Date(tick.expiresAt.getTime() + 2 * 60 * 1000);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
+      await withCatalog(() => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).not.toHaveBeenCalled();
+      expect(scheduledTicks.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(tick.lastError).toBe('scheduled_tick_schedule_withdrawn_or_mismatched');
+      expect(tick.completedAt).toBeUndefined();
+    });
+
+    it.each(['schedule withdrawal', 'site scope change'])('refuses recovery after %s without generating old facts into a new scope', async reason => {
+      const { replicas, scheduledTicks } = createReplicas(2);
+      const { settings } = await leaveClaim(replicas[0]);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(reason === 'schedule withdrawal'
+        ? { ...settings, schedule: { ...settings.schedule, enabled: false } } : settings);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
+      await withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': reason === 'site scope change' ? { siteScope: 'different-site' } : {} }) },
+        () => replicas[1].service.runScheduled());
+      const tick = Array.from(scheduledTicks.docs.values())[0];
+      expect(replicas[1].runSpy).not.toHaveBeenCalled();
+      expect(tick.lastError).toBe(reason === 'schedule withdrawal' ? 'scheduled_tick_schedule_withdrawn_or_mismatched' : 'scheduled_tick_scope_changed');
+      expect(tick.completedAt).toBeUndefined();
+    });
+
+    it('bounds recovery to ten existing tenant ticks per pass and never catches up absent firings', async () => {
+      const { replicas, scheduledTicks, deliveryJobs } = createReplicas(2);
+      for (let hour = 0; hour < 14; hour += 1) await leaveClaim(replicas[0], FIXED_NOW - hour * 60 * 60 * 1000);
+      await leaveClaim(replicas[0], FIXED_NOW, 'other-tenant');
+      const { settings } = await leaveClaim(replicas[0]);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
+      await withCatalog(() => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).toHaveBeenCalledTimes(10);
+      await withCatalog(() => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).toHaveBeenCalledTimes(14);
+      expect(deliveryJobs.size).toBe(14);
+      expect(Array.from(scheduledTicks.docs.values()).filter(row => row.completedAt)).toHaveLength(14);
+      expect(scheduledTicks.docs.get('other-tenant::0 * * * *|UTC|2026-03-25T12:00')?.completedAt).toBeUndefined();
+      await withCatalog(() => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).toHaveBeenCalledTimes(14);
+    });
+
     it('lets exactly one replica run a firing when two tick at the same minute', async () => {
       mockAdvancingClock();
       const { replicas, deliveryJobs, scheduledTicks } = createReplicas(2);
@@ -2136,6 +2616,8 @@ describe('ReportsService regression coverage', () => {
       const tick = Array.from(scheduledTicks.docs.values())[0];
       expect(tick.completedAt).toBeInstanceOf(Date);
       expect(tick.claimToken).toBeUndefined();
+      expect(tick.scheduledAt).toEqual(new Date(FIXED_NOW));
+      expect(tick.executionContext).toEqual(expect.objectContaining({ reportRunId: 'RPT-tenant1-20260325T120000-000', locale: 'en' }));
     });
 
     it('creates no second delivery job when a lapsed lease lets a second replica rerun the firing', async () => {
@@ -2295,7 +2777,7 @@ describe('runtime tenant catalog source', () => {
         REPORT_SITE_LOCATION: 'Legacy City',
       },
       async () => {
-        const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+        const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
         expect(data.meta).toMatchObject({
           siteName: 'Catalog Mall',
           preparedFor: 'Catalog Ops',
@@ -2320,8 +2802,21 @@ describe('runtime tenant catalog source', () => {
     const reader = catalogReader({ 'tenant-1': { siteName: '  Spaced\n  Mall  ' } });
     const { service } = createReportsServiceFixture({ tenantCatalog: reader });
 
-    const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+    const data = await service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
 
     expect(data.meta.siteName).toBe('Spaced Mall');
+  });
+});
+
+
+describe('frozen report presentation scope', () => {
+  it.each([['site-a', 'site-a'], ['all', 'Tenant Brand']])('labels %s without substituting tenant branding for a selected site', async (site, expectedSiteName) => {
+    await withEnv({REPORT_TENANT_CATALOG_JSON: JSON.stringify({'tenant-1': {siteName: 'Tenant Brand', siteLocation: 'Brand Location', preparedFor: 'Tenant Operations'}}), REPORT_SITE_NAME: 'Conflicting Global Brand'}, async () => {
+      const {service} = createReportsServiceFixture();
+      const context: ReportRunContext = {tenantId: 'tenant-1', site, reportRunId: 'presentation-' + site, locale: 'en', timezone: 'America/New_York', from: '2026-10-03T07:23:00.000Z', to: '2026-10-03T08:23:00.000Z', generatedAt: '2026-10-03T08:23:00.000Z'};
+      const data = await service.buildTemplateData(3600000, site, 'tenant-1', {locale: 'en', timezone: 'UTC'}, context);
+      expect(data.meta).toMatchObject({siteName: expectedSiteName, siteLocation: 'Brand Location', preparedFor: 'Tenant Operations', window: '03:23 - 04:23 (America/New_York)', dateFrom: context.from, dateTo: context.to, generatedAt: context.generatedAt});
+      expect(data.meta.runContext).toEqual(context);
+    });
   });
 });

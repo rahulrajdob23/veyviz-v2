@@ -1,0 +1,27 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 665ms
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=master base=http://localhost:8080 public=http://localhost:8080
+(node:31220) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth] keycloak tenant=v07-A-2a23f968-2499-42af-a4d4-4470c676f03d base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=v07-A-2a23f968-2499-42af-a4d4-4470c676f03d base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=v07-B-2a23f968-2499-42af-a4d4-4470c676f03d base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=master base=http://localhost:8080 public=http://localhost:8080
+{"ts":"2026-10-03T13:53:09.588Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5570ac2b-1ca6-448a-b49d-481cd22d465c","method":"GET","routePath":"/web-api/recordings/collision","upstreamPath":"/api/recordings/collision","upstreamGroup":"topology","statusCode":200,"durationMs":70.418}
+{"ts":"2026-10-03T13:53:09.681Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"85cf766d-7a61-4f50-8686-9f1e75704a02","method":"GET","routePath":"/web-api/media/recordings/collision/clip","upstreamPath":"/api/media/recordings/collision/clip","upstreamGroup":"topology","statusCode":206,"durationMs":42.401}
+{"ts":"2026-10-03T13:53:09.749Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"536f9463-e939-43a7-8cc1-ceffcb95b72d","method":"GET","routePath":"/web-api/media/recordings/collision/thumbnail","upstreamPath":"/api/media/recordings/collision/thumbnail","upstreamGroup":"topology","statusCode":200,"durationMs":45.563}
+{"ts":"2026-10-03T13:53:09.843Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"09201bd0-961d-4e3f-8fb2-865ca4301ab5","method":"GET","routePath":"/web-api/recordings/collision","upstreamPath":"/api/recordings/collision","upstreamGroup":"topology","statusCode":200,"durationMs":37.1}
+{"ts":"2026-10-03T13:53:09.901Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"cba220e4-f5c5-435d-8963-4f593404973d","method":"GET","routePath":"/web-api/media/recordings/collision/clip","upstreamPath":"/api/media/recordings/collision/clip","upstreamGroup":"topology","statusCode":206,"durationMs":34.873}
+{"ts":"2026-10-03T13:53:09.961Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"826db18a-a348-4e41-b23f-3725a61f063d","method":"GET","routePath":"/web-api/media/recordings/collision/thumbnail","upstreamPath":"/api/media/recordings/collision/thumbnail","upstreamGroup":"topology","statusCode":200,"durationMs":41.09}
+{"ts":"2026-10-03T13:53:10.040Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0599f8a5-f50c-44ee-89ad-449e0c8aeae8","method":"GET","routePath":"/web-api/recordings/collision","upstreamPath":"/api/recordings/collision","upstreamGroup":"topology","statusCode":200,"durationMs":33.489}
+{"ts":"2026-10-03T13:53:10.092Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"a54729ee-9116-4d0d-b4a6-f8e76bf7068a","method":"GET","routePath":"/web-api/media/recordings/collision/clip","upstreamPath":"/api/media/recordings/collision/clip","upstreamGroup":"topology","statusCode":206,"durationMs":36.653}
+{"ts":"2026-10-03T13:53:10.147Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"adf602ab-2d74-4d1f-9cff-301ab5b81572","method":"GET","routePath":"/web-api/media/recordings/collision/thumbnail","upstreamPath":"/api/media/recordings/collision/thumbnail","upstreamGroup":"topology","statusCode":200,"durationMs":35.239}
+{"ts":"2026-10-03T13:53:10.258Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"8d4403d6-8648-4583-b984-b93b6918ac38","method":"GET","routePath":"/web-api/recordings/A-only","upstreamPath":"/api/recordings/A-only","upstreamGroup":"topology","statusCode":200,"durationMs":30.234}
+{"ts":"2026-10-03T13:53:10.308Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"eb0c3f48-b1d3-4506-a252-c66eca12ea8e","method":"GET","routePath":"/web-api/media/recordings/A-only/clip","upstreamPath":"/api/media/recordings/A-only/clip","upstreamGroup":"topology","statusCode":206,"durationMs":36.379}
+{"ts":"2026-10-03T13:53:10.363Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e62e1021-2b20-4c27-aaa6-439f3d48d31e","method":"GET","routePath":"/web-api/media/recordings/A-only/thumbnail","upstreamPath":"/api/media/recordings/A-only/thumbnail","upstreamGroup":"topology","statusCode":200,"durationMs":34.418}
+{"ts":"2026-10-03T13:53:10.459Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0cfad5eb-66e1-47ec-8539-532f60eec06d","method":"GET","routePath":"/web-api/recordings/wrong-site","upstreamPath":"/api/recordings/wrong-site","upstreamGroup":"topology","statusCode":404,"durationMs":34.509}

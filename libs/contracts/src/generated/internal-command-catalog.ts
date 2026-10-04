@@ -42,6 +42,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.notify',
   'alerts.outbox.failed',
   'alerts.outbox.health',
+  'alerts.rule-episode.close',
+  'alerts.rule-episode.observe',
+  'alerts.rule-episode.open',
   'alerts.stats',
   'alerts.tenant.purge',
   'analytics.ai_rule_measurements.ingest',
@@ -75,6 +78,9 @@ export const INTERNAL_COMMANDS = [
   'analytics.lpr_visit_sessions.rebuild',
   'analytics.lpr_visit_sessions.visitor_log',
   'analytics.lpr_visit_summary',
+  'analytics.measurement-capabilities.read',
+  'analytics.measurement-config.project',
+  'analytics.measurement-frame.submit',
   'analytics.operator_facts.correct',
   'analytics.operator_facts.correction_context',
   'analytics.operator_facts.current',
@@ -147,6 +153,7 @@ export const INTERNAL_COMMANDS = [
   'features.create',
   'features.delete',
   'features.list',
+  'forensics.ai-assignment.validate',
   'forensics.ai-jobs.accept',
   'forensics.ai-jobs.claim',
   'forensics.ai-jobs.reject',
@@ -158,7 +165,9 @@ export const INTERNAL_COMMANDS = [
   'forensics.execution-config.revise',
   'forensics.execution-config.revoke',
   'forensics.report.site-summary',
+  'forensics.searches.cancel',
   'forensics.searches.get',
+  'forensics.searches.retry',
   'forensics.searches.start',
   'forensics.tenant.purge',
   'iam.allowed_cameras.resolve',
@@ -216,6 +225,7 @@ export const INTERNAL_COMMANDS = [
   'lpr.purposes.list',
   'lpr.purposes.replace',
   'lpr.recognitions.ingest',
+  'lpr.report_summary',
   'lpr.tenant.purge',
   'lpr.vehicle_policies.delete',
   'lpr.vehicle_policies.list',
@@ -317,6 +327,7 @@ export const INTERNAL_COMMANDS = [
   'recordings.list',
   'recordings.media_metadata',
   'recordings.media_upload_url',
+  'recordings.report_summary',
   'recordings.signed_url',
   'recordings.tenant.purge',
   'recordings.thumbnail_metadata',
@@ -335,6 +346,8 @@ export const INTERNAL_COMMANDS = [
   'redis-publisher-access.runtime-status',
   'report-settings.getEmails',
   'report-settings.setEmails',
+  'reports.artifact.history',
+  'reports.artifact.read',
   'reports.notification-deliveries.callback.ingest.v1',
   'reports.notification-deliveries.callback.record',
   'reports.notification-facts.ack',
@@ -364,6 +377,9 @@ export const INTERNAL_COMMANDS = [
   'sites.delete',
   'sites.list',
   'sites.upsert',
+  'taxonomy.mutation.finish',
+  'taxonomy.mutation.reserve',
+  'taxonomy.mutation.status',
   'tenancy.catalog.get',
   'tenancy.component-status.report',
   'tenancy.entitlements.resolve',
@@ -622,6 +638,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'alerts.rule-episode.close',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.rule-episode.observe',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.rule-episode.open',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.stats',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [
@@ -788,6 +819,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.lpr_visit_summary',
     handlers: ['services/analytics/src/domains/lpr/lpr.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
+  },
+  {
+    command: 'analytics.measurement-capabilities.read',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-config.project',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-frame.submit',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
   {
     command: 'analytics.operator_facts.correct',
@@ -974,7 +1020,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'device_identity.ai-worker.resolve',
     handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
-    gatewaySenders: ['services/api-gateway/src/api/topology/ai-sync.service.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'device-identity.references.validate',
@@ -1166,6 +1212,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/features/features.service.ts'],
   },
   {
+    command: 'forensics.ai-assignment.validate',
+    handlers: ['services/forensics/src/services/forensics-assignment-validation.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'forensics.ai-jobs.accept',
     handlers: ['services/forensics/src/services/ai-inbox.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts'],
@@ -1193,7 +1244,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'forensics.callbacks.ingest',
     handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
     command: 'forensics.dependencies.execute',
@@ -1221,14 +1272,24 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
+    command: 'forensics.searches.cancel',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
+  },
+  {
     command: 'forensics.searches.get',
     handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
+  },
+  {
+    command: 'forensics.searches.retry',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
     command: 'forensics.searches.start',
     handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
     command: 'forensics.tenant.purge',
@@ -1508,6 +1569,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'lpr.recognitions.ingest',
     handlers: ['services/lpr/src/domains/lpr-write.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'lpr.report_summary',
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -2028,6 +2094,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'recordings.report_summary',
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'recordings.signed_url',
     handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
@@ -2142,6 +2213,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'report-settings.setEmails',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/services/report-settings.service.ts'],
+  },
+  {
+    command: 'reports.artifact.history',
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
+  },
+  {
+    command: 'reports.artifact.read',
+    handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
   },
   {
     command: 'reports.notification-deliveries.callback.ingest.v1',
@@ -2294,6 +2375,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'sites.upsert',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
+  },
+  {
+    command: 'taxonomy.mutation.finish',
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'taxonomy.mutation.reserve',
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'taxonomy.mutation.status',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'tenancy.catalog.get',

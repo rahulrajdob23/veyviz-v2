@@ -1,4 +1,5 @@
 import { ConfigModule } from '@nestjs/config';
+import { TaxonomyOperationEntity, TaxonomyOperationSchema } from '../models/taxonomy-operation.model';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from '../config/mongo.module';
 import { AlertEntity, AlertSchema } from '../models/alert.model';
@@ -44,6 +45,7 @@ import {
 } from '../workflow/alerts-outbox.store';
 
 const MODEL_DEFINITIONS = [
+  { name: TaxonomyOperationEntity.name, schema: TaxonomyOperationSchema },
   { name: AlertEntity.name, schema: AlertSchema },
   { name: AlertIncidentEntity.name, schema: AlertIncidentSchema },
   {

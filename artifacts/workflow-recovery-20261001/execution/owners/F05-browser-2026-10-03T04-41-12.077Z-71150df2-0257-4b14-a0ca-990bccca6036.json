@@ -1,0 +1,137 @@
+{
+  "status": "passed",
+  "mode": "after",
+  "searchId": "198ddb80-13ee-4144-bbb1-4a210ce84eda",
+  "runId": "71150df2-0257-4b14-a0ca-990bccca6036",
+  "checks": [
+    {
+      "case": "authorized owned evidence decoded",
+      "passed": true
+    },
+    {
+      "case": "actual missing object readable unavailable",
+      "passed": true
+    },
+    {
+      "case": "same owned job refresh decodes recovered evidence",
+      "passed": true
+    },
+    {
+      "case": "actual denied object readable unavailable503",
+      "passed": true
+    },
+    {
+      "case": "revoked owner scope running poll shows denial and clears protected evidence",
+      "passed": true
+    },
+    {
+      "case": "revoked owner scope cold page shows readable denial without evidence",
+      "passed": true
+    }
+  ],
+  "responses": [
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 200
+    },
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 404
+    },
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 200
+    },
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 503
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence",
+      "status": 200
+    },
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 200
+    },
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 403
+    },
+    {
+      "path": "/web-api/forensics/searches/198ddb80-13ee-4144-bbb1-4a210ce84eda",
+      "status": 403
+    }
+  ],
+  "limitations": [
+    "Native local E2E session and synthetic Gateway identity input; native IAM camera scope and Forensics owner projection real. Controlled physical GCS object via installed SDK. No fulfilled product response, staging deployment, inference accuracy or real messages."
+  ],
+  "webPinsBefore": {
+    "apps/web/components/forensics/forensics-workspace.tsx": "56a7d84ca4c8f4e69878a3dae762e9cca30ae9f3098c4c68ae368915d1a3e21d",
+    "apps/web/components/alerts/alert-snapshot-image.tsx": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+    "apps/web/app/[locale]/forensics/page.tsx": "e07c2d3574bd523eaf3d34890a1730255ad888e63cdebb8e844a361dd1a00f51",
+    "apps/web/i18n/messages/en.json": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f",
+    "apps/web/i18n/messages/ar.json": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/.next/BUILD_ID": "db90d955afcf20ea087c4dd1e6a5417bf406679590a3a6ea13da5f9e7b826e20"
+  },
+  "buildId": "C9H9MInrt-TtOjrJOv1Ux",
+  "anonymousReadiness": {
+    "status": 200,
+    "body": "{}"
+  },
+  "expectedOwnedFrame": "/web-api/media/forensics/198ddb80-13ee-4144-bbb1-4a210ce84eda/evidence?path=%5B%22items%22%2C%220%22%2C%22frameUrl%22%5D",
+  "webPinsAfter": {
+    "apps/web/components/forensics/forensics-workspace.tsx": "56a7d84ca4c8f4e69878a3dae762e9cca30ae9f3098c4c68ae368915d1a3e21d",
+    "apps/web/components/alerts/alert-snapshot-image.tsx": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+    "apps/web/app/[locale]/forensics/page.tsx": "e07c2d3574bd523eaf3d34890a1730255ad888e63cdebb8e844a361dd1a00f51",
+    "apps/web/i18n/messages/en.json": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f",
+    "apps/web/i18n/messages/ar.json": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/.next/BUILD_ID": "db90d955afcf20ea087c4dd1e6a5417bf406679590a3a6ea13da5f9e7b826e20"
+  },
+  "cleanupClosed": true,
+  "capturedAt": "2026-10-03T04:42:00.451Z"
+}

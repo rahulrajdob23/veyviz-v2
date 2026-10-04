@@ -1,0 +1,162 @@
+{
+  "capturedAt": "2026-10-02T09:27:14.526Z",
+  "completed": false,
+  "dbName": "workflow_lpr_escalation_e3a776d6dc3d4e5c82123248833d9ef9",
+  "tenantId": "fixture-4540e876-8348-4634-b2a7-2af79bec49a1",
+  "fixturesRetained": true,
+  "checks": [
+    {
+      "name": "Notifier failure preserves acknowledged durable decision and trusted actor",
+      "pass": true,
+      "actual": {
+        "actionCount": 1,
+        "principalId": "fixture-human",
+        "notificationIntent": {
+          "status": "pending",
+          "alertId": "lpr-escalated:fixture-4540e876-8348-4634-b2a7-2af79bec49a1:33a67e10-6ae8-4744-98ab-072720e3f01f",
+          "claimId": "cb9e0811-4212-4201-8a2e-9ee1137ef221",
+          "claimedAt": 1790933234405
+        },
+        "sourceAlertCount": 0,
+        "workflowCount": 0,
+        "dailyTotal": 0
+      }
+    },
+    {
+      "name": "Escalation has one cold durable source Alert despite notifier failure",
+      "pass": false,
+      "actual": 0
+    },
+    {
+      "name": "Escalation has one cold durable Alert workflow handoff",
+      "pass": false,
+      "actual": 0
+    },
+    {
+      "name": "Cold lost-response retry retains action identity and one source/workflow/daily",
+      "pass": false,
+      "actual": {
+        "actionCount": 1,
+        "principalId": "fixture-human",
+        "notificationIntent": {
+          "status": "pending",
+          "alertId": "lpr-escalated:fixture-4540e876-8348-4634-b2a7-2af79bec49a1:33a67e10-6ae8-4744-98ab-072720e3f01f",
+          "claimId": "b41075ad-e72b-4a6d-9fab-dcbec498df27",
+          "claimedAt": 1790933234486
+        },
+        "sourceAlertCount": 0,
+        "workflowCount": 0,
+        "dailyTotal": 0
+      }
+    }
+  ],
+  "evidence": {
+    "first": {
+      "tenantId": "fixture-4540e876-8348-4634-b2a7-2af79bec49a1",
+      "visitId": "recognition-escalation-a59f27c8-7c59-4e11-bdeb-3ab7a64b6993",
+      "actionId": "33a67e10-6ae8-4744-98ab-072720e3f01f",
+      "status": "recorded",
+      "replayed": false,
+      "occurredAt": "2026-10-02T09:27:14.392Z",
+      "notificationStatus": "pending"
+    },
+    "afterFailure": {
+      "actionCount": 1,
+      "principalId": "fixture-human",
+      "notificationIntent": {
+        "status": "pending",
+        "alertId": "lpr-escalated:fixture-4540e876-8348-4634-b2a7-2af79bec49a1:33a67e10-6ae8-4744-98ab-072720e3f01f",
+        "claimId": "cb9e0811-4212-4201-8a2e-9ee1137ef221",
+        "claimedAt": 1790933234405
+      },
+      "sourceAlertCount": 0,
+      "workflowCount": 0,
+      "dailyTotal": 0
+    },
+    "replay": {
+      "tenantId": "fixture-4540e876-8348-4634-b2a7-2af79bec49a1",
+      "visitId": "recognition-escalation-a59f27c8-7c59-4e11-bdeb-3ab7a64b6993",
+      "actionId": "33a67e10-6ae8-4744-98ab-072720e3f01f",
+      "status": "recorded",
+      "replayed": true,
+      "occurredAt": "2026-10-02T09:27:14.392Z",
+      "notificationStatus": "pending"
+    },
+    "afterReplay": {
+      "actionCount": 1,
+      "principalId": "fixture-human",
+      "notificationIntent": {
+        "status": "pending",
+        "alertId": "lpr-escalated:fixture-4540e876-8348-4634-b2a7-2af79bec49a1:33a67e10-6ae8-4744-98ab-072720e3f01f",
+        "claimId": "b41075ad-e72b-4a6d-9fab-dcbec498df27",
+        "claimedAt": 1790933234486
+      },
+      "sourceAlertCount": 0,
+      "workflowCount": 0,
+      "dailyTotal": 0
+    },
+    "providerCalls": [],
+    "ownerCalls": []
+  },
+  "limitations": [
+    "Actual LPR controller/authority and Alerts TCP/Topology/taxonomy/Mongo owners; synthetic recognition/topology inputs",
+    "Notifier failure/success is a controlled external leaf; no provider delivery or notification-worker proof",
+    "LPR invocation is internal trusted fixture, not Gateway human auth or browser acceptance",
+    "A receipt alone never establishes durable Alert handoff"
+  ],
+  "hashes": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/analytics-lease-real-mongo.cjs": "b45a7a6b635bea0c0903abb0ea89b22c5fef8ad2ea627855756172eadf9a0a64",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-lost-ack-real-mongo.cjs": "e3a84d4e82b5c329f4698784feecd1b88f579a85f979a7a1e8ca9438a6ff254c",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-real-mongo.cjs": "1451bf5e96c7a5ea949604c3b28b66f3fd23700253f0687db6c311e2b0fc04e9",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/recovery-conflicts-real-mongo.cjs": "5c7cbc288fd111d96a12f2e880432b66b8240c2404e88ef0e4844b077962cd22",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+    "services/alerts/dist/app.service.js": "441e9c7e3bea7798ae2143e1c6e517a27b4717542b388cedcc8d795e3c4cccc4",
+    "services/alerts/dist/domains/alerts/alerts.controller.js": "39117bbfc7376730eca1666cf18582701c73a47fe984a939b1e65cb091728579",
+    "services/alerts/dist/domains/alerts/alerts.service.js": "1fe22021bb6bf1f3f2b9c628a4123dc71730f6bb0d6a2590980b82ec5495fedc",
+    "services/alerts/dist/http-rpc-exception.filter.js": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa",
+    "services/alerts/dist/models/alert-incident.model.js": "b0df5d266a47b266d321676f7ea463c8356308069d18187612102a44f0a64788",
+    "services/alerts/dist/models/alert-type.model.js": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd",
+    "services/alerts/dist/models/alert.model.js": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4",
+    "services/alerts/dist/models/alerts-incident-change.model.js": "095eb8d3b6f66ca5142ce12c848babb7d3146826bf1db586190058a4d1ec6f4c",
+    "services/alerts/dist/models/alerts-incident-journal.model.js": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74",
+    "services/alerts/dist/services/alert-types.service.js": "b418827a3d05083cf90c74ea818d0a5d37fa7430365a696688872f8344b34724",
+    "services/alerts/dist/services/alerts-incident-changes.service.js": "0ab6fc6d1a49690bafd963e0742f280e6e1b0a8603eb234b44983927ed4cf0d3",
+    "services/alerts/dist/services/alerts-incident-journal.service.js": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee",
+    "services/alerts/dist/workflow/alerts-outbox.store.js": "8b1b866b5a91b272ac8d985b58438b80bbe4e8d20773adf3a6a681aef1c4e894",
+    "services/alerts/src/app.service.ts": "adee9e4ac5b41dd3809c6a2695cd0ec94620701437fa020c90fb794c751e243c",
+    "services/alerts/src/domains/alerts/alerts.controller.ts": "61257fdcfdb4d9abb9dbce065c8660beb5af13d094deb47fbfe78aa4d0cff2c6",
+    "services/alerts/src/domains/alerts/alerts.service.ts": "5119745b0c5cda2c7a510a236e317c8e36cc618fc8409c568d5f8937701acda9",
+    "services/alerts/src/http-rpc-exception.filter.ts": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+    "services/alerts/src/models/alert-incident.model.ts": "adefe8d3d25f38881f7a4406090765c48e3c73b72097c84be991de6dec3fc595",
+    "services/alerts/src/models/alert-type.model.ts": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+    "services/alerts/src/models/alert.model.ts": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+    "services/alerts/src/models/alerts-incident-change.model.ts": "6b86a5bf48f81fc42ac723f041acecf5774c2b87269b18f913bf1cf96652d541",
+    "services/alerts/src/models/alerts-incident-journal.model.ts": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+    "services/alerts/src/services/alert-types.service.ts": "75db9faa0fb7378132ea15b33eafaa2d2cdb134f93aa5f5b63a9a72cd59bd12c",
+    "services/alerts/src/services/alerts-incident-changes.service.ts": "e7c2dfab0053ca5fce2d701ce130b651f6f49fbe18f2668b38ae20b11e6adc30",
+    "services/alerts/src/services/alerts-incident-journal.service.ts": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+    "services/alerts/src/workflow/alerts-outbox.store.ts": "290b7470006175f0fd659a9afbf24a497a6cd927547932d997c6c2dbbeffe152",
+    "services/lpr/dist/domains/lpr-authority.service.js": "c1182a398a211a49c7a19ac288f01750884ae95bb5332d1e7de396ae80ff5bbc",
+    "services/lpr/dist/domains/lpr-outbox.schemas.js": "33f57565a0bf7d4497ccd944c209e106c12cc0c42717dc474fff6e1cb52260c8",
+    "services/lpr/dist/domains/lpr-outbox.service.js": "872b6d0433469d11debd19ecfb06dccb7a3dfae44b257d06e7f8139535e2502f",
+    "services/lpr/dist/domains/lpr-read.schemas.js": "893659073c05e602690c5085e049f83bb453f5720db0252d2ce4b840d2a50730",
+    "services/lpr/dist/domains/lpr-recognition-materializer.service.js": "f25c921ce7709185ffd8b977d69f3555fd1567755287ed8d90ef82d317fe47ea",
+    "services/lpr/dist/domains/lpr-tenant-purge.service.js": "0f84781d845997fecdc8ea424ba107bde960a3b6da7aff1a563545a949f8cae6",
+    "services/lpr/dist/domains/lpr-write.controller.js": "f54bc1d86c4ceac09843e07220a965c3060dffa52204261cc194617a48c70d48",
+    "services/lpr/src/domains/lpr-authority.service.ts": "e9eee95c451692d21149114558f5e63d928ed9ea7e4ec9dd4ee34c53e844db74",
+    "services/lpr/src/domains/lpr-outbox.schemas.ts": "5e6e8b4487d31f64ec3978681cd2df20b1cdc4fc713e949eed39cc1e47b44a50",
+    "services/lpr/src/domains/lpr-outbox.service.ts": "c92a61e04cff483e7899272a006ab547c21bc0986c11e8e3d6e1ff2d016ee70b",
+    "services/lpr/src/domains/lpr-read.schemas.ts": "317fcc3a0bafe76d952f8d5d634e6d3d8fa59ff9f53b438d5d871555348ed639",
+    "services/lpr/src/domains/lpr-recognition-materializer.service.ts": "6e71a5a68a8e50bb655a1ef03507538357bed8ca51b36b42407026a99c7385f4",
+    "services/lpr/src/domains/lpr-tenant-purge.service.ts": "c00c365e15db920b66a41e3ed95ffce668244e2934f9678e0c6cf4d14131923e",
+    "services/lpr/src/domains/lpr-write.controller.ts": "0b5b94b6b3ec4f58454a54899e72ea51686d6503db22f55cd364a56c11a3a86a",
+    "services/topology/dist/domains/topology/topology.controller.js": "59fdb260f3c0fdcba66728c3b573e19f0e8785c9a012ad365544280c263b0232",
+    "services/topology/dist/domains/topology/topology.service.js": "cbdf36a799664cf0d91fd9164958d4a0c47953bdc9459843fb4b90d4db5079d4",
+    "services/topology/dist/services/cameras.service.js": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+    "services/topology/dist/services/sites.service.js": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+    "services/topology/src/domains/topology/topology.controller.ts": "c0ab593acf47c9a1a510af44493fb9f325350b0e8ec1e4a501c978f6a16b1b1a",
+    "services/topology/src/domains/topology/topology.service.ts": "cd87a3a44f2c3be4aaea0c1dd1bbd50d7c80f265aba36e1ac33476c2bbd94c98",
+    "services/topology/src/services/cameras.service.ts": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+    "services/topology/src/services/sites.service.ts": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2"
+  }
+}

@@ -30,6 +30,16 @@ export class ReportsDomainController {
     return this.reportsService.summary(payload);
   }
 
+  @MessagePattern({ cmd: 'reports.artifact.read' })
+  artifactRead(@Payload() payload: Record<string, unknown>) {
+    return this.reportsService.artifactRead(payload);
+  }
+
+  @MessagePattern({ cmd: 'reports.artifact.history' })
+  artifactHistory(@Payload() payload: Record<string, unknown>) {
+    return this.reportsService.artifactHistory(payload);
+  }
+
   @MessagePattern({ cmd: 'reports.template_data' })
   templateData(@Payload() payload: Record<string, unknown>) {
     return this.reportsService.templateData(payload);

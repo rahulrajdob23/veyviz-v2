@@ -1,0 +1,16 @@
+# branch.oid b275164d7d41117ce8c6681eca31cb682ec16dee
+# branch.head codex/release-v2
+# branch.upstream origin/codex/release-v2
+# branch.ab +0 -0
+1 .M N... 100644 100644 100644 cb475c21c0f66b8a1356c6bd212bcad16e2f4ad7 cb475c21c0f66b8a1356c6bd212bcad16e2f4ad7 apps/web/components/dashboard/hub-dashboard.tsx
+1 .M N... 100644 100644 100644 c83744c171b2515ab2b224d86f64bb63682b97b4 c83744c171b2515ab2b224d86f64bb63682b97b4 apps/web/lib/access-control.spec.ts
+1 .M N... 100644 100644 100644 f5393e2d379130a1829dceafff5ae4b7a7674809 f5393e2d379130a1829dceafff5ae4b7a7674809 apps/web/lib/access-control.ts
+1 .M N... 100644 100644 100644 ec3e59c544d4602cee7cf3fad3d95e4e59b1cf87 ec3e59c544d4602cee7cf3fad3d95e4e59b1cf87 apps/web/tests/e2e/prod-matrix.spec.ts
+1 .M N... 100644 100644 100644 c23b1d7593ea083296323bb8641737710039fc72 c23b1d7593ea083296323bb8641737710039fc72 context/CURRENT_TASK.md
+1 .M N... 100644 100644 100644 a96bd973b4c72a1e9e9092dd1978ea5b06ec78d1 a96bd973b4c72a1e9e9092dd1978ea5b06ec78d1 deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml
+1 .M N... 100644 100644 100644 31e931d340f075459221d3b97d599878892a645c 31e931d340f075459221d3b97d599878892a645c deploy/helm/veyviz-hub/templates/runtime-bundle.yaml
+1 .M N... 100644 100644 100644 27320667197154f665bf8f0143d9a6283a981ca6 27320667197154f665bf8f0143d9a6283a981ca6 services/api-gateway/src/api/iam/iam.controller.spec.ts
+1 .M N... 100644 100644 100644 30616a50663c810ae4288b4a03586072210e4344 30616a50663c810ae4288b4a03586072210e4344 services/api-gateway/src/api/iam/iam.controller.ts
+1 .M N... 100644 100644 100644 01b7b433acbb4f34e6e98b7693a054d6ca26c206 01b7b433acbb4f34e6e98b7693a054d6ca26c206 services/reports/src/domains/reports/reports.service.spec.ts
+? services/api-gateway/src/ws/dashboard-stats-trial-scope.spec.ts
+? services/api-gateway/src/ws/dashboard-stats-trial-scope.ts

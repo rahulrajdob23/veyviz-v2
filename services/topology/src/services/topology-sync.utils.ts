@@ -1,3 +1,4 @@
+import { CameraCalibrationCompiledSchema } from '@veyviz/shared/dist/domain/camera-calibration';
 import { AiRuleCriteriaSchema } from '@veyviz/shared/dist/domain/ai-rule-criteria';
 import type { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import type {
@@ -90,7 +91,8 @@ export function toTopologySyncCamera(
 
 export function toTopologySyncCameraCalibration(
   calibration: CameraCalibrationEntity,
-): TopologySyncCameraCalibration {
+  includeMeasurementConfig = false,
+): TopologySyncCameraCalibration & { measurementConfigProjection?: CameraCalibrationEntity['measurementConfigProjection'] } {
   const result: CameraCalibrationModel = {
     schemaVersion: '1',
     id: calibration.id,
@@ -118,6 +120,7 @@ export function toTopologySyncCameraCalibration(
     perimeterPolygons: calibration.perimeterPolygons ?? [],
     ignoreRegions: calibration.ignoreRegions ?? [],
     detectionGate: calibration.detectionGate,
+    ...(calibration.drawingRuleSet ? { drawingRuleSet: calibration.drawingRuleSet } : {}),
     validationErrors: calibration.validationErrors ?? [],
     audit: {
       createdAt: toIso(calibration.createdAt) ?? new Date(0).toISOString(),
@@ -135,7 +138,9 @@ export function toTopologySyncCameraCalibration(
       invalidatedReason: calibration.invalidatedReason,
     },
   };
-  return result;
+  return includeMeasurementConfig && calibration.measurementConfigProjection
+    ? CameraCalibrationCompiledSchema.parse({ ...result, measurementConfigProjection: calibration.measurementConfigProjection })
+    : result;
 }
 
 function toIso(value?: Date | string) {

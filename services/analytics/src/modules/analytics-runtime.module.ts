@@ -31,6 +31,10 @@ import { DashboardChangeRelay } from '../dashboard-stream/dashboard-change-relay
 import { DashboardHistoryReader } from '../dashboard-stream/dashboard-history-reader';
 import { SITE_ESTIMATE_HISTORY_READER } from '../dashboard-stream/dashboard-stream.controller';
 import { buildSiteEstimateHistoryReader } from '../operator-facts/topology-operator-fact-runtime';
+import { MeasurementConfigProjectionService } from '../services/measurement-config-projection.service';
+import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MEASUREMENT_V2_DURABLE_MODELS } from '../models/measurement-v2.model';
+import { MeasurementV2Service } from '../services/measurement-v2.service';
+import {MeasurementV2OutboxService} from '../services/measurement-v2-outbox.service';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
   RealtimeWsService,
@@ -46,6 +50,9 @@ const ANALYTICS_RUNTIME_PROVIDERS = [
   TenantIndexMaintenanceService,
   DashboardChangeRelay,
   DashboardHistoryReader,
+  MeasurementConfigProjectionService,
+  MeasurementV2Service,
+  MeasurementV2OutboxService,
 ];
 
 const OPERATOR_FACT_READER_PROVIDER = {
@@ -68,6 +75,8 @@ const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
   imports: [
     ...DOMAIN_BASE_IMPORTS,
     MongooseModule.forFeature([
+      { name: MeasurementConfigProjectionEntity.name, schema: MeasurementConfigProjectionSchema },
+      ...MEASUREMENT_V2_DURABLE_MODELS,
       { name: CameraOfflineEpisodeEntity.name, schema: CameraOfflineEpisodeSchema },
       { name: PublishTicketStateEntity.name, schema: PublishTicketStateSchema },
       // Same schema, second collection. The episode shape — when it started,

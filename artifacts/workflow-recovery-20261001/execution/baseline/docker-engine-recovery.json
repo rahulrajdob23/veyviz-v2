@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-10-02T09:20:47.093Z",
+  "desktopStatus": "running",
+  "engineVersionRequest": "500 Internal Server Error for dockerDesktopLinuxEngine/v1.54/version",
+  "enginePingRequest": "500 Internal Server Error for dockerDesktopLinuxEngine/_ping",
+  "supportedRecoveryCommand": "docker desktop restart --timeout 120",
+  "recoveryExitCode": 1,
+  "recoveryError": "Failed to start Docker Desktop: Docker Desktop is still starting: context deadline exceeded",
+  "wslState": "docker-desktop Running version2",
+  "dockerVmMemoryMiB": {
+    "total": 7750,
+    "used": 426,
+    "available": 7130
+  },
+  "volumesDeleted": false,
+  "externalMessages": false,
+  "userQuestionPending": true
+}

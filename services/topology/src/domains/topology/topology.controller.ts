@@ -285,6 +285,16 @@ export class TopologyDomainController {
     return this.topologyService.drawingRuleAlertTypeReferences(payload);
   }
 
+  @MessagePattern({ cmd: 'taxonomy.mutation.reserve' })
+  taxonomyMutationReserve(@Payload() payload: TopologyPayload<'taxonomyMutationReserve'>) {
+    return this.topologyService.taxonomyMutationReserve(payload);
+  }
+
+  @MessagePattern({ cmd: 'taxonomy.mutation.finish' })
+  taxonomyMutationFinish(@Payload() payload: TopologyPayload<'taxonomyMutationFinish'>) {
+    return this.topologyService.taxonomyMutationFinish(payload);
+  }
+
   @MessagePattern({ cmd: 'measurement-config-projection.read' })
   measurementConfigProjectionRead(@Payload() payload: DrawingRevisionPayload) {
     return this.topologyService.measurementConfigProjectionRead(payload);

@@ -1,0 +1,10 @@
+[
+  {
+    "file": "services/watchlist/src/services/watchlist.service.ts",
+    "sha256": "62564084150f0749ea4f704ba273a00f25e6cb37521ef7c7033e83eefa78c55b"
+  },
+  {
+    "file": "services/watchlist/src/services/watchlist.service.spec.ts",
+    "sha256": "9ae0e647fc88cac28f695e98ca6dbe5264a9c503c130a9ae0e31b9d121a2cd1f"
+  }
+]

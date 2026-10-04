@@ -1,0 +1,31 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/reports/R05-after-actor-before-profile-report-owner-summary.ts b/libs/contracts/src/report-owner-summary.ts
+index 36fbd963d..25930515c 100644
+--- a/artifacts/workflow-recovery-20261001/execution/reports/R05-after-actor-before-profile-report-owner-summary.ts
++++ b/libs/contracts/src/report-owner-summary.ts
+@@ -73,11 +73,26 @@ export const watchlistReportSummarySchema = z.object({
+   counts: watchlistReportDecisionCountsSchema,
+   profiles: reportOwnerEvidenceSchema.extend({ attribution: z.literal('tenant_wide'), total: count }).strict(),
+   matches: reportOwnerEvidenceSchema.extend({ counts: watchlistReportDecisionCountsSchema }).strict(),
++  profileChanges: z.discriminatedUnion('completeness', [
++    reportOwnerEvidenceSchema.extend({
++      dataThrough: z.null(), completeness: z.literal('partial'),
++      basis: z.literal('retained_profile_sync_events'), attribution: z.literal('tenant_wide'),
++      reason: z.string().min(1), total: count, upserted: count, deleted: count,
++    }).strict(),
++    reportOwnerEvidenceSchema.extend({
++      dataThrough: z.null(), completeness: z.literal('unavailable'),
++      basis: z.literal('retained_profile_sync_events'), attribution: z.literal('tenant_wide'),
++      reason: z.string().min(1),
++    }).strict(),
++  ]).optional(),
+ }).strict().superRefine((value, ctx) => {
+   checkEvidence(value, ctx);
+   if (Object.keys(value.counts).some((key) => value.counts[key as keyof typeof value.counts] !== value.matches.counts[key as keyof typeof value.counts])) {
+     ctx.addIssue({ code: 'custom', message: 'Watchlist duplicated counts disagree' });
+   }
++  if (value.profileChanges?.completeness === 'partial' && value.profileChanges.total !== value.profileChanges.upserted + value.profileChanges.deleted) {
++    ctx.addIssue({ code: 'custom', message: 'Inconsistent retained profile synchronization totals' });
++  }
+ });
+ const cameraCoverage = z.object({ cameraId: id, durationMs: count, gapsMs: count }).strict();
+ export const recordingsReportSummarySchema = z.object({

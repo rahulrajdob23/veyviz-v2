@@ -1,0 +1,14 @@
+{
+    "runId":  "324aa6a949834156a18150e7c5715940",
+    "pid":  3244,
+    "executable":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\operator-first\\local-mongo\\package\\mongodb-win32-x86_64-windows-8.0.29\\bin\\mongod.exe",
+    "archiveSha256":  "4b1fc74acbd7fbdc3bb9a70dc7f133cf401488196a9d6e6a3ee8471c58eea44b",
+    "startedAt":  "2026-10-02T04:12:44.5377690Z",
+    "runRoot":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\mongo\\run-324aa6a949834156a18150e7c5715940",
+    "dbPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\mongo\\run-324aa6a949834156a18150e7c5715940\\data",
+    "configPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\mongo\\run-324aa6a949834156a18150e7c5715940\\mongod.json",
+    "logPath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\mongo\\run-324aa6a949834156a18150e7c5715940\\mongod.log",
+    "port":  51469,
+    "replicaSet":  "workflowRecoveryLocal",
+    "uri":  "mongodb://127.0.0.1:51469/?replicaSet=workflowRecoveryLocal"
+}

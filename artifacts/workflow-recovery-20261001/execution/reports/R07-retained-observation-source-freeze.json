@@ -1,0 +1,49 @@
+{
+  "createdAt": "2026-10-02T22:20:54.913Z",
+  "scope": "R07 retained source observation bounds; six-file exclusive lease",
+  "sources": [
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "sha256": "86ada49fe9c7912e7ba30e5506128d0b55b28786832bd3d8643c4027567a5788"
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.ts",
+      "sha256": "97352dbac40997eea76fe6a4d1a9ec258b724c735aee2aa50b8d2782c185dd6f"
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.spec.ts",
+      "sha256": "87cb339fb7c40354fe11cbdf5ae4ff788be7642c7739af29909a2faeadf3ae23"
+    },
+    {
+      "path": "services/reports/src/services/reports.service.spec.ts",
+      "sha256": "4665a252c1c59866f99150eac72a689d0a9a6283f71fcdbb2de5e0b47e3cb5c4"
+    },
+    {
+      "path": "services/reports/src/services/report-summary-facts.ts",
+      "sha256": "a0db5e83685acb995536d470f2e123f194d2a202d7e57c6b7fbdc61b52e8d5cc"
+    },
+    {
+      "path": "services/reports/src/services/report-summary-facts.spec.ts",
+      "sha256": "d8048032e00bff44aeae6b8f6c335d48c8ab12d96f3797d1ff8990615ecf1086"
+    }
+  ],
+  "driver": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R07-retained-observation-after.cjs",
+    "sha256": "d82cfa5bd6923cc905523a8dda436b1790b84dc164f5fac2000b457c842b5ac7"
+  },
+  "originalDriver": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R07-current-health-frozen-null-after.cjs",
+    "sha256": "c823103c86e784a18fab17143052aad0909f2e19d3ddfb52fdd73e7c107b4e7f"
+  },
+  "focused": {
+    "log": "artifacts/workflow-recovery-20261001/execution/reports/R07-focused-qualified-observation-native-exit.log",
+    "sha256": "795401fce8a659ef8ee5d8b37d8191bf33484c4280d0fdc8c0457ebd069e3975",
+    "suites": 3,
+    "passed": 108,
+    "exitCode": 0,
+    "fixtureEnvironment": {
+      "REPORTS_INCIDENT_SOURCE_MODE": "legacy"
+    }
+  },
+  "nativeAfter": "prepared, syntax checked; awaiting root coordinated build/runtime"
+}

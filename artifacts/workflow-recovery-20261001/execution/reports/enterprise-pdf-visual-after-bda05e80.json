@@ -1,0 +1,48 @@
+{
+  "capturedAt": "2026-10-02T13:05:36.483Z",
+  "sourceReceipt": "enterprise-pdf-frozen-2026-10-02T13-01-36.314Z-bda05e80-eb69-412f-b788-47faedf291cb.json",
+  "sourceSHA": "7aff774a3c8bfab704eb27231154f16262f022400bb16aa7056a11dbde058364",
+  "visualStatus": "Fail",
+  "reviewer": "root",
+  "reviewedPages": {
+    "en": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "ar": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "fixed": [
+    "coverage table entire bounded block page5; no lone final row or footer-onlypage",
+    "cover contrast/UTC saved period/physicalcamera1",
+    "metric cards/methodology grouping/structuralArabiclabels"
+  ],
+  "remaining": [
+    {
+      "locale": "ar",
+      "pages": [
+        1,
+        6
+      ],
+      "problem": "Online/configured localized ratio logically0 / 1 visually1 / 0; single bdi dir=ltr on cover insufficient for Arabic numeric bidi; compact infrastructure caller still unisolated."
+    }
+  ],
+  "limits": [
+    "Diagnostic unchanged native owner saved facts; no originalartifact replacement or delivery",
+    "Frozen owner statements and evidence IDs retained",
+    "Some unused space on page4 retains substantive source-systemhealth table; no orphan heading/card",
+    "No completeR18 phone/zoom/keyboard/screenreader acceptance"
+  ]
+}

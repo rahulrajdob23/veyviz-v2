@@ -5,8 +5,10 @@ import type {
   ReportTemplateData,
 } from './report-contract';
 import type { ReportOperatorFacts } from './report-metrics';
+import type { ReportIncidentFactsWithSnapshot } from './report-incident-facts';
+import type { SiteReportFacts } from './report-site-facts';
 
-type ReportWithOperatorFacts = ReportTemplateData & { operatorFacts?: ReportOperatorFacts };
+type ReportWithOperatorFacts = ReportTemplateData & { operatorFacts?: ReportOperatorFacts; incidentFacts?: ReportIncidentFactsWithSnapshot; siteFacts?: SiteReportFacts };
 
 const SCHEMA_VERSION = 'veyviz.reportEvidence.v1' as const;
 
@@ -95,6 +97,34 @@ export function buildReportEvidence(
     ),
   ];
 
+  const scope = report.siteFacts?.scope;
+  const scoped = scope?.tenantId === context.tenantId && scope.siteId === context.site;
+  const health = report.siteFacts?.sources.systemHealth;
+  const incident = report.incidentFacts;
+  const incidentScope = incident?.reportSnapshot?.scope;
+  const from = Date.parse(context.from ?? report.meta.dateFrom ?? '');
+  const to = Date.parse(context.to ?? report.meta.dateTo ?? report.meta.generatedAt);
+  const incidentValid = incident?.tenantId === context.tenantId && incidentScope?.tenantId === context.tenantId &&
+    incidentScope.siteId === context.site && incidentScope.from === from && incidentScope.to === to &&
+    incident.from === from && incident.to === to &&
+    Number.isSafeInteger(incident.total) && incident.total >= 0 && incident.total === report.alerts.total &&
+    incident.metric === 'grouped_incidents' && incident.timeBasis === 'detection_event_time';
+  const owner = report.operatorFacts;
+  const boundary = owner?.boundaries[0];
+  const ownerValid = owner?.status === 'available' && owner.siteId === context.site;
+  const factValid = (fact: unknown) => {
+    const value = fact as {status?: string; value?: number; observedAt?: string} | undefined;
+    return value?.status === 'available' && Number.isFinite(value.value) && value.value! >= 0 &&
+      Boolean(value.observedAt && Number.isFinite(Date.parse(value.observedAt)));
+  };
+  const statusBySource: Record<string, ReportEvidenceClaim['status']> = {
+    'E-001': scoped && health && /captured at \d{4}-\d{2}-\d{2}T/.test(health.timeBasis) && health.status !== 'unavailable' ? health.status === 'partial' ? 'partial' : 'supported' : 'unavailable',
+    'E-002': incidentValid ? incident!.completeness === 'complete' ? 'supported' : 'partial' : 'unavailable',
+    'E-003': ownerValid && factValid(boundary?.dayEntries) ? 'supported' : 'unavailable',
+    'E-004': ownerValid && factValid(boundary?.mallEstimate) ? 'supported' : 'unavailable',
+    'E-005': report.summary.text.trim() ? 'supported' : 'unavailable',
+  };
+
   const claims = [
     claim(
       {
@@ -142,10 +172,10 @@ export function buildReportEvidence(
       sources,
     ),
   ];
-  if (report.operatorFacts?.status !== 'available') {
-    for (const item of claims) {
-      if (item.id === 'C-003' || item.id === 'C-004') item.status = 'unavailable';
-    }
+  for (const item of claims) {
+    const statuses = item.evidenceIds.map(id => statusBySource[id] ?? 'unavailable');
+    item.status = statuses.some(status => status === 'unavailable') ? 'unavailable' :
+      statuses.some(status => status === 'partial') ? 'partial' : 'supported';
   }
 
   const coverage = {
@@ -210,7 +240,8 @@ function claim(seed: ClaimSeed, sources: ReportEvidenceSource[]): ReportEvidence
 function cameraHealthClaim(report: ReportTemplateData) {
   const total = report.kpis.cameraTotal ?? 0;
   const offline = report.kpis.cameraOffline ?? 0;
-  return `${offline} of ${total} cameras were offline at report end.`;
+  const health = (report as ReportWithOperatorFacts).siteFacts?.sources.systemHealth;
+  return `${offline} of ${total} configured cameras were confirmed offline. ${health?.timeBasis ?? 'Camera capture time is unavailable; historical uptime is unavailable.'}`;
 }
 
 function crossingClaim(report: ReportWithOperatorFacts) {

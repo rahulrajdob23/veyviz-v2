@@ -1,0 +1,22 @@
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const dir = __dirname;
+const original = fs.readFileSync(path.join(dir, 'V06-native-range-coverage.cjs'), 'utf8');
+const preserved = path.join(dir, 'V06-native-range-coverage-before-range-repair.cjs');
+if (fs.existsSync(preserved)) assert.equal(fs.readFileSync(preserved, 'utf8'), original);
+else fs.writeFileSync(preserved, original);
+let after = original;
+function replace(before, next) { assert.equal(after.split(before).length, 2, before.slice(0, 90)); after = after.replace(before, next); }
+replace('async function main(){', `const expectedPins=JSON.parse(fs.readFileSync(path.join(__dirname,'V06-range-after-reviewed-pins.json'),'utf8'));
+const assertReviewedPins=current=>{for(const [file,hash]of Object.entries(current))assert.equal(hash,expectedPins[file],'unreviewed native pair '+file);};
+async function main(){`);
+replace("try{for(const k of ['INTERNAL_SERVICE_TLS_ENABLED'", "try{proof.stage='reviewed-source-preflight';assertReviewedPins(pins());for(const k of ['INTERNAL_SERVICE_TLS_ENABLED'");
+replace("proof.sourcePins=pins();proof.stage='range-requests';", "proof.sourcePins=pins();assertReviewedPins(proof.sourcePins);proof.stage='range-requests';");
+replace("const denied=await fetch(url,{signal:AbortSignal.timeout(10000)});", "const deniedPhysicalBefore=physical.length;const denied=await fetch(url,{signal:AbortSignal.timeout(10000)});");
+replace("proof.checks.push({name:'Anonymous actual media route denied before object access',passed:true});", `assert.equal(physical.length,deniedPhysicalBefore);assert.equal(denied.headers.get('content-range'),null);await denied.arrayBuffer();proof.checks.push({name:'Anonymous actual media route denied before object access',passed:true});
+for(const range of ['bytes=0-1,3-4','bytes=20-10','not-a-range']){const response=await fetch(url,{headers:{...headers,Range:range},signal:AbortSignal.timeout(10000)});proof.observations.push({name:'Malformed range',range,status:response.status,contentRange:response.headers.get('content-range')});assert.equal(response.status,400);assert.equal(response.headers.get('content-range'),null);await response.arrayBuffer();}proof.checks.push({name:'Malformed and multiple ranges remain400 without invented size header',passed:true});
+const wrongCameraBefore=physical.length,wrongCamera=await fetch(url.replace('segment-a','segment-other'),{headers:{...headers,Range:'bytes='+bytes.length+'-'},signal:AbortSignal.timeout(10000)});proof.observations.push({name:'Unauthorized camera with unsatisfiable range',status:wrongCamera.status,contentRange:wrongCamera.headers.get('content-range')});assert.equal(wrongCamera.status,404);assert.equal(wrongCamera.headers.get('content-range'),null);assert.equal(physical.length,wrongCameraBefore);await wrongCamera.arrayBuffer();proof.checks.push({name:'Unauthorized camera denied before metadata and size disclosure',passed:true});`);
+replace("proof.finalPins=pins();assert.deepEqual(proof.finalPins,proof.sourcePins);", "proof.finalPins=pins();assertReviewedPins(proof.finalPins);assert.deepEqual(proof.finalPins,expectedPins);assert.deepEqual(proof.finalPins,proof.sourcePins);");
+replace("'V06-native-range-coverage-'+proof.capturedAt", "'V06-range-after-'+proof.capturedAt");
+fs.writeFileSync(path.join(dir,'V06-range-after-native.cjs'),after);
+console.log(JSON.stringify({prepared:'V06-range-after-native.cjs',originalPreserved:path.basename(preserved),expectedNativeChecks:8,limits:'16s bytes-only fixture; original union metadata oracle retained; no40s decoded coverage claim'}));

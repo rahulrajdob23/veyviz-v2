@@ -1,0 +1,39 @@
+{
+  "tenant": "gated-community",
+  "fixture": "workflow-recovery-reports-20261002",
+  "observedAt": "2026-10-01T18:39:37.563Z",
+  "source": "deployed pre-repair handlers",
+  "checks": [
+    {
+      "id": "R01-data",
+      "status": 500,
+      "totals": {},
+      "ownerStatuses": {},
+      "pairedHtml": false
+    },
+    {
+      "id": "R01-html",
+      "status": 500,
+      "equalToData": false
+    },
+    {
+      "id": "R02-first-run",
+      "status": 500
+    },
+    {
+      "id": "R02-delayed-retry",
+      "status": 500,
+      "sameReportId": false,
+      "scopeConflict": false
+    }
+  ],
+  "siteInventory": {
+    "status": 200,
+    "ids": [
+      "aluva-ekm",
+      "workflow-recovery-drawing-20261002-6136987f-site"
+    ]
+  },
+  "siteId": "aluva-ekm",
+  "runKey": "workflow-recovery-reports-82595ffa-3ba2-4600-bb1d-7d3e73fc26a5"
+}

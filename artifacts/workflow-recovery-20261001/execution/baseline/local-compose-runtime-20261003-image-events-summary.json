@@ -1,0 +1,897 @@
+{
+  "capturedUtc": "2026-10-02T19:46:26.8347500Z",
+  "sinceUtc": "2026-10-02T17:00:00Z",
+  "untilUtc": "2026-10-02T19:46:26.8347500Z",
+  "eventCount": 144,
+  "imageEventActions": [
+    {
+      "action": "create",
+      "count": 28
+    },
+    {
+      "action": "delete",
+      "count": 39
+    },
+    {
+      "action": "pull",
+      "count": 10
+    },
+    {
+      "action": "tag",
+      "count": 28
+    },
+    {
+      "action": "untag",
+      "count": 39
+    }
+  ],
+  "filteredSummary": [
+    {
+      "time": "2026-10-02T17:48:40.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:eab4fad5b952a4ff529315fd44b504ea7e8626e62c2865c2497cc0ec0b992b71",
+      "imageId": "sha256:eab4fad5b952a4ff529315fd44b504ea7e8626e62c2865c2497cc0ec0b992b71"
+    },
+    {
+      "time": "2026-10-02T17:48:40.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-alerts-service:latest",
+      "imageId": "sha256:eab4fad5b952a4ff529315fd44b504ea7e8626e62c2865c2497cc0ec0b992b71"
+    },
+    {
+      "time": "2026-10-02T17:50:22.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:f68aa01704c0c81be06cdef0a19d0911d013802b816f80a45c09f918395b003e",
+      "imageId": "sha256:f68aa01704c0c81be06cdef0a19d0911d013802b816f80a45c09f918395b003e"
+    },
+    {
+      "time": "2026-10-02T17:50:22.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-analytics-service:latest",
+      "imageId": "sha256:f68aa01704c0c81be06cdef0a19d0911d013802b816f80a45c09f918395b003e"
+    },
+    {
+      "time": "2026-10-02T17:52:32.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:ffe7b39e7f065f8b3cd5aaba3403d8af426d0054196f6e1cc765bf975a56ae3b",
+      "imageId": "sha256:ffe7b39e7f065f8b3cd5aaba3403d8af426d0054196f6e1cc765bf975a56ae3b"
+    },
+    {
+      "time": "2026-10-02T17:52:32.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-api-gateway-alerts:latest",
+      "imageId": "sha256:ffe7b39e7f065f8b3cd5aaba3403d8af426d0054196f6e1cc765bf975a56ae3b"
+    },
+    {
+      "time": "2026-10-02T17:53:16.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:3fcc947859c1186754209f48af0a5b666b38ce6de590de55b009fef0767e375c",
+      "imageId": "sha256:3fcc947859c1186754209f48af0a5b666b38ce6de590de55b009fef0767e375c"
+    },
+    {
+      "time": "2026-10-02T17:53:16.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-api-gateway-core:latest",
+      "imageId": "sha256:3fcc947859c1186754209f48af0a5b666b38ce6de590de55b009fef0767e375c"
+    },
+    {
+      "time": "2026-10-02T17:55:54.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:0d7a804f8c4b40f8e68a24b507c4085e248e816c78cc48f918a500e1e38f9b5d",
+      "imageId": "sha256:0d7a804f8c4b40f8e68a24b507c4085e248e816c78cc48f918a500e1e38f9b5d"
+    },
+    {
+      "time": "2026-10-02T17:55:54.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-lpr-service:latest",
+      "imageId": "sha256:0d7a804f8c4b40f8e68a24b507c4085e248e816c78cc48f918a500e1e38f9b5d"
+    },
+    {
+      "time": "2026-10-02T17:58:15.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:16735ea14de5b8237f58f01a3900d4b20ae89fa13b3364874f6e2b89c671e3d2",
+      "imageId": "sha256:16735ea14de5b8237f58f01a3900d4b20ae89fa13b3364874f6e2b89c671e3d2"
+    },
+    {
+      "time": "2026-10-02T17:58:15.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-reports-service:latest",
+      "imageId": "sha256:16735ea14de5b8237f58f01a3900d4b20ae89fa13b3364874f6e2b89c671e3d2"
+    },
+    {
+      "time": "2026-10-02T18:00:08.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:502697542ed89660d7cdc72ff487cfdeed5f7005bec17b47e43eee4b30ca480d",
+      "imageId": "sha256:502697542ed89660d7cdc72ff487cfdeed5f7005bec17b47e43eee4b30ca480d"
+    },
+    {
+      "time": "2026-10-02T18:00:08.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-topology-service:latest",
+      "imageId": "sha256:502697542ed89660d7cdc72ff487cfdeed5f7005bec17b47e43eee4b30ca480d"
+    },
+    {
+      "time": "2026-10-02T18:02:47.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:f6c8882c2b4cca6bfe374d9a812a0e485b12362dc123e65d32cb4cf24567f7bc",
+      "imageId": "sha256:f6c8882c2b4cca6bfe374d9a812a0e485b12362dc123e65d32cb4cf24567f7bc"
+    },
+    {
+      "time": "2026-10-02T18:02:47.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-iam-service:latest",
+      "imageId": "sha256:f6c8882c2b4cca6bfe374d9a812a0e485b12362dc123e65d32cb4cf24567f7bc"
+    },
+    {
+      "time": "2026-10-02T18:05:46.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-lpr-service:latest",
+      "imageId": "sha256:0d7a804f8c4b40f8e68a24b507c4085e248e816c78cc48f918a500e1e38f9b5d"
+    },
+    {
+      "time": "2026-10-02T18:05:46.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-lpr-service:latest",
+      "imageId": "sha256:0d7a804f8c4b40f8e68a24b507c4085e248e816c78cc48f918a500e1e38f9b5d"
+    },
+    {
+      "time": "2026-10-02T18:05:54.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-mobile-experience-service:latest",
+      "imageId": "sha256:4aa743e44236de8f5ec47fbab60d6933da5b9e386dc121fdcdeafe7a7d50fb40"
+    },
+    {
+      "time": "2026-10-02T18:05:54.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-mobile-experience-service:latest",
+      "imageId": "sha256:4aa743e44236de8f5ec47fbab60d6933da5b9e386dc121fdcdeafe7a7d50fb40"
+    },
+    {
+      "time": "2026-10-02T18:05:57.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-policy-audit-service:latest",
+      "imageId": "sha256:98edc885368430c73afd51d56dc680bcd304c69d4d91f3562722407d30ffa13d"
+    },
+    {
+      "time": "2026-10-02T18:05:57.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-policy-audit-service:latest",
+      "imageId": "sha256:98edc885368430c73afd51d56dc680bcd304c69d4d91f3562722407d30ffa13d"
+    },
+    {
+      "time": "2026-10-02T18:06:00.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-recordings-service:latest",
+      "imageId": "sha256:3b0aa824e8080ab5b1f9fd3ae6201e60725bc55363c230b0c0cf79a6e93d241b"
+    },
+    {
+      "time": "2026-10-02T18:06:00.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-recordings-service:latest",
+      "imageId": "sha256:3b0aa824e8080ab5b1f9fd3ae6201e60725bc55363c230b0c0cf79a6e93d241b"
+    },
+    {
+      "time": "2026-10-02T18:06:01.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-signaling:latest",
+      "imageId": "sha256:2026318e587bc762db2b3db47d91836d6dc5d2a2e354b449a3d9d5de1b7a2f76"
+    },
+    {
+      "time": "2026-10-02T18:06:01.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-signaling:latest",
+      "imageId": "sha256:2026318e587bc762db2b3db47d91836d6dc5d2a2e354b449a3d9d5de1b7a2f76"
+    },
+    {
+      "time": "2026-10-02T18:06:03.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-topology-service:latest",
+      "imageId": "sha256:502697542ed89660d7cdc72ff487cfdeed5f7005bec17b47e43eee4b30ca480d"
+    },
+    {
+      "time": "2026-10-02T18:06:03.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-topology-service:latest",
+      "imageId": "sha256:502697542ed89660d7cdc72ff487cfdeed5f7005bec17b47e43eee4b30ca480d"
+    },
+    {
+      "time": "2026-10-02T18:06:03.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-forensics-migrate:latest",
+      "imageId": "sha256:876409f62de789c213becdb4c2ea523a244f7ff215868b295a8d6764506c4f37"
+    },
+    {
+      "time": "2026-10-02T18:06:03.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-forensics-migrate:latest",
+      "imageId": "sha256:876409f62de789c213becdb4c2ea523a244f7ff215868b295a8d6764506c4f37"
+    },
+    {
+      "time": "2026-10-02T18:06:03.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-api-gateway-core:latest",
+      "imageId": "sha256:3fcc947859c1186754209f48af0a5b666b38ce6de590de55b009fef0767e375c"
+    },
+    {
+      "time": "2026-10-02T18:06:03.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-api-gateway-core:latest",
+      "imageId": "sha256:3fcc947859c1186754209f48af0a5b666b38ce6de590de55b009fef0767e375c"
+    },
+    {
+      "time": "2026-10-02T18:06:04.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-iam-service:latest",
+      "imageId": "sha256:f6c8882c2b4cca6bfe374d9a812a0e485b12362dc123e65d32cb4cf24567f7bc"
+    },
+    {
+      "time": "2026-10-02T18:06:04.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-iam-service:latest",
+      "imageId": "sha256:f6c8882c2b4cca6bfe374d9a812a0e485b12362dc123e65d32cb4cf24567f7bc"
+    },
+    {
+      "time": "2026-10-02T18:06:05.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-integration-dispatcher:latest",
+      "imageId": "sha256:b078a14df745f327fe08f15f3ef918c1b28ae3f404e36f1a7a14ee624a4983d8"
+    },
+    {
+      "time": "2026-10-02T18:06:05.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-integration-dispatcher:latest",
+      "imageId": "sha256:b078a14df745f327fe08f15f3ef918c1b28ae3f404e36f1a7a14ee624a4983d8"
+    },
+    {
+      "time": "2026-10-02T18:06:07.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-mqtt-bridge:latest",
+      "imageId": "sha256:17dc2f9093665a655c575c875219683863b3d6c210f8ff0e40d09d4c98c0f867"
+    },
+    {
+      "time": "2026-10-02T18:06:07.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-mqtt-bridge:latest",
+      "imageId": "sha256:17dc2f9093665a655c575c875219683863b3d6c210f8ff0e40d09d4c98c0f867"
+    },
+    {
+      "time": "2026-10-02T18:06:10.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-reports-service:latest",
+      "imageId": "sha256:16735ea14de5b8237f58f01a3900d4b20ae89fa13b3364874f6e2b89c671e3d2"
+    },
+    {
+      "time": "2026-10-02T18:06:10.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-reports-service:latest",
+      "imageId": "sha256:16735ea14de5b8237f58f01a3900d4b20ae89fa13b3364874f6e2b89c671e3d2"
+    },
+    {
+      "time": "2026-10-02T18:06:11.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-watchlist-service:latest",
+      "imageId": "sha256:716fa121db04f5ff8c05da61e5f1528d80c5687defb73cd3cd7cc38515cc1543"
+    },
+    {
+      "time": "2026-10-02T18:06:11.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-watchlist-service:latest",
+      "imageId": "sha256:716fa121db04f5ff8c05da61e5f1528d80c5687defb73cd3cd7cc38515cc1543"
+    },
+    {
+      "time": "2026-10-02T18:06:12.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-alerts-service:latest",
+      "imageId": "sha256:eab4fad5b952a4ff529315fd44b504ea7e8626e62c2865c2497cc0ec0b992b71"
+    },
+    {
+      "time": "2026-10-02T18:06:12.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-alerts-service:latest",
+      "imageId": "sha256:eab4fad5b952a4ff529315fd44b504ea7e8626e62c2865c2497cc0ec0b992b71"
+    },
+    {
+      "time": "2026-10-02T18:06:12.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-forensics-dependency-facade:latest",
+      "imageId": "sha256:ae2572021a5f96b83ed33ce94c50b9a53dcd2c0935f0f15ddda1befcff2a2447"
+    },
+    {
+      "time": "2026-10-02T18:06:12.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-forensics-dependency-facade:latest",
+      "imageId": "sha256:ae2572021a5f96b83ed33ce94c50b9a53dcd2c0935f0f15ddda1befcff2a2447"
+    },
+    {
+      "time": "2026-10-02T18:06:13.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-web:latest",
+      "imageId": "sha256:eef352d9c51e22769db3c925a8afe3607a62cbda06beb8526b7af4b80660b8d0"
+    },
+    {
+      "time": "2026-10-02T18:06:13.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-web:latest",
+      "imageId": "sha256:eef352d9c51e22769db3c925a8afe3607a62cbda06beb8526b7af4b80660b8d0"
+    },
+    {
+      "time": "2026-10-02T18:06:14.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-forensics-service:latest",
+      "imageId": "sha256:ba9623b8542f3e44104fce1712561776904744edd1c6c4563eb66eb2a57e6142"
+    },
+    {
+      "time": "2026-10-02T18:06:14.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-forensics-service:latest",
+      "imageId": "sha256:ba9623b8542f3e44104fce1712561776904744edd1c6c4563eb66eb2a57e6142"
+    },
+    {
+      "time": "2026-10-02T18:06:14.0000000+00:00",
+      "action": "untag",
+      "reference": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "imageId": "sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32"
+    },
+    {
+      "time": "2026-10-02T18:06:14.0000000+00:00",
+      "action": "delete",
+      "reference": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "imageId": "sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32"
+    },
+    {
+      "time": "2026-10-02T18:06:15.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-analytics-service:latest",
+      "imageId": "sha256:f68aa01704c0c81be06cdef0a19d0911d013802b816f80a45c09f918395b003e"
+    },
+    {
+      "time": "2026-10-02T18:06:15.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-analytics-service:latest",
+      "imageId": "sha256:f68aa01704c0c81be06cdef0a19d0911d013802b816f80a45c09f918395b003e"
+    },
+    {
+      "time": "2026-10-02T18:06:15.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-device-identity-migrate:latest",
+      "imageId": "sha256:f8e465c646dcc3bc908f1e9f622a0cf28bf81e9826e607fad6a660c7474c350f"
+    },
+    {
+      "time": "2026-10-02T18:06:15.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-device-identity-migrate:latest",
+      "imageId": "sha256:f8e465c646dcc3bc908f1e9f622a0cf28bf81e9826e607fad6a660c7474c350f"
+    },
+    {
+      "time": "2026-10-02T18:06:16.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-device-identity-service:latest",
+      "imageId": "sha256:1157898b9a3b27f0621d8a75369a4d36f9fb937113627193d3fcd3043f23c7d7"
+    },
+    {
+      "time": "2026-10-02T18:06:16.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-device-identity-service:latest",
+      "imageId": "sha256:1157898b9a3b27f0621d8a75369a4d36f9fb937113627193d3fcd3043f23c7d7"
+    },
+    {
+      "time": "2026-10-02T18:06:16.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-live-transcoder:latest",
+      "imageId": "sha256:9f481c0855c94157eb94c831b5c4965bdc6da4eedbdf4224a59458b40f9c1212"
+    },
+    {
+      "time": "2026-10-02T18:06:16.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-live-transcoder:latest",
+      "imageId": "sha256:9f481c0855c94157eb94c831b5c4965bdc6da4eedbdf4224a59458b40f9c1212"
+    },
+    {
+      "time": "2026-10-02T18:06:18.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-api-gateway-alerts:latest",
+      "imageId": "sha256:ffe7b39e7f065f8b3cd5aaba3403d8af426d0054196f6e1cc765bf975a56ae3b"
+    },
+    {
+      "time": "2026-10-02T18:06:18.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-api-gateway-alerts:latest",
+      "imageId": "sha256:ffe7b39e7f065f8b3cd5aaba3403d8af426d0054196f6e1cc765bf975a56ae3b"
+    },
+    {
+      "time": "2026-10-02T18:06:18.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-cloud-processor:latest",
+      "imageId": "sha256:b2b42ff205d556f685814aec5f083947240951178ef46b6ab2478ed81ec17773"
+    },
+    {
+      "time": "2026-10-02T18:06:18.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-cloud-processor:latest",
+      "imageId": "sha256:b2b42ff205d556f685814aec5f083947240951178ef46b6ab2478ed81ec17773"
+    },
+    {
+      "time": "2026-10-02T18:17:20.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:315114f4a9ff3dd554d4f50cec83af42ef5ecebb6e66a6a9f29c51def1679c8a",
+      "imageId": "sha256:315114f4a9ff3dd554d4f50cec83af42ef5ecebb6e66a6a9f29c51def1679c8a"
+    },
+    {
+      "time": "2026-10-02T18:17:20.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-watchlist-service:latest",
+      "imageId": "sha256:315114f4a9ff3dd554d4f50cec83af42ef5ecebb6e66a6a9f29c51def1679c8a"
+    },
+    {
+      "time": "2026-10-02T18:24:30.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:5290687444b9b70b6555c7b1283aab7445567f528c1ac99aeb0126840e700bf0",
+      "imageId": "sha256:5290687444b9b70b6555c7b1283aab7445567f528c1ac99aeb0126840e700bf0"
+    },
+    {
+      "time": "2026-10-02T18:24:30.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-web:latest",
+      "imageId": "sha256:5290687444b9b70b6555c7b1283aab7445567f528c1ac99aeb0126840e700bf0"
+    },
+    {
+      "time": "2026-10-02T18:33:07.0000000+00:00",
+      "action": "pull",
+      "reference": "caddy",
+      "imageId": "caddy:2.10.2"
+    },
+    {
+      "time": "2026-10-02T18:34:53.0000000+00:00",
+      "action": "pull",
+      "reference": "quay.io/keycloak/keycloak",
+      "imageId": "quay.io/keycloak/keycloak:24.0.4"
+    },
+    {
+      "time": "2026-10-02T18:35:34.0000000+00:00",
+      "action": "pull",
+      "reference": "coturn/coturn",
+      "imageId": "coturn/coturn:4.5.2"
+    },
+    {
+      "time": "2026-10-02T18:36:06.0000000+00:00",
+      "action": "pull",
+      "reference": "node",
+      "imageId": "node:20-alpine"
+    },
+    {
+      "time": "2026-10-02T18:36:46.0000000+00:00",
+      "action": "pull",
+      "reference": "vernemq/vernemq",
+      "imageId": "vernemq/vernemq:1.13.0"
+    },
+    {
+      "time": "2026-10-02T18:37:57.0000000+00:00",
+      "action": "pull",
+      "reference": "clamav/clamav",
+      "imageId": "clamav/clamav:stable"
+    },
+    {
+      "time": "2026-10-02T18:38:27.0000000+00:00",
+      "action": "pull",
+      "reference": "grafana/loki",
+      "imageId": "grafana/loki:2.9.4"
+    },
+    {
+      "time": "2026-10-02T18:41:06.0000000+00:00",
+      "action": "pull",
+      "reference": "mongo",
+      "imageId": "mongo:7"
+    },
+    {
+      "time": "2026-10-02T18:41:51.0000000+00:00",
+      "action": "pull",
+      "reference": "caddy",
+      "imageId": "caddy:2.7"
+    },
+    {
+      "time": "2026-10-02T18:41:59.0000000+00:00",
+      "action": "pull",
+      "reference": "alpine",
+      "imageId": "alpine:3.20"
+    },
+    {
+      "time": "2026-10-02T18:48:36.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:d0741abf7ceacd991d5025918c21a243c6c5c12517ce35b14ff305f30b3c79f2",
+      "imageId": "sha256:d0741abf7ceacd991d5025918c21a243c6c5c12517ce35b14ff305f30b3c79f2"
+    },
+    {
+      "time": "2026-10-02T18:48:36.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-analytics-service:latest",
+      "imageId": "sha256:d0741abf7ceacd991d5025918c21a243c6c5c12517ce35b14ff305f30b3c79f2"
+    },
+    {
+      "time": "2026-10-02T18:52:29.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:480fb0afd0407835a7af2bbc355d18a8574ff4f40e0cb7cbac2d5c056f59f530",
+      "imageId": "sha256:480fb0afd0407835a7af2bbc355d18a8574ff4f40e0cb7cbac2d5c056f59f530"
+    },
+    {
+      "time": "2026-10-02T18:52:29.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-api-gateway-alerts:latest",
+      "imageId": "sha256:480fb0afd0407835a7af2bbc355d18a8574ff4f40e0cb7cbac2d5c056f59f530"
+    },
+    {
+      "time": "2026-10-02T18:53:09.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:80ac7d6596169c2a0dd68997803f5d08df67632f4e89a0973d784163a63fe9a7",
+      "imageId": "sha256:80ac7d6596169c2a0dd68997803f5d08df67632f4e89a0973d784163a63fe9a7"
+    },
+    {
+      "time": "2026-10-02T18:53:09.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-api-gateway-core:latest",
+      "imageId": "sha256:80ac7d6596169c2a0dd68997803f5d08df67632f4e89a0973d784163a63fe9a7"
+    },
+    {
+      "time": "2026-10-02T18:56:51.0000000+00:00",
+      "action": "untag",
+      "reference": "caddy:2.7",
+      "imageId": "sha256:236c6a30ccb84fa412a5360ca8b586d804faba0621ea182fb45902608cd8a563"
+    },
+    {
+      "time": "2026-10-02T18:56:51.0000000+00:00",
+      "action": "delete",
+      "reference": "caddy:2.7",
+      "imageId": "sha256:236c6a30ccb84fa412a5360ca8b586d804faba0621ea182fb45902608cd8a563"
+    },
+    {
+      "time": "2026-10-02T18:56:53.0000000+00:00",
+      "action": "untag",
+      "reference": "node:20-alpine",
+      "imageId": "sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293"
+    },
+    {
+      "time": "2026-10-02T18:56:53.0000000+00:00",
+      "action": "delete",
+      "reference": "node:20-alpine",
+      "imageId": "sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293"
+    },
+    {
+      "time": "2026-10-02T18:56:54.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-analytics-service:latest",
+      "imageId": "sha256:d0741abf7ceacd991d5025918c21a243c6c5c12517ce35b14ff305f30b3c79f2"
+    },
+    {
+      "time": "2026-10-02T18:56:54.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-analytics-service:latest",
+      "imageId": "sha256:d0741abf7ceacd991d5025918c21a243c6c5c12517ce35b14ff305f30b3c79f2"
+    },
+    {
+      "time": "2026-10-02T18:56:55.0000000+00:00",
+      "action": "untag",
+      "reference": "vernemq/vernemq:1.13.0",
+      "imageId": "sha256:0810947d3c7cafd85b9a662e9dbdbaa6077d14cc9dc3da8d40c2d71466392307"
+    },
+    {
+      "time": "2026-10-02T18:56:55.0000000+00:00",
+      "action": "delete",
+      "reference": "vernemq/vernemq:1.13.0",
+      "imageId": "sha256:0810947d3c7cafd85b9a662e9dbdbaa6077d14cc9dc3da8d40c2d71466392307"
+    },
+    {
+      "time": "2026-10-02T18:56:56.0000000+00:00",
+      "action": "untag",
+      "reference": "quay.io/keycloak/keycloak:24.0.4",
+      "imageId": "sha256:ff02c932f0249c58f32b8ff1b188a48cc90809779a3a05931ab67f5672400ad0"
+    },
+    {
+      "time": "2026-10-02T18:56:56.0000000+00:00",
+      "action": "delete",
+      "reference": "quay.io/keycloak/keycloak:24.0.4",
+      "imageId": "sha256:ff02c932f0249c58f32b8ff1b188a48cc90809779a3a05931ab67f5672400ad0"
+    },
+    {
+      "time": "2026-10-02T18:56:57.0000000+00:00",
+      "action": "untag",
+      "reference": "coturn/coturn:4.5.2",
+      "imageId": "sha256:ef35d5473b5c96f14ea4c8b193f2e2f7fdc618c40ea1a9969ddf2fdabf7986ed"
+    },
+    {
+      "time": "2026-10-02T18:56:57.0000000+00:00",
+      "action": "delete",
+      "reference": "coturn/coturn:4.5.2",
+      "imageId": "sha256:ef35d5473b5c96f14ea4c8b193f2e2f7fdc618c40ea1a9969ddf2fdabf7986ed"
+    },
+    {
+      "time": "2026-10-02T18:57:03.0000000+00:00",
+      "action": "untag",
+      "reference": "grafana/loki:2.9.4",
+      "imageId": "sha256:f379a20ce9dd815884ed6446aad8819b81a8ba4d36b548ca14be8cecbc6cbca0"
+    },
+    {
+      "time": "2026-10-02T18:57:03.0000000+00:00",
+      "action": "delete",
+      "reference": "grafana/loki:2.9.4",
+      "imageId": "sha256:f379a20ce9dd815884ed6446aad8819b81a8ba4d36b548ca14be8cecbc6cbca0"
+    },
+    {
+      "time": "2026-10-02T18:57:03.0000000+00:00",
+      "action": "untag",
+      "reference": "alpine:3.20",
+      "imageId": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
+    },
+    {
+      "time": "2026-10-02T18:57:03.0000000+00:00",
+      "action": "delete",
+      "reference": "alpine:3.20",
+      "imageId": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
+    },
+    {
+      "time": "2026-10-02T18:57:03.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-api-gateway-alerts:latest",
+      "imageId": "sha256:480fb0afd0407835a7af2bbc355d18a8574ff4f40e0cb7cbac2d5c056f59f530"
+    },
+    {
+      "time": "2026-10-02T18:57:03.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-api-gateway-alerts:latest",
+      "imageId": "sha256:480fb0afd0407835a7af2bbc355d18a8574ff4f40e0cb7cbac2d5c056f59f530"
+    },
+    {
+      "time": "2026-10-02T18:57:05.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-api-gateway-core:latest",
+      "imageId": "sha256:80ac7d6596169c2a0dd68997803f5d08df67632f4e89a0973d784163a63fe9a7"
+    },
+    {
+      "time": "2026-10-02T18:57:05.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-api-gateway-core:latest",
+      "imageId": "sha256:80ac7d6596169c2a0dd68997803f5d08df67632f4e89a0973d784163a63fe9a7"
+    },
+    {
+      "time": "2026-10-02T18:57:06.0000000+00:00",
+      "action": "untag",
+      "reference": "mongo:7",
+      "imageId": "sha256:1f995ad6fdb93244a1addab1b58f934a0bc2f5643c38e02f5e9d7f0c7d227a7b"
+    },
+    {
+      "time": "2026-10-02T18:57:06.0000000+00:00",
+      "action": "delete",
+      "reference": "mongo:7",
+      "imageId": "sha256:1f995ad6fdb93244a1addab1b58f934a0bc2f5643c38e02f5e9d7f0c7d227a7b"
+    },
+    {
+      "time": "2026-10-02T18:57:07.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-web:latest",
+      "imageId": "sha256:5290687444b9b70b6555c7b1283aab7445567f528c1ac99aeb0126840e700bf0"
+    },
+    {
+      "time": "2026-10-02T18:57:07.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-web:latest",
+      "imageId": "sha256:5290687444b9b70b6555c7b1283aab7445567f528c1ac99aeb0126840e700bf0"
+    },
+    {
+      "time": "2026-10-02T18:57:07.0000000+00:00",
+      "action": "untag",
+      "reference": "caddy:2.10.2",
+      "imageId": "sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb"
+    },
+    {
+      "time": "2026-10-02T18:57:07.0000000+00:00",
+      "action": "delete",
+      "reference": "caddy:2.10.2",
+      "imageId": "sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb"
+    },
+    {
+      "time": "2026-10-02T18:57:08.0000000+00:00",
+      "action": "untag",
+      "reference": "workflow-recovery-local-watchlist-service:latest",
+      "imageId": "sha256:315114f4a9ff3dd554d4f50cec83af42ef5ecebb6e66a6a9f29c51def1679c8a"
+    },
+    {
+      "time": "2026-10-02T18:57:08.0000000+00:00",
+      "action": "delete",
+      "reference": "workflow-recovery-local-watchlist-service:latest",
+      "imageId": "sha256:315114f4a9ff3dd554d4f50cec83af42ef5ecebb6e66a6a9f29c51def1679c8a"
+    },
+    {
+      "time": "2026-10-02T18:57:08.0000000+00:00",
+      "action": "untag",
+      "reference": "clamav/clamav:stable",
+      "imageId": "sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0"
+    },
+    {
+      "time": "2026-10-02T18:57:08.0000000+00:00",
+      "action": "delete",
+      "reference": "clamav/clamav:stable",
+      "imageId": "sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0"
+    },
+    {
+      "time": "2026-10-02T19:03:56.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:72070e4cd148fc216af69b344335e8b693e9d7cac7d9e9fe28a87c3953f3aaa6",
+      "imageId": "sha256:72070e4cd148fc216af69b344335e8b693e9d7cac7d9e9fe28a87c3953f3aaa6"
+    },
+    {
+      "time": "2026-10-02T19:03:56.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-cloud-processor:latest",
+      "imageId": "sha256:72070e4cd148fc216af69b344335e8b693e9d7cac7d9e9fe28a87c3953f3aaa6"
+    },
+    {
+      "time": "2026-10-02T19:06:23.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:d78e70b623e12f1c3d54266c1e77ea8f33f6b10c324a5ea92e00a14fa517ec2b",
+      "imageId": "sha256:d78e70b623e12f1c3d54266c1e77ea8f33f6b10c324a5ea92e00a14fa517ec2b"
+    },
+    {
+      "time": "2026-10-02T19:06:23.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-device-identity-migrate:latest",
+      "imageId": "sha256:d78e70b623e12f1c3d54266c1e77ea8f33f6b10c324a5ea92e00a14fa517ec2b"
+    },
+    {
+      "time": "2026-10-02T19:06:28.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:ddacf7a817233bd3a329135e256dbbd78cfa042692afec1440b7e9c28e008166",
+      "imageId": "sha256:ddacf7a817233bd3a329135e256dbbd78cfa042692afec1440b7e9c28e008166"
+    },
+    {
+      "time": "2026-10-02T19:06:28.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-device-identity-service:latest",
+      "imageId": "sha256:ddacf7a817233bd3a329135e256dbbd78cfa042692afec1440b7e9c28e008166"
+    },
+    {
+      "time": "2026-10-02T19:08:28.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:549a7a86207bfa94f3a517883a11848e39c7df8378164e1aa0d97fc3f0f927ec",
+      "imageId": "sha256:549a7a86207bfa94f3a517883a11848e39c7df8378164e1aa0d97fc3f0f927ec"
+    },
+    {
+      "time": "2026-10-02T19:08:28.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-forensics-dependency-facade:latest",
+      "imageId": "sha256:549a7a86207bfa94f3a517883a11848e39c7df8378164e1aa0d97fc3f0f927ec"
+    },
+    {
+      "time": "2026-10-02T19:09:14.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:9b2d1c4381bfd4e48384ec949e6997b0fb5e0d83c898da4dc169898ef85cb8a5",
+      "imageId": "sha256:9b2d1c4381bfd4e48384ec949e6997b0fb5e0d83c898da4dc169898ef85cb8a5"
+    },
+    {
+      "time": "2026-10-02T19:09:14.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-forensics-migrate:latest",
+      "imageId": "sha256:9b2d1c4381bfd4e48384ec949e6997b0fb5e0d83c898da4dc169898ef85cb8a5"
+    },
+    {
+      "time": "2026-10-02T19:09:18.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:f6e3e88269893be580c109ada142dc05284376c59a11a0b4e8014de8b2924b1a",
+      "imageId": "sha256:f6e3e88269893be580c109ada142dc05284376c59a11a0b4e8014de8b2924b1a"
+    },
+    {
+      "time": "2026-10-02T19:09:18.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-forensics-service:latest",
+      "imageId": "sha256:f6e3e88269893be580c109ada142dc05284376c59a11a0b4e8014de8b2924b1a"
+    },
+    {
+      "time": "2026-10-02T19:11:15.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:17ff5dd2898cbb6a9f39bcd12aa819914b9e78de1499abcb4261d04059346cb4",
+      "imageId": "sha256:17ff5dd2898cbb6a9f39bcd12aa819914b9e78de1499abcb4261d04059346cb4"
+    },
+    {
+      "time": "2026-10-02T19:11:15.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-iam-service:latest",
+      "imageId": "sha256:17ff5dd2898cbb6a9f39bcd12aa819914b9e78de1499abcb4261d04059346cb4"
+    },
+    {
+      "time": "2026-10-02T19:12:39.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:2094f3cc8421a732cf056a41276cfa1c5f13c73e19030777f78b285a6813648e",
+      "imageId": "sha256:2094f3cc8421a732cf056a41276cfa1c5f13c73e19030777f78b285a6813648e"
+    },
+    {
+      "time": "2026-10-02T19:12:39.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-integration-dispatcher:latest",
+      "imageId": "sha256:2094f3cc8421a732cf056a41276cfa1c5f13c73e19030777f78b285a6813648e"
+    },
+    {
+      "time": "2026-10-02T19:15:04.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:f09ed8cfc6a5c82724048eacd4e0ea28e72f5565224b1a872df26a2eebf74a1e",
+      "imageId": "sha256:f09ed8cfc6a5c82724048eacd4e0ea28e72f5565224b1a872df26a2eebf74a1e"
+    },
+    {
+      "time": "2026-10-02T19:15:04.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-live-transcoder:latest",
+      "imageId": "sha256:f09ed8cfc6a5c82724048eacd4e0ea28e72f5565224b1a872df26a2eebf74a1e"
+    },
+    {
+      "time": "2026-10-02T19:17:11.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:134c3c7c567e2931eabb10b088904fa53d28c8923433a2fc63002fad2fe95565",
+      "imageId": "sha256:134c3c7c567e2931eabb10b088904fa53d28c8923433a2fc63002fad2fe95565"
+    },
+    {
+      "time": "2026-10-02T19:17:11.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-lpr-service:latest",
+      "imageId": "sha256:134c3c7c567e2931eabb10b088904fa53d28c8923433a2fc63002fad2fe95565"
+    },
+    {
+      "time": "2026-10-02T19:19:30.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:a412990d6f4b4334771983076203c66cc81ccd68c662e51d1ab10272df489d9d",
+      "imageId": "sha256:a412990d6f4b4334771983076203c66cc81ccd68c662e51d1ab10272df489d9d"
+    },
+    {
+      "time": "2026-10-02T19:19:30.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-mobile-experience-service:latest",
+      "imageId": "sha256:a412990d6f4b4334771983076203c66cc81ccd68c662e51d1ab10272df489d9d"
+    },
+    {
+      "time": "2026-10-02T19:21:09.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:0cb78c1ea2ec822d388f53b001f60d5a45456dcbf8662f392554a9e2db99f302",
+      "imageId": "sha256:0cb78c1ea2ec822d388f53b001f60d5a45456dcbf8662f392554a9e2db99f302"
+    },
+    {
+      "time": "2026-10-02T19:21:09.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-mqtt-bridge:latest",
+      "imageId": "sha256:0cb78c1ea2ec822d388f53b001f60d5a45456dcbf8662f392554a9e2db99f302"
+    },
+    {
+      "time": "2026-10-02T19:23:20.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:4bd3a0dc38293b0031e0dd30da5e3a80a611d4b0b55cf3273c68affefe21355a",
+      "imageId": "sha256:4bd3a0dc38293b0031e0dd30da5e3a80a611d4b0b55cf3273c68affefe21355a"
+    },
+    {
+      "time": "2026-10-02T19:23:21.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-policy-audit-service:latest",
+      "imageId": "sha256:4bd3a0dc38293b0031e0dd30da5e3a80a611d4b0b55cf3273c68affefe21355a"
+    },
+    {
+      "time": "2026-10-02T19:25:51.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:ff6d0d2a7f609c8f7ccbee3874ff85accfe85fdb641857eee34e3655b6dca99a",
+      "imageId": "sha256:ff6d0d2a7f609c8f7ccbee3874ff85accfe85fdb641857eee34e3655b6dca99a"
+    },
+    {
+      "time": "2026-10-02T19:25:51.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-recordings-service:latest",
+      "imageId": "sha256:ff6d0d2a7f609c8f7ccbee3874ff85accfe85fdb641857eee34e3655b6dca99a"
+    },
+    {
+      "time": "2026-10-02T19:33:03.0000000+00:00",
+      "action": "create",
+      "reference": "sha256:eec4459306de581d18b7608d3e57ce90d4621d62cdb93c2f8867e1f635b4054b",
+      "imageId": "sha256:eec4459306de581d18b7608d3e57ce90d4621d62cdb93c2f8867e1f635b4054b"
+    },
+    {
+      "time": "2026-10-02T19:33:03.0000000+00:00",
+      "action": "tag",
+      "reference": "workflow-recovery-local-reports-service:latest",
+      "imageId": "sha256:eec4459306de581d18b7608d3e57ce90d4621d62cdb93c2f8867e1f635b4054b"
+    }
+  ],
+  "sourceLimit": "Docker events API returns only recent daemon history (up to the daemon retention cap); earlier events may have expired",
+  "rawJsonlPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\local-compose-runtime-20261003-image-events.jsonl",
+  "dockerExitCode": 0
+}

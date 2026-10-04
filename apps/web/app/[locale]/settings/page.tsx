@@ -903,6 +903,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
   const {
     apiError,
     emails,
+    recipientSites,
     lastUpdatedAt,
     loadRecipients,
     loading,
@@ -911,6 +912,19 @@ function ReportEmailSettings({ scope }: { scope: string }) {
     saveRecipients,
     saving,
   } = useReportRecipientsOffline(scope);
+  const { sites, loading: sitesLoading } = useSites();
+
+  const updateSites = async (email: string, siteId: string, checked: boolean) => {
+    const current = recipientSites.find(row => row.email === email)?.siteIds ?? [];
+    const siteIds = checked ? [...new Set([...current, siteId])] : current.filter(id => id !== siteId);
+    const assignments = [...recipientSites.filter(row => row.email !== email), { email, siteIds }];
+    try {
+      const result = await saveRecipients(emails, assignments);
+      toast({ title: result === 'queued' ? t('changeQueuedTitle') : t('updatedTitle') });
+    } catch {
+      toast({ title: t('saveFailedTitle'), description: t('saveFailedDescription'), variant: 'destructive' });
+    }
+  };
 
   const addEmail = async () => {
     const trimmed = newEmail.trim();
@@ -1020,7 +1034,29 @@ function ReportEmailSettings({ scope }: { scope: string }) {
                   key={email}
                   className="border-border/40 bg-muted/30 hover:bg-muted/60 flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors"
                 >
-                  <span>{email}</span>
+                  <div className="space-y-2">
+                    <span>{email}</span>
+                    <fieldset className="space-y-1 text-xs">
+                      <legend className="font-semibold">{t('assignedSites')}</legend>
+                      <p className="text-muted-foreground">{t('assignedSitesHelp')}</p>
+                      {sitesLoading ? <p>{t('sitesLoading')}</p> : sites.length === 0 ? <p>{t('sitesUnavailable')}</p> : null}
+                      {[...sites.map(site => ({ id: site.id, name: site.name })),
+                        ...(recipientSites.find(row => row.email === email)?.siteIds ?? [])
+                          .filter(id => !sites.some(site => site.id === id))
+                          .map(id => ({ id, name: id }))].map(site => (
+                        <label key={site.id} className="flex items-center gap-2">
+                          <input type="checkbox" data-testid="report-recipient-site"
+                            aria-label={`${email}: ${site.name}`}
+                            checked={recipientSites.some(row => row.email === email && row.siteIds.includes(site.id))}
+                            disabled={saving || sitesLoading || apiError?.kind === 'access'}
+                            onChange={event => void updateSites(email, site.id, event.target.checked)} />
+                          <span>{site.name}</span>
+                        </label>
+                      ))}
+                      {!recipientSites.some(row => row.email === email && row.siteIds.length > 0)
+                        ? <p>{t('noAssignedSites')}</p> : null}
+                    </fieldset>
+                  </div>
                   <Button
                     variant="ghost"
                     size="sm"

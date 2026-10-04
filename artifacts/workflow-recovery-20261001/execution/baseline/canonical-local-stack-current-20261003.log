@@ -1,0 +1,9 @@
+Method invocation failed because [System.Security.Cryptography.RandomNumberGenerator] does not contain a method named 
+'Fill'.
+At E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\local-compose-recovery-env.ps1:7 
+char:5
++     [Security.Cryptography.RandomNumberGenerator]::Fill($recoveryToke ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : MethodNotFound
+ 

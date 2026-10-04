@@ -1,0 +1,25 @@
+{
+  "completed": false,
+  "continuation": true,
+  "containerName": "workflow-native-keycloak-038c6600-367d-4582-8f60-204fec0769f1",
+  "fixtureId": "5e7af97b-46d1-440f-bb3b-3790070836dc",
+  "expectedDigest": "quay.io/keycloak/keycloak@sha256:ff02c932f0249c58f32b8ff1b188a48cc90809779a3a05931ab67f5672400ad0",
+  "stage": "preflight",
+  "noContainerCreate": true,
+  "noVolumesExpected": true,
+  "checks": [],
+  "freeMemoryBytesAtGate": 709488640,
+  "gateReady": true,
+  "memoryBasis": "host_at_least_512MiB",
+  "error": {
+    "name": "Error",
+    "code": "EPERM"
+  },
+  "failedStage": "preflight",
+  "cleanup": {
+    "stopped": false,
+    "otherContainersTouched": false,
+    "containerRemoved": false,
+    "volumesTouched": false
+  }
+}

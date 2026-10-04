@@ -1,0 +1,98 @@
+{
+  "stage": "monitor_summary_parser",
+  "completed": false,
+  "passed": false,
+  "actualSuiteResult": "unproven_no_retained_output",
+  "logBytes": 0,
+  "error": {
+    "name": "ArgumentNullException",
+    "message": "Value cannot be null. Parameter name: input",
+    "file": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-focused-monitor.ps1",
+    "line": 76
+  },
+  "nodeJestRemainingProcesses": 0,
+  "sourcePinsStable": true,
+  "sourcePins": [
+    {
+      "path": "libs/shared/src/domain/camera-calibration.ts",
+      "sha": "8df23e93cd67552efc146a6934e81e243ea7d219e2a1f6d1b4971709bb9a1d9c"
+    },
+    {
+      "path": "services/topology/src/services/drawing-revisions.service.ts",
+      "sha": "65208118e4fc46f046f8268d15a5f427b0ff6beb44784d0a4f82f38d0199ff3f"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibrations.service.ts",
+      "sha": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync.utils.ts",
+      "sha": "13ff880c5f87c2bc6b24c962bc470ae701351f64543ba9cea67201d33593adc6"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync.service.ts",
+      "sha": "cce0a60d05da03c18ed61be2e72c3e414054f5f05e121029c33cfe93af1709eb"
+    },
+    {
+      "path": "services/topology/src/models/camera-calibration.model.ts",
+      "sha": "fb6c76cbe523d47fee34ce6856ab8f229168ae5ad9077743f2f3a65ba4946132"
+    },
+    {
+      "path": "services/topology/src/domains/topology/topology.service.ts",
+      "sha": "c8861df819b07b0710519c8a13683c81642e3c332827aca5863b028da4b84868"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync-outbox.service.ts",
+      "sha": "4670ac29f5964c5a63a059bfe8bf9136ddebceba8272796d7a90edc3352d6cc7"
+    },
+    {
+      "path": "services/api-gateway/src/dto/topology-sync.dto.ts",
+      "sha": "8e49bc3b6e00bd056a7828d455ad352f1bc9b1eb63fc8c6afefe6deae04269e0"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/topology-sync.controller.ts",
+      "sha": "e18580c1b19e99836c3bf61484e430156bb1a0404df59d0de064a4dd18799615"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/topology-sync.service.ts",
+      "sha": "aaf720f54d2e897712cac47e59e05788223e89796db2e64ce358b7763bdbe654"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibrations.service.spec.ts",
+      "sha": "842658c9de4062fe695eb118bec4a3739ba50b1290daeda51d8cbd32d984839a"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync.service.spec.ts",
+      "sha": "d78a30a2f0387b0e85e7c3f7e05913055472722580303259abafca2cc9fdd9d0"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync.utils.spec.ts",
+      "sha": "0041834dacf4146c20461e78b85ffab6a0b8bfdb79bf0fe8fb49c2c9a31cba5a"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync-outbox.service.spec.ts",
+      "sha": "0c6a3947e7fedb84aa8b47ca91839f9d45ab8c3ff4bda44f1ed3348db4855bd1"
+    },
+    {
+      "path": "services/topology/src/domains/topology/topology.service.spec.ts",
+      "sha": "ad0d8c2b34f2e7e36174a4e8481aa5ca99417a200ebc57b50ca069f7997c43cc"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/active-config.cjs",
+      "sha": "fad17f36c41f84f48fb8e862e36491bc11fd85c7754b1ec62c1fd4443721e5b7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/active-config.selfcheck.cjs",
+      "sha": "370e1b7a92a28df2d464072de56e7fd1e7d27b4c91bbecfacc76779afd5dcf35"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/applying-worker.cjs",
+      "sha": "df180f05edec6459c298c7098b214138523b2e224871ec4147fd6bc665c760a3"
+    }
+  ],
+  "monitorSHA": "0d19e323c85927b09367deabeda338deaa91ddee4d956b8910252b6fb5db7e93",
+  "runnerSHA": "b09d90ce9833c732ea7466a33e079fedf28bcd471cd5d1e620c337558e35275e",
+  "logSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "limitation": "Monitor failed before receipt serialization; child exit/peak/pressure samples were not retained. No OOM or success inferred.",
+  "nextProposedSeam": "Capture owned runner stdout/stderr and catch safe exception/exit; normalize empty log to string; save raw monitored exit/sample receipt before summary validation. Read-only PNPM command-resolution seam before any authorized isolated suite retry."
+}

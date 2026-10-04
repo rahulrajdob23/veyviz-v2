@@ -1,0 +1,44 @@
+[1A[2K[2m[WebServer] [22m(node:11128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+Running 7 tests using 1 worker
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K(node:30432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2m[WebServer] [22m(node:11128) Warning: `--localstorage-file` was provided without a valid path
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K(node:30432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[1/7] [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2/7] [chromium] › tests\e2e\alerts-url-state.spec.ts:222:5 › local site scope survives cold unknown scope and browser history without changing global context
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[3/7] [chromium] › tests\e2e\alerts-url-state.spec.ts:249:5 › explicit Analytics navigation carries chosen list scope and overrides remembered Alerts filters
+[1A[2K[2m[WebServer] [22m{"ts":"2026-10-02T19:47:20.834Z","service":"web-bff","level":"error","event":"web_bff_proxy_error","requestId":"8f606daa-4d63-4efd-9f31-5d4fe67c165c","method":"GET","routePath":"/web-api/analytics/lnpr-stats","upstreamPath":"/api/analytics/lnpr-stats","upstreamGroup":"core","durationMs":28.784,"error":{"name":"TypeError","message":"fetch failed"}}
+
+[1A[2K[2m[WebServer] [22m{"ts":"2026-10-02T19:47:20.840Z","service":"web-bff","level":"error","event":"web_bff_proxy_error","requestId":"afe288f6-c6c1-4197-8c88-841877a10869","method":"GET","routePath":"/web-api/analytics/lpr-visit-summary","upstreamPath":"/api/analytics/lpr-visit-summary","upstreamGroup":"core","durationMs":29.167,"error":{"name":"TypeError","message":"fetch failed"}}
+
+[1A[2K[2m[WebServer] [22m{"ts":"2026-10-02T19:47:21.321Z","service":"web-bff","level":"error","event":"web_bff_proxy_error","requestId":"f8a70f0a-07ad-44a9-8317-af688b07e8bb","method":"GET","routePath":"/web-api/analytics/lnpr-stats","upstreamPath":"/api/analytics/lnpr-stats","upstreamGroup":"core","durationMs":7.491,"error":{"name":"TypeError","message":"fetch failed"}}
+
+[1A[2K[2m[WebServer] [22m{"ts":"2026-10-02T19:47:21.322Z","service":"web-bff","level":"error","event":"web_bff_proxy_error","requestId":"cc261a4b-1558-43a8-aeb4-a6c3a59acf3b","method":"GET","routePath":"/web-api/analytics/lpr-visit-summary","upstreamPath":"/api/analytics/lpr-visit-summary","upstreamGroup":"core","durationMs":5.955,"error":{"name":"TypeError","message":"fetch failed"}}
+
+[1A[2K[4/7] [chromium] › tests\e2e\alerts-url-state.spec.ts:285:5 › distinct registry and canonical camera IDs show one named option and preserve the canonical URL
+[1A[2K[5/7] [chromium] › tests\e2e\alerts-url-state.spec.ts:305:5 › an unavailable camera scope stays selected and reports an error
+[1A[2K[6/7] [chromium] › tests\e2e\alerts-url-state.spec.ts:318:5 › direct Alerts links and browser history restore filters, sort and pagination
+[1A[2K[7/7] [chromium] › tests\e2e\alerts-url-state.spec.ts:372:5 › alert actions keep filter context and link to the exact event recording window
+[1A[2K  7 passed (15.0s)

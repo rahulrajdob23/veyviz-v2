@@ -1,0 +1,63 @@
+{
+  "capturedAt": "2026-10-03T07:32:27.899Z",
+  "status": "completed_bounded_proof_pending_root_matrix_audit",
+  "receipts": {
+    "native": {
+      "file": "F06-offset-browser-native-2026-10-03T07-28-50.795Z-26636a77-3030-4a97-b88f-d22ae5737205.json",
+      "sha256": "13988b88b00fd53c1c254f19fdae8e80b97eafb250b809cde95480ad419e81fb"
+    },
+    "browser": {
+      "file": "F06-browser-26636a77-3030-4a97-b88f-d22ae5737205.json",
+      "sha256": "f1e7b7858605c498c2682ce1051bad458ebe211e1c08b9d201e5ca655c871888"
+    },
+    "cold": {
+      "file": "F06-offset-independent-cold-2026-10-03T07-30-10.451Z-26636a77-3030-4a97-b88f-d22ae5737205.json",
+      "sha256": "43f99a7e31fd3022cbff724136330301b09e29f62865ce445961b52b60db6a22"
+    }
+  },
+  "checks": {
+    "native": 5,
+    "browser": 4,
+    "cold": 10
+  },
+  "sourcePairs": 422,
+  "landing": 5.066504,
+  "expectedOffset": 5,
+  "decoded": {
+    "first": {
+      "mediaTime": 5.133333,
+      "presentedFrames": 3
+    },
+    "second": {
+      "mediaTime": 5.2,
+      "presentedFrames": 4
+    },
+    "currentTime": 5.180418,
+    "width": 1280,
+    "height": 720
+  },
+  "cleanup": {
+    "native": [],
+    "browser": [],
+    "cold": []
+  },
+  "listeners": [
+    {
+      "port": 3443,
+      "status": "ECONNREFUSED"
+    },
+    {
+      "port": 4012,
+      "status": "ECONNREFUSED"
+    },
+    {
+      "port": 59215,
+      "status": "ECONNREFUSED"
+    }
+  ],
+  "limits": [
+    "Synthetic job, human identity and explicit same-camera/time Alert context are inputs; no automatic Search-to-Alert association or recognition accuracy.",
+    "Report generation/rendered aggregate/PDF are native and independently cold; public Reports-generation UI is not claimed.",
+    "Incidental history delivery authorization failure is not presented as successful history access."
+  ]
+}

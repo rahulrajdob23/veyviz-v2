@@ -1,0 +1,29 @@
+✖ libs\contracts\src\report-run-identity.contract.test.mjs (4.6825ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.0437
+
+✖ failing tests:
+
+test at libs\contracts\src\report-run-identity.contract.test.mjs:1:1
+✖ libs\contracts\src\report-run-identity.contract.test.mjs (4.6825ms)
+  Error: spawn EPERM
+      at ChildProcess.spawn (node:internal/child_process:440:11)
+      at spawn (node:child_process:796:9)
+      at TestContext.<anonymous> (node:internal/test_runner/runner:442:19)
+      at FileTest.runInAsyncScope (node:async_hooks:226:14)
+      at FileTest.run (node:internal/test_runner/test:1201:25)
+      at FileTest.start (node:internal/test_runner/test:1096:17)
+      at runTestFile (node:internal/test_runner/runner:524:32)
+      at node:internal/test_runner/runner:856:25
+      at node:internal/per_context/primordials:561:37
+      at new Promise (<anonymous>) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'spawn'
+  }

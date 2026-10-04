@@ -1,0 +1,14 @@
+{
+  "capturedAt": "2026-10-03T04:37:53.463Z",
+  "status": "passed",
+  "receipt": "AI06-AI07-isolated-worker-native-2026-10-03T04-29-27.220Z-bf46a98d-871b-4953-adf8-bc6d7ff794bc.json",
+  "receiptSha256": "2a3908b6e86470e11d3117da6fff0235aac2e0c9cd70b7918baa942cbead8d4b",
+  "checks": 23,
+  "sourcePairs": 214,
+  "rootFreshColdChecks": 10,
+  "coldReceipt": "AI06-AI07-isolated-worker-independent-cold-2026-10-03T04-34-19.649Z-bf46a98d-871b-4953-adf8-bc6d7ff794bc.json",
+  "capturedNativeNotices": 2,
+  "distinctChildWorker": true,
+  "receivedCursor": "4",
+  "qualification": "Literal AI06/AI07 local broker/connector/worker transport sequences only. Actual native owner and installed connector transport with separate synthetic worker child. Initial provisioning/ACL inputs controlled; installed lifecycle/OS ACL, Applied/model inference and deployment unclaimed. Root independently reran cold reader against four whole Mongo/five whole PostgreSQL datasets. Early inherited No MQTT sentence is superseded only by later explicit actual transport proof; original receipts remain immutable."
+}

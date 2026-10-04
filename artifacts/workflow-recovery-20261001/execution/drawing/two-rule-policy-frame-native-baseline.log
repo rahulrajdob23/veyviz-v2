@@ -1,0 +1,1 @@
+{"status":"failed","receipt":"artifacts\\workflow-recovery-20261001\\execution\\drawing\\two-rule-policy-frame-2026-10-02T13-14-47.137Z-6f8ae757-07f8-43c5-bfaf-b4fb045fe0a4.json","completedCases":0,"failure":{"stage":"schedule:close-app","name":"AssertionError","message":"Expected values to be strictly equal:\n\n3 !== 2\n"}}

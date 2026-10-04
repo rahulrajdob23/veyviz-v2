@@ -1,0 +1,66 @@
+{
+  "id": "9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+  "dbName": "workflow_a10_clone_9b375f8a9ee748b4ad32a81626bd6d97",
+  "sourceDb": "workflow_navigation_35e84dd83a924626960f0ae412bffbb6",
+  "tenantId": "navigation-35e84dd8-3a92-4626-960f-0ae412bffbb6",
+  "completed": true,
+  "stage": "complete",
+  "checks": [
+    {
+      "name": "exact-new-isolated-clone-of-retained-owned-inputs",
+      "pass": true,
+      "result": {
+        "collections": 19,
+        "rows": 58
+      }
+    },
+    {
+      "name": "real-owner-second-floor-and-native-schema-camera-input",
+      "pass": true,
+      "result": {
+        "floorId": "A10-floor-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+        "cameraId": "A10-camera-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+        "registryId": "A10-registry-9b375f8a-9ee7-48b4-ad32-a81626bd6d97"
+      }
+    },
+    {
+      "name": "clone-exact-two-additions-original-whole-byte-exact",
+      "pass": true,
+      "result": {
+        "additions": 2,
+        "originalSHA": "b9ae56cc1db3fe5df17ec273c0b98c67b7c615b0c2c4d3095aa58854315154df"
+      }
+    }
+  ],
+  "qualifications": [
+    "New isolated clone of retained synthetic navigation fixture; original database read only.",
+    "Second floor created by real compiled AgentsService; camera uses existing accepted native CameraEntity fixture input seam.",
+    "No camera AI/runtime lifecycle, external provider/network send or native identity claim."
+  ],
+  "inputs": {
+    "floor": {
+      "id": "A10-floor-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+      "name": "Owned A10 quiet floor",
+      "tenantId": "navigation-35e84dd8-3a92-4626-960f-0ae412bffbb6",
+      "siteId": "navigation-site",
+      "lastSeen": 1791081336100
+    },
+    "camera": {
+      "id": "A10-registry-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+      "cameraId": "A10-camera-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+      "name": "Owned A10 quiet camera",
+      "tenantId": "navigation-35e84dd8-3a92-4626-960f-0ae412bffbb6",
+      "siteId": "navigation-site",
+      "agentId": "A10-floor-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+      "rtspUrl": "rtsp://example.invalid/a10-owned"
+    }
+  },
+  "originalBeforeRaw": "A10-isolated-fixture-2026-10-04T02-35-36.099Z-9b375f8a-9ee7-48b4-ad32-a81626bd6d97-original-before.ejson",
+  "originalBeforeSHA": "b9ae56cc1db3fe5df17ec273c0b98c67b7c615b0c2c4d3095aa58854315154df",
+  "from": 1790970315122,
+  "to": 1790970435147,
+  "cloneAfterRaw": "A10-isolated-fixture-2026-10-04T02-35-36.099Z-9b375f8a-9ee7-48b4-ad32-a81626bd6d97-clone-after.ejson",
+  "cloneAfterSHA": "033154acf326be57ba7ec7a66f449bdf97a9735fb154ab0449d9dd4706b9ad0a",
+  "originalAfterRaw": "A10-isolated-fixture-2026-10-04T02-35-36.099Z-9b375f8a-9ee7-48b4-ad32-a81626bd6d97-original-after.ejson",
+  "connectionsClosed": true
+}

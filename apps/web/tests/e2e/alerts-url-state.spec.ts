@@ -24,7 +24,7 @@ const alerts = [
   },
 ];
 
-async function mockAlertsApis(page: Page) {
+async function mockAlertsApis(page: Page, analyticsNavigation = false) {
   await page.route('**/web-api/legal/me', (route) =>
     route.fulfill({
       status: 200,
@@ -45,7 +45,12 @@ async function mockAlertsApis(page: Page) {
         principalType: 'user',
         principalIds: ['e2e-admin'],
         roles: ['admin'],
-        permissions: ['alerts.alerts.read', 'alerts.stats.read', 'topology.agents.read'],
+        permissions: [
+          'alerts.alerts.read',
+          'alerts.stats.read',
+          'topology.agents.read',
+          ...(analyticsNavigation ? ['analytics.infrastructure.read'] : []),
+        ],
         scopedPermissions: [],
       }),
     }),
@@ -157,6 +162,28 @@ async function mockAlertsApis(page: Page) {
       body: JSON.stringify({ data: [] }),
     }),
   );
+  if (analyticsNavigation) {
+    // UI navigation fixture only; connected owner evidence is collected separately.
+    await page.route('**/web-api/analytics/infrastructure*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          floors: 1,
+          stores: 0,
+          storesPerFloor: 0,
+          alertsByFloor: [],
+          alertsByZone: [],
+        }),
+      }),
+    );
+    await page.route('**/web-api/analytics/queue-breaches*', (route) =>
+      route.fulfill({ status: 403, contentType: 'application/json', body: '{}' }),
+    );
+    await page.route('**/web-api/analytics/operator-facts*', (route) =>
+      route.fulfill({ status: 403, contentType: 'application/json', body: '{}' }),
+    );
+  }
 }
 
 test('explicit Dashboard scopes override remembered state; unscoped entry restores this tenant', async ({
@@ -175,6 +202,9 @@ test('explicit Dashboard scopes override remembered state; unscoped entry restor
   });
   await expect.poll(() => new URL(page.url()).searchParams.get('siteId')).toBe('kgf-studio');
   await expect.poll(() => new URL(page.url()).searchParams.get('severity')).toBe('critical');
+  await expect(page.getByTestId('alerts-site-scope')).toHaveText('Site: Kgf Studio');
+  // The local list scope is independent of the global context selector.
+  await expect(page.getByRole('combobox').filter({ hasText: 'All sites' })).toBeVisible();
 
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), rememberedUrlKey))
@@ -187,6 +217,89 @@ test('explicit Dashboard scopes override remembered state; unscoped entry restor
   await page.goto('/en/alerts', { waitUntil: 'domcontentloaded' });
   await expect.poll(() => new URL(page.url()).searchParams.get('siteId')).toBe('site-remembered');
   await expect.poll(() => new URL(page.url()).searchParams.get('severity')).toBe('high');
+});
+
+test('local site scope survives cold unknown scope and browser history without changing global context', async ({
+  page,
+}) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockAlertsApis(page);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/en/alerts?siteId=site-unavailable&severity=critical', {
+    waitUntil: 'domcontentloaded',
+  });
+  const siteScope = page.getByTestId('alerts-site-scope');
+  await expect(siteScope).toHaveText('Site: site-unavailable (Site unavailable)');
+  await expect(siteScope).toHaveAttribute('role', 'alert');
+  const localSite = page.getByRole('combobox', { name: 'Site', exact: true });
+  await expect(localSite).toContainText('site-unavailable');
+  await localSite.click();
+  await page.getByRole('option', { name: 'Kgf Studio', exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('siteId')).toBe('kgf-studio');
+  await expect(siteScope).toHaveText('Site: Kgf Studio');
+  await expect(page.getByRole('combobox').filter({ hasText: 'All sites' })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('severity')).toBe('critical');
+  await page.goBack();
+  await expect(siteScope).toHaveText('Site: site-unavailable (Site unavailable)');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(siteScope).toHaveText('Site: site-unavailable (Site unavailable)');
+  expect(new URL(page.url()).searchParams.get('siteId')).toBe('site-unavailable');
+});
+
+test('explicit Analytics navigation carries chosen list scope and overrides remembered Alerts filters', async ({
+  page,
+}) => {
+  const { user } = await seedLocalSession(page.context(), 'admin');
+  await mockAlertsApis(page, true);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/en/analytics', { waitUntil: 'domcontentloaded' });
+  const rememberedUrlKey = `veyviz:alerts:last-url:${encodeURIComponent(user.tenant.trim().toLowerCase())}`;
+  await page.evaluate((key) => localStorage.setItem(key, 'siteId=old-site&severity=critical&query=old&page=9'), rememberedUrlKey);
+  await page.getByRole('combobox').filter({ hasText: 'All sites' }).click();
+  await page.getByRole('option', { name: 'Kgf Studio', exact: true }).click();
+  await page.getByRole('button', { name: 'Ground Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Operational', exact: true }).click();
+  const link = page.getByRole('link', { name: 'Open Alerts', exact: true });
+  await expect(link).toBeVisible();
+  const target = new URL((await link.getAttribute('href'))!, page.url());
+  for (const [key, value] of Object.entries({
+    siteId: 'kgf-studio',
+    floorId: 'ground-floor',
+    category: 'operational',
+    view: 'incidents',
+    timeBasis: 'detection_event_time',
+  })) {
+    expect(target.searchParams.get(key)).toBe(value);
+  }
+  expect(Number(target.searchParams.get('from'))).toBeLessThan(Number(target.searchParams.get('to')));
+  await expect(link).toHaveAttribute('title', /separate from the aggregate count/);
+  await link.click();
+  await expect(page.getByTestId('alerts-site-scope')).toHaveText('Site: Kgf Studio');
+  const actual = new URL(page.url());
+  for (const key of ['siteId', 'floorId', 'category', 'view', 'timeBasis', 'from', 'to']) {
+    expect(actual.searchParams.get(key)).toBe(target.searchParams.get(key));
+  }
+  for (const key of ['severity', 'query', 'page']) expect(actual.searchParams.get(key)).toBeNull();
+});
+
+test('distinct registry and canonical camera IDs show one named option and preserve the canonical URL', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await mockAlertsApis(page);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/en/alerts?cameraId=cam-05', { waitUntil: 'domcontentloaded' });
+  const camera = page.locator('label').filter({ hasText: /^Camera$/i }).locator('..').getByRole('combobox');
+  await expect(camera).toHaveText('Main Gate Camera');
+  await camera.click();
+  await expect(page.getByRole('option', { name: 'Main Gate Camera', exact: true })).toHaveCount(1);
+  await page.getByRole('option', { name: 'All cameras', exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('cameraId')).toBeNull();
+  await camera.click();
+  await page.getByRole('option', { name: 'Main Gate Camera', exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('cameraId')).toBe('cam-05');
+  await expect(camera).toHaveText('Main Gate Camera');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(camera).toHaveText('Main Gate Camera');
+  expect(new URL(page.url()).searchParams.get('cameraId')).toBe('cam-05');
 });
 
 test('an unavailable camera scope stays selected and reports an error', async ({ page }) => {

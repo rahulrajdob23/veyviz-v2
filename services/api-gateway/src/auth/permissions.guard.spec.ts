@@ -661,6 +661,63 @@ describe('PermissionsGuard', () => {
     await expect(guard.canActivate(context)).resolves.toBe(true);
   });
 
+  it.each([
+    ['GET', '/api/media/forensics/search-a/evidence', true],
+    ['GET', '/api/media/forensics/search-a/evidence/extra', false],
+    ['GET', '/api/media/alerts/alert-a/snapshot', false],
+    ['POST', '/api/media/forensics/search-a/evidence', false],
+  ])('limits scoped media admission to the Forensics evidence GET: %s %s', async (method, url, allowed) => {
+    const { guard, resolver } = createGuard(['forensics.searches.read'], []);
+    (resolver.hasAnyScopedPermission as jest.Mock).mockResolvedValue(true);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }), method, url,
+    });
+    if (allowed) {
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    } else {
+      await expect(guard.canActivate(context)).rejects.toThrow('insufficient permission');
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    ['GET', '/api/alerts/alert-a/deliveries', true],
+    ['GET', '/api/alerts/alert-a/deliveries/extra', false],
+    ['POST', '/api/alerts/alert-a/deliveries', false],
+    ['POST', '/api/alerts/alert-a/deliveries/retry', false],
+  ])('limits scoped delivery-history admission to the owner-checked GET: %s %s', async (method, url, allowed) => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const admission = guard.canActivate(createHttpContext({ user: baseUser(), method, url }));
+    if (allowed) {
+      await expect(admission).resolves.toBe(true);
+      expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    } else {
+      await expect(admission).rejects.toThrow('insufficient permission');
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    ['GET', '/api/media/recordings/recording-a/clip', true],
+    ['GET', '/api/media/recordings/recording-a/thumbnail', true],
+    ['GET', '/api/media/recordings/recording-a/clip/extra', false],
+    ['GET', '/api/media/recordings/recording-a/metadata', false],
+    ['GET', '/api/media/alerts/alert-a/clip', false],
+    ['POST', '/api/media/recordings/recording-a/clip', false],
+  ])('limits scoped recording bytes admission to owner-checked GET routes: %s %s', async (method, url, allowed) => {
+    const { guard, resolver } = createGuard(['recording.files.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const admission = guard.canActivate(createHttpContext({ user: baseUser(), method, url }));
+    if (allowed) {
+      await expect(admission).resolves.toBe(true);
+      expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    } else {
+      await expect(admission).rejects.toThrow('insufficient permission');
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    }
+  });
+
   it('treats alert taxonomy metadata as a scope-aware read route', async () => {
     const reflector = {
       getAllAndOverride: jest.fn().mockReturnValue(['alerts.alerts.read']),

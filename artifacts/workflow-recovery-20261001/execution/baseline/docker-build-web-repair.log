@@ -1,0 +1,21 @@
+ Image workflow-recovery-local-signaling Building 
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+ Image workflow-recovery-local-forensics-service Building 
+ Image workflow-recovery-local-forensics-dependency-facade Building 
+ Image workflow-recovery-local-web Building 
+ Image workflow-recovery-local-alerts-service Building 
+ Image workflow-recovery-local-api-gateway-alerts Building 
+ Image workflow-recovery-local-topology-service Building 
+ Image workflow-recovery-local-recordings-service Building 
+ Image workflow-recovery-local-lpr-service Building 
+ Image workflow-recovery-local-analytics-service Building 
+ Image workflow-recovery-local-api-gateway-core Building 
+ Image workflow-recovery-local-forensics-migrate Building 
+ Image workflow-recovery-local-reports-service Building 
+ Image workflow-recovery-local-iam-service Building 
+ Image workflow-recovery-local-watchlist-service Building 
+ Image workflow-recovery-local-mobile-experience-service Building 
+ Image workflow-recovery-local-device-identity-service Building 
+request returned 500 Internal Server Error for API route and version http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/_ping, check if the server supports the requested API version
+

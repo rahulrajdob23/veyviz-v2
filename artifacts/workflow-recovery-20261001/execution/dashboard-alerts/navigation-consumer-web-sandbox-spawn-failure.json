@@ -1,0 +1,14 @@
+{
+  "capturedFrom": "Original native-build tool output and retained last error lines; initial log copy failed because package working directory was used with repository-relative artifact path",
+  "command": "rtk proxy node node_modules/next/dist/bin/next build",
+  "workingDirectory": "apps/web",
+  "exitCode": 1,
+  "phase": "Checking validity of types",
+  "error": {
+    "message": "spawn EPERM",
+    "code": "EPERM",
+    "errno": -4048,
+    "syscall": "spawn"
+  },
+  "nextAction": "Same command with native subprocess access; no source/dependency changes"
+}

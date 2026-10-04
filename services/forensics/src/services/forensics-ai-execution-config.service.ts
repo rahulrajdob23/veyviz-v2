@@ -8,6 +8,10 @@ import {
 import { AiObservedIntervalSchema, AiRouteIdSchema } from '@veyviz/contracts';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
+import {
+  ForensicsAssignmentValidationRequestSchema,
+  ForensicsAssignmentValidationReplySchema,
+} from '@veyviz/contracts/dist/forensics-assignment-validation-v1';
 import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.client';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { lockAiInboxTenant } from './ai-inbox.store';
@@ -73,6 +77,24 @@ export class ForensicsAiExecutionConfigService implements ForensicsAiFaceSearchC
       [tenantId, serviceClientId],
     );
     return result.rows[0] ? toConfig(result.rows[0]) : null;
+  }
+
+  async validateAssignmentProfile(raw: unknown) {
+    const request = ForensicsAssignmentValidationRequestSchema.parse(raw);
+    if (Object.keys(request.requestedCapabilityVersions).length !== 1 ||
+      request.requestedCapabilityVersions['forensics.face_search.v1'] !== '1' ||
+      request.kinds.length !== 1 || request.kinds[0] !== 'read_investigation')
+      throw new BadRequestException('Unsupported Forensics assignment profile');
+    if (!['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''))
+      throw new ServiceUnavailableException('Forensics AI job intake is unavailable');
+    const config = await this.currentActive(request.tenantId, request.serviceClientId);
+    return ForensicsAssignmentValidationReplySchema.parse({
+      validationRevision: `forensics-face-search-v1-config-${config.revision}`,
+      capabilityVersions: { 'forensics.face_search.v1': '1' },
+      // ponytail: new server policy allows one active request; raise after throughput evidence.
+      capabilityLimits: { 'forensics.face_search.v1': 1 },
+      kinds: ['read_investigation'],
+    });
   }
 
   async revise(tenantId: string, serviceClientId: string, raw: unknown, actorSub: string) {

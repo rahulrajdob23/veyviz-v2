@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-10-01T19:08:08.757Z",
+  "layer": "Standalone real clip decode; product upload/playback not yet proved",
+  "playback": {
+    "durationSeconds": 16.466667,
+    "width": 1280,
+    "height": 720,
+    "currentTime": 2.017588,
+    "decodedFrames": 34,
+    "error": null
+  },
+  "afterSeek": {
+    "currentTime": 8.245301,
+    "decodedFrames": 42
+  }
+}

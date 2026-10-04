@@ -1,0 +1,3 @@
+[Nest] 15768  - 04/10/2026, 10:15:35 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 15768  - 04/10/2026, 10:15:35 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+{"receipt":"MR03-independent-cold-2026-10-04T04-45-30.284Z-2ef267a3-f11b-445a-838c-cae31b1f81f2.json","completed":true,"caseChecks":6,"custodyChecks":1}

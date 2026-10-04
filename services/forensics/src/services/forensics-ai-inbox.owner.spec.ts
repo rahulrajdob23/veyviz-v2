@@ -162,6 +162,28 @@ describe('Forensics AI inbox owner', () => {
     };
   };
 
+  it('refuses cancelled result application under the owner search lock', async () => {
+    const cancelled = search();
+    cancelled.tasks[0].internalStatus = 'cancelled';
+    cancelled.tasks[0].status = 'error';
+    const { owner, store } = makeOwner(cancelled);
+    await expect(owner.apply(request, result(), {} as never)).rejects.toThrow('Forensics task is cancelled');
+    expect(store.getSearchForUpdateTx).toHaveBeenCalled();
+    expect(store.saveSearchTx).not.toHaveBeenCalled();
+    expect(cancelled.results).toEqual([]);
+  });
+
+  it('refuses the committed recording exclusive end inside locked AI application and accepts the exact start', async () => {
+    const job = search(); job.source = { ...source, recordingInterval: { from, to, basis: 'recordings_owner' } };
+    const { owner, store } = makeOwner(job);
+    const match = { id: 'boundary-match', personId: 'person-1', cameraId: 'camera-1', confidence: 0.95, capturedAt: to, evidenceRef: 'evidence-1' };
+    const facts = { schemaVersion: 'veyviz.forensics.face-search-result.v1', matches: [match] };
+    await expect(owner.apply(request, result(facts), {} as never)).rejects.toThrow('outside the committed recording interval');
+    expect(store.saveSearchTx).not.toHaveBeenCalled(); expect(job.results).toEqual([]);
+    await expect(owner.apply(request, result({ ...facts, matches: [{ ...match, capturedAt: from }] }), {} as never)).resolves.toBeUndefined();
+    expect(job.results).toHaveLength(1);
+  });
+
   it('authorizes only a committed task backed by a currently readable registered recording', async () => {
     const { owner, dependencies } = makeOwner();
     await expect(owner.assertCommittedSource(request)).resolves.toBeUndefined();

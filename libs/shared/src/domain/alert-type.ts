@@ -281,4 +281,13 @@ export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
     isDefault: true,
     enabled: true,
   },
+  {
+    key: 'lpr_visit_escalated',
+    label: 'Vehicle visit escalated',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    description: 'Operator escalated a vehicle visit for response in the LPR workflow.',
+    isDefault: true,
+    enabled: true,
+  },
 ];

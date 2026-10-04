@@ -194,6 +194,61 @@ function completeSearch(items: ForensicsSearchStatus['items'] = []): ForensicsSe
 }
 
 test.describe('Forensics workspace', () => {
+  test('recovers a cancelled job after a lost response and cold reload (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    let status = buildSearchStatus('running');
+    await page.route('**/web-api/forensics/searches/**', async route => {
+      if (route.request().method() === 'POST') {
+        expect(new URL(route.request().url()).pathname).toBe(`/web-api/forensics/searches/${status.id}/cancel`);
+        expect(route.request().postDataJSON()).toEqual({});
+        status = { ...status, status: 'error', cancellation: { code: 'user_cancelled', cancelledAt: '2026-04-18T02:30:00.000Z', cancelledBy: 'user-nina', cancelledTaskCount: 2 } };
+        await route.abort('failed');
+      } else {
+        await route.fulfill({ json: { data: status } });
+      }
+    });
+    await page.goto(`/en/forensics?searchId=${status.id}`);
+    await page.getByTestId('forensics-cancel-search').click();
+    await expect(page.getByTestId('forensics-job-actions')).toContainText('Search cancelled');
+    await expect(page.getByTestId('forensics-cancel-search')).toHaveCount(0);
+    await expect(page.getByTestId('forensics-job-actions').getByRole('alert')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('forensics-job-actions')).toContainText('Search cancelled');
+  });
+
+  test('keeps an uncertain retry key through reload and links its previous attempt (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const previous = buildSearchStatus('error', { source: { type: 'recording', recordingId: 'recording-1', cameraId: 'cam-entrance', siteId: 'site-hq' } });
+    const next = { ...previous, id: 'search-20260418-0002', status: 'queued' as const, predecessorSearchId: previous.id };
+    const keys: string[] = [];
+    await page.route('**/web-api/forensics/searches/**', async route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (route.request().method() === 'POST') {
+        expect(pathname).toBe(`/web-api/forensics/searches/${previous.id}/retry`);
+        const body = route.request().postDataJSON();
+        expect(Object.keys(body)).toEqual(['retryKey']);
+        keys.push(body.retryKey);
+        if (keys.length === 1) await route.abort('failed');
+        else await route.fulfill({ json: { data: next } });
+      } else await route.fulfill({ json: { data: pathname.endsWith(next.id) ? next : previous } });
+    });
+    await page.goto(`/en/forensics?searchId=${previous.id}`);
+    await page.getByTestId('forensics-retry-search').click();
+    await expect(page.getByTestId('forensics-job-actions').getByRole('alert')).toContainText('could not be confirmed');
+    await page.reload();
+    await page.getByTestId('forensics-retry-search').click();
+    await expect(page).toHaveURL(new RegExp(`searchId=${next.id}`));
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+    await expect(page.getByTestId('forensics-previous-search')).toHaveAttribute('href', new RegExp(`searchId=${previous.id}`));
+    await page.getByTestId('forensics-previous-search').click();
+    await expect(page.getByTestId('forensics-retry-search')).toBeVisible();
+  });
+
   test('lets investigators choose an approved URL source in the UI and submit a durable search request', async ({
     page,
   }) => {

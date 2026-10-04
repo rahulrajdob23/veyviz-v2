@@ -1,0 +1,31 @@
+{
+  "artifact": "summary-admission-real-analytics-2026-10-02T11-10-51.299Z-875d2c08-a171-4159-b345-444f2aafae13.json",
+  "completed": false,
+  "stage": "fresh_reports_summary_admission",
+  "checks": [
+    {
+      "name": "actual Topology policy/publication/readiness creates one derived count source",
+      "passed": true,
+      "calibrationVersion": 1,
+      "cursor": "2",
+      "configurationHash": "03acb196f143638b453d38cdf74c4fc792c849e10f182e867f3e54d8fcb87781"
+    },
+    {
+      "name": "actual count_zone TCP ingest is read as available7 by unchanged native operator-facts factory",
+      "passed": true,
+      "operatorFactHash": "e6206a948bf204e1d83d5f8a1166073c212c3edc29558a864aeb0bd887992ba2",
+      "persistedEvents": 1,
+      "broadcasts": 1
+    },
+    {
+      "name": "R16 en: native available Analytics admits non-null summary input; AIoff noHTTP",
+      "passed": true,
+      "metricHash": "a5de078749995150d14f80b6f8aa83974c93dba9589b452a8a30b78ba69a5501",
+      "frozenInputHash": "e8bc263a213fcb513abf1407d10e232e1659e4d451017b1c367f9236601cfb94"
+    }
+  ],
+  "error": {
+    "name": "AssertionError",
+    "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '{\"kpis\":{\"mallPeopleEstimate\":null,\"peakOccupancy\":null,\"peakTime\":null,\"avgDwellTime\":null,\"cameraHealth\":null,\"cameraTotal\":1,\"cameraOffline\":0,\"totalEntries\":null,\"floorsMonit"
+  }
+}

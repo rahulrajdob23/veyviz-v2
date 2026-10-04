@@ -3,6 +3,26 @@ import type { ForensicsSearchRecord } from '../../services/forensics.types';
 import { ForensicsOwnerFacade } from './forensics-owner.facade';
 
 describe('ForensicsOwnerFacade', () => {
+  it('carries the committed original recording offset after scoped result filtering', () => {
+    const facade = Object.create(ForensicsOwnerFacade.prototype) as ForensicsOwnerFacade;
+    const record = { id: 'search-offset', tenantId: 'tenant-a', status: 'done', createdAt: '2026-10-02T00:00:00.000Z',
+      updatedAt: '2026-10-02T00:01:00.000Z', people: [], tasks: [], errors: [],
+      source: { type: 'recording', recordingId: 'recording-a', cameraId: 'cam-1',
+        url: 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/original.mp4?Signature=secret',
+        recordingInterval: { from: '2026-10-02T00:00:00.000Z', to: '2026-10-02T00:00:16.470Z', basis: 'recordings_owner' } },
+      results: [
+        { id: 'hidden', personId: 'p1', personName: 'P1', cameraId: 'cam-2', capturedAt: '2026-10-02T00:00:01.000Z', recordingUrl: 'gs://private-evidence/tenants/tenant-a/original.mp4' },
+        { id: 'visible', personId: 'p1', personName: 'P1', cameraId: 'cam-1', capturedAt: '2026-10-02T00:00:05.000Z', recordingUrl: 'gs://private-evidence/tenants/tenant-a/original.mp4' },
+      ],
+    } as unknown as ForensicsSearchRecord;
+    const projected = facade.project(record, new Set(['cam-1']));
+    expect(projected.items).toHaveLength(1);
+    expect(projected.items[0].recordingUrl).toBe('/web-api/media/forensics/search-offset/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D#t=5');
+    expect(JSON.stringify(projected)).not.toMatch(/storage.googleapis|private-evidence|Signature|secret/);
+    expect(record.results).toHaveLength(2);
+    expect(record.source.url).toContain('Signature=secret');
+  });
+
   const originalEnv = { ...process.env };
 
   afterEach(() => {

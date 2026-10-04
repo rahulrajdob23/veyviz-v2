@@ -1,0 +1,92 @@
+{
+  "capturedAt": "2026-10-02T18:02:13.151Z",
+  "checks": [
+    {
+      "name": "Explicit owned scope overrides conflicting remembered filters on cold staging load",
+      "status": "pass",
+      "actual": {
+        "actualOwnedHttp": 200,
+        "rememberedOverride": true,
+        "keys": [
+          "siteId",
+          "cameraId",
+          "type",
+          "severity",
+          "category",
+          "from",
+          "to",
+          "view",
+          "sort",
+          "sortDirection",
+          "page",
+          "limit"
+        ]
+      }
+    },
+    {
+      "name": "Reset filters clears visible search, scoped URL and stored filter/pagination state",
+      "status": "pass",
+      "actual": {
+        "noScopedUrl": true,
+        "noStoredPreference": true,
+        "defaultPagination": true,
+        "emptySearch": true
+      }
+    },
+    {
+      "name": "Leaving for Analytics and returning after reset does not restore the old scope",
+      "status": "pass",
+      "actual": {
+        "returnAndReloadClear": true
+      }
+    }
+  ],
+  "blockedMutations": 6,
+  "businessWrites": 0,
+  "mockedProductReplies": false,
+  "responses": [
+    {
+      "status": 200,
+      "queryKeys": [
+        "page",
+        "limit",
+        "view",
+        "cameraId",
+        "siteId",
+        "type",
+        "severity",
+        "category",
+        "from",
+        "to"
+      ],
+      "ownedCamera": true
+    },
+    {
+      "status": 200,
+      "queryKeys": [
+        "page",
+        "limit",
+        "view"
+      ],
+      "ownedCamera": false
+    },
+    {
+      "status": 200,
+      "queryKeys": [
+        "page",
+        "limit",
+        "view"
+      ],
+      "ownedCamera": false
+    }
+  ],
+  "limitations": [
+    "Existing deployed staging code and actual human login. This does not test unreleased local fixes or accept every DA02/DA03 navigation variant. No business records changed; browser preference state is isolated to this context."
+  ],
+  "completed": true,
+  "finishedAt": "2026-10-02T18:02:20.370Z",
+  "sourceHashes": {
+    "apps/web/app/[locale]/alerts/page.tsx": "c228fb4731a0ed5c37762356900948ae073223bb855ab4be9b6904d28083dfde",
+    "apps/web/lib/alerts-url-state.ts": "445661feb38c5462ef71d947b66a85eee61c33ef43eb48ff109f922aa257ebd5"
+  }
+}

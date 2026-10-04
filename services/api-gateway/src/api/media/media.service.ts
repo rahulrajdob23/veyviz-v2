@@ -1,6 +1,8 @@
 import {
   BadRequestException,
+  GoneException,
   Injectable,
+  Optional,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -25,6 +27,8 @@ import {
 } from '@veyviz/contracts';
 import { withInternalToken } from '../../common/internal-payload';
 import { getPrincipalIds } from '../../common/request-principal';
+import { ForensicsService } from '../forensics/forensics.service';
+import type { ForensicsMediaPath } from '@veyviz/contracts';
 
 type AlertMediaKind = 'preview' | 'clip' | 'download';
 type LprSnapshotKind = 'entry' | 'exit';
@@ -61,6 +65,7 @@ export class MediaService {
   constructor(
     private readonly storageService: StorageService,
     private readonly permissionsResolver: PermissionsResolverService,
+    @Optional() private readonly forensicsService?: ForensicsService,
   ) {
     const recordingsHost = process.env.RECORDINGS_SERVICE_HOST?.trim();
     if (!recordingsHost) {
@@ -91,6 +96,24 @@ export class MediaService {
       portEnvKeys: ['LPR_SERVICE_PORT', 'LPR_PORT'],
       defaultHost: 'lpr-service',
     });
+  }
+
+  async streamForensicsEvidence(input: MediaStreamInput & {searchId:string;mediaPath:ForensicsMediaPath}) {
+    if (!this.forensicsService) throw new ServiceUnavailableException('Forensics media owner is unavailable');
+    const metadata = await this.forensicsService.getEvidenceMetadata(input.searchId, input.mediaPath, input.tenantId, input.user, input.sourceIp);
+    // Current job and result scope are checked by Forensics before returning this private reference.
+    if (metadata.tenantId !== input.tenantId || !this.isTenantScopedObjectKey(input.tenantId, metadata.objectKey)) {
+      throw new NotFoundException('Forensics evidence not found');
+    }
+    const result = await this.createPrivateMediaReadStream(metadata.bucket, metadata.objectKey, {rangeHeader:input.rangeHeader});
+    const contentType = result.contentType?.split(';')[0].trim().toLowerCase();
+    if (!contentType || !['image/jpeg','image/png','image/webp','video/mp4'].includes(contentType)) {
+      result.stream.destroy();
+      throw new GoneException('Forensics evidence content type is unavailable');
+    }
+    return {...result, contentType, headers:{...result.headers, 'cache-control':'private, no-store',
+      'referrer-policy':'no-referrer', 'x-content-type-options':'nosniff'},
+      contentDisposition:'inline'};
   }
 
   ingestRecording(dto: RecordingIngestInput, tenantId: string) {

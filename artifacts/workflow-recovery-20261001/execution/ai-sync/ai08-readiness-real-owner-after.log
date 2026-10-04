@@ -1,0 +1,4 @@
+[AI08] source_dist_guard_passed
+[AI08] readiness_setup
+[AI08] readiness_actual_path
+{"status":"passed_with_declared_boundaries","receipt":"ai08-applied-identity-1ba10877-4b1b-496b-ad2a-3f98215f317d.json","cases":[{"name":"readiness","status":"passed_with_declared_boundaries"}]}

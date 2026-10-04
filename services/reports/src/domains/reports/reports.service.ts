@@ -3,6 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   ReportSettingsService,
   normalizeReportRecipientEmails,
+  normalizeReportRecipientSites,
+  type ReportRecipientSites,
   type ReportSettingsInput,
 } from '../../services/report-settings.service';
 import { ReportsService } from '../../services/reports.service';
@@ -27,6 +29,7 @@ import {
   type ReportRunContext,
 } from '@veyviz/shared/dist/domain/report-run-context';
 import { createReportsNatsTenantContextFromAuthenticatedTenant } from '../../events/reports-nats-publisher';
+import { reportArtifactReadRequestSchema, reportArtifactHistoryRequestSchema } from '@veyviz/contracts/dist/report-artifact-access';
 
 type LocaleMessage = {
   locale?: string;
@@ -62,6 +65,7 @@ type ReportSettingsMessage = InternalMessage & {
       enabled?: boolean;
       recipients?: string[];
       useConfiguredRecipients?: boolean;
+      recipientSites?: ReportRecipientSites[];
     };
   };
 };
@@ -92,6 +96,7 @@ type ReportsRunMessage = InternalMessage & {
 } & LocaleMessage;
 
 type ReportsTemplateMessage = InternalMessage & {
+  idempotencyKey?: string;
   windowMs?: number;
   site?: string;
 } & LocaleMessage;
@@ -118,6 +123,17 @@ type PdfUploadPayload = {
 
 @Injectable()
 export class ReportsDomainService {
+  artifactRead(payload: Record<string, unknown>) {
+    requireInternalServiceToken(payload);
+    const input = reportArtifactReadRequestSchema.parse(payload);
+    return this.reports.readArtifact(input.tenantId, input.reportRunId, input.allowedCameraIds, input.includeBytes);
+  }
+
+  artifactHistory(payload: Record<string, unknown>) {
+    requireInternalServiceToken(payload);
+    const input = reportArtifactHistoryRequestSchema.parse(payload);
+    return this.reports.artifactHistory(input.tenantId, input.allowedCameraIds);
+  }
   constructor(
     private readonly reportSettings: ReportSettingsService,
     private readonly reports: ReportsService,
@@ -142,6 +158,7 @@ export class ReportsDomainService {
         : Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     return {
       reportRunId: this.resolveReportRunId(payload.tenantId, payload.idempotencyKey, now),
+      ...(payload.idempotencyKey?.trim() ? { relativeWindow: true } : {}),
       tenantId: payload.tenantId,
       site: payload.site,
       locale,
@@ -211,6 +228,12 @@ export class ReportsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const settings = this.requireSettingsInput(payload);
+    if (settings.delivery?.email?.recipientSites !== undefined) {
+      const emails = normalizeReportRecipientEmails(settings.delivery.email.recipients ?? settings.emails);
+      const assignments = normalizeReportRecipientSites(settings.delivery.email.recipientSites, emails, true);
+      await this.reports.validateReportRecipientSites(tenantId, assignments);
+      settings.delivery.email.recipientSites = assignments;
+    }
     return this.reportSettings.setSettings(tenantId, settings);
   }
 
@@ -221,8 +244,6 @@ export class ReportsDomainService {
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
-    const from = Date.parse(context.from);
-    const to = Date.parse(context.to);
     const templateData = await this.reports.buildTemplateData(
       windowMs,
       site,
@@ -231,9 +252,10 @@ export class ReportsDomainService {
       context,
     );
     const i18n = createReportI18n(context);
+    const frozenContext = templateData.meta.runContext ?? context;
 
     return {
-      window: { from, to },
+      window: { from: Date.parse(frozenContext.from!), to: Date.parse(frozenContext.to!) },
       site: context.site,
       display: {
         locale: i18n.locale,
@@ -252,7 +274,7 @@ export class ReportsDomainService {
     const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
     const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context);
-    return { data };
+    return { data, html: this.reports.renderTemplateHtml(data) };
   }
 
   async templateHtml(payload: ReportsTemplateMessage) {
@@ -285,6 +307,9 @@ export class ReportsDomainService {
       payload,
       context,
       createReportsNatsTenantContextFromAuthenticatedTenant(tenantId),
+      (normalizeReportRecipientEmails(payload.delivery?.email?.recipients).length ||
+        normalizeReportRecipientEmails(payload.recipients).length)
+        ? 'explicit' : 'configured',
     );
   }
 
@@ -366,6 +391,7 @@ export class ReportsDomainService {
         payload.site,
         recipients,
         payload,
+        { tenantId, reportRunId: filename },
       );
     }
     return { ok: true, filename, link };
@@ -400,7 +426,8 @@ export class ReportsDomainService {
     }
     const recipients = await this.resolveRecipients(tenantId, payload);
     this.requireDeliveryRecipients(sendEmail, recipients);
-    await this.reports.sendAttachmentOnlyEmail(filename, buffer, payload.site, recipients, payload);
+    await this.reports.sendAttachmentOnlyEmail(filename, buffer, payload.site, recipients, payload,
+      { tenantId, reportRunId: filename });
     return { ok: true, filename };
   }
 

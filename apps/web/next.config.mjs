@@ -37,6 +37,9 @@ const nextConfig = {
     ],
   },
   experimental: {
+    // Middleware rejects >20 MiB for every Web API upload. Keep one bounded MiB
+    // of overflow so Next does not truncate a valid body before that check.
+    middlewareClientMaxBodySize: '21mb',
     // Next.js 15 devtools segment explorer is crashing this workspace during
     // app-router navigation in `next dev`, which blocks responsive regression tests.
     devtoolSegmentExplorer: false,

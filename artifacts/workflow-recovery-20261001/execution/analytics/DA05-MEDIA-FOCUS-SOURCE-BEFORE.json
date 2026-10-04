@@ -1,0 +1,20 @@
+{
+  "at": "2026-10-03T04:53:49.917Z",
+  "records": [
+    {
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-focus-source-before/apps__web__app__[locale]__alerts__page.tsx",
+      "sha256": "0884450e62cdbc27a54f4c5508fb21bd370f35303e1f0040fed0a3d2140a5fb3"
+    },
+    {
+      "file": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-focus-source-before/apps__web__components__dashboard__hub-dashboard.tsx",
+      "sha256": "000c2df9fab7d489893de61ab20f657c6cdf7f930408f1cf41d3ba50efb7c47c"
+    },
+    {
+      "file": "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-focus-source-before/apps__web__tests__e2e__alerts-media-dialog.spec.ts",
+      "sha256": "5263f86552b81a4c65a2dde3d7856889db1d20244a6b2620cc6c91c154c829c6"
+    }
+  ]
+}

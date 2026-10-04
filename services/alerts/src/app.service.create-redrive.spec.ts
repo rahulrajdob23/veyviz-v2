@@ -37,9 +37,12 @@ describe('AppService.create re-drives notification for an already-stored alert',
     connection?: any;
     incidentModel?: any;
     incidentJournal?: any;
+    camera?: Record<string, unknown>;
+    mediaWinner?: Record<string, unknown>;
   }) => {
     const dailyUpdateOne = jest.fn(async () => undefined);
     const findOne = jest.fn(() => leanExec(options.findOneResults.shift()));
+    const findOneAndUpdate = jest.fn((..._args: unknown[]) => leanExec(options.mediaWinner));
     const saved: Record<string, unknown>[] = [];
     const saveOptions: unknown[] = [];
     const saveOperations: string[] = [];
@@ -62,6 +65,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
       });
     }
     (AlertModel as any).findOne = findOne;
+    (AlertModel as any).findOneAndUpdate = findOneAndUpdate;
     (AlertModel as any).db = Object.assign(
       {
         collection: jest.fn(() => ({ updateOne: dailyUpdateOne })),
@@ -74,7 +78,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
 
     const cameraModel = {
       findOne: () => ({
-        lean: async () => ({ id: 'cam-1', name: 'Front Door' }),
+        lean: async () => ({ id: 'cam-1', name: 'Front Door', ...options.camera }),
       }),
     };
     const emptyModel = { findOne: () => ({ lean: async () => null }) };
@@ -115,6 +119,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
       handleAlert,
       dailyUpdateOne,
       findOne,
+      findOneAndUpdate,
       saved,
       saveOptions,
       saveOperations,
@@ -412,5 +417,222 @@ describe('AppService.create re-drives notification for an already-stored alert',
     expect(saveOperations).toEqual(['insert', 'insert']);
     expect(committedAlertInserts).toBe(1);
     expect(handleAlert).toHaveBeenCalledTimes(1);
+  });
+
+  describe('same-owner late media arrival', () => {
+    const key = (file: string) => 'tenants/tenant-a/alerts/alert-1/' + file;
+    const mediaDto = () =>
+      ({
+        ...(dto() as any),
+        snapshotBucket: 'owned-alerts',
+        snapshotObjectKey: key('snapshot.png'),
+        alertRecordingBucket: 'owned-alerts',
+        alertRecordingObjectKey: key('clip.mp4'),
+      }) as any;
+    beforeEach(() => {
+      process.env.GCS_ALERTS_BUCKET = 'owned-alerts';
+    });
+    afterEach(() => {
+      delete process.env.GCS_ALERTS_BUCKET;
+    });
+
+    it('fills missing references through create without reinserting facts or replacing retained payload/routing', async () => {
+      const old = storedAlert();
+      const winner = {
+        ...old,
+        snapshotBucket: 'owned-alerts',
+        snapshotObjectKey: key('snapshot.png'),
+        alertRecordingBucket: 'owned-alerts',
+        alertRecordingObjectKey: key('clip.mp4'),
+      };
+      const f = buildService({ findOneResults: [old], mediaWinner: winner });
+      (f.service as any).linkAlertToIncident = jest
+        .fn()
+        .mockResolvedValue({ id: 'incident-1' });
+      await expect(f.service.create(mediaDto(), 'tenant-a')).resolves.toEqual({
+        id: 'alert-1',
+        incidentId: 'incident-1',
+      });
+      expect(f.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(f.findOneAndUpdate.mock.calls[0][0]).toEqual({
+        _id: old._id,
+        tenantId: 'tenant-a',
+        id: 'alert-1',
+        cameraId: 'cam-1',
+        siteId: null,
+        ts: TS,
+        type: 'intrusion',
+      });
+      expect(f.saved).toHaveLength(0);
+      expect(f.dailyUpdateOne).not.toHaveBeenCalled();
+      expect(f.handleAlert).toHaveBeenCalledTimes(1);
+      expect(f.handleAlert.mock.calls[0][0]).toMatchObject({
+        id: 'alert-1',
+        payload: { note: 'stored payload' },
+        notifications: old.notifications,
+      });
+      expect(old).not.toHaveProperty('snapshotObjectKey');
+    });
+
+    it('fills only missing media after losing the insert race without another daily count', async () => {
+      const winner = storedAlert({
+        snapshotBucket: 'owned-alerts',
+        snapshotObjectKey: key('snapshot.png'),
+        alertRecordingBucket: 'owned-alerts',
+        alertRecordingObjectKey: key('clip.mp4'),
+      });
+      const f = buildService({
+        findOneResults: [null, storedAlert()],
+        saveError: Object.assign(new Error('duplicate'), { code: 11000 }),
+        mediaWinner: winner,
+      });
+      await f.service.create(mediaDto(), 'tenant-a');
+      expect(f.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(f.dailyUpdateOne).not.toHaveBeenCalled();
+      expect(f.handleAlert).toHaveBeenCalledTimes(1);
+      expect(f.handleAlert.mock.calls[0][0]).toMatchObject({
+        id: 'alert-1',
+        tenantId: 'tenant-a',
+        payload: { note: 'stored payload' },
+      });
+    });
+
+    it.each([
+      { id: 'other' },
+      { tenantId: 'other' },
+      { cameraId: 'other' },
+      { siteId: 'other' },
+      { ts: TS + 1 },
+      { type: 'other' },
+    ])(
+      'refuses changed immutable identity %j before attaching refs',
+      async (changed) => {
+        const f = buildService({ findOneResults: [] });
+        await expect(
+          (f.service as any).fillMissingAlertMedia(
+            storedAlert(changed),
+            mediaDto(),
+            'tenant-a',
+            'cam-1',
+            undefined,
+            'intrusion',
+          ),
+        ).rejects.toThrow('retained alert identity');
+        expect(f.findOneAndUpdate).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      'tenants/foreign/alerts/alert-1/snapshot.png',
+      'tenants/tenant-a/alerts/other/snapshot.png',
+    ])('refuses a foreign owner key %s', async (snapshotObjectKey) => {
+      const f = buildService({ findOneResults: [] });
+      await expect(
+        (f.service as any).fillMissingAlertMedia(
+          storedAlert(),
+          { ...mediaDto(), snapshotObjectKey },
+          'tenant-a',
+          'cam-1',
+          undefined,
+          'intrusion',
+        ),
+      ).rejects.toThrow('owner scope');
+      expect(f.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('preserves existing winner refs and ignores URL-only attachments', async () => {
+      const f = buildService({ findOneResults: [] });
+      const retained = storedAlert({
+        snapshotBucket: 'owned-alerts',
+        snapshotObjectKey: key('original.png'),
+      });
+      await expect(
+        (f.service as any).fillMissingAlertMedia(
+          retained,
+          {
+            ...(dto() as any),
+            snapshotBucket: 'foreign',
+            snapshotObjectKey: 'foreign/key',
+          },
+          'tenant-a',
+          'cam-1',
+          undefined,
+          'intrusion',
+        ),
+      ).resolves.toBe(retained);
+      const unavailable = storedAlert();
+      await expect(
+        (f.service as any).fillMissingAlertMedia(
+          unavailable,
+          { ...(dto() as any), snapshotUrl: 'https://arbitrary.invalid/image' },
+          'tenant-a',
+          'cam-1',
+          undefined,
+          'intrusion',
+        ),
+      ).resolves.toBe(unavailable);
+      expect(f.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('attaches only missing top-level canonical media while retaining the committed episode hash and payload', async () => {
+      const canonical = { ...storedAlert(), ruleEpisodePayloadHash: 'first-commit', ruleEpisodeOperation: 'open' };
+      const winner = { ...canonical, snapshotBucket: 'owned-alerts', snapshotObjectKey: key('canonical.png') };
+      const f = buildService({ findOneResults: [], mediaWinner: winner });
+      await expect((f.service as any).fillMissingAlertMedia(canonical, { ...(dto() as any), snapshotBucket: 'owned-alerts', snapshotObjectKey: key('canonical.png') }, 'tenant-a', 'cam-1', undefined, 'intrusion')).resolves.toBe(winner);
+      expect(f.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      const pipeline = f.findOneAndUpdate.mock.calls[0][1] as Array<{ $set: Record<string, unknown> }>;
+      expect(Object.keys(pipeline[0].$set)).toEqual(['snapshotBucket', 'snapshotObjectKey']);
+      expect(winner.ruleEpisodePayloadHash).toBe(canonical.ruleEpisodePayloadHash);
+      expect(winner.payload).toBe(canonical.payload);
+      expect(f.saved).toHaveLength(0);
+      expect(f.dailyUpdateOne).not.toHaveBeenCalled();
+      expect(f.handleAlert).not.toHaveBeenCalled();
+    });
+
+    it('uses the atomic returned winner when a competing arrival already supplied references', async () => {
+      const winner = storedAlert({
+        snapshotBucket: 'owned-alerts',
+        snapshotObjectKey: key('winner.png'),
+      });
+      const f = buildService({ findOneResults: [], mediaWinner: winner });
+      await expect(
+        (f.service as any).fillMissingAlertMedia(
+          storedAlert(),
+          {
+            ...(dto() as any),
+            snapshotBucket: 'owned-alerts',
+            snapshotObjectKey: key('loser.png'),
+          },
+          'tenant-a',
+          'cam-1',
+          undefined,
+          'intrusion',
+        ),
+      ).resolves.toBe(winner);
+      expect(f.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('preserves the exact canonical site on creation and refuses a case-different site assertion', async () => {
+    const f = buildService({
+      findOneResults: [null],
+      camera: { siteId: 'site-O1' },
+    });
+    await f.service.create(
+      { ...(dto() as any), siteId: 'site-O1' } as never,
+      'tenant-a',
+    );
+    expect(f.saved[0].siteId).toBe('site-O1');
+    const wrong = buildService({
+      findOneResults: [],
+      camera: { siteId: 'site-O1' },
+    });
+    await expect(
+      wrong.service.create(
+        { ...(dto() as any), siteId: 'site-o1' } as never,
+        'tenant-a',
+      ),
+    ).rejects.toThrow('does not match camera');
+    expect(wrong.findOne).not.toHaveBeenCalled();
   });
 });

@@ -1,11 +1,8 @@
 /**
- * Pack-14 Phase A: the V2 command names are declared but NOT registered.
+ * Registered V2 handlers must be cataloged; future declarations must remain absent.
  *
- * The load-bearing claim this file pins is the absence: none of these names may appear in the
- * generated catalog while no handler and no sender exists. If one does appear, either a lane wired
- * a handler without regenerating the catalog, or the catalog gained a phantom — both are the class
- * of defect `contracts:check` exists to catch, and both must be loud here rather than discovered
- * at deploy.
+ * Implemented routes must appear in the generated catalog. Future declarations must stay absent
+ * until handlers or senders exist. The source inventory and compiled catalog are checked together.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,7 +58,7 @@ test('the three groups compose into the whole surface with nothing dropped', () 
   assert.deepEqual(Object.values(MEASUREMENT_V2_COMMANDS).sort(), grouped);
 });
 
-test('no V2 command is in the generated catalog yet, because none has a handler', () => {
+test('implemented V2 commands are cataloged while unimplemented doors remain absent', () => {
   // Guard the guard: an empty or missing catalog would make the assertions below vacuously true.
   assert.ok(INTERNAL_COMMAND_SET instanceof Set, 'generated catalog did not load');
   assert.ok(
@@ -69,11 +66,16 @@ test('no V2 command is in the generated catalog yet, because none has a handler'
     'generated catalog looks empty; the check below would pass on nothing',
   );
 
+  const implemented = new Set([
+    MEASUREMENT_V2_TOPOLOGY_COMMANDS.projectConfiguration,
+    MEASUREMENT_V2_INGEST_COMMANDS.submitFrame,
+    ...Object.values(MEASUREMENT_V2_EPISODE_COMMANDS),
+  ]);
   for (const command of Object.values(MEASUREMENT_V2_COMMANDS)) {
     assert.equal(
       INTERNAL_COMMAND_SET.has(command),
-      false,
-      `${command} is in the generated catalog: either a handler was wired without regenerating, or the catalog gained a phantom`,
+      implemented.has(command),
+      `${command} catalog registration does not match its implemented door`,
     );
   }
 });

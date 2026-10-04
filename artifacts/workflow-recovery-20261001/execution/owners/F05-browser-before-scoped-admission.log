@@ -1,0 +1,44 @@
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"module_load","state":"started","capturedAt":"2026-10-03T04:19:11.655Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"module_load","state":"completed","capturedAt":"2026-10-03T04:19:22.470Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"mongo_connect","state":"started","capturedAt":"2026-10-03T04:19:22.472Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"mongo_connect","state":"completed","capturedAt":"2026-10-03T04:19:22.556Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_sites","state":"started","capturedAt":"2026-10-03T04:19:22.571Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_sites","state":"completed","capturedAt":"2026-10-03T04:19:22.751Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_cameras","state":"started","capturedAt":"2026-10-03T04:19:22.753Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_cameras","state":"completed","capturedAt":"2026-10-03T04:19:22.767Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_iam_bindings","state":"started","capturedAt":"2026-10-03T04:19:22.768Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_iam_bindings","state":"completed","capturedAt":"2026-10-03T04:19:22.789Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_iam_permissions","state":"started","capturedAt":"2026-10-03T04:19:22.790Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_iam_permissions","state":"completed","capturedAt":"2026-10-03T04:19:22.801Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_watchlist","state":"started","capturedAt":"2026-10-03T04:19:22.836Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_watchlist","state":"completed","capturedAt":"2026-10-03T04:19:22.842Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_recordings","state":"started","capturedAt":"2026-10-03T04:19:22.843Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"seed_recordings","state":"completed","capturedAt":"2026-10-03T04:19:22.857Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_0","state":"started","capturedAt":"2026-10-03T04:19:22.880Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_0","state":"completed","capturedAt":"2026-10-03T04:19:22.905Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_1","state":"started","capturedAt":"2026-10-03T04:19:22.910Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_1","state":"completed","capturedAt":"2026-10-03T04:19:22.987Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_2","state":"started","capturedAt":"2026-10-03T04:19:22.993Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_2","state":"completed","capturedAt":"2026-10-03T04:19:22.999Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_3","state":"started","capturedAt":"2026-10-03T04:19:23.003Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_3","state":"completed","capturedAt":"2026-10-03T04:19:23.008Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_4","state":"started","capturedAt":"2026-10-03T04:19:23.016Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_4","state":"completed","capturedAt":"2026-10-03T04:19:23.023Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"postgres_journey","state":"started","capturedAt":"2026-10-03T04:19:23.032Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"postgres_fixture_create","state":"started","capturedAt":"2026-10-03T04:19:23.035Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"postgres_fixture_create","state":"completed","capturedAt":"2026-10-03T04:19:23.366Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"identity_fixture_create","state":"started","capturedAt":"2026-10-03T04:19:23.367Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"identity_fixture_create","state":"completed","capturedAt":"2026-10-03T04:19:23.550Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_5","state":"started","capturedAt":"2026-10-03T04:19:24.310Z"}
+{"runId":"3f03bfbf-0977-401d-8e2c-434d23915317","pid":22836,"stage":"owner_start_5","state":"failed","capturedAt":"2026-10-03T04:19:24.320Z"}
+Error: listen EACCES: permission denied 127.0.0.1:56506
+    at Server.setupListenHandle [as _listen2] (node:net:1986:21)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EACCES',
+  errno: -4092,
+  syscall: 'listen',
+  address: '127.0.0.1',
+  port: 56506
+}

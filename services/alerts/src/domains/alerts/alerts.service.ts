@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
+import { z } from 'zod';
+import { RuleEpisodeOpenSchema, RuleEpisodeObserveSchema, RuleEpisodeCloseSchema } from '../../dto/rule-episode.dto';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -145,6 +147,8 @@ type CreateMessage = InternalMessage & {
   };
 };
 
+type RuleEpisodeMessage = InternalMessage & Record<string, unknown>;
+
 type NotifyMessage = InternalMessage & Record<string, unknown>;
 
 type AlertTypePayload = InternalMessage & {
@@ -198,6 +202,26 @@ export class AlertsDomainService {
       throw new BadRequestException('body is required');
     }
     return this.appService.create(payload.body, tenantId);
+  }
+
+  private parseRuleEpisode<TSchema extends z.ZodTypeAny>(schema: TSchema, payload: RuleEpisodeMessage): z.infer<TSchema> {
+    requireInternalServiceToken(payload);
+    const { internalToken: _transportCredential, ...facts } = payload;
+    const parsed = schema.safeParse(facts);
+    if (!parsed.success) throw new BadRequestException('Invalid canonical rule episode request');
+    return parsed.data;
+  }
+
+  openRuleEpisode(payload: RuleEpisodeMessage) {
+    return this.appService.openRuleEpisode(this.parseRuleEpisode(RuleEpisodeOpenSchema, payload));
+  }
+
+  observeRuleEpisode(payload: RuleEpisodeMessage) {
+    return this.appService.observeRuleEpisode(this.parseRuleEpisode(RuleEpisodeObserveSchema, payload));
+  }
+
+  closeRuleEpisode(payload: RuleEpisodeMessage) {
+    return this.appService.closeRuleEpisode(this.parseRuleEpisode(RuleEpisodeCloseSchema, payload));
   }
 
   async list(payload: ListAlertsMessage) {
@@ -527,6 +551,13 @@ export class AlertsDomainService {
     }
     await this.assertRecipientsFromAddressBook(tenantId, payload.body);
     return this.alertTypes.update(payload.id, payload.body as never, tenantId);
+  }
+
+  async taxonomyMutationStatus(payload: InternalMessage & { operationId?: string }) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const operationId = this.requireString(payload.operationId, 'operationId', 200);
+    return this.alertTypes.taxonomyOperationStatus(tenantId, operationId);
   }
 
   /**
@@ -932,9 +963,10 @@ export class AlertsDomainService {
     if (!this.incidentChanges && process.env.NODE_ENV === 'production') {
       return { ok: false, reason: 'alerts_purge_change_journal_not_wired' };
     }
-    const [alerts, alertTypes] = await Promise.all([
+    const [alerts, alertTypes, taxonomyOperations] = await Promise.all([
       this.alertModel.deleteMany({ tenantId }).exec(),
       this.alertTypeModel.deleteMany({ tenantId }).exec(),
+      this.alertTypes.purgeTaxonomyOperations(tenantId),
       this.incidentChanges?.purgeTenant(tenantId) ?? Promise.resolve(undefined),
     ]);
     return {
@@ -942,6 +974,7 @@ export class AlertsDomainService {
       deleted: {
         alerts: alerts.deletedCount ?? 0,
         alertTypes: alertTypes.deletedCount ?? 0,
+        taxonomyOperations: taxonomyOperations.deletedCount ?? 0,
       },
     };
   }

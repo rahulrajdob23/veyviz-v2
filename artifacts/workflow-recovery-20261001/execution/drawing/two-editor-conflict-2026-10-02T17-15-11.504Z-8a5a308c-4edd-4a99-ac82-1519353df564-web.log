@@ -1,0 +1,42 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:49406
+   - Network:      http://127.0.0.1:49406
+
+ ✓ Starting...
+ ✓ Ready in 743ms
+(node:27884) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=coordinate-8a5a308c-4edd-4a99-ac82-1519353df564 base=http://localhost:8080 public=http://localhost:8080
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-02T17:15:23.600Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b817f77e-b848-4cce-86c5-3b41fdf8a582","method":"GET","routePath":"/web-api/live/cameras","upstreamPath":"/api/live/cameras","upstreamGroup":"core","statusCode":200,"durationMs":120.334}
+{"ts":"2026-10-02T17:15:23.613Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3d00ffb6-ae86-4fa4-9f2b-cff63806ec1c","method":"GET","routePath":"/web-api/agents","upstreamPath":"/api/agents","upstreamGroup":"topology","statusCode":200,"durationMs":77.326}
+{"ts":"2026-10-02T17:15:23.616Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"af2027bd-b422-4bf0-8cd1-7ad52a38262c","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"core","statusCode":200,"durationMs":50.997}
+{"ts":"2026-10-02T17:15:23.626Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"dc46b77b-ed49-41d2-8d39-b7ddb750bb66","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":51.432}
+{"ts":"2026-10-02T17:15:23.635Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"fa2eb61c-b87f-4453-9bc8-2c8764cdf5a0","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":11.341}
+{"ts":"2026-10-02T17:15:23.722Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"a4ab9879-597e-42cf-bee3-e95b60df7de2","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":57.583}
+{"ts":"2026-10-02T17:15:23.744Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5273cf72-beaa-4d6b-ae15-ee464be9bf9a","method":"GET","routePath":"/web-api/operations-ledger/areas","upstreamPath":"/api/operations-ledger/areas","upstreamGroup":"core","statusCode":404,"durationMs":45.229}
+{"ts":"2026-10-02T17:15:23.747Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b3e325af-e976-4c51-930c-e51a0c4ce4b4","method":"GET","routePath":"/web-api/operations-ledger/rules","upstreamPath":"/api/operations-ledger/rules","upstreamGroup":"core","statusCode":404,"durationMs":27.496}
+{"ts":"2026-10-02T17:15:23.764Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"2a301f35-a743-43b1-ad64-733d55005506","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":10.045}
+[auth] keycloak tenant=coordinate-8a5a308c-4edd-4a99-ac82-1519353df564 base=http://localhost:8080 public=http://localhost:8080
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-02T17:15:24.406Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"bfe33916-1c16-48e6-9b68-6bf384abe077","method":"GET","routePath":"/web-api/live/cameras","upstreamPath":"/api/live/cameras","upstreamGroup":"core","statusCode":200,"durationMs":37.493}
+{"ts":"2026-10-02T17:15:24.505Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"98953467-d35e-4d6c-8eef-7b3077f2f80d","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":40.42}
+{"ts":"2026-10-02T17:15:24.514Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"57ccd084-31ee-44f0-85e4-be015e7cbae2","method":"GET","routePath":"/web-api/operations-ledger/areas","upstreamPath":"/api/operations-ledger/areas","upstreamGroup":"core","statusCode":404,"durationMs":31.006}
+{"ts":"2026-10-02T17:15:24.526Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"942da220-f9fd-46fa-840e-71dbde8ebf4a","method":"GET","routePath":"/web-api/operations-ledger/rules","upstreamPath":"/api/operations-ledger/rules","upstreamGroup":"core","statusCode":404,"durationMs":31.175}
+{"ts":"2026-10-02T17:15:24.537Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"298fbae5-3792-4143-b7a8-9742a114e483","method":"GET","routePath":"/web-api/agents","upstreamPath":"/api/agents","upstreamGroup":"topology","statusCode":200,"durationMs":36.323}
+{"ts":"2026-10-02T17:15:24.575Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"50be5d9c-567d-44b2-a439-40b5edadc16e","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":20.107}
+{"ts":"2026-10-02T17:15:24.583Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"62844656-a638-48ba-8ae5-fd216aef2b3c","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"core","statusCode":200,"durationMs":38.78}
+{"ts":"2026-10-02T17:15:24.587Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"54a1d553-796a-4282-9cd9-dcbf2083aafe","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":14.301}
+{"ts":"2026-10-02T17:15:24.593Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5fa446e6-d812-4039-9148-246cd5228a8f","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":42.635}
+{"ts":"2026-10-02T17:15:24.606Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3c478259-f0f1-4971-bac1-b11cad0845d9","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":3.104}
+{"ts":"2026-10-02T17:15:25.329Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"51f51cd1-cf55-4e81-9b18-33215da158fd","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":8.912}
+{"ts":"2026-10-02T17:15:25.810Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"00aa6a64-fd44-47cc-9714-3458ece88524","method":"GET","routePath":"/web-api/operations-ledger/areas","upstreamPath":"/api/operations-ledger/areas","upstreamGroup":"core","statusCode":404,"durationMs":31.642}
+{"ts":"2026-10-02T17:15:25.817Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e0e31976-638a-4443-828e-4fad80f7d2a6","method":"GET","routePath":"/web-api/operations-ledger/rules","upstreamPath":"/api/operations-ledger/rules","upstreamGroup":"core","statusCode":404,"durationMs":27.21}
+{"ts":"2026-10-02T17:15:26.214Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"37ed6c11-0830-47fb-9253-c77655ab9995","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":6.118}
+{"ts":"2026-10-02T17:15:26.955Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3a9bcff2-f9fb-4277-8513-46353b7e3713","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":4.616}

@@ -53,6 +53,7 @@ export function getReportPdfSectionManifest(_data: ReportPdfData): ReportPdfSect
       title: 'Verified People Counts',
       fields: ['operatorFacts', 'kpis.mallPeopleEstimate', 'kpis.totalEntries'],
     },
+    ...(_data.forecast?[{key:'daily-detection-forecast',title:'Daily Detection Forecast',fields:['forecast.status','forecast.scope','forecast.method','forecast.quality','forecast.calibration','forecast.heldOutCoverage','forecast.forecast']}]:[]),
     {
       key: 'alerts-infrastructure',
       title: 'Alerts / Infrastructure',
@@ -267,6 +268,15 @@ async function renderLegacyReportPdf(
 
     doc.moveDown();
     writeSection('Executive Summary', [report.summary.status, summary]);
+    if(report.forecast){
+      const forecast=report.forecast;
+      writeSection('Daily Detection Forecast',forecast.status==='available'?[
+        'Empirical ranges are not guaranteed coverage. Four held-out observations per horizon cannot establish 90% coverage.',
+        `Source: ${forecast.scope.sourceRevision}; timezone: ${forecast.scope.timezone}`,
+        ...forecast.forecast.map(row=>`${row.day}: ${row.point} detections; empirical range ${row.lower} to ${row.upper}`),
+        `Held-out mean absolute error: ${forecast.quality.candidateMae} detections.`,
+      ]:['Forecast unavailable: complete owner history or accepted backtest is required.']);
+    }
     const boundary = report.operatorFacts?.boundaries[0];
     const factValue = (fact: ReportOperatorFactValue | undefined) =>
       fact?.status === 'available' && fact.value !== null

@@ -1,0 +1,13 @@
+{
+  "environment": "veyviz-staging",
+  "namespace": "veyviz-staging",
+  "owner": "iam-service",
+  "method": "Existing KeycloakAdminService.openAdminSession GET",
+  "tenant": "gated-community",
+  "clientId": "hub-mobile-native-direct",
+  "httpStatus": 200,
+  "matchingClients": 0,
+  "mutationExecuted": false,
+  "credentialsLogged": false,
+  "qualification": "Actual deployed Keycloak client absence; not a repaired login or new-tenant provisioning proof."
+}

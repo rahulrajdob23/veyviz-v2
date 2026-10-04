@@ -1,0 +1,16 @@
+{
+  "capturedAt": "2026-10-03T01:24:12.503Z",
+  "family": "N07",
+  "status": "passed",
+  "localComplete": true,
+  "receipt": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N07-evidence-after-native-2026-10-03T01-20-18.093Z-aff7d6c5-5d27-488f-9a3c-6388eac4b085.json",
+  "receiptSha256": "d3293e57c7bd6a8ab4ee97b324a819d04aa7746493d3d5f8a09b90f6cc9521f9",
+  "coldReceipt": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N07-after-independent-cold-2026-10-03T01-20-33.337Z.json",
+  "coldSha256": "752bbb4cea72b473d25a5be2bff823d868114f39cdc4b5a05f67a4ff7f6dfb67",
+  "nativeChecks": 17,
+  "nativePairs": 17,
+  "jobs": 30,
+  "attempts": 30,
+  "wholeRawSha": "6b31854eed13aec20031d4a2c7b441e98ee3f047352d2771f3d150ce1ed4ffde",
+  "limits": "Capped local HTTP/multipart/SMTP protocol inputs and declared identities; actual adapter/outbox/Mongo/customer views/cold read. Signature validation is not arbitrary image decoding. Explicit supported processDueJobs pumping proves evidence behavior, not autonomous cadence. No external send or deployment."
+}

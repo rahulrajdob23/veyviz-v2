@@ -1328,6 +1328,7 @@ runtimePlaceholders:
   forensics-postgres-sslmode: disable
   forensics-postgres-search-retention-ms: '2592000000'
   forensics-processor-enabled: 'false'
+  forensics-ai-inbox-enabled: 'false'
   forensics-processor-base-url: https://forensics-processor.disabled.invalid/api
   forensics-approved-processor-base-urls: https://forensics-processor.disabled.invalid/api
   forensics-processor-callback-base-url: https://hubingest.veyviz.com

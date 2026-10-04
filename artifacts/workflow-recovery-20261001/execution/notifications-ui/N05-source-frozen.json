@@ -1,0 +1,18 @@
+[
+  {
+    "path": "services/alerts/src/domains/meta-delivery-callback.controller.ts",
+    "sha256": "0f8b41f03ca2465e6344dd8c6e9a9b302bab20976db0139d6ee23cf882945e1d"
+  },
+  {
+    "path": "services/alerts/src/domains/meta-delivery-callback.controller.spec.ts",
+    "sha256": "70791439c0094777bc19ae5de06633d3b24cb3ab525a1d20f1839322e87ecab9"
+  },
+  {
+    "path": "services/alerts/src/services/delivery-outbox.service.ts",
+    "sha256": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511"
+  },
+  {
+    "path": "services/alerts/src/services/delivery-outbox.service.spec.ts",
+    "sha256": "5efd8f35cf1cee6331f3490e8bf37e5b58171e512cbc313e2ca14bd6a8b624b9"
+  }
+]

@@ -1,0 +1,197 @@
+ Image workflow-recovery-local-policy-audit-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 699B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.69kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.5s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB done
+#6 DONE 0.0s
+
+#7 [builder  1/12] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#7 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.1s done
+#7 DONE 0.1s
+
+#8 [internal] load build context
+#8 transferring context: 61.73kB 0.1s done
+#8 DONE 0.1s
+
+#9 [builder  2/12] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  3/12] WORKDIR /app
+#10 CACHED
+
+#11 [builder  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  5/12] COPY services/policy-audit/package.json services/policy-audit/package.json
+#12 DONE 0.0s
+
+#13 [builder  6/12] COPY libs/contracts/package.json libs/contracts/package.json
+#13 DONE 0.0s
+
+#14 [builder  7/12] COPY tsconfig.base.json ./tsconfig.base.json
+#14 DONE 0.1s
+
+#15 [builder  8/12] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile     --filter @veyviz/contracts...     --filter @veyviz/policy-audit...
+#15 0.415 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#15 3.849 Scope: 2 of 3 workspace projects
+#15 4.024 Lockfile is up to date, resolution step is skipped
+#15 4.200 Progress: resolved 1, reused 0, downloaded 0, added 0
+#15 4.608 .                                        | +848 ++++++++++++++++++++++++++++++++
+#15 5.220 Progress: resolved 848, reused 479, downloaded 0, added 0
+#15 6.395 
+#15 6.395    ╭──────────────────────────────────────────────────────────────────╮
+#15 6.395    │                                                                  │
+#15 6.395    │                Update available! 9.12.3 → 12.8.1.                │
+#15 6.395    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#15 6.395    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#15 6.395    │                                                                  │
+#15 6.395    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#15 6.395    │                                                                  │
+#15 6.395    ╰──────────────────────────────────────────────────────────────────╯
+#15 6.395 
+#15 6.410 Progress: resolved 848, reused 828, downloaded 0, added 114
+#15 7.477 Progress: resolved 848, reused 828, downloaded 0, added 216
+#15 8.479 Progress: resolved 848, reused 828, downloaded 0, added 409
+#15 9.505 Progress: resolved 848, reused 828, downloaded 0, added 515
+#15 10.52 Progress: resolved 848, reused 828, downloaded 0, added 585
+#15 11.52 Progress: resolved 848, reused 828, downloaded 0, added 847
+#15 11.58 Progress: resolved 848, reused 828, downloaded 0, added 848, done
+#15 13.94 . prepare$ husky install
+#15 14.18 . prepare: husky - install command is DEPRECATED
+#15 14.19 . prepare: HUSKY=0 skip install
+#15 14.19 . prepare: Done
+#15 14.22 Done in 11s
+#15 DONE 15.2s
+
+#16 [builder  9/12] COPY libs/contracts ./libs/contracts
+#16 DONE 0.8s
+
+#17 [builder 10/12] COPY services/policy-audit ./services/policy-audit
+#17 DONE 0.1s
+
+#18 [builder 11/12] RUN pnpm --filter @veyviz/contracts build   && pnpm --filter @veyviz/policy-audit build
+#18 1.054 
+#18 1.054 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#18 1.054 > tsc -p tsconfig.build.json
+#18 1.054 
+#18 8.689 
+#18 8.689 > @veyviz/policy-audit@0.0.1 prebuild /app/services/policy-audit
+#18 8.689 > pnpm --filter @veyviz/contracts run build
+#18 8.689 
+#18 9.283 
+#18 9.283 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#18 9.283 > tsc -p tsconfig.build.json
+#18 9.283 
+#18 20.71 
+#18 20.71 > @veyviz/policy-audit@0.0.1 build /app/services/policy-audit
+#18 20.71 > nest build
+#18 20.71 
+#18 DONE 25.3s
+
+#19 [builder 12/12] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/policy-audit deploy --prod /out   && sh /prune-node-runtime.sh /out
+#19 1.412 Packages are copied from the content-addressable store to the virtual store.
+#19 1.412   Content-addressable store is at: /pnpm/store/v3
+#19 1.412   Virtual store is at:             ../out/node_modules/.pnpm
+#19 1.545 Progress: resolved 1, reused 0, downloaded 0, added 0
+#19 2.495 services/policy-audit                    |  WARN  deprecated eslint@8.57.1
+#19 2.550 Progress: resolved 12, reused 1, downloaded 11, added 0
+#19 3.550 Progress: resolved 31, reused 1, downloaded 30, added 0
+#19 4.551 Progress: resolved 38, reused 1, downloaded 37, added 0
+#19 5.551 Progress: resolved 39, reused 1, downloaded 38, added 0
+#19 6.962 Progress: resolved 39, reused 1, downloaded 39, added 0
+#19 7.968 Progress: resolved 99, reused 1, downloaded 96, added 0
+#19 8.968 Progress: resolved 152, reused 1, downloaded 149, added 0
+#19 11.47 Progress: resolved 165, reused 1, downloaded 162, added 0
+#19 14.34 Progress: resolved 175, reused 1, downloaded 172, added 0
+#19 15.34 Progress: resolved 218, reused 1, downloaded 215, added 0
+#19 16.35 Progress: resolved 344, reused 1, downloaded 342, added 0
+#19 17.83 Progress: resolved 381, reused 1, downloaded 379, added 0
+#19 19.35 Progress: resolved 474, reused 1, downloaded 471, added 0
+#19 20.36 Progress: resolved 580, reused 1, downloaded 577, added 0
+#19 21.36 Progress: resolved 678, reused 1, downloaded 675, added 0
+#19 22.36 Progress: resolved 746, reused 1, downloaded 743, added 0
+#19 23.36 Progress: resolved 795, reused 1, downloaded 792, added 0
+#19 24.36 Progress: resolved 798, reused 1, downloaded 794, added 0
+#19 25.36 Progress: resolved 807, reused 1, downloaded 797, added 0
+#19 26.38 Progress: resolved 809, reused 1, downloaded 805, added 0
+#19 26.40 services/policy-audit                    |  WARN  deprecated nats@2.29.3
+#19 27.45 Progress: resolved 813, reused 1, downloaded 808, added 0
+#19 28.45 Progress: resolved 821, reused 1, downloaded 814, added 0
+#19 29.56 Progress: resolved 836, reused 1, downloaded 819, added 0
+#19 30.76  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#19 30.80 Progress: resolved 846, reused 1, downloaded 825, added 0
+#19 30.91 .                                        | +213 +++++++++++++++++++++
+#19 31.86 Progress: resolved 846, reused 1, downloaded 830, added 71
+#19 32.86 Progress: resolved 846, reused 1, downloaded 830, added 209
+#19 33.86 Progress: resolved 846, reused 1, downloaded 830, added 211
+#19 34.86 Progress: resolved 846, reused 1, downloaded 831, added 212
+#19 34.89 Progress: resolved 846, reused 1, downloaded 831, added 213, done
+#19 34.98 .../node_modules/protobufjs postinstall$ node scripts/postinstall
+#19 35.02 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#19 35.14 .../node_modules/protobufjs postinstall: Done
+#19 35.84 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#19 35.84 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#19 35.84 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#19 35.84 .../node_modules/@nestjs/core postinstall:                                          
+#19 35.84 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#19 35.84 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#19 35.88 .../node_modules/@nestjs/core postinstall:                              Annual budget: $127,113
+#19 35.88 .../node_modules/@nestjs/core postinstall:                              Current balance: $19,512
+#19 35.88 .../node_modules/@nestjs/core postinstall:                                          
+#19 35.88 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#19 35.88 .../node_modules/@nestjs/core postinstall:                                          
+#19 36.03 .../node_modules/@nestjs/core postinstall: Done
+#19 36.39  WARN  Failed to create bin at /app/services/out/node_modules/.bin/browserslist. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/browserslist@4.28.1/node_modules/browserslist/cli.js'
+#19 36.39  WARN  Failed to create bin at /app/services/out/node_modules/.bin/acorn. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/acorn@8.15.0/node_modules/acorn/bin/acorn'
+#19 36.39  WARN  Failed to create bin at /app/services/out/node_modules/.bin/webpack. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/webpack@5.104.1_@swc+core@1.15.21/node_modules/webpack/bin/webpack.js'
+#19 36.56 . prepare$ husky install
+#19 36.72 . prepare: husky - install command is DEPRECATED
+#19 36.73 . prepare: HUSKY=0 skip install
+#19 36.73 . prepare: Done
+#19 DONE 49.9s
+
+#20 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#20 CACHED
+
+#21 [runner 3/5] WORKDIR /app
+#21 CACHED
+
+#22 [runner 4/5] COPY --from=builder --chown=10001:10001 /out ./
+#22 DONE 2.1s
+
+#23 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#23 DONE 0.6s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 1.9s done
+#24 exporting manifest sha256:22f650101a4b0cd4404ad42c57760a8046558090740df7ccee498e59a2663c7f 0.0s done
+#24 exporting config sha256:7e43e1cb12a2e56d239fb4cc5837116326decab81658eb0a75193ef6605151f8 0.0s done
+#24 exporting attestation manifest sha256:14a0744810d0a72362eb0e2823198d917daff7f791287c61cf37b27e3bef413b
+#24 exporting attestation manifest sha256:14a0744810d0a72362eb0e2823198d917daff7f791287c61cf37b27e3bef413b 0.1s done
+#24 exporting manifest list sha256:98edc885368430c73afd51d56dc680bcd304c69d4d91f3562722407d30ffa13d 0.0s done
+#24 naming to docker.io/library/workflow-recovery-local-policy-audit-service:latest
+#24 naming to docker.io/library/workflow-recovery-local-policy-audit-service:latest 0.0s done
+#24 unpacking to docker.io/library/workflow-recovery-local-policy-audit-service:latest
+#24 unpacking to docker.io/library/workflow-recovery-local-policy-audit-service:latest 2.5s done
+#24 DONE 4.8s
+
+#25 resolving provenance for metadata file
+#25 DONE 0.1s
+ Image workflow-recovery-local-policy-audit-service Built 
