@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),path=require('node:path'),b=__dirname,sha=x=>crypto.createHash('sha256').update(x).digest('hex'),read=f=>JSON.parse(fs.readFileSync(path.join(b,f))),text=f=>fs.readFileSync(path.join(b,f),'utf8').replaceAll('\r\n','\n');
+const review=read('D07-v2-shape-preparation-review.json'),check=read('D07-v2-shape-preparation-check.json');
+assert.equal(review.nativeOfflineCheckExit,0);assert.equal(check.nativeExit,0);assert.equal(check.status,'pass');assert.equal(check.checks.length,8);assert.equal(check.routingChecks.length,8);
+for(const [file,digest]of Object.entries(review.helperPins))assert.equal(sha(fs.readFileSync(path.join(b,file))),digest);
+for(const entry of [review.checkReceipt,review.prefixReceipt,review.diff,...review.preservedBeforeCopies])assert.equal(sha(fs.readFileSync(entry.file)),entry.sha256);
+assert.equal(sha(fs.readFileSync(path.join(b,'D07-native-owned-monitor.ps1'))),review.monitorUnchangedSHA);
+const helper="const geometryForComparison=value=>{const copy=structuredClone(c.geometry(value));for(const key of ['crop','letterbox','capturedAt'])if(copy.frame&&copy.frame[key]===undefined)delete copy.frame[key];return copy;};\n";
+const beforeTail=text('D07-v2-shape-before-D07-native-v2-missing-tail.cjs'),tail=text('D07-native-v2-missing-tail.cjs');assert(tail.includes(helper));
+assert.equal(tail.split('else (async()=>')[1].replace('assert.deepEqual(geometryForComparison(calibration),geometryForComparison(main.selection.baselineGeometry))','assert.deepEqual(c.geometry(calibration),main.selection.baselineGeometry)'),beforeTail.split('else (async()=>')[1]);
+const beforeCold=text('D07-v2-shape-before-D07-independent-cold.cjs'),cold=text('D07-independent-cold.cjs');
+assert.equal(cold.replace(helper,'').replace('assert.deepEqual(geometryForComparison(calibration),geometryForComparison(prefixMain.selection.baselineGeometry))','assert.deepEqual(c.geometry(calibration),prefixMain.selection.baselineGeometry)').replace('assert.deepEqual(geometryForComparison(calibration),geometryForComparison(main.selection.baselineGeometry))','assert.deepEqual(c.geometry(calibration),main.selection.baselineGeometry)'),beforeCold);
+for(const name of ['retainedMismatchCorrected','allDefinedOptionalValuesRetainedAndDifferencesRejected','changedGeometryRejected','inputsUnchanged'])assert.equal(check.geometryComparisonChecks[name],true);
+assert.deepEqual(check.geometryComparisonChecks.onlyUndefinedOptionalFields,['crop','letterbox','capturedAt']);
+const receipt={nativeExit:0,checks:5,scope:'Two comparison-only artifact edits, exact runtime suffix and complete cold reversibility, current pins and passing consolidated checks',runtimeRelease:'ONE fresh monitored tail; ONE independent cold only on successful tail and complete guards/cleanup',acceptance:false};
+fs.writeFileSync(path.join(b,'D07-root-shape-review.json'),JSON.stringify(receipt,null,2)+'\n');console.log(JSON.stringify(receipt));

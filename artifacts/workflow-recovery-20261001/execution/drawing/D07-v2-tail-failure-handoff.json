@@ -1,0 +1,70 @@
+{
+  "workflow": "D07",
+  "status": "failed_no_retry",
+  "phase": "resource_and_immutable_prefix_admission",
+  "mainTail": "D07-v2-tail-2026-10-04T15-38-18.756Z-3b1c2724-3088-4ff1-92fb-e5e7289b2093.json",
+  "monitor": "D07-native-monitor-main-20261004T153816942.json",
+  "diagnostic": "D07-v2-tail-exact-prefix-shape-diagnostic.json",
+  "nativeSelfReportedExit": 1,
+  "monitorParsedExit": 1,
+  "monitorCommandObservedExit": 1,
+  "nodeOSExit": null,
+  "outerPowerShellOSExit": null,
+  "checksCompleted": 0,
+  "exactAssertion": "assert.deepEqual(c.geometry(calibration),main.selection.baselineGeometry)",
+  "exactCause": "Qualified native snapshot mapper retains own optional frame properties crop, letterbox, capturedAt with undefined values; frozen JSON baseline omits these properties. Strict geometry deepEqual fails on property presence only. Projection/site/version/durable projection/Applied/readiness strict comparisons otherwise match in frozen offline diagnostic.",
+  "guards": [
+    {
+      "name": "original_Mongo",
+      "passed": true,
+      "status": "verified"
+    },
+    {
+      "name": "native_PG_CA_client",
+      "passed": true,
+      "status": "verified"
+    },
+    {
+      "name": "original_DPAPI_and_retained_Applied_state",
+      "passed": true,
+      "status": "verified"
+    },
+    {
+      "name": "qualified_source_after",
+      "passed": true,
+      "status": "verified"
+    }
+  ],
+  "actualRetainedApplied": {
+    "cursor": "6",
+    "revision": "62b1cacb003fef3ee76758478a6d591077493f34f3d84979439e19a16b56cf09",
+    "canReportApplied": true
+  },
+  "cloneAfter": {
+    "file": "D07-v2-tail-2026-10-04T15-38-18.756Z-3b1c2724-3088-4ff1-92fb-e5e7289b2093-clone-after.ejson",
+    "sha256": "f049ffc85ad837b078f6da43640755ed75adfa3757d7c4ea8738b89fd7eb6051"
+  },
+  "sameClone": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+  "sourcePairCount": 232,
+  "sourceCustodyStable": true,
+  "cleanupSuccess": true,
+  "remainingOwnedPids": [],
+  "closed": true,
+  "ports": {},
+  "noNativeV2EffectsAttempted": true,
+  "publicationReplay": false,
+  "applyAckReplay": false,
+  "coldExecuted": false,
+  "abortReason": null,
+  "peakOwnedNodeRssMiB": 141,
+  "durationSeconds": 29.74,
+  "streamReceipt": "D07-main-streams-20261004T153818550.json",
+  "allStreams": [
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T153816942.runner.stdout.log",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T153816942.runner.stderr.log",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-main-streams-20261004T153818550.stdout.log",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-main-streams-20261004T153818550.stderr.log"
+  ],
+  "acceptance": false,
+  "stop": "No retry/guard modification. Root/Astra decision required for explicit optional-undefined transport-shape normalization and exact remaining V2-tail attempt; no product defect inferred."
+}

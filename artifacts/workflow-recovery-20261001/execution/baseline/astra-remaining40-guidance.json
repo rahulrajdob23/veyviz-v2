@@ -1,0 +1,380 @@
+{
+  "mode": "read-only execution guidance; no acceptance awarded",
+  "urgentD07Recovery": {
+    "parentObservation": "Main native exit1 at current_import_build_admission, checks0: missing_current_build_authority services/topology/dist/services/ai-sync-report.service.js. W06427 intentionally excluded machine-sync. Full canonical Topology/Gateway build receipts exist. No clone/leaf/database writes. Monitor summary also failed because Get-FileHash unavailable; raw samples/stdout/stderr retained.",
+    "decision": "Correct artifact custody and summary only; do not rebuild if exact complete canonical receipts cover unchanged source/output pairs. This is an admission coverage defect until evidence shows a product/build defect.",
+    "lease": "Sol owns at most two EXISTING D07 helper files: consumed-authority admission collector and monitor wrapper. Root names their exact paths from active invocation. No product source, canonical receipts, W06427 record or ledger edit.",
+    "finiteSteps": [
+      "Inventory ALL imports declared by the D07 main/cold path once; collect every missing authority mapping in one table, not first-hole retries.",
+      "Join each missing machine-sync pair to the exact full canonical Topology/Gateway receipt, including successful native exit, build command, source snapshot attribution and output digest. Verify current source and compiled output equal those recorded bytes; current hashes alone cannot create lineage.",
+      "Replace only unavailable Get-FileHash summary operation with the already available Node crypto SHA256 or .NET SHA256 in the existing wrapper. Preserve raw native exit independently from summary/cleanup errors and retain original failure bytes.",
+      "Run ONE read-only aggregate admission/check over the complete imported set plus wrapper summary smoke. Stop if any source/output lineage gap remains. No runtime on partial coverage.",
+      "On complete admission and fresh resource gate, run the same exact D07 main command once, then its existing ONE independent cold command only after main success."
+    ],
+    "stop": "Any unmatched/changed source or output, incomplete canonical receipt, remaining helper-check failure or resource refusal stops execution with one consolidated table. Rebuild only affected canonical service if demonstrated source/output mismatch genuinely requires it, after separate resource admission; never rebuild merely to fill metadata."
+  },
+  "snapshot": {
+    "accepted": 93,
+    "total": 133,
+    "open": 40
+  },
+  "openIds": [
+    "B01",
+    "B03",
+    "B04",
+    "B05",
+    "DA06",
+    "D07",
+    "D21",
+    "MR01",
+    "MR07",
+    "AI10",
+    "LP09",
+    "LP10",
+    "N09",
+    "W06",
+    "V02",
+    "V05",
+    "V08",
+    "A02",
+    "A03",
+    "A07",
+    "A09",
+    "R08",
+    "R10",
+    "R11",
+    "R17",
+    "R18",
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05",
+    "P06",
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08"
+  ],
+  "basis": "All 40 non-Pass ledger rows inspected for sequence, requiredOracle, partialEvidence and reason. Latest parent handoff supersedes stale ordering in execution guide: D07 has exclusive runtime lease; W06 held after two admission refusals.",
+  "tools": {
+    "ponytail": "Installed skill read; FULL applied",
+    "rtk": "Installed and callable C:/Users/rahul/.local/bin/rtk.exe",
+    "adhd": "No matching installed skill in inspected global skill roots; concise outcome-first fallback",
+    "archex": "MCP exposed, parent reports transport closed; not retried, index freshness unverified; exact known artifact reads used",
+    "qmd": "MCP exposed and advertises 273 documents; repository collection/index freshness not verified; direct canonical documents used",
+    "headroom": "MCP exposed; no automatic compression assumed",
+    "jev": "Direct TypeSafe OpenRouter evaluation completed; advisory only"
+  },
+  "priorityGroups": [
+    {
+      "rank": 1,
+      "families": [
+        "R08"
+      ],
+      "missingTail": "Actual missing owner, valid zero, stale owner, unsupported metric and partial retained history must remain distinct, with identical UI and PDF warnings.",
+      "existingHelpers": [
+        "reports/R09-render-consumer-inventory.cjs",
+        "reports/R09-render-inventory-tools.cjs",
+        "reports/enterprise-pdf-frozen-owner.cjs",
+        "reports/reports-connected-ui.cjs"
+      ],
+      "retainedInputs": [
+        "reports/R09-original-six-before.ejson",
+        "reports/R09-retained-graph-before.ejson",
+        "reports/R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+        "reports/reports-connected-ui.json"
+      ],
+      "nextAction": "Assign one filesystem-only worker now: inspect exact five-state coverage in retained snapshots and map actual renderer branches; produce one case table and one bounded reuse-based missing-tail runner only if all native input prerequisites exist. Do not import owners, start browser, clone data or run runtime during D07 lease.",
+      "sourceLease": "New reports/R08-* artifacts only; no product source, historical helper, original snapshot, ledger or context edits. Product repair requires a concrete runtime failure and separate source lease.",
+      "commandsNow": [
+        "rtk proxy node --check artifacts/workflow-recovery-20261001/execution/reports/R09-render-consumer-inventory.cjs",
+        "rtk proxy node --check artifacts/workflow-recovery-20261001/execution/reports/enterprise-pdf-frozen-owner.cjs"
+      ],
+      "runtimeCommandStatus": "No existing complete five-state missing-tail command was found. Existing inventory overwrites its historical output and must not be blindly rerun. Worker must return one exact new main command and one cold command before runtime admission; no new orchestration framework.",
+      "executionAfterLease": "Use actual compiled renderers and native frozen facts. Fresh bounded admission, one main, one fresh-process cold comparison. PDFKit evidence is reduced fidelity and cannot stand in for enterprise Chromium or browser proof.",
+      "stop": "Stop at missing native state, unavailable genuine browser identity, pin mismatch, resource refusal or first runtime failure. A synthetic availability object is not native owner evidence. Return specific missing observable once; do not generate more setup helpers."
+    },
+    {
+      "rank": 2,
+      "families": [
+        "R18"
+      ],
+      "secondaryCoverageOnly": [
+        "P05",
+        "P06"
+      ],
+      "missingTail": "Phone, long names, 200% zoom, keyboard and screen-reader task completion; keep report scope/freshness/warnings/tables/actions readable.",
+      "existingHelpers": [
+        "reports/enterprise-pdf-frozen-owner.cjs",
+        "reports/reports-connected-ui.cjs",
+        "reports/recipient-site-connected-browser.cjs"
+      ],
+      "retainedEvidence": "reports/enterprise-pdf-visual-final-8f4cdc06.json already records all 14 English/Arabic PDF pages reviewed; preserve that prefix rather than repeating rendering or image inspection.",
+      "nextAction": "After R08 input admission, reuse the same current native HTML for one bounded viewport/zoom/focus/accessible-name task matrix and one cold reopening. Generated standalone report content can run without new human identities. Actual download/send action and authenticated app navigation require existing genuine authority; never switch to seeded auth to close the family.",
+      "sourceLease": "New reports/R18-* artifacts only; no product or accepted evidence edits until demonstrated defect.",
+      "runtimeCommandStatus": "Existing helpers are reuse inputs, not a ready complete R18 command. Require one explicit missing-tail command with exact observed controls and actual screen-reader evidence before claiming completion.",
+      "stop": "Stop on unavailable screen reader/device/authenticated action prerequisite or first failure. Responsive web is not native-device evidence. Partial report-specific accessibility cannot close cross-discipline P05/P06."
+    }
+  ],
+  "doNotQueueNow": {
+    "MR07": "drawing/MR07-readonly-feasibility.json explicitly retains root stop: internal replay needs no new certificate, but joined same-detection API/UI/native notification tail is absent. Do not revive backend-only execution.",
+    "R17": "r4-forecast-oracle-mutations.cjs is synthetic golden/mutation evidence; authenticated native 84-day historical coverage remains absent. No cheap closure from rerunning it.",
+    "R10_R11": "Projection consumer and historical-source receipts do not establish public correction/deletion authority, shadow switch or rollback; no blanket acceptance.",
+    "A02_A03_A07": "Full independent O3 metric set and joined Gateway/browser/socket/missing-camera tails are absent. Lower priority while native authority/runtime is constrained.",
+    "authorization": "MR01 remains approval-held. N09 expressly excluded. B01/B04/B05 and C07 retain release/rollback obligations that local checkpoint commits do not satisfy. B03/P01/P02/P03/P04/LP10 and chains require their actual authority, not reused administrator or synthetic sessions.",
+    "D07_W06": "Do not disturb active D07 main/cold. W06 resumes only through existing recorded scope and fresh resource admission, never automatic setup replay."
+  },
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "choice": "report_availability",
+    "probabilities": {
+      "report_availability": 0.73,
+      "report_accessibility": 0.25,
+      "analytics": 0.01,
+      "outbox": 0,
+      "none": 0.01
+    },
+    "confidence": 0.67,
+    "interpretation": "Modest priority preference, not proof of readiness or acceptance. Verified against actual helper limitations and retained evidence."
+  },
+  "budget": "Account cap 86 to 96 is shared and approximate. One bounded preparation task now, serialize runtime, stop repeated admission/setup loops; no guarantee of all133 within cap.",
+  "d07ChangedResourceDisposition": {
+    "decision": "Allow ONE fresh main admission under the existing Node192 monitored lease; ONE independent cold only after successful main and its required fresh admission.",
+    "evidence": "Parent reports aggregate232 and all5 full canonical pairs plus stdlib hash/monitor smoke passed exit0; no rebuild. Earlier launch refused at host91MiB before runtime. After Git commit completed, fresh Win32OperatingSystem free2138.78MiB of16003, no Git process. This is a changed resource condition, not permission to ignore the earlier refusal.",
+    "conditions": [
+      "Recheck the existing exact host/VM/Docker admission immediately before launch; preserve all current 512/1536 thresholds, monitor and stop limits unchanged. The later host reading does not substitute for fresh complete admission.",
+      "Serialize all Git mutations and scans until D07 runtime and cleanup close. W06 and R08 runtime remain held.",
+      "Reuse passed custody only while exact source/output pins remain unchanged; no rebuild, source fix, identity change, app closure or unrelated process termination.",
+      "If admission refuses again, stop once with retained receipt. If main fails, retain exact phase and stop; do not launch cold. If main passes, execute existing ONE independent cold after required resource check and close owned resources once."
+    ],
+    "acceptance": "Count remains93 until actual main/cold and required root verification pass."
+  },
+  "d07MemoryAbortDisposition": {
+    "decision": "NO D07 recovery/runtime lease yet. Prior one-admission permission consumed.",
+    "observed": "Parent reports admitted host2138MiB; abort42s at342/350 twice, ownedNodepeak135MiB. Verified root35928 tree closed and remaining[]. Phaseapproved_one_data_only_clone/checks2/ports{}. Partialworkflow_d07_9633b95886ac406885e851f9354c2edf retained. No leaf/publication/apply/cold/original-after-guards. Postclose host1457.98MiB. Process working-set groups alone do not establish the cause of physical-memory loss.",
+    "firstFiniteAction": "ONE read-only diagnostic packet: inspect D07-native-owned-monitor.ps1, retained samples/stdout/stderr and runner-before snapshots. Reconstruct timestamped host/VM memory and every recorded descendant PID, parent/start identity, RSS/private bytes. Inspect clone operation implementation for non-Node descendants and buffering/materialization. Distinguish measured missing memory from unsupported attribution; do not add overlapping working sets as unique physical memory.",
+    "dataCustody": "Read-only bounded original-after comparisons against exact saved pre-run fingerprints and enumerate only the named partial clone collections/counts/clone identity. Preserve all bytes; no repair/drop/reseed/new clone. One diagnostic may use DB reads only after current resource admission; stop if even that is refused. Incomplete original guards or partial clone state are not successful phase completion.",
+    "resumePrerequisites": [
+      "Explain the measured pressure or identify a bounded corrected cause with evidence; process names and low Node RSS are insufficient.",
+      "Finish exact original-after guards, establish same-clone custody and prove whether the existing runner can resume that exact phase without duplicate copy/write. No default main replay if it always creates a clone.",
+      "Return one recovery proposal with exact existing helper paths, same clone ID, pins, limits and command. Root/Astra review before any runtime. No gate lowering, app closure or hidden retry."
+    ],
+    "stop": "One consolidated receipt then stop. Missing historical child samples are an explicit observability gap, not permission for an instrumented runtime replay."
+  },
+  "r08SingleRenderDisposition": {
+    "decision": "After the D07 diagnostic closes, allow ONE separately admitted, monitored light native retained-input render; no overlapping runtime.",
+    "scope": "Use existing current compiled enterprise HTML/PDF path and exactly the retained R09 direct_reading_stale/null record. Assert its native stale reason/provenance survives operatorFactValue and reaches rendered output as Stale, rather than plain Unavailable. Retain source/output pins, native input identity and exact rendered excerpt. Do not mutate retained snapshot or invoke owner writes.",
+    "limits": "Prefer actual HTML render first to establish the common formatting defect with minimum memory; if PDF path is separately evaluated, declare PDFKit reduced fidelity rather than enterprise Chromium proof. No Chromium/whole-suite/rebuild just for reproduction. Existing applicable resource gates and monitoring remain; host1458 is not automatic admission.",
+    "repair": "Only after concrete reproduction, permit a reviewed lease of at most TWO actual source files identified by the shared call path: preserve stale/partial/unavailable/zero distinctions in common formatting before editing independent callers. If a third product file or unrelated semantics are required, stop and report. Include one focused runnable regression and one affected canonical build after source repair, with separate resource admission.",
+    "unsupportedCase": "Native forecast adapters hardcode daily_detection_count/detections; unsupported forecast branch is unreachable through those adapters. Record this coverage/contract gap; do not fabricate native unsupported input, equate unavailable with unsupported, or claim R08 closure from four states."
+  },
+  "d07SameClonePreparationDisposition": {
+    "decision": "Approve narrowly scoped two-helper PREPARATION now; no runtime authorization until root/Astra reviews actual diff and one consolidated check. External host-stability proof is not required before preparation. A later one-attempt trial is defensible under the unchanged limits; unexplained prior pressure remains a material uncertainty.",
+    "exactArtifactLease": [
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-selective-withdrawal.cjs",
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-owned-monitor.ps1"
+    ],
+    "evidence": "Parent diagnostic native0/checks6: originalsMongo16collections66rows wholeSHA exact;10PGtables/CA/clientauthority/2DPAPI/232sourcepairs exact; ownedPID0/noports. Singlepartialclone11collections57rows: first10 rows/indexes complete; measurement_config_projection_outbox4rows exact,indexes incomplete;5absent collections sites/sync_counters/taxonomy_fences/topology_sync_events/zones. Freshhost2489/VM3130. HistoricalNodeRSS134.62/private155.1, ownedPS/conhostunmeasured, causeUNKNOWN. Actualmainleaseinitialhost1444 then342/350.",
+    "resumeContract": [
+      "Explicit opt-in immutable diagnostic receipt hash plus exact clone workflow_d07_9633b95886ac406885e851f9354c2edf; ordinary defaults cannot silently select resume.",
+      "Before ANY writes, compare current original fingerprints, authority, source/build custody and ALL existing clone rows/index definitions against the receipt and source snapshot. Require exact approved collection allowlist and absent/present prefix state; any mismatch stops before writes.",
+      "Complete only documented absent collections and missing indexes from unchanged originals. Existing4outbox rows must never be reinserted or replaced. Preserve empty collections/index definitions too; final66-row count alone is not a content proof. Verify complete content/index equality before entering unchanged native publication/apply/V2 chain.",
+      "No new clone, drop/reset/reseed, checkpoint synthesis, leaf/client/grant expansion, hidden retry, or altered publication/evaluator oracle. Keep resume phase receipt distinct from earlier aborted main.",
+      "Implement bounded data handling for this finite66-row graph using existing helpers; no new orchestration framework. At most two helper edits, plus newly emitted receipts/logs; do not edit D07-run-native.ps1 or product files."
+    ],
+    "monitorContract": [
+      "Measure each owned PowerShell/Node/conhost descendant RSS and private bytes using PID plus start/parent identity; retain globalhost separately. Child samples are informational and cannot weaken thresholds. Do not claim summed working sets equal unique physical memory.",
+      "Fresh complete existing512/1536 gate at actual launch after R08 fully closes; preserve120s timeout,host400MiB twice abort,Node850MiB cap and owned-tree cleanup. Record gate values at child launch, not earlier stale samples.",
+      "Serialize other runtimes and Git scans/mutations. One main attempt only; successful native exit plus full guards is prerequisite for existingONEcold under fresh admission."
+    ],
+    "checkAndRelease": "Worker returns exact two-file diff, explicit command carrying resume receipt/clone, and ONE consolidated local check covering mismatch-before-write, idempotent missing-only completion and monitor native-exit/owned-identity accounting. Root/Astra inspects actual changes before runtime release. If a third helper edit is required or check fails, stop with exact reason.",
+    "jev": {
+      "model": "typesafe/jev-1.13-20260917",
+      "choice": "prepare_conditional_trial",
+      "probability": 0.99,
+      "confidence": 0.99,
+      "alternatives": {
+        "wait_external_stability": 0.01,
+        "insufficient": 0,
+        "reject_resume": 0
+      },
+      "limit": "Advisory supports conditional preparation; does not prove memory cause, implementation correctness or authorize runtime."
+    },
+    "acceptance": "93 unchanged; previous unknown pressure may cause another abort. Fresh memory is admission evidence, not a diagnosis."
+  },
+  "r08ConfirmedRepairLease": {
+    "decision": "APPROVE exact two-source-file repair lease; native defect reproduced. No broader family or PDF acceptance.",
+    "exactSourceLease": [
+      "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "services/reports/src/services/report-html.renderer.spec.ts"
+    ],
+    "reproduction": "reports/R08-native-html-stale-admitted.json native0/checks3;9currentrenderer source/distpairs exact. Actual retained R09 direct_reading_stale/null with stale quality rendered People here now=Unavailable without visible stale qualifier; HTML matched prior retained bytes; genuine missing-owner record remained unavailable. Original files/snapshots unchanged.",
+    "sourceReview": "operatorFactValue currently treats every nonavailable/null value as Unavailable. It is shared by direct-area current reading, boundary estimate/latest/day values and boundary narrative. ReportOperatorFactValue stores quality at fact.provenance.quality.state, NOT fact.quality. Trace all exact callers once and reuse this common formatter; do not patch each caller separately.",
+    "expectedOracle": [
+      "Actual stale/null native fact receives a localized visible Stale qualifier adjacent to its unavailable value, including the existing direct_reading_stale reason case. Never print retained historical measurement as current, manufacture zero, or alter persisted fact status/value/provenance.",
+      "Genuine missing-owner/null remains Unavailable without Stale. Valid available numeric0 remains localized0 and is never lost to truthiness. Existing valid nonzero formatting stays correct.",
+      "Read the current typed provenance path; use explicit established stale reason fallback only if required by retained/native compatibility evidence, not substring heuristics for arbitrary unknown reasons.",
+      "English and Arabic follow existing locale/i18n conventions. If no suitable existing locale string exists, keep the localized text within the already-localized shared formatter rather than expanding source lease to language files. Preserve escaping at all callers and unknown/missing-provenance behavior."
+    ],
+    "verification": "ONE existing focused renderer regression suite covering stale, genuinely missing and available zero through actual render output and all relevant common-caller forms. Then ONE canonical affected Reports build with hooks intact under fresh1536profile, exclusive runtime while D07 remains preparation-only. Stop any failure, no heap escalation. After successful build, use new canonical source/output custody for retained-native-row main render and ONE independent fresh-process cold; originals immutable, old failed receipts retained.",
+    "limits": "No adapter/owner/schema changes, unsupported-case fabrication, legacy snapshot rewrite, broad PDF sweep or R08fullPass. This lease proves/corrects enterprise HTML behavior; reduced PDFKit and full enterprise PDF claims remain separately evidenced. No new identity/grant/staging/send authority.",
+    "budget": "Two source files only. If actual defect cannot be correctly fixed within that scope, return exact required expansion before touching another source file."
+  },
+  "actualPacketReview": {
+    "r08": {
+      "decision": "APPROVE four assertion expectation repairs within already leased existing spec; then ONE SAME COMPLETE suite. No selective-pass substitute.",
+      "reviewed": "R08-suite-failure-review.json inspected: formatter-only product diff; new stale/missing/zero en/ar regression passed among5pass3fail. Failures are escaped site identity with native camera inventory4 versus selected1, existing uppercase title, and both escaped ampersand headings.",
+      "exactRepairs": [
+        "Site &lt;site-a&gt;; camera inventory: 4.",
+        "VEYVIZ INTELLIGENCE REPORT",
+        "Both Methodology &amp; Caveats expectations"
+      ],
+      "preserve": "Keep scope/inventory/title/heading assertions exact and meaningful; preserve caveat/window checks. No product title/layout changes. Consolidated quality?.state legacy guard, required observedAt and missing-quality fixture stay in this one pass.",
+      "next": "Complete suite pass then ONE canonical Reports build with dependency hooks under fresh1536profile. On success new source/output custody, retained native render and ONE cold. Stop suite/build/native failure. D07 runtime held until this exclusive lease closes."
+    },
+    "d07": {
+      "decision": "CONDITIONALLY RELEASE ONE explicit resumed main AFTER Reports exclusive lease closes, fresh unchanged complete admission and still-matching reviewed hashes. ONEcold only actual successful resumed-main receipt/native0/statuspass/cleanupSuccess/fullguards plus fresh gate.",
+      "reviewed": "Actual D07 preparation diff and exact current source reviewed, not only summary. Both current helper hashes independently match review packet. Native preparation receipt pass0/checks5, no cleanupErrors; exact completion-loop tests reject row/index/options/allowlist mismatches and retained reinsertion; monitor nonNode metric/identity/native-exit checks pass. Final added archive hash gate observed in actual loadResume.",
+      "scope": "Exact existingclone workflow_d07_9633b95886ac406885e851f9354c2edf, immutable resumeSHA164c21e34d55bc04eda60723b6b6889b707c1d3bb43f15507e7228a6454b8b9a. Complete five missing collections WITH their original indexes and five missing retained-outbox indexes; existing rows untouched. Full content/options/index equality precedes unchanged native chain.",
+      "commandSource": "Use exact mainCommand and coldCommand from drawing/D07-same-clone-preparation-review.json; cold placeholder must be replaced only by actual successful resumed main receipt.",
+      "helpers": {
+        "D07-native-selective-withdrawal.cjs": "38b8dddcc92411de9032537a6e4f92725a450d6756b46c3d42c96644361988bb",
+        "D07-native-owned-monitor.ps1": "11455bba9f12b870f43e819970bc0bbb229e8d2f1af29bd351d969ba20872052"
+      },
+      "limits": "Existing host512/VM1536 admission,Node192,120s,host400twice/Node850abort unchanged; serialize Git scans/mutations and all other runtimes. Prior memory cause UNKNOWN. Any prewrite mismatch/refusal/abort/failure stops; no newclone,automatic retry or security scope expansion."
+    },
+    "acceptance": "93 unchanged; these reviews authorize bounded execution, not acceptance or waived tests."
+  },
+  "nextExclusiveSequence": {
+    "choice": "B: D07 reviewed resumed main and ONEcold first; R08 remaining assertion edit filesystem-only during that lease. Reports suite/build/render/cold follows only after D07 owned cleanup and lease closure.",
+    "reason": "Reports runtime is closed and D07 exact same-clone recovery has already passed substantive review; execute its finite native missing tail now. R08 repair still needs canonical build and proves a narrower defect, not full R08 closure. No new investigation or resource-profile change is warranted.",
+    "d07": "Use only previously reviewed exact resume command/hash/clone and helpers. One fresh host512/VM1536 gate, Node192 monitored120s/host400twice/Node850 unchanged. Refusal or failure consumes this attempt and stops D07; no retry. ONEcold only actual successful main and fresh gate. Serialize all other tests/builds/runtime/Git scans.",
+    "r08AssertionReview": "Read actual R08-suite-last-failure-review.json:13of14 assertions in failing test pass; only exact value div expectation omits existing bdi. Approve ONE line171 expectation update to exact1 /4 inside bdi with dir=ltr, preserving existing isolation. No product ratio/layout change, no weakening to mere number existence.",
+    "r08AfterD07": "After D07 closes, ONE complete existing report-html.renderer.spec.ts suite, then canonical Reports build with hooks and fresh1536profile. Stop failure. Build success permits retained-native render plusONEcold with new source/output custody; no fullR08/PDF claim.",
+    "acceptance": "93 unchanged until literal proof/closure requirements pass."
+  },
+  "d07V2TailPreparationLease": {
+    "decision": "APPROVE artifact-only preparation; runtime held until actual diff/check/launch review and R08 main+cold lease closure.",
+    "evidence": "Inspected D07-all-frame-contract-issues.json and actual common frame/main/cold checks. All3frames fail only required deliveryMode; adding live passes compiled schema. Existing successful MR02 same seam uses live. Actual prior main7checks reached current projection/calibration6/appliedcursor6 readytrue; failure remains schema_invalid and is not rewritten as intended denial.",
+    "exactLease": [
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-tail-common.cjs: one deliveryMode live field in frame(), after tracing exact callers once",
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-v2-missing-tail.cjs: NEW bounded tail helper reusing c.owners and current receipts; no product changes"
+    ],
+    "prewriteAdmission": [
+      "Explicit immutable failed-main receipt/hash and exact sameclone. Validate prior whole original/PG/CA/client/DPAPI/source-output custody and current retained clone state, including original failed-event schema_invalid evidence; do not erase/deadletter-replay it.",
+      "Independently read current native projection/readiness and retained actual worker Applied state; require cursor/version6 and identical surviving/withdrawn rule identities. A fresh certificate-authenticated read-only snapshot may corroborate but cannot replace worker application evidence. No new apply/ACK/publication/withdrawal/leaf renewal or credential issuance. If existing TLS service is closed, no hidden recreation; propose exact read-only retrieval prerequisite at review.",
+      "Construct all3 freshUUID frames, preparse against current compiled schema and assert staleold/currentexact/goneabsent identity relationships in ONE offline admission BEFORE native V2 effects. Keep declared existing owner seam distinct from machine intake proof."
+    ],
+    "nativeMissingTail": "Only3 native submits: staleidentity must reject rule_revision_mismatch with no business effects; currentidentity accepted into exact surviving-rule episode; withdrawnidentity rejects rule_unknown with no effects. Do not replay baseline/withdraw/application. Allow declared dead-letter bookkeeping for denials while asserting no inbox/detection/episode/business-outbox additions; preserve prior schema-invalid event independently.",
+    "cold": "ONE independent cold on joined immutable successful-prefix+new-tail receipts, sameclone wholegraphs and currentApplied projection/readiness plus exact newframe IDs/currentepisode. Reuse existing D07-independent-cold assertions where compatible; never relabel failed main as successful or fabricate missing fields. If existing cold requires adaptation, return smallest exact additional artifact-file lease before editing.",
+    "handoff": "Return common1line diff, newhelper diff, one aggregate offline check, consumed pins including helper change separately from unchanged product232pairs, and exact existing-monitored launch/cold commands. Existing wrapper routes may not silently point back to fullmain; request any necessary additional artifact routing lease explicitly.",
+    "runtime": "Not released by preparation. After reviewed handoff and R08 closure, use existing fresh512host/1536VM,Node192,120s,host400twice/Node850 limits. ONEtail attempt,ONEcold on success; stop failure/refusal. Preserve null OS exit as null and retain independent native/monitor/command signals honestly.",
+    "acceptance": "93 unchanged; no product/schema weakening, fullworkflow acceptance, grants/staging/sends or newclone authorized."
+  },
+  "d07TailRoutingExpansion": {
+    "decision": "APPROVE exactly TWO additional artifact routing files for preparation; runtime still HELD for consolidated all4file diff/check/command review.",
+    "additionalLease": [
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-run-native.ps1",
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-independent-cold.cjs"
+    ],
+    "runner": "Explicit inherited D07_V2_TAIL_PREFIX_RECEIPT opts main into NEW missing-tail helper only. Bind its expected immutable SHA independently in the reviewed command/receipt contract; path alone is insufficient. Pass current fresh resource lease and exact prefix receipt. Missing/partial/malformed opt-in must fail before runtime effects, not silently fall back. Without opt-in retain prior main behavior.",
+    "cold": "Explicit D07_V2_TAIL_COLD=1 maps to declared --v2-tail branch only, with exact NEWsuccessfultail receipt plus hash-bound failedprefix. Validate7successfulprefixchecks and new native0tail/cleanup/custody independently; never change failedprefix status/nativeExit. Read actual current native snapshot, retained workerAppliedstate and exact durable newV2 IDs/episode. Default original cold behavior unchanged.",
+    "boundaries": "No eval/in-memory rewriting, new monitor mode, threshold change, clone, baseline/publication/applyACK replay, product/security/CA/client change. Monitor existingmain/cold profiles and fresh admission stay intact. Preserve original failures; no automatic fallback or retry.",
+    "requiredReview": "ONE consolidated check covers valid/absent/partial/wronghash/wrongmode opt-in, safe unchanged defaults, explicit tail command routing and joined cold preconditions; return actual4filediff and exactmain/coldcommands for review before execution. This check is routing/helper evidence, not native acceptance.",
+    "r08Status": "Parent reports fullsuite8/8native0,canonicalbuild0 and nativeHTMLmain4/cold5; R08 runtime closed, root independentverification pending. Unsupported native case andPDF/browser remain gaps; do not close wholefamily."
+  },
+  "d07FinalV2TailRelease": {
+    "decision": "RELEASE ONE missing-three-V2 native tail, followed only on success by ONE independent cold. R08 exclusive runtime is closed. No further preparation loop required.",
+    "review": "Actual four-file diff, native tail runtime body, launcher routing and independent cold branch inspected. Preparation exit0/seven groups/eight routing cases; all4currenthelper hashes, unchangedmonitor, immutableprefix and diff hashes independently exact. Existing232product source/output custody unchanged; no Reports build dependencies consumed.",
+    "approvedHelperPins": {
+      "D07-tail-common.cjs": "6f9c4489ccf4c184c3324a5d8c7f56dadabc355d7dede8cac5325167532beb6d",
+      "D07-native-v2-missing-tail.cjs": "587a32c8e26371e633edb3a5b5d9a3649bacfc18013dde48d7ada8cd8181aeb8",
+      "D07-run-native.ps1": "b81a993b6a661d6f1080a308a698db3a4bd050b8079deb231ce99806df3c1fe9",
+      "D07-independent-cold.cjs": "4c9ff6be9f2af1f582914253ee7c45a20c4c2e79b04a7c858e2ffe313a927ffc"
+    },
+    "monitorSHA": "11455bba9f12b870f43e819970bc0bbb229e8d2f1af29bd351d969ba20872052",
+    "prefixReceipt": {
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-tail-prefix-receipt.json",
+      "sha256": "d19a86d08d1f77696857d05f2ffa514353e342183e8301cd9bb12fa23373f2b5"
+    },
+    "sameClone": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+    "execution": "Use EXACT mainCommand from D07-v2-tail-preparation-review.json, clearing cold flags as written. One fresh unchanged host512/VM1536 admission with Node192/120s/host400twice/Node850 limits; serialize other runtimes/Git scans. No publication,applyACK,baseline,clone,reseed,replay or authority writes.",
+    "proof": "Runtime prewrite guards verify immutable failed7checkprefix, originals/PG/DPAPI/CA/native registry/currentprojection/retainedactualApplied. All3freshframes parse currentcompiledschema and tuple relationships; native evaluator/schedule/cooldown preflight precedes effects. Stale and withdrawn allow only their one new deadletter each; original schema-invalid record remains exact. Current accepted inbox and survivor episode are checked; independent cold checks exact episode revision/hash and current snapshot/Applied plus wholegraphs.",
+    "cold": "Use EXACT review coldCommand with ACTUALsuccessfulNEWtail receipt and its independently computedSHA; clear prefix flags and explicitly set coldmode. Require native0/statuspass/complete/cleanup/fullguards and monitor noabort/ownedclosed before cold; fresh unchanged gate. Join failedprefix honestly, never relabel it successful.",
+    "stop": "Any admissionrefusal, runtimeassertion, timeout/memoryabort, cleanupfailure or hash/guard mismatch stops. No automatic retry or widening. Retain all streams, priorfailedreceipts and unknown historicalOSexit as unknown.",
+    "acceptance": "Release authorizes finite execution only. Root independent finalverification and complete literal evidence required before ledger closure; count93unchanged at release."
+  },
+  "w06FreshReportsPreparation": {
+    "decision": "APPROVE PREPARATION ONLY: create one fresh additive W06 freeze from genuine current Reports build custody and one complete current consumer/preflight/routing inventory. Human-chain runtime not yet released; D07 remains stopped at exact mismatch diagnosis.",
+    "exactLease": "NEW lpr-watchlist/W06-resume-current-freeze-<timestamp>.json and NEW lpr-watchlist/W06-resume-preflight-<timestamp>.json only, plus existing tools newly emitted receipts/logs. No edits to W06-resume-wrapper.cjs, W06-runtime-common.cjs, old13:23freeze, canonicalbuild receipts, grants, product sources or ledger. If existing admission needs a code change, return exact gap before expanding lease.",
+    "reviewed": "Actual resume wrapper calls c.admit before owners, validates exact existingcontainer/3subject replacements/6binding wholehashes/rolepermission guards and uses same retainedfixture with afterBoundary. Existing consumer-admission scans complete successful current canonical receipts including executed dependency hook pairs, imports consumers without constructing owners, emits timestamped receipt. New Reports15:05 receipt native0/sourceStable/collectorClosed/hooks preserved.",
+    "custodyRules": [
+      "Start from immutable W06-resume-current-freeze-2026-10-04T13-23-28.745Z.json; diff EVERY pin, not presumed single renderer. Preserve unchanged authorization/scope/Webbuild/helper/other-service pins.",
+      "Join changed Reports source/output ONLY to W06-current-build-reports-2026-10-04T15-05-02.714Z.json and its verified collection/log hashes, successful76pairs/sourceStable/closedcollector and genuine configured dependency-hook receipts. Inspect hook-related changedconsumers too; no blind replacement with currenthashes.",
+      "Run existing W06-consumer-admission.cjs ONCE after fresh applicable admission and rootcheckpoint closure; inspect complete consumed/covered/missing/mismatched/conflicts inventory. Prior427 is a baseline count, not a cap; all currentconsumers must be attributed. No owner instances/network calls.",
+      "Retain other7builds exactly where their declared source/output pairs remain valid. Source/output drift without genuine buildlineage stops preparation in ONE consolidated gap table; no automatic rebuild sequence.",
+      "Run existing resume-lifecycle-check ONCE; syntax/read-only routing inventory includes resume wrapper, recovery, continuation/afterBoundary, chain owners/media/reports, cold and cleanup. Confirm no creator/setup/upsert route, one main invocation, samecontainer/3humans/6bindings, recorded taxonomy initializer before Alerts owner. No imported security/runtime replay."
+    ],
+    "commandsPreparation": [
+      "rtk proxy node --check artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs",
+      "rtk proxy node artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-lifecycle-check.cjs",
+      "rtk proxy node artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission.cjs"
+    ],
+    "resource": "Filesystem preparation can overlap D07 read-only diagnosis. Consumer imports require serialized admission and close promptly; no runtime/owner/browser while another lease active. Later W06 uses its existing fresh1536-host and actualVM/Docker gate/approved heap/monitor profile unchanged; D07 lower512 admission must never be borrowed. No repeated refusal loop.",
+    "futureRuntimeCommandShape": "Existing approved monitored Node profile invokes W06-resume-wrapper.cjs --execute <NEW_VALIDATED_FREEZE> <EXACT_RETAINED_RECREATION_RECEIPT>. W06_RUNTIME_GATE=ready and W06_RECREATION_APPROVAL=approved only at separately released actual runtime. Preserve inherited credentials without writing/printing. Worker must return concrete paths, exact existing monitor command and joined main/ONEcold route for review, not execute this template.",
+    "futurePreflight": "At actual runtime, confirm identical existingownedcontainer and genuine sessions/subjects/bindings/roles/currentoriginals through existingguards. Container absent or changed, stale subjectbindings or any scope mismatch stops; no recreate/password/grant/setup replay implied. Literal boundary→chain→ONEcold remains required.",
+    "doneForPreparation": "One freshfreeze diff + exact canonicallineage joins + whole consumer inventory + lifecycle/routing result + exact existingmonitored main/coldcommands. Return once for runtime release. No new helper framework, newcredential/grant, staging/send authority or acceptance awarded."
+  },
+  "d07GeometryWireShapeDisposition": {
+    "decision": "APPROVE exact artifact comparison repair and ONE changed-condition V2-tail attempt only after consolidated checks pass and root verifies updated helper/prefix hashes. No runtime before that gate.",
+    "evidence": "Read exact diagnostic:7comparisons,6exact; sole mismatch frame crop/letterbox/capturedAt ownundefined versus absent after JSON receipt serialization. All geometry VALUES, projection, scope/version,Applied/readiness exact. This is comparison representation, not product defect.",
+    "exactLease": [
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-v2-missing-tail.cjs",
+      "artifacts/workflow-recovery-20261001/execution/drawing/D07-independent-cold.cjs"
+    ],
+    "repair": "At geometry-baseline comparison ONLY, work on local copied geometry/frame and omit ONLY crop,letterbox,capturedAt when their value is exactly undefined. Then strict deepEqual against stored baseline. Do not JSON-roundtrip arbitrary graphs, modify snapshot/receipt objects, drop unknown keys, coerce numbers/dates/null or normalize projection/auth guards. All defined optional values remain strictly compared.",
+    "callerInventory": "Actual exact search found THREE geometry comparisons across these TWO files: V2 main, V2 cold and default legacy cold. Apply same narrow comparison rule to all three; default cold routing/oracles otherwise unchanged. No commonhelper/product changes.",
+    "consolidatedCheck": "ONE offline aggregate validates retained diagnostic pair now matches; each of three fields with defined null/0/false/object remains distinguishable; changed coordinate/dimension/hash/extra unrelatedundefined property still rejects; no input mutation; all main/cold geometry sites covered. Include existing all3compiled-frame schema/identity/evaluator checks, routing defaults/invalidflags, source232 unchanged and syntax in same inventory. No schema or business-denial weakening.",
+    "custody": "Emit NEW additive preparation/check/prefix receipts with updated twohelper hashes and exact preserved failedprefix; old diff/check/failedmain/tail/diagnostic immutable. Root verify actual narrowdiff and consolidatedpass once; no rewrite of original failures or seven-successful-check prefix status.",
+    "conditionalRuntime": "After consolidatedpass/currentcustody and exclusivelease, permit ONE fresh unchanged512host/1536VM admitted monitoredNode192 tail with120s/host400twice/Node850 limits. W06 stays additivefilesystem preparation only during runtime. ONEindependentcold only successfulnewtail/native0/cleanup/fullguards with fresh admission. No publication/apply/clone/reseed/security mutation or automaticretry.",
+    "stop": "Any remaining shape/value discrepancy, pin gap, refusal, nativefailure or cleanupgap stops. D07 historicalprefix remains failed; count93 until fullproof/rootverification."
+  },
+  "w06ConsolidatedPreRuntimeDisposition": {
+    "decision": "NO W06 runtime release yet. Accept Reports lineage refresh; approve one finite artifact-preparation task to close THREE specific admission gaps together, not more builds or historical review.",
+    "accepted": "904pins:902unchanged/2Reports source-output changes genuinely joined. Eight buildauthority535pairs no drift. Existing lifecycle passes;16helpers parse; EPERM children remain unstarted rather than passed nativechecks. Retained427imports are disk evidence only, not fresh import completion.",
+    "gaps": [
+      "Fresh import graph unexecuted after one host1400<1536 refusal beforeVM check.",
+      "Exact W06 monitored PTY/main heap provenance unavailable; a bare default-heap node command is not an approved monitored profile.",
+      "held.fixture undefined; receipt absence does not prove no persisted partial business fixture."
+    ],
+    "finiteArtifactLease": [
+      "W06-resume-wrapper.cjs ONLY if required to add a read-only fail-closed sameclone business-existence guard before recovery/owners/effects; no identity or branch rewiring. Reuse its existing Mongo connection/wholeguards.",
+      "NEW W06-runtime-profile-<timestamp>.json specifying concrete root-supervised PTY command, EXPLICIT mainheap, actualhost/VM admission, timeout/RSS/lowmemory abort, PID-start identity and descendant cleanup, stdout/stderr/nativeexit handling, ephemeral stdin and embedded ONEcold. Missing historical provenance must be stated; this is a NEW proposed profile for root/Astra review, not falsely called existing.",
+      "NEW bounded fixture-inventory/check receipt and additive updatedfreeze only if wrapper changes; retain all old receipts. No standalone framework or build scripts."
+    ],
+    "fixtureOracle": "In exact approvedclone/tenant inventory actual Watchlistpeople/matches, owned W06alerts/reports and associated media identifiers using current schema plus whole original/security guards. Existing chain-fixture.create already demands zero owned profiles, but inventory must also detect a partial match/alert/report/media graph. Empty fixture field alone is insufficient. If any owned partial/full fixture exists, stop and return exact IDs/custody; no cleanup, duplicatecreate or fabricated completefixture.",
+    "firstCreationAuthority": "First existing native business-fixture.create branch is within the original W06 workflow scope ONLY after actual persisted absence is proved and runtime separately released. Preserve existing oneprofile/camera-site/nativeupload/threshold/mute/emptyrecipient constraints. This is not security setup/grant/identity recreation permission.",
+    "resourceSequence": "No import/runtime retry now. After measurable resource change such as D07process closure or later observedmemory recovery, allow ONE fresh existing1536host plus actualVM/Docker admission; if admitted run existingconsumer-admission ONCE in isolation. Record allconsumers/lineage gaps; refuse once and stop otherwise. Do not lower gate or borrow D07profile. No assumed approved heap: exact explicit newprofile must be reviewed first for businessruntime.",
+    "completion": "Return one compact packet containing fixtureguard proof, freshimport result OR exactrefusal, and concrete PTYprofile with exact maincommand and internallyowned cold128 route. No other7build replay. Runtime remains held until allthree gates are satisfied; no request for broaduserauthorization.",
+    "scope": "Same approvedcontainer/3humans/6bindings/clone only. No realmessages, grants, credential issuance, profile reconstruction, deployment or acceptance. Count93 unchanged."
+  },
+  "w06ImportTimeoutActualReview": {
+    "decision": "Approve ONE instrumented import-only trial after the narrow observability change and fresh unchanged1536host/1536VM admission. Business chain remains HELD; accept guard and NEW runtime profile bounds conditionally, not as executed supervision.",
+    "actualReview": "Inspected current consumer helper: it synchronously reads/hashes canonical inventories/logs, synchronously requires service/model modules, then audits consumed paths. Public output/receipt occurs only in finalfinally. Thus empty30second streams do not identify which phase timed out. ETIMEDOUT is the observed external wrapper limit, not established product failure, memory exhaustion or successful imports. No exact stage cause can be proved from retained data.",
+    "exactCorrectionLease": "ONLY lpr-watchlist/W06-consumer-admission.cjs for additive timestamped progress: immediate PID/start+phase; start/end each canonical inventory; start/end each direct consumer require; bounded consumed-audit progress and finalreceipt. Preserve all existing import/custody/coverage guards and timestamped output semantics. No owner constructors, exports monkeypatching, broad require hook, product code, source rebuild or profile/grant setup.",
+    "trialProfile": "ONE explicitly changed120second maximum instead of opaque30second spawnSync timeout; same Node512. Freshhost1536/actualVM1536 gate, sample2s,host512twice abort,ownedNode850RSS maximum. Launch async with immediate recorded exactPID/start/parent/argv; independently retain stdout/stderr and phasefile. If process/stream supervision cannot be established, refuse before imports. Root supervises ownership/cleanup; capture nativeexit/signal separately. No overlapping D07/W06 runtime or Git scans.",
+    "success": "Require nativeexit integer0, fullfinalreceipt completedtrue, all currentconsumers covered with no unresolved conflicts/missing/mismatched pairs, all535authority/updatedfreeze correspondence, processclosed by recordedidentity. Finish collector process before any humanruntime. Static427 and presumed successful require calls are not a substitute.",
+    "stop": "Any120s timeout, pressureabort, missingprogress/identity, exactimporterror or incompletecoverage stops and returns ONE phase-specific receipt. No second trial, heapincrease or rebuild automatically. Lastphase identifies next bounded diagnosis; do not claim more than observed.",
+    "guardReview": "Actual wrapper15line read-only guard precedes recovery/owners and uses sameapprovedclone; 7actualnamespacecounts0 plus originals/securityexact/MongoClosed support firstcreation precondition. Recheck it at runtime. Existing create also enforces zeroownedprofile; any partialfixture stops without deletion/recreation.",
+    "businessProfile": "NEW main512/internalcold128/600s/host1536VM1536 admission,2s samples/host512twice/eachNode850/aggregateNode1536 and ownedPID-start cleanup are acceptable proposed bounds. Runtime remains held until freshimports pass AND actual rootPTY/supervisor/stream/nativeexit control is demonstrated. Do not label policyJSON as implementedmonitor. MergedPTY stream may be honestly retained; do not invent separate stderr or silently lose it. Inability to monitor refuses businesslaunch.",
+    "freeze": "After helper change add only that helper hash to NEW additivefreeze with explicit observabilitydiff/check and unchanged genuine productlineage. Preserve allfailedinvocation/closure artifacts and OSnull uncertainty.",
+    "scope": "No business/security/container mutation during importtrial; no setup,other7builds,identity,grant,realmessage or deployment replay. D07 now94/133 per parent; W06notaccepted.",
+    "mandatoryPreImportSelection": "Additional requirement BEFORE any service/model require: helper accepts an explicit NEW currentfreeze path/hash (do not silently use W06-setup-freeze as currentauthority). Validate every currentfreeze pin including updatedwrapper/consumer helper against recordedbytes. Keep historicalfallback inventories separately attributed, not silently promoted. After existing sortedcanonical discovery, emit a typed selected-authority snapshot: all chosen dist/source/hash/custody mappings and candidateoverride decisions. Assert Reports selected entries resolve to successful15:05:02.714 canonicalreceipt with verifiedlog/collection/sourceStable/hooklineage and exact currentbytes, including the changedenterprise renderer. Check complete535canonicalpair map, currentdependencies and oldfallback source distinctions BEFORE imports. A staticexternal535audit is not proof of actualhelper selection. Stop any mismatch before require. Then proceed one instrumented120s trial only if this actualpreimport selection passes.",
+    "trialCommandRequirement": "Root exact trialcommand must pass explicit newfreeze and expectedSHA; preparationcheck must demonstrate latestReports selection/currentwrapperpin and fail-safe wrongfreeze/hash before imports. New progress includes authority-selection-complete phase. No timeout extension without these concrete admission corrections."
+  }
+}

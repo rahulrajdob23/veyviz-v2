@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-04T15:28:48.270Z",
+  "generatedAt": "2026-10-04T16:10:23.703Z",
   "items": [
     {
       "id": "B01",
@@ -904,21 +904,53 @@
       "id": "D07",
       "sequence": "Disable/delete one of two rules → keep geometry/other rule → publish → sync worker",
       "requiredOracle": "Withdrawn rule excluded/tombstoned correctly; unaffected rule stays active; stale events cannot evaluate replacement identity.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Complete stated local sequence, native persistence/authorization/effect observations and independent cold or connected browser reads; each receipt retains its controlled inputs and limits."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 1 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/drawing/D07-root-final-verification.json"
+      ],
+      "reason": "Literal local selective-withdrawal family passes native publication, actual certificate-authenticated application/ACK/readiness, V2 denial/current-success tail and ONE independent cold. Original failed receipts and runtime qualifications are preserved.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/capability-browser-full.log",
           "observation": "Previously executed Chromium suite passes33 controlled-route browser checks: stable selection, independent shared-shape settings, duplicate/delete/undo/redo serialization, taxonomy loading/failure/retry/empty/invalid key, late cross-camera responses and newer edits, keyboard/touch/pen input, Arabic and responsive surfaces.",
           "limitations": "This evidence was already executed but incompletely mapped to families. API responses and persistence are controlled fixtures, not actual owners; no immutable publication, worker withdrawal, all history variants, native device or full-family acceptance. Actual owner proofs are separately recorded. Log retains expected missing loopback Gateway DNS from unrelated unhandled fixture calls."
+        },
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/D07-root-final-verification.json",
+          "observation": "Native selective withdrawal preserves shared geometry and occupancy44; actual certificate snapshot/delta fetch, whole application, Applied/readiness cursor6 pass. Missing V2 tail passes stale revision rejection and withdrawn unknown before business effects, exact current identity acceptance/active episode; ONE independent native cold passes. Root six checks verify actual receipts/whole graphs, all232 current source-output pins, CA/client/DPAPI and immutable successful prefix.",
+          "limitations": "Local controlled isolated clone and actual applying test worker, not staging or recognition inference. Original failed mains stay failed; background worker SIGTERM and underlying outer OS ExitCode null remain explicit. Historical Watchlist import overlap unknown; current command absence confirmed before cold. No prefix replay/new identity/trust, deployment or real messages."
         }
-      ]
+      ],
+      "baselineStatus": "Not run",
+      "acceptanceEnvironment": "Local connected native owners; staging rollout and staging revalidation not performed",
+      "acceptanceVariants": [
+        {
+          "variant": "Native one-of-two rule withdrawal preserves shared geometry and unaffected active occupancy44 rule",
+          "status": "Pass"
+        },
+        {
+          "variant": "Registered existing client certificate opts into actual snapshots/deltas and test worker applies complete graph before Applied ACK/readiness cursor6",
+          "status": "Pass"
+        },
+        {
+          "variant": "Fresh compiled-schema valid stale identity and withdrawn-rule events reject before business effects",
+          "status": "Pass"
+        },
+        {
+          "variant": "Exact current identity accepts and persists active unaffected-rule episode",
+          "status": "Pass"
+        },
+        {
+          "variant": "ONE independent native snapshot/Applied/readiness/durable-effect cold and original/source/identity guards pass",
+          "status": "Pass"
+        }
+      ],
+      "acceptanceAudit": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md"
     },
     {
       "id": "D08",
@@ -5798,7 +5830,7 @@
         "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
       },
       "evidence": [],
-      "reason": "Native stale display repair verified by root. Full family remains pending: unsupported-metric native case unreachable and complete UI/PDF parity unproven.",
+      "reason": "Complete family acceptance pending; 2 narrower evidence records exist. Not run refers to the full family, not absence of work.",
       "executionStatus": "In progress",
       "partialEvidence": [
         {

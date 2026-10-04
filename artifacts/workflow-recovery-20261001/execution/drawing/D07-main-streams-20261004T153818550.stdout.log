@@ -1,0 +1,1 @@
+{"receipt":"D07-v2-tail-2026-10-04T15-38-18.756Z-3b1c2724-3088-4ff1-92fb-e5e7289b2093.json","status":"fail","phase":"resource_and_immutable_prefix_admission","nativeExit":1,"checks":0,"cleanupSuccess":true,"error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Expected values to be strictly deep-equal:"}}

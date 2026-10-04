@@ -1,0 +1,137 @@
+{
+  "workflow": "D07",
+  "status": "failed_no_retry",
+  "phase": "stale_V2_identity_denied_before_business_effects",
+  "nativeMainExit": 1,
+  "nativeMonitorExit": 1,
+  "outerMonitorExit": null,
+  "checksCompleted": 7,
+  "main": "D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997.json",
+  "monitor": "D07-native-monitor-main-20261004T145846984.json",
+  "schemaDiagnostic": "D07-resumed-main-schema-diagnostic.json",
+  "exactCause": "Existing D07-tail-common.cjs frame() omits required deliveryMode. Current qualified CanonicalCameraMeasurementFrameV2Schema returns Required at deliveryMode; native submit rejects schema_invalid before revision comparison. Expected rule_revision_mismatch assertion therefore fails. No product defect established.",
+  "actualStaleResult": {
+    "data": {
+      "eventId": "D07-bf28c63b-bf70-429c-b3d2-207ff944a73a",
+      "result": "rejected",
+      "reason": "schema_invalid"
+    }
+  },
+  "missingTail": [
+    "schema-valid stale old survivor revision denial before business effects",
+    "withdrawn identity denial",
+    "current occupancy44 native identity success",
+    "one independent cold"
+  ],
+  "provenPrefix": [
+    {
+      "name": "qualified_current_source_dist_imports_before_owner_instantiation",
+      "passed": true,
+      "details": {
+        "pairs": 232
+      }
+    },
+    {
+      "name": "same_existing_clone_every_retained_row_index_options_original_authority_and_build_pins_exact_before_any_write",
+      "passed": true
+    },
+    {
+      "name": "retained_client_bytes_CA_trust_existing_CA_key_and_native_active_registry_authority_exact_before_mutation",
+      "passed": true
+    },
+    {
+      "name": "one_exact_BSON_data_only_clone_indexes_only_tenant_rekey_original_readonly",
+      "passed": true
+    },
+    {
+      "name": "native_baseline_publish_complete_two_rule_projection_delivered_to_Analytics",
+      "passed": true
+    },
+    {
+      "name": "actual_existing_certificate_optin_snapshot_complete_apply_and_native_Applied_ACK",
+      "passed": true
+    },
+    {
+      "name": "withdrawn_queue_excluded_occupancy44_active_same_geometry_bindings_native_delta_whole_apply_ACK_readiness",
+      "passed": true
+    }
+  ],
+  "readiness": {
+    "contactedAt": "2026-10-04T14:59:24.343Z",
+    "receivedAt": "2026-10-04T14:59:24.343Z",
+    "appliedAt": "2026-10-04T14:59:24.343Z",
+    "receivedCursor": "6",
+    "appliedCursor": "6",
+    "activeSha": "62b1cacb003fef3ee76758478a6d591077493f34f3d84979439e19a16b56cf09",
+    "ready": true,
+    "staleAfterMs": 60000,
+    "nativeReadinessAccepted": true
+  },
+  "sameClone": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+  "cloneCompletion": "Approved missing-only completion and whole-content/index/options equality passed before publication",
+  "originalGuards": [
+    {
+      "name": "original_Mongo",
+      "status": "verified",
+      "passed": true
+    },
+    {
+      "name": "native_PG",
+      "status": "verified",
+      "passed": true
+    },
+    {
+      "name": "original_DPAPI",
+      "status": "verified",
+      "passed": true
+    }
+  ],
+  "originalMongoAfter": {
+    "file": "D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-original-after-failure.ejson",
+    "sha256": "3943895c3b9fcb1dc86f76ae7df46bcf40b5d714f9b3add91a9d3b3c45599dc2"
+  },
+  "pgWholeExact": true,
+  "filesystemSourceCustodyAfter": {
+    "pairs": 232,
+    "changed": [],
+    "exact": true,
+    "scope": "Saved qualified source/output rows and authority receipt bytes; no new build/import collection"
+  },
+  "ports": {
+    "analytics": 57175,
+    "alerts": 57176,
+    "topology": 57177,
+    "identity": 57180,
+    "https": 57183
+  },
+  "cleanupSuccess": true,
+  "remainingOwnedPids": [],
+  "ownedClosed": true,
+  "abortReason": null,
+  "durationSeconds": 38.4,
+  "peakOwnedNodeRssMiB": 162,
+  "minimumHostFreeMiB": 1889,
+  "streams": [
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T145846984.runner.stdout.log",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T145846984.runner.stderr.log",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-main-streams-20261004T145848415.stdout.log",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-main-streams-20261004T145848415.stderr.log"
+  ],
+  "serverLeaf": {
+    "sha256": "be3f15fad891fbfd2e053445315916e5308115cc568158d6d0f383d420128de7",
+    "notBefore": "2026-10-04T14:58:22.000Z",
+    "notAfter": "2026-10-05T14:59:22.000Z",
+    "serverAuthOnly": true,
+    "CA": "c46183019396ba76f3d5949ab686230b58859fd9c25ac0e40369c60def8ebfc6"
+  },
+  "clientAuthorityUnchanged": true,
+  "noNewClone": true,
+  "coldExecuted": false,
+  "acceptance": false,
+  "stop": "No runtime retry, new clone, changed resume receipt, oracle relaxation or cold promotion; root/Astra must select exact remaining phase and artifact repair lease.",
+  "nativeNodeStreamReceipt": "D07-main-streams-20261004T145848415.json",
+  "nativeNodeProcessId": 8816,
+  "nativeNodeObservedOSExit": null,
+  "monitorCommandObservedExit": 1,
+  "exitCustody": "Main durable self-reported nativeExit1 and monitor parsed exit1; monitor shell command observed exit1. Underlying Node stream wrapper and outer PowerShell OS ExitCode remained null; retained as unknown, not synthesized."
+}

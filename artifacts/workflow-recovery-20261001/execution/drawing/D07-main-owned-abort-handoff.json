@@ -1,0 +1,23 @@
+{
+  "workflow": "D07",
+  "phase": "approved_one_data_only_clone",
+  "status": "owned_monitor_resource_abort",
+  "nativeExit": null,
+  "nativeExitReason": "Verified owned process tree killed by reviewed host-memory abort before main's durable exit/final guards",
+  "checksCompleted": 2,
+  "monitor": "D07-native-monitor-main-20261004T141820871.json",
+  "main": "D07-native-2026-10-04T14-18-22.118Z-9b9aa11f-ac3a-467b-9757-762bb7d1ad57.json",
+  "abortReason": "host_free_below_400_two_samples",
+  "peakOwnedNodeRssMiB": 135,
+  "ownedClosed": true,
+  "ports": {},
+  "partialOwnedClone": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+  "retainPartialClone": true,
+  "completedPrefix": ["Current 232 native imported source/output pairs qualified", "Existing native active client registry, DPAPI client bytes, retained CA key and already-trusted server CA admitted before clone mutation"],
+  "notReached": ["Clone whole-copy/index completion", "Server-auth leaf renewal", "Native publication", "Actual certificate opt-in snapshot/delta apply and Applied acknowledgement", "Native stale/withdrawn V2 identity proof and current success", "After-original/source/PG guards", "One independent cold"],
+  "originalAfterEquality": "Unverified after monitor kill; before original whole archive retained in main receipt",
+  "sourceChanges": false,
+  "coldExecuted": false,
+  "acceptance": false,
+  "stop": "No automatic retry, cleanup/delete, second clone, leaf renewal or cold promotion. Any later recovery must account for this already-created one approved clone."
+}

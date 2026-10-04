@@ -1,0 +1,1 @@
+{"nativeExit":1,"phase":"root_cold_diff_reversibility_check","cause":"Root verification replacement used prefix instead of the actual prefixMain identifier","productRuntime":false,"workerEditsChanged":false,"correction":"Use exact prefixMain comparison identifier; rerun only the bounded root artifact check"}

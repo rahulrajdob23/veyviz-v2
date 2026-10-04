@@ -1,0 +1,69 @@
+{
+  "workflow": "D07",
+  "phase": "undefined_geometry_optional_comparison_preparation",
+  "status": "pass",
+  "nativeOfflineCheckExit": 0,
+  "checkGroups": 8,
+  "routingCases": 8,
+  "scope": [
+    "D07-native-v2-missing-tail.cjs",
+    "D07-independent-cold.cjs"
+  ],
+  "comparisonSites": 3,
+  "geometryComparisonChecks": {
+    "onlyUndefinedOptionalFields": [
+      "crop",
+      "letterbox",
+      "capturedAt"
+    ],
+    "retainedMismatchCorrected": true,
+    "allDefinedOptionalValuesRetainedAndDifferencesRejected": true,
+    "changedGeometryRejected": true,
+    "inputsUnchanged": true,
+    "source": "qualified_native_mapper_over_retained_clone_after"
+  },
+  "helperPins": {
+    "D07-tail-common.cjs": "6f9c4489ccf4c184c3324a5d8c7f56dadabc355d7dede8cac5325167532beb6d",
+    "D07-native-v2-missing-tail.cjs": "f2f69a685c4a0bd9ab5ca641f269cdd57cb0586a84a0830664231d9b1062e56f",
+    "D07-run-native.ps1": "b81a993b6a661d6f1080a308a698db3a4bd050b8079deb231ce99806df3c1fe9",
+    "D07-independent-cold.cjs": "886d39a64a1dd0d12881ff443f5fa78f717b3ff70d15dadcc728219b0ea267a1"
+  },
+  "monitorUnchangedSHA": "11455bba9f12b870f43e819970bc0bbb229e8d2f1af29bd351d969ba20872052",
+  "checkReceipt": {
+    "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-shape-preparation-check.json",
+    "sha256": "0ffab019eb54c926feeb1a4eeb0b7bd75de5de132813a501e777aed7b69a5cd8"
+  },
+  "prefixReceipt": {
+    "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-shape-prefix-receipt.json",
+    "sha256": "5b6a832139995e09a13dacd9c22914a4218ceace347da717e963a88739b037f5"
+  },
+  "diff": {
+    "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-shape-preparation.diff",
+    "sha256": "47f229b3d75a5875ab5bf79da16d80f72796e4752a50bdce51571fdec400c8d0"
+  },
+  "preservedBeforeCopies": [
+    {
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-shape-before-D07-native-v2-missing-tail.cjs",
+      "sha256": "587a32c8e26371e633edb3a5b5d9a3649bacfc18013dde48d7ada8cd8181aeb8"
+    },
+    {
+      "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-shape-before-D07-independent-cold.cjs",
+      "sha256": "4c9ff6be9f2af1f582914253ee7c45a20c4c2e79b04a7c858e2ffe313a927ffc"
+    }
+  ],
+  "priorFailureHandoff": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-tail-failure-handoff.json",
+  "oldFailureAndPrefixStatusUnchanged": true,
+  "sameClone": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+  "mainCommand": "$env:D07_V2_TAIL_COLD=$null\n$env:D07_V2_TAIL_MAIN_SHA256=$null\n$env:D07_V2_TAIL_PREFIX_RECEIPT=\"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-prefix-receipt.json\"\n$env:D07_V2_TAIL_PREFIX_SHA256=\"5b6a832139995e09a13dacd9c22914a4218ceace347da717e963a88739b037f5\"\nrtk proxy powershell.exe -NoProfile -File \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/drawing/D07-native-owned-monitor.ps1\" -Phase main",
+  "coldCommand": "Clear D07_V2_TAIL_PREFIX_RECEIPT/SHA256; explicitly set D07_V2_TAIL_COLD=1 and D07_V2_TAIL_MAIN_SHA256=<SHA256 OF ACTUAL SUCCESSFUL NEW TAIL RECEIPT>; powershell.exe -NoProfile -File \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/drawing/D07-native-owned-monitor.ps1\" -Phase cold -MainReceipt <ACTUAL SUCCESSFUL NEW TAIL RECEIPT>",
+  "schemaIssues": {
+    "stale": [],
+    "withdrawn": [],
+    "current": []
+  },
+  "runtimeHeld": true,
+  "acceptance": false,
+  "nativeOwnerOrDBExecution": false,
+  "resourceBounds": "fresh host512/actualVM1536; Node192;120s;host400 twice;NodeRSS850; allowned metrics",
+  "historicalOSExit": "null remains unknown"
+}

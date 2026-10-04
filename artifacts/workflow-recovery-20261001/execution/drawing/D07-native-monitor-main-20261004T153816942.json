@@ -1,0 +1,952 @@
+﻿{
+    "workflow":  "D07",
+    "phase":  "main",
+    "stage":  "native_exit_before_summary",
+    "nativeExit":  1,
+    "outerExit":  null,
+    "abortReason":  null,
+    "lease":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T153816942-lease.json",
+    "ownedRootPid":  34552,
+    "ownedRootCreationDate":  "2026-10-04T15:38:18.1445500Z",
+    "samples":  [
+                    {
+                        "ownedNodes":  [
+
+                                       ],
+                        "at":  "2026-10-04T15:38:19.2652115Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  1.15,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  1074,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.75,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.83,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  41.57,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  69.76,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:21.2209052Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  3.11,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  1092,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.72,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.82,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  41.57,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  69.76,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.77,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  45.18,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  73.26,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:23.1346455Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  5.02,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  1063,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.72,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.82,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  45.18,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  73.26,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  63.99,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  75.64,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:25.0270494Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  6.91,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  879,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.72,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.82,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  63.99,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  75.64,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  64.95,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  78.08,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:26.9249488Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  8.81,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  812,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.72,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.82,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  64.95,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  78.08,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  68.61,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  81.35,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:28.7220440Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  10.61,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  775,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.72,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.82,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  68.61,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  81.35,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  70.68,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  83.54,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:30.6571312Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  12.54,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  994,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.78,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.9,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  70.68,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  83.54,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  74.22,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  86.83,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:32.6391865Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  14.53,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  871,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.78,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.9,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  74.22,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  86.83,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  77.71,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  90.15,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:34.5514932Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  16.44,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  906,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.78,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.9,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  77.71,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  90.15,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  83.19,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  95.68,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:36.4396969Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  18.33,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  1101,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.78,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.9,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  83.19,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  95.68,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  88.09,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  100.29,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:38.4119150Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  20.3,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  1055,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.78,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.9,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  88.09,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  100.29,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  102.21,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  113.41,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:40.2942639Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  22.18,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  1063,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.32,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.65,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  102.21,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  113.41,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  104.91,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  116.26,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:42.2288575Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  24.12,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  886,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.32,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.65,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  104.91,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  116.26,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  112.62,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  124.03,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:44.1321207Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  26.02,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  821,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.32,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.65,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  112.62,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  124.03,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+                                           {
+                                               "privateMiB":  161.44,
+                                               "name":  "node.exe",
+                                               "workingSetMiB":  140.53,
+                                               "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                               "pid":  34832,
+                                               "parentPid":  34552
+                                           }
+                                       ],
+                        "at":  "2026-10-04T15:38:46.0497224Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  27.94,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  721,
+                        "liveOwnedPids":  [
+                                              34552,
+                                              26052,
+                                              34832,
+                                              31564
+                                          ],
+                        "ownedProcesses":  [
+                                               {
+                                                   "privateMiB":  56.32,
+                                                   "name":  "powershell.exe",
+                                                   "workingSetMiB":  72.65,
+                                                   "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                                                   "pid":  34552,
+                                                   "parentPid":  27896
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.72,
+                                                   "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                                                   "pid":  26052,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  161.44,
+                                                   "name":  "node.exe",
+                                                   "workingSetMiB":  140.53,
+                                                   "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                                                   "pid":  34832,
+                                                   "parentPid":  34552
+                                               },
+                                               {
+                                                   "privateMiB":  1.75,
+                                                   "name":  "conhost.exe",
+                                                   "workingSetMiB":  9.69,
+                                                   "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                                                   "pid":  31564,
+                                                   "parentPid":  34832
+                                               }
+                                           ]
+                    },
+                    {
+                        "ownedNodes":  [
+
+                                       ],
+                        "at":  "2026-10-04T15:38:47.8527195Z",
+                        "unmeasuredOwnedPids":  [
+
+                                                ],
+                        "elapsedSeconds":  29.74,
+                        "workingSetsAreNotUniquePhysicalMemory":  true,
+                        "hostFreeMiB":  808,
+                        "liveOwnedPids":  [
+                                              null
+                                          ],
+                        "ownedProcesses":  [
+
+                                           ]
+                    }
+                ],
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-04T15:38:18.6299810Z",
+                      "pid":  34832,
+                      "name":  "node.exe",
+                      "parentPid":  34552
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:38:18.6685660Z",
+                      "pid":  31564,
+                      "name":  "conhost.exe",
+                      "parentPid":  34832
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:38:18.1445500Z",
+                      "pid":  34552,
+                      "name":  "powershell.exe",
+                      "parentPid":  27896
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:38:18.1850820Z",
+                      "pid":  26052,
+                      "name":  "conhost.exe",
+                      "parentPid":  34552
+                  }
+              ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakOwnedNodeRssMiB":  141,
+    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T153816942.runner.stdout.log",
+    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T153816942.runner.stderr.log",
+    "summary":  {
+                    "receipt":  "D07-v2-tail-2026-10-04T15-38-18.756Z-3b1c2724-3088-4ff1-92fb-e5e7289b2093.json",
+                    "status":  "fail",
+                    "phase":  "resource_and_immutable_prefix_admission",
+                    "nativeExit":  1,
+                    "checks":  0,
+                    "cleanupSuccess":  true,
+                    "error":  {
+                                  "name":  "AssertionError",
+                                  "code":  "ERR_ASSERTION",
+                                  "message":  "Expected values to be strictly deep-equal:"
+                              }
+                },
+    "monitorSHA":  "11455bba9f12b870f43e819970bc0bbb229e8d2f1af29bd351d969ba20872052",
+    "bounds":  {
+                   "hostMinimumMiB":  512,
+                   "hostAbortMiB":  400,
+                   "vmMinimumMiB":  1536,
+                   "maximumSeconds":  120,
+                   "heapMiB":  192,
+                   "ownedNodeRssMaximumMiB":  850,
+                   "hostConsecutiveSamples":  2,
+                   "workerHeapMiB":  128
+               },
+    "passed":  false
+}

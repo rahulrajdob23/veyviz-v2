@@ -12,13 +12,15 @@ Use one direct Jev judgment only when a bounded consequential choice can prevent
 
 Human OIDC sessions and machine mTLS identities remain separate. Use actual native owners, IAM scopes, durable effects and consumer contracts. Fixture leaves must be identified; canned product responses and model judgments are not acceptance. Preserve original databases and historical source/receipt bytes. No staging rollout, real messages, new grants or identities beyond the exact recorded human authorization.
 
-Current builds and 427/427 consumed-pair admission already passed. Reuse them while their declared pins match. A new helper does not justify rebuilding unchanged products. Historical output must retain its historical source attribution; fresh hashes alone are not build lineage.
+Current builds and the prior 427/427 consumed-pair admission passed. Inventory every current consumer; 427 is not a limit. Reuse unchanged build authority. The later Reports stale-value repair changed exactly two W06 freeze pins; join them to the successful Reports15:05 canonical build, preserving prior freezes. A new helper does not justify rebuilding unchanged products. Historical output retains its historical source attribution; fresh hashes alone are not build lineage.
 
 ## Execute one finite missing tail
 
 Before starting, name the matrix clause, missing observable, existing helper, owned resources, source lease, main command, one cold check and stop condition. Preserve accepted prefixes. Perform the missing actual workflow, not another general fixture run. Serialize heavy runtimes/builds. Filesystem-only preparation may overlap; imports consume memory too.
 
 If a failure occurs, save its exact typed phase and smallest diagnostic. Distinguish product failure, fixture expectation, wrapper failure, resource refusal and unavailable authority. Correct only the demonstrated cause. Consolidate all failures exposed by the same inventory before one correction; never repeat one-hole-at-a-time scans. A stalled worker returns its current artifact and exact obstacle, rather than continuing helper expansion.
+
+Before native effects, compare all fixture wire shapes against the compiled schema and every retained-prefix guard. JSON omits undefined optional properties; normalize only the specifically demonstrated optional keys on local comparison copies, preserving every defined value. Include rejection controls for changed geometry and defined optional fields. Preserve failed receipts and verify both main and cold routing before launch.
 
 Run focused tests and the canonical affected build once after relevant source changes, preserving configured dependency hooks. Stop on failure. Resource policy remains explicit: fresh 1536-MiB admission for the Node1024 build profile; existing approved lower-memory isolated test profiles retain their own limits. Source collectors serialize plain hashes/output mappings and exit before compilation. Do not keep TypeScript ASTs alive beside the compiler or repeatedly ask the user to free memory caused by our helper.
 
