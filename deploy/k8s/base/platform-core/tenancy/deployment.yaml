@@ -57,6 +57,8 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
+            - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED
+              value: <mobile-native-credential-login-enabled>
             - name: TENANCY_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: INTERNAL_SERVICE_TOKEN_FILE
