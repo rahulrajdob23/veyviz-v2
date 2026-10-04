@@ -116,14 +116,11 @@ export class IamIdentityProvisioner implements TenancyIdentityProvisioner, OnMod
     });
   }
 
-  /**
-   * `nativeCredentialLoginEnabled` is deliberately NOT sent, which means the confidential
-   * direct-grant client is not created. AUTH-001 keeps that client default-off with an explicit
-   * tenant allowlist, so a newly provisioned tenant must not get one by inheriting a default. Any
-   * tenant that needs it is an explicit deployment decision, not a side effect of being created.
-   */
   ensureClients(request: IdentityProvisionRequest) {
-    return this.converge(IAM_PROVISIONER_COMMANDS.ensureClients, request, {});
+    // Customer creation uses the same default-off native sign-in policy as the Gateway.
+    return this.converge(IAM_PROVISIONER_COMMANDS.ensureClients, request, {
+      nativeCredentialLoginEnabled: process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED === 'true',
+    });
   }
 
   ensureRealmRoles(request: IdentityProvisionRequest) {

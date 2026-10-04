@@ -153,19 +153,20 @@ test('provision-identity sends the three live IAM commands against the realm, wh
   assert.deepEqual(sent[2].message.body, { roles: [...TENANT_REALM_ROLES] });
 });
 
-// AUTH-001 keeps the confidential direct-grant client default-off behind an explicit tenant
-// allowlist. A newly created tenant must not get one by inheriting a default from its own creation.
-test('ensure-clients never asks for the native credential login client', async () => {
-  const adapter = provisioner(() => converged('client:hub-web'));
-
-  await adapter.ensureClients(REQUEST);
-
-  assert.deepEqual(sent[0].message.body, {});
-  assert.equal(
-    JSON.stringify(sent[0].message).includes('nativeCredentialLogin'),
-    false,
-    'the direct-grant client must not be requested at provisioning time, in any form',
-  );
+test('customer ensure-clients follows the strict default-off native sign-in policy', async () => {
+  const original = process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED;
+  try {
+    for (const value of [undefined, 'false', 'TRUE', 'true']) {
+      restoreEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED', value);
+      const adapter = provisioner(() => converged('client:hub-web'));
+      await adapter.ensureClients(REQUEST);
+      assert.deepEqual(sent[0].message.body, { nativeCredentialLoginEnabled: value === 'true' });
+      assert.equal(sent[0].message.tenantId, REQUEST.slug);
+      await adapter.onModuleDestroy();
+    }
+  } finally {
+    restoreEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED', original);
+  }
 });
 
 /* ---------------------------------------------------------------------------------------------
