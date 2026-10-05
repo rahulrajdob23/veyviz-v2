@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-05T05:32:59.207Z",
+  "generatedAt": "2026-10-05T09:08:59.238Z",
   "items": [
     {
       "id": "B01",
@@ -4120,14 +4120,16 @@
       "id": "W06",
       "sequence": "Match detail → Alert → recording → Analytics → report; viewer/second tenant repeat",
       "requiredOracle": "Same owned records and checked aggregates, denied links/APIs rejected; profile totals distinct from period matches.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
-        "required": "Not assigned before execution",
-        "demonstrated": "None"
+        "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
+        "demonstrated": "Complete stated local sequence, native persistence/authorization/effect observations and independent cold or connected browser reads; each receipt retains its controlled inputs and limits."
       },
-      "evidence": [],
-      "reason": "Complete family blocked by reproduced shared explicit-scope authorization fallback; source repair and genuine main/cold revalidation required.",
-      "executionStatus": "In progress",
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/baseline/W06-final-independent-verification.json"
+      ],
+      "reason": "Complete W06 local cross-feature read/denial sequence passed actual native authentication, owners, browser playback and independent cold validation; manual seek and environment limits retained.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "kind": "Genuine three-human main chain; exact explicit-site authorization failure",
@@ -4141,8 +4143,34 @@
           "artifact": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-root-verification-20261005.json",
           "observed": "Actual Topology/IAM TCP13 cases0; original and clone whole graphs unchanged; resources closed;230 focused checks and three canonical builds0.",
           "limitations": "Genuine main/independent cold pending. Login cap19 exhausted. This proof does not establish full W06 or human authentication."
+        },
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/W06-final-independent-verification.json",
+          "observation": "Actual native Keycloak code sign-ins, operator/viewer same-tab Match to Alert to decoded owned recording to Analytics to the retained frozen report pass. Foreign IDs/media/report return404 and explicit guessed-site Analytics403; viewer profile mutation403. Independent cold process uses genuine sessions with zero additional code flows. Current source/build custody, distinct profile and period totals, exact clip/PDF bytes and original state preservation verified.",
+          "limitations": "Local connected native owners and genuine human sessions. Explicit manual five-second seek, not automatic Alert seek or native-device proof. Native Legal metadata effects retain exact source qualification. No staging rollout, inference accuracy or real messages; prior failed runs preserved."
         }
-      ]
+      ],
+      "baselineStatus": "Not run",
+      "acceptanceEnvironment": "Local connected native owners; staging rollout and staging revalidation not performed",
+      "acceptanceVariants": [
+        {
+          "variant": "Operator and viewer follow the same owned Match/Alert/recording/Analytics/frozen-report chain with actual decoded media and exact IDs/bytes",
+          "status": "Pass"
+        },
+        {
+          "variant": "Profile total and period matches remain distinct native owner facts and reconcile to the frozen report",
+          "status": "Pass"
+        },
+        {
+          "variant": "Viewer write403 and foreign profile/incident/recording/media/report404 plus explicit owned-site Analytics403 preserve owner state",
+          "status": "Pass"
+        },
+        {
+          "variant": "One independent cold process/fresh contexts reuses the three genuine native sessions with zero new sign-ins; current source/build custody and qualified original/owned state preservation pass",
+          "status": "Pass"
+        }
+      ],
+      "acceptanceAudit": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md"
     },
     {
       "id": "V01",
@@ -5950,7 +5978,7 @@
         "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
       },
       "evidence": [],
-      "reason": "Complete family acceptance pending; 2 narrower evidence records exist. Not run refers to the full family, not absence of work.",
+      "reason": "Complete family acceptance pending; 4 narrower evidence records exist. Not run refers to the full family, not absence of work.",
       "executionStatus": "In progress",
       "partialEvidence": [
         {
