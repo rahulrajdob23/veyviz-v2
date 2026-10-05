@@ -2509,24 +2509,30 @@ export default function VideoCanvasOverlay() {
     }
 
     let cancelled = false;
+    let timer: ReturnType<typeof window.setTimeout> | undefined;
     setLoadingCalibrationReadiness(true);
 
-    getCameraCalibrationReadiness(calibrationRegistryId)
-      .then((payload) => {
+    const refreshReadiness = async () => {
+      try {
+        const payload = await getCameraCalibrationReadiness(calibrationRegistryId);
         if (!cancelled) setCalibrationReadiness(payload);
-      })
-      .catch((error) => {
+      } catch (error) {
         if (!cancelled) setCalibrationReadiness(null);
-        if (process.env.NODE_ENV === 'development') {
+        if (!cancelled && process.env.NODE_ENV === 'development') {
           console.warn('[Calibration readiness] load failed', error);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCalibrationReadiness(false);
-      });
+      } finally {
+        if (!cancelled) {
+          setLoadingCalibrationReadiness(false);
+          timer = window.setTimeout(refreshReadiness, 5_000);
+        }
+      }
+    };
+    void refreshReadiness();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [calibrationRegistryId, sourceType, calibrationPublished?.calibrationVersion]);
 
