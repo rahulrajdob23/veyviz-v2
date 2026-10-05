@@ -1,0 +1,95 @@
+{
+  "kind": "A09-retained-one-report-native-UI-PDF-main-cold-preparation",
+  "mechanicallyReady": false,
+  "runtimeExecuted": false,
+  "rootRuntimeLeaseRequired": true,
+  "priorA02QualificationUnchanged": true,
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-main-20261006.cjs",
+      "sha256": "2b24565ff54d137fe596b31fc360cc91c96b3377498ed0c1858ce41427be7122"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-browser-20261006.cjs",
+      "sha256": "0733e953e575f5d953399723031503c68a97529da9376e772b1c5a46acc27024"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-tail-20261006.cjs",
+      "sha256": "f61e88a658590d6b6d587d08b0be32f12344522738f68a7225e62c3fa7ee4130"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-oracle-20261006.cjs",
+      "sha256": "7d6eed6dfa766b1fc18b28a35953418220c4217d2cffad54a78ad982fb8a7267"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-private-launch-20261006.cjs",
+      "sha256": "40aa251dbffda1c044ec4cb6735a2b89bf6a788f1322d74c1ae423f2d38e8fbf"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-policy-read-extension-20261006.cjs",
+      "sha256": "26d780bf34d96ee6f5e8b6d6163abad2dce003ac78c7ed7fba972f21bbb4dea5"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-native-report-route-20261006.cjs",
+      "sha256": "838ed2d77248c29ee8a62bf30680c3f5c07cd324fe92e0f87c4f5bc97a2df11f"
+    }
+  ],
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-freeze-20261006.json",
+    "sha256": "3e6690d8e76dc50f787773558bb278817685b0d5c6d2a3442956c8ab28cd05b7"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-custody-20261006.json",
+    "sha256": "5900abebf2995ca02d72b72eb6bacba130bf7770996939a9e3657fdc93857db6"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-run-packet-20261006.json",
+    "sha256": "9d67aebdff4a4e1948dcc69074f9b43b3eb067e25c61ac8f8766e4884004b2e2"
+  },
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "webBuildId": "BedWPyjoqJIuoe6eJa7zJ",
+  "pendingCheckpoint": "Bind actual completed future A03 main/cold latest native protected envelope before final readiness; no constructed state",
+  "exactEffects": {
+    "rootReviewed": false,
+    "completedA03Reference": null,
+    "operatorSubjectSHA256": "26e2cbdabbb1bf6b1e3f1efe2c64e9d81b19d813d1ef27dab5722f37b34a66c3",
+    "newReports": 1,
+    "newRoles": 1,
+    "newBindings": 1,
+    "permissions": [
+      "lpr.policies.read",
+      "lpr.purposes.read"
+    ],
+    "scope": "global role bound to existing operator in owned tenant only",
+    "newIdentities": 0,
+    "existingRoleEdits": 0,
+    "newCatalogDefinitions": 0,
+    "reseed": 0,
+    "newMeasurementEvents": 0,
+    "externalMessages": 0,
+    "physicalSendCalls": 0,
+    "cleanup": "Native delete test binding then role; full preexisting IAM tables/catalog raw exact; original Mongo whole + all preexisting business/Forensics rows exact; enumerate actual appended read audits"
+  },
+  "fixedPeriod": {
+    "from": 1791200237178,
+    "to": 1791200297178,
+    "basis": "existing original retained measurement; UI minute enclosure separately disclosed"
+  },
+  "uiContracts": {
+    "lpr": "Complete enclosing-period browser native page and all rendered rows; exact inspector ID/timestamp/decision history; half-open period partition excludes at-to event",
+    "watchlist": "All returned profiles/matches rendered, exact match IDs, owned camera/time membership vs independent raw; inventory current tenant/day totals not period oracle",
+    "forensics": "All three exact search-ID pages/task IDs/outcome/result cardinality plus original createdAt membership",
+    "alerts": "Original alert native deliveries and rendered test_only pair; zero submitted/delivered/read/sends",
+    "reports": "History exact report ID and authorized private artifact bytes; frozen fixed-period native snapshot and same PDF main/separate-PID raw cold; relative template preview not substituted"
+  },
+  "remainingSemanticContract": "LPR UI does not list/count four standalone policy inventory rows; Astra requires actual rendered current tenant policy count 4; execute original UI partial first, later root source lease and same-report reconciliation required",
+  "sourceChanges": 0,
+  "builds": 0,
+  "auth": 0,
+  "grants": 0,
+  "owners": 0,
+  "command": "rtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-retained-private-launch-20261006.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-retained-freeze-20261006.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" 3e6690d8e76dc50f787773558bb278817685b0d5c6d2a3442956c8ab28cd05b7 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A09-retained-01-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\""
+}

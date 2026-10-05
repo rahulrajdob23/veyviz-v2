@@ -16,7 +16,10 @@
     "live": {
       "badge": "مباشر",
       "newSinceRefresh": "{count} تنبيه جديد منذ فتح هذه الصفحة",
-      "countShort": "{count} مباشر"
+      "countShort": "{count} مباشر",
+      "stale": "بانتظار مزامنة التنبيهات",
+      "synchronized": "تمت مزامنة التنبيهات",
+      "lastUpdated": "آخر تحديث {time}"
     },
     "stats": {
       "matchingLabel": "التنبيهات المطابقة",

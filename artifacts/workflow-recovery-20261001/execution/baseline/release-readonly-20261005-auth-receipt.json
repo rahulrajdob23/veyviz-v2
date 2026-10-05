@@ -1,0 +1,9 @@
+﻿{
+    "observedAtUtc":  "2026-10-05T17:35:52.4739603Z",
+    "sourceHead":  "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+    "target":  "https://staging.veyviz.com",
+    "command":  "rtk proxy pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium --grep \"protected routes redirect fresh browsers|login without tenant\" --workers=1 --retries=0 --max-failures=1 --reporter=json --output \u003cowned-baseline\u003e/release-readonly-20261005-auth-output",
+    "exitCode":  0,
+    "authentication":  "fresh anonymous requests/browser; no submitted sign-in",
+    "scope":  "Two actual auth-entry checks only; remaining auth-entry cases and protected real-role matrix not executed"
+}

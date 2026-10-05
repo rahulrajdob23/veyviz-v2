@@ -1,0 +1,21 @@
+{
+  "family": "C04",
+  "qualified": true,
+  "accepted": 101,
+  "total": 133,
+  "mainChecks": 12,
+  "coldChecks": 8,
+  "joinedSHA256": "7e6243c0a76601addc5c94713c2a1d06e12f5e1a2aa2049bda7caaae0823b98a",
+  "limits": {
+    "authFlows": 0,
+    "securityWrites": 0,
+    "externalMessages": 0,
+    "noMainReplayInCold": true,
+    "noRegeneration": true,
+    "principal": "Controlled native internal-token principal in local process; not human OIDC, machine mTLS, IAM grant proof, phone or staging.",
+    "worker": "Existing atomic controlled WatchlistIndex with bounded native private-image SDK/HTTP adapter; all enabled profiles in actual tenant snapshot applied, exact raw native profile hashes retained alongside materialized bytes. No Hub Applied route/acknowledgment or physical recognition accuracy claim.",
+    "delivery": "Native NotificationService AiSensy test mode and durable outbox; must record test_mode/not_started with no provider reference or external send.",
+    "historicalClipAndSyntheticFreshStillDistinct": true,
+    "qualification": "Native controlled local acceptance. No human OIDC/mTLS/phone, external provider send, physical recognition accuracy or current recording claim."
+  }
+}

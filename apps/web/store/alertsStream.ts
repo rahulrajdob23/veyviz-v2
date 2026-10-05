@@ -38,6 +38,7 @@ export type AlertRow = {
 
 type State = {
   connected: boolean;
+  connectionRevision: number;
   rows: AlertRow[];
   countsByCamera: Record<string, number>;
   connect: () => void;
@@ -80,7 +81,10 @@ export const useAlertsStream = create<State>((set) => {
 
       ws = new WebSocket(WS_URL, [`ticket.${ticket}`]);
       connectInFlight = false;
-      ws.onopen = () => set({ connected: true });
+      ws.onopen = () => {
+        if (generation !== connectGeneration) return;
+        set((state) => ({ connected: true, connectionRevision: state.connectionRevision + 1 }));
+      };
       ws.onclose = () => {
         if (generation !== connectGeneration) {
           return;
@@ -245,12 +249,14 @@ export const useAlertsStream = create<State>((set) => {
     }
     ws?.close();
     ws = null;
+    set({ connected: false });
   };
 
   const clear = () => set({ rows: [], countsByCamera: {} });
 
   return {
     connected: false,
+    connectionRevision: 0,
     rows: [],
     countsByCamera: {},
     connect,

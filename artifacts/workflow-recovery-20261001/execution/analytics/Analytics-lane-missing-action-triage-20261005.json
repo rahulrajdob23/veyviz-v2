@@ -1,0 +1,145 @@
+{
+  "kind": "Astra-lane-bounded-receipt-to-missing-action-triage",
+  "at": "2026-10-05T15:05:23.583Z",
+  "candidateHead": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "webBuildId": "o1V4QCdKM3Oo6qxPLWgyH",
+  "ledgerRead": {
+    "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+    "sha256": "6dbe9413ce810a4212b340951a50ab2347eec259feef20bd4ec19d512f7ad130"
+  },
+  "items": [
+    {
+      "id": "A03",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T13-58-14.491Z.json",
+          "sha256": "ae177b0ab9ac5149890ab0714014b84fd8cc418caba15329376352483b1fd3e1"
+        }
+      ],
+      "retained": "Actual operator native topology membership and five distinct measured vectors passed before the desktop opener failure; the full family has no accepted main/cold.",
+      "missingAction": "Dedicated camera→floor→site→All-sites browser/native comparison, independently calculating metric membership/current geometry versions/custom Alert Type and disabled-camera exclusions; repeat in independent cold.",
+      "boundary": "Reuse retained fixtures and current-time stale semantics. No new fixture or calibration publication is implied. The new A02 packet does not promote A03 or authorize an extra code flow."
+    },
+    {
+      "id": "A07",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/analytics/direct-fact-reconnect-real-owner-2026-10-02T14-11-32.334Z-a6f0e0a8-79b2-4acf-b764-3f9d73f236b7.json",
+          "sha256": "e29ad017e0f7d67d54010ccead65d2431ad8ba7305a626e16b8a2ec8f2c2ea9a"
+        },
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/baseline/native-date-type-inspection-2026-10-02T15-10-15.110Z-baf1d16f-37ff-42eb-af78-4dd4b16eb324.json",
+          "sha256": "29f46045c3b51a9fd4ebcd4e4fe39d4b7e9c5263da4d2e14d729842fef2ef137"
+        }
+      ],
+      "retained": "Six real native freshness/reconnect/explicit-zero observations pass; bounded raw BSON inspection preserves their Date evidence.",
+      "missingAction": "Connect genuine Gateway/browser stop/reload/reconnect and missing-source/missing-camera/no-event states to retained owner values/data-through; show unknown separately from explicit zero in main and cold.",
+      "boundary": "The existing recovery helper creates native freshness observations and reconstructs/resets an owner. Those writes are excluded from the A02 read tail and need their own finite case effects; do not replay the successful native fixture prefix."
+    },
+    {
+      "id": "A09",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/reports/lpr-facts-admission-2026-10-02T13-00-20.619Z-3f5e3d9b-4840-4478-9f24-2b7972689384.json",
+          "sha256": "6d70162a103785babc8da8cfa480c27bdf0a6c17d8eaf54ee398acc7c56a2908"
+        },
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-current-inventory-after-refresh-refusal-20261005.json",
+          "sha256": "0610a26b270b88ea1aa4fa17a63282397c969d77de309bd220cd5e99eda67d72"
+        }
+      ],
+      "retained": "Actual native LPR→Reports period visits/decisions/current-policy/freeze facts pass in the receipt-owned fixture; four A02 partial policies are retained separately, with no retained A02 visit/event rows.",
+      "missingAction": "Reconcile each original business screen, Analytics period metric and Reports owner fact for LPR visits/policies/decisions, Watchlist matches, Forensics outcomes and delivery aggregates, with independent cold and explicit unavailable/partial states.",
+      "boundary": "Do not re-create the four partial policies or claim unused A09 seeding passed. Missing genuine Forensics process-key ownership is a specific future dependency; no new key, fixture, identity or delivery is authorized by the A02 fresh-three packet."
+    },
+    {
+      "id": "B01",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/baseline/staging-readonly-route-sweep.json",
+          "sha256": "4d43374ee38390cfaa3d6d9c0601286d806bce9705b4c5a849d01055a3b6f484"
+        }
+      ],
+      "retained": "Eleven actual localized staging routes returned200; release/source/digest mapping and reload revision comparison were not recorded.",
+      "missingAction": "Bind a clean candidate/release manifest and exact deployed Web/backend digests, then genuine cold-open/reload each affected route and compare observed revisions.",
+      "boundary": "Local f9a4c7578 builds are local candidate evidence, not deployment. No staging rollout is authorized. Canonical security/release gates and explicit target authorization remain dependencies."
+    },
+    {
+      "id": "B03",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/baseline/B03-staging-auth-navigation-confirmed-20261003.json",
+          "sha256": "2be8b7c306cc7289586391a24892f6a1036f0201fbe90cfee9584492e33d46ae"
+        }
+      ],
+      "retained": "Real own-session logout/login navigation and exact intended severity-filter destination passed; isolated browser/context closed.",
+      "missingAction": "Observe natural application session expiry during a protected read and a specifically permitted unsaved write, then genuine recovery to the intended state without duplicate save; verify owner state and cold read.",
+      "boundary": "Existing receipt explicitly did not observe natural expiry. Do not seed cookies, alter TTL or borrow W06/A02 code-flow allowances; select a bounded already permitted write before preparing its scope."
+    },
+    {
+      "id": "B04",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+          "sha256": "6dbe9413ce810a4212b340951a50ab2347eec259feef20bd4ec19d512f7ad130"
+        }
+      ],
+      "retained": "Ledger has no executed full-family receipt.",
+      "missingAction": "Record canonical baseline smoke/auth/protected-route matrix before and after one authorized slice, tied to exact release revisions and affected service restarts; diagnose each failure.",
+      "boundary": "Health and successful local builds alone cannot accept B04. release:docker:verify remains unpassed; a staging slice needs separate deployment authority and real test-principal budget."
+    },
+    {
+      "id": "B05",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+          "sha256": "6dbe9413ce810a4212b340951a50ab2347eec259feef20bd4ec19d512f7ad130"
+        }
+      ],
+      "retained": "Ledger has no executed full-family receipt.",
+      "missingAction": "Prepare an explicit compatible old/new revision pair and finite rollback/redeploy target; reopen both old and new persisted records and prove no duplicate effect/replay and exact observed revision.",
+      "boundary": "No rollback, restore, data backfill or deployment is currently authorized. Preserve existing records and immutable artifacts; no closed R08/R17 reproof is implied."
+    },
+    {
+      "id": "DA06",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/staging-connected-second.json",
+          "sha256": "2f4e3ca2db1fb640895ba702c6fe7c235f47d5f27e5666a0ccffaa92a3aadd32"
+        }
+      ],
+      "retained": "Actual second Alerts socket batch/cold owner memberships pass. Saved analyticsReconciliation separately records actual4/expected4 despite the aggregate check status failed; final UI variants remain failed.",
+      "missingAction": "In an authorized retained-fixture composition, keep list/detail open during a new bounded owner event, disconnect/catch up/reconnect, preserve selected public ID, then reconcile counts/staleness and permitted filter modification/deletion; include viewer denial and cold.",
+      "boundary": "The original failed UI cause records only errorType, not a detailed DOM cause. Diagnose that exact locator/owner state before a source correction. No synthetic inference, sends, new staging event or staging login is authorized by the A02 packet."
+    },
+    {
+      "id": "D21",
+      "originals": [
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/drawing/D21-readiness-poll-after-20261005.json",
+          "sha256": "955f584e1d588a5e8893a194012f6411569ad5a43f26620a950ea1a5c39da798"
+        },
+        {
+          "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/ai08-applied-identity-1ba10877-4b1b-496b-ad2a-3f98215f317d.json",
+          "sha256": "7223bc7a88f5e713c11923e1d2e0c94d810ed8e3f655fc64444954cbcbd09b5b"
+        }
+      ],
+      "retained": "Actual focused effect regression passes late apply, non-overlap/loading stability, reconnect and old-camera/timer cleanup. Repaired native legacy readiness identity guards have separate retained proof.",
+      "missingAction": "One connected genuine editor workflow: publish, delayed actual worker apply while draft edits remain open, valid partial reject, corrected publication and stale ACK; assert draft/published/applied versions and current selection/rules in main and independent cold.",
+      "boundary": "Use current integrated Web candidate; controlled-route33 tests and four focused polling checks do not replace actual connected publication/worker/browser/cold. Do not fabricate worker ACKs or reopen closed D07/AI10."
+    }
+  ],
+  "acceptedFamiliesChanged": 0,
+  "closedFamiliesPreserved": [
+    "R08",
+    "R17",
+    "D07",
+    "AI10",
+    "W06"
+  ],
+  "ownerStarts": 0,
+  "databaseQueries": 0,
+  "flows": 0,
+  "writes": 0,
+  "authorizationRequestsSent": 0
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "A02-same-session-full-zero-effect-admission",
+  "at": "2026-10-05T19:14:25.823Z",
+  "passed": false,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [],
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "assertion": "session-resume-private_no_undef\n+ actual - expected\n\n+ [\n+   {\n+     column: 1,\n+     fatal: true,\n+     line: 2,\n+     message: \"Parsing error: The keyword 'const' is reserved\",\n+     nodeType: null,\n+     ruleId: null,\n+     severity: 2\n+   }\n+ ]\n- []\n"
+  },
+  "clientsClosed": true
+}

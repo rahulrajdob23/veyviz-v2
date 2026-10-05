@@ -1,0 +1,93 @@
+{
+  "kind": "A02-same-session-full-zero-effect-admission",
+  "at": "2026-10-05T19:14:56.943Z",
+  "passed": true,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "five_syntax_and_no_undef",
+      "passed": true,
+      "count": 5
+    },
+    {
+      "name": "common_current_freeze",
+      "passed": true,
+      "sha256": "790d0b0ca25295ec5b4a7e1fd14255ffeb2ac0b8492eb253e656878eb5ff9bed"
+    },
+    {
+      "name": "effects_original_pins_current_custody",
+      "passed": true,
+      "originalSourcePins": 252
+    },
+    {
+      "name": "standing_authorization_current_native_source",
+      "passed": true,
+      "standingAuthorized": true,
+      "additionalCodeFlows": 0,
+      "applyReads": 42,
+      "restoreReads": 42
+    },
+    {
+      "name": "observed_DPAPI_envelope_and_two_retained_signers",
+      "passed": true,
+      "keysPresent": 2,
+      "callbackBindings": 3,
+      "schema": "a02-observed-native-callbacks-current-user-v1",
+      "cipherSha256": "f18de52eed36205d979d16b7ab9dc8556a9d98b63679c988e6f132260f5eea1f"
+    },
+    {
+      "name": "strict_native_business_prefix",
+      "passed": true,
+      "collections": 5,
+      "recognitions": 2,
+      "visits": 2,
+      "decisions": 7,
+      "customAlerts": 2,
+      "testOnlyJobs": 2,
+      "policies": 4,
+      "writes": 0,
+      "inventorySHA256": "8771caf75356f1141c65b7e070ec033651a20a2e4bf28f08e57d0643b00c3a26",
+      "forensics": {
+        "sha256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+        "searches": 3,
+        "tasks": 3,
+        "results": 1,
+        "writes": 0
+      }
+    },
+    {
+      "name": "actual_native_session_lifecycle",
+      "passed": true,
+      "sessions": [
+        {
+          "human": "operator",
+          "idleRemainingMs": 288951,
+          "absoluteRemainingMs": 27288951,
+          "accessExpired": true,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "viewer",
+          "idleRemainingMs": 290922,
+          "absoluteRemainingMs": 27290922,
+          "accessExpired": true,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "foreign",
+          "idleRemainingMs": 291927,
+          "absoluteRemainingMs": 27291927,
+          "accessExpired": true,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        }
+      ]
+    }
+  ],
+  "clientsClosed": true
+}

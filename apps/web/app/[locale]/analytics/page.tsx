@@ -583,6 +583,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   // screen cannot drift into three different words for the same three things.
   const tDashboard = useTranslations('dashboard');
   const tEntryFlow = useTranslations('analytics.entryFlow');
+  const tPanelHeader = useTranslations('analytics.cameraPanel.header');
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
@@ -663,12 +664,15 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity | null>(null);
   const [drillDownRange, setDrillDownRange] = useState<string>('Day');
   const drilldownOpenerRef = useRef<HTMLElement | null>(null);
+  const drilldownCloseRef = useRef<HTMLButtonElement | null>(null);
   const openEntity = (entity: SelectedEntity, opener: HTMLElement) => {
     drilldownOpenerRef.current = opener;
     setSelectedEntity(entity);
   };
   useEffect(() => {
-    if (!selectedEntity && drilldownOpenerRef.current?.isConnected) {
+    if (selectedEntity) {
+      drilldownCloseRef.current?.focus({ preventScroll: true });
+    } else if (drilldownOpenerRef.current?.isConnected) {
       drilldownOpenerRef.current.focus({ preventScroll: true });
     }
   }, [selectedEntity]);
@@ -2917,17 +2921,35 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
             selectedEntity ? 'translate-x-0' : isArabic ? '-translate-x-full' : 'translate-x-full',
           )}
           inert={!selectedEntity}
+          role="dialog"
+          aria-modal="true"
+          aria-hidden={!selectedEntity}
+          aria-labelledby="analytics-history-heading"
           tabIndex={-1}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
+              e.stopPropagation();
               setSelectedEntity(null);
+            } else if (e.key === 'Tab') {
+              const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+              )).filter((element) => element.getClientRects().length > 0);
+              const first = controls[0];
+              const last = controls.at(-1);
+              if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last?.focus();
+              } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first?.focus();
+              }
             }
           }}
         >
           <div className="border-border bg-card flex items-start justify-between border-b p-4 sm:p-6">
             <div>
               <Badge variant="primary">{analyticsCopy.drilldown.badge}</Badge>
-              <h2 className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+              <h2 id="analytics-history-heading" className="text-foreground mt-2 text-2xl font-bold tracking-tight">
                 {selectedEntity?.name ?? ''}
               </h2>
               <p className="text-muted-foreground mt-1 text-sm font-medium">
@@ -2936,6 +2958,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
               <CalibrationCorrelationLine source={selectedEntity} />
             </div>
             <button
+              ref={drilldownCloseRef}
+              aria-label={tPanelHeader('close')}
               onClick={() => setSelectedEntity(null)}
               className="hover:bg-muted text-muted-foreground hover:text-foreground rounded p-2 transition-colors"
             >

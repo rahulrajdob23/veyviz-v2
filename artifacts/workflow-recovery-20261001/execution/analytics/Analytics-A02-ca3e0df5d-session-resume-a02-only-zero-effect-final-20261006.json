@@ -1,0 +1,50 @@
+{
+  "kind": "A02-current-build-literal-only-full-zero-effect-admission",
+  "at": "2026-10-05T20:20:39.941Z",
+  "passed": false,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "five_syntax_no_undef",
+      "passed": true
+    },
+    {
+      "name": "literal_A02_all_three_main_then_atomic_latest_independent_cold",
+      "passed": true,
+      "optionalTailCalls": 0,
+      "runtimeAcceptance": false
+    },
+    {
+      "name": "common_current_freeze_exact_new_Web_build",
+      "passed": true,
+      "sha256": "1fb19779167a948a3b5d2f232149988fdcb0e17bbce9fede69bb19f574fcebdb",
+      "webBuildId": "25-KQoerk6D8KNRBwhJ48"
+    },
+    {
+      "name": "all_original_pins_historical_direct_consent_exact_six_current_Web_deltas",
+      "passed": true
+    },
+    {
+      "name": "standing_authorization_two_current_IAM_pins",
+      "passed": true,
+      "standingAuthorized": true,
+      "additionalCodeFlows": 0,
+      "applyReads": 42,
+      "restoreReads": 42
+    },
+    {
+      "name": "latest_run10_DPAPI_two_retained_signers",
+      "passed": true,
+      "cipherSha256": "302c09c5c41dfc4bcc93443c63296254e180e45273f0c09835563f4f4f082009"
+    }
+  ],
+  "error": {
+    "name": "AssertionError",
+    "message": "original_run05_forensics_rows_changed\n+ actual - expected\n\n+ '0368c2421ed0fc4760b1722b89aa43230e07200f37dce9958a75bf15aa427b01'\n- '31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d'\n",
+    "stack": "AssertionError [ERR_ASSERTION]: original_run05_forensics_rows_changed\n+ actual - expected\n\n+ '0368c2421ed0fc4760b1722b89aa43230e07200f37dce9958a75bf15aa427b01'\n- '31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d'\n\n    at Object.prefixGate (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-session-resume-admission-20261005.cjs:6:337)"
+  },
+  "clientsClosed": true
+}
