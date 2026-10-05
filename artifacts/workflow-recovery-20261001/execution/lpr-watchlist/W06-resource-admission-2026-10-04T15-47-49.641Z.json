@@ -1,0 +1,16 @@
+{
+  "stage": "fresh_resource_admission",
+  "executed": false,
+  "completed": false,
+  "qualification": "Read-only resource check for one import-only preflight; chain runtime remains held",
+  "resourceAdmission": {
+    "hostAvailableBytes": 1467883520,
+    "memoryBytes": 805306368,
+    "javaHeap": "-Xms384m -Xmx384m"
+  },
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "host_memory_below_1536MiB"
+  }
+}

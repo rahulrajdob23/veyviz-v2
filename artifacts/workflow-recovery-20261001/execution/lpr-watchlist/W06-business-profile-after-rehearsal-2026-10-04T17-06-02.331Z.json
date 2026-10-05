@@ -1,0 +1,63 @@
+{
+  "at": "2026-10-04T17:10:44.044Z",
+  "status": "BUSINESS_HELD_not_executed",
+  "rehearsal": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-closed-readback-2026-10-04T17-06-02.331Z.json",
+    "sha256": "4849f80c735771f0b22f0a06da605a0e19bc8830500d6c5d556fff415032d6e6"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json",
+    "sha256": "d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081",
+    "parent": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-45-09.435Z.json",
+    "parentSHA": "bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff",
+    "allPins": 906,
+    "changedExisting": [
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs"
+    ],
+    "added": [
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-owned-monitor.ps1"
+    ],
+    "accepted535AndReportsAuthorityUnchanged": true,
+    "importsRepeated": false
+  },
+  "bounds": {
+    "hostConsecutiveSamples": 2,
+    "aggregateNodeRssMaximumMiB": 1536,
+    "eachNodeRssMaximumMiB": 850,
+    "sampleSeconds": 2,
+    "maximumSeconds": 600,
+    "hostAbortMiB": 512,
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "vmMinimumMiB": 1536,
+    "hostMinimumMiB": 1536
+  },
+  "wrapper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs",
+    "sha256": "759d2e98e2c668171ecc0fa6b375e7cd2f9a941d2ee6a7a7828c45697d2cd865",
+    "diff": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-wrapper-PTY-2026-10-04T17-06-02.331Z.diff",
+    "businessGuardAndAuthBodyExact": true
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-owned-monitor.ps1",
+    "sha256": "0778053736cd6efd4db144ee05e1d82f53faa6d61aa1a9d16f75c5cbb78eb9b2",
+    "provenReuse": [
+      "Get-W06SHA",
+      "Test-W06Identity",
+      "CIM ancestry",
+      "GetProcess cached handle native exit",
+      "PID/start exact Stop-Process"
+    ]
+  },
+  "retainedReceipt": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T13-11-39.965Z.json",
+  "monitorCommand": "rtk proxy powershell -NoProfile -File \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-owned-monitor.ps1\" -Freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json\" -FreezeSHA256 d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081 -Prefix \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-main-after-review-2026-10-04T17-06-02.331Z\" -Mode business",
+  "PTYCommand": "rtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-continuation-2026-10-04T13-11-39.965Z.json\" d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-main-after-review-2026-10-04T17-06-02.331Z\"",
+  "requiredEnvironmentAfterRelease": {
+    "W06_RUNTIME_GATE": "ready",
+    "W06_RECREATION_APPROVAL": "approved"
+  },
+  "launch": "monitor first; existing actual PTY tool tty:true immediately after monitor returns running; exact ACK before c.admit/Mongo/auth/owners; no redirected launch",
+  "cold": "existing continuation main owns ONE cold Node128 private stdin; no external cold invocation",
+  "quit": "root sends existing supported quit only after durable main/cold/cleanup outcome and private-memory prompt (or explicit held-boundary prompt); monitor waits for actual native exit",
+  "fixture": "retained fixture undefined; existing guard reruns all7 exact namespace queries before FIRST creation; any partial fixture stops; no setup/rebinding replay"
+}

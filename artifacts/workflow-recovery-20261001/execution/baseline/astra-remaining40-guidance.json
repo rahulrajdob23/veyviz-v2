@@ -376,5 +376,220 @@
     "scope": "No business/security/container mutation during importtrial; no setup,other7builds,identity,grant,realmessage or deployment replay. D07 now94/133 per parent; W06notaccepted.",
     "mandatoryPreImportSelection": "Additional requirement BEFORE any service/model require: helper accepts an explicit NEW currentfreeze path/hash (do not silently use W06-setup-freeze as currentauthority). Validate every currentfreeze pin including updatedwrapper/consumer helper against recordedbytes. Keep historicalfallback inventories separately attributed, not silently promoted. After existing sortedcanonical discovery, emit a typed selected-authority snapshot: all chosen dist/source/hash/custody mappings and candidateoverride decisions. Assert Reports selected entries resolve to successful15:05:02.714 canonicalreceipt with verifiedlog/collection/sourceStable/hooklineage and exact currentbytes, including the changedenterprise renderer. Check complete535canonicalpair map, currentdependencies and oldfallback source distinctions BEFORE imports. A staticexternal535audit is not proof of actualhelper selection. Stop any mismatch before require. Then proceed one instrumented120s trial only if this actualpreimport selection passes.",
     "trialCommandRequirement": "Root exact trialcommand must pass explicit newfreeze and expectedSHA; preparationcheck must demonstrate latestReports selection/currentwrapperpin and fail-safe wrongfreeze/hash before imports. New progress includes authority-selection-complete phase. No timeout extension without these concrete admission corrections."
+  },
+  "latestRootVerifiedCheckpoint": {
+    "accepted": 94,
+    "total": 133,
+    "open": 39,
+    "artifact": "execution/drawing/D07-root-final-verification.json",
+    "localCommit": "ed662cb221ec1ab2c9d16592510e083486310b2c",
+    "accountPrimaryUsedPercent": 91
+  },
+  "native678CanonicalPreparation": {
+    "decision": "Permit bounded digest verification and canonical plan/render preparation after W06 import lease closes. DO NOT execute Builds yet under strict2images constraint: inspected canonicalwrapper lacks fail-closed expectedbuildset gate and always submits externalimage mirror step after first-party.",
+    "next": "In clean owned678reviewcheckout verify24remaining exactrepository@digest references with at most2concurrent bounded reads, recorded exits/digests; keep prioralerts successfulprobe current. Stop unresolved timeout/error once; no serial25x60s blindreplay. W06 resource lane takes precedence. All25reference identities/sourceorigins and actualtarget ancestry must match retainedbaseline before complete selector rerun.",
+    "canonicalCommands": "Verified parameters: invoke-veyviz-staging-deploy.ps1 -Phase Builds -IncrementalBuilds -RunId <fresh> -SourceRepositoryResource projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2 -DryRun plus existing required private/operator flags. DryRun explicitly DOES NOT compute liveincrementalset; retain separately from real2imageplan. No invented -SourceRevision or -ExpectedBuildSet params: source is clean pushedHEAD678.",
+    "infra": "Use canonical -Phase Foundation -TerraformAction Plan with exact existing stagingbackend/privateflags; noApplyApprovedPlan. Review plan outsideGit. Prepare Helmlint/template with stagedvalues and retained25digests; finalnewIAM/Tenancydigests unavailable until actual builds. No Runtime/Edge/Dns/Certificates/All -Execute or Helmupgrade.",
+    "blockingSourceEvidence": "Orchestrator Get-ImageBuildSet returns fullfallback on read uncertainty, Builds directly submits selectedconfig with no expected2-imageguard, then unconditionally submits externalCloudBuildConfig. Therefore a valid2candidateprobe alone cannot guarantee strict2only execution. Return exactpre-submitguard/externalmirror scope proposal for separateartifact/sourcelease; do not bypasscanonicaltool or silently broaden build authorization.",
+    "approvalPacket": "Only after controlledcanonicalbuild has exact2set plus verified25carry: CloudBuildIDs/SUCCESS/source678/configdigest/immutable2digests, perimage25origins, infrastructureplan, finaldigestHelmrender/lint/serverdryrun as permitted, rollbackpreviousrevision/digests, explicitglobalalltenantandfuturetenantnativecredentialpolicy, expectedservicesrestarts and subsequentproofcommands. No deployment acceptance."
+  },
+  "w06BusinessSupervisionFinalGap": {
+    "decision": "HOLD human-chain launch on ONE concrete remaining gap: implemented600secondPTY business supervisor. Freshimports accepted; do not rerun them.",
+    "verified": "Read exact closedreadback: monitor/child0,67.37s,535selected incl76Reports,427covered/noholes or unresolvedconflicts,supervisionACK before import,4streams,PID3996/conhost28832 closed/RSS176/no kills. Newfreeze16:45SHA bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff binds actual helper. Existing fixtureguard/nativeabsence and 3human6bindings proof remain valid subject to runtime recheck.",
+    "actualMonitorLimitation": "Inspected W06-import-owned-monitor.ps1: hardcodedconsumerhelper, redirected StartProcess pipes (notPTY),120seconds,no aggregate1536NodeRSS gate. It cannot run proposed humanmain600seconds/internalcold128. RuntimeprofileJSON alone does not implement this. Do not rename/relax importmonitor or bypass process.stdin.isTTY.",
+    "finiteArtifactLease": [
+      "NEW lpr-watchlist/W06-business-owned-monitor.ps1: smallest reuse of existing ownedPID/start/parent metrics/abort/closure code, ATTACH to explicitly launched rootPTYnode identity rather than starting a pipe-based child.600seconds,2s,host512twice,eachNode850,aggregateNode1536; actualhost1536/VM1536 before ACK. No genericmonitorframework.",
+      "W06-resume-wrapper.cjs: explicit businesssupervision handshake gate before auth/owners/effects, binding exactPID/start/argv/currentfreezeSHA. Require ACK and PTY; missing/mismatched/timedout handshake exitsbeforeeffects. Same businessguard/auth/afterBoundary logic unchanged.",
+      "NEW additivefreeze/profile/check receipts for these artifactchanges only; preserve acceptedimportproductlineage and unchanged427map. No repeatimports or builds."
+    ],
+    "check": "ONE noopPTY rehearsal exercising launchidentity/ACK-beforeeffects, typednormalexit0, refusal/mismatch beforeeffects, bounds/ownership cleanup logic. No recovery/auth/DB/business actions. Retain mergedPTY transcript honestly plus monitorstream; do not promise separatedstdout/stderr whenPTY merges them. Exact childexit unknown remains unknown. Root verifies actualdiff/command/check before release.",
+    "futureRelease": "After this single supervisor gate is proven, root/Astra can release ONE sameapprovedclone/container/users/bindings main512→afterBoundarychain→embeddedONEcold128 under fresh1536gates. Firstfixture only after wrapper actualabsence guard; no setup/security replay. Preserve supportedPTYquit onlyafter durable result/ownedresourcesclosed or explicit heldprompt.",
+    "parallelism": "Do NOT run24AR probes alongside W06 business lease or supervisor rehearsal; each gcloud spawns Python and can consume meaningfulmemory. Keep them queued until leaseclosure. Filesystem-only preparation may overlap; no Git scans/builds.",
+    "count": "94/133; W06 open. This is an implementation/supervision gap, not missinguserauthorization."
+  },
+  "w06CrossFamilyReuse": {
+    "decision": "W06 success alone closes NONE of A09,LP10,P01,C03,C04,C05. Preserve same-run evidence as explicitly bounded partial support; do not increment those families.",
+    "reviewed": "Only requested six ledger sequences/oracles and existing W06-chain-browser/browser-checks/metric-checks/chain-cold/fixture assertions examined. W06 genuine3actors, nativeprofile/match/incident/clip/report IDs, trueowner period summaries and independentcold are valuable but distinct literal paths remain.",
+    "families": {
+      "A09": {
+        "reuse": "Watchlist owner two periods profiles1/matches1 versus profiles1/matches0; frozen report tenantwide profileInventory1 and periodconfirmedMatchAlerts1; same match/clip/report links. Analytics existing assertion is grouped_incidents infrastructure floor/zone, NOT a Watchlist outcome widget.",
+        "minimumMissing": "Actual corresponding Analytics Watchlist widget/query with exact periodsemantics and source-screen/report equality; LPR visits/policies/decisions,forensicsoutcomes,deliveryaggregates remain separately missing. No fabricated zero owners or merging unrelated IDs."
+      },
+      "LP10": {
+        "reuse": "Genuine actor authentication and read/write denial mechanism only; no LP10decision/policy evidence.",
+        "minimumMissing": "Same-role LPR-specific grants and actualdirectdecision/policy paths, otherSITE actor (foreignTENANT is not substitute), nohistoryleak/write guards, keyboard/phoneconfirm/focus. Requires separateauthorizedexistingLPRdata/scope; do not extend sixW06bindings."
+      },
+      "P01": {
+        "reuse": "Genuineoperator/viewer allowed Watchlist→incident→recording/media→report reads, viewerWatchlistPATCH403, foreignowned-resource denial and filteredlist, cold nativeauth.",
+        "minimumMissing": "Each applicable discipline sidebar/directURL/readWRITE API matrix and exact expected schema/status per realrole. Existingforeign assertion accepts403or404; retain observedexactstatus but do not call it contractverified without endpoint-specific expectedstatus. Missing LPR,Drawing,FaceSearch and otherdisciplines remain; no broad P01 pass."
+      },
+      "C03": {
+        "reuse": "Recordingbytes/offset and reportaccess mechanics only; no actualLPRsourcechain.",
+        "minimumMissing": "Knownvisit plus sixdecisions/policylifecycle, sameeffects failure/restart,linkedclip/Analytics/frozenreport per-fact reconciliation. W06Watchlist IDs cannot satisfy LPR IDs; no fixturecreation or rights expansion."
+      },
+      "C04": {
+        "reuse": "Most direct continuation candidate: nativeprofilecreate, onequalifyingmatch, sameincident/media/report and genuineactor/cold scope. Existing controlledmatchleaf declared; mute/emptyrecipients proves no send, not sandboxdelivery.",
+        "minimumMissing": "Actual sameprofile sync/versionreceipt, nonmatch/belowthreshold absenceeffects, sandboxdelivery receipt bound sameincident, edit/disable then delayedoldversion denial with unchangedbusinessstate, posttransition sourcefacts/report. Profile totals and periodmatches exact at eachrelevantepoch. These are not in currentW06 assertions.",
+        "boundary": "Record IDs/revisions/currentconfig and frozenreport linkage now without extraeffects. Do not append mutating C04tail to this authorized W06run/cold or infer permission for delivery/profileedit/reconfiguration; request precise follow-on artifact/runtime lease using samefixture and alreadyapprovedrights after W06close. No automaticprefixreplay."
+      },
+      "C05": {
+        "reuse": "Exact retainedcliphash,Range206,decoded1280x720,explicit5sfragmentoffset and reportartifactbytes; not automaticAlertseek.",
+        "minimumMissing": "Realclip ingest/index and sameFaceSearchjob partial/final/cancel/retry lifecycle,exactownedplayback,availability/coverage reportfacts. Current recording retention/playback does not prove newingest or FaceSearchjob; no additionaljob/fixture authorized."
+      }
+    },
+    "minimumWorkerHandoff": "After actualW06pass, retain exact actor→grant→endpoint→status/schema, person/match/alert/incident/recording/report IDs,profile revision,2periods/owner summaries,matchtime/cliphash/offset,reportfrozenfacts,coldreceipt references and unchangedstate guards. Existingreceipts already expose these; add only one cross-reference table, not newqueries/mutations or helpers.",
+    "scope": "Guidanceonly; no product/fixture/security/ledger edits. Count94 until actualW06verified; sixadditionalfamilies remainopen absent their literalproof."
+  },
+  "nativeStrictTwoImageSourceChoice": {
+    "choice": "Add ONE optional exact expected-first-party-buildset guard inside canonical orchestrator; retain existing canonical externalmirror path pending its explicit build-scope authorization. Mirror approval alone cannot prevent accidental27first-party fallback.",
+    "exactSourceLease": [
+      "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+    ],
+    "minimumImplementation": "Optional [string] ExpectedBuildImages comma-separated exactimagekeys avoids stagingwrapper array-binding ambiguity; no default. When explicitly supplied require IncrementalBuilds. Immediately after Get-ImageBuildSet and BEFORE narrowing/submission, fail if actualplan null/fullfallback, malformed/duplicate/unknown keys, targetmismatch, or unorderedexactbuildset differs. Require actualplan2names, not merely count2. No override of selector, reusedigests or uncertainty-to-rebuild default when optionabsent. DryRun with expectedguard must truthfully state unverified and emit no executable submission plan; never fabricate a matching plan.",
+    "test": "ONE table-driven behavioral regression in existing orchestrator test file using its realPowerShell extracted-block/recordedInvoke-NativeCapture pattern near runtimeoverlay test. Execute actualguard with reversedmatching2,thirdimage,missingimage,samecountwrongnames,null/fullfallback,duplicate/malformed and optionabsent. Assert mismatches make ZERO submissioncalls, matching plan permits nextcanonicalstep, optionabsent retains existingfallback. Include actualstagingwrapper scalarforwarding in existing temporarywrapper pattern; no regex-only safetytest or servicebuild.",
+    "existingPatterns": "Existing test file lines2440+ covers opt-in/defaultfallback and canonicalstageordering; lines2590+ executes actualscript chunks with recorded nativecalls. Existing selector NON_BUILD_INPUT_PREFIXES includes tools, so orchestration/testchanges alone need not enlarge appimageinputs; realselector must confirm.",
+    "externalMirror": "No new skip/reuse flag or framework. ExistingexternalCloudBuild mirrors are not IAM/Tenancy sourcebuilds, but ARE additional registry/build actions. Include exactcommitted mirrorsteps/digests in scopedbuildauthorization; if caller forbids ANY beyondtwoimages, remainblocked on externalmirrorcustodydesign rather than silentlyskipping or relabeling. No mirror/deploy executed by this guidance.",
+    "sourceCaveat": "Canonical source is cleanpushedHEAD. Committing guard yields NEW sourceSHA and releaseconfigdigest; cannot retain claim that canonicalrun is exactly678. Record678asapplicationbase and newcommit asactualsource, reverify sourcepathdiff/2buildset/25carry. If exact678mustremain immutabletarget, no safe codechange path is presentlyauthorized; keep Buildsheld. No dirtyorchestrator execution or false678stamp.",
+    "minimumRootWork": "Assign two-file implementation only, focusedactualPowerShell test+gitdiffcheck; later cleancommit/push only if separatelyauthorized. After W06leaseclose verify remaining24digests and freshselector. Return exactsource/set/mirror/custody packet before CloudBuild; no deploymentauthorization inferred."
+  },
+  "w06ActualBusinessRelease": {
+    "decision": "RELEASE ONE actual sameapproved human business main→afterBoundarychain→embeddedONEindependentcold. Rehearsal and import gates satisfied. No furtherpreparation/import/build replay required.",
+    "verified": "Actualrehearsal monitor/childnative0,stdinTTYtrue,ACKexactPID21768/start/parent before inertchild128; freshhost1732/VM3116,all3ownedidentitiesclosed,nokills,streams honest. Actual monitor source implements600s/512main/128cold/allbounds and businessfinalstatus gate. Wrapper/monitor/freeze hashes independently verified current against review; originalbusinessbody preserved. Accepted427actualimports/535selected76Reports remain valid unchangedproductcustody.",
+    "freeze": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json",
+    "freezeSHA": "d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081",
+    "wrapperSHA": "759d2e98e2c668171ecc0fa6b375e7cd2f9a941d2ee6a7a7828c45697d2cd865",
+    "monitorSHA": "0778053736cd6efd4db144ee05e1d82f53faa6d61aa1a9d16f75c5cbb78eb9b2",
+    "exactLaunch": "Fresh scoped W06-business-<timestamp> prefix shared by both processes, never reuse rehearsalprefix. Start W06-business-owned-monitor.ps1 -Freeze <abovefreeze> -FreezeSHA256 <abovesha> -Prefix <freshprefix> -Mode business. Promptly launch actualexec_command tty:true: rtk proxy node --max-old-space-size=512 artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs --execute <abovefreeze> artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T13-11-39.965Z.json <abovesha> <samefreshprefix>. Inheritcredentials privately; set W06_RUNTIME_GATE=ready and W06_RECREATION_APPROVAL=approved onlyforreleasedinvocation.",
+    "gates": "New actualhost1536/VM1536 admission and exactnonce/PID/start/parent/argv/freezeACK BEFOREeffects. Main512/cold128,600s,2ssamples,host512twice,eachNode850/aggregate1536 unchanged. HoldallAR/gcloud/Git/build/otherheavyruntimes throughout.",
+    "authority": "Exactretainedcontainer695d9e98...existingimage only,3recordedhuman subjects,6exactbindings/roles/permissions,originalwholegraphs. Normalrestart of thatsameownedstoppedcontainer allowed by priorrecordedscope; absent/changedcontainer or credentials stops, no recreation/reset. Firstbusinessfixture only after runtime7namespaceabsenceguard+existingzeroownedprofileguard. No setup/grant/password replay or newsecurityrights.",
+    "proof": "Literal signedboundary→Watchlistmatch→Alert→recordingdecodedbytes/time→Analytics→frozenreport and genuineviewer/foreigndenials, then existingONEcold in separateprocess with genuinefreshsessions and exactdurableIDs/wholegraphs. Nativelegalmetadata writes remain explicitlyqualified. NoC04mutations or otherfamilyextras.",
+    "completion": "KeepPTYopen; send existingquit only at durableheld/completedprompt after ownedheavyresourcesclosed. Require integeractualrootnative0 AND monitor0/passed/closed/noremaining, businesscompleted+phaseComplete+resourcesClosed, embeddedcoldinteger0/completed,alloriginal/security/source guards. Retain runnerstdout/stderr tee+monitorstreams and mergedproviderPTY honestly. NullOSexit is notsuccess. Rootindependentverification beforeledgerclosure.",
+    "stop": "Anygate refusal, missingACK, authority/fixturemismatch, nativeassertion, timeout/pressureabort or cleanupfailure stops thisoneattempt. Preservephase/effects/streams and exactownedclosure; no automaticretry or fixture/security rebuild. Count94 until actualproofverified."
+  },
+  "w06FirstBusinessFailureDisposition": {
+    "reviewedAt": "2026-10-04T17:32:43.239Z",
+    "decision": "ARTIFACT_PROVIDER_PREPARATION_ONLY; BUSINESS_RUNTIME_HOLD",
+    "failureReceipt": "lpr-watchlist/W06-continuation-2026-10-04T17-26-19.574Z.json",
+    "cause": "W06-chain-reports.cjs registers ReportsDomainController with ReportsDomainService only. Current controller also requires ReportsTenantPurgeService; actual native class constructor requires existing reportSettings model and same owned mongoose connection.",
+    "allowedLease": [
+      "lpr-watchlist/W06-chain-reports.cjs: instantiate the current compiled ReportsTenantPurgeService using existing settings model and owned connection; register actual class token/useValue with controller owner. Never invoke purge.",
+      "Additive dependency/effect/custody diagnostic receipt and refreshed helper freeze only. Additional owner helper changes require exact consolidated missing-dependency findings first."
+    ],
+    "checks": [
+      "Consolidate every registered native controller constructor/provider token once against current compiled authority, including transitive dependencies; no mock replacement or skipped controller.",
+      "One syntax plus isolated dependency-resolution check with no owner listen, lifecycle initialization, database writes, auth calls, purge invocation, or business effects; retain limitations where an actual startup remains necessary.",
+      "Retain failed status, all original source535/build authority and namespace/original guards; inventory actual owner-startup effects and all seven business namespaces before any future effects.",
+      "Require proof of a surviving secret checkpoint containing these exact newly reset passwords, provenance after the three successful 204 responses, without emitting secret values. Older DPAPI refs alone are insufficient."
+    ],
+    "authBlocker": "Recovery generates each password in human.password and returns auth; continuation stores only memory.auth, with final PTY supporting quit only. No persistence in inspected recovery/continuation paths. Parent confirms PTY closed. All three permitted resets consumed; no completed login recorded. Unless worker proves another exact surviving credential checkpoint, the approved path cannot resume and requires explicit new password-reset authorization. Do not execute wrapper: it unconditionally calls recovery again.",
+    "futureResumeConditions": [
+      "No reset/setup/grant replay; bypassing recovery requires separately reviewed exact credential-reuse routing and existing identities/configuration validation.",
+      "Only after authenticated credential custody is proven, provider consolidated check passes, and after-failure effects/fixture absence reconcile: separately release one same-clone continuation under unchanged 600s/512main/128cold supervision and fresh gates, at most remaining six code flows and one first fixture; embedded cold once only after main success."
+    ],
+    "runtimeReleased": false,
+    "acceptanceAwarded": false
+  },
+  "w06DurableHumanCustodyPreparation": {
+    "reviewedAt": "2026-10-04T17:36:55.834Z",
+    "decision": "ALLOW TWO_ARTIFACT_PREPARATION_ONLY; NO_AUTH_RUNTIME_OR_RESET_RELEASE",
+    "lease": [
+      "lpr-watchlist/W06-resume-wrapper.cjs: explicit recover-new versus reuse-sealed selection and exact custody path; no default reset/fallback. Preserve monitor ACK, gates, guard and business body.",
+      "lpr-watchlist/W06-recover-human-auth.cjs: reuse existing DPAPI CurrentUser primitive for separate human credential envelope; exact scope checks and sealed recovery/reuse."
+    ],
+    "reuseEvidence": "Scoped actual source read found protect(bytes,decrypt) in ai-sync/applying-mock/issued-credentials.cjs, private with credentials() machine-only export. Do not feed human credentials to machine credentials(), edit original machine helper, or alter issued-identity.dpapi. If a generic existing seal/unseal helper is found, prefer its actual API; otherwise copy only this small bounded primitive into recovery, not a new vault/framework.",
+    "ordering": [
+      "Before any newly approved reset, generate candidate passwords and write exclusive encrypted envelope at a private non-published runtime path; DPAPI roundtrip equality must pass before mutations. No plaintext files, argv, receipts or logs.",
+      "Envelope binds plan/clone/database, exact container ID, realms, usernames/subs, current client configuration fingerprint and generated secret set. Use binding independent of changing helper freeze so reviewed artifact fixes do not invalidate identity custody.",
+      "Record each native 204 in durable public progress by subject without password. If reset result is ambiguous, STOP and preserve candidate; never automatically repeat reset.",
+      "Before owners, require all exact reset completions and sealed roundtrip, then return auth from sealed content. For reuse: verify same live identity/container/client bindings and existing roles; zero password reset/create/grant calls. Missing/corrupt/mismatched checkpoint stops without fallback."
+    ],
+    "checks": [
+      "Dummy-secret actual DPAPI seal/unseal roundtrip and fresh-process read, no auth/network/owner startup. Keep encrypted artifact outside publication and log only pass/ciphertext hash.",
+      "Negative checks: absent/corrupt envelope, wrong clone/container/subject/client pin, partial reset journal, ambiguous reset response, and rejected seal all prevent owner boot; reuse mode performs zero reset calls.",
+      "One consolidated provider inert DI proof; exact source535 authority, helper freeze and unchanged supervision. Review concrete diff/command and approval scope before business runtime."
+    ],
+    "blocker": "Current three newly reset passwords were lost with process closure. Preparation cannot recover them. Additional resets require explicit user approval only after provider and custody preparation checks succeed. Existing approved three resets remain exhausted.",
+    "runtimeReleased": false
+  },
+  "native44CanonicalPreparation": {
+    "reviewedAt": "2026-10-04T17:56:35.555Z",
+    "source": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+    "provenance": "Parent verified explicit two-file publication approval, pushed remote/tracking equality, clean review worktree, unchanged eight native blobs and seven actual PowerShell guard cases. This review did not rerun Git.",
+    "decision": "Fresh canonical selection/read-only plan/render preparation allowed. Builds conditional on fresh44 two-image selection, current deployed-baseline continuity, complete25 digest custody, and serialized resource availability. No staging rollout authority.",
+    "worktree": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+    "runId": "customer-native-44d8dfb14df7-20261004-prep01",
+    "command": "./tools/deploy/invoke-veyviz-staging-deploy.ps1 -Phase Builds -IncrementalBuilds -ExpectedBuildImages 'iam-service,tenancy-service' -RunId customer-native-44d8dfb14df7-20261004-prep01 -SkipImageSigning -Execute",
+    "commandQualifications": [
+      "Use from exact clean review worktree at44; confirm proposed fresh RunId unused. No SourceRevision flag exists: canonical pushed HEAD provenance pins commit.",
+      "Canonical Get-ImageBuildSet resolves live Helm baseline and re-verifies digests. Existing678 digest evidence can substantiate continuity but cannot replace or bypass fresh44 selection. ExpectedBuildImages guard refuses null/full/changed set before any submission.",
+      "No PrivateConfigPath required for Builds. Inherited existing approved Google credential environment is used; no newly invented credential path, service account, grant, or signing skip.",
+      "Do not combine All/Runtime/Edge/Dns/Certificates or Terraform ApplyApprovedPlan with this command."
+    ],
+    "externalMirror": {
+      "config": "cloudbuild.external-images.yaml",
+      "submissions": 1,
+      "noSource": true,
+      "images": 11,
+      "names": [
+        "mediamtx",
+        "coturn",
+        "haproxy",
+        "cloud-sdk",
+        "kubectl",
+        "clamav",
+        "cloud-sql-proxy",
+        "mongodb",
+        "redis-publisher-gateway",
+        "tailscale-operator",
+        "tailscale-proxy"
+      ],
+      "scope": "Canonical pinned upstream pull/tag/push to staging registry, after narrow first-party submission. ExpectedBuildImages does not constrain this job. Preserve canonical job; no bypass. Default downstream signing/attestation remains enabled unless separately reviewed existing authorization says otherwise."
+    },
+    "plan": {
+      "commandTemplate": "./tools/deploy/invoke-veyviz-staging-deploy.ps1 -Phase Foundation -TerraformAction Plan -RunId customer-native-44d8dfb14df7-20261004-prep01 -PrivateConfigPath <verified existing private config outside Git> -Execute",
+      "privatePlanLocation": "CurrentUser LocalApplicationData/Veyviz/release-plans/customer-native-44d8dfb14df7-20261004-prep01",
+      "missing": "Readiness provides no actual private config/Google credentials filename. C:/secure values in wrapper examples are examples only. Resolve retained private path metadata without printing contents; do not invent path or weaken contract. Fresh infrastructure plan and digest-qualified Helm render still absent."
+    },
+    "approvalBoundary": "Overall requested concrete predeployment preparation supports affected-image canonical builds and required external mirror/signing artifacts, with existing authority only; source-publication approval alone is not that authority. No Helm rollout, realm reconcile job execution, infrastructure apply, new grants, DNS or secret writes. Approval is required on concrete completed deployment packet before those effects; global current/future-tenant native enablement must be explicit. If original task actually excludes CloudBuild/mirror publication, hold immediately before builds submit and request that exact two-job scope after read-only packet is ready.",
+    "nextFiniteAction": "Fresh44 canonical selector and baseline continuity first; join25 retained native digest checks, then serialized Builds. Do not repeat failed678 selector or full27 fallback. Stop on scope drift or inaccessible baseline."
+  },
+  "native44SigningPreparationDecision": {
+    "reviewedAt": "2026-10-04T18:05:26.607Z",
+    "decision": "ALLOW existing SkipImageSigning for predeployment Builds only; do not inherit it into Runtime without deployment-scope review.",
+    "basis": "Actual canonical parameter explicitly supports staging focused releases while retaining source/digest gates; runtime-proof skill does not impose universal signing. Hosted-tenant handbook section18 describes the default signing-required Runtime path: unsigned preparation does not satisfy that default or release-security completion.",
+    "command": "./tools/deploy/invoke-veyviz-staging-deploy.ps1 -Phase Builds -IncrementalBuilds -ExpectedBuildImages 'iam-service,tenancy-service' -RunId customer-native-44d8dfb14df7-20261004-prep01 -SkipImageSigning -Execute",
+    "scope": "Two first-party images plus canonical eleven-image external mirror job. Skip only signing/SBOM/attestation/verification fan-out implemented by existing flag. No selector bypass, new rights, deployment or acceptance credit.",
+    "requiredProof": [
+      "Fresh44 clean/pushed canonical source provenance, release config digest and same reviewed RunId.",
+      "Current live baseline, actual two-image selector,25 carried-digest proofs and exact ExpectedBuildImages guard.",
+      "CloudBuild success/build IDs, immutable new2 and mirrored11 digests, carried25 origin lineage, digest overlay and Terraform plan/render evidence.",
+      "Record signing/SBOM/attestation/verification explicitly not run. Tests, tenant-negative checks and deployment review remain mandatory; hashes do not replace signatures."
+    ],
+    "privateReferences": {
+      "privateConfig": "C:/secure/veyviz-staging-greenfield.private.json",
+      "googleCredentials": "C:/secure/veyviz-staging-terraform-sa.json",
+      "qualification": "Parent verified existence only; canonical Read-PrivateConfig and GoogleCredentialsPath project_id guards must validate target without printing contents.",
+      "planCommand": "./tools/deploy/invoke-veyviz-staging-deploy.ps1 -Phase Foundation -TerraformAction Plan -RunId customer-native-44d8dfb14df7-20261004-prep01 -PrivateConfigPath 'C:/secure/veyviz-staging-greenfield.private.json' -GoogleCredentialsPath 'C:/secure/veyviz-staging-terraform-sa.json' -Execute"
+    },
+    "runtimeBoundary": "Do not automatically carry SkipImageSigning into Runtime: it also skips the matching assertion. Concrete deployment review must resolve the focused staging policy versus default handbook signing requirement, or complete canonical signing evidence first. No current deployment authority."
+  },
+  "w06TestedRepairApprovalReadiness": {
+    "reviewedAt": "2026-10-04T18:13:52.526Z",
+    "decision": "READY_TO_REQUEST_EXPLICIT_ADDITIONAL_MAXIMUM_THREE_RESETS; NO_RUNTIME_BEFORE_HUMAN_APPROVAL",
+    "packetSHA": "b3d9e903068e05e282fc16b8047c957058ccc3b268522c28e391d69c94c93d9c",
+    "freezeSHA": "9f896810ae2a46b77eb9c5c37930cdd15e81a92f8cf5485c0de1591a9b8cdc01",
+    "reviewEvidence": "Read current security-critical recovery/wrapper and Reports wiring diff. Rehashed packet, freeze, diff, nine-case receipt, corrected DI receipt and all3 actual helpers: exact. Nine custody cases remain within native1 historical result; corrected actual DI-only tail native0 closes the distinct wrong test-loader gap without replay or relabeling original result.",
+    "securityDisposition": "Explicit modes, scope-bound CurrentUser DPAPI candidate seal/roundtrip BEFORE resets, per-subject204 encrypted checkpoints, complete-three journal required for reuse, no reset fallback, no machine identity changes. Actual ReportsTenantPurgeService token now uses existing owned settings/connection; never invoke purge.",
+    "proposedQuestion": "The provider wiring and encrypted credential recovery are now tested. May I reset the same three local W06 test-user passwords once more (maximum three additional resets; six total including the failed attempt), seal them before resetting, and run one same-clone workflow with one independent cold check? No new users, roles, grants or external messages.",
+    "conditionalLease": [
+      "Record actual direct user approval, not model judgment, in the bounded approval receipt; exact planId, previousPasswordResets3 and additionalPasswordResets3. At most one reset per existing subject.",
+      "One new-prefix recover-new run under exact reviewed freeze, existing approved subject replacements/container/clone/six bindings, unchanged PTY ACK and600s/512main/128cold/fresh1536host+VM gates. Keep other heavy tasks closed.",
+      "Fresh namespace absence/original-role-binding guards before effects; retain prior21 taxonomy rows and native20-insert history, do not recreate setup or grants. First business fixture once, afterBoundary chain, and embedded independent cold only after main passes; maximum remaining six code logins.",
+      "Preserve DPAPI checkpoints outside publication; no real secret values/logs. Complete sealed checkpoint makes future recovery reuse-only, with no further resets authorized. A partial/ambiguous reset STOP needs separate diagnostic disposition, not retry.",
+      "Any failure STOP, retained integer exits/allstreams, source535 and originals afterguards, exact owned cleanup. No auto retry or acceptance from repaired prep."
+    ],
+    "runtimeReleased": false,
+    "acceptanceAwarded": false
   }
 }

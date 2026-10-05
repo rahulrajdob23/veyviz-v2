@@ -1,0 +1,20 @@
+{
+  "at": "2026-10-04T17-40-28.867Z",
+  "rows": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+      "before": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports-before-repair-2026-10-04T17-40-28.867Z.cjs",
+      "sha256": "979fe3f1209fc1313779f304d2d44c636b68ae52f179653cd19cfeba50cc3d30"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs",
+      "before": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper-before-repair-2026-10-04T17-40-28.867Z.cjs",
+      "sha256": "759d2e98e2c668171ecc0fa6b375e7cd2f9a941d2ee6a7a7828c45697d2cd865"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "before": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth-before-repair-2026-10-04T17-40-28.867Z.cjs",
+      "sha256": "c8e98113d131f5347b951cff263f124ad59904ab0dde0643c52f7c718f41e8ad"
+    }
+  ]
+}

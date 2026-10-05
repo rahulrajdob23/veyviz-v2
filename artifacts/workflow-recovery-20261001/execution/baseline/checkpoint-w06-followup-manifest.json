@@ -1,0 +1,2585 @@
+{
+  "scope": "W06 closed failed native run, verified preparation and native-source readiness; credential/ciphertext/runtime database files excluded; no W06 acceptance",
+  "accepted": 94,
+  "fullR08": false,
+  "secretScan": "pass for selected paths; held paths excluded",
+  "held": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-launch-2026-10-04T17-12-54.155Z.json",
+      "sha256": "bb665fb542b25d831058dfc6a4167bbb7b9d4ef89f1f55983b71b5b4d257e421",
+      "reason": "secret scanner requires review; original retained outside commit"
+    }
+  ],
+  "rows": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/ACCEPTANCE-EXECUTION-GUIDE.md",
+      "sha256": "f5fdc0420d9beee7f11c0e118d5e7aeae9958debfe948af7b52d05b5431338af",
+      "bytes": 6333
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/JEV-W06-POST-APPROVAL-BLOCK.json",
+      "sha256": "2677148306d9a6c311a776386a409bce7a33549ad775f8823c7b3eca6cf144ce",
+      "bytes": 779
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/JEV-W06-PROVIDER-ROUTING.json",
+      "sha256": "98c0abd18bb55c725b428f3dbfc1b8958ec45c28ea8be0cf44bf0983d504a5eb",
+      "bytes": 778
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-remaining40-guidance.json",
+      "sha256": "ef7776f61f62e0cbd5ba764d9d24c04cda8eefc7d86d8bd787293c004d19f812",
+      "bytes": 85520
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint-r08-followup.cjs",
+      "sha256": "c6b7146d69448727ea235da6ad183ae2af6826363af76f2659074122ab081590",
+      "bytes": 4563
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/prepare-git-checkpoint.cjs",
+      "sha256": "0059143f48f9016094f98b571caf191946594f1e1bb63003dac95a02528a00b9",
+      "bytes": 3177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+      "sha256": "771fea1a41b0bc215a0aac8e080c171a694a95484eba6f4ac6b933ff45a08f54",
+      "bytes": 661187
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-3file-prep-before-2026-10-04T17-40-28.867Z.json",
+      "sha256": "60bc20949aceee7ea147aa36e9199076a97057564323580174d8e7ef764679d1",
+      "bytes": 1078
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-3helper-repair-diff-2026-10-04T18-10-01-973Z.json",
+      "sha256": "f253fe36bc8d148a62095af13b5e4208240a2b4103be7c74c443c7287fc0eb8c",
+      "bytes": 42553
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-MAIN-PLAN.md",
+      "sha256": "5cbc6b611673bc7e7ef071cc330054de25a56e49a1ffa074761bb8f8f62ddb0d",
+      "bytes": 4282
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-PREPARATION-HANDOFF.md",
+      "sha256": "ff712f8360c3cfc65cbc69ecb870ef739f50e7faaa8a22b1e5c772c68ff9b6e6",
+      "bytes": 1549
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-R18-reuse-checklist.md",
+      "sha256": "c5f4f4ae2ef31ae974cdeb6b5aca95557ea6fdbce01e7e63a212be6fa035d4e4",
+      "bytes": 1082
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-auth-runtime-inspection.json",
+      "sha256": "52b9fce1e3663d0d2fdd14c04bffc66b3c1f5c029175b6eeb683c5691979b250",
+      "bytes": 1937
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-authorization-auth.md",
+      "sha256": "48b72fa067881bb9b5a9486823f9961ba2a38888805aebb828f3742129bb4d24",
+      "bytes": 1429
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-authorization-packet-26ad8a14-46c4-43b1-aafe-b17999870e63.json",
+      "sha256": "ca0dbe5686ff57f792ce97e5615d3c75e1cb3603c7ee74af94ca42f6c699f6f6",
+      "bytes": 28011
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-authorization-packet-before-auth.json",
+      "sha256": "dcb573b20b11fa56acf92cc540acd2d3f121b300e387e6855457c246a0db200a",
+      "bytes": 19136
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-authorization-packet.cjs",
+      "sha256": "cdb7c7fe781a54c8ae6375fcc8aad5a233436624c5eafb268f22ba0088d56e7f",
+      "bytes": 11051
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-authorization-packet.md",
+      "sha256": "d991a1ba3291d9fefefc4ef354bd6329f1344209aed7ef8b1e4798f299530dda",
+      "bytes": 1623
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-existing-grants-2026-10-04T07-57-46.457Z.json",
+      "sha256": "69acde92c495646743a35c8730068cc6c7d7464d5633dd9f57dc351684b3fe68",
+      "bytes": 16197
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-existing-grants.cjs",
+      "sha256": "c0e1764c3d935725626fe615d23631a29eb37bf0cf40270d88a0c0284399057c",
+      "bytes": 6198
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-grant-gap.json",
+      "sha256": "13489da9294bb1ea4f652cdcc83d0cc68d5fe7237dfb8c4e6068370c077811e3",
+      "bytes": 3496
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-grant-gap.md",
+      "sha256": "755a196e0ddab6658fad6862b0c44f9ffcfc7fc9507f6e5682435496c47b12aa",
+      "bytes": 1491
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-tenant-scope-approval.cjs",
+      "sha256": "93e0be45b3132d4b5b46e494382d8f5345a2407491a7251f2f942e4b2b26dd77",
+      "bytes": 1532
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-tenant-scope-approval.json",
+      "sha256": "aee1308cfe655a3c1db205a50573204cb7f9b7df0fce780557271fb6e7085f57",
+      "bytes": 3334
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-tenant-scope-proposal.json",
+      "sha256": "7c199b563b1f424e9f3ecc913db79230f6020ae9ab380ca784a8b2df1edd8766",
+      "bytes": 6383
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-tenant-scope.cjs",
+      "sha256": "56452fa4ba49f673e2faca79587200a4e43a6d859df886dfae2498ec89198b3e",
+      "bytes": 4935
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission.json",
+      "sha256": "13f2ec1e57cac67849cab0b0d9830b3a9a37528cecb6b08780f1bf6ebf23773b",
+      "bytes": 6577
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission.md",
+      "sha256": "22ed03d05178acdbb69a94215e033f2d417d04188ae25d6de9a013130ffdac43",
+      "bytes": 1759
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-alert-site-boundary.cjs",
+      "sha256": "365e85b266bc5197c98b7e61c33fb218e6e493aebb14880ec987ab4accb4cb4c",
+      "bytes": 3023
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-all-controller-lineage-and-DPAPI-plan-2026-10-04T17-40-28.867Z.json",
+      "sha256": "07ef08b0003008d69a9494b1726e9a495e8e1105e0757a029e20914927a2be83",
+      "bytes": 4925
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-21.924Z.json",
+      "sha256": "749c1fe797e94470f909aae79a54a9f5f3a2f9fd2e7f7ee83cb854bf30693930",
+      "bytes": 207
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-22.732Z.json",
+      "sha256": "6f078f198f03e3448cab3be3bc9ac1a509a7223a58826f547b6e5d5fe9c68489",
+      "bytes": 337
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-51.713Z.json",
+      "sha256": "1bba31a1735902fd0b42ec41ad6e7305726473140d4f0ea4acabcdbb9ccf5b83",
+      "bytes": 433
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-52.549Z.json",
+      "sha256": "236c19ea86731483e9a61138b2054fbef2eca14ce0e2df4c79cfd2cb45421b10",
+      "bytes": 523
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-52.586Z.json",
+      "sha256": "2fa6aa9dc27fb923dfe881f87c9a8d93b24ed95bc81070ffe082b6997eae4cec",
+      "bytes": 736
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-52.624Z.json",
+      "sha256": "7ef1c11f9b59f7f0052eee498d966f2969e892f66daee236e6496172ca0f7cf5",
+      "bytes": 966
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-52.736Z.json",
+      "sha256": "a189ab888b372971c93e0151d2e3f062fe3405eefd591986b59c2733ab375627",
+      "bytes": 1101
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-52.805Z.json",
+      "sha256": "8fc542db9f3e536739227ba7d446afa7db1d8c893662df2e543cebf94b332c3e",
+      "bytes": 1205
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.489Z.json",
+      "sha256": "716c8a441a04b4ee91c1001c5f6011fe64be03077f49985902c58a44a3c660bd",
+      "bytes": 1303
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.517Z.json",
+      "sha256": "006098e95c0decf2542e99016167208cc5e77516e1b00be9e7961e0049dde3ac",
+      "bytes": 1532
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.549Z.json",
+      "sha256": "95770253f63bf0cfffe1b8fb1d72198bdb18ac1ac4149b6f1b85e15a0b4caa97",
+      "bytes": 1778
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.600Z.json",
+      "sha256": "92e200046cf64c7bb072d7b9808fe5af9a9c97a0ca51fbe9bfa619d07cbfbc27",
+      "bytes": 1921
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.754Z.json",
+      "sha256": "fdb4440569d12a436aaeb1d72d1e8bf1f5476576c36936ce5833e515ddf7a7a0",
+      "bytes": 2047
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.785Z.json",
+      "sha256": "d2ac2fdf0d97f62d949556dab7a9c552962c594b9f986bf41651b75c71d59775",
+      "bytes": 2235
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.827Z.json",
+      "sha256": "f6e1c9de00caa9b12e935840d6a92f9d6337132b0d9ea8f1e18e3016b0898d42",
+      "bytes": 2434
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.838Z.json",
+      "sha256": "5e455aeb84888c037c80531692a8f1cfbaa587831801eb5ff46c6caae7e35141",
+      "bytes": 2684
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.923Z.json",
+      "sha256": "7feb9aa7d8af6cc67d597b889c3de4556eccac47a333a699c78c6b02e3d3b2fa",
+      "bytes": 2808
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.939Z.json",
+      "sha256": "c64ecdee69015abbf4c44aa072c991a0e64f621064ae1c916e168400c12f878c",
+      "bytes": 2994
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.969Z.json",
+      "sha256": "8d5a575fc704d0f1fa74ddf25d2e8e0c19f7c4040ebe5cb21a4962388dcdf62d",
+      "bytes": 3191
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-53.982Z.json",
+      "sha256": "da4685b89b23dd5f640627121add96f9e839674acb8ea5bcee1ab34cac2fc968",
+      "bytes": 3439
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-54.059Z.json",
+      "sha256": "965bbbb5cb712d861ada102b5c12feefe2c55eebf74916c276fbde3e9147973f",
+      "bytes": 3572
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-54.076Z.json",
+      "sha256": "872c9a8921daae7b60b77ae4eadb5cb83e237b8bbc37e74aaa394feeeeabb67b",
+      "bytes": 3767
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-54.107Z.json",
+      "sha256": "3d589feedf584ee3bd7867ebf2c06efc542164561a9fe98c0181c7a892a582e6",
+      "bytes": 3973
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T09-42-54.119Z.json",
+      "sha256": "fd304244e2ceccc401cd65ead5267b4561db322565a025988d5e20cdf29893ff",
+      "bytes": 4238
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-01.639Z.json",
+      "sha256": "749c1fe797e94470f909aae79a54a9f5f3a2f9fd2e7f7ee83cb854bf30693930",
+      "bytes": 207
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-02.410Z.json",
+      "sha256": "6f078f198f03e3448cab3be3bc9ac1a509a7223a58826f547b6e5d5fe9c68489",
+      "bytes": 337
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-31.327Z.json",
+      "sha256": "1bba31a1735902fd0b42ec41ad6e7305726473140d4f0ea4acabcdbb9ccf5b83",
+      "bytes": 433
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-32.285Z.json",
+      "sha256": "236c19ea86731483e9a61138b2054fbef2eca14ce0e2df4c79cfd2cb45421b10",
+      "bytes": 523
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-32.324Z.json",
+      "sha256": "2fa6aa9dc27fb923dfe881f87c9a8d93b24ed95bc81070ffe082b6997eae4cec",
+      "bytes": 736
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-32.362Z.json",
+      "sha256": "7ef1c11f9b59f7f0052eee498d966f2969e892f66daee236e6496172ca0f7cf5",
+      "bytes": 966
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-32.473Z.json",
+      "sha256": "a189ab888b372971c93e0151d2e3f062fe3405eefd591986b59c2733ab375627",
+      "bytes": 1101
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-32.540Z.json",
+      "sha256": "8fc542db9f3e536739227ba7d446afa7db1d8c893662df2e543cebf94b332c3e",
+      "bytes": 1205
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.135Z.json",
+      "sha256": "716c8a441a04b4ee91c1001c5f6011fe64be03077f49985902c58a44a3c660bd",
+      "bytes": 1303
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.163Z.json",
+      "sha256": "006098e95c0decf2542e99016167208cc5e77516e1b00be9e7961e0049dde3ac",
+      "bytes": 1532
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.196Z.json",
+      "sha256": "95770253f63bf0cfffe1b8fb1d72198bdb18ac1ac4149b6f1b85e15a0b4caa97",
+      "bytes": 1778
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.243Z.json",
+      "sha256": "92e200046cf64c7bb072d7b9808fe5af9a9c97a0ca51fbe9bfa619d07cbfbc27",
+      "bytes": 1921
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.386Z.json",
+      "sha256": "fdb4440569d12a436aaeb1d72d1e8bf1f5476576c36936ce5833e515ddf7a7a0",
+      "bytes": 2047
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.416Z.json",
+      "sha256": "5f80c93a4686b72942b2139fc229a8a4c921c90f6aca689e221cd6a0b25fd55d",
+      "bytes": 2235
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.460Z.json",
+      "sha256": "bef66fffc0a7efa64691893a00601fa3d184b451815e72d6edd59c11182563aa",
+      "bytes": 2434
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.472Z.json",
+      "sha256": "fe847ef584eddbf289c3ed841806e85ad8820fc35e04c968225af6e6b2f374ec",
+      "bytes": 2684
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.542Z.json",
+      "sha256": "ea329bc5e7136b10414d5906c93da0cf3d2fa115f5b4a17ce986a63af5e51f43",
+      "bytes": 2808
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.559Z.json",
+      "sha256": "99416afaa3eaad9b13de6bb7026628a61625191fe75b9c6c6f3ea391fffe214a",
+      "bytes": 2994
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.589Z.json",
+      "sha256": "1d836378947e7e86d57141c4173f2ab1436a1efb41482f01d54f42ad88c1a13a",
+      "bytes": 3191
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.599Z.json",
+      "sha256": "16c3af59316fb1c79520118733070e6935439a68170511754cb6d79f8423e5b4",
+      "bytes": 3439
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.674Z.json",
+      "sha256": "2153496528c5c4fcf93f849da6a157243cc48e54d46fa545ed1fa591ab270eaf",
+      "bytes": 3572
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.692Z.json",
+      "sha256": "8e8b5e90d967f54cde87535f130e1a3992e9a1822a6cc144b1609c9260106c06",
+      "bytes": 3767
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.723Z.json",
+      "sha256": "4d421964dcba62e36130d6c343e685f7d9ce40754149293dba02d253c6b43e99",
+      "bytes": 3973
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-auth-setup-response-2026-10-04T13-11-33.734Z.json",
+      "sha256": "9fe65fe30bc718322d8e363b0e7c247b78c89658ec18b0a6039377cf2ee4648c",
+      "bytes": 4238
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-authorization-recreation-2026-10-04T12-14-00.649Z.json",
+      "sha256": "6d6b702ff8414eb4114044bb7f0a2c13a779f3d1667de2e0c4ef3e5c475cf53e",
+      "bytes": 12488
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-browser-checks.cjs",
+      "sha256": "adc89e1757243a8bf871af2c2fb8760046df1a1db35589bd384216a7a901cb48",
+      "bytes": 11165
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-first-failure-closed-readback-2026-10-04T17-24-09.769Z.json",
+      "sha256": "b7f51375ee657cbb98e98ea0717b8f95cfb88bd51bc4d86eb8f93923fa1cf3da",
+      "bytes": 12154
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-fixture-inventory-2026-10-04T16-07-29.862Z.json",
+      "sha256": "1b2a1ddadaf18afe091e93b96272689b4f8ade189bd7179557f80098cdf71637",
+      "bytes": 999
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-fixture-inventory-2026-10-04T17-25-53.631Z.json",
+      "sha256": "1b2a1ddadaf18afe091e93b96272689b4f8ade189bd7179557f80098cdf71637",
+      "bytes": 999
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-launch-refusal-2026-10-04T17-12-54.155Z.json",
+      "sha256": "9245e0c9ce5b8f084e525a1384f660df8260e8dee3e881d7a181ad1afb83cc7e",
+      "bytes": 2864
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-2026-10-04T17-12-54.155Z.monitor.json",
+      "sha256": "c8bb17a18458b41e16b6a21fef28606b9cde4ec3a45fe1a350808f64420e592c",
+      "bytes": 2333
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-2026-10-04T17-12-54.155Z.monitor.stderr.log",
+      "sha256": "922403d952c310a7d5af2497ca01134600e8c67ff6cb828031032734018358a1",
+      "bytes": 461
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-2026-10-04T17-12-54.155Z.monitor.stdout.log",
+      "sha256": "c0932d3e413ecad5f83648c14f16750ac4bebf692240f455baa52505cb56bde4",
+      "bytes": 456
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-approved-2026-10-04T17-24-09.769Z.ack.json",
+      "sha256": "b5379e200ce95398b109efa149b96005a56c32718d10f392f114c24993d43a18",
+      "bytes": 1019
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-approved-2026-10-04T17-24-09.769Z.monitor.json",
+      "sha256": "8f48fedc862557392bd9b4313698799f2325039736dd9ffd589ba57cbd1e0f16",
+      "bytes": 32354
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-approved-2026-10-04T17-24-09.769Z.monitor.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-approved-2026-10-04T17-24-09.769Z.monitor.stdout.log",
+      "sha256": "bc807b02d36bf1bdfd48c9dfc126e0c7cef4671db5e39ae78f502808d67d32b3",
+      "bytes": 531
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-approved-2026-10-04T17-24-09.769Z.request.json",
+      "sha256": "323e49fb973095fc570a6c4c195d3cc67462e59972e927c715d378a0f5d15097",
+      "bytes": 951
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-approved-2026-10-04T17-24-09.769Z.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-main-approved-2026-10-04T17-24-09.769Z.runner.stdout.log",
+      "sha256": "e24136362b58976eb60e64b0d89955f0eec4838e6ecbd221f6ef7e4e45424ba7",
+      "bytes": 9150
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-monitor-final-nativecheck-2026-10-04T17-06-02.331Z.json",
+      "sha256": "bb0f328bdfbcc4e4d935491d0b3dc5d7601817b09f68e6e53a9a720fa14d63f6",
+      "bytes": 1996
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-owned-monitor.ps1",
+      "sha256": "0778053736cd6efd4db144ee05e1d82f53faa6d61aa1a9d16f75c5cbb78eb9b2",
+      "bytes": 13979
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-profile-after-rehearsal-2026-10-04T17-06-02.331Z.json",
+      "sha256": "39cc57505e753a57eabdd92171acb1a8d8052ff1a2a5cf951f902c177a2e5e02",
+      "bytes": 4403
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.ack.json",
+      "sha256": "6465d99c12032c04a2bd0755217f55bcd2efe65d076b580a808015dfc1f18ad1",
+      "bytes": 1022
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.monitor.json",
+      "sha256": "feaeda21a8b3dff05dd53ed23dc0a6c71deeb7dedb368afe4ff826b98bf7c5ee",
+      "bytes": 8780
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.monitor.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.monitor.stdout.log",
+      "sha256": "a519e2f564f71c7072c5e8623b65aeb7c852b53db8f34b44730e8bf41624c645",
+      "bytes": 529
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.outcome.json",
+      "sha256": "c3c628c0764109504d07bf520feaea6e33a56e70c3f0dc992feb56982a930428",
+      "bytes": 254
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.request.json",
+      "sha256": "a094b9071c76ad55e883dc03ec470adfe6113a1ae7595e2159ff0cd4f50b3a15",
+      "bytes": 946
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-2026-10-04T17-06-02.331Z.runner.stdout.log",
+      "sha256": "55f17a3f25dbc38a3207248a8b2b316355f7eab4d04255ea5ee3b70f7c08e846",
+      "bytes": 645
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-closed-readback-2026-10-04T17-06-02.331Z.json",
+      "sha256": "4849f80c735771f0b22f0a06da605a0e19bc8830500d6c5d556fff415032d6e6",
+      "bytes": 7342
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-rehearsal-tool-result-2026-10-04T17-06-02.331Z.json",
+      "sha256": "5d91b6aecc560558b621114815ecbf2eae4bf705e0c968989d8a7aaa40ab809f",
+      "bytes": 1992
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-supervision-before.json",
+      "sha256": "3b5915c03c9726c6527e28a8c4ebf9dc621ff1b7fe8fa9cd14885c1e533231d4",
+      "bytes": 355
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-supervision-current.json",
+      "sha256": "0699696354e641131c4458f84310a8edc75a0cdeba9443c91607ba48ae64cd66",
+      "bytes": 221
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-supervision-review-2026-10-04T17-06-02.331Z.json",
+      "sha256": "bfff03ed90903e3268aa9c0572e205cae9a89a1ee51d9a0a63884d9a3efadfc3",
+      "bytes": 5537
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-wrapper-PTY-2026-10-04T17-06-02.331Z.diff",
+      "sha256": "a3260703a7316f6c3c922a867936bf8135e7d33f00850bcde2944184b07060f8",
+      "bytes": 6257
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-canonical-build-custody.cjs",
+      "sha256": "4ac5b4e0437f78e6fc3b37b7bfe7737ff3c9914bb0deaa55a1e39734efbbfd91",
+      "bytes": 12630
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "sha256": "32e8bcfb1c73fc1d1e12e42dbfd760533175a6b1d7744edf15f1b2f7cacba63d",
+      "bytes": 12745
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-cold.cjs",
+      "sha256": "474853897aad6615805a66d556e1b9b1fa3e829e96ff3291b15f4a2f1723579f",
+      "bytes": 5090
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-fixture.cjs",
+      "sha256": "f5f2d5745eeece14994cbbaabb7b7c3a5360bbc0cce6347c6325907aa1656157",
+      "bytes": 7626
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-http.cjs",
+      "sha256": "bd5c01da947efb1a4de9f75b2ab63eccbe0a25026567f5083539048dc4090e8f",
+      "bytes": 8808
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-media.cjs",
+      "sha256": "285ffc65ede3474a15c07e77122e28e96f39075d90eddfabe34e0fdbd9f3dbca",
+      "bytes": 6243
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-owners.cjs",
+      "sha256": "50a4038a586bd5ae29aa845ed39732221d12e381a14ce0b8f38105f98ef0693a",
+      "bytes": 12607
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports-before-repair-2026-10-04T17-40-28.867Z.cjs",
+      "sha256": "979fe3f1209fc1313779f304d2d44c636b68ae52f179653cd19cfeba50cc3d30",
+      "bytes": 3744
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+      "sha256": "5219ab543dfb11eae37ad101ac54206fa2353f74e8ce38d287431dc4a5d86ef4",
+      "bytes": 4189
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-topology.cjs",
+      "sha256": "43f968cbb8ca5adb16dc346da1c76a08c64f09a46b6b03e1f6b6c05887fbfdd2",
+      "bytes": 4061
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-cold.cjs",
+      "sha256": "44a771b09abd1d9e5210331a64f319ec3cfe16616494dec17d5c453bb1898175",
+      "bytes": 3252
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consolidated-preruntime-check-2026-10-04T16-10-28.805Z.json",
+      "sha256": "670b7a2d00a9954a9caa4edc6341600cb0d2e6e6a24bbba4970890eb081193b1",
+      "bytes": 10554
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T11-10-40.851Z.json",
+      "sha256": "79d3f82097bc2579b84eb3932d25f15a1e8490499c8a4bcf5bcaa7d8b7dec18d",
+      "bytes": 14490
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T11-18-07.187Z.json",
+      "sha256": "7f52ee9457488d4ca765d876221d842f78ebef82562f3b9b1deb77ed7e0a4270",
+      "bytes": 635472
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T11-53-03.191Z.json",
+      "sha256": "6befb31f699b3a4139c2770240f36b35b47a9458b20b9e201344308e585d994d",
+      "bytes": 708690
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T12-00-09.263Z.json",
+      "sha256": "24f2309104d7a4eb80bb0ad78b66e00ede695b4517dd2b20c9b9ed3e812b9875",
+      "bytes": 717613
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T16-33-47.424Z.json",
+      "sha256": "7fcbf498cfa74202ec7febaaa225f7059d80b328c11bb57251ba959414503deb",
+      "bytes": 669345
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T16-33-47.535Z.json",
+      "sha256": "1904117efd89175ace2114cf9df2dd4be2c8e48ee79fd16e94bed5d6b8e7bd34",
+      "bytes": 703
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T16-33-47.620Z.json",
+      "sha256": "42fe45c682f8d7bd8d15ef7f2f044dff7736b9327f8fbff4496173164a57f5c8",
+      "bytes": 648
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T16-33-48.068Z.json",
+      "sha256": "0c83659fc4684fd9f93a0a4b0e9011669a36631e53799b8df3323e4a8bdb3719",
+      "bytes": 670
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T16-33-48.635Z.json",
+      "sha256": "2a05f70ab3f5f7665d0d2f9926b33f844390aa7f4b6e77eefdcde2c155468c7a",
+      "bytes": 247436
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T16-48-43.897Z.json",
+      "sha256": "627ac70c078e20bce90f3e6c14d69e8da293cdadf08ca54c450f61c54627547d",
+      "bytes": 1406921
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-before-instrumentation-2026-10-04T16-18-58.211Z.cjs",
+      "sha256": "68ba1f196d8acee355f4b6504bf79e20bedd7455b97f10e45fa079f16657413d",
+      "bytes": 14030
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-instrumentation-2026-10-04T16-33-42.898Z.diff",
+      "sha256": "29ee90a10a250736182be86608e891a7cf03388f467acb8e4128f9e72abd104e",
+      "bytes": 20282
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-invocation-2026-10-04T15-59-33.880Z.json",
+      "sha256": "65c013676a8ee3c4769a776cab4d096b6bbfa7035a94caff9be3c23a87610f5f",
+      "bytes": 777
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-run-2026-10-04T11-52-59.725Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-run-2026-10-04T11-52-59.725Z.stdout.log",
+      "sha256": "18958cfcb5c8b881daa353f6600f40d4debb9b27b3678ba706f800ca11fd80b7",
+      "bytes": 25077
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-run-2026-10-04T12-00-07.347Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-run-2026-10-04T12-00-07.347Z.stdout.log",
+      "sha256": "8f151c0e9112d10887fe22447eaaaa39a1249efb3bfa88d2f9ab756c23249526",
+      "bytes": 23669
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-run-2026-10-04T15-59-03.835Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-run-2026-10-04T15-59-03.835Z.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission.cjs",
+      "sha256": "47974ec6f854f1372956bcd49b3a9a8bcbd2c124177bd6dbf0fbe0bcee3644bc",
+      "bytes": 22151
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T12-08-29.375Z.json",
+      "sha256": "0e5295855063d0cd73d191767a58bace70360b55598ac6ddc16680ad5a2afaa7",
+      "bytes": 129890
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T13-11-39.965Z.json",
+      "sha256": "a4a563b13b031772bad2037e513b079d72688d39bfc9d04ee4bb7490f7afa92a",
+      "bytes": 157329
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T13-24-00.141Z.json",
+      "sha256": "acfd8f03a39d54adb080ed505c6bf4559be753149a2220835ed3c508b56dc544",
+      "bytes": 137746
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T13-27-33.514Z.json",
+      "sha256": "1d6cdb1ca93e83f542fb7eff47e17d3088824bc0c627d44ece77827edd438262",
+      "bytes": 137746
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T17-26-19.574Z.json",
+      "sha256": "adca0e52e23b15663b5fcbb8420c4706f02910285fa901e5678831b4f9a54c41",
+      "bytes": 169602
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-iam-preparation.json",
+      "sha256": "33cc838193b841e1bcc5c5a3e23a24bfb37f2e8944b9c674f7d4a8b33bf8e485",
+      "bytes": 434
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-iam.cjs",
+      "sha256": "c18a17f551c74f04f212c59a83f4f23adbf4f004baffde75ea72ae986b11b071",
+      "bytes": 9386
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-main.cjs",
+      "sha256": "5f2e36fb8898600fe2390a7a77900083d10d23075f212506bedad2ca9b751209",
+      "bytes": 10306
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-outcome-2026-10-04T12-08-29.307Z.json",
+      "sha256": "e001822a475132524e9302a0c53a38be9d82be044b548774fb532791699b32e0",
+      "bytes": 124303
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-outcome-2026-10-04T13-11-38.000Z.json",
+      "sha256": "c03260083a19f68ce5ed586fa3d68e3e8fae7a5407500376dcf5f239d8923edb",
+      "bytes": 148626
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-outcome-2026-10-04T13-24-00.083Z.json",
+      "sha256": "2afc052257c11b50579ebc97c4a6be810df6e63f3c2162e18d453ead01bf9928",
+      "bytes": 129518
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-outcome-2026-10-04T13-27-33.422Z.json",
+      "sha256": "6dac80ce60e6edb9cc9d36ad3f044f91c1c02a5928950296b357c6c896547316",
+      "bytes": 129518
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-outcome-2026-10-04T17-26-17.817Z.json",
+      "sha256": "f3032aab9a5b949f38d8b7f2187131bcfdf2b1a4d218404b3546331ab9c779fb",
+      "bytes": 157950
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T12-08-29.305Z.json",
+      "sha256": "e001822a475132524e9302a0c53a38be9d82be044b548774fb532791699b32e0",
+      "bytes": 124303
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T13-11-33.920Z.json",
+      "sha256": "26685e51b6da9c7e96bb8e0416b96d7db8929f3db8bd499eaaa331e76a7912b8",
+      "bytes": 132766
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T13-11-35.896Z.json",
+      "sha256": "31a17600b06e649ac54727e17cd989265981fd819117c0dd44f2ecc74d4a6c2e",
+      "bytes": 147470
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T13-11-37.998Z.json",
+      "sha256": "c03260083a19f68ce5ed586fa3d68e3e8fae7a5407500376dcf5f239d8923edb",
+      "bytes": 148626
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T13-24-00.082Z.json",
+      "sha256": "2afc052257c11b50579ebc97c4a6be810df6e63f3c2162e18d453ead01bf9928",
+      "bytes": 129518
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T13-27-33.420Z.json",
+      "sha256": "6dac80ce60e6edb9cc9d36ad3f044f91c1c02a5928950296b357c6c896547316",
+      "bytes": 129518
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T17-26-07.475Z.json",
+      "sha256": "46c89435cadb9a672625181bd9e0dbb0db12ca60b0169ec86dfdcd437bd93791",
+      "bytes": 139795
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T17-26-08.689Z.json",
+      "sha256": "c4f4851cd3d3c700d556da942f5d9363d19608cd49ca6b33c497cb3e1c57fca3",
+      "bytes": 146170
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-phase-2026-10-04T17-26-17.815Z.json",
+      "sha256": "f3032aab9a5b949f38d8b7f2187131bcfdf2b1a4d218404b3546331ab9c779fb",
+      "bytes": 157950
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-controller-provider-inventory-2026-10-04T17-24-09.769Z.json",
+      "sha256": "dddcce358cba85e89f68254984e5663f93ab826fdc25c71a6848c4a677d5f5b5",
+      "bytes": 113863
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-30-43.723Z.json",
+      "sha256": "f109fc86bfed590401ca3e824b61f5f7b0a2b4024ac40fc460238393402dfbd4",
+      "bytes": 136748
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-37-06.217Z.collection.json",
+      "sha256": "96a6823c6bff657f3707fca5a71c43823a8c1d4fb7b28dfbb395ca340d76161b",
+      "bytes": 113296
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-37-06.217Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-37-06.217Z.json",
+      "sha256": "d4ba3e70f71bc706414426a3807bf2744db077dad115b1e11a2d351a326718bc",
+      "bytes": 137255
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-37-06.217Z.log",
+      "sha256": "001e98a2625a13c19429341c5dc71afa49f67312bbca763187aaef8667235d13",
+      "bytes": 2738
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-39-14.729Z.json",
+      "sha256": "31d6b52d8e3ffd1399cf4e24eba95f598c05253c4617b6c021a2838dfdc4b16e",
+      "bytes": 423702
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-47-41.859Z.json",
+      "sha256": "6617bbbad776bb1096eba5c7055d835f4e92b9ef6be9bd727e27f1d634215541",
+      "bytes": 1669
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-47-41.859Z.log",
+      "sha256": "9bc3461e02002807b769fb089c3750207cff1e51d21d8b95abb1ff455b0131b3",
+      "bytes": 556
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-48-10.463Z.collection.json",
+      "sha256": "af5bd530b863ffc79cf90bb3c825623b5e230e86d1d5d7be29171a018da9293e",
+      "bytes": 113296
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-48-10.463Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-48-10.463Z.json",
+      "sha256": "a11a1130b53b85add2ad2cdb8e671409a560bb1c1b785464f4d5ee90e5ffd312",
+      "bytes": 422698
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-api-gateway-2026-10-04T11-48-10.463Z.log",
+      "sha256": "1f57c399894aa804b973a37d72a6101f58ebd8118a32509d8e2ec47b9457aeaa",
+      "bytes": 621
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-contracts-2026-10-04T11-25-39.253Z.json",
+      "sha256": "34420f3f95cd758e8f9ad3c59887d185911efe087f775671fbbeb9bdfa27ab36",
+      "bytes": 548
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-contracts-2026-10-04T11-27-22.706Z.json",
+      "sha256": "c207bd242a509d61841b082acf455029635d1d7108105594fda7ff800d9a5df3",
+      "bytes": 44253
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-contracts-2026-10-04T11-27-22.706Z.log",
+      "sha256": "326ca145972eea93bbd5ab99cb4275118fe197dffdb3c5db686f072c86698cf6",
+      "bytes": 105
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-iam-2026-10-04T11-49-08.973Z.collection.json",
+      "sha256": "fd4fd878f5f3bf0d0eadccaa95336fe895b74e66eb6dce07e25add47b7a79d87",
+      "bytes": 41872
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-iam-2026-10-04T11-49-08.973Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-iam-2026-10-04T11-49-08.973Z.json",
+      "sha256": "a1566a225aaa9eb0977fa167859371824f55e467f73758df52fad6c2e629cd09",
+      "bytes": 183659
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-iam-2026-10-04T11-49-08.973Z.log",
+      "sha256": "e8fe15d39827eea50fa7d7d20344252a12185c0b549327d0a1a64b118d30a5bd",
+      "bytes": 442
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-legal-2026-10-04T11-50-20.887Z.collection.json",
+      "sha256": "a5758882503e8d7ba30aa79b5ec24551176163b1296f9bc9f69c8644c4a85918",
+      "bytes": 17432
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-legal-2026-10-04T11-50-20.887Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-legal-2026-10-04T11-50-20.887Z.json",
+      "sha256": "22e2935900b4adfa79a605c987e2bc162399b8648b6cc65e2866ee8cb87654c9",
+      "bytes": 72932
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-legal-2026-10-04T11-50-20.887Z.log",
+      "sha256": "fee41de8b797a35cdd9af36436d2a24949fdc4fbafacfa4038a037ab46888b2c",
+      "bytes": 251
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-30-43.490Z.json",
+      "sha256": "99d410ff2b35353d15c6d13620e3fe5235680190f0285d7eefc91e0892477b4a",
+      "bytes": 2854
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-30-43.490Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-30-43.490Z.stdout.log",
+      "sha256": "3fb7c6565f0d834b6f753a8976058e283359222c69f9b5f4712dc4fc8d5cbd0f",
+      "bytes": 291
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-37-05.998Z.json",
+      "sha256": "7f49b4f274ed5af021cd93e9bf4d8451180564d4ae9135a358824a6def418268",
+      "bytes": 15023
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-37-05.998Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-37-05.998Z.stdout.log",
+      "sha256": "3aac70878c0fc83b20056bfd8b88e03c73344a988261fc597450198dfeeb18bf",
+      "bytes": 301
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-47-41.603Z.json",
+      "sha256": "2c89d6fdff40270ba780d223fb201ec4cdf225c90f8fc2e65b8772664387c834",
+      "bytes": 4105
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-47-41.603Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-47-41.603Z.stdout.log",
+      "sha256": "1b674f38451dc16939a5d151e9dd230e6781585a1e7f772fdbabef77e032c639",
+      "bytes": 553
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-48-10.215Z.json",
+      "sha256": "377eef53e368a498bf33d23ed8fabee83e957c9485cd44b8615094dc6245384e",
+      "bytes": 14996
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-48-10.215Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-api-gateway-2026-10-04T11-48-10.215Z.stdout.log",
+      "sha256": "3e193aec7f6b5a21b0cb8a3f2196870e9dcedda106b29b29ba42bddd6cbfad80",
+      "bytes": 308
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-iam-2026-10-04T11-49-08.781Z.json",
+      "sha256": "01066d8980aaf6acc1c9df1656370438831839f37f01279e1b2385e46093de8c",
+      "bytes": 11338
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-iam-2026-10-04T11-49-08.781Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-iam-2026-10-04T11-49-08.781Z.stdout.log",
+      "sha256": "d85eba3f80a61093340b5907128b02d0647603c5f42838960ce989cd85a0969a",
+      "bytes": 290
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-legal-2026-10-04T11-50-20.661Z.json",
+      "sha256": "2447679a2bfb9e43c129f7915ed5b5a0a4c5a48c10c9b16e50ec2b7f24016cde",
+      "bytes": 6875
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-legal-2026-10-04T11-50-20.661Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-legal-2026-10-04T11-50-20.661Z.stdout.log",
+      "sha256": "eaaacaac4972e22a696bc300c4027578b7e6d6d5b0dff1fd033377243fa72e8b",
+      "bytes": 293
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-recordings-2026-10-04T11-51-16.143Z.json",
+      "sha256": "89c01b3dd4ba4ed5a8a9e18dc6553f71a53fe0bc16e3b382ec172f58226bc435",
+      "bytes": 5028
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-recordings-2026-10-04T11-51-16.143Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-recordings-2026-10-04T11-51-16.143Z.stdout.log",
+      "sha256": "b2625711e64a1403dce255d1a7fcc7387a16560331af1048f07153d27cfb4ad2",
+      "bytes": 303
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T11-58-38.155Z.json",
+      "sha256": "930048c25e0d88d8b11752868f266f48b31f7f707a1f5ef88d1af3f2c8cf4010",
+      "bytes": 6404
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T11-58-38.155Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T11-58-38.155Z.stdout.log",
+      "sha256": "20e29ac9e39979a7b3e425203bc9b136832cf9ad94e5f4af97869ee142ff60d4",
+      "bytes": 298
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T15-05-02.530Z.json",
+      "sha256": "b7339dfb0af181b29f6d9cbd8ff693d1b5e15e153513a8f7164978b35bb69bc9",
+      "bytes": 10125
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T15-05-02.530Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T15-05-02.530Z.stdout.log",
+      "sha256": "b4ed43f93bf755f432407b551bf13b8cae129fc9f17deaa37db832b7f4f29ca1",
+      "bytes": 298
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-topology-2026-10-04T11-29-14.660Z.json",
+      "sha256": "37a2b88f4028883fa90777cbc348e02e8d136828c3a41536edd02aa926189a69",
+      "bytes": 9002
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-topology-2026-10-04T11-29-14.660Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-topology-2026-10-04T11-29-14.660Z.stdout.log",
+      "sha256": "3e230bb8d1a4236c468b116d467375c098233c466577079d503a5879e62c0743",
+      "bytes": 275
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-watchlist-2026-10-04T11-51-44.165Z.json",
+      "sha256": "8761889cdc4c5f3e7aab2f212da9c783ec8d7695215d78c6a2e0573487c888c0",
+      "bytes": 5377
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-watchlist-2026-10-04T11-51-44.165Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-watchlist-2026-10-04T11-51-44.165Z.stdout.log",
+      "sha256": "a34a30ce8dcc3f5a91024975561c18b5a37886c3d27fb208363dad7f5a35ef28",
+      "bytes": 302
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor.ps1",
+      "sha256": "54979d1676a58ec31438af2b206b91da1fb6633fc20014e4fc045601cc93a686",
+      "bytes": 4397
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-recordings-2026-10-04T11-51-16.365Z.collection.json",
+      "sha256": "e56eebed51fc539afecf78648700ac72bd9f6f4400fdb06d0a21408e49f127bd",
+      "bytes": 16309
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-recordings-2026-10-04T11-51-16.365Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-recordings-2026-10-04T11-51-16.365Z.json",
+      "sha256": "ff8eb9b2db7fc79c4bb8013ba3cb6bff0309cc8181b6cc0ea8b81a5a5d063312",
+      "bytes": 51917
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-recordings-2026-10-04T11-51-16.365Z.log",
+      "sha256": "5d20276763b4f9fa558ee297ab593bdc1614a613e9497a8a4edf2f8b38009860",
+      "bytes": 95
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T11-58-38.374Z.collection.json",
+      "sha256": "76dc455beab1f1d2f6bf23c3a915429973ef61c15366441085f871c1df126ce1",
+      "bytes": 38653
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T11-58-38.374Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T11-58-38.374Z.json",
+      "sha256": "14f1f192c85de7abecf25ced4d27cbea467f4db45e0cb6fd8495142c3900b683",
+      "bytes": 124885
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T11-58-38.374Z.log",
+      "sha256": "45ba34845dbed89e3127b6dbc65e25c0c2db91554ef8bab51ec2be2cad47bfc6",
+      "bytes": 89
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.collection.json",
+      "sha256": "50bf1bd23b9b52167098513b4adb89c4325b900f4bc6bbf211b9ff4f1aeeba8c",
+      "bytes": 38653
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.json",
+      "sha256": "dfd0fbfc4d2b3a6a24286b7428f448a8ce04620804f999ea6eb1f43341e03ff5",
+      "bytes": 124881
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.log",
+      "sha256": "45ba34845dbed89e3127b6dbc65e25c0c2db91554ef8bab51ec2be2cad47bfc6",
+      "bytes": 89
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-topology-2026-10-04T11-29-14.856Z.json",
+      "sha256": "efadd243b656b47fb375b3c6f3716d2b1ff852d5570e7d3e733813102624b678",
+      "bytes": 107734
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-topology-2026-10-04T11-29-14.856Z.log",
+      "sha256": "643ae5720b69a29aba58a1643f96acf222eeaab83ffadcf4a0cb80fc54829bf7",
+      "bytes": 91
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-watchlist-2026-10-04T11-51-44.387Z.collection.json",
+      "sha256": "728b648c23cfbcff6d166171099f09a9a73315447ec72044db7a7af628c62a1d",
+      "bytes": 18401
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-watchlist-2026-10-04T11-51-44.387Z.collector.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-watchlist-2026-10-04T11-51-44.387Z.json",
+      "sha256": "ba63aaaf9d219d9961a5159c0d2e10de678e58c3e14add29df7faa35978a7c01",
+      "bytes": 55872
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-watchlist-2026-10-04T11-51-44.387Z.log",
+      "sha256": "8dee556474d6fef29afcc43f0312523662fc1d3f7c5ee63d85a1291506907f95",
+      "bytes": 93
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-freeze-2026-10-04T12-07-58.544Z.json",
+      "sha256": "5d6f8edab7b3df02fb3cf63b6254d0ab8444f6c0cafd1b51769de08733365b02",
+      "bytes": 116414
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-direct-human-approval-packet-2026-10-04T17-12-54.155Z.json",
+      "sha256": "daad0c54d877a5391188958267c80ff4a9aa14de8b9ce604337eb2d9a1c7ea49",
+      "bytes": 11079
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-fixture-guard-check-2026-10-04T16-04-46.270Z.json",
+      "sha256": "7d1401572af5f0c44e351ab80313e49f69e07eb56a08ddced0e165947b8492c1",
+      "bytes": 1752
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-fixture-readonly-proof-2026-10-04T16-07-29.901Z.json",
+      "sha256": "1940af73d8afed58cb3c5f730e3988d1bffa1b1216c72905e62234b114c40418",
+      "bytes": 3162
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-contract-2026-10-04T09-12-21.394Z.json",
+      "sha256": "7ddb59f1baa67e0f0ed02b58648bd642c10cd8d5106bd6edfb01f9aa3e1081f9",
+      "bytes": 45454
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-contract-2026-10-04T09-13-23.590Z.json",
+      "sha256": "2cd2812cdf31d2b9934845818350e721bb001ed8bba4e7cbfb8d8dbab8c750af",
+      "bytes": 47024
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-contract-2026-10-04T09-22-08.505Z.json",
+      "sha256": "4cc53f3253c0006f3cde189542996d8686617ef334889ed8be5abe1c12df8243",
+      "bytes": 48504
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-contract.cjs",
+      "sha256": "5d202fde6ed14a21901fd52d830ffd77366a57ed4108aa7f3dfd3d21363bb70f",
+      "bytes": 7065
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-human-approval-2026-10-04T17-24-09.769Z.json",
+      "sha256": "f3cfba8242a0248a95561547f53ecf82fde543a3b3820b98fdbe3911b8b67f87",
+      "bytes": 1382
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-child-closure-2026-10-04T16-03-10.936Z.json",
+      "sha256": "0388b597ad8788ec28b4a7c936d0c6eff87c6738f55d0a12fbd306f7f3e8fa05",
+      "bytes": 245
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-check-2026-10-04T16-33-42.898Z.json",
+      "sha256": "72d1e581af5f810c83138d305a45e6cda204f1e16e422eb4333f11f9a3170f5f",
+      "bytes": 14140
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-missing-latest-Reports-authority-2026-10-04T16-33-42.898Z.phase.json",
+      "sha256": "8a6f248b540893c93f948ac73ad0d669a97979e238ff6728a483d1dd611408f6",
+      "bytes": 296
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-missing-latest-Reports-authority-2026-10-04T16-33-42.898Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-missing-latest-Reports-authority-2026-10-04T16-33-42.898Z.stdout.log",
+      "sha256": "751b1f78940f80f3b1e3667438ed1d384b32da89d8812a55809c6444b0226569",
+      "bytes": 13079
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-old-freeze-missing-helper-pin-2026-10-04T16-33-42.898Z.phase.json",
+      "sha256": "35bdb738eff36540cb6e4fd97dfcf6fa4297f8921968347fe0af80c1dbb100b0",
+      "bytes": 295
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-old-freeze-missing-helper-pin-2026-10-04T16-33-42.898Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-old-freeze-missing-helper-pin-2026-10-04T16-33-42.898Z.stdout.log",
+      "sha256": "ba127ecaeb7cd4d9a59477d4516924658312b671f7bf94b908c984568d3912d0",
+      "bytes": 2121
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-positive-current-selection-2026-10-04T16-33-42.898Z.phase.json",
+      "sha256": "e979be0b4512c73fff6271000c5c4d6f4a2c8c49f1f57aa55b47cb3f98efb689",
+      "bytes": 295
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-positive-current-selection-2026-10-04T16-33-42.898Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-positive-current-selection-2026-10-04T16-33-42.898Z.stdout.log",
+      "sha256": "b99aace008f240bce86e4b0dda9b13461e7648b5af865952c40abe9af50bd532",
+      "bytes": 12946
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-wrong-SHA-2026-10-04T16-33-42.898Z.phase.json",
+      "sha256": "99b690847804b16076dd51868ea426e167dc7b7fcfbdd5f5ffa12a21c8251d67",
+      "bytes": 295
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-wrong-SHA-2026-10-04T16-33-42.898Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-wrong-SHA-2026-10-04T16-33-42.898Z.stdout.log",
+      "sha256": "5c81027a87c1456b618a0b82a13fe7e034b729adb97a873c96251c5de8d67abe",
+      "bytes": 1657
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-wrong-wrapper-pin-2026-10-04T16-33-42.898Z.phase.json",
+      "sha256": "5af60f7dd7b5815668abcbba7ae5650fd1f29348f52c38a7b36ba110f2382893",
+      "bytes": 295
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-wrong-wrapper-pin-2026-10-04T16-33-42.898Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-wrong-wrapper-pin-2026-10-04T16-33-42.898Z.stdout.log",
+      "sha256": "224f873fe377931f86594a159e8cbc3fdf0886deec74514b8a840a149886113e",
+      "bytes": 1608
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor-before-dotnetSHA-2026-10-04T16-41-50.366Z.ps1",
+      "sha256": "8cc81d9a032e59489d39843f6735cb3bc0b1a5d045896ffe5d77ffa6f3fcb1a1",
+      "bytes": 11471
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor.ps1",
+      "sha256": "ee6587f0710e4db59c20cec21362cc7da0175e4887e4d890051e8894b8197ccd",
+      "bytes": 11642
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-review-packet-2026-10-04T16-36-51.309Z.json",
+      "sha256": "0d27f16f6d031b5ceed09b1d7344444b5c9273a396622ca835b3944d7a70e6bb",
+      "bytes": 3450
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.json",
+      "sha256": "b710c18090cf33520f5a175aab4ccb4ede2db167d840feb394bf8b8812883590",
+      "bytes": 961668
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.monitor.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.monitor.stdout.log",
+      "sha256": "b74507a0327439af73d937b99a2cad855b404406058efb65adeb6d1c3d08d37c",
+      "bytes": 514
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.phase.json",
+      "sha256": "714db1cd024c0cfbd2a03c696bbfa4c872e6848d04968e44df78fe998616a135",
+      "bytes": 295
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.runner.stdout.log",
+      "sha256": "7b56ce3d5bc0def42ffd2cfe2e3486663aa4fdbb1cdbe337662846a8f215cd34",
+      "bytes": 112214
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.supervision.json",
+      "sha256": "10988b8703ae7c817c17585dfc8d54d7976ca0076d46d549d7598358cf844b34",
+      "bytes": 1194
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-closed-readback-2026-10-04T16-47-36.881Z.json",
+      "sha256": "a36edca717bae0ac0ca700dac801b8cef23db8a71276fd0e5a5e4c180a8ef5cc",
+      "bytes": 5258
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-preparation-2026-10-04T16-28-00.742Z.json",
+      "sha256": "c43ceed3b464cd488797aa9dd9ec911f0e7d97a6e676fb16d0b21e6ea77e27a0",
+      "bytes": 1388
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-preparation-2026-10-04T16-31-35.666Z.json",
+      "sha256": "4ccea9b3e757677f5babdc7861194a10bab48e0e47f5b3f4a9649e9b1296149d",
+      "bytes": 1372
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-inert-DI-tail-2026-10-04T17-40-28.867Z.cjs",
+      "sha256": "018b7847aea5845c78b79b2b472771894668d75dd7f723d8bc880d192421c497",
+      "bytes": 3006
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-inert-DI-tail-2026-10-04T17-40-28.867Z.identity.json",
+      "sha256": "2f07957ae34883101c0b0654116d5013df823a8777becf5bc8932f7797680092",
+      "bytes": 291
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-inert-DI-tail-2026-10-04T17-40-28.867Z.json",
+      "sha256": "620fab31e2dce2364275e1bed7f2db320eb2bd4697c8d87f8535891ead2d451f",
+      "bytes": 1184
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-inert-DI-tail-2026-10-04T17-40-28.867Z.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-inert-DI-tail-2026-10-04T17-40-28.867Z.stdout.log",
+      "sha256": "8a8cb1ee5e3606022694362caa9b1e904ff41d11e87a615ef1a08b879e2bb4d2",
+      "bytes": 101
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-inert-DI-tail-before-2026-10-04T17-40-28.867Z.json",
+      "sha256": "1a949a3d7e7ee9013b1e3d8b07cf55ae1f202ee583b6cc2f437704458ed70a3d",
+      "bytes": 2220
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-inert-DI-tail-closed-2026-10-04T18-10-01-973Z.json",
+      "sha256": "189e12cd4ba5d6ea9e2f522296e6543f86f3943560ff4db57ca5410d600c7358",
+      "bytes": 725
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-metric-checks.cjs",
+      "sha256": "353d8755fd5df3fc3d4c9a3f2121305a550370b9320c886e06521d40520d2186",
+      "bytes": 1546
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-monitor-dotnetSHA-check-2026-10-04T16-43-19.732Z.json",
+      "sha256": "e9b03ee3b9067144d4c7cdd2c98be4e50a04f358e1c1c77e956fdc9dd0d899fc",
+      "bytes": 8259
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-monitor-dotnetSHA-review-2026-10-04T16-45-09.435Z.json",
+      "sha256": "b88cb6ababe8da1d4338b5472358b08cf82394f94b3f2ce2a517348a8bf029bf",
+      "bytes": 3652
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-native-taxonomy-response-2026-10-04T17-26-11.082Z.json",
+      "sha256": "3527458c40348e0f4c5193dc3cec7a742fae66c49a4becfa967b5b073211467d",
+      "bytes": 8333
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-native-taxonomy-verified-2026-10-04T17-26-11.108Z.json",
+      "sha256": "3527458c40348e0f4c5193dc3cec7a742fae66c49a4becfa967b5b073211467d",
+      "bytes": 8333
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-owner-first-failure-2026-10-04T17-26-17.814Z.json",
+      "sha256": "d7d8d98c434a4cc09b6d2366b1fa264acd4db4866567af8586959629bc41708a",
+      "bytes": 1185
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-2026-10-04T17-40-28.867Z.identity.json",
+      "sha256": "4f63b24ee974afb219be1149cb058e9cc3a8bfb198b23adbfd5f368891ea8b55",
+      "bytes": 174
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-2026-10-04T17-40-28.867Z.json",
+      "sha256": "7fd75a30671568e35b55a2288beb107877c36124eca1c89b513ada7de1900aed",
+      "bytes": 503
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-2026-10-04T17-40-28.867Z.stderr.log",
+      "sha256": "e4b24a54481c375f217d1fc27539a3403119dc4a847ce0315eeaa4d93cfe1ed5",
+      "bytes": 109
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-2026-10-04T17-40-28.867Z.stdout.log",
+      "sha256": "3e59c7b02c52ab03724f3a5247a8c29a35d4e77a2cf1b2a72a19adc50bc3a1aa",
+      "bytes": 179
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-corrected-2026-10-04T17-40-28.867Z.identity.json",
+      "sha256": "3c50854cca90b46f8eab3ab8555e8151e3012870a585ca40c5285fd3b9134549",
+      "bytes": 174
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-corrected-2026-10-04T17-40-28.867Z.json",
+      "sha256": "7cf5da3d4b59a23604e207c1750b5267255ed7b0bd68a5a909778ccd64599928",
+      "bytes": 2016
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-corrected-2026-10-04T17-40-28.867Z.stderr.log",
+      "sha256": "6743fd36d9c1bf7155476b78a444192136b4afa06a7be2ed22534f738c9b3a0a",
+      "bytes": 169
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prep-native-check-corrected-2026-10-04T17-40-28.867Z.stdout.log",
+      "sha256": "c4d8a009f0cc9824b98f3464c8f1d915636609f3f1cb0c8bc8103f2a06f4bc18",
+      "bytes": 907
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-preparation-2026-10-04T09-00-48.502Z.json",
+      "sha256": "9e80567c28624fde225abe32a8d2554d907a54536c6f60ee602b9f2d5e1d03cf",
+      "bytes": 901
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-preparation-2026-10-04T09-02-27.043Z.json",
+      "sha256": "90ad5d8c2c31a3d580c6238d06114d529cfba7d42d0168874e563e9e633243a9",
+      "bytes": 48481
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-preparation-2026-10-04T09-06-35.100Z.json",
+      "sha256": "f29c3803c621571ab6bf7c941466f3c2e12a4c62f1ad39bb8b6f1a1f38334d23",
+      "bytes": 48636
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-preparation-2026-10-04T09-30-47.244Z.json",
+      "sha256": "b41106d9c238554a5744266e55377be64fe263a9cd9ef0f2815b384f762832c1",
+      "bytes": 49895
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-prepare.cjs",
+      "sha256": "0f261a726980e726c1d92243d440a2015ffaa55260ae7f5cbcf1e85c1eaabc1e",
+      "bytes": 5073
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth-before-repair-2026-10-04T17-40-28.867Z.cjs",
+      "sha256": "c8e98113d131f5347b951cff263f124ad59904ab0dde0643c52f7c718f41e8ad",
+      "bytes": 8747
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs",
+      "sha256": "66babe623bb46affb10857a5fc8d4625136e7566c6dc80421af617bc263bd813",
+      "bytes": 14385
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T12-08-29.302Z.json",
+      "sha256": "3884b69b4907db59876e4ba65b1ac56b05725b627a46027aca970dd0239aa0bf",
+      "bytes": 213
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-25-54.735Z.json",
+      "sha256": "448b56acfcd65fcb33a771920529c18bf821bca1d134a720c0265eb7edce45a9",
+      "bytes": 213
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-25-55.508Z.json",
+      "sha256": "dda65ccc234426bf0bac313e36d48110c72146463064650c176c25c5128f0c0e",
+      "bytes": 348
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-05.605Z.json",
+      "sha256": "8f01fbd602e9dc3827bccef24260a6b04bd519b0755cc5d9c40642f33c1da282",
+      "bytes": 430
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-06.788Z.json",
+      "sha256": "04845c8e63d8431070b5fda7b6cfe59d8fda15f397614f1ee085af1b5e8d48b8",
+      "bytes": 534
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-06.963Z.json",
+      "sha256": "a451206b99b239c03f30e5c58451d6a1a062d93319f4317222179986c251b491",
+      "bytes": 640
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-06.977Z.json",
+      "sha256": "d4d6618e39cac4cd4062c971229e23ace43ac0056d02d3a5d788f25b80161bf5",
+      "bytes": 760
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.001Z.json",
+      "sha256": "f7f8e8fc4a4c51900fcd5b0a2d67b989e182b23b3e52f167eac268ee029eff7e",
+      "bytes": 872
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.109Z.json",
+      "sha256": "b2fe124e2c02955c6357b79e958fccb47118ca3d2eaa36b0a18eddb169f62748",
+      "bytes": 986
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.119Z.json",
+      "sha256": "94204d462a890b239125e797ebf2b0014f26e056f1cd4c218bb6a3a9aa256fed",
+      "bytes": 1114
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.175Z.json",
+      "sha256": "2d88b954f3eccc64e9f690b44f0ceac2bfd74231e3ef5a3522982874b7e7ca2d",
+      "bytes": 1298
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.257Z.json",
+      "sha256": "932ef638c388f93a881041c0e87543e7f600f56386a83c53359383ddca1c4001",
+      "bytes": 1486
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.275Z.json",
+      "sha256": "d79aa56df33fced75fa12e13cd16533dd1ac190a87274c66a96f14866ef6319c",
+      "bytes": 1585
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.293Z.json",
+      "sha256": "6a6181a8c551e5ea55471f04305996f3ef0160632e10b650fda69c4660f7d322",
+      "bytes": 1767
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.342Z.json",
+      "sha256": "fcc70c30e6c30f518101ee8b05cc4e94a1020249023fb778d4e4e66e960b1643",
+      "bytes": 1953
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.353Z.json",
+      "sha256": "74caf9f6a267f1b0881244068f323b1e74cd528018680256f9adc6878c095c07",
+      "bytes": 2050
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.378Z.json",
+      "sha256": "694391cbea48b84097559aabfc18b16f2517e77399e7c1f4ca4ee714cea03cea",
+      "bytes": 2241
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.416Z.json",
+      "sha256": "012b8245b98cd95c1da01dc44a0f47255e5549e2a818f323540581890f9f8890",
+      "bytes": 2436
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.428Z.json",
+      "sha256": "040460c41368ddc2a451f4a7931fa7f82460cd06bd78405dae8b243efb32c7f8",
+      "bytes": 2534
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.437Z.json",
+      "sha256": "79800971bc51a26c180b67099ae6c8a9dbc9f2c5e7e26138ede9b85f48d201e3",
+      "bytes": 2644
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recovery-response-2026-10-04T17-26-07.461Z.json",
+      "sha256": "d35e287048021a26dc0b052280130fde852a9fd69385ef973a436c49901dad97",
+      "bytes": 2762
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-before-main-20261004.cjs",
+      "sha256": "dafac4fcb330579815ade197467a4fbb2629a15666b4a3e5f26a6767ff559d68",
+      "bytes": 9936
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-before-wrapper-20261004.cjs",
+      "sha256": "4bef266eb74a34e8bc769e1bdbdf48ffad223de23609cfec2cc906e1c2daf622",
+      "bytes": 9004
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-current-freeze-2026-10-04T13-10-27.062Z.json",
+      "sha256": "6a8c75ad48f831a4ab7755b63f94f7cc4a7c387e250a0b43ad52cab578207325",
+      "bytes": 117956
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-first-cause-2026-10-04T13-13-16.363Z.json",
+      "sha256": "b398b4d81947c012926e40514d6a875b5915427e615351bf91546bb1a357ff03",
+      "bytes": 850
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-human-approval.json",
+      "sha256": "c8a962bc812d9f200e8ba21d48d942180e3af88e7e613b8664ef73133a7c408f",
+      "bytes": 582
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-lifecycle-check-2026-10-04T13-10-06.380Z.json",
+      "sha256": "d77b60203f9988baa4a895cc4b7b384a4b03f6382d9b03dd28b231e23862d1b4",
+      "bytes": 615
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-lifecycle-check.cjs",
+      "sha256": "0365c659f8292f5b6e1cc6856a059df578eaa01326168446df26807f7b41298a",
+      "bytes": 1677
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-lifecycle-syntax-failure-2026-10-04T13-10-06.289Z.json",
+      "sha256": "c971c850ad73b2566d17f1cba932229a57bfd4fbf7d72d8667bdf22de8d71fd9",
+      "bytes": 170
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-00.702Z.json",
+      "sha256": "bddd90505815c16034d8b7100db64c4fffd7c1c93ec82b1082424217e6deedcf",
+      "bytes": 125770
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-33.735Z.json",
+      "sha256": "4aeb9df211d7938525673b7c6c57433c4047321ce11b9f949fdf91409659a2ad",
+      "bytes": 132444
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-33.914Z.json",
+      "sha256": "347e24107f9bfbf41a37f368a8176db2a11950ca2f1aed234d95ba71af97b1c8",
+      "bytes": 132500
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-33.916Z.json",
+      "sha256": "26685e51b6da9c7e96bb8e0416b96d7db8929f3db8bd499eaaa331e76a7912b8",
+      "bytes": 132766
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.442Z.json",
+      "sha256": "0b2f54b5613e694bda86673ddc6ce426647500dcd074075e86799d82c607538f",
+      "bytes": 139511
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.578Z.json",
+      "sha256": "fa48f7310db2c043a08ce991a334d6664c89bb3a281b7c8f2a86f97cd7b93b57",
+      "bytes": 139648
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.589Z.json",
+      "sha256": "91490282dc8abc9c21ad80da3400b110092d33b9031117b60fbfd888afe5c5a2",
+      "bytes": 139886
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.594Z.json",
+      "sha256": "7f73c4ed15de855a683fd5f1479d2bbec91984e8d5b6e7a9918e6ca742ab0883",
+      "bytes": 140218
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.626Z.json",
+      "sha256": "426857ed6ce3619bc39636c8d1f2f7e9cf852393895cd48dfe5bbfa2200fd2b1",
+      "bytes": 140355
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.631Z.json",
+      "sha256": "f5c173e824b8b8365708129c44e6a3a17f73ee30ca4fb14238c96d637d15ffb5",
+      "bytes": 140593
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.633Z.json",
+      "sha256": "3afdf0f4ed3438e0ff1d84ffd775f25b008dc440d11764e67caa4c884a6003f4",
+      "bytes": 140925
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.657Z.json",
+      "sha256": "4849952f754450a4ab668b46a7ee5da9b5ad623e9a07c0a0d4c0e5f839640ec5",
+      "bytes": 141062
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.661Z.json",
+      "sha256": "6910f121e4372aeb3a66fa7abf4fae54bdc0ca34e3f77d61d94e3e77a9fb1cb8",
+      "bytes": 141300
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.664Z.json",
+      "sha256": "9ab54d3dfaa4e8a1c07042fa978265c2250ca4972b246f9cd367cb0c720941ab",
+      "bytes": 141632
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.691Z.json",
+      "sha256": "6554aa9a7faafc9a5ca5ad8ff83bf0a292c2ecf90402e955cdf6ae80bd8d637b",
+      "bytes": 141769
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.695Z.json",
+      "sha256": "5edf676cbd499809943d75de273b54bb6e81745842a8189be094df80fd9f3659",
+      "bytes": 142007
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.698Z.json",
+      "sha256": "19e48e375889d0737c8d1751c6758b068008199ff607e86a63f76863b4cda453",
+      "bytes": 142347
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.737Z.json",
+      "sha256": "b1fb17e15c277bf602d8d06fd2fd0d2d46411cae930fe8c487a72da758ea6941",
+      "bytes": 142484
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.743Z.json",
+      "sha256": "98b1e422267cafcd9bd3306011d3771d409f34a2d692d8d9eca8feea7e09fe67",
+      "bytes": 142722
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.746Z.json",
+      "sha256": "202444b82326d9203e499190003c62ea089ef0044ddccb1db258b810601540dc",
+      "bytes": 143062
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.776Z.json",
+      "sha256": "10c0e053f03541f3ad323069e6fae3016801507f2b1d5cf1afe95878de330881",
+      "bytes": 143199
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.780Z.json",
+      "sha256": "fac671d5090beb3f99e8e77c0b0cdd2c8e52ddbf910351b6df52a6c6ef5b10b9",
+      "bytes": 143437
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.792Z.json",
+      "sha256": "73a033df537c633582266c0c518ad9baeef6314e0dd55fe2c1294c575176ea6d",
+      "bytes": 144035
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.799Z.json",
+      "sha256": "7f1e420192fb318df2cfe50ac8b21fe1acdfc3b053aa28b4c4dab79b39d9ce82",
+      "bytes": 144203
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.805Z.json",
+      "sha256": "6faa003783c5057e6a67ec826d89a7fe75bfeef074f944c5d5bb1a7eef26d3c0",
+      "bytes": 144373
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.811Z.json",
+      "sha256": "1cdc664bc250f98697514e16aad16b9c65aa6a9e16130c23f05dcfb5847f0d6f",
+      "bytes": 144543
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.818Z.json",
+      "sha256": "25c9d02535eaabc14d8f36c083acc93c9b306e5fcb6c77b4bf4b7598e430de1d",
+      "bytes": 144712
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.824Z.json",
+      "sha256": "a961dd65fe04ff544b24ccec50a02412583d1dd6183cf366224cdd0d26280f65",
+      "bytes": 144891
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.833Z.json",
+      "sha256": "39f7588f763bb765f3d0f68485ecf69362472926284a4db118b4905da2020efe",
+      "bytes": 145379
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.839Z.json",
+      "sha256": "9faa6fc97398c6d4bd57e305687d973264569e8fd1de6eae2a83867f4e28c449",
+      "bytes": 145545
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.845Z.json",
+      "sha256": "28b09276a96fa239c5db1fcd07a9f5fb31b7bb54544ab4eab36ce6558ba211f8",
+      "bytes": 145713
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.851Z.json",
+      "sha256": "83b10f563c08a4934fc199ea0373c418537408c797efeea8910a0988d4e7abde",
+      "bytes": 145881
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.856Z.json",
+      "sha256": "2264303f767a72a3a44cd56198d5cc4d41b6b8ba3da4323fcc0c373861b78def",
+      "bytes": 146048
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.862Z.json",
+      "sha256": "e4df8e9de98b2324d748d56cff8c742b3ae2b71977e6a47af11b0f8e436d0641",
+      "bytes": 146225
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.871Z.json",
+      "sha256": "8328e050f72bcc59303cda5d11e5bef7db8a9d21bd5b958617c49dba08045fc3",
+      "bytes": 146714
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.875Z.json",
+      "sha256": "67d2c3f301ef22208178001c71fb4a968e048c161a916a834c46195fb1924708",
+      "bytes": 146816
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.880Z.json",
+      "sha256": "aa1dd79889a0ffe5bd7015e91f7d4e90959b47493c7c528b52f3417eafca798d",
+      "bytes": 146920
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.884Z.json",
+      "sha256": "d6ec4f3d509a09e9d6334adb3f991ca6df60d2436daa7acde87dd4715e35efdb",
+      "bytes": 147024
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.889Z.json",
+      "sha256": "fbb4f1f48e330a4a600f0353396ef8f2788270dc9417c2fad42f601398851567",
+      "bytes": 147127
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.893Z.json",
+      "sha256": "fd6c2cc9ab9827c3cf0d3bc5fcc90999cc34526c116e98a777e8ba666dd44c78",
+      "bytes": 147240
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-phase-2026-10-04T13-11-35.895Z.json",
+      "sha256": "31a17600b06e649ac54727e17cd989265981fd819117c0dd44f2ecc74d4a6c2e",
+      "bytes": 147470
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-preparation-2026-10-04T12-19-01.071Z.json",
+      "sha256": "f9f9bf42ba6595ae006d27eba55e5848edacfc0e452b689815793e02840a0d1f",
+      "bytes": 1103
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-wrapper.cjs",
+      "sha256": "48d5d4e281f003d0e973ab3c4d8cdcd56dd02be76b0acf85ca9c989e88cdef40",
+      "bytes": 12372
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resource-admission-2026-10-04T09-40-55.499Z.json",
+      "sha256": "b97b558b81bb14224b5530b2f2c3eeaf85ee22f0d678c46125dc8387843f4d8e",
+      "bytes": 285
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resource-admission-2026-10-04T15-47-49.641Z.json",
+      "sha256": "1e8c4bffc2861b12a632fe74a66e74acebf6abae9445307921b2774a92397773",
+      "bytes": 444
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resource-admission-2026-10-04T15-59-03.834Z.json",
+      "sha256": "19360485469bc8960e0fc3c8cd33f6d383ec2ef1534074ee27dd6b94700bd769",
+      "bytes": 583
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-before-owners-20261004.cjs",
+      "sha256": "00f183f05df707779d7dd49ef93afd50db3cbebf4c7e26cbff102a600bc41ed3",
+      "bytes": 10509
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-before-recover-20261004.cjs",
+      "sha256": "f55c462f8b86bebbb8a43dc923418b9d2a7b4e4c67d1070ed9f8b6ee3fd8f248",
+      "bytes": 8355
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T13-23-28.745Z.json",
+      "sha256": "9fcb961efa5d6d0bea8e15172fa1cd7e69038d2ee17507aaf9ab55b985b8136c",
+      "bytes": 119201
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T15-54-34.938Z.json",
+      "sha256": "cff20db8989ee3ba4c3c3d8e536113009fb4b1062250dc0882bd83345944d00e",
+      "bytes": 119762
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-10-28.805Z.json",
+      "sha256": "43e2237666534c0e8e00264f1724edc365ba256de2bf931e5b6057c65f203080",
+      "bytes": 120958
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-28-00.742Z.json",
+      "sha256": "4c80c18c77b936f9d68d24849ea8c5b63c714d3a2c8e4f92ac7d8ce9fe457567",
+      "bytes": 124284
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-31-35.666Z.json",
+      "sha256": "5767f650856cb54e25e4e6c7937072fe14a258e739dfa8262a7c15d46179e257",
+      "bytes": 124313
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-45-09.435Z.json",
+      "sha256": "bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff",
+      "bytes": 124702
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json",
+      "sha256": "d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081",
+      "bytes": 125338
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T18-10-01-973Z.json",
+      "sha256": "9f896810ae2a46b77eb9c5c37930cdd15e81a92f8cf5485c0de1591a9b8cdc01",
+      "bytes": 126873
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-negative-Reports-2026-10-04T16-33-42.898Z.json",
+      "sha256": "0663907b6eec742385fdcc98372e76e0cf2a95cb0ca015a28e478e90de94aa0f",
+      "bytes": 124075
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-negative-wrapper-2026-10-04T16-33-42.898Z.json",
+      "sha256": "2f0d6cf22fd0a7286432b96d26f6e62dc0626be43d5260e0f9599e639a9508bd",
+      "bytes": 124313
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-23-59.587Z.json",
+      "sha256": "7870328be719f077c00a1e7d0289da19d92ec9493364650f5de7e031b8450e2f",
+      "bytes": 930
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-23-59.590Z.json",
+      "sha256": "56defb0e6308553225e3aa096bb451fd24d04d390c409d99bc636525b5c703bb",
+      "bytes": 1177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-23-59.591Z.json",
+      "sha256": "031dc62d31c7b08fb7068bc514209632295239e28eb6c270d636b4dafa472ad9",
+      "bytes": 1424
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-23-59.594Z.json",
+      "sha256": "0e8a25be2c997ef59ecf33cae114a6fce6ac3736faf003658eb11da10f77711a",
+      "bytes": 1671
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-23-59.597Z.json",
+      "sha256": "1bb45e47fef4a9e7cf3363a999088af9b842270a1f3fa44ca08f9e00b8fba97f",
+      "bytes": 1918
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-23-59.599Z.json",
+      "sha256": "7a70116d4b5856480d869cb9297da8502b7590f31002f41fbcb3586d67b5b9af",
+      "bytes": 2165
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-27-32.943Z.json",
+      "sha256": "7870328be719f077c00a1e7d0289da19d92ec9493364650f5de7e031b8450e2f",
+      "bytes": 930
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-27-32.946Z.json",
+      "sha256": "56defb0e6308553225e3aa096bb451fd24d04d390c409d99bc636525b5c703bb",
+      "bytes": 1177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-27-32.950Z.json",
+      "sha256": "031dc62d31c7b08fb7068bc514209632295239e28eb6c270d636b4dafa472ad9",
+      "bytes": 1424
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-27-32.952Z.json",
+      "sha256": "0e8a25be2c997ef59ecf33cae114a6fce6ac3736faf003658eb11da10f77711a",
+      "bytes": 1671
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-27-32.955Z.json",
+      "sha256": "1bb45e47fef4a9e7cf3363a999088af9b842270a1f3fa44ca08f9e00b8fba97f",
+      "bytes": 1918
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T13-27-32.957Z.json",
+      "sha256": "7a70116d4b5856480d869cb9297da8502b7590f31002f41fbcb3586d67b5b9af",
+      "bytes": 2165
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T17-25-53.530Z.json",
+      "sha256": "7870328be719f077c00a1e7d0289da19d92ec9493364650f5de7e031b8450e2f",
+      "bytes": 930
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T17-25-53.532Z.json",
+      "sha256": "56defb0e6308553225e3aa096bb451fd24d04d390c409d99bc636525b5c703bb",
+      "bytes": 1177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T17-25-53.534Z.json",
+      "sha256": "031dc62d31c7b08fb7068bc514209632295239e28eb6c270d636b4dafa472ad9",
+      "bytes": 1424
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T17-25-53.537Z.json",
+      "sha256": "0e8a25be2c997ef59ecf33cae114a6fce6ac3736faf003658eb11da10f77711a",
+      "bytes": 1671
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T17-25-53.539Z.json",
+      "sha256": "1bb45e47fef4a9e7cf3363a999088af9b842270a1f3fa44ca08f9e00b8fba97f",
+      "bytes": 1918
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-response-2026-10-04T17-25-53.541Z.json",
+      "sha256": "7a70116d4b5856480d869cb9297da8502b7590f31002f41fbcb3586d67b5b9af",
+      "bytes": 2165
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-verified-2026-10-04T13-23-59.604Z.json",
+      "sha256": "3278a3e4327b6702dbbd75cc6d85a1862492c104cbefecd1278024851e822f3d",
+      "bytes": 2164
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-verified-2026-10-04T13-27-32.963Z.json",
+      "sha256": "3278a3e4327b6702dbbd75cc6d85a1862492c104cbefecd1278024851e822f3d",
+      "bytes": 2164
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-guard-verified-2026-10-04T17-25-53.631Z.json",
+      "sha256": "eba12b4f856885ba23dc33a0d5e4328b02685d33943cb0147f6859036138b443",
+      "bytes": 3294
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-lifecycle-check-2026-10-04T13-23-07.481Z.json",
+      "sha256": "e085da870e8aff218a5486ead38c7fd744ed8c57c2446938c61301f3c1bf2fbd",
+      "bytes": 159
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-lifecycle-check-2026-10-04T15-48-27.642Z.json",
+      "sha256": "e085da870e8aff218a5486ead38c7fd744ed8c57c2446938c61301f3c1bf2fbd",
+      "bytes": 159
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-lifecycle-check.cjs",
+      "sha256": "c9a4aaf1fb7eb381b05b28c9be27329bd75349556d9eabee36157090f1791991",
+      "bytes": 898
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-preflight-2026-10-04T15-54-34.938Z.json",
+      "sha256": "33eed3dc065a97cd3811a857fdfa9a87fadea678c12d7fa4bd8ace0eff7cb445",
+      "bytes": 2371779
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper-before-PTY-supervision-2026-10-04T17-00-13.952Z.cjs",
+      "sha256": "0d24cc9ae3d7599b049d1ab85f71fa512140c63d9d94468cd48d75738f744948",
+      "bytes": 5593
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper-before-repair-2026-10-04T17-40-28.867Z.cjs",
+      "sha256": "759d2e98e2c668171ecc0fa6b375e7cd2f9a941d2ee6a7a7828c45697d2cd865",
+      "bytes": 10245
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs",
+      "sha256": "2501058f6bad6cac1202b444da07a4f1dc42aebff150d30a26b6a7bf1f7a3a0e",
+      "bytes": 10794
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-root-approved-launch-2026-10-04T17-24-09.769Z.json",
+      "sha256": "82761a6837249c63598923941be0420617b240594714adff0c59dfaf7e931266",
+      "bytes": 4571
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-root-hash-smoke-failure.json",
+      "sha256": "89ee579efc43d8c930dc263d107f5a95ed69d9a4e74468d30a4b19dc7d28ce09",
+      "bytes": 709
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-root-import-prelaunch-review.json",
+      "sha256": "c04b9d826e8949e2e626f31c0a0369985d0f388090f75d095b71aa448ff0d5a9",
+      "bytes": 215
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-common.cjs",
+      "sha256": "0186af21440510ff567ec3711abdd68f66169df29df9e9ed0760198fdf2412b8",
+      "bytes": 2826
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-human-auth.cjs",
+      "sha256": "746834ff1725315a54f8744ef33297398fcd0b8d174821245cded0393cca1d93",
+      "bytes": 10600
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-iam.cjs",
+      "sha256": "1d1c7f427cd5fd88ea9fdc3e49ecfb2b729dec29f680580a9274b54a0f6bd4d1",
+      "bytes": 9461
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-runtime-profile-2026-10-04T16-10-28.805Z.json",
+      "sha256": "169fe622969ea300160e7172f78f11b1caa21ff19c1929252575488a1f948b71",
+      "bytes": 6882
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-setup-2026-10-04T09-43-42.220Z.json",
+      "sha256": "df4d9b64993593142c9f2dabe0fc84420e8147e9ad71bddf0bd5f91955b4666c",
+      "bytes": 77923
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-setup-cleanup-qualification-2026-10-04T09-46-43.186Z.json",
+      "sha256": "3466fe41b28e15dc842711eb1814069cf5017da5348384cdc682249ca8092f48",
+      "bytes": 1111
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-setup-freeze.json",
+      "sha256": "65f99524de067276cde7a9d9844f2e4a883a68fcd7458d1e1774128fbc9f0ede",
+      "bytes": 49032
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-setup-http.cjs",
+      "sha256": "b2d942bc07f73c50906d60e3db5197ec967794e6551bcd36e17592725562e1d9",
+      "bytes": 7495
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-setup-main.cjs",
+      "sha256": "5ffd2db82125f02b349890a80651d54e444ae70bdbf1f86a53cb88e992ccfc99",
+      "bytes": 6789
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-setup-web-2026-10-04T09-42-59.303Z.log",
+      "sha256": "e4fd49509b34998daff66fa68031b98c8282acb1b199c647f394374ac5cb638d",
+      "bytes": 5871
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-static-admission-2026-10-04T10-42-40.984Z.json",
+      "sha256": "2a968b8b28b9e3d21968278d6e1259aedeafeeeda810cc15f3f7fbf3923411ba",
+      "bytes": 511
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-static-admission-2026-10-04T10-43-29.313Z.json",
+      "sha256": "8b0633133d4b511f4b5fcbf1045a31eb7b7bd19180c96b80141bcc718c552475",
+      "bytes": 6300
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-static-admission.cjs",
+      "sha256": "d2270366af22d5afb141925dbaf0a1192151f652b93ccfd908269792946b8ff9",
+      "bytes": 4528
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-tested-repair-review-2026-10-04T18-10-01-973Z.json",
+      "sha256": "b3d9e903068e05e282fc16b8047c957058ccc3b268522c28e391d69c94c93d9c",
+      "bytes": 11807
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-guard-preservation.json",
+      "sha256": "883eb2d97bee894e7471ad08136529d7391f83321c26651556c23074e91531bc",
+      "bytes": 4331
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-guard-publication.json",
+      "sha256": "678a19250d430be13aea192247fb147a5803a96db636e609224054c94bb4a481",
+      "bytes": 777
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-input-preview.json",
+      "sha256": "a1fb48a01afd7ef4c2fbb075e0c41fcb3ab03c98f9e4039d79e7efd6b418658c",
+      "bytes": 35191
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-input-verified.json",
+      "sha256": "a1fb48a01afd7ef4c2fbb075e0c41fcb3ab03c98f9e4039d79e7efd6b418658c",
+      "bytes": 35191
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-input-verified.log",
+      "sha256": "6ccb61e9e23cbcc4978dc89372f9dc8af24fbd58a281db84463c9d9927d18f3c",
+      "bytes": 4102
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-preview.log",
+      "sha256": "285f7ba7d47c7de94a933f007524540126b2ef670f187e9343f15b2b2d19c89a",
+      "bytes": 5203
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-readiness-678-sandbox-failed.json",
+      "sha256": "79ebaaef60c11649babfec41ae0dd02e1502824e23129d3e64f507f2929efc6f",
+      "bytes": 21980
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-readiness-678.json",
+      "sha256": "f4eba31985c7b55e6af6818b67fec383b8b07132ec3928115ebbcebebd586b8c",
+      "bytes": 35191
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-build-selection-timeout-678.json",
+      "sha256": "bd1380775f4d3adbbe2b5a1f4f8b5912c61155150a0ac95bcc5f20754fd51312",
+      "bytes": 975
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-canonical-render-check.cjs",
+      "sha256": "fa25fa196fe9484da803be5fcf2bc29417fe6f8339b489f356d55ca52f9ce197",
+      "bytes": 2562
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-canonical-render-check.json",
+      "sha256": "34432764115e9eea32598da7c7c4b729d945367db3ea77bf575b143d2c0dc48d",
+      "bytes": 717
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-default-canonical-custody.json",
+      "sha256": "f4dd7d3748069dd8830b430146bc30b5e828a95f70ff7dde7ef74aec796ab514",
+      "bytes": 359
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-deployed-image-baseline.json",
+      "sha256": "9a9f662026eb8b3cccfad44696cbb25714c097fbb6deb972e4d48980636f53fc",
+      "bytes": 10049
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-expected-build-guard-review.json",
+      "sha256": "e072f2fe5ac88a5d2ffb262628189a3496a5fc7f80394bfc338f6564a3dc260f",
+      "bytes": 1834
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-manifest-publication.json",
+      "sha256": "c30a4122e10b9a78bf1b86b4f5081d272526d194681677f12a1d0beb6f6ad3fb",
+      "bytes": 622
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/custody.json",
+      "sha256": "f9e8dd5396c28d904b102b32b65cb68105856c92b603fbd93e93a8b03ce2b335",
+      "bytes": 1847
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/deploy__helm__veyviz-hub__templates__runtime-bundle-cost-cell.yaml",
+      "sha256": "a6de28f80eb5605ed3f942f2101bcbb62122e40cc951121dfcba2c498aa38dea",
+      "bytes": 521564
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/deploy__helm__veyviz-hub__templates__tenant-client-reconcile-job.yaml",
+      "sha256": "a05c789b891eb25119c88c41125ba184813c4292d1cf5a0516f258b3ed59c496",
+      "bytes": 3543
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/services__iam__src__tenant-client-reconcile.main.spec.ts",
+      "sha256": "b64f6fa21cc6d9f81afbcd20a57de9d210877ce921ae460146a6ff1d461afb75",
+      "bytes": 1523
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/services__iam__src__tenant-client-reconcile.main.ts",
+      "sha256": "bf919d2988290bffb6941b9dc872ab86a44a714bfc6ed1b06a5f5b461e4b5be4",
+      "bytes": 2288
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/services__tenancy__src__iam-identity-provisioner.spec.ts",
+      "sha256": "1cc0e61eb054e961aff6c18b6d7fa282ef9e9fcfb4637b16e9fc1e67ca2c1b43",
+      "bytes": 56303
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/services__tenancy__src__iam-identity-provisioner.ts",
+      "sha256": "9e7f471228816e86e7f619518af280feccaebd30d108f126c5cb503be223aefb",
+      "bytes": 50638
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-jev.json",
+      "sha256": "7ac8a085d4f57afe42ddfaade5b72363b48e701df04cac1c80915674b4f9689e",
+      "bytes": 333
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-2026-10-04T03-42-37.079Z-619899b8-28e3-4a7d-8b91-4769c8fdfc87.json",
+      "sha256": "27c7730a4a269cda52448ba98b1966fb20e24a84820af7a38c259cf9446c7375",
+      "bytes": 11909
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-2026-10-04T03-45-44.077Z-33c1f51a-238e-4408-bf36-29802115b9c3.json",
+      "sha256": "bfd3576a3bc3d069932b29fee5ab5774d67c263d2257de3ee0a8ec9806ea5ed7",
+      "bytes": 11903
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-2026-10-04T03-56-39.192Z-5e7af97b-46d1-440f-bb3b-3790070836dc.json",
+      "sha256": "28e4e351336a4404a5cdbfa462c453cb02d58776e1340261305b12ee920563c8",
+      "bytes": 12344
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-2026-10-04T04-09-47.811Z-5e7af97b-46d1-440f-bb3b-3790070836dc.json",
+      "sha256": "0dfcc583986de8cda94f49d9c6d4ff99873508ac4a6abb5b0fa5720582cb44b5",
+      "bytes": 12575
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-2026-10-04T04-27-41.409Z-3556a91d-0b63-4254-aa77-43ecddf8bdf5.json",
+      "sha256": "a639f2a52386f5d72563d26db2c06d04329ee4dc9b184c2c61233020a9d3839b",
+      "bytes": 22475
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-cold-2026-10-04T04-40-31.881Z-3556a91d-0b63-4254-aa77-43ecddf8bdf5.json",
+      "sha256": "18e25057a89d2e157df0c0055d081ae9af7372d3f3ea9d52e6ea5316bc3e21cc",
+      "bytes": 613
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-cold-2026-10-04T04-40-51.542Z-3556a91d-0b63-4254-aa77-43ecddf8bdf5.json",
+      "sha256": "e757992cbca0b3c48ec0a7326ac466397dcf4fe53ef4e9d13dcfc2a0fea5a6a5",
+      "bytes": 605
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-cold-2026-10-04T04-43-09.819Z-3556a91d-0b63-4254-aa77-43ecddf8bdf5.json",
+      "sha256": "e1b8b7031f168f28c8c6389db36841280c1c6d32f4dc46e66b4c8d89dad7097f",
+      "bytes": 3137
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-cold.cjs",
+      "sha256": "954301ebe3fb0f1e0e821a5f96cc415b6914807e421ac488a85bd99bda372c4e",
+      "bytes": 8161
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-keycloak-connected.cjs",
+      "sha256": "68a11772dba06633a4078afc36b7b23bbeadd06fe258f86c7f81ebadc580f817",
+      "bytes": 10593
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-local-checks.json",
+      "sha256": "2e2539f1fad8fb330f196089b3f8bd323a83bc201b81c28eebb126a23359baba",
+      "bytes": 841
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-publication.json",
+      "sha256": "6c468d49f614ec09bf189f6c19ddb29ce658df95b1b64f2b5d2e110b598632f4",
+      "bytes": 1133
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-render-check.json",
+      "sha256": "93c55845828daeb8ba9556c6f6473bbfd40668a88bbe5be82e07c336c532aff4",
+      "bytes": 1001
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-runtime-overlay.yaml",
+      "sha256": "951691a8c7d2a2f632482aeea06bad413965e12bb44a8cff9d5a3eb3656b3452",
+      "bytes": 110
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-preflight-helm-native.log",
+      "sha256": "347b6f67d849da08bd801a16f6c4b61357a00084590f253ecd746e86540c54ce",
+      "bytes": 1456
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-preflight-helm-repaired.log",
+      "sha256": "96f2dae5dfe56aef2b19f9d2a70c3d63d40ce6aa2cffdc491909c1cd38dbf869",
+      "bytes": 1262
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-preflight-helm.log",
+      "sha256": "9bf65b85e022c95ea0323fabe8eab744ff68ef52e38392ea4121bbdad525c9c9",
+      "bytes": 119
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-preflight-kustomize-native.log",
+      "sha256": "571cefb301132b1ee3ac4b07f3482d15d6f8bd0483fc315e467ff3c9876b3a55",
+      "bytes": 4371
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-preflight-kustomize.log",
+      "sha256": "db6f1950b185c0e68516c320cbc19bedf05e86161bfe61c8f9f8cce750b6279b",
+      "bytes": 104
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-preflight-parity.log",
+      "sha256": "ec23a05b35e4dc511981bffc0431f81aa0b1fe1c5749a9c9f3b34276de6b9eaa",
+      "bytes": 153
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-preflight-target.log",
+      "sha256": "5c97cb0b62e0d3d0e64c3d2e1fea4e64f5c36a17cff120224dc8e4ab569ec0c0",
+      "bytes": 28
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-regenerate-cost-final.log",
+      "sha256": "ba2c3731dce8d3a3c74a02400062eb61c66e0a169e98534490fddb5427418a75",
+      "bytes": 113
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-regenerate-cost.log",
+      "sha256": "86ca64f3b0c1345416911a37088e2f2386bf8c048bc2c9afb6774586e6f722a2",
+      "bytes": 145
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-regenerate-default-final.log",
+      "sha256": "a7767ad9afc3aa3133a8b5164ec68d339d96a7fb7b0a114fcc306f143eb9ff29",
+      "bytes": 103
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-regenerate-default.log",
+      "sha256": "a7767ad9afc3aa3133a8b5164ec68d339d96a7fb7b0a114fcc306f143eb9ff29",
+      "bytes": 103
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-remaining-digest-verification.json",
+      "sha256": "b414d85052a88ebd4f3225d59d75825d298018e03587217df41812aa20c47087",
+      "bytes": 27190
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-remaining-digest-verification.jsonl",
+      "sha256": "42223dbfe957a3413c480e363abf84183591af86248157c505ff0c1fe06b906e",
+      "bytes": 13034
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-remaining-digest-verification.log",
+      "sha256": "547ababc388810c6f099fa69f14d69aa66787a7170a5bc6bf7a50774ab05e89a",
+      "bytes": 369
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-remaining-digest-verification.mjs",
+      "sha256": "1ff0443e7f8d51d9bab3f766db55a3b4f57255a8fc4f4cf7d69f5c90103375d8",
+      "bytes": 6073
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-dependencies-focused-online.log",
+      "sha256": "bebda7a4270cfb11a49aaa11caeead8edbd2ce43ee3b4ef86a930c6053907ad5",
+      "bytes": 5343
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-dependencies-focused.log",
+      "sha256": "02f9f7050d002bd0550be025a45a08797bcbaf91497302f1d42c0724d9f61512",
+      "bytes": 442
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-dependencies.log",
+      "sha256": "02e8b08bdefb06c4b573ab1a8ecf8b30f4120468453099d4fd503add6d27bc7c",
+      "bytes": 611
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-web-build.log",
+      "sha256": "39ce1643f6f6defac95e366f146793c1acd7e9122f5d5ce462f48d4e21fc468a",
+      "bytes": 3061
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-web-resource-admission.json",
+      "sha256": "c0c72ca5b0735cae7a6563850c3f44ac276345b3707cd5fc56c90ff6fc86e3da",
+      "bytes": 562
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-web-verification.json",
+      "sha256": "014ea7b118c1f5cbb044cc2799f5904ca9010d2a83023d9b2d32e29290b9e181",
+      "bytes": 625
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-web-with-dependencies.log",
+      "sha256": "9bb7e361052d23b7c30941311feb6c982014e19f3b441feb7851b84b6bb101ef",
+      "bytes": 22997
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-44d8-diagnostic-v2.json",
+      "sha256": "bc744dd5c4f6c8fb5844302087ef48a973e9daed1afaf7ba3a0bf5be43313435",
+      "bytes": 32632
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-44d8-diagnostic-v2.jsonl",
+      "sha256": "84177a5143ff18edd417a1bffb1872f17ae82be93ab4c9044ce78d156c84d371",
+      "bytes": 2409
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-44d8-diagnostic-v2.mjs",
+      "sha256": "0737a72f46107e3018ec6e3303a764493a431af1eb1f125c023c7909dfc86cca",
+      "bytes": 8000
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-44d8-diagnostic.json",
+      "sha256": "fbfa085873ace3d996d09ab2b45d167a864b2c0fe723e3a81f8043405778baed",
+      "bytes": 31676
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-44d8-diagnostic.jsonl",
+      "sha256": "0294142c9d13664c5616464783af75101479c8592b05c327e8cbde125926cac4",
+      "bytes": 2182
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-44d8-diagnostic.mjs",
+      "sha256": "6825bb910633f5631d04625dfc6a7057723c50b3c4f0aabeee9fad419374b33d",
+      "bytes": 7134
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-44d8-raw-plan.json",
+      "sha256": "95ccbbac0bc8855a4fcaa8bed355b7329590f4f2a9b412684343eb66bff74e66",
+      "bytes": 36924
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-678-diagnostic.json",
+      "sha256": "24dceb56de32ebcdf8c78ac9cd1d03f58466006ea9bef05f2bef9c56f2a86fde",
+      "bytes": 42108
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-678-diagnostic.jsonl",
+      "sha256": "a1f1b5cfc8fd375a93b4c5eba11480ce64bdc60b0b1e1d80f7b0cd3c181814e1",
+      "bytes": 2158
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-selector-678-diagnostic.mjs",
+      "sha256": "3788046d26318bb7522625a64563a8091db7676bd1b99b89de917883c22d5ef1",
+      "bytes": 5177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-source-followup-readiness.json",
+      "sha256": "9541192fbf3ecdf0f8a0f19541ac0a876696c130d402750ef4fc2d42a7ac2e0c",
+      "bytes": 1738
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-staging-readiness.json",
+      "sha256": "45b38e2303b01e6b314c270bcec609413c4db7ab0bf7e2531e14158399526984",
+      "bytes": 4381
+    },
+    {
+      "path": "context/CURRENT_TASK.md",
+      "sha256": "ee507d3909903fb23d992b8d5d1fbbce51bfe62e5fd72cfaca0f1b2cda1d6891",
+      "bytes": 6316
+    },
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "sha256": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+      "bytes": 49900
+    },
+    {
+      "path": "services/reports/src/services/report-html.renderer.spec.ts",
+      "sha256": "bb4ad8d8b9217239278973e876f72d6a993f866f9b5a3f4334e8d5986002db75",
+      "bytes": 17514
+    }
+  ]
+}

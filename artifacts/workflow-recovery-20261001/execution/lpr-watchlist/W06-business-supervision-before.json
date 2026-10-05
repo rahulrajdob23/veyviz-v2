@@ -1,0 +1,6 @@
+{
+  "at": "2026-10-04T17-00-13.952Z",
+  "before": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper-before-PTY-supervision-2026-10-04T17-00-13.952Z.cjs",
+  "sha256": "0d24cc9ae3d7599b049d1ab85f71fa512140c63d9d94468cd48d75738f744948",
+  "scope": "wrapper handshake only; existing business/fixture/security paths unchanged"
+}

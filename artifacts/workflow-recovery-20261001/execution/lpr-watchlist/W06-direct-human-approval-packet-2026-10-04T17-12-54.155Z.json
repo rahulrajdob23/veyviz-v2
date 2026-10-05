@@ -1,0 +1,228 @@
+{
+  "kind": "ONE_specific_direct_human_approval_request",
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "status": "BLOCKED_review_rejection_no_business_started",
+  "sameScope": {
+    "existingClone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "ownedTenant": "f06-8c48a3cf",
+    "foreignTenant": "w06-foreign-26ad8a14",
+    "originalReadOnly": "f06_context_8c48a3cf00304527bef0b5b498418a90",
+    "container": {
+      "name": "workflow-w06-keycloak-26ad8a14",
+      "id": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+      "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+      "maximumStarts": 1,
+      "stopAfterOwnedCleanup": true
+    },
+    "existingRealms": [
+      "f06-8c48a3cf",
+      "w06-foreign-26ad8a14"
+    ],
+    "subjects": [
+      {
+        "human": "operator",
+        "realm": "f06-8c48a3cf",
+        "existingSub": "2bf7da32-babe-461f-970d-a3a1bd31148c"
+      },
+      {
+        "human": "viewer",
+        "realm": "f06-8c48a3cf",
+        "existingSub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d"
+      },
+      {
+        "human": "foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "existingSub": "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+      }
+    ],
+    "bindings": [
+      {
+        "bindingId": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+        "human": "operator",
+        "realm": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "scope": "site",
+        "scopeId": "owned-site"
+      },
+      {
+        "bindingId": "35f15049-98a9-414a-a286-074db1d25804",
+        "human": "operator",
+        "realm": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "scope": "global",
+        "scopeId": null
+      },
+      {
+        "bindingId": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+        "human": "viewer",
+        "realm": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "scope": "site",
+        "scopeId": "owned-site"
+      },
+      {
+        "bindingId": "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+        "human": "viewer",
+        "realm": "f06-8c48a3cf",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "scope": "global",
+        "scopeId": null
+      },
+      {
+        "bindingId": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+        "human": "foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "scope": "site",
+        "scopeId": "W06-foreign-site-26ad8a14"
+      },
+      {
+        "bindingId": "ed120b33-516e-495f-97de-70a03a34b62c",
+        "human": "foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "scope": "global",
+        "scopeId": null
+      }
+    ]
+  },
+  "sideEffectsAndLimits": {
+    "identityAndAuthorization": {
+      "newContainers": 0,
+      "newClones": 0,
+      "newRealms": 0,
+      "newUsers": 0,
+      "newClients": 0,
+      "newRoles": 0,
+      "newPermissions": 0,
+      "newGrants": 0,
+      "existingBindingUpdates": 0,
+      "roleMappingChanges": 0
+    },
+    "existingCredentialRecovery": {
+      "passwordResetsMaximum": 3,
+      "onePerExistingSubject": true,
+      "purpose": "Generate private passwords in memory for same existing users after old process exited; not identity creation",
+      "clientSecrets": "read existing two hub-web secrets privately; no rotation/config update",
+      "adminSessionsMaximum": 1
+    },
+    "sessionsAndNativeReads": {
+      "codeLoginsMaximum": 6,
+      "main3ThenCold3": true,
+      "mainLegalAcceptCallsMaximum": 3,
+      "coldLegalAcceptCalls": 0,
+      "effects": "Existing local Keycloak sessions/events, isolated Redis sessions/cache/projections, same-owned native policy audit entries, native legal default timestamps and main consent records; not claimed write-free"
+    },
+    "firstBusinessFixture": {
+      "profileMaximum": 1,
+      "controlledMatchMaximum": 1,
+      "nativeIncidentMaximum": 1,
+      "reportGenerationMaximum": 1,
+      "objects": "one profile PNG + one alert PNG + one report PDF through bucket w06-26ad8a14 inside same clone collection w06_owned_media_objects",
+      "markers": [
+        "W06 controlled linked-media profile",
+        "W06-owned-5s-png",
+        "W06-match-*",
+        "RPT-W06-*"
+      ],
+      "derivedRecords": "Native match/incident/journal/outbox/period summaries/report snapshot and Redis projection from that one controlled match; no arbitrary extra fixture",
+      "partialFixture": "Any existing W06 profile/match/alert/report/media marker stops before auth/owners/first creation; no deletion/reconstruction",
+      "derivedCollections": [
+        "watchlist_people",
+        "watchlist_matches",
+        "alerts",
+        "alert_incidents",
+        "alerts_incident_journal",
+        "alerts_workflow_outbox",
+        "reportRuns",
+        "w06_owned_media_objects"
+      ]
+    },
+    "nativeInitialization": {
+      "taxonomyDefaultKeys": [
+        "watchlist_match",
+        "fight",
+        "unattended_baggage",
+        "crowd_threshold_exceeded",
+        "ai_rule_queue_threshold",
+        "ai_rule_dwell_threshold",
+        "ai_rule_restricted_presence",
+        "perimeter",
+        "tamper",
+        "cameras_offline",
+        "video_publishing_blocked",
+        "intrusion",
+        "glass_break",
+        "fire",
+        "escalator",
+        "lnpr_detection",
+        "lpr_monitored_vehicle",
+        "lpr_restricted_vehicle",
+        "lpr_authority_flagged",
+        "lpr_visit_escalated"
+      ],
+      "maximumTaxonomyKeys": 20,
+      "scope": "Default taxonomy upserts only for owned tenant in clone; existing taxonomy semantic fields preserved, native updatedAt changes retained",
+      "legal": "Native defaults metadata updates/consent only within clone; cold exact whole comparison except legal updatedAt"
+    },
+    "communications": {
+      "externalMessages": 0,
+      "emailRecipients": 0,
+      "whatsappRecipients": 0,
+      "notificationPolicy": "mute",
+      "reportEmailRequested": false
+    },
+    "attempts": {
+      "main": 1,
+      "embeddedIndependentCold": 1,
+      "maximumSeconds": 600,
+      "noRetries": true,
+      "mainHeapMiB": 512,
+      "coldHeapMiB": 128
+    },
+    "readDenials": "Signed operator/viewer/foreign HTTP checks; viewer PATCH must deny403 and foreign reads must deny403/404; no success write permitted for viewer/foreign",
+    "recordingAndAnalytics": {
+      "newRecordingRecords": 0,
+      "recording": "Read existing owned-recording physical clip/metadata with original identities/hash preserved",
+      "analytics": "Native period/infrastructure queries for the one match; no analytics seed or correction"
+    },
+    "sandboxDelivery": {
+      "nativeOwnerStarted": true,
+      "expectedJobCount": 0,
+      "expectedReceiptCount": 0,
+      "assertedBy": "W06-chain-fixture.cjs create",
+      "realProviderSends": 0,
+      "reason": "Muted profile/no recipients; delivery owner is instantiated but no notification request intended"
+    }
+  },
+  "guards": {
+    "approvedWholeAndPhysicalClipManifest": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-authorization-packet-26ad8a14-46c4-43b1-aafe-b17999870e63.json",
+    "sixRoleBindingManifest": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-admission-tenant-scope-proposal.json",
+    "exactRetainedContainerSubjectsBindingHashes": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-04T13-11-39.965Z.json",
+    "previousNativeReadonlyAbsence": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-fixture-readonly-proof-2026-10-04T16-07-29.901Z.json",
+    "runtimeRecheck": "Wrapper original whole graph + six exact binding raw hashes + role/permission hashes/count + all7 W06 fixture collections before recovery/owners; recover checks exact stopped container ID and three subject IDs; all906 pins + native original clip guard; no new grants/setup",
+    "cold": "Exact original graph and all other clone collections unchanged after cold; legal defaults updatedAt exception explicitly retained"
+  },
+  "commandAndFreeze": {
+    "rejectedCommand": "$env:W06_RUNTIME_GATE='ready'\n$env:W06_RECREATION_APPROVAL='approved'\nrtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-continuation-2026-10-04T13-11-39.965Z.json\" d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-main-2026-10-04T17-12-54.155Z\"",
+    "freeze": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json",
+    "freezeSHA": "d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081",
+    "monitorCommand": "rtk proxy powershell -NoProfile -File \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-owned-monitor.ps1\" -Freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-2026-10-04T17-06-02.331Z.json\" -FreezeSHA256 d1611240ebcdb7969a270e94e18d5d2c59b63d40554f0d62d62adab3f8ab2081 -Prefix \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-main-2026-10-04T17-12-54.155Z\" -Mode business",
+    "qualification": "Exact rejected attempt preserved. Reuse needs a separate finite new launch/prefix after direct human approval; not authorized by this packet"
+  },
+  "refusal": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-business-launch-refusal-2026-10-04T17-12-54.155Z.json",
+    "sha256": "9245e0c9ce5b8f084e525a1384f660df8260e8dee3e881d7a181ad1afb83cc7e",
+    "reviewReason": "Human/business chain may create or modify database/authentication/owner/security state; reviewer found no trusted user authorization for these concrete effects",
+    "PTYCreated": false,
+    "PTYNativeExit": null,
+    "monitorNativeExit": 1,
+    "monitorCause": "PTY_request_timeout",
+    "monitorClosed": true,
+    "trackedOwned": [],
+    "ACK": false,
+    "fourRunnerStreams": false,
+    "retry": false
+  },
+  "approvalText": "Approve ONE local W06 main plus its embedded ONE cold on this same existing clone/container/three users/six unchanged bindings, including starting/stopping the existing container, resetting only those three passwords, genuine auth/session/audit/consent effects, and first one-profile/one-match/one-report native fixture. No new identities, grants, bindings, clone, external messages or deployment."
+}

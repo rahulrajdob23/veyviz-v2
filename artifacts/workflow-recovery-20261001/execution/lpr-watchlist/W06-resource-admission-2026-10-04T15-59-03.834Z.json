@@ -1,0 +1,19 @@
+{
+  "stage": "changed_condition_fresh_resource_and_import",
+  "executed": false,
+  "completed": true,
+  "measurableChange": {
+    "observedAt": "2026-10-04T15:58:11.652Z",
+    "hostAvailableBytes": 2294292480,
+    "priorRefusalBytes": 1467883520,
+    "ownEarlierHelpersExited": true
+  },
+  "qualification": "ONE changed-condition read-only preflight; no business runtime release",
+  "resourceAdmission": {
+    "hostAvailableBytes": 2268266496,
+    "memoryBytes": 805306368,
+    "javaHeap": "-Xms384m -Xmx384m",
+    "dockerVmAvailableBytes": 3289784320,
+    "vmReadExitCode": 0
+  }
+}

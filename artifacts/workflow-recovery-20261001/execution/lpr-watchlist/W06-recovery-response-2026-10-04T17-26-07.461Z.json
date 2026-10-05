@@ -1,0 +1,116 @@
+{
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "responses": [
+    {
+      "stage": "same_owned_container_inspect",
+      "containerName": "workflow-w06-keycloak-26ad8a14",
+      "exitCode": 0
+    },
+    {
+      "stage": "same_owned_container_start",
+      "containerName": "workflow-w06-keycloak-26ad8a14",
+      "exitCode": 0
+    },
+    {
+      "stage": "same_owned_container_readiness",
+      "ready": true
+    },
+    {
+      "stage": "same_realm_roles_read",
+      "realm": "f06-8c48a3cf",
+      "status": 200
+    },
+    {
+      "stage": "same_realm_clients_read",
+      "realm": "f06-8c48a3cf",
+      "status": 200
+    },
+    {
+      "stage": "same_human_client_secret_private_read",
+      "realm": "f06-8c48a3cf",
+      "status": 200
+    },
+    {
+      "stage": "same_realm_roles_read",
+      "realm": "w06-foreign-26ad8a14",
+      "status": 200
+    },
+    {
+      "stage": "same_realm_clients_read",
+      "realm": "w06-foreign-26ad8a14",
+      "status": 200
+    },
+    {
+      "stage": "same_human_client_secret_private_read",
+      "realm": "w06-foreign-26ad8a14",
+      "status": 200
+    },
+    {
+      "stage": "same_human_exact_read",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+      "status": 200
+    },
+    {
+      "stage": "same_human_password_reset",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+      "status": 204
+    },
+    {
+      "stage": "same_human_role_read",
+      "human": "operator",
+      "status": 200
+    },
+    {
+      "stage": "same_human_exact_read",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+      "status": 200
+    },
+    {
+      "stage": "same_human_password_reset",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+      "status": 204
+    },
+    {
+      "stage": "same_human_role_read",
+      "human": "viewer",
+      "status": 200
+    },
+    {
+      "stage": "same_human_exact_read",
+      "human": "foreign",
+      "realm": "w06-foreign-26ad8a14",
+      "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+      "status": 200
+    },
+    {
+      "stage": "same_human_password_reset",
+      "human": "foreign",
+      "realm": "w06-foreign-26ad8a14",
+      "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+      "status": 204
+    },
+    {
+      "stage": "same_human_role_read",
+      "human": "foreign",
+      "status": 200
+    },
+    {
+      "stage": "same_realm_roles_after_read",
+      "realm": "f06-8c48a3cf",
+      "status": 200
+    },
+    {
+      "stage": "same_realm_roles_after_read",
+      "realm": "w06-foreign-26ad8a14",
+      "status": 200
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+    "parentPid":  7648,
+    "freezeSHA":  "bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff",
+    "hostFreeMiB":  1985,
+    "admitted":  true,
+    "actualVmFreeMiB":  3101,
+    "fourStreamsEstablished":  true,
+    "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-consumer-admission.cjs\" --current-freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-2026-10-04T16-45-09.435Z.json\" --freeze-sha256 bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff --progress \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.phase.json\" --supervision \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.supervision.json\" ",
+    "creationDate":  "2026-10-04T16:47:38.4197450Z",
+    "pid":  3996,
+    "helperSHA":  "47974ec6f854f1372956bcd49b3a9a8bcbd2c124177bd6dbf0fbe0bcee3644bc"
+}

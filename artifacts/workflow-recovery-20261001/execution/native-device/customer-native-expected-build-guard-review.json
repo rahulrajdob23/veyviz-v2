@@ -1,0 +1,46 @@
+{
+  "scope": "Optional canonical pre-submit guard; source only, no cloud actions",
+  "files": [
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+  ],
+  "guidance": "baseline/astra-remaining40-guidance.json",
+  "command": "rtk proxy node --max-old-space-size=128 --test --test-name-pattern=\"reviewed build image set\" tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+  "nativeExit": 0,
+  "tests": 1,
+  "passed": 1,
+  "failed": 0,
+  "durationMs": 4088.8889,
+  "outputQualification": "Actual exec tool merged result; separate raw stdout/stderr files were not retained",
+  "actualPowerShellCases": [
+    "matching set, reordered",
+    "null fallback",
+    "full-rebuild fallback",
+    "extra image",
+    "missing image",
+    "wrong image",
+    "unset guard preserves existing default"
+  ],
+  "denialObservable": "Every rejected set produces zero submission calls in the executed canonical block",
+  "publication": "Unpublished source change; committing changes source SHA and release config digest",
+  "externalMirrors": "Canonical external mirror submissions unchanged and must be included explicitly in build scope",
+  "acceptanceFamilyAwarded": false,
+  "cloudBuildExecuted": false,
+  "deploymentExecuted": false,
+  "currentFiles": [
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+      "sha256": "94ebbfcb44c972585adc665e27879b9d51b5b826d3633743c939ddf507328d5f"
+    },
+    {
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+      "sha256": "8352bb85950eac077211b232e924fb311aad5ac2917691e35b44b8932cd072ee"
+    }
+  ],
+  "diff": {
+    "addedScriptLines": 10,
+    "addedTestLines": 34,
+    "originalScriptLinesByteExact": 3183,
+    "originalTestLinesByteExact": 2641
+  }
+}

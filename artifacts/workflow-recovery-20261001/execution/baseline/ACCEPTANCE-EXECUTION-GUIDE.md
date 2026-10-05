@@ -1,6 +1,6 @@
 # Acceptance execution guide
 
-Snapshot: 93/133 accepted; 40 open. The coverage ledger is authoritative. This guide governs execution, not acceptance or new authorization. Preserve other workers' edits and original failed receipts.
+Snapshot: 94/133 accepted; 39 open. D07 is closed; its historical preparation instructions below are retained and must not trigger replay. The coverage ledger is authoritative. This guide governs execution, not acceptance or new authorization. Preserve other workers' edits and original failed receipts.
 
 ## Decision and execution ownership
 
@@ -36,9 +36,9 @@ Use an explicit, reviewable helper hook, not in-memory source rewriting. In the 
 
 The hook cannot rewrite product code, invent authorization or suppress denials. Capture actual signed HTTP and native camera ACL evidence before any product guard decision. If repair is required, root/Astra review it; restart only affected owned components after verification. Preserve authentication and fixture state where feasible; no hidden replay.
 
-Apply the recorded recreation approval exactly: same container/image, two realms, three humans, two clients, same clone and six existing binding IDs; only approved subject replacement and normal native audit/invalidation effects. Then literal chain and ONE independent cold through fresh genuine sessions. No secrets in artifacts.
+The recorded recreation is complete. Reuse its existing container/image, two realms, three humans, two clients, same clone and six existing binding IDs. Run the literal chain and ONE independent cold through fresh genuine sessions after the business supervisor release. No further recreation or rebinding; no secrets in artifacts.
 
-## D07 next
+## D07 historical preparation — accepted, do not replay
 
 Prepare only while W06 owns the heavy lease. Use one data-only clone with queue17 and occupancy44; omit copied queue25 only in that cloned geometry. Preserve originals. Renew only the loopback server-auth leaf under retained CA; worker client identity/IAM stay unchanged. Native publish, certificate-authenticated fetch/apply/ack, selective withdrawal, stale V2 rejection and current success require one main and one cold.
 

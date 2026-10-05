@@ -1,0 +1,9 @@
+{"type":"W06_prep_started","pid":21440,"parentPid":15696,"observedStartup":"2026-10-04T17:57:46.702Z","started":"2026-10-04T17:57:46.732Z","mode":"dummy_DPAPI_and_inert_DI_only"}
+{"type":"W06_prep_phase","name":"real_CurrentUser_dummy_seal_fresh_PS_roundtrip","passed":true}
+{"type":"W06_prep_phase","name":"reuse_sealed_zero_reset_calls","passed":true}
+{"type":"W06_prep_phase","name":"ALL_scope_mismatch_rejected_zero_fallback","passed":true}
+{"type":"W06_prep_phase","name":"corrupt_cipher_rejected_zero_reset","passed":true}
+{"type":"W06_prep_phase","name":"partial_and_partial_journal_rejected_zero_reset","passed":true}
+{"type":"W06_prep_phase","name":"mode_required_no_reset","passed":true}
+{"type":"W06_prep_phase","name":"mock_new_candidates_verified_BEFORE_each_mock204_then_reusable","passed":true}
+{"type":"W06_prep_phase","name":"ambiguous_and_non204_mock_resets_STOP_no_replay","passed":true}

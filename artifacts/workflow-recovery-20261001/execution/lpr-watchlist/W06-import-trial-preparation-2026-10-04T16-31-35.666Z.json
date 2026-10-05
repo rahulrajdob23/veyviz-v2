@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-04T16:31:35.668Z",
+  "freeze": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-31-35.666Z.json",
+  "freezeSHA": "5767f650856cb54e25e4e6c7937072fe14a258e739dfa8262a7c15d46179e257",
+  "helper": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission.cjs",
+  "helperSHA": "47974ec6f854f1372956bcd49b3a9a8bcbd2c124177bd6dbf0fbe0bcee3644bc",
+  "monitor": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor.ps1",
+  "monitorSHA": "8cc81d9a032e59489d39843f6735cb3bc0b1a5d045896ffe5d77ffa6f3fcb1a1",
+  "before": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-before-instrumentation-2026-10-04T16-18-58.211Z.cjs",
+  "beforeSHA": "68ba1f196d8acee355f4b6504bf79e20bedd7455b97f10e45fa079f16657413d",
+  "rootCheckpoint": "ed662cb221ec1ab2c9d16592510e083486310b2c",
+  "trialExecuted": false,
+  "rootReviewRequired": true,
+  "businessRuntimeHeld": true,
+  "rootTrialCommand": "rtk proxy powershell -NoProfile -File artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor.ps1 -Freeze artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-31-35.666Z.json -FreezeSHA256 5767f650856cb54e25e4e6c7937072fe14a258e739dfa8262a7c15d46179e257"
+}

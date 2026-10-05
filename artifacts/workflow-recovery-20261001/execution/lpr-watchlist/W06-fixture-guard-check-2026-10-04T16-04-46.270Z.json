@@ -1,0 +1,48 @@
+{
+  "mode": "mock_only_guard_checks",
+  "nativeExit": 0,
+  "checks": 5,
+  "realMongoInspected": false,
+  "businessRuntime": false,
+  "wrapperSHA": "0d24cc9ae3d7599b049d1ab85f71fa512140c63d9d94468cd48d75738f744948",
+  "queries": [
+    {
+      "collection": "watchlist_people",
+      "filter": "{\"tenantId\":\"f06-8c48a3cf\",\"$or\":[{\"person.name\":\"W06 controlled linked-media profile\"},{\"faces.id\":\"W06-owned-5s-png\"}]}"
+    },
+    {
+      "collection": "watchlist_matches",
+      "filter": "{\"tenantId\":\"f06-8c48a3cf\",\"match.alertId\":\"/^W06-match-/\"}"
+    },
+    {
+      "collection": "alerts",
+      "filter": "{\"tenantId\":\"f06-8c48a3cf\",\"$or\":[{\"id\":\"/^W06-match-/\"},{\"payload.matcherVersion\":\"controlled-W06-physical-media-leaf\"}]}"
+    },
+    {
+      "collection": "alert_incidents",
+      "filter": "{\"tenantId\":\"f06-8c48a3cf\",\"sourceEventIds\":\"/^W06-match-/\"}"
+    },
+    {
+      "collection": "alerts_workflow_outbox",
+      "filter": "{\"tenantId\":\"f06-8c48a3cf\",\"aggregateId\":\"/^W06-match-/\"}"
+    },
+    {
+      "collection": "reportRuns",
+      "filter": "{\"tenantId\":\"f06-8c48a3cf\",\"reportRunId\":\"/^RPT-W06-/\"}"
+    },
+    {
+      "collection": "w06_owned_media_objects",
+      "filter": "{\"bucket\":\"w06-26ad8a14\"}"
+    }
+  ],
+  "tested": [
+    "empty namespace passes",
+    "ALL7 partial collections returned before fail-closed assert",
+    "foreign database rejected",
+    "exact tenant/bucket filters and101row/3000ms bounds",
+    "guard precedes recovery/owners"
+  ],
+  "persistedFixtureAbsenceProven": false,
+  "actualInspectionStatus": "POSTPONED while D07 active; no Mongo operation",
+  "limitation": "schema-bound W06 markers only; unrelated cloned F06 records excluded"
+}

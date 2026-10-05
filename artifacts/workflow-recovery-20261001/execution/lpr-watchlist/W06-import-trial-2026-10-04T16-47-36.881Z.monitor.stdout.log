@@ -1,0 +1,3 @@
+{"phase":"resource_admitted","hostFreeMiB":1985,"dockerNativeExit":0,"actualVmFreeMiB":3101,"runtimeOwners":0}
+{"phase":"exact_child_identity_established","pid":3996,"parentPid":7648,"creationDate":"2026-10-04T16:47:38.4197450Z"}
+{"passed":true,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.json","lastPhase":"w06_import_final","nativeExit":0,"abortReason":null,"phase":"final_monitor_receipt","closed":true}

@@ -1,0 +1,4 @@
+{"type":"w06_business_progress","phase":"supervision_requested","pid":21768,"parentPid":26332,"mode":"rehearsal","actualPty":true}
+{"type":"w06_business_progress","phase":"supervision_admitted_before_effects","pid":21768,"mode":"rehearsal","creationDate":"2026-10-04T17:08:25.8965820Z","authOwnersStarted":false}
+{"type":"w06_business_progress","phase":"noop_owned_cold128_started","pid":21768,"childPid":11568,"businessEffects":0}
+{"type":"w06_business_rehearsal_final","completed":true,"nativeExit":0,"businessEffects":0,"authOwnersStarted":false,"noopColdExit":0,"pid":21768,"childPid":11568,"actualPty":true,"supervisionBeforeEffects":true}
