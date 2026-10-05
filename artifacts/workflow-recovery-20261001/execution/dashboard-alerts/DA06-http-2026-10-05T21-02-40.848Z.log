@@ -1,0 +1,168 @@
+[Nest] 30844  - 06/10/2026, 2:32:43 am   ERROR [I18nService] No resolvers provided! nestjs-i18n won't work properly, please follow the quick-start guide: https://nestjs-i18n.com/quick-start
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [NestFactory] Starting Nest application... +1527ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [CamerasService] cameras service forwarding enabled
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [InstanceLoader] I18nModule dependencies initialized +10ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [InstanceLoader] DA06NativeGatewayModule dependencies initialized +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] IamController {/api/iam}: +27ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/me, GET} route +2ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/roles, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/roles, POST} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/roles/:roleId, PUT} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/roles/seed-built-in, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/roles/:roleId, DELETE} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/roles/migrate-legacy-permissions, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/permissions, GET} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/permissions, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/permissions/:permissionId, DELETE} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/bindings, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/sessions, GET} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/session-history, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/account/sessions, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/account/session-history, GET} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/account/sessions/logout, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/sessions/logout, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId/disable, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/principals/users/:userId, DELETE} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/sessions/logout-all, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/bindings, POST} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/bindings/:bindingId, DELETE} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/revocations, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/revocations, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/iam/audit, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] LegalController {/api/legal}: +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/legal/public/current, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/legal/current, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/legal/me, GET} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/legal/accept, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/legal/admin/acceptances, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] AlertsController {/api/alerts}: +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts/provider-delivery-callbacks/v1, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts/taxonomy, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts/notification-routing, PUT} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts/stats, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts/incidents/:incidentId, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts/:alertId/deliveries, GET} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/alerts, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] SitesController {/api/sites}: +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/sites, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/sites/:id/operator-facts, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/sites/:id/operator-facts, PUT} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/sites, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/sites/:id, PUT} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/sites/:id, DELETE} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] CamerasController {/api/cameras}: +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/cameras, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/cameras/registry, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/cameras/:id/ai-hd-clients, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/cameras/register, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/cameras/:id, DELETE} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/cameras/:id/stream-policy/history, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/cameras/:id/stream-policy, PATCH} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] AgentsController {/api}: +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/agents, GET} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/agents/:id, DELETE} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/agents/register, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/health/agents, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] ZonesController {/api/zones}: +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/zones, GET} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/zones, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/zones/:id, PUT} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/zones/:id, DELETE} route +1ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RoutesResolver] WsTicketController {/api/ws}: +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [RouterExplorer] Mapped {/api/ws/ticket, POST} route +0ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [NestApplication] Nest application successfully started +23ms
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG API running at http://127.0.0.1:3001
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG Swagger docs disabled (API_DOCS_ENABLED=false)
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [api-gateway] startup: route groups: core,alerts; instance: default
+[Nest] 30844  - 06/10/2026, 2:32:45 am     LOG [api-gateway] listening on http://localhost:3001  |  WS alerts: /ws/alerts
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:62747
+   - Network:      http://127.0.0.1:62747
+
+ ✓ Starting...
+ ✓ Ready in 657ms
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+(node:4332) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[Nest] 30844  - 06/10/2026, 2:32:51 am    WARN [TenantState] {"event":"tenant_state_catalog_read_refused","reason":"unreachable","detail":"connect ECONNREFUSED 127.0.0.1:1"}
+{"ts":"2026-10-05T21:02:51.539Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"580641f3-124c-4cbe-9583-8bddacb98585","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.068}
+{"ts":"2026-10-05T21:02:51.539Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"580641f3-124c-4cbe-9583-8bddacb98585","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":6.412}
+{"ts":"2026-10-05T21:02:51.539Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"580641f3-124c-4cbe-9583-8bddacb98585","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":7.404}
+{"ts":"2026-10-05T21:02:51.541Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"580641f3-124c-4cbe-9583-8bddacb98585","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":7.925}
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+{"ts":"2026-10-05T21:02:52.419Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"63a5f752-c0a6-44a0-81bc-7b8a339d0ff2","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.18}
+{"ts":"2026-10-05T21:02:52.420Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"63a5f752-c0a6-44a0-81bc-7b8a339d0ff2","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":4.811}
+{"ts":"2026-10-05T21:02:52.423Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"63a5f752-c0a6-44a0-81bc-7b8a339d0ff2","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":8.705}
+{"ts":"2026-10-05T21:02:52.424Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"63a5f752-c0a6-44a0-81bc-7b8a339d0ff2","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":9.198}
+{"ts":"2026-10-05T21:02:52.426Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"63a5f752-c0a6-44a0-81bc-7b8a339d0ff2","method":"GET","routePath":"/web-api/iam/me","upstreamPath":"/api/iam/me","upstreamGroup":"topology","statusCode":200,"durationMs":32.427}
+{"ts":"2026-10-05T21:02:52.482Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"2c137888-1369-433a-aacf-5193729dde54","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":82.925}
+{"ts":"2026-10-05T21:02:52.484Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"8e5b32ca-9ca3-4cb1-ab54-b34c364f6a69","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":71.784}
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-05T21:02:52.944Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"279044d8-fca0-413c-a51a-0b3c7f71b3fe","method":"GET","routePath":"/web-api/watchlist","upstreamPath":"/api/watchlist","upstreamGroup":"topology","statusCode":404,"durationMs":31.459}
+{"ts":"2026-10-05T21:02:52.947Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"9f24b783-7aa7-46fc-a98e-3b43fd3b64cb","method":"GET","routePath":"/web-api/watchlist/alert-policy","upstreamPath":"/api/watchlist/alert-policy","upstreamGroup":"topology","statusCode":404,"durationMs":31.064}
+{"ts":"2026-10-05T21:02:54.150Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"5009d940-aaf0-453b-8690-edd2869d2d96","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.286}
+{"ts":"2026-10-05T21:02:54.150Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"cbba0f24-a52c-404e-bc59-f37ed7641ada","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":5.186}
+{"ts":"2026-10-05T21:02:54.151Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"cbba0f24-a52c-404e-bc59-f37ed7641ada","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.556}
+{"ts":"2026-10-05T21:02:54.152Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"5009d940-aaf0-453b-8690-edd2869d2d96","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.68}
+{"ts":"2026-10-05T21:02:54.155Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"cbba0f24-a52c-404e-bc59-f37ed7641ada","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":3.031}
+{"ts":"2026-10-05T21:02:54.158Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"5009d940-aaf0-453b-8690-edd2869d2d96","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":5.679}
+{"ts":"2026-10-05T21:02:54.159Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"cbba0f24-a52c-404e-bc59-f37ed7641ada","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":6.703}
+{"ts":"2026-10-05T21:02:54.162Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"5009d940-aaf0-453b-8690-edd2869d2d96","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":9.152}
+{"ts":"2026-10-05T21:02:54.178Z","service":"api-gateway","level":"error","event":"http_request_error","requestId":"5009d940-aaf0-453b-8690-edd2869d2d96","method":"GET","route":"/api/cameras/registry","statusCode":500,"message":"runtime-config owner token is not configured"}
+[Nest] 30844  - 06/10/2026, 2:32:54 am   ERROR [ProblemDetailsFilter] {"status":500,"method":"GET","url":"/api/cameras/registry","message":"Error: runtime-config owner token is not configured\\n    at runtimeConfigOwnerToken (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\common\\runtime-config-stream-policy.js:29:15)\\n    at listAuthoritativeStreamPolicies (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\common\\runtime-config-stream-policy.js:39:44)\\n    at CamerasService.withAuthoritativeStreamPolicies (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\api\\cameras\\cameras.service.js:122:161)\\n    at CamerasService.registry (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\api\\cameras\\cameras.service.js:63:21)\\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"}
+{"ts":"2026-10-05T21:02:54.180Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5009d940-aaf0-453b-8690-edd2869d2d96","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":500,"durationMs":112.414}
+{"ts":"2026-10-05T21:02:54.186Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"fe316a23-093c-4eb5-88a8-043958d69dad","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":33.3}
+{"ts":"2026-10-05T21:02:54.188Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"fe316a23-093c-4eb5-88a8-043958d69dad","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":34.764}
+{"ts":"2026-10-05T21:02:54.188Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"cbba0f24-a52c-404e-bc59-f37ed7641ada","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":125.141}
+{"ts":"2026-10-05T21:02:54.190Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"fe316a23-093c-4eb5-88a8-043958d69dad","method":"POST","routePath":"/web-api/alerts","upstreamPath":"/api/alerts","upstreamGroup":"alerts","statusCode":403,"durationMs":68.545}
+[auth] keycloak tenant=f06-8c48a3cf base=http://127.0.0.1:55415/keycloak public=http://127.0.0.1:55415/keycloak
+{"ts":"2026-10-05T21:02:54.954Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"01b9411d-5ded-40ed-8e37-09f760200fb5","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.668}
+{"ts":"2026-10-05T21:02:54.955Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"01b9411d-5ded-40ed-8e37-09f760200fb5","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":5.666}
+{"ts":"2026-10-05T21:02:54.955Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"01b9411d-5ded-40ed-8e37-09f760200fb5","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.128}
+{"ts":"2026-10-05T21:02:54.956Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"01b9411d-5ded-40ed-8e37-09f760200fb5","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":6.835}
+{"ts":"2026-10-05T21:02:54.957Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"01b9411d-5ded-40ed-8e37-09f760200fb5","method":"GET","routePath":"/web-api/iam/me","upstreamPath":"/api/iam/me","upstreamGroup":"topology","statusCode":200,"durationMs":22.219}
+{"ts":"2026-10-05T21:02:54.960Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"c8254d82-1bde-4a88-bf9d-faa34372b7e1","method":"GET","routePath":"/web-api/legal/me","upstreamPath":"/api/legal/me","upstreamGroup":"topology","statusCode":200,"durationMs":23.074}
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-05T21:02:55.008Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"9ac215ac-7641-4f27-ad34-86a3c2540527","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":2.485}
+{"ts":"2026-10-05T21:02:55.009Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"9ac215ac-7641-4f27-ad34-86a3c2540527","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.198}
+{"ts":"2026-10-05T21:02:55.012Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"9ac215ac-7641-4f27-ad34-86a3c2540527","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":2.469}
+{"ts":"2026-10-05T21:02:55.013Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"9ac215ac-7641-4f27-ad34-86a3c2540527","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":3.046}
+{"ts":"2026-10-05T21:02:55.086Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"0434612f-b37c-468e-8367-ecf24a82fa5f","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.6}
+{"ts":"2026-10-05T21:02:55.088Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"0434612f-b37c-468e-8367-ecf24a82fa5f","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.282}
+{"ts":"2026-10-05T21:02:55.100Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":10.554}
+{"ts":"2026-10-05T21:02:55.102Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"6941612b-8b73-4476-99d3-14c47319f094","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":3.804}
+{"ts":"2026-10-05T21:02:55.103Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"e0eea16e-55bb-4cff-ba43-68429606e8d3","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.086}
+{"ts":"2026-10-05T21:02:55.103Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"ef6c722d-d74f-4647-84ba-1afa18e2217c","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":5.097}
+{"ts":"2026-10-05T21:02:55.109Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"8a0fde9c-ac1e-4b84-aa19-2c4543915edb","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":9.738}
+{"ts":"2026-10-05T21:02:55.110Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"ef6c722d-d74f-4647-84ba-1afa18e2217c","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":12.077}
+{"ts":"2026-10-05T21:02:55.111Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"e0eea16e-55bb-4cff-ba43-68429606e8d3","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":11.894}
+{"ts":"2026-10-05T21:02:55.111Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"6941612b-8b73-4476-99d3-14c47319f094","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":12.458}
+{"ts":"2026-10-05T21:02:55.113Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"8a0fde9c-ac1e-4b84-aa19-2c4543915edb","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":13.853}
+{"ts":"2026-10-05T21:02:55.121Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"ef6c722d-d74f-4647-84ba-1afa18e2217c","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":10.248}
+{"ts":"2026-10-05T21:02:55.121Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"0c5d45fe-45a6-480b-b7fa-c67712f42bba","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":9.301}
+{"ts":"2026-10-05T21:02:55.121Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"e0eea16e-55bb-4cff-ba43-68429606e8d3","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":10.426}
+{"ts":"2026-10-05T21:02:55.121Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"6941612b-8b73-4476-99d3-14c47319f094","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":10.26}
+{"ts":"2026-10-05T21:02:55.124Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"e0eea16e-55bb-4cff-ba43-68429606e8d3","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":13.489}
+{"ts":"2026-10-05T21:02:55.126Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"ef6c722d-d74f-4647-84ba-1afa18e2217c","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":15.758}
+{"ts":"2026-10-05T21:02:55.126Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"6941612b-8b73-4476-99d3-14c47319f094","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":15.053}
+{"ts":"2026-10-05T21:02:55.126Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"0c5d45fe-45a6-480b-b7fa-c67712f42bba","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":14.726}
+{"ts":"2026-10-05T21:02:55.128Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"8a0fde9c-ac1e-4b84-aa19-2c4543915edb","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":15.329}
+{"ts":"2026-10-05T21:02:55.132Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"8a0fde9c-ac1e-4b84-aa19-2c4543915edb","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":19.17}
+{"ts":"2026-10-05T21:02:55.136Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"0c5d45fe-45a6-480b-b7fa-c67712f42bba","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":9.667}
+{"ts":"2026-10-05T21:02:55.140Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0434612f-b37c-468e-8367-ecf24a82fa5f","method":"GET","routePath":"/web-api/alerts","upstreamPath":"/api/alerts","upstreamGroup":"alerts","statusCode":200,"durationMs":81.982}
+{"ts":"2026-10-05T21:02:55.142Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"0c5d45fe-45a6-480b-b7fa-c67712f42bba","tenantId":"f06-8c48a3cf","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":15.553}
+{"ts":"2026-10-05T21:02:55.147Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"8a0fde9c-ac1e-4b84-aa19-2c4543915edb","method":"GET","routePath":"/web-api/alerts/taxonomy","upstreamPath":"/api/alerts/taxonomy","upstreamGroup":"alerts","statusCode":200,"durationMs":77.824}
+{"ts":"2026-10-05T21:02:55.159Z","service":"api-gateway","level":"error","event":"http_request_error","requestId":"6941612b-8b73-4476-99d3-14c47319f094","method":"GET","route":"/api/cameras/registry","statusCode":500,"message":"runtime-config owner token is not configured"}
+[Nest] 30844  - 06/10/2026, 2:32:55 am   ERROR [ProblemDetailsFilter] {"status":500,"method":"GET","url":"/api/cameras/registry","message":"Error: runtime-config owner token is not configured\\n    at runtimeConfigOwnerToken (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\common\\runtime-config-stream-policy.js:29:15)\\n    at listAuthoritativeStreamPolicies (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\common\\runtime-config-stream-policy.js:39:44)\\n    at CamerasService.withAuthoritativeStreamPolicies (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\api\\cameras\\cameras.service.js:122:161)\\n    at CamerasService.registry (E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway\\dist\\api\\cameras\\cameras.service.js:63:21)\\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"}
+{"ts":"2026-10-05T21:02:55.161Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"6941612b-8b73-4476-99d3-14c47319f094","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":500,"durationMs":89.944}
+{"ts":"2026-10-05T21:02:55.172Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0c5d45fe-45a6-480b-b7fa-c67712f42bba","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":87.102}
+{"ts":"2026-10-05T21:02:55.174Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"ef6c722d-d74f-4647-84ba-1afa18e2217c","method":"GET","routePath":"/web-api/agents","upstreamPath":"/api/agents","upstreamGroup":"topology","statusCode":200,"durationMs":99.793}
+{"ts":"2026-10-05T21:02:55.188Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e0eea16e-55bb-4cff-ba43-68429606e8d3","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"topology","statusCode":200,"durationMs":105.601}

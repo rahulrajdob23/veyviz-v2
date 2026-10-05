@@ -1,0 +1,44 @@
+{
+  "kind": "A03-A07-closed-pane-oracle-delta",
+  "at": "2026-10-05T21:33:21.384Z",
+  "passed": true,
+  "fourSyntaxNoUndef": true,
+  "failedActual": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-picker-actual-2026-10-05T21-29-25.308Z.json",
+    "sha256": "9dac8a5e52ad2fd2e2167379f67d44db7a2a75c80e63e3b0c28d2fc6b665efd2"
+  },
+  "nativeDOMFromFailedActual": {
+    "ariaHidden": "true",
+    "inert": "",
+    "classTranslation": "translate-x-full",
+    "offViewportStillPlaywrightVisible": true
+  },
+  "sharedMainColdHelper": true,
+  "actualEscapeStillRequired": true,
+  "closedContract": [
+    "aria-hidden=true",
+    "inert attribute",
+    "actual opener focused",
+    "actual bounding box off viewport",
+    "Tab focus outside pane"
+  ],
+  "cameraChecksPersistBeforeClose": true,
+  "priorPartialProof": {
+    "siteBootstrapCompleted": true,
+    "cameraGET200": true,
+    "cameraPanelAssertionsReachedClose": true,
+    "closeOracleFailed": true,
+    "familyCompleted": false,
+    "floorStepsCompleted": false
+  },
+  "owners": 0,
+  "writes": 0,
+  "flows": 0,
+  "authReads": 0,
+  "sourceChanges": 0,
+  "builds": 0,
+  "inheritedDelta": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-picker-delta-check-20261006.json",
+    "sha256": "0d175f74b3e55f84ae3b7855317ba3a13f4ad9360cf0080cd9d8eb09b3766275"
+  }
+}

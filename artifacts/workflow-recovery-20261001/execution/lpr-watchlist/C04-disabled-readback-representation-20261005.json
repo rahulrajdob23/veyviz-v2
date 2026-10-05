@@ -1,0 +1,36 @@
+{
+  "readOnly": true,
+  "businessWrites": 0,
+  "currentProfileSHA256": "ed3734e556249e2d6153c3dcff3e696511d7ec330dcbf681acf49de8b09ffcae",
+  "changes": [
+    {
+      "field": "attachments.0.meta.storageKey",
+      "retainedType": "undefined",
+      "rawType": "null"
+    },
+    {
+      "field": "attachments.0.meta.storageBucket",
+      "retainedType": "undefined",
+      "rawType": "null"
+    },
+    {
+      "field": "attachments.0.meta.embeddingId",
+      "retainedType": "undefined",
+      "rawType": "null"
+    },
+    {
+      "field": "attachments.0.storage",
+      "retainedType": "undefined",
+      "rawType": "null"
+    },
+    {
+      "field": "alertPolicy.notifications",
+      "retainedType": "undefined",
+      "rawType": "object"
+    }
+  ],
+  "id": "C04-person-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "enabled": false,
+  "similarityThreshold": 0.9,
+  "updatedAt": "2026-10-05T16:27:51.046Z"
+}

@@ -1141,7 +1141,7 @@ export default function AlertsPage() {
     [filtersState.filters, page, limit, searchParams],
   );
 
-  const { alerts, loading, error, total } = useAlerts(queryFilters);
+  const { alerts, loading, error, total, updatedAt, stale } = useAlerts(queryFilters);
   const { taxonomy, taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
   // Single source for inventory cameras — do NOT add a second useInventoryCameras() call
   const {
@@ -1150,15 +1150,7 @@ export default function AlertsPage() {
     error: inventoryCamerasError,
   } = useInventoryCameras();
   const liveRows = useAlertsStream((state) => state.rows);
-  const connect = useAlertsStream((state) => state.connect);
-  const disconnect = useAlertsStream((state) => state.disconnect);
-
-  useEffect(() => {
-    connect();
-    return () => {
-      disconnect();
-    };
-  }, [connect, disconnect]);
+  const connected = useAlertsStream((state) => state.connected);
 
   const alertTypeMessages = useMemo(() => {
     if (!isMessageRecord(messages)) {
@@ -1820,6 +1812,20 @@ export default function AlertsPage() {
           </p>
         )}
         {/* Live badge strip above table — mobile visible since TopBar PanelRight handles filter trigger */}
+        <p
+          className="text-muted-foreground text-xs"
+          role="status"
+          data-testid="alerts-sync-status"
+          data-stale={!connected || stale}
+        >
+          {!connected || stale ? t('live.stale') : t('live.synchronized')}
+          {updatedAt !== null && (
+            <time dateTime={new Date(updatedAt).toISOString()} data-testid="alerts-last-updated">
+              {' · '}
+              {t('live.lastUpdated', { time: new Date(updatedAt).toLocaleTimeString() })}
+            </time>
+          )}
+        </p>
         {liveOnlyCount > 0 && (
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
@@ -2253,7 +2259,13 @@ export default function AlertsPage() {
         <AlertSheet
           alert={
             selectedAlert && selectedAlertTenantRef.current === tenantId
-              ? (combinedAlerts.find((alert) => alert.id === selectedAlert.id) ?? selectedAlert)
+              ? (combinedAlerts.find((alert) =>
+                  queryFilters.view !== 'events' &&
+                  !queryFilters.alertId &&
+                  selectedAlert.incidentId
+                    ? alert.incidentId === selectedAlert.incidentId
+                    : alert.id === selectedAlert.id,
+                ) ?? selectedAlert)
               : null
           }
           navigationSearch={searchParams?.toString() ?? ''}

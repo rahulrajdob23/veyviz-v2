@@ -1,0 +1,184 @@
+{
+  "kind": "A03-A07-retained-complete-zero-effect-guard",
+  "at": "2026-10-05T21:14:37.482Z",
+  "passed": true,
+  "owners": 0,
+  "flows": 0,
+  "writes": 0,
+  "keysGenerated": 0,
+  "checks": [
+    {
+      "name": "six_syntax_no_undef",
+      "passed": true
+    },
+    {
+      "name": "common_all_original_pins_historical_consent_standing_scope_current_Web_IAM_bounded_reviewed_Forensics_source_dist",
+      "passed": true,
+      "webBuildId": "25-KQoerk6D8KNRBwhJ48"
+    },
+    {
+      "name": "actual_latest_run13_DPAPI_3callbacks_2retained_signers",
+      "passed": true
+    },
+    {
+      "name": "all_5business_8Forensics_raw_exact_original_versions_customtype_noobservation_admission",
+      "passed": true
+    },
+    {
+      "name": "literal_native_main_independent_cold_no_A02_UI_replay_no_business_seed",
+      "passed": true,
+      "threeOriginalMeasurementEvents": [
+        7,
+        8,
+        9
+      ],
+      "acceptance": false
+    }
+  ],
+  "prefix": {
+    "passed": true,
+    "collections": 5,
+    "recognitions": 2,
+    "visits": 2,
+    "decisions": 7,
+    "customAlerts": 2,
+    "testOnlyJobs": 2,
+    "policies": 4,
+    "writes": 0,
+    "inventorySHA256": "8771caf75356f1141c65b7e070ec033651a20a2e4bf28f08e57d0643b00c3a26",
+    "forensics": {
+      "originalSHA256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+      "currentThreeTableSHA256": "0368c2421ed0fc4760b1722b89aa43230e07200f37dce9958a75bf15aa427b01",
+      "currentEightTableSHA256": "8813d7712927596909b20d78ab0af254588923f79777895eb9f4c935ef29e050",
+      "enumeratedOriginalLeafTransitions": [
+        {
+          "path": "forensics_searches[0].updated_row_at",
+          "before": "2026-10-05T18:49:26.512Z",
+          "after": "2026-10-05T20:10:46.701Z"
+        },
+        {
+          "path": "forensics_searches[1].updated_row_at",
+          "before": "2026-10-05T18:49:26.659Z",
+          "after": "2026-10-05T20:10:46.840Z"
+        },
+        {
+          "path": "forensics_searches[2].updated_row_at",
+          "before": "2026-10-05T18:49:26.743Z",
+          "after": "2026-10-05T20:10:46.937Z"
+        },
+        {
+          "path": "forensics_search_tasks[0].task_json.callbackHistory.items.0.processedAt",
+          "before": "2026-10-05T18:49:26.520Z",
+          "after": "2026-10-05T18:49:26.512Z"
+        },
+        {
+          "path": "forensics_search_tasks[0].updated_row_at",
+          "before": "2026-10-05T18:49:26.512Z",
+          "after": "2026-10-05T20:10:46.701Z"
+        },
+        {
+          "path": "forensics_search_tasks[1].task_json.callbackHistory.items.0.processedAt",
+          "before": "2026-10-05T18:49:26.667Z",
+          "after": "2026-10-05T18:49:26.659Z"
+        },
+        {
+          "path": "forensics_search_tasks[1].updated_row_at",
+          "before": "2026-10-05T18:49:26.659Z",
+          "after": "2026-10-05T20:10:46.840Z"
+        },
+        {
+          "path": "forensics_search_tasks[2].task_json.callbackHistory.items.0.processedAt",
+          "before": "2026-10-05T18:49:26.749Z",
+          "after": "2026-10-05T18:49:26.743Z"
+        },
+        {
+          "path": "forensics_search_tasks[2].updated_row_at",
+          "before": "2026-10-05T18:49:26.743Z",
+          "after": "2026-10-05T20:10:46.937Z"
+        },
+        {
+          "path": "forensics_results[0].result_row_id",
+          "before": "26733e12-15b3-4397-88ba-96c279b33243",
+          "after": "3a8e0a13-140c-46d8-814a-d09b586b6cfd"
+        },
+        {
+          "path": "forensics_results[0].created_at",
+          "before": "2026-10-05T18:49:26.512Z",
+          "after": "2026-10-05T20:10:46.701Z"
+        },
+        {
+          "path": "forensics_results[0].updated_at",
+          "before": "2026-10-05T18:49:26.512Z",
+          "after": "2026-10-05T20:10:46.701Z"
+        }
+      ],
+      "peopleRows": 3,
+      "evidenceRows": 8,
+      "callbackRows": 3,
+      "readAudits": 3,
+      "allCapturedBusinessFieldsUnchanged": true,
+      "mediaDomainFieldsExact": true,
+      "historicalUncapturedUUIDGap": "Original raw custody did not include people/evidence/source/callback/audit row preimages; previous synthetic snapshot UUIDs cannot be asserted preserved. Current exact eight-table rows now retained for unchanged literal A02 before/after guard.",
+      "historicalForensicsGETRewriteRetained": true,
+      "nativeReadProjectionRepairCurrent": true,
+      "fullA09Accepted": false,
+      "allCurrentRawRowsExact": true,
+      "writes": 0
+    }
+  },
+  "literalAdmission": {
+    "passed": true,
+    "rawSHA256": "2eb5cca0212725d68fcc628b286abd29bc79be644b334123c9f90da6fcd3dc12",
+    "currentVersions": [
+      {
+        "cameraId": "analytics-golden-26ad8a14-camera-one",
+        "version": 2
+      },
+      {
+        "cameraId": "analytics-golden-26ad8a14-camera-two",
+        "version": 1
+      }
+    ],
+    "retainedOldValue": 11,
+    "excludedDisabledValue": 99,
+    "customDetections": 2,
+    "customIncidents": 1,
+    "knownConfiguredSourceEvents": 0,
+    "recoveryObserved": false,
+    "knownSourceId": "ai:analytics-golden-26ad8a14-camera-one:analytics-golden-26ad8a14-no-observation:2:person:count_zone",
+    "secondaryGaugeEvents": 1,
+    "missingSourceConfigured": false,
+    "writes": 0
+  },
+  "nativeReadClientClosed": true,
+  "sessionAdmission": {
+    "valid": true,
+    "sessions": [
+      {
+        "human": "operator",
+        "idleRemainingMs": 565194,
+        "absoluteRemainingMs": 20109738,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "viewer",
+        "idleRemainingMs": 567753,
+        "absoluteRemainingMs": 20111710,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "foreign",
+        "idleRemainingMs": 568289,
+        "absoluteRemainingMs": 20112715,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      }
+    ],
+    "newCodeFlows": 0
+  }
+}

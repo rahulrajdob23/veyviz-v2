@@ -1,0 +1,49 @@
+{
+  "kind": "MR07-retained-human-tail-and-P04-native-contract-preparation",
+  "runtimeExecuted": false,
+  "humanLeaseRequired": true,
+  "familyAccepted": false,
+  "selectedNativeProof": "MR07-native-main-cold-partial-20261006.json",
+  "tenantId": "applying-01e1801c",
+  "mongoDatabase": "workflow_mr07_replay_5e651e30919c439b985fcbbfa6d2c1a3",
+  "cameraId": "camera-neither",
+  "incidentId": "9178007f-67c5-4af6-a311-6ba8b35f404e",
+  "detectionId": "rule-episode:235c271e82bb429a1644f154f9bbb2e858e3e39446aa868a5ddc315f0ff70b0d",
+  "notificationJobId": "6ac41b86bc523d6bde011c26",
+  "nativeHumanHelper": "MR07-human-identity-20261006.cjs",
+  "entryPoints": ["provision({keycloakBase,webUrl,cleanup,receipt,privateState})", "scope({iam,human,cleanup,receipt})"],
+  "newTargets": {
+    "realm": "applying-01e1801c; native404 absence required before creation",
+    "human": "one random mr07-reader-<uuid> with signed viewer role",
+    "humanClient": "hub-web only in new realm; authorization code enabled, direct grants and machine service account disabled",
+    "iamRoleAndBinding": "one new random camera-neither user role and binding in retained MR07 Mongo",
+    "actions": ["alerts.alerts.read", "alerts.stats.read", "camera.registry.read", "topology.sites.read", "topology.agents.read", "topology.zones.read"],
+    "ports": "ephemeral loopback native owners/Gateway/Web under serialized human lease",
+    "authRedis": "fresh owned Redis namespace/container only; never shared original Redis15",
+    "secrets": "new controlled test password/client secret stay in private memory; native callback sessions only"
+  },
+  "nativeAssembly": {
+    "reference": ["dashboard-alerts/DA06-human-native.cjs", "lpr-watchlist/W06-runtime-human-auth.cjs", "lpr-watchlist/W06-runtime-iam.cjs"],
+    "required": "reuse working native Analytics/DA Gateway assembly, RuntimeConfigService, Legal owner, Oidc/Roles/Permissions guards, scoped IAM and native Web25-K",
+    "notificationReadOwner": "AlertsDomainService constructor fifth parameter must be real DeliveryOutboxService over notification_delivery_jobs/notification_delivery_attempts; workers remain stopped",
+    "callbackProof": "real Keycloak authorization code callback; server-side session token verified through native JWKS, issuer, audience and subject",
+    "noCrossTenantSessionReuse": true
+  },
+  "humanOracle": {
+    "registeredApi": ["GET /api/alerts?view=events&cameraId=camera-neither", "GET /api/alerts?view=incidents&cameraId=camera-neither", "GET /api/alerts/incidents/9178007f-67c5-4af6-a311-6ba8b35f404e", "GET /api/alerts/<same-detection-id>/deliveries"],
+    "web": "actual /en/alerts list, same alert-row-<detectionId>, grouped incident/detail and notification shown as test mode; native browser cold reload",
+    "nativeDto": "grouped id equals latest detectionId; grouped incidentId equals owned incidentId",
+    "notification": "one native job/attempt, simulated AiSensy test_mode; zero real sends",
+    "ownerGuard": "seal detection, incident, outbox and notification records before/after human reads"
+  },
+  "P04": {
+    "machineIdentity": "retained actual worker-applying certificate/private DPAPI input; original identity DB unchanged",
+    "machineToHuman": "real mTLS certificate GET registered /api/iam/me without human bearer; native OidcGuard must return401",
+    "humanToMachine": "genuine human bearer POST registered /api/topology/measurement-frames/v2 with actual retained canonical frame, no machine certificate; native denial before measurement/outbox write",
+    "associationRevocation": "fresh identity clone/native camera IAM binding only; establish actual machine admission, delete exact owned machine camera binding through native IamService, then same certificate denied; original certificate registry untouched",
+    "requiredProof": "native registered route, real TLS peer context, no header or req.user fabrication; denied requests leave owner data exact;404 excluded",
+    "runtimeExecuted": false
+  },
+  "restoration": ["close genuine sessions and owned contexts", "delete only new human binding/role", "delete only newly created applying realm/client/user", "close owned native apps/Web/Redis", "drop only fresh identity/audit PG clone if P04 requires it", "preserve retained MR07 business IDs and original DB seals"],
+  "firstMissingRuntimeContract": "serialized genuine human lease and native Gateway/Web graph for applying-01e1801c; notification owner requires real fifth DeliveryOutboxService parameter"
+}

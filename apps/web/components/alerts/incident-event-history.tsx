@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
+import { useAlertsStream } from '@/store/alertsStream';
 
 type SourceEvent = {
   id?: string;
@@ -23,32 +24,48 @@ export function IncidentEventHistory({
   const [events, setEvents] = useState<SourceEvent[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const connectionRevision = useAlertsStream((state) => state.connectionRevision);
 
-  if (!incidentId) return null;
+  useEffect(() => {
+    setEvents(null);
+  }, [incidentId]);
 
-  const load = () => {
-    if (events || loading) return;
+  useEffect(() => {
+    if (!incidentId || !open) return;
+    const controller = new AbortController();
     setFailed(false);
     setLoading(true);
     fetch(`/web-api/alerts/incidents/${encodeURIComponent(incidentId)}`, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal,
     })
       .then(async (response) => {
         if (!response.ok) throw new Error(`incident_${response.status}`);
         return (await response.json()) as { sourceEvents?: SourceEvent[] };
       })
       .then((result) => {
+        if (controller.signal.aborted) return;
         if (!Array.isArray(result.sourceEvents)) throw new Error('invalid_source_events');
         setEvents(result.sourceEvents);
       })
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false));
-  };
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [incidentId, detectionCount, connectionRevision, open, retry]);
+
+  if (!incidentId) return null;
 
   return (
     <details
       className="border-border/60 rounded-md border px-3 py-2 text-xs"
-      onToggle={(event) => event.currentTarget.open && !failed && load()}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="text-foreground cursor-pointer font-medium">
         {t('detectionHistory', { count: detectionCount ?? 0 })}
@@ -58,7 +75,11 @@ export function IncidentEventHistory({
         {failed && (
           <div role="alert" className="space-y-2">
             <p className="text-destructive">{t('historyUnavailable')}</p>
-            <button type="button" onClick={load} className="text-primary underline">
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="text-primary underline"
+            >
               {t('historyRetry')}
             </button>
           </div>
