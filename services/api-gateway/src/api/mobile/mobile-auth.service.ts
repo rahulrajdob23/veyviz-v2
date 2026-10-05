@@ -457,10 +457,31 @@ export class MobileAuthService {
       );
     }
     if (!response.ok) {
+      if (response.status === 429 || response.status >= 500) {
+        throw new ServiceUnavailableException(
+          'mobile identity service unavailable',
+        );
+      }
+      let error: unknown;
+      try {
+        error = (await response.json())?.error;
+      } catch {
+        // A malformed error body must not replace the HTTP failure or expose it.
+      }
+      if (error === 'invalid_client' || error === 'unauthorized_client') {
+        throw new ServiceUnavailableException(
+          'mobile identity service unavailable',
+        );
+      }
       throw new UnauthorizedException('mobile authentication failed');
     }
-    const token = (await response.json()) as KeycloakTokenResponse;
-    if (!token.access_token || !token.refresh_token) {
+    let token: KeycloakTokenResponse;
+    try {
+      token = (await response.json()) as KeycloakTokenResponse;
+    } catch {
+      throw new ServiceUnavailableException('mobile identity response invalid');
+    }
+    if (!token?.access_token || !token.refresh_token) {
       throw new ServiceUnavailableException(
         'mobile identity response incomplete',
       );

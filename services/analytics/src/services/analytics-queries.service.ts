@@ -621,19 +621,29 @@ export class AnalyticsQueriesService {
 
     const livePerimeters = perimeters
       .filter((item) => item.type === 'perimeter')
-      .map((item) => ({
+      .map((item) => {
+        const metrics = item as typeof item & Record<string, unknown>;
+        return {
         id: String(item.id ?? ''),
         name: String(item.label ?? item.slug ?? item.id ?? ''),
         category: this.cameraLensCategory(item),
         zoneName: String(item.zoneName ?? item.zoneId ?? ''),
         directReading: currentObservation(item.latestCount, item.lastUpdated),
+        unit: item.objectClass === 'person' ? 'people' as const : item.objectClass === 'vehicle' ? 'vehicles' as const : null,
+        aiRuleIntent: item.aiRuleIntent,
+        // Last measured fields retain their common source time; status governs current availability.
+        occupancy: finiteNonNegative(metrics.occupancy),
+        queueDepth: finiteNonNegative(metrics.queueDepth),
+        subjectCount: finiteNonNegative(metrics.subjectCount),
+        dwellSeconds: finiteNonNegative(metrics.dwellSeconds),
         status:
           currentObservation(item.latestCount, item.lastUpdated) === null
             ? ('unavailable' as const)
             : ('available' as const),
         isStale: !item.lastUpdated || isStale(item.lastUpdated),
         ...(item.lastUpdated ? { lastUpdated: item.lastUpdated } : {}),
-      }));
+        };
+      });
 
     return {
       cameraId,

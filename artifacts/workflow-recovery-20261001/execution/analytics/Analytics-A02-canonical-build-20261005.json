@@ -1,0 +1,27 @@
+{
+  "at": "2026-10-05T10:37:21.2054086Z",
+  "command": "rtk proxy pnpm --filter @veyviz/analytics build",
+  "actualExit": 0,
+  "admissionFreeMiB": 2441,
+  "heapMiB": 768,
+  "sourceAndDist": [
+    {
+      "path": "services/analytics/src/services/analytics-queries.service.ts",
+      "sha256": "cbe359fc55bb7339c9668cfc5e1bfb221222660719dd08ed6d32f0dd3b571c48"
+    },
+    {
+      "path": "services/analytics/dist/services/analytics-queries.service.js",
+      "sha256": "c1101a01877d38981a73647430e0a7b70077c1290643c34aa3004310cc966c97"
+    },
+    {
+      "path": "apps/web/components/analytics/camera-analytics-panel.tsx",
+      "sha256": "6a79468b9280534cfc7db5746de8349f94b02bdc39db96f741c6ca1c41f14747"
+    },
+    {
+      "path": "apps/web/i18n/messages/analytics.ts",
+      "sha256": "68d793a61f055ad1a50f277113b9e79aaad83a181e9df388eb2f9d9dcb13988d"
+    }
+  ],
+  "deployed": false,
+  "familyAccepted": false
+}

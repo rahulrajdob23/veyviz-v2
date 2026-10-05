@@ -1611,6 +1611,30 @@ describe('AnalyticsQueriesService direct-reading availability', () => {
     );
   });
 
+  it('preserves measured vector units and source time without replacing stale availability', async () => {
+    const now = Date.now();
+    const perimeterModel = { find: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([
+      { id: 'queue', type: 'perimeter', objectClass: 'person', aiRuleIntent: 'queue_zone', latestCount: 8, occupancy: 23, queueDepth: 8, subjectCount: 23, lastUpdated: now },
+      { id: 'dwell', type: 'perimeter', objectClass: 'person', aiRuleIntent: 'dwell_zone', latestCount: 3, subjectCount: 3, dwellSeconds: 90, lastUpdated: now },
+      { id: 'restricted-stale', type: 'perimeter', objectClass: 'person', aiRuleIntent: 'restricted_zone', latestCount: 4, occupancy: 4, subjectCount: 4, dwellSeconds: 15, lastUpdated: now - 600001 },
+      { id: 'zero', type: 'perimeter', objectClass: 'person', latestCount: 0, occupancy: 0, subjectCount: 0, lastUpdated: now },
+      { id: 'unknown', type: 'perimeter', latestCount: 2, occupancy: -1, queueDepth: Number.NaN, dwellSeconds: Number.POSITIVE_INFINITY, lastUpdated: now },
+    ]) }) };
+    const service = serviceWithModels({ perimeterModel, alertModel: { aggregate: jest.fn().mockResolvedValue([]) } });
+    const result = await service.getCameraAnalytics('tenant-a', 'cam-1');
+    expect(result.livePerimeters).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'queue', directReading: 8, occupancy: 23, queueDepth: 8, subjectCount: 23, dwellSeconds: null, unit: 'people', lastUpdated: now, status: 'available' }),
+      expect.objectContaining({ id: 'dwell', directReading: 3, subjectCount: 3, dwellSeconds: 90, occupancy: null, unit: 'people' }),
+      expect.objectContaining({ id: 'restricted-stale', directReading: null, occupancy: 4, subjectCount: 4, dwellSeconds: 15, lastUpdated: now - 600001, unit: 'people', isStale: true, status: 'unavailable' }),
+      expect.objectContaining({ id: 'zero', directReading: 0, occupancy: 0, subjectCount: 0, unit: 'people', status: 'available' }),
+      expect.objectContaining({ id: 'unknown', unit: null, occupancy: null, queueDepth: null, dwellSeconds: null }),
+    ]));
+    for (const item of result.livePerimeters) {
+      expect(item).not.toHaveProperty('density');
+      expect(item).not.toHaveProperty('capacityPercent');
+    }
+  });
+
   it('does not rank zones from mutable lifetime boundary counters', async () => {
     const now = Date.now();
     const perimeterModel = {

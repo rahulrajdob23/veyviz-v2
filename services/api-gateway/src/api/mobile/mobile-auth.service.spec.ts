@@ -564,6 +564,96 @@ describe('MobileAuthService', () => {
     expect(auditText).not.toContain('broker-secret');
   });
 
+  describe('token endpoint failure classification', () => {
+    const device = {
+      deviceId: 'device-identifier-1234',
+      platform: 'android' as const,
+      appVersion: '1.0.0',
+    };
+    const requests = {
+      code: (service: MobileAuthService) =>
+        service.exchangeCode({
+          tenantId: 'kgf',
+          code: 'authorization-code',
+          codeVerifier: 'a'.repeat(43),
+          nonce: 'n'.repeat(32),
+          redirectUri: 'veyviz://auth/callback',
+          device,
+        }),
+      credentials: (service: MobileAuthService) =>
+        service.login({
+          tenantId: 'kgf',
+          email: 'sensitive@example.com',
+          password: 'never-log-this-password',
+          device,
+        }),
+      refresh: (service: MobileAuthService) =>
+        service.refresh({
+          tenantId: 'kgf',
+          refreshToken: 'refresh-token-value',
+          sessionId: 'session-1',
+          deviceId: device.deviceId,
+          authMode: 'native-credential',
+        }),
+    };
+
+    beforeEach(() => {
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+      process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS = 'kgf';
+      process.env.MOBILE_OIDC_NATIVE_CLIENT_ID = 'hub-mobile-native-direct';
+      process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'broker-secret';
+      jest.spyOn(tenantState, 'verdictFor').mockResolvedValue({
+        decision: 'serve',
+        lifecycleState: 'ACTIVE',
+        reason: 'ACTIVE',
+      });
+    });
+
+    describe.each(Object.entries(requests))('%s', (_mode, request) => {
+      it.each([
+        [401, '{"error":"invalid_client","error_description":"broker-secret"}', 503],
+        [400, '{"error":"unauthorized_client","error_description":"sensitive@example.com"}', 503],
+        [400, '{"error":"invalid_grant","error_description":"never-log-this-password"}', 401],
+        [401, '{"error":"invalid_grant"}', 401],
+        [400, '{"error":"invalid_request"}', 401],
+        [400, '{"error_description":"invalid_client"}', 401],
+        [400, '{"error":{"invalid_client":true}}', 401],
+        [400, 'not-json', 401],
+        [400, 'null', 401],
+        [429, '{"error":"invalid_grant"}', 503],
+        [429, 'not-json', 503],
+        [500, '{"error":"invalid_grant"}', 503],
+        [503, 'not-json', 503],
+        [200, 'not-json', 503],
+        [200, 'null', 503],
+      ])('maps HTTP %s body %s to %s safely', async (status, body, expectedStatus) => {
+        global.fetch = jest.fn().mockResolvedValue(
+          new Response(body as string, { status: status as number }),
+        ) as typeof fetch;
+        const service = new MobileAuthService(iam as never, jwtVerifier as never);
+        const logger = { log: jest.fn(), warn: jest.fn() };
+        Object.defineProperty(service, 'logger', { value: logger });
+
+        await expect(request(service)).rejects.toMatchObject({
+          status: expectedStatus,
+          message:
+            status === 200
+              ? body === 'null'
+                ? 'mobile identity response incomplete'
+                : 'mobile identity response invalid'
+              : expectedStatus === 503
+                ? 'mobile identity service unavailable'
+                : 'mobile authentication failed',
+        });
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+        expect(jwtVerifier.verifyAssertion).not.toHaveBeenCalled();
+        expect(JSON.stringify(logger.warn.mock.calls)).not.toMatch(
+          /sensitive@example\.com|never-log-this-password|broker-secret|refresh-token-value/,
+        );
+      });
+    });
+  });
+
   afterAll(() => {
     process.env = originalEnv;
     global.fetch = originalFetch;
