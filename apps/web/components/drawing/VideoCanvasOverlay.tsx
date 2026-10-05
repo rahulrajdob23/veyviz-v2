@@ -2509,7 +2509,7 @@ export default function VideoCanvasOverlay() {
     }
 
     let cancelled = false;
-    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    let timer: number | undefined;
     setLoadingCalibrationReadiness(true);
 
     const refreshReadiness = async () => {
