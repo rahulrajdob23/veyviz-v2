@@ -1,0 +1,36 @@
+{
+  "family": "C04",
+  "manifest": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-manifest.json",
+  "manifestSha256": "dc671e75c39fecc5c6761fa9e9aad5b987afae8e51532119afae23fee7d1924c",
+  "helperPinsVerified": 14,
+  "syntaxPassed": 8,
+  "pureGuards": {
+    "passed": true,
+    "checks": 20,
+    "runtime": false,
+    "businessWrites": 0,
+    "ownerImports": false,
+    "acceptance": false,
+    "qualification": "Pure lease/scope/full-profile image-adapter atomic index guards; controlled PNG test input, not product response or acceptance evidence."
+  },
+  "negativeLease": {
+    "exitCode": 1,
+    "expectedGuard": true,
+    "businessWrites": 0,
+    "ownerImports": 0
+  },
+  "prerequisite": "Actual native private image read for every eligible profile from original owned W06 SDK bytes; admission stops before C04 writes if unavailable.",
+  "effects": [
+    "One native profile with decoded retained +5 second PNG; edit threshold then disable; same approved clone/tenant/site/camera.",
+    "One native qualifying Alert/incident/Watchlist projection/workflow and one native sandbox delivery job/attempt.",
+    "New C04-owned media PNG/PDF objects; one native frozen report, existing same-window baseline facts explicitly included.",
+    "Native Watchlist Redis projection/change stream and own durable worker index; no client registry/certificate/identity/password/permission/Legal writes."
+  ],
+  "principal": "Controlled native internal-token principal in local process; not human OIDC, machine mTLS, IAM grant proof, phone or staging.",
+  "authFlows": 0,
+  "securityWrites": 0,
+  "externalMessages": 0,
+  "runtimeStarted": false,
+  "acceptance": false,
+  "command": "node artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-main.cjs E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-manifest.json"
+}

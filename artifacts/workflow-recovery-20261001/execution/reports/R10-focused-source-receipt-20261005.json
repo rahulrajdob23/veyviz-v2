@@ -1,0 +1,61 @@
+{
+  "schema": "r10-focused-source-check.v1",
+  "sourceRoot": "E:/vw/wf-r17",
+  "sourceCommit": "a6ab7377430bbcd76c2ec8d73bbed0eb937b9300",
+  "acceptedFamily": false,
+  "sourceDiffCheck": "passed",
+  "before": {
+    "log": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R10-focused-before.log",
+    "failed": 5,
+    "scope": "checkpoint identity and owner contract regressions",
+    "exit": 1
+  },
+  "after": [
+    {
+      "passedSuites": 5,
+      "passedTests": 44,
+      "log": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R10-focused-after.log",
+      "exit": 1,
+      "failedSuiteCause": "unchanged Alert.category isolated-transpile metadata; ../../models import missed runner mapping"
+    },
+    {
+      "log": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R10-domain-focused-after.log",
+      "passedSuites": 1,
+      "passedTests": 13,
+      "scope": "only affected Alerts domain suite; unchanged metadata mapper corrected",
+      "exit": 0
+    }
+  ],
+  "verifiedCurrentTests": 57,
+  "checks": [
+    "unknown projection revision basis rebuilt from verified v2 snapshot",
+    "controlled v1 legacy checkpoint rebuilt without claiming native persisted v1 history",
+    "unadvertised or wrong snapshot rejected before mutation",
+    "wrong change-page contract rejected before reset/apply",
+    "snapshot overflow preserves derived rows",
+    "native total-row cap 10000 and limit+1 guard",
+    "overflow refuses coverage without changing durable history checkpoint",
+    "existing history owner/consumer regressions"
+  ],
+  "pending": [
+    "canonical isolated Alerts and Reports builds",
+    "actual retained native gap and contract repair main",
+    "independent cold native proof",
+    "actual overflow refusal with original owner preservation"
+  ],
+  "runtimeStarted": false,
+  "ownedJestClosed": true,
+  "runner": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R10-focused-isolated.ps1",
+  "files": [
+    "E:/vw/wf-r17/services/alerts/src/domains/alerts/alerts.service.spec.ts",
+    "E:/vw/wf-r17/services/alerts/src/domains/alerts/alerts.service.ts",
+    "E:/vw/wf-r17/services/alerts/src/services/alerts-incident-changes.service.spec.ts",
+    "E:/vw/wf-r17/services/alerts/src/services/alerts-incident-changes.service.ts",
+    "E:/vw/wf-r17/services/reports/src/models/incident-projection.model.ts",
+    "E:/vw/wf-r17/services/reports/src/services/report-history-consumer.spec.ts",
+    "E:/vw/wf-r17/services/reports/src/services/report-history-owner.spec.ts",
+    "E:/vw/wf-r17/services/reports/src/services/report-incident-facts.ts",
+    "E:/vw/wf-r17/services/reports/src/services/report-incident-projection.service.spec.ts",
+    "E:/vw/wf-r17/services/reports/src/services/report-incident-projection.service.ts"
+  ]
+}
