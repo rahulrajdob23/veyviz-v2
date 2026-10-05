@@ -6,169 +6,64 @@
   "held": [],
   "rows": [
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/baseline/JEV-IAM-HIERARCHY-BOUNDARY-20261005.json",
-      "sha256": "1c1e6d9aada7acde8d5f254ea6f6d3372f62a56ad702e3f62acbb44af17a574f",
-      "bytes": 516
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/HIERARCHY-CHECKPOINT-HOOK-20261005.md",
+      "sha256": "1d2e46550432a3074fdeca023eeeafa0bf491039013e9a40368027a3c5dc7c64",
+      "bytes": 853
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint-r08-followup.cjs",
-      "sha256": "4351c129fcce38ba449bdc5802fa19fe31e2cdbae580149ae73abdf424aff855",
-      "bytes": 7734
+      "sha256": "3da278b4021f8257f25624760aee4e819f75081b18143a6df606d3050e1b92e3",
+      "bytes": 8154
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
-      "sha256": "c82a651c9c2dbe2588244686971b324e7199941633bd6dc0f2233c5bfcae2533",
-      "bytes": 666776
+      "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-native-expiry-mechanism-jev-20261005.json",
+      "sha256": "695d908840600535ade7a8137ead32edbba336fe6194c0f48be2508af3d024ee",
+      "bytes": 474
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-IAM-hierarchy-freeze-refresh.cjs",
-      "sha256": "05c035ee238b3f4aa36d9d7c24f28d8dcf499588102bfa54dfb09ebd5f31a1b6",
-      "bytes": 6465
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R10-LATE-TAIL-READINESS-20261005.md",
+      "sha256": "6bc6f8ecbbe0d2c4bdbedc398bdebe3be54622c22aadb8f7e3914578746f1831",
+      "bytes": 5710
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-IAM-hierarchy-native-readonly-proof-2026-10-05T08-25-29.711Z.json",
-      "sha256": "197ab49f59375d41ef1411748fff31e3421c01afe418a597449d6bb28f2a6f65",
-      "bytes": 47597
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-event-independent-cold.cjs",
+      "sha256": "0fcaad5ea045f15a6f39920ff2ed15d6f4194f1a26d9fc1ef057a2eeee215afd",
+      "bytes": 5276
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-IAM-hierarchy-native-readonly-proof.cjs",
-      "sha256": "eb6e728143ef85bc34e0b9632d367855457e8c77c04d773444f6b5f5f0e11eab",
-      "bytes": 7977
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-event-tail.cjs",
+      "sha256": "e9a1d11bf8b83a009856cc91ffd1f1ca653f3355d3a5212cb8872a060c3b85fa",
+      "bytes": 11584
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-topology.cjs",
-      "sha256": "de4801a5d6abf519c7f500ad1572225a9140a3a230d9d74ddc8a4bbf32927c9d",
-      "bytes": 4431
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-admission-20261005.json",
+      "sha256": "29d4c37378d4f18cbfb7ef2376fa3cfc84edb2480e234221358c8afa0b078a94",
+      "bytes": 4878
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-iam.cjs",
-      "sha256": "c78044e7ec04abfad723b643287bfc36275bb9764e805a72b208f85bdb566566",
-      "bytes": 9639
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-cold-343d94ca-3a6c-4695-b677-0d06248a8214.json",
+      "sha256": "7aa873bc2ffe9d7a8256e05c804449430cd1e630134d805aa6a66b395b54a110",
+      "bytes": 793
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-gateway-build-20261005.json",
-      "sha256": "df99bc1b70ab3bb71a6c3cb65fa74bb32e7429b699c201a83e3f6c8e42016516",
-      "bytes": 410
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-main-343d94ca-3a6c-4695-b677-0d06248a8214.json",
+      "sha256": "0ae0dadd9004ed70e110902ec2e6aa1f77ee7629cdae5b6fa24a677c26d7aa7d",
+      "bytes": 5635
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-gateway-build-20261005.log",
-      "sha256": "2f694536d21935e4e8b71aab722e644fdf216593b290f57b26f10283f4ac1cf5",
-      "bytes": 1284
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-preparation-verification-20261005.json",
+      "sha256": "ae8e3f771e7e322d04084e381c959fb5b562c35dcf97a830bfe09ba9384c7ea2",
+      "bytes": 1199
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-iam-build-20261005.json",
-      "sha256": "55a3f5dd492af0ed96448125d9ea4f86eebac391f68cdf3a8f05e7866fdde88f",
-      "bytes": 398
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-iam-build-20261005.log",
-      "sha256": "d7dfe0481ae1b2e7063aa4aa7228e5965c1399e4ef5435afd172fe944d3233a0",
-      "bytes": 918
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-root-verification-20261005.json",
-      "sha256": "846b0978b00ba7c5754ff1d1fa2e4d34912c3807ea47bae2a8af871ea611fc81",
-      "bytes": 653
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-topology-build-20261005.json",
-      "sha256": "c3d8a2ae598a4e13d73c3981ee809cf2d5a4d1e05e837bc4075bf34bfc55a8f8",
-      "bytes": 408
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-topology-build-20261005.log",
-      "sha256": "c454fd82ac45bdb83ae2f4941f9483866a3e654ee62ff74e7dec67bb53975437",
-      "bytes": 192
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-owner-wiring-20261005.json",
-      "sha256": "8d5c644f7b39c748e5d87ac937a155aa315556f570d62971ba8bd3ea92b8afad",
-      "bytes": 2639
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-IAM-hierarchy-readonly-20261005.json",
-      "sha256": "940f1b85aafb820dc626392d51edf3c1affb34e04c88480e608a276c77924a8a",
-      "bytes": 462104
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-scoped-guard-cache-review-20261005.json",
-      "sha256": "20d48e67223abe89d9d6eafe869ab765fb476139aa6cff0afdf5899cb8ee4ac7",
-      "bytes": 3346
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-scoped-guard-integration-wiring-ready-20261005.json",
-      "sha256": "001aa0f204fc7c4a6de9111b826895bfc2f00a570c08a234e2b4883f36f37edc",
-      "bytes": 2292
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-scoped-guard-postbuild-jest-config-20261005.json",
-      "sha256": "ed36a8b0589dcf1d9c7a4648ed466ba7b9f19a461c4f626b1fc27bc9c01f97c6",
-      "bytes": 937
-    },
-    {
-      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-scoped-guard-postbuild-jest-results-20261005.json",
-      "sha256": "4108f6f747c75a3a0673bc5c54a51a511faeb217dc99267d4328dd24b00620db",
-      "bytes": 99104
+      "path": "artifacts/workflow-recovery-20261001/execution/security/P04-readiness-20261005.md",
+      "sha256": "763df06aa6493e81204d706b93125b331fbf1b1072be802f3648c079c2e5efd5",
+      "bytes": 1314
     },
     {
       "path": "context/CURRENT_TASK.md",
-      "sha256": "5d9709ef69d708867f48ffeb06f783950aa182501029574a9332fb2597f82404",
-      "bytes": 7377
-    },
-    {
-      "path": "services/api-gateway/src/auth/permissions-resolver.service.spec.ts",
-      "sha256": "5d1c269d63f0342deaddd707ef7a4ccab3fff7e54e04e2a054fef95b56e65fb5",
-      "bytes": 18734
-    },
-    {
-      "path": "services/api-gateway/src/auth/permissions-resolver.service.ts",
-      "sha256": "d6fe0a4c154c2eaa880d636b61fff888fc35447345b5675c53385ee537c0ba71",
-      "bytes": 21932
-    },
-    {
-      "path": "services/api-gateway/src/auth/permissions.guard.spec.ts",
-      "sha256": "6a3bb1c75d1f342cdc5e73a25a2595e9670e19764c4d15dddbfeadd7fa6ef65c",
-      "bytes": 58886
-    },
-    {
-      "path": "services/api-gateway/src/auth/permissions.guard.ts",
-      "sha256": "a00aa763c34bb42ed60aa62507a61942a11e55f3f71e8d48aec2f19b2b3cd4d3",
-      "bytes": 20647
-    },
-    {
-      "path": "services/iam/src/clients/topology-camera-references.client.ts",
-      "sha256": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855",
-      "bytes": 2718
-    },
-    {
-      "path": "services/iam/src/domain/iam.authorization.hierarchy.spec.ts",
-      "sha256": "0c703b566ce259b8ca733c84a46c55c12084f405f4b3de4e08b71fc6dbfb8f88",
-      "bytes": 7038
-    },
-    {
-      "path": "services/iam/src/domain/iam.service.ts",
-      "sha256": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
-      "bytes": 118966
-    },
-    {
-      "path": "services/topology/src/domains/topology/topology.service.spec.ts",
-      "sha256": "13e5717f64013ada86aa480a73cb7f108c6f012a2c09c4c96df6a37ecb557760",
-      "bytes": 21159
-    },
-    {
-      "path": "services/topology/src/domains/topology/topology.service.ts",
-      "sha256": "053556b30c8fed5567325e1b5e19d522a559e707b6a6fb2ba6b19dec13353cc6",
-      "bytes": 43264
-    },
-    {
-      "path": "services/topology/src/services/topology-reference-validation.service.spec.ts",
-      "sha256": "1416ba2572f732c6e2106f8b1ec14ddf5c9685737bc01977242a0f2989d1c803",
-      "bytes": 4103
-    },
-    {
-      "path": "services/topology/src/services/topology-reference-validation.service.ts",
-      "sha256": "2c6b1d8dec12fbc924259092767e0b533c6a1e8ce758a21a744f133b07665a46",
-      "bytes": 8311
+      "sha256": "694cee8d55ec2583226127c131f3f0ef2aa6b857f4d6648f000df79ef625d62e",
+      "bytes": 8240
     }
   ]
 }

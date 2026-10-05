@@ -1,0 +1,14 @@
+{
+  "family": "R10",
+  "kind": "One independent fresh-process late-tail whole-store read; no owner starts/writes",
+  "mainReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R10-late-tail-main-343d94ca-3a6c-4695-b677-0d06248a8214.json",
+  "checks": [
+    "Exact native source/change/detection/receipt and later revision with older event-time independently present",
+    "Scoped detection +1; distinct incident unchanged; native v2 bucket delta agrees",
+    "Whole current store equals main after-custody; saved report/incident/catalog/journal prefixes equal before"
+  ],
+  "status": "passed",
+  "afterSha": "6ff5cf54806fc171cbb92bcf55dedbd291f73f36d8e5137e1dac1ebaadf5872a",
+  "cleanupClosed": true,
+  "capturedAt": "2026-10-05T07:53:20.751Z"
+}
