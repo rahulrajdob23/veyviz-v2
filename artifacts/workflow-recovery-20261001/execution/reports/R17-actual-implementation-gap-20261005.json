@@ -1,0 +1,65 @@
+{
+  "status": "actual_missing_history_provider_and_authority",
+  "acceptedFamily": false,
+  "sourceEdits": false,
+  "heavyRuntimeStarted": false,
+  "readOnlyMain": "R17-retained-forecast-main-1791200569976.json",
+  "readOnlyCold": "R17-retained-forecast-cold-1791200581340.json",
+  "actualRetainedObservations": {
+    "nativeOwnerChanges": 168,
+    "dailySourceCounts": "84 days constant2/day independently reconstructed through source revision168",
+    "availableStoredForecast": "Exact method, training range, four time-ordered held-out origins, zero MAE vs both baselines, horizon7, empirical bands and quality independently verified",
+    "nativeRenderer": "Current compiled enterprise HTML renderer displays stored forecast method/error/warning; no PDF regeneration",
+    "actualUnavailableSnapshot": "Frozen native Reports snapshot history_owner_unavailable; no forecast points",
+    "custody": "Main and fresh independent Mongo connection cold match complete original frozen row, original168 source rows and rendered HTML hashes; original frozen row unchanged",
+    "qualification": "Positive stored snapshot came from explicit synthetic adapter plus native snapshots.freeze, not actual ReportsService available generation. Constant history is not seasonal golden. No full acceptance."
+  },
+  "exactImplementationEvidence": [
+    {
+      "file": "services/reports/src/services/reports.service.ts",
+      "symbol": "readDetectionForecast",
+      "line": 541,
+      "finding": "Absent optional history reader returns unavailable. Reader result is adapted without allowSyntheticFixture, so synthetic fixture authority is refused."
+    },
+    {
+      "file": "services/reports/src/services/report-forecast-owner-adapter.ts",
+      "symbol": "REPORT_FORECAST_HISTORY_READER",
+      "line": 22,
+      "finding": "Exact symbol search finds declaration and optional injection only; no actual provider wiring. Adapter requires scope/revision-bound completeFrom/completeThrough and durable_owner_checkpoint, not oldest retained data."
+    },
+    {
+      "file": "services/reports/src/modules/reports.module.ts",
+      "symbol": "ReportsModule providers",
+      "line": 31,
+      "finding": "Existing ReportIncidentProjectionService and ReportsService providers; missing history authority reader."
+    }
+  ],
+  "smallestExistingOwnerCandidates": [
+    {
+      "file": "services/alerts/src/services/alerts-incident-changes.service.ts",
+      "symbols": ["appendInSession", "readSnapshot"],
+      "finding": "Actual atomic revision/source write and snapshot readConcern: snapshot. Snapshot baselineComplete checks all current source rows linked, but supplies no durable84-day interval/retention authority. Do not infer time completeness from it alone."
+    },
+    {
+      "file": "services/alerts/src/models/alerts-incident-change.model.ts",
+      "finding": "Existing durable tenant change cursor owner; candidate custody location if a real scope/retention/baseline invariant can support a coverage checkpoint. No unproved history label permitted."
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "symbols": ["alerts.incidents.changes.page.v2", "alerts.incidents.changes.snapshot.v2"],
+      "finding": "Existing guarded owner transport; prefer additive actual authority through existing native owner contract."
+    },
+    {
+      "file": "services/reports/src/services/report-incident-projection.service.ts",
+      "symbols": ["readFacts", "synchronize", "readProjection"],
+      "finding": "Existing revision-bound native source projection and timezone daily buckets. Reuse for84-day query; cannot create coverage authority."
+    },
+    {
+      "file": "services/reports/src/services/reports.service.ts",
+      "symbols": ["readIncidentFactsSource", "readDetectionForecast"],
+      "finding": "Existing native owner page/snapshot reader around lines403/413 and forecast consumer around541; candidate minimal shared reader reuse plus actual provider wiring."
+    }
+  ],
+  "nextExecutableReadOnlyCommand": "rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/R17-retained-native-forecast-readonly.cjs cold E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R17-retained-forecast-main-1791200569976.json",
+  "nextRequiredAction": "After A02 cleanup/source-freeze release, coordinator admits proper durable history authority/provider fix with focused review; then execute actual inadequate/seasonal sufficient Reports owner generation, stored backtest and rendered Web/PDF main/cold. No synthetic positive promotion or helper mutant replay."
+}

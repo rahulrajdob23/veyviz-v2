@@ -1,0 +1,218 @@
+[
+  {
+    "path": "context/CURRENT_TASK.md",
+    "sha256": "70439bfbfcec6b1d728b6b3e3f5f6506313f389468ba6601d2fdd7838a59dbc0"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+    "sha256": "6dbe9413ce810a4212b340951a50ab2347eec259feef20bd4ec19d512f7ad130"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/MATRIX-EXECUTION-STATUS.md",
+    "sha256": "408c029210eeb87de4ff1b9f9f987ee6eb9f4d39da3ade4146bb359deb87508a"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md",
+    "sha256": "f3ece91e8396839376f5fab3266011c9d0d25e57d63f79222c2a082b557329c4"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/R17-final-independent-verification.cjs",
+    "sha256": "5cf2f252516f650704f571789dea0ef642bcf64c7b1e48772d20b37d1b1a33df"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/R17-final-independent-verification.json",
+    "sha256": "6bc29f6630dd37384af6424de0f2100768b6fe4fdd4d999eb595214495998984"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/R17-close-qualified-workflow.cjs",
+    "sha256": "2ce4b7b30dd090a367b103cb9871e2735406a854c17474cc1f61cbf8dc09f562"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-actual-implementation-gap-20261005.json",
+    "sha256": "991fcc4f5509ae5713e79ca71ef33b72be119a40f8e9b851764d7efa6a52ab87"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-alerts-focused-isolated-20261005.log",
+    "sha256": "fc3fdf3e9a89b908fd758086d152c44d6d9371bdd626a48da313b0ef9f7d52f4"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-alerts-focused-native-models-20261005.log",
+    "sha256": "3734a84862eeb472b9d20466e2c7378f6029704233782f7361c2b1234b8652da"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-checkpoint-107d426e-58f0-4989-a9f5-0b2335f97058-cold.json",
+    "sha256": "3cb840a17706e68eaff73b0e71288c0944eb9612007ffe5f4c0cf343dcce3b07"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-checkpoint-107d426e-58f0-4989-a9f5-0b2335f97058.json",
+    "sha256": "a512245abb8c6fb67f22a66bbba56a0a1ef025a3d740f10edeebb78c5ef77677"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-checkpoint-d3a04c36-82a1-47e0-aa79-f18067f9ab36.json",
+    "sha256": "f29a79d37d9b37fae9cb910eed2c73dfb7515d732591ed162dc0162c281c526e"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-driver-clock-check.cjs",
+    "sha256": "15cad46803f077b148a184ca529de2de8679cdcc617c2f7a294049743fa176e5"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-driver-clock-check.json",
+    "sha256": "07db681fdc4c24b0b557086ca0dfb1273603dcc48604a5dc93f3ade5078a2c91"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-isolated-canonical-build.cjs",
+    "sha256": "99de47ae2e7c28aba8e517e6fc014420be3e982d3a6ee370793f3c7522137893"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-native-owner-checkpoint-cold.cjs",
+    "sha256": "cc3c9d13cc83ba2f113d438bc3955df5aa0448f79c6464eaac5f379d7913a099"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-native-owner-checkpoint-gate.cjs",
+    "sha256": "23d1e0633f523b0769a145353ca0077e1fc911db806a7431d413cc47432344f6"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-qualification-index-20261005.json",
+    "sha256": "808a78d52cda164a4d873fa160f5a8390ddaaa69d3997824d582197917e0cd9c"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-qualification-index.cjs",
+    "sha256": "bca9e8d9985af78128bfe89abb8925687afa77eb16f2497052c0d04eb49838b1"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-reports-final-focused-20261005.log",
+    "sha256": "67292084893fc43573639558bdc97c3eeddbb74c0d3f73e9eedebb6350045abb"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-reports-focused-consumer-20261005.log",
+    "sha256": "05d1495862eb893f822bf0606928586a28d612c4857407a1973d427da8f3b86e"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-reports-focused-isolated-20261005.log",
+    "sha256": "be4156c14c963efac2617c39ecbf752718c7d07fea68c556abdf89300514c916"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-reports-focused-sparse-certified-20261005.log",
+    "sha256": "468e3cd37ec415599d356fd6d5b43dcbedbf08cad99f34800e1633f83646fc5b"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-retained-forecast-cold-1791200581340.html",
+    "sha256": "96da8711fd0caf46064609747577f1a7ec085e4df5fab47671d6276d4767a250"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-retained-forecast-cold-1791200581340.json",
+    "sha256": "30742e1c38dbd2da4383ec09e4f810238e664052055fd11b62744938c01fefb4"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-retained-forecast-main-1791200569976.html",
+    "sha256": "96da8711fd0caf46064609747577f1a7ec085e4df5fab47671d6276d4767a250"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-retained-forecast-main-1791200569976.json",
+    "sha256": "06cea1aa39429a4fe5e9fa56df759078969cfba4ee9b37d14e65636a08f1fa0b"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-retained-native-forecast-readonly.cjs",
+    "sha256": "d433be02bccb4311b0a284a99fedfdb0a6391858972fb4289a7c60e793a90788"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-page-1.png",
+    "sha256": "963fa532e4455c1c3c9cbe0bed10a2100b39eb1e456770771d2569a880acbdd0"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-page-2.png",
+    "sha256": "9a68bfa7c7cccaf3102eb052f6251b5295942d485dc6c5ca2f6c680f4029379e"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204034810.json",
+    "sha256": "e1e716c00b0674a5f326f501923d2bbea499481c74985b58149fab3e49b82e7e"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-cold.json",
+    "sha256": "98162fa8c425b39a06c112211aa794fee9344b2e9562f342f55f8ee40ad2aee1"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-pdf-parity.json",
+    "sha256": "c4dd0c98de824a7136db522407686984fb47aed722bf02ad32592731adf688f1"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-cold-browser.log",
+    "sha256": "fe98fea4a54cf7322a3e07489e381a105b86cdfedf2c5d11a865c077e4589281"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-cold-ui.json",
+    "sha256": "b750dd958347053aac390f302f1b0e1334a600c7a19b4cff9433477e0e58a7c9"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-cold-ui.png",
+    "sha256": "204007d7a7d3000e835cc1e3b231ab33d44306d2a4a80d0c11716f9919d5544a"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-cold.json",
+    "sha256": "898a91233066f0e406eb4f9316c052446e66da2c8a6b0224e4541e0ce14094de"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-cold.log",
+    "sha256": "b5a25fd19cfdcdf99e856447976043e799a1f01d1168afe54eb8d154a1766869"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-main-browser.log",
+    "sha256": "cb163a71915fce5832b815a9f24250c04381baa63cd7ebbde7d47c5070ef574f"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-main-ui.json",
+    "sha256": "b750dd958347053aac390f302f1b0e1334a600c7a19b4cff9433477e0e58a7c9"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-main-ui.png",
+    "sha256": "75c9955a0e79956ee9ebd81a2fcfb99f131a39a2a881ebac1d2e2a751fb58a64"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-main.json",
+    "sha256": "c1e0da5f0d96934626e063d345d76d52a346f153f1d1d280076db6e3338ad400"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-main.log",
+    "sha256": "77363c5ff1e57292c983cef3ba8bf3b5db46fff9c73e7f4bc7a640ecccafe133"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460.json",
+    "sha256": "c2cd389629a46378cf45493f969a4a7f2653d35f62b847ccb06999fdd0453779"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed.json",
+    "sha256": "895feabf4db2f3c23f462c3f4efa1c46e1c26fa0cf6a7806b0763f9ec7d175cb"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909.html",
+    "sha256": "19be77d36b6322848a4f0a5179a81e26d3038b624bd1d1856b3867141bb476b7"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909.json",
+    "sha256": "e184490030a39cd965adf2902cf05e140d40fce93aa252996ad4a94d7285fc96"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909.pdf",
+    "sha256": "9f0286b0d85498894d912d12153e2f2be0134b2b696fc2b823fb6d154085e455"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-seasonal-native-cold.cjs",
+    "sha256": "0540b5471eb1897d6210ca19bbf35c6ce82d6732331865bcf7048ffa3cc62564"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-seasonal-native-generation.cjs",
+    "sha256": "1ea5da99c48e996136c5943b0fd6fcfa04908d9bb05beb74c7d419bb5eee99c5"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-web-frozen.config.cjs",
+    "sha256": "7f53fd5fad455dca502f0a21acdc7196566b49ccfe8d50869cbbcb7805813438"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-web-frozen.spec.ts",
+    "sha256": "a5dac40a512fae5a4376b322de5b61e8bd63970c431802f0277e7b05cc17c101"
+  },
+  {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R17-web-native-frozen-tail.cjs",
+    "sha256": "9f8ab5466d05a48aed7fe79dc8ff94b1d092c473f392b84b358ac7453d33bb54"
+  }
+]

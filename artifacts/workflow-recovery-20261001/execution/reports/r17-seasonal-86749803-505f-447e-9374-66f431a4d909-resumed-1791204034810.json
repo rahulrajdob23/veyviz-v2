@@ -1,0 +1,357 @@
+{
+  "completed": false,
+  "acceptedFamily": false,
+  "build": {
+    "sourceRoot": "E:/vw/wf-r17",
+    "commit": "5587e6f3942931d437803e9e5a65c47a7aa8c9d5",
+    "startedAt": "2026-10-05T12:23:37.616Z",
+    "completed": true,
+    "services": [
+      {
+        "service": "alerts",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\alerts-canonical-build.log"
+      },
+      {
+        "service": "reports",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\reports-canonical-build.log"
+      }
+    ],
+    "completedAt": "2026-10-05T12:24:23.877Z"
+  },
+  "tenantId": "r17-seasonal-86749803-505f-447e-9374-66f431a4d909",
+  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "resumedFrom": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed.json",
+  "simulatedClock": "Actual empty-owner first write at June30 18:30 UTC, then controlled Date constructors for 84 sensor days; Date.now stays real for driver liveness; no timestamp or checkpoint rewrite",
+  "checks": [
+    "Read original saved insufficient forecast; 715 retained detections require zero source writes"
+  ],
+  "limitations": [
+    "Actual authenticated local business-owner TCP; no human login or mTLS proof",
+    "Scoped mock sensor inputs and copied mock directory documents",
+    "Object SDK leaf uses retained local Mongo audit; no cloud upload, email or external messages",
+    "Protected Web Reports route still requires an admitted existing human session"
+  ],
+  "checkpointId": "742032cc-e8b2-4cc2-aec3-65249d1b5d20",
+  "retainedPrefixRows": 715,
+  "context": {
+    "tenantId": "r17-seasonal-86749803-505f-447e-9374-66f431a4d909",
+    "reportRunId": "RPT-r17-seasonal-86749803-505f-447e-9374-66f431a4d909-adequate",
+    "site": "site-a",
+    "timezone": "UTC",
+    "locale": "en",
+    "generatedAt": "2026-09-23T00:00:00.000Z",
+    "from": "2026-09-22T00:00:00.000Z",
+    "to": "2026-09-23T00:00:00.000Z"
+  },
+  "forecast": {
+    "status": "available",
+    "method": {
+      "version": "daily-detection-weekday-mean-v1",
+      "candidate": "weekday_past_mean",
+      "baselines": [
+        "lag7",
+        "trailing7_mean"
+      ],
+      "historyDays": 84,
+      "trainingDays": 56,
+      "heldOutOrigins": [
+        56,
+        63,
+        70,
+        77
+      ],
+      "horizonDays": 7,
+      "intervalMethod": "training_empirical_absolute_error",
+      "intervalLevel": 0.9,
+      "intervalLabel": "Empirical range; coverage is not guaranteed",
+      "minimumCalibrationErrors": 20
+    },
+    "scope": {
+      "metric": "daily_detection_count",
+      "unit": "detections",
+      "siteId": "site-a",
+      "timezone": "UTC",
+      "sourceRevision": "alerts.incidents.changes.page.v2@715",
+      "watermark": "715",
+      "capturedAt": "2026-09-23T00:00:00.000Z"
+    },
+    "completeness": {
+      "status": "complete",
+      "fromDay": "2026-07-01",
+      "throughDay": "2026-09-22",
+      "sourceRevision": "alerts.incidents.changes.page.v2@715",
+      "watermark": "715"
+    },
+    "calibration": [
+      {
+        "horizon": 1,
+        "sampleCount": 49,
+        "rank": 45,
+        "radius": 1
+      },
+      {
+        "horizon": 2,
+        "sampleCount": 48,
+        "rank": 45,
+        "radius": 1
+      },
+      {
+        "horizon": 3,
+        "sampleCount": 47,
+        "rank": 44,
+        "radius": 1
+      },
+      {
+        "horizon": 4,
+        "sampleCount": 46,
+        "rank": 43,
+        "radius": 1
+      },
+      {
+        "horizon": 5,
+        "sampleCount": 45,
+        "rank": 42,
+        "radius": 0.666666666666667
+      },
+      {
+        "horizon": 6,
+        "sampleCount": 44,
+        "rank": 41,
+        "radius": 0.666666666666667
+      },
+      {
+        "horizon": 7,
+        "sampleCount": 43,
+        "rank": 40,
+        "radius": 0.6666666666666665
+      }
+    ],
+    "quality": {
+      "accepted": true,
+      "candidateMae": 0.5252525252525252,
+      "signedBias": -0.025252525252525162,
+      "lag7Mae": 1,
+      "trailing7MeanMae": 3.5714285714285716,
+      "demonstratedGain": true,
+      "perHorizon": [
+        {
+          "horizon": 1,
+          "candidateMae": 0.5252525252525252,
+          "signedBias": -0.025252525252525193,
+          "lag7Mae": 1,
+          "trailing7MeanMae": 6
+        },
+        {
+          "horizon": 2,
+          "candidateMae": 0.5252525252525253,
+          "signedBias": -0.025252525252525304,
+          "lag7Mae": 1,
+          "trailing7MeanMae": 4
+        },
+        {
+          "horizon": 3,
+          "candidateMae": 0.5252525252525253,
+          "signedBias": -0.025252525252525304,
+          "lag7Mae": 1,
+          "trailing7MeanMae": 2
+        },
+        {
+          "horizon": 4,
+          "candidateMae": 0.5252525252525251,
+          "signedBias": -0.025252525252525082,
+          "lag7Mae": 1,
+          "trailing7MeanMae": 1
+        },
+        {
+          "horizon": 5,
+          "candidateMae": 0.5252525252525251,
+          "signedBias": -0.025252525252525082,
+          "lag7Mae": 1,
+          "trailing7MeanMae": 2
+        },
+        {
+          "horizon": 6,
+          "candidateMae": 0.5252525252525251,
+          "signedBias": -0.025252525252525082,
+          "lag7Mae": 1,
+          "trailing7MeanMae": 4
+        },
+        {
+          "horizon": 7,
+          "candidateMae": 0.5252525252525251,
+          "signedBias": -0.025252525252525082,
+          "lag7Mae": 1,
+          "trailing7MeanMae": 6
+        }
+      ]
+    },
+    "heldOutCoverage": [
+      {
+        "horizon": 1,
+        "covered": 4,
+        "total": 4
+      },
+      {
+        "horizon": 2,
+        "covered": 4,
+        "total": 4
+      },
+      {
+        "horizon": 3,
+        "covered": 4,
+        "total": 4
+      },
+      {
+        "horizon": 4,
+        "covered": 4,
+        "total": 4
+      },
+      {
+        "horizon": 5,
+        "covered": 4,
+        "total": 4
+      },
+      {
+        "horizon": 6,
+        "covered": 4,
+        "total": 4
+      },
+      {
+        "horizon": 7,
+        "covered": 4,
+        "total": 4
+      }
+    ],
+    "forecast": [
+      {
+        "horizon": 1,
+        "day": "2026-09-23",
+        "point": 2.5,
+        "lower": 1.5,
+        "upper": 3.5
+      },
+      {
+        "horizon": 2,
+        "day": "2026-09-24",
+        "point": 4.5,
+        "lower": 3.5,
+        "upper": 5.5
+      },
+      {
+        "horizon": 3,
+        "day": "2026-09-25",
+        "point": 6.5,
+        "lower": 5.5,
+        "upper": 7.5
+      },
+      {
+        "horizon": 4,
+        "day": "2026-09-26",
+        "point": 8.5,
+        "lower": 7.5,
+        "upper": 9.5
+      },
+      {
+        "horizon": 5,
+        "day": "2026-09-27",
+        "point": 10.5,
+        "lower": 9.833333333333332,
+        "upper": 11.166666666666668
+      },
+      {
+        "horizon": 6,
+        "day": "2026-09-28",
+        "point": 12.5,
+        "lower": 11.833333333333332,
+        "upper": 13.166666666666668
+      },
+      {
+        "horizon": 7,
+        "day": "2026-09-29",
+        "point": 14.5,
+        "lower": 13.833333333333334,
+        "upper": 15.166666666666666
+      }
+    ],
+    "trainingRange": {
+      "fromDay": "2026-07-01",
+      "throughDay": "2026-08-25"
+    }
+  },
+  "insufficientForecast": {
+    "status": "unavailable",
+    "method": {
+      "version": "daily-detection-weekday-mean-v1",
+      "candidate": "weekday_past_mean",
+      "baselines": [
+        "lag7",
+        "trailing7_mean"
+      ],
+      "historyDays": 84,
+      "trainingDays": 56,
+      "heldOutOrigins": [
+        56,
+        63,
+        70,
+        77
+      ],
+      "horizonDays": 7,
+      "intervalMethod": "training_empirical_absolute_error",
+      "intervalLevel": 0.9,
+      "intervalLabel": "Empirical range; coverage is not guaranteed",
+      "minimumCalibrationErrors": 20
+    },
+    "scope": {
+      "metric": "daily_detection_count",
+      "unit": "detections",
+      "siteId": "site-a",
+      "timezone": "UTC",
+      "sourceRevision": "alerts.incidents.changes.page.v2@120",
+      "watermark": "120",
+      "capturedAt": "2026-07-15T00:00:00.000Z"
+    },
+    "completeness": null,
+    "calibration": [],
+    "quality": {
+      "accepted": false,
+      "candidateMae": null,
+      "signedBias": null,
+      "lag7Mae": null,
+      "trailing7MeanMae": null,
+      "demonstratedGain": false,
+      "perHorizon": []
+    },
+    "heldOutCoverage": [],
+    "forecast": [],
+    "reason": "history_coverage_insufficient"
+  },
+  "oracle": {
+    "candidateMae": 0.5252525252525252,
+    "lag7Mae": 1,
+    "trailing7MeanMae": 3.5714285714285716,
+    "heldOutOrigins": [
+      56,
+      63,
+      70,
+      77
+    ],
+    "calibrationTrainingOnly": true
+  },
+  "kolkataOracle": {
+    "candidateMae": 0.5260732323232322,
+    "lag7Mae": 1,
+    "trailing7MeanMae": 3.5714285714285716,
+    "heldOutOrigins": [
+      56,
+      63,
+      70,
+      77
+    ],
+    "calibrationTrainingOnly": true
+  },
+  "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'history_owner_read_failed'\n- 'history_coverage_unavailable'\n           ^\n",
+  "errorStack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'history_owner_read_failed'\n- 'history_coverage_unavailable'\n           ^\n\n    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R17-seasonal-native-generation.cjs:115:285)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+  "connectionState": 1
+}

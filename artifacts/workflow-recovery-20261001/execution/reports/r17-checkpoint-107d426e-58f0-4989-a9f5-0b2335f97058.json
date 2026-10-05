@@ -1,0 +1,80 @@
+{
+  "at": "2026-10-05T12:27:14.527Z",
+  "completed": true,
+  "acceptedFamily": false,
+  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "tenantId": "r17-checkpoint-107d426e-58f0-4989-a9f5-0b2335f97058",
+  "simulatedClock": "Named BSON-compatible Date: owner epoch July1, then native July2 commit carrying July1 event time; no timestamp rewrite",
+  "compiledCustody": [
+    {
+      "file": "app.service",
+      "sourceSha256": "4df1322643d42bb1ae04b7f575c6b304843f0c50082071923e01787b91f62669",
+      "compiledSha256": "e2f3bebbc06a455a9d0c1318073a92d0eea8d18de1e417e2318ad093fb00e5db"
+    },
+    {
+      "file": "models/alerts-incident-change.model",
+      "sourceSha256": "2a9a06a32a250cf96e1620bb174b12b4cd55c1c3969c1ff663bb4507a0c1703a",
+      "compiledSha256": "2a149d0fe51c14760e687dca3272a5b798b3206fd80b3cd5a0ab723995a5205e"
+    },
+    {
+      "file": "services/alerts-incident-changes.service",
+      "sourceSha256": "7bf65d3f14afe9e735935a139eaff9965c203b0284a33dc39ff1ece1e6f1783e",
+      "compiledSha256": "cdefce4185cca815712e720abd580601b192d7a1c44e3da7a947816033e6a778"
+    }
+  ],
+  "build": {
+    "sourceRoot": "E:/vw/wf-r17",
+    "commit": "5587e6f3942931d437803e9e5a65c47a7aa8c9d5",
+    "startedAt": "2026-10-05T12:23:37.616Z",
+    "completed": true,
+    "services": [
+      {
+        "service": "alerts",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\alerts-canonical-build.log"
+      },
+      {
+        "service": "reports",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\reports-canonical-build.log"
+      }
+    ],
+    "completedAt": "2026-10-05T12:24:23.877Z"
+  },
+  "limitations": [
+    "Local native business owner and actual Topology TCP; no human identity or staging claim",
+    "Catalog documents are explicit scoped mock inputs copied from retained approved synthetic source",
+    "Notification/workflow/storage effects captured by leaf seams; no external messages",
+    "Correction is a controlled source transaction invoking actual append; public correction API not proved",
+    "No seasonal forecast generation, Web, PDF or R17 family acceptance"
+  ],
+  "checks": [
+    "Real owner transaction abort rolls back epoch before source insert",
+    "Same failed id retries through actual owner; concurrent first writes retain one immutable BSON Date checkpoint and native coverage",
+    "Native late-arrival event and atomic correction advance revision while immutable epoch persists",
+    "Owned journal retention fault invalidates durable checkpoint in real Mongo"
+  ],
+  "custody": {
+    "alerts": {
+      "count": 3,
+      "sha256": "12d79edde449f264c130024cca4866c40a3814c7753718c57e23b3b1c8575487"
+    },
+    "alert_incidents": {
+      "count": 1,
+      "sha256": "585efb07b08911fe9f83f2c7ce3749c774eca47d18d6812434694284e98195a4"
+    },
+    "alerts_incident_changes": {
+      "count": 3,
+      "sha256": "398772f58c19802bd21289a52bb99043bcfbd4c9fe86625abe6488e170f8813f"
+    },
+    "alerts_incident_change_cursors": {
+      "count": 1,
+      "sha256": "875326137ed0992a836336744d80ac50d7bd6bd5fa01a9131a41764659922178"
+    },
+    "alerts_incident_journal": {
+      "count": 3,
+      "sha256": "0e6f0085d684f64df1a8733401655a7f99b0ee92e5ff26f114b2fc1c74feac72"
+    }
+  },
+  "checkpointId": "ae83210a-4a75-4537-8875-01ea52a3dc3c"
+}

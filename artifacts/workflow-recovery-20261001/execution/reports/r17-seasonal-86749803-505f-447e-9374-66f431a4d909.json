@@ -1,0 +1,36 @@
+{
+  "completed": false,
+  "acceptedFamily": false,
+  "build": {
+    "sourceRoot": "E:/vw/wf-r17",
+    "commit": "5587e6f3942931d437803e9e5a65c47a7aa8c9d5",
+    "startedAt": "2026-10-05T12:23:37.616Z",
+    "completed": true,
+    "services": [
+      {
+        "service": "alerts",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\alerts-canonical-build.log"
+      },
+      {
+        "service": "reports",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\reports-canonical-build.log"
+      }
+    ],
+    "completedAt": "2026-10-05T12:24:23.877Z"
+  },
+  "tenantId": "r17-seasonal-86749803-505f-447e-9374-66f431a4d909",
+  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "simulatedClock": "Actual empty-owner first write at June30 18:30 UTC, then controlled 84 sensor days; no timestamp or checkpoint rewrite",
+  "checks": [
+    "Actual ReportsService saved insufficient history as unavailable before seasonal accumulation"
+  ],
+  "limitations": [
+    "Actual authenticated local business-owner TCP; no human login or mTLS proof",
+    "Scoped mock sensor inputs and copied mock directory documents",
+    "Object SDK leaf uses retained local Mongo audit; no cloud upload, email or external messages",
+    "Protected Web Reports route still requires an admitted existing human session"
+  ],
+  "error": "Connection operation buffering timed out after 10000ms"
+}

@@ -1,0 +1,65 @@
+{
+  "completed": false,
+  "acceptedFamily": false,
+  "build": {
+    "sourceRoot": "E:/vw/wf-r17",
+    "commit": "5587e6f3942931d437803e9e5a65c47a7aa8c9d5",
+    "startedAt": "2026-10-05T12:23:37.616Z",
+    "completed": true,
+    "services": [
+      {
+        "service": "alerts",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\alerts-canonical-build.log"
+      },
+      {
+        "service": "reports",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\reports-canonical-build.log"
+      }
+    ],
+    "completedAt": "2026-10-05T12:24:23.877Z"
+  },
+  "tenantId": "r17-seasonal-86749803-505f-447e-9374-66f431a4d909",
+  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "resumedFrom": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909.json",
+  "simulatedClock": "Actual empty-owner first write at June30 18:30 UTC, then controlled Date constructors for 84 sensor days; Date.now stays real for driver liveness; no timestamp or checkpoint rewrite",
+  "checks": [
+    "Actual ReportsService saved insufficient history as unavailable before seasonal accumulation"
+  ],
+  "limitations": [
+    "Actual authenticated local business-owner TCP; no human login or mTLS proof",
+    "Scoped mock sensor inputs and copied mock directory documents",
+    "Object SDK leaf uses retained local Mongo audit; no cloud upload, email or external messages",
+    "Protected Web Reports route still requires an admitted existing human session"
+  ],
+  "checkpointId": "742032cc-e8b2-4cc2-aec3-65249d1b5d20",
+  "retainedPrefixRows": 400,
+  "oracle": {
+    "candidateMae": 0.5252525252525252,
+    "lag7Mae": 1,
+    "trailing7MeanMae": 3.5714285714285716,
+    "heldOutOrigins": [
+      56,
+      63,
+      70,
+      77
+    ],
+    "calibrationTrainingOnly": true
+  },
+  "kolkataOracle": {
+    "candidateMae": 0.5260732323232322,
+    "lag7Mae": 1,
+    "trailing7MeanMae": 3.5714285714285716,
+    "heldOutOrigins": [
+      56,
+      63,
+      70,
+      77
+    ],
+    "calibrationTrainingOnly": true
+  },
+  "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'history_revision_changed'\n- 'history_coverage_unavailable'\n           ^\n",
+  "errorStack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'history_revision_changed'\n- 'history_coverage_unavailable'\n           ^\n\n    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R17-seasonal-native-generation.cjs:110:274)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+  "connectionState": 1
+}

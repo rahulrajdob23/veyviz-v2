@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-05T11:14:12.628Z",
+  "generatedAt": "2026-10-05T13:00:07.461Z",
   "items": [
     {
       "id": "B01",
@@ -6473,14 +6473,17 @@
       "id": "R17",
       "sequence": "Insufficient/incomplete forecast history; sufficient seasonal golden data with held-out evaluation",
       "requiredOracle": "Explicit Forecast unavailable reason when inadequate; otherwise stored method/training range/error/horizon/interval/quality. Time-ordered backtest, no leakage, accepted error baseline before display.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Complete stated local sequence through actual native owners and frozen persistence, independent cold and compiled Web/PDF; controlled inputs and identity/storage seams explicit in qualification index."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 3 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/baseline/R17-final-independent-verification.json",
+        "artifacts/workflow-recovery-20261001/execution/reports/R17-qualification-index-20261005.json"
+      ],
+      "reason": "Complete native R17 epoch/lifecycle, inadequate and seasonal golden forecast, chronological held-out baseline, stored metadata, compiled Web/PDF and independent cold workflow qualified against isolated source5587e6f39. Main legacy private-read failure remains failed; normal initialized cold consumer proves unknown history unavailable.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R4-FORECAST-HELPER-EVIDENCE.md",
@@ -6496,6 +6499,26 @@
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/reports-connected-ui.json",
           "observation": "Compiled Web to actual Gateway/Alerts/Reports and Mongo passes lost committed response, delayed same-key frozen retry after later source observation, changed scope/new key, real409, and Arabic mobile rendered HTML with unavailable forecast.",
           "limitations": "Local identity/IAM fixture seams; no signed artifact, provider, complete accessibility/PDF or staging acceptance."
+        }
+      ],
+      "acceptanceEnvironment": "Local connected candidate source5587e6f39; controlled sensor clock and existing local Web audit-session seam; no staging or human OIDC proof",
+      "acceptanceAudit": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md",
+      "acceptanceVariants": [
+        {
+          "variant": "Actual Mongo epoch creation/abort/retry/concurrency/correction and persistent gap invalidation; independent cold",
+          "status": "Pass"
+        },
+        {
+          "variant": "Insufficient certified history and legacy unknown history remain unavailable with explicit reasons",
+          "status": "Pass"
+        },
+        {
+          "variant": "715 native detections over84 days, UTC/Kolkata buckets and training-only time-ordered calibration/held-out evaluation beat both baselines before display",
+          "status": "Pass"
+        },
+        {
+          "variant": "Actual saved method/training/error/horizon/range/quality metadata, compiled Web main/cold and generated2-page PDF parity; resources closed",
+          "status": "Pass"
         }
       ]
     },

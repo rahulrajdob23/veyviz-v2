@@ -1,0 +1,14 @@
+{
+  "completed": true,
+  "acceptedFamily": false,
+  "input": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460.json",
+  "pdf": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-seasonal-86749803-505f-447e-9374-66f431a4d909.pdf",
+  "pageCount": 2,
+  "pdfSha256": "9f0286b0d85498894d912d12153e2f2be0134b2b696fc2b823fb6d154085e455",
+  "checks": [
+    "Actual native generated PDF bytes preserve committed artifact hash",
+    "All seven dates, points and empirical ranges, source revision, held-out error and caveat match saved native forecast"
+  ],
+  "visualReview": "Both actual PDF pages rendered and inspected; forecast text readable and unclipped",
+  "metadata": "Method/training/full quality reside in saved native JSON; visible labels were not required or added"
+}

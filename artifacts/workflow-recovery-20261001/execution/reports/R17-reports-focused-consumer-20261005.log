@@ -1,0 +1,37 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in E:/vw/wf-r17/services/reports/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+PASS src/services/report-history-consumer.spec.ts (5.391 s)
+PASS src/services/report-forecast-owner-adapter.spec.ts (9.869 s)
+FAIL src/services/report-history-owner.spec.ts
+  ● refuses floor history authority
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "forecast": Array [],
+    -   "reason": "history_coverage_insufficient",
+    +   "reason": "history_coverage_unavailable",
+        "status": "unavailable",
+      }
+
+      54 |   const read = projection.readHistoryFacts(scope, { readSnapshot: async () => snapshot, readPage: jest.fn() });
+      55 |   if (['unknown', 'gap', 'floor'].includes(kind)) {
+    > 56 |     expect(adaptDailyDetectionForecast({ ...scope, capturedAt, history: await read })).toMatchObject({
+         |                                                                                        ^
+      57 |       status: 'unavailable', reason: kind === 'floor' ? 'history_coverage_insufficient' : 'history_coverage_unavailable', forecast: [] });
+      58 |   } else await expect(read).rejects.toThrow();
+      59 | });
+
+      at services/report-history-owner.spec.ts:56:88
+
+PASS src/services/report-incident-projection.service.spec.ts
+
+Test Suites: 1 failed, 3 passed, 4 total
+Tests:       1 failed, 35 passed, 36 total
+Snapshots:   0 total
+Time:        18.539 s
+Ran all test suites matching /src\\services\\report-history-owner.spec.ts|src\\services\\report-history-consumer.spec.ts|src\\services\\report-forecast-owner-adapter.spec.ts|src\\services\\report-incident-projection.service.spec.ts/i.
