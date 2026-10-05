@@ -1,0 +1,3 @@
+{"mode":"business","phase":"waiting_for_explicit_PTY_request","monitorPid":7048}
+{"abortReason":"fresh1536_host_or_actualVM_refusal","error":"fresh1536_host_or_actualVM_refusal","phase":"monitor_failure"}
+{"passed":false,"nativeExit":-1,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-main.monitor.json","phase":"final_business_monitor_receipt","abortReason":"fresh1536_host_or_actualVM_refusal","closed":true}

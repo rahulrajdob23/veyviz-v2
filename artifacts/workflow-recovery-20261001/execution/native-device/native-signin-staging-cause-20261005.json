@@ -1,0 +1,37 @@
+{
+  "at": "2026-10-05T10:17:03.463Z",
+  "deviceAttempt": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/native-device/native-signin-once-20261005.json",
+    "sha256": "66759214f3f5dad33a114ea56c743e9b80c9aa2c4c3f4d08159e8a4de38b7aa5",
+    "credentialPersisted": false
+  },
+  "liveReadOnlyKeycloakEvidence": {
+    "context": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+    "namespace": "veyviz-staging",
+    "deployment": "keycloak",
+    "container": "keycloak",
+    "windowMinutes": 15,
+    "maximumLines": 200,
+    "selectedEvents": 1,
+    "tenant": "gated-community",
+    "client": "hub-mobile-native-direct",
+    "error": "client_not_found",
+    "loginError": true,
+    "rawLogsPersisted": false
+  },
+  "livePublicConfig": {
+    "enabled": true,
+    "configuredTenants": [
+      "kgf-studio",
+      "pukalakkatt-builders",
+      "sparemate"
+    ],
+    "nativeClientId": "hub-mobile-native-direct",
+    "qualification": "Allowlist alone does not establish catalog/native-client eligibility."
+  },
+  "owningDefect": "requestToken maps all non-success Keycloak responses to401, which native signInMessage labels password mismatch; missing native client is configuration failure.",
+  "repair": "Permanent client provisioning already source-published, not deployed. Shared error classification patch prepared, not applied or built.",
+  "nativePlaybackAccepted": false,
+  "deployments": 0,
+  "realMessages": 0
+}

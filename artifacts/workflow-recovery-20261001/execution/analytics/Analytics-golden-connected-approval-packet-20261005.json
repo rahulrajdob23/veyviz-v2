@@ -1,0 +1,1634 @@
+{
+  "schemaVersion": 1,
+  "kind": "analytics-golden-local-approval-packet",
+  "status": "complete_A02_assertions_prepared_pending_direct_human_approval",
+  "capturedAt": "2026-10-05T07:35:22.918Z",
+  "families": [
+    "A02"
+  ],
+  "target": {
+    "mongoDatabase": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "tenantId": "f06-8c48a3cf",
+    "siteId": "owned-site",
+    "forensicsPostgresDatabase": "workflow_analytics_26ad8a1446c443b1aafeb17999870e63",
+    "deployment": false
+  },
+  "dataset": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-dataset-20261005.json",
+    "sha256": "4d72bdbadecc877f391227d0e372ed9eaa3b9ae35356410be0d4a7e50246c814"
+  },
+  "nativeSecurityBaseline": {
+    "collections": {
+      "iam_roles": {
+        "rows": 6,
+        "sha256": "2dd02c0e0e57f241cc49e7c311946e5849984725ceb9bce454f5622355c5db7f"
+      },
+      "iam_role_permissions": {
+        "rows": 25,
+        "sha256": "8569da408e330edc9fe0e4372118d6c5c47f3b25e606b3b343aa0c3d41990a36"
+      },
+      "iam_principal_bindings": {
+        "rows": 6,
+        "sha256": "5cc6885650a15086892b72ba9bf3cbf956ae2275c3753817d5f36e21b2be4a3b"
+      },
+      "iam_permissions": {
+        "rows": 2,
+        "sha256": "43a02587df2a5603f0b8c65f024038717334af8ffe5f7a1a783fc9126e40ca3c"
+      }
+    },
+    "existingRoleIds": [
+      "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "b7527d75-b34a-4d17-9a57-4760abf80da3",
+      "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+      "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "bcf793e9-abb8-426b-a75e-7f0f88643084"
+    ],
+    "existingBindingIds": [
+      "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+      "35f15049-98a9-414a-a286-074db1d25804",
+      "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+      "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+      "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+      "ed120b33-516e-495f-97de-70a03a34b62c"
+    ],
+    "missingPermissionCatalogKeys": [
+      "analytics.perimeters.read",
+      "analytics.history.read",
+      "analytics.kpis.read",
+      "analytics.global_kpis.read",
+      "analytics.trends.read",
+      "analytics.floor_traffic.read",
+      "analytics.leaderboards.read",
+      "analytics.hot_cold_zones.read",
+      "analytics.directory.read",
+      "analytics.lnpr.read",
+      "topology.agents.read",
+      "topology.zones.read"
+    ],
+    "readOnlyUnchanged": true,
+    "inventoryCapturedAt": "2026-10-05T07:35:22.918Z"
+  },
+  "requestedSiteRoleUpdates": [
+    {
+      "human": "operator",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "bindingId": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "existingPermissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read"
+      ],
+      "addPermissions": [
+        "analytics.perimeters.read",
+        "analytics.history.read",
+        "analytics.kpis.read",
+        "analytics.global_kpis.read",
+        "analytics.trends.read",
+        "analytics.floor_traffic.read",
+        "analytics.leaderboards.read",
+        "analytics.hot_cold_zones.read",
+        "analytics.directory.read",
+        "analytics.lnpr.read",
+        "topology.agents.read",
+        "topology.zones.read",
+        "alerts.stats.read",
+        "forensics.searches.read"
+      ],
+      "plannedPermissions": [
+        "alerts.alerts.read",
+        "alerts.stats.read",
+        "analytics.directory.read",
+        "analytics.floor_traffic.read",
+        "analytics.global_kpis.read",
+        "analytics.history.read",
+        "analytics.hot_cold_zones.read",
+        "analytics.infrastructure.read",
+        "analytics.kpis.read",
+        "analytics.leaderboards.read",
+        "analytics.lnpr.read",
+        "analytics.perimeters.read",
+        "analytics.trends.read",
+        "camera.registry.read",
+        "forensics.searches.read",
+        "recording.files.read",
+        "topology.agents.read",
+        "topology.sites.read",
+        "topology.zones.read"
+      ],
+      "principalUnchanged": true,
+      "roleClaimsRemain": [
+        "viewer"
+      ],
+      "nativeCommand": "iam.roles.upsert",
+      "bindingWrites": 0
+    },
+    {
+      "human": "viewer",
+      "tenantId": "f06-8c48a3cf",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "bindingId": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "existingPermissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read"
+      ],
+      "addPermissions": [
+        "analytics.perimeters.read",
+        "analytics.history.read",
+        "analytics.kpis.read",
+        "analytics.global_kpis.read",
+        "analytics.trends.read",
+        "analytics.floor_traffic.read",
+        "analytics.leaderboards.read",
+        "analytics.hot_cold_zones.read",
+        "analytics.directory.read",
+        "analytics.lnpr.read",
+        "topology.agents.read",
+        "topology.zones.read",
+        "alerts.stats.read",
+        "forensics.searches.read"
+      ],
+      "plannedPermissions": [
+        "alerts.alerts.read",
+        "alerts.stats.read",
+        "analytics.directory.read",
+        "analytics.floor_traffic.read",
+        "analytics.global_kpis.read",
+        "analytics.history.read",
+        "analytics.hot_cold_zones.read",
+        "analytics.infrastructure.read",
+        "analytics.kpis.read",
+        "analytics.leaderboards.read",
+        "analytics.lnpr.read",
+        "analytics.perimeters.read",
+        "analytics.trends.read",
+        "camera.registry.read",
+        "forensics.searches.read",
+        "recording.files.read",
+        "topology.agents.read",
+        "topology.sites.read",
+        "topology.zones.read"
+      ],
+      "principalUnchanged": true,
+      "roleClaimsRemain": [
+        "viewer"
+      ],
+      "nativeCommand": "iam.roles.upsert",
+      "bindingWrites": 0
+    },
+    {
+      "human": "foreign",
+      "tenantId": "w06-foreign-26ad8a14",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "bindingId": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+      "scope": "site",
+      "scopeId": "W06-foreign-site-26ad8a14",
+      "existingPermissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read"
+      ],
+      "addPermissions": [
+        "analytics.perimeters.read",
+        "analytics.history.read",
+        "analytics.kpis.read",
+        "analytics.global_kpis.read",
+        "analytics.trends.read",
+        "analytics.floor_traffic.read",
+        "analytics.leaderboards.read",
+        "analytics.hot_cold_zones.read",
+        "analytics.directory.read",
+        "analytics.lnpr.read",
+        "topology.agents.read",
+        "topology.zones.read",
+        "alerts.stats.read",
+        "forensics.searches.read"
+      ],
+      "plannedPermissions": [
+        "alerts.alerts.read",
+        "alerts.stats.read",
+        "analytics.directory.read",
+        "analytics.floor_traffic.read",
+        "analytics.global_kpis.read",
+        "analytics.history.read",
+        "analytics.hot_cold_zones.read",
+        "analytics.infrastructure.read",
+        "analytics.kpis.read",
+        "analytics.leaderboards.read",
+        "analytics.lnpr.read",
+        "analytics.perimeters.read",
+        "analytics.trends.read",
+        "camera.registry.read",
+        "forensics.searches.read",
+        "recording.files.read",
+        "topology.agents.read",
+        "topology.sites.read",
+        "topology.zones.read"
+      ],
+      "principalUnchanged": true,
+      "roleClaimsRemain": [
+        "viewer"
+      ],
+      "nativeCommand": "iam.roles.upsert",
+      "bindingWrites": 0
+    }
+  ],
+  "newHumanIdentities": 0,
+  "newRealms": 0,
+  "newRoles": 0,
+  "newBindings": 0,
+  "newLoginFlows": 0,
+  "globalRoleChanges": 0,
+  "machineEnrollmentChanges": 0,
+  "originalDataWrites": 0,
+  "externalMessages": 0,
+  "exactBusinessEffects": [
+    {
+      "owner": "Topology",
+      "method": "native models for three synthetic camera rows/two floors in owned-site; actual frame/draft/publication/readiness/configuration owners",
+      "preserveExistingRows": true,
+      "proof": "Versions1→2; independent current geometry membership and disabled-camera exclusion"
+    },
+    {
+      "owner": "Analytics",
+      "method": "analytics.ai_rule_measurements.ingest plus existing native accumulate/flush for labeled legacy deltas; native operator-fact measurement/boundary owners for exact configured sources",
+      "inputs": "four measure intents + second-floor5 + oldversion11/current17 + disabled99 + stale7/fresh27/explicit0; hot12/3,cold2/1",
+      "replayRetainedA02": false
+    },
+    {
+      "owner": "Analytics recovery",
+      "method": "Stop only owned observation producer; cold genuine page; recreate owned Analytics TCP owner/connection; analytics.reset_camera on new golden camera only",
+      "effects": "No change to perimeter/events during pause/reconnect/reset; new27 and explicit0 require actual new owner observations"
+    },
+    {
+      "owner": "Alerts",
+      "method": "native existing custom-type business owner + two controlled muted alerts.create inputs",
+      "scope": "new prefix on new owned-site camera; preserves original W06 match/incident/fixture/report",
+      "notifications": "test-only local delivery outbox leaves; no provider transport"
+    },
+    {
+      "owner": "LPR",
+      "method": "reuse lpr-effects/runtime.cjs lprModels/lprOwner; native recognition/decision/policy owners and LprReadController actual TCP",
+      "effects": "two controlled same-vehicle visits, six decision categories + one at excluded to, four current policies; exact independent BSON/owner reads"
+    },
+    {
+      "owner": "Forensics",
+      "method": "reuse native ForensicsStore/ForensicsDomainService/ForensicsDomainController; new dedicated local PostgreSQL database; source-owned synthetic initial search/tasks then actual local callbacks/store transactions",
+      "effects": "with-results1, completed-empty1, failed1; no AI provider call"
+    },
+    {
+      "owner": "Reports",
+      "method": "reuse W06 ReportsService/Snapshots/PDFKit and actual newly served LPR/Forensics/Alert delivery summary routes",
+      "effects": "new digest-pinned local report runs for golden half-open window; independent cold frozen facts+PDF; no email; original frozen W06 report retained"
+    }
+  ],
+  "nativeComposition": {
+    "reuse": [
+      "W06-chain-topology.cjs",
+      "W06-chain-owners.cjs",
+      "W06-chain-http.cjs",
+      "W06-chain-reports.cjs"
+    ],
+    "executableModules": [
+      "Analytics-golden-connected-execute-20261005.cjs",
+      "Analytics-golden-connected-business-20261005.cjs",
+      "Analytics-golden-connected-browser-20261005.cjs",
+      "Analytics-golden-main-20261005.cjs"
+    ],
+    "requiredAdditions": [
+      "Five leased test-helper replacements are applied; actual native LPR/Forensics Gateway and JWT dependency facade composition is prepared. Current five-route guard and Gateway build resolved; no rebuild needed.",
+      "Complete required uncovered clauses in exact executable map before three future logins, or obtain explicit bounded partial evidence authorization.",
+      "Separate direct catalogue/roles/business/new authentication authorization plus controlled process-only native JWT bundle effect remain pending."
+    ],
+    "productRepliesFulfilled": false,
+    "userMiddlewareInjected": false,
+    "clientStates": "Use W06 genuine context.storageState/callbackProof held in main memory; private stdin pipe to independent cold browser context; existing W06 resumeGenuineSession validates native Redis/JWKS. No encode/cookie construction/password replay.",
+    "sourceLease": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-W06-applied-source-lease-20261005.json",
+      "sha256": "bbfc5488495696efdb9b6dfaea68b11964e10aeb4dd67df8dad305beb667a9d8",
+      "historicalW06FreezeUnchanged": true
+    },
+    "readyEntry": "node --require Analytics-golden-main-20261005.cjs W06-resume-wrapper.cjs --execute <new Analytics freeze> <same retained fixture> <freeze SHA> <new supervisor prefix> --reuse-sealed <same sealed checkpoint>",
+    "callbackProofQualification": "Controlled native fixture producer over actual purpose/tenant JWT verifier and client-principal guard; no actual mTLS/P04/C05 or external AI inference claim."
+  },
+  "futureAuthentication": {
+    "currentlyAuthorized": 0,
+    "separateDirectApprovalRequired": true,
+    "maxGenuineCodeLogins": 3,
+    "existingHumans": [
+      "operator",
+      "viewer",
+      "foreign"
+    ],
+    "newIdentities": 0,
+    "independentCold": "same three actual callback storageStates in memory/private stdin; zero additional logins",
+    "borrowW06Cap": false
+  },
+  "securityExecution": {
+    "owner": "IamService.upsertRole",
+    "CAS": "exact six role/binding/permission/catalogue preimages checked inside actual withAuthorizationMutation security transaction, before native handler",
+    "effects": "Only three existing site-role unions; native audit/security-outbox invalidations follow the owner; no raw Mongo grant/catalogue update, binding or JWT claim change",
+    "rollback": "Restore each complete original permission set through native upsertRole CAS; all unrelated permissions retained. Twelve native catalogue definitions remain explicitly irreversible within this packet.",
+    "authorization": "pending separate direct human approval",
+    "casPreimages": "Recorded exact collection hashes/rows unchanged; every native role update and restore verifies current transactional preimage."
+  },
+  "fixtureRowInventory": {
+    "floors": [
+      "analytics-golden-26ad8a14-floor-one",
+      "analytics-golden-26ad8a14-floor-two"
+    ],
+    "cameras": [
+      "analytics-golden-26ad8a14-camera-one",
+      "analytics-golden-26ad8a14-camera-two",
+      "analytics-golden-26ad8a14-camera-disabled"
+    ],
+    "frameRows": 3,
+    "draftRows": 3,
+    "publishedVersions": [
+      {
+        "camera": "analytics-golden-26ad8a14-camera-one",
+        "versions": [
+          1,
+          2
+        ]
+      },
+      {
+        "camera": "analytics-golden-26ad8a14-camera-two",
+        "versions": [
+          1
+        ]
+      },
+      {
+        "camera": "analytics-golden-26ad8a14-camera-disabled",
+        "versions": [
+          1
+        ]
+      }
+    ],
+    "readinessRows": 3,
+    "taxonomyKey": "analytics-golden-26ad8a14-custom",
+    "taxonomyFence": "native per-tenant/key fence document for the new custom key; native sync counter/outbox advances are requested derived effects",
+    "measurementEvents": {
+      "initialAi": 7,
+      "legacyFootfall": 2,
+      "freshnessAi": 3
+    },
+    "customAlertIds": [
+      "analytics-golden-26ad8a14-custom-event-one",
+      "analytics-golden-26ad8a14-custom-event-two"
+    ],
+    "lprVisits": [
+      "analytics-golden-26ad8a14-visit-one",
+      "analytics-golden-26ad8a14-visit-two"
+    ],
+    "lprPolicies": [
+      "analytics-golden-26ad8a14-policy-0",
+      "analytics-golden-26ad8a14-policy-1",
+      "analytics-golden-26ad8a14-policy-2",
+      "analytics-golden-26ad8a14-policy-3"
+    ],
+    "lprDecisions": {
+      "insideWindow": 6,
+      "atExcludedTo": 1,
+      "escalation": "Actual native LPR escalation creates its own linked controlled alert/workflow; no fake successful effect or provider dispatch"
+    },
+    "nativeReadDerivedRows": "LPR visit-summary projections; Forensics read/callback transactional audit and actual IAM policy-audit rows in the owned local audit database. These GET side effects are retained, never described as zero-write native reads.",
+    "forensicsSearchTasks": [
+      {
+        "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a01",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+        "label": "analytics-golden-26ad8a14-forensics-with-results"
+      },
+      {
+        "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a02",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+        "label": "analytics-golden-26ad8a14-forensics-empty"
+      },
+      {
+        "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03",
+        "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+        "label": "analytics-golden-26ad8a14-forensics-failed"
+      }
+    ],
+    "forensicsCallbackIdentity": "retained F06 controlled-worker-client local callback configuration; no registration or human substitution",
+    "deliveryKeys": [
+      "analytics-golden-26ad8a14-delivery-email",
+      "analytics-golden-26ad8a14-delivery-whatsapp"
+    ],
+    "reportRuns": "new native RPT run IDs only; no original report replacement",
+    "existingSiteMembershipChanges": 0,
+    "membershipProof": "Native AgentSchema.siteId and CameraSchema.siteId/agentId preserve membership; native IAM registry maps camera.site to siteId. Five pure schema checks pass; future runtime asserts all42 action/human camera sets against independently read native topology rows.",
+    "startupLegalMetadata": {
+      "collection": "legal_documents",
+      "existingRows": 3,
+      "field": "updatedAt",
+      "source": "services/legal/src/legal.service.ts:297 ensureDefaultDocuments plus timestamps:true LegalDocumentSchema",
+      "requiredSemanticSha256": "f48aff585a02293dde65753cda4d6ab07abd10eab74c6b8dfe713dfdb959081c",
+      "otherExistingFields": "exact; original store and original frozen W06 report exact",
+      "qualification": "Requested source-owned startup metadata effect in same clone; no raw metadata restore or expanded collection ignore"
+    }
+  },
+  "sequences": {
+    "A02": "Prepared complete A02 main phase:a02 and independent cold phase:a02 assertions: five native measured vectors, exact source timestamps and units; rendered count17 people, queue8 people with crowd23 people, dwell90 seconds/3 subjects, restricted4 people/15 seconds and second-floor5; exact line membership and crossings14/4; hot/cold12/2; exact UTC trend/history bucket membership and genuine camera tooltip14/4; explicit absent/unavailable density and capacity with no invented physical values. Cold independently reads five persisted measurements and two crossing events, derives expectations from the immutable dataset, and repeats native plus rendered assertions through fresh genuine Redis/JWKS contexts using private saved states. Assertions are prepared; runtime execution and family acceptance remain unproved. Main/cold return before A03/A07/A09, which remain OPEN.",
+    "A03": "Prepared native action-specific camera membership, site/camera/two-floor selection and current-version17/5 exclusion11/99. All-sites and exact per-metric aggregation/custom-type rendered parity remain uncovered.",
+    "A07": "Prepared configured missing/stale7/reload/native owner reconstruction/internal reset/fresh27/explicit0 plus missing camera. Unconfigured source/partial taxonomy/physical stream/admin UI reset remain uncovered.",
+    "A09": "Prepared native period business facts, five original LPR GET vectors, public Forensics outcomes and report frozen facts/PDF bytes. Complete original-screen/rendered aggregate/PDF text parity remains uncovered."
+  },
+  "scopeContractGaps": [
+    {
+      "id": "A09 policy inventory",
+      "route": "GET /api/lpr/vehicle-policies",
+      "permission": "lpr.policies.read",
+      "nativeScope": "Current tenant-wide inventory; route has no site filtering",
+      "decision": "No tenant/global grant requested. Keep original-screen policy-inventory acceptance open until explicit tenant-wide reader authorization or verified site-scoped native contract. Do not add ignored siteId to manufacture authorization."
+    },
+    {
+      "id": "A07 authorized human reset",
+      "route": "POST /api/analytics/reset/:cameraId",
+      "permission": "analytics.camera_resets.execute",
+      "role": "admin required; existing genuine users remain viewer",
+      "decision": "No reset grant or fake admin requested. Use actual native internal-owner recovery reset plus genuine viewer/foreign HTTP403 unchanged-state counterproof; any requirement for successful human admin UI reset remains distinct."
+    },
+    {
+      "id": "A09 original LPR visit context",
+      "route": "GET /api/lpr/visit-sessions/:id",
+      "permission": "analytics.lnpr.read",
+      "nativeScope": "Resolved: current actual source/compiled guard admits exactlyfive camera-filtered GET shapes; genuine user is forwarded and native IAM camera ACL filters remain.",
+      "decision": "Closed W06 Gateway build exit0 and exact535 current source/dist pairs verified; no source change or rebuild requested. Policy inventory remains excluded; connected golden assertions still pending."
+    }
+  ],
+  "boundaries": {
+    "operator": "Same existing viewer JWT; site-scoped Analytics reads, existing Watchlist people.write only; no new human mutation grants",
+    "viewer": "Same site-scoped reads; business/config mutations403 with independent unchanged snapshot",
+    "foreign": "Same read permissions on existing empty foreign-site only; guessed owned-site/camera/metric/history/report and socket cannot return owned data",
+    "denominator": "All-sites means union of cameras authorized for that specific action; no tenant-wide empty-scope fallback"
+  },
+  "requiredProof": {
+    "before": "Exact frozen current source/dist/Web ID, 1536MiB host+VM gate, original+existingfixture whole hashes, six unchanged humanbinding subjects/scopes",
+    "after": "Original Mongo/PostgreSQL/media and original W06fixture/report hashes exact; only requested owned clone business rows and three exact site role permission unions differ",
+    "custody": "Actual root supervisor exit/closed/noabort and one independent cold; no family promotion on preparation or partial success"
+  },
+  "sourcePins": [
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "sha256": "1c4d92b7a378853af81af2c4d1ec90ec04c966a11dcab3c2ab3ad4e9541d6344"
+    },
+    {
+      "path": "apps/web/.next/required-server-files.json",
+      "sha256": "7b88402256ce03eb3be5ae0afcc725d7e2a3c448b6d6b5eb5bb23313a925e134"
+    },
+    {
+      "path": "apps/web/.next/server/edge-runtime-webpack.js",
+      "sha256": "1d4d9adefed01f14d2dd914ce5cb743cde6990ace1cd5e3a447a3aae554655ff"
+    },
+    {
+      "path": "apps/web/.next/server/middleware-manifest.json",
+      "sha256": "0ea6625d92d612f638af74e9867264af8fb92afad2744da405a4d0af1d689c78"
+    },
+    {
+      "path": "apps/web/.next/server/middleware.js",
+      "sha256": "472734c2f3fc5f14405ac0b655405283203270705a9558373b5ec876918e555c"
+    },
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "sha256": "1358105a61c84d38a6ec73b3dda208b5e1b6b67b838eb1effdeb8b8818b63402"
+    },
+    {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "sha256": "728d397002d7d89c99f8b47d1c66a7a4397a2ad2b7bbe8895a944a150905bc74"
+    },
+    {
+      "path": "apps/web/components/analytics/camera-analytics-panel.tsx",
+      "sha256": "6a79468b9280534cfc7db5746de8349f94b02bdc39db96f741c6ca1c41f14747"
+    },
+    {
+      "path": "apps/web/components/analytics/operator-facts-panel.tsx",
+      "sha256": "a695e19721b4ad783032d575ad0417c7ad137ea09cdfaec1079ea1f6e19a15f2"
+    },
+    {
+      "path": "apps/web/i18n/messages/analytics.ts",
+      "sha256": "68d793a61f055ad1a50f277113b9e79aaad83a181e9df388eb2f9d9dcb13988d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs",
+      "sha256": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-held-session-ui-tail.cjs",
+      "sha256": "8bbf455f3b684e84bd59b4ab1503af6ecd31d01f34712b6d36b802c1858c6e24"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/A02-independent-owner-oracle.cjs",
+      "sha256": "4753f76311a7393f502c87fd93a72f756c0db91c13bc003687c90282d3e89492"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-canonical-build-20261005.json",
+      "sha256": "3b38011ba5f1b9407595838226d5767808d24466999a40f893b8d6b8e36942bb"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-build-custody-20261005.json",
+      "sha256": "a997ed61fe3778c10c89133a0e8a59d649007a48b5ad90652eb320a26a449301"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-source-focused-verification-20261005.json",
+      "sha256": "b56b8e02dfe6eb29a3406643a2be90f1d7a35a977d38eefea2ac23f03e54af7e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-web-canonical-build-20261005.json",
+      "sha256": "f597e38d1839aec5969a90d12177e1aced16d7fc561f1fdf14c33a4e3c4178e4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-web-canonical-build-20261005.log",
+      "sha256": "75b16b090767fda5560bcbe06ddbaf9ac1e87b4ae7d3dbd464ac4adc35bc9160"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-LPR-scoped-read-contract-20261005.md",
+      "sha256": "96146f4898892354b5b74c1c002bc970db8b4d0bbd33233b116ac60350d44b19"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-LPR-scoped-read-tail-20261005.cjs",
+      "sha256": "28ec31f90d208e7982818e94ee087ed5ce6d9b1b240d930dbecb30aee6aafd23"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-executable-clause-map-20261005.md",
+      "sha256": "53a98b07d6299aa1f99027dd0d4e827d83186be3a2a300ecf464f0ff2cd60028"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-browser-20261005.cjs",
+      "sha256": "3896abb8cd3c9ca3dac31ed516545ebec65357dae9c00145c649b1781e467a83"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-business-20261005.cjs",
+      "sha256": "3b98307451cd732ad11ba09f5b187758ee119190cda5855a74f296983865275a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-execute-20261005.cjs",
+      "sha256": "6b634f9190f5560cb5589c00b4041286b4f16eaee863072370aa353753a1e45f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-prepare-20261005.cjs",
+      "sha256": "6baa6af9fbb456cd8a8cdfd2c2da26b15987bf73cbbf70dd63b1b53c9d6227f2"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-launch-prepare-20261005.cjs",
+      "sha256": "7ae0b45beaa14e3326e4ecf67811d3da255a5f15f90b198fe895d8f29f7de00e"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-main-20261005.cjs",
+      "sha256": "3d629be452fe4b836c47abd9169317811f4cc29c46b568ec2e0e221826a5b9e7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-private-signing-env-20261005.ps1",
+      "sha256": "f4045b12a69e554a5b00525d7fce84adc16dd027254a42c8f6b97ba7c0e9f651"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/direct-fact-reconnect-real-owner.cjs",
+      "sha256": "819b5ac948396353139073c1dc349a4edccf7ffe632eb8be1f07d3a6f86e5815"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs",
+      "sha256": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "sha256": "92a0042717d0dc7ed7316b2c0d67f51f76457671e41c2d52d2e5ac389688b0ac"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-http.cjs",
+      "sha256": "1bbb312717130ffcd73130153673ee53872c5e0f56ebf91d9c9a2a8c85aa405a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-owners.cjs",
+      "sha256": "e9947a7cd50c53b40eca7d7dab229a50ec8065ee175a1735b27d774db1cf3c58"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+      "sha256": "5219ab543dfb11eae37ad101ac54206fa2353f74e8ce38d287431dc4a5d86ef4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-topology.cjs",
+      "sha256": "de4801a5d6abf519c7f500ad1572225a9140a3a230d9d74ddc8a4bbf32927c9d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-iam.cjs",
+      "sha256": "c78044e7ec04abfad723b643287bfc36275bb9764e805a72b208f85bdb566566"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-main.cjs",
+      "sha256": "1217c05bdb35c9be2c8a94f8ddff9e617e70252d373cac690489afbefe257f86"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs",
+      "sha256": "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/native-auth-error-canonical-gateway-build-20261005.json",
+      "sha256": "8a4fb12c39d8c93f636b5111edc95fd3eb6ef989add0fc6213474bb06df11e02"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/native-auth-error-canonical-gateway-build-20261005.log",
+      "sha256": "e2d10315cd1faced182e3dcff579faff9a4155f6a47554a85724030c5aaaebe2"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-native.cjs",
+      "sha256": "1d0fa84e1a575e2bd77d929ab649bc7b99675c92ff2d16859bcaa5dd1327af86"
+    },
+    {
+      "path": "libs/shared/src/domain/ai-rule-measurements.ts",
+      "sha256": "542f1ccdc6f8649325d2bca4785901fb57c7c0d91d624360ce3048082c81b946"
+    },
+    {
+      "path": "libs/shared/src/domain/camera-calibration.ts",
+      "sha256": "8df23e93cd67552efc146a6934e81e243ea7d219e2a1f6d1b4971709bb9a1d9c"
+    },
+    {
+      "path": "libs/shared/src/domain/delivery-outbox.ts",
+      "sha256": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd"
+    },
+    {
+      "path": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "sha256": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e"
+    },
+    {
+      "path": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "sha256": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374"
+    },
+    {
+      "path": "services/alerts/src/services/alert-types.service.ts",
+      "sha256": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9"
+    },
+    {
+      "path": "services/alerts/src/services/delivery-outbox.service.ts",
+      "sha256": "887b251fd2d30ed0531d1441bc159a2ef0e1a4f5eb3e25c28a31f874becf7511"
+    },
+    {
+      "path": "services/analytics/dist/app.module.js",
+      "sha256": "8b5628d2a246869cdbe40ceec08c29953a2c8d6bad01b1eec6063077ed844bb0"
+    },
+    {
+      "path": "services/analytics/dist/common/internal-tcp-client.js",
+      "sha256": "ed93791396e3e0a39692269ec1b6c41940878d92b6b202a5d1e15a8f057e4412"
+    },
+    {
+      "path": "services/analytics/dist/config/analytics-database.js",
+      "sha256": "a763a8356fcbfea2556ab4bb26fa91630164612c7641600d12097b0990f72821"
+    },
+    {
+      "path": "services/analytics/dist/config/mongo.module.js",
+      "sha256": "c92dbdffc712adf27e82a6a85a5842ad75b5ede854f1ed6a5fab56885e2973cd"
+    },
+    {
+      "path": "services/analytics/dist/dashboard-stream/dashboard-change-relay.js",
+      "sha256": "f4cb834d558bf3b9e7b1cb33b2fab12f80e2704300240c18aaff913f6b8b725d"
+    },
+    {
+      "path": "services/analytics/dist/dashboard-stream/dashboard-history-reader.js",
+      "sha256": "d92c5bc68f9a2471ed23aad50f166e0e617fbb63a7adb89b42d9c1f2f556c8d2"
+    },
+    {
+      "path": "services/analytics/dist/dashboard-stream/dashboard-stream.controller.js",
+      "sha256": "a2e8ff5db611b308b4e1c3cc872d6d756569844b8982bc91eb23ca66fafec8b8"
+    },
+    {
+      "path": "services/analytics/dist/domains/analytics-core/analytics-core.controller.js",
+      "sha256": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88"
+    },
+    {
+      "path": "services/analytics/dist/domains/analytics-core/dashboard-read-model.commands.js",
+      "sha256": "85b415314cfb3b026f4f26729e66dda2357567962e7935fe8079169dc65e8e2c"
+    },
+    {
+      "path": "services/analytics/dist/domains/analytics/analytics.service.js",
+      "sha256": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0"
+    },
+    {
+      "path": "services/analytics/dist/domains/internal-auth.js",
+      "sha256": "5bcd84a6cf18000f4a17e3881b1a293b38ad3542c81f111fcccc748f98680f0d"
+    },
+    {
+      "path": "services/analytics/dist/domains/lpr/lpr-summary-fact.service.js",
+      "sha256": "aed2f0c9bd17eb7133629b94fd910203e6e05609455152e3982507eafa5c9834"
+    },
+    {
+      "path": "services/analytics/dist/domains/lpr/lpr.commands.js",
+      "sha256": "a588e35731c4a446dfacc8d7ac45287d0bd46ce7de6bbd6a6c089d98e17ddd8d"
+    },
+    {
+      "path": "services/analytics/dist/domains/lpr/lpr.controller.js",
+      "sha256": "4e7cacf90c4d2b709bf37434b6bb3a00a98d52da0347f0e1fc1b1b07647c285a"
+    },
+    {
+      "path": "services/analytics/dist/health/analytics-health.controller.js",
+      "sha256": "46d8e2b0215fbfc1c0e87f12643bb712e80d37164a5dd2e8e0ec634fbd42dfd3"
+    },
+    {
+      "path": "services/analytics/dist/http-rpc-exception.filter.js",
+      "sha256": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+    },
+    {
+      "path": "services/analytics/dist/main.js",
+      "sha256": "e690e8cd2d80fdb168bda85e07d53a9df9d53c5b3d3da5041d27972d97437555"
+    },
+    {
+      "path": "services/analytics/dist/migrations/operations-ledger-outbox-indexes.js",
+      "sha256": "81c77e7fd2380b39721c8e86cee378f43ea50dcef7115913572f00532a8f2331"
+    },
+    {
+      "path": "services/analytics/dist/models/agent.model.js",
+      "sha256": "f5eef948c62314525c7b49be4f62a57e352db1a81b09bb34551c959c3f6415da"
+    },
+    {
+      "path": "services/analytics/dist/models/alert.model.js",
+      "sha256": "707d3992b051dacddc7e2da8e360268a7543dba5a3f9661abfad0c63702cdc47"
+    },
+    {
+      "path": "services/analytics/dist/models/camera-offline-episode.model.js",
+      "sha256": "784ef79c651de93edf4e368fc350298baf027417ee688f68ff1c882ed7d4e849"
+    },
+    {
+      "path": "services/analytics/dist/models/camera.model.js",
+      "sha256": "4a6947ae9ba3df5be0ba42071d9c82e6b68c0338715276c19d53159d22f22711"
+    },
+    {
+      "path": "services/analytics/dist/models/heartbeat.model.js",
+      "sha256": "a849045333a958071986d4e73f2c6883fd15781313029fecb53cf1b1ce1cf53c"
+    },
+    {
+      "path": "services/analytics/dist/models/live-state.model.js",
+      "sha256": "5fad5944abc2aa4d79b5660b8f50482a874a85832c2f3d8945d8cb87bec431ed"
+    },
+    {
+      "path": "services/analytics/dist/models/lnpr-event.model.js",
+      "sha256": "471233faf781b0a7eb31c4459469bda632a056092c0d0b6d9fa4e70d77606d91"
+    },
+    {
+      "path": "services/analytics/dist/models/lpr-analytics-summary-fact.model.js",
+      "sha256": "3a54ddf75a5b95d752ba815a9c8f74c22159e53962f55e78f8143dd4a4d86efb"
+    },
+    {
+      "path": "services/analytics/dist/models/lpr-purpose.model.js",
+      "sha256": "048eb4117015fe31338a674e458ffdd5015ff3f6814f325295b90be952dfb492"
+    },
+    {
+      "path": "services/analytics/dist/models/lpr-vehicle-policy.model.js",
+      "sha256": "c3a1155f6f185741a2b1da6707a18b0769dc97b6483d4bc2a03bf72647de6fb7"
+    },
+    {
+      "path": "services/analytics/dist/models/lpr-visit-session.model.js",
+      "sha256": "23da7fae49365c5ab16bcc64c7fd9f06100f58c2912d068b25e2ad1ddedf613c"
+    },
+    {
+      "path": "services/analytics/dist/models/measurement-v2.model.js",
+      "sha256": "af83609b2845ada319c5e2367429c24418fdb4bfe989737a004b7aa49dbcb91f"
+    },
+    {
+      "path": "services/analytics/dist/models/perimeter-event.model.js",
+      "sha256": "d2f81139f3c924584ea2e0b2fd4f2731ae0b6924120ac5aa732e033378478090"
+    },
+    {
+      "path": "services/analytics/dist/models/perimeter.model.js",
+      "sha256": "f68a799cdd1d7e49d03bf6b561ef22f127ca84e9371cc381fe6cb52972f9fb5c"
+    },
+    {
+      "path": "services/analytics/dist/models/publish-ticket-state.model.js",
+      "sha256": "1b067887e25593cc13fb7b77af7bfd28e8a709b37d90951e6afc45245df385fe"
+    },
+    {
+      "path": "services/analytics/dist/models/zone.model.js",
+      "sha256": "af3386e6e5f92b69f81b24d0ddd7a1fb5139f436fcfc9e9d4d58591275642d2a"
+    },
+    {
+      "path": "services/analytics/dist/modules/analytics-core.module.js",
+      "sha256": "4db6d4c1a849ffb4aa18107cb0fb684fe27046d71bf6cbbe6c38d12ce5036687"
+    },
+    {
+      "path": "services/analytics/dist/modules/analytics-runtime.module.js",
+      "sha256": "d49c53fae025384b349595235af17eee5b02f61b7ae28a86566b1e5bc736c7b1"
+    },
+    {
+      "path": "services/analytics/dist/modules/analytics.module.js",
+      "sha256": "7ade496b1043699e5a23f4baec0f5092d42acd4f3aaa8fa9238c85a238417444"
+    },
+    {
+      "path": "services/analytics/dist/modules/lpr.module.js",
+      "sha256": "db7e42d24e7841808c56153b4c56cab0495c3a2bd3b0f017ac4f065d290980e9"
+    },
+    {
+      "path": "services/analytics/dist/modules/shared-domain-imports.js",
+      "sha256": "ddf00ef9018d00fa2d2d0313140f35f0b4e70508bee98fb3b6112ba20b0bd8fc"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/crossing-coverage.owner.js",
+      "sha256": "54808cced9697ff72cdc24b747d7c370bf31372698aeaf32f0f03a4ee435b999"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/crossing-progress.store.js",
+      "sha256": "3f211c714317d4a89d13ca3672f0d61f4b1e42046aabefe527829c50fbe58d88"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/fact-query-core.js",
+      "sha256": "b0955d552d69e1ff8e9be3c86dd15e50c7ff7f2797d2e38d64f63c616aaeb880"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/occupancy-correction.store.js",
+      "sha256": "f28c574816b61b10cadf02b0816228a69c2602ec71a45b0cf1610bf3e9455e7a"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/operator-fact-mongo-owner.js",
+      "sha256": "63a461a58d21b40afbc4a9598a9c22ea5bcd7ed1003a4bafa38b7e5eaa5b5b9c"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/operator-fact-site-reader.js",
+      "sha256": "c2d6802781160e59f0de5b65a6444b5372c8877061e9b02185769831175b036d"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/operator-fact.controller.js",
+      "sha256": "83dcb4385470120182112b0f796235b2f20b2a4cf833a26ca01c8d97d169af23"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/reporting-day-checkpoint.store.js",
+      "sha256": "05096c58eea213ac1ecde855227a97cb714f3b52916f0f8aad4299eef1e7fb63"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/site-estimate-history-reader.js",
+      "sha256": "3849e2faed5253ad50fb4081ed8fde634c8eac3acb9f6638fd6c37e67c590119"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/topology-operator-fact-configuration.owner.js",
+      "sha256": "c4f4a382deebe8161d408ada143ed6c7194fc1b98a3ea46a8bee4a82a565fd1e"
+    },
+    {
+      "path": "services/analytics/dist/operator-facts/topology-operator-fact-runtime.js",
+      "sha256": "1b24275e750574fd9d2bb4c4c3f93261320dd46b9870b9b374336cbe7494c06e"
+    },
+    {
+      "path": "services/analytics/dist/operator-first/exact-crossing-bridge-adapter.js",
+      "sha256": "05d89cfe02048406c9fc128c6438031ead47a68c16cb53c3251beff9ad0f2526"
+    },
+    {
+      "path": "services/analytics/dist/operator-first/exact-crossing-consumer.js",
+      "sha256": "fb6d13690392574802795ed3614feec918253147d544bc3607568308d228b36a"
+    },
+    {
+      "path": "services/analytics/dist/operator-first/exact-crossing-ledger.js",
+      "sha256": "45c591812560eaade4443738ce01a54a21b19d0c7af66f5b1a11b5b23ba81f5f"
+    },
+    {
+      "path": "services/analytics/dist/operator-first/exact-crossing-metrics.js",
+      "sha256": "581abb388c182dd1b977ec8bec8ef9cd08687ba228d5958da5684865d6635f29"
+    },
+    {
+      "path": "services/analytics/dist/services/__fixtures__/measurement-config.fixture.js",
+      "sha256": "3e46841d5a462d78bb74546711fcb04cebedd122b128908651b5bac8ff0159ac"
+    },
+    {
+      "path": "services/analytics/dist/services/alert-create-message.js",
+      "sha256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230"
+    },
+    {
+      "path": "services/analytics/dist/services/alert-episode-claim.js",
+      "sha256": "c9d5bd76db09d7a47030d7c271b22dae7ca95bc956ea8fef8ce245d61f2acf63"
+    },
+    {
+      "path": "services/analytics/dist/services/alert-type-resolution.js",
+      "sha256": "8122d1af728beb9beeb08da125a09f5cbca0f1e97a9dd08632dd0c01dade3644"
+    },
+    {
+      "path": "services/analytics/dist/services/analytics-queries.service.js",
+      "sha256": "c1101a01877d38981a73647430e0a7b70077c1290643c34aa3004310cc966c97"
+    },
+    {
+      "path": "services/analytics/dist/services/analytics.service.js",
+      "sha256": "b80e03c49f34dc9383b0aadb50a4a01eb145322ccede74cbfb3af415a094f9c7"
+    },
+    {
+      "path": "services/analytics/dist/services/camera-offline-watch.service.js",
+      "sha256": "517777dd2be49c8436c5ec60c8db1a78a4eb4431395f30287296423a878ed383"
+    },
+    {
+      "path": "services/analytics/dist/services/dashboard-history.util.js",
+      "sha256": "3ed91271e3077d8e620df891e5f75a18c497d436fd2fc1cfe5a3daddd45fafee"
+    },
+    {
+      "path": "services/analytics/dist/services/dashboard-projection.store.js",
+      "sha256": "0209fcb6f65f966b7ed25034c8f71fd87c190a2b476e1fdf9b5a5ed939e8c698"
+    },
+    {
+      "path": "services/analytics/dist/services/dashboard-read-model.service.js",
+      "sha256": "eac939166bf17be7e31f53c655ed942889fd6bb19aede47778f0a487e0d16225"
+    },
+    {
+      "path": "services/analytics/dist/services/lpr-visit-decision.js",
+      "sha256": "e2aa34526bd4b32ec65dea37cb3801a0b41642db33d0401f98b0dc88e15d9181"
+    },
+    {
+      "path": "services/analytics/dist/services/measurement-config-projection.service.js",
+      "sha256": "43135a4ab5a70b8f89c2fd886c9191f55604d2e191e52f6e4e799cbd4420ee55"
+    },
+    {
+      "path": "services/analytics/dist/services/measurement-v2-episode.js",
+      "sha256": "b2074bd03b78d23a1c1df1b4847d524c8dd3046c70c952b7dd03e36227dc8ea1"
+    },
+    {
+      "path": "services/analytics/dist/services/measurement-v2-evaluator.js",
+      "sha256": "360c8145c4617fb0ba109efa51c284760300160c4fe99c86f94e0134769ed72f"
+    },
+    {
+      "path": "services/analytics/dist/services/measurement-v2-outbox.service.js",
+      "sha256": "0353f7ac29027a38211735ec721db2fdae1eefce9a5c7beb882cfa15dc76daa8"
+    },
+    {
+      "path": "services/analytics/dist/services/measurement-v2.service.js",
+      "sha256": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1"
+    },
+    {
+      "path": "services/analytics/dist/services/operational-telemetry.service.js",
+      "sha256": "4aa6078fab90f9a6184c19457053318ad1e77a1cc915fcb8a10ddbd4127c2da3"
+    },
+    {
+      "path": "services/analytics/dist/services/operations-ledger-evidence.js",
+      "sha256": "b05634cf4c7caddacff7ead73df4d1ef019611985ba301ab4414943a2ca82f33"
+    },
+    {
+      "path": "services/analytics/dist/services/operations-ledger-module-gate.js",
+      "sha256": "3370e91c20d048150df43f329d8612477b3baed4da803ffa05f186c9a69579e7"
+    },
+    {
+      "path": "services/analytics/dist/services/operations-ledger-rule-engine.js",
+      "sha256": "d9534601dbcddbfed3997e0d0ec215d0afbf3cdc9fa6b8f05fdebcbc8c326101"
+    },
+    {
+      "path": "services/analytics/dist/services/operations-ledger.service.js",
+      "sha256": "e176064294180dca0d52cf2071e69636935af66c7c77a1a15afc79a7a6b2618d"
+    },
+    {
+      "path": "services/analytics/dist/services/publish-ticket-watch.service.js",
+      "sha256": "227ec57fcfdfeaac467423ed3677621709db9e31e8de9a288c95a01be0c1a1b6"
+    },
+    {
+      "path": "services/analytics/dist/services/tenant-index-maintenance.service.js",
+      "sha256": "a3f37dc4ff0c294c5f2cf0993a6cc4d3db2443f873883622099aa25c5802e7f7"
+    },
+    {
+      "path": "services/analytics/dist/services/watch-service-support.js",
+      "sha256": "1e3f2a5d5f93d5077ee0e8114d29501ac38b37a749b3e574c2921956e4e33c67"
+    },
+    {
+      "path": "services/analytics/dist/utils/bounded-pass.js",
+      "sha256": "5abbf1e9589894382f1420f750d7e26c1569d8b7f52b9a496e28465c0ec588c6"
+    },
+    {
+      "path": "services/analytics/dist/utils/normalize.js",
+      "sha256": "b63f89bc3b4c2e51ba8d850975b78e054d077f248890f1f977f7a1a373928e99"
+    },
+    {
+      "path": "services/analytics/dist/ws/realtime-ws.service.js",
+      "sha256": "5e316754d944f7d1dd2b227231676ec76e0977230ce6247d4be0b8e4d933e661"
+    },
+    {
+      "path": "services/analytics/src/app.module.ts",
+      "sha256": "caf7da76b66680ae1cbc232b2515d655b88a5b9833ab7aeeb79a726705ae9ba9"
+    },
+    {
+      "path": "services/analytics/src/common/internal-tcp-client.ts",
+      "sha256": "87feebedce3f44822a110c6217591a4b3fc22a81a21fbfbe944bb1d550183776"
+    },
+    {
+      "path": "services/analytics/src/config/analytics-database.ts",
+      "sha256": "64102f972414d7a2ecbd5c70c66d503158d0a4b3fd6b0f04e92583f758ab4981"
+    },
+    {
+      "path": "services/analytics/src/config/mongo.module.ts",
+      "sha256": "e62d24de7738ebebb22631b2160609b5a318b65c72597c0d1e05c524aae1ed91"
+    },
+    {
+      "path": "services/analytics/src/dashboard-stream/dashboard-change-relay.ts",
+      "sha256": "3fb356b26c1da79a4e7fa3edc35189254f603828efa4dc52e61e08b7267e5908"
+    },
+    {
+      "path": "services/analytics/src/dashboard-stream/dashboard-history-reader.ts",
+      "sha256": "7762a22178cbef1149fdd1faef6a8c7689a66a1eaea3a362dbe62ecfb4eff371"
+    },
+    {
+      "path": "services/analytics/src/dashboard-stream/dashboard-stream.controller.ts",
+      "sha256": "23677213b8fc558f89bb3574238597fbc91b30cc9cb9e4968f7d4d1568af7cef"
+    },
+    {
+      "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "sha256": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8"
+    },
+    {
+      "path": "services/analytics/src/domains/analytics-core/dashboard-read-model.commands.ts",
+      "sha256": "47c151f05451b73d966673a638dee1b0c7f67b4f2e71bacac1c1d3a39bbc9ff7"
+    },
+    {
+      "path": "services/analytics/src/domains/analytics/analytics.service.ts",
+      "sha256": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60"
+    },
+    {
+      "path": "services/analytics/src/domains/internal-auth.ts",
+      "sha256": "5c5558362a662b0a12f65c9d63c77fc6e3ebca1a25193d64d5f73cec5ddca04b"
+    },
+    {
+      "path": "services/analytics/src/domains/lpr/lpr-summary-fact.service.ts",
+      "sha256": "6f4c735c3b7aa9b14c8e97f0e970cd772c840060c4bf7dabc29eb9da509a72fa"
+    },
+    {
+      "path": "services/analytics/src/domains/lpr/lpr.commands.ts",
+      "sha256": "86c69e2db443e0b5bdf37ca7594d30c50af3f1d02400716571157b96bd6368fb"
+    },
+    {
+      "path": "services/analytics/src/domains/lpr/lpr.controller.ts",
+      "sha256": "89113925b4128020f81b0e801a517cbcc0bbd7f4ecb91b7ebe3c91b3bf02e31b"
+    },
+    {
+      "path": "services/analytics/src/health/analytics-health.controller.ts",
+      "sha256": "c0d926c6f1593691f9076803ac393781721d305d8f567c799b82f660a647ef8e"
+    },
+    {
+      "path": "services/analytics/src/http-rpc-exception.filter.ts",
+      "sha256": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763"
+    },
+    {
+      "path": "services/analytics/src/main.ts",
+      "sha256": "a2ff6786f3661502f9d513a8ae94569e9b3ef59b3ac5b27649c992c8effccb9c"
+    },
+    {
+      "path": "services/analytics/src/migrations/operations-ledger-outbox-indexes.ts",
+      "sha256": "22d91b03b9e6f9600f46d62211f46ecbe8f57070c962b91d7f1079834e7c21f9"
+    },
+    {
+      "path": "services/analytics/src/models/agent.model.ts",
+      "sha256": "ceb5e71641d1459b585f2589ca83bebf6bb21453cf29829f2760912d312739c2"
+    },
+    {
+      "path": "services/analytics/src/models/alert.model.ts",
+      "sha256": "33eed01d2b51eea3a7304565e1180b752d97eb2059b984cbbe4a5db8d75e6034"
+    },
+    {
+      "path": "services/analytics/src/models/camera-offline-episode.model.ts",
+      "sha256": "fc7fd704317fc12376f878e523cdc927152d695215e150f76024f293f91edada"
+    },
+    {
+      "path": "services/analytics/src/models/camera.model.ts",
+      "sha256": "8316b81f5715055362af71db07ac4ad18f5a0073c3c69b4b4c9efa32eb4b0e17"
+    },
+    {
+      "path": "services/analytics/src/models/heartbeat.model.ts",
+      "sha256": "df970a9b8992f2aea2ced0dada56980195aa7f3a7a9b4856d16e0097c47ab1be"
+    },
+    {
+      "path": "services/analytics/src/models/live-state.model.ts",
+      "sha256": "8e871e3d5a4738ca1a42ab64d7141a219dd0a961c6ffaa3235428e7b091aa5fe"
+    },
+    {
+      "path": "services/analytics/src/models/lnpr-event.model.ts",
+      "sha256": "7d49971ba1919f1029bc57f682d7feae161c4bef7d9d1d62980ab5d868208b04"
+    },
+    {
+      "path": "services/analytics/src/models/lpr-analytics-summary-fact.model.ts",
+      "sha256": "7020327283f1ffd24bd5339a678168441c73a64a7e2730626aed8b066c304d9d"
+    },
+    {
+      "path": "services/analytics/src/models/lpr-purpose.model.ts",
+      "sha256": "5c9b621abbf62da4354923f227f3bb697a4281f447380d8e93970090eef94e76"
+    },
+    {
+      "path": "services/analytics/src/models/lpr-vehicle-policy.model.ts",
+      "sha256": "71ac9e225820471d955c004fbae2cbfbe38abc2d7c1e022ab4ccbe72c85c2954"
+    },
+    {
+      "path": "services/analytics/src/models/lpr-visit-session.model.ts",
+      "sha256": "69880a328dcf41285145338633e67fc58ffdd59b606add42d25a1000fd791883"
+    },
+    {
+      "path": "services/analytics/src/models/measurement-v2.model.ts",
+      "sha256": "ba82e836b816c48bf685705948ae31334f971f6580918ee9bf323c09bac16996"
+    },
+    {
+      "path": "services/analytics/src/models/perimeter-event.model.ts",
+      "sha256": "95be08eea50cf7cf4d2802015f1f50c4f599644295303a5ab6f623927cbe1ff5"
+    },
+    {
+      "path": "services/analytics/src/models/perimeter.model.ts",
+      "sha256": "dc2de542d49959ae58d48f9eb06a4f14999b7edc01e3a5999fa0e950af6c0aeb"
+    },
+    {
+      "path": "services/analytics/src/models/publish-ticket-state.model.ts",
+      "sha256": "fa3f51662b9adacacdb2f8db7618385926be3e40905c8c6a9d05583135dfda98"
+    },
+    {
+      "path": "services/analytics/src/models/zone.model.ts",
+      "sha256": "571e278d503be1280bd0468a5ece1d4b481fc28101523722d64704c45f7c0264"
+    },
+    {
+      "path": "services/analytics/src/modules/analytics-core.module.ts",
+      "sha256": "7c76243f336047a009f83f2e54cf24eaaecae50965cc3d10ea1268c1f496909b"
+    },
+    {
+      "path": "services/analytics/src/modules/analytics-runtime.module.ts",
+      "sha256": "cce6b9a5bb990465ab9108dba41dd143d15cf30ef4a0d1482d2eb08cc4822ec8"
+    },
+    {
+      "path": "services/analytics/src/modules/analytics.module.ts",
+      "sha256": "0104a3ee0cfdaab62be264d5999364662092aa9f29154ce33e1c1ef2a81776b3"
+    },
+    {
+      "path": "services/analytics/src/modules/lpr.module.ts",
+      "sha256": "6805aeb5c6e2b6eb13aea6f148aba2ee7e387fb2b20f34ba61978299b61a9213"
+    },
+    {
+      "path": "services/analytics/src/modules/shared-domain-imports.ts",
+      "sha256": "0546412141c667f973124af12c4904bdbfe0f03b7b4c54afda6e56a86e48bd92"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/crossing-coverage.owner.ts",
+      "sha256": "7e305002054299172313360ea5cd1b5b747cd83a367995337349ab7645d9c6fb"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/crossing-progress.store.ts",
+      "sha256": "fc9a3e7d14d3c98413e07abedb125dd23dde5f1ab784401943943a2b27bde20c"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/fact-query-core.ts",
+      "sha256": "6af59054a194e233130de21949c782563b811ea30a87bd88bdf04236e90ec2be"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/occupancy-correction.store.ts",
+      "sha256": "487d9b9b94ec67b5474240a28fb327e43e2c3c28afdfa1700dc50476cda42983"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/operator-fact-mongo-owner.ts",
+      "sha256": "382aa39d0913e0bc1bcf936ef7c0bd55470be74d5f63a31855139db825811e90"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/operator-fact-site-reader.ts",
+      "sha256": "88a89e72c311742b8f93d7c5b660b0503f46c699cf3f0277edb49a5a18bba12f"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "sha256": "3511305e17b3cb797f7f76f8ad9015855780d723ec2bdb8d5d9cf352a6258023"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/reporting-day-checkpoint.store.ts",
+      "sha256": "d75bc7af1c0a3a378942be32a320bcf5a1bfdcdab022a62955e17c5a52ecc937"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/site-estimate-history-reader.ts",
+      "sha256": "a90a3f90856818203f4860ae191f87c3f6f1faebba2c87f0e989c516441829a1"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/topology-operator-fact-configuration.owner.ts",
+      "sha256": "f9739822bf5f47baff8053dc7c71f0ecb59c6dfdd60f142ec992daf314cce688"
+    },
+    {
+      "path": "services/analytics/src/operator-facts/topology-operator-fact-runtime.ts",
+      "sha256": "3d9f5ce1e212199b4b2a68930f34159e4e35b957578036c510a3ffb8e5eeca68"
+    },
+    {
+      "path": "services/analytics/src/operator-first/exact-crossing-bridge-adapter.ts",
+      "sha256": "fc14c552c1b9b0483015b2d0ee4cc25f4051a0f9e7a9f34a6331dbfe81fcb8f5"
+    },
+    {
+      "path": "services/analytics/src/operator-first/exact-crossing-consumer.ts",
+      "sha256": "d6b350a8f65cecfa2d3357d3df3aa27675e3889335b61848a6245c6a81a5d6b5"
+    },
+    {
+      "path": "services/analytics/src/operator-first/exact-crossing-ledger.ts",
+      "sha256": "c43e07f37b78a2f115edffeddbeb2348c16dc334a4db886ef14e8d603bebf8b3"
+    },
+    {
+      "path": "services/analytics/src/operator-first/exact-crossing-metrics.ts",
+      "sha256": "6f3b5b57f9b110993eca080d61e45276e0ba4e69c69f7bd990e02a490ed3f231"
+    },
+    {
+      "path": "services/analytics/src/services/__fixtures__/measurement-config.fixture.ts",
+      "sha256": "f16a6dc2b50e9806920cb57526acbd1c374abf64b8de14a19a5b389d167c232e"
+    },
+    {
+      "path": "services/analytics/src/services/alert-create-message.ts",
+      "sha256": "2ca44b807bf547b2e39b0148b62a40f5763681193c13214aae37de9dcbf994c0"
+    },
+    {
+      "path": "services/analytics/src/services/alert-episode-claim.ts",
+      "sha256": "7f91045311eef04113a9d515486619838bd69179b99aa6abd0990352d404c9b6"
+    },
+    {
+      "path": "services/analytics/src/services/alert-type-resolution.ts",
+      "sha256": "cb6c4872284d97df161abb699202afde1f93f83b42044ef2bc4599d4919c110c"
+    },
+    {
+      "path": "services/analytics/src/services/analytics-queries.service.spec.ts",
+      "sha256": "9948bb1d20730753612a394f410ee916053f91e01099a91ccf95e8fa523b88a7"
+    },
+    {
+      "path": "services/analytics/src/services/analytics-queries.service.ts",
+      "sha256": "cbe359fc55bb7339c9668cfc5e1bfb221222660719dd08ed6d32f0dd3b571c48"
+    },
+    {
+      "path": "services/analytics/src/services/analytics.service.ts",
+      "sha256": "e7d4e73f6fe92b1275011406e257941d9286da25d1cac30570d41d6dd538702c"
+    },
+    {
+      "path": "services/analytics/src/services/camera-offline-watch.service.ts",
+      "sha256": "a7119c558d9e92a4a42ae7ef34070d2cf51a4dc06868ba3decde124bebb7483e"
+    },
+    {
+      "path": "services/analytics/src/services/dashboard-history.util.ts",
+      "sha256": "7b3e0573717f6101ec15b058e09855f7fb1d8da6b53e0b365ad9d305922f081a"
+    },
+    {
+      "path": "services/analytics/src/services/dashboard-projection.store.ts",
+      "sha256": "8d0b0cd5c89da3b97825dee294f5aa51ed241421c1569d947b47d29166397dfc"
+    },
+    {
+      "path": "services/analytics/src/services/dashboard-read-model.service.ts",
+      "sha256": "2b40fcf11a745eddce204098c3fcc0305799e78c5cf091918b472c3c5f8b81ab"
+    },
+    {
+      "path": "services/analytics/src/services/lpr-visit-decision.ts",
+      "sha256": "9641aef23aaeebace1ff007b9006a4c6b71fb814028ba62a57fad3372ce0d871"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-config-projection.service.ts",
+      "sha256": "5ada013f57ce54b6b85b8237fd3864f7e899ffef02d5af016e5799d5f4715aea"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-v2-episode.ts",
+      "sha256": "6d77a4baed5e7a52b6106c6b54690cfe0b4293c7b273bf866b6ab68de10ae9d8"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-v2-evaluator.ts",
+      "sha256": "0be00c346749f11e54b885193733f425c75fc6fcff461b5b512398a1b3c577c8"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-v2-outbox.service.ts",
+      "sha256": "72de0d184e703e9a4ca8f714c10fa39a8192dc7e4f703118e299bef2e7dc8e13"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-v2.service.ts",
+      "sha256": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668"
+    },
+    {
+      "path": "services/analytics/src/services/operational-telemetry.service.ts",
+      "sha256": "e256a3a3d6c44b8a8f89ddaaa75d0b69afa0e731c4f65608a4a8b48de9dcee87"
+    },
+    {
+      "path": "services/analytics/src/services/operations-ledger-evidence.ts",
+      "sha256": "b06c39526a84ec8f57f2c7a8fb5377134494da8b02c6d4ef95d7031b5a92823f"
+    },
+    {
+      "path": "services/analytics/src/services/operations-ledger-module-gate.ts",
+      "sha256": "8cddf57838af2788182a6cfdc97aedc1b51d0ed76768511e5ecea235b4021208"
+    },
+    {
+      "path": "services/analytics/src/services/operations-ledger-rule-engine.ts",
+      "sha256": "d65c41979d352955e47fcefaf0844b7c55a2ae937aefc86b984ad2fa5429eecf"
+    },
+    {
+      "path": "services/analytics/src/services/operations-ledger.service.ts",
+      "sha256": "1cf88736d05c1659030f47f8faea633fe9a3811ef91d52af520cc160c04d5776"
+    },
+    {
+      "path": "services/analytics/src/services/publish-ticket-watch.service.ts",
+      "sha256": "557b9aeb026e43213fd44bb7108ae30fbad1e391313520b5c4cad099c5e16e29"
+    },
+    {
+      "path": "services/analytics/src/services/tenant-index-maintenance.service.ts",
+      "sha256": "d42a1ddd9516a4c1eb28cb6390f6a72887a9a4042b94221abbe3cbb2aeff2d9e"
+    },
+    {
+      "path": "services/analytics/src/services/watch-service-support.ts",
+      "sha256": "718cb4e16729fe4e0ad1752d7edd3fb66d12cca0e0ff0ec1d6a7e0a50113c6eb"
+    },
+    {
+      "path": "services/analytics/src/utils/bounded-pass.ts",
+      "sha256": "b01f8c4df60d01b5c5b1b500cb8714a5f4396e701d05e81801ff78a60d79c007"
+    },
+    {
+      "path": "services/analytics/src/utils/normalize.ts",
+      "sha256": "1b0e04a0cb5eb660580eccf9cda2eb59534ca87243f886cfdb633def181070fa"
+    },
+    {
+      "path": "services/analytics/src/ws/realtime-ws.service.ts",
+      "sha256": "9e42a338c171ce3e1a4a4ed16fac4799444ea4dc99f2af87a2f552606041b60b"
+    },
+    {
+      "path": "services/api-gateway/dist/api/mobile/mobile-auth.service.js",
+      "sha256": "68b82cd7c61b3325fec4c4526ee39419c449f8e376f2029890fb287e041e6e71"
+    },
+    {
+      "path": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+      "sha256": "2e65735faeee7e0c3bc3f3504be7af7c3efb54ae36ac13f9f9b3986b250c44c2"
+    },
+    {
+      "path": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "sha256": "714a30e49da0fee41a68b3d1a4a179fa8e9b298483a4b3cd4f4138eb7eccace8"
+    },
+    {
+      "path": "services/api-gateway/src/api/forensics/forensics.controller.ts",
+      "sha256": "823fd6d5292386ab1b6b3186e9bea2beb9cc7bbdfad81c63bda920ae60a1dc6e"
+    },
+    {
+      "path": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "sha256": "269b6f222c12ff4724b9a44b2742cb607ea787af6cc643e9f328130ea5b1d375"
+    },
+    {
+      "path": "services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts",
+      "sha256": "822876f822825b91a947f388c017de258c978170365ad8c1d543fee9a5f5f5a6"
+    },
+    {
+      "path": "services/api-gateway/src/api/lpr/lpr.controller.ts",
+      "sha256": "28c76939180b3d35b913893cf4173355b17dece924e4529d7c4eb074373b4d68"
+    },
+    {
+      "path": "services/api-gateway/src/api/mobile/mobile-auth.service.spec.ts",
+      "sha256": "99142bdba63f74b644e175a970f1ab9da771cdbc218247fdd0c66ff92a35524a"
+    },
+    {
+      "path": "services/api-gateway/src/api/mobile/mobile-auth.service.ts",
+      "sha256": "50ee5c51d0f49c950f19d8600ebd7f3f520fd421d1ee480f7aa05e759bd6fff3"
+    },
+    {
+      "path": "services/api-gateway/src/auth/permissions.guard.ts",
+      "sha256": "a00aa763c34bb42ed60aa62507a61942a11e55f3f71e8d48aec2f19b2b3cd4d3"
+    },
+    {
+      "path": "services/api-gateway/src/dto/lpr.dto.ts",
+      "sha256": "67e83313b7cfd5a7cec71974367811c3448703a765cacace5a33bde74ee917d6"
+    },
+    {
+      "path": "services/forensics/src/dependencies/dependency-auth.ts",
+      "sha256": "a2b2d20f749166dd040bbed19ad2a3cd806075103db36b3bd3a1b631cc11fe22"
+    },
+    {
+      "path": "services/forensics/src/dependencies/dependency-facade.controller.ts",
+      "sha256": "118dd4e565632272e6d2d7d2eb7919bc1c5a273a50b7ab0caac6dbce718f1cc6"
+    },
+    {
+      "path": "services/forensics/src/dependencies/dependency-facade.service.ts",
+      "sha256": "05cb352d0d029fad385dd27fb44a6df95e14ba04b77205a0c160e5b916bedabd"
+    },
+    {
+      "path": "services/forensics/src/dependencies/forensics-dependency.client.ts",
+      "sha256": "734de3758747d750e6b78254d3ffa87523399f4ec74d2e884992dfdc6c6e5cb7"
+    },
+    {
+      "path": "services/forensics/src/domains/forensics/forensics-owner.facade.ts",
+      "sha256": "99ee5efc68470cb8d5670f44642888f13cbe6455998ea9778fceab1ad90d131f"
+    },
+    {
+      "path": "services/forensics/src/domains/forensics/forensics.service.ts",
+      "sha256": "57ce59e87d9413bf0a3e8ddbad9c2f3d439c6f8e6627faeedc61efe962e58e6e"
+    },
+    {
+      "path": "services/forensics/src/domains/internal-service-jwt.ts",
+      "sha256": "c605826ce6b9fd6f375339152293326f517f5dd27c4eb5a545f63c0b12a71613"
+    },
+    {
+      "path": "services/forensics/src/services/forensics.store.ts",
+      "sha256": "69c8930d11ce6878ed5513e9f65c79ccfd3b70d4cbe5a3d844186feb6b15f62a"
+    },
+    {
+      "path": "services/forensics/src/services/forensics.types.ts",
+      "sha256": "b5021e255e3b729a1dba596c471ab0be6742ded78212bda75ee246504f0024a3"
+    },
+    {
+      "path": "services/iam/src/clients/topology-camera-references.client.ts",
+      "sha256": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855"
+    },
+    {
+      "path": "services/iam/src/domain/iam.service.ts",
+      "sha256": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098"
+    },
+    {
+      "path": "services/iam/src/domain/live-reader-security-outbox.service.ts",
+      "sha256": "5432aa27ea599a13f18da7eccc33a1f72eacfcc57ce4e8c57fe8f9ba38fb9f61"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-authority.service.ts",
+      "sha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.controller.ts",
+      "sha256": "bf77338d590294646f209a1169a0b551533b25d279469d8d0493bd44bb62a885"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "sha256": "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
+      "sha256": "a092d3723a651d9e11d2c91875c7595717b0f6e9f7141d43c94dc0562c3d3b7f"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-write.controller.ts",
+      "sha256": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a"
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.ts",
+      "sha256": "4b453daef12e360c623b2c65d8f4c482394e24f16a9500e6a60cbede1bed7a01"
+    },
+    {
+      "path": "services/topology/src/domains/topology/topology.service.ts",
+      "sha256": "053556b30c8fed5567325e1b5e19d522a559e707b6a6fb2ba6b19dec13353cc6"
+    },
+    {
+      "path": "services/topology/src/models/agent.model.ts",
+      "sha256": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1"
+    },
+    {
+      "path": "services/topology/src/models/camera.model.ts",
+      "sha256": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4"
+    },
+    {
+      "path": "services/topology/src/models/drawing-revisions.model.ts",
+      "sha256": "9948564e7fe677afae66639dd1ac235faa4a95317356ba9d2d15dd241108ea27"
+    },
+    {
+      "path": "services/topology/src/models/site.model.ts",
+      "sha256": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead"
+    },
+    {
+      "path": "services/topology/src/models/taxonomy-fence.model.ts",
+      "sha256": "58140e02372b58c8d717abdb8e673132b1e3966a3f5f9597c636912eb2e975fd"
+    },
+    {
+      "path": "services/topology/src/services/agents.service.ts",
+      "sha256": "dcb24d8199f3f738f81be39120838ab5147339afe0e06d65631933576c48de17"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibration-readiness.service.ts",
+      "sha256": "b22a2fd9e80c377cb48dd14cf9c9422997798d0bb18e97eb66c1ffe7473991ba"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibrations.service.ts",
+      "sha256": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d"
+    },
+    {
+      "path": "services/topology/src/services/derived-measurement-configuration.service.ts",
+      "sha256": "f8f71f88fd10fb6e890648d363d0d2775ed4203b4c635eb76ea5b2f9e2753fa2"
+    },
+    {
+      "path": "services/topology/src/services/site-operator-fact-configuration.service.ts",
+      "sha256": "4eb1612031bee921fb74e2cfd560a619f86c215a132e1022547e9e36e050c4c9"
+    },
+    {
+      "path": "services/topology/src/services/taxonomy-fence.service.ts",
+      "sha256": "c85287e397fae7e8777d726561fca99c90417bc73d4b6325dcdae54b98c25e59"
+    }
+  ],
+  "prepareChecksPassed": true,
+  "runtimeExecuted": false,
+  "fullFamilyClosurePromised": false,
+  "clauseLimitations": {
+    "capacityUtilization": "Native density/capacity is absent or unavailable; assert that state and no fabricated density or capacity percentage.",
+    "scopeCounterproof": "Foreign-site and empty ACL overlap remains explicit; no nonempty denied-scope proof. Four literal rows do not explicitly require it; noadditionalfixture or binding requested. A broader scope requirement must be reviewed beforeexecution.",
+    "originalScreens": "Native browser tail reaches actual Analytics and LPR screens; policy inventory, successful human-admin reset and exact original Forensics/Alerts/Report UI reconciliation remain unaccepted until their real screen checks execute.",
+    "exactExecutableCoverage": "A02 exact native arithmetic, rendered measured cards/trends/hot-cold/crossings and independent cold assertions prepared. A03/A07/A09 substantive gaps remain OPEN; no promotion from incidental reads."
+  },
+  "permissionCatalogRegistration": {
+    "keys": [
+      "analytics.perimeters.read",
+      "analytics.history.read",
+      "analytics.kpis.read",
+      "analytics.global_kpis.read",
+      "analytics.trends.read",
+      "analytics.floor_traffic.read",
+      "analytics.leaderboards.read",
+      "analytics.hot_cold_zones.read",
+      "analytics.directory.read",
+      "analytics.lnpr.read",
+      "topology.agents.read",
+      "topology.zones.read"
+    ],
+    "count": 12,
+    "nativeMethod": "IamService.ensurePermissionCatalogEntries",
+    "writeMode": "native setOnInsert; existing rows exact; clone catalogue only",
+    "grantsFromRegistration": 0,
+    "rollback": "Native definitions remain after semantic role rollback; no raw deletion or original catalogue mutation."
+  },
+  "permissionPurposes": {
+    "analytics.perimeters.read": "actual perimeters/gauge source rows",
+    "analytics.history.read": "camera widgets/history provenance and cold freshness",
+    "analytics.kpis.read": "explicit current occupancy/visitors/dwell availability",
+    "analytics.global_kpis.read": "native applied configuration direct area facts and overview",
+    "analytics.trends.read": "legacy crossing deltas with actual historical quality",
+    "analytics.floor_traffic.read": "native floor membership rollup",
+    "analytics.leaderboards.read": "people versus crossings/minutes unit semantics",
+    "analytics.hot_cold_zones.read": "independent hot12/cold2 crossing inputs",
+    "analytics.directory.read": "native passage entries/exits and direct-area inventory",
+    "analytics.lnpr.read": "native Analytics LPR visits/stats/period facts",
+    "topology.agents.read": "independent floor membership",
+    "topology.zones.read": "independent zone membership/source applicability",
+    "alerts.stats.read": "two controlled custom detections versus one grouped incident",
+    "forensics.searches.read": "native controlled search/task outcomes and original read context"
+  },
+  "sourceRefreshedAt": "2026-10-05T09:37:14.923Z",
+  "sourceRefreshQualification": "Filesystem-only current helper custody; no fresh database inventory claimed. Runtime admission must still match exact recorded IAM CAS preimages.",
+  "executionAccessCondition": {
+    "id": "Forensics native JWT access bundle",
+    "inheritedKeys": [
+      "FORENSICS_SERVICE_JWT_SECRET",
+      "FORENSICS_DEPENDENCY_JWT_SECRET"
+    ],
+    "secureFileAlternative": "corresponding inherited _FILE environment variables; contents memory only",
+    "valuesInArtifact": false,
+    "preparationResolved": "Root loader parsed; after separate approval it supplies missing controlled local JWT inputs in parent process memory. No usersecret request orworkerendpoint needed."
+  },
+  "executableClauseMapping": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-executable-clause-map-20261005.md",
+    "targetFamily": "A02",
+    "mainPhase": "a02",
+    "coldPhase": "a02",
+    "coldIndependentBson": true,
+    "otherFamilyPromotion": false,
+    "assertions": [
+      "five exact measured vectors and UTC source timestamps",
+      "raw crowd23 people, dwell90 seconds/3 subjects, restricted4 people/15 seconds",
+      "line membership and crossings14/4",
+      "hot/cold12/2 and independently derived ranking inputs",
+      "exact single UTC week bucket and camera-rendered trend14/4",
+      "direct readings units and unavailable density/capacity semantics",
+      "fresh genuine cold Redis/JWKS contexts and independent persisted five measurements/two crossings"
+    ]
+  },
+  "controlledRuntimeSigningEffect": {
+    "loader": {
+      "sha256": "f4045b12a69e554a5b00525d7fce84adc16dd027254a42c8f6b97ba7c0e9f651",
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-private-signing-env-20261005.ps1"
+    },
+    "authorization": "pending separate direct human approval",
+    "parentOnly": true,
+    "generateMissingKeys": [
+      "FORENSICS_SERVICE_JWT_SECRET",
+      "FORENSICS_DEPENDENCY_JWT_SECRET"
+    ],
+    "bytesPerMissingKey": 48,
+    "random": "CSPRNG",
+    "storage": "parent process environment only; inherited actual native JWT owners and cold",
+    "preserveExistingProcessAndFileReferences": true,
+    "secretFilesCreated": 0,
+    "valuesInArtifact": false,
+    "externalIdentities": 0,
+    "certificates": 0,
+    "enrollments": 0,
+    "machineMtlsClaim": false
+  },
+  "documentationRevision": {
+    "at": "2026-10-05T10:55:38.190Z",
+    "targetFamily": "A02",
+    "historicalW06Untouched": true,
+    "currentBuildsVerified": true
+  },
+  "targetFamily": "A02",
+  "otherFamilies": {
+    "A03": "OPEN",
+    "A07": "OPEN",
+    "A09": "OPEN"
+  },
+  "familyAccepted": false,
+  "buildCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-build-custody-20261005.json",
+    "sha256": "a997ed61fe3778c10c89133a0e8a59d649007a48b5ad90652eb320a26a449301",
+    "actualBuildReceipts": [
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/native-device/native-auth-error-canonical-gateway-build-20261005.json",
+        "sha256": "8a4fb12c39d8c93f636b5111edc95fd3eb6ef989add0fc6213474bb06df11e02",
+        "command": "rtk proxy pnpm --filter @veyviz/api-gateway build",
+        "actualExit": 0,
+        "buildId": null
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-canonical-build-20261005.json",
+        "sha256": "3b38011ba5f1b9407595838226d5767808d24466999a40f893b8d6b8e36942bb",
+        "command": "rtk proxy pnpm --filter @veyviz/analytics build",
+        "actualExit": 0,
+        "buildId": null
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-web-canonical-build-20261005.json",
+        "sha256": "f597e38d1839aec5969a90d12177e1aced16d7fc561f1fdf14c33a4e3c4178e4",
+        "command": "rtk proxy pnpm --filter @veyviz/web build",
+        "actualExit": 0,
+        "buildId": "98NAumPRPk6p15RCZIF-Z"
+      }
+    ],
+    "webBuildId": "98NAumPRPk6p15RCZIF-Z"
+  },
+  "proposedHumanCodeFlows": 3,
+  "executedHumanCodeFlows": 0,
+  "newLoginFlowsQualification": "newLoginFlows:0 records flows executed for this proposed Analytics case; three fresh genuine existing-human code flows are proposed and require separate direct approval. Independent cold requires zero further logins. No exhausted W06 budget is borrowed."
+}

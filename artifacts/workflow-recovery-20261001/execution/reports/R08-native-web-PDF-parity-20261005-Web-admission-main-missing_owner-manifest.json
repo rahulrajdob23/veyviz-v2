@@ -1,0 +1,13 @@
+{
+  "state": "missing_owner",
+  "site": "site-a",
+  "tenantId": "tenant-a",
+  "windowMs": 1800000,
+  "reportRunId": "RPT-tenanta-IDEM-659a79499a169ce413702a60",
+  "warningOracles": [
+    "C-003 has no usable evidence source.",
+    "C-004 has no usable evidence source.",
+    "C-005 has no usable evidence source."
+  ],
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-main-missing_owner-ui"
+}

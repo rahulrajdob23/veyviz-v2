@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-05T09:52:58.940Z",
+  "humanApproved": true,
+  "questionItemId": "call_Ol6o8DH7lfw8EqaB6OKVZBcf",
+  "questionIndex": 0,
+  "directHumanReply": "Yes—test both existing contracts",
+  "scope": "Unknown-metric request-field HTTP400 rejection AND native historical LPR unavailable evidence/no counts; retain their distinction. No selectable metric required.",
+  "runtimeEffectsOutsideExistingTestRecordsAuthorized": false
+}

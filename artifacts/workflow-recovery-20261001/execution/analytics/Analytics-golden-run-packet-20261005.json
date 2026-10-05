@@ -1,0 +1,216 @@
+{
+  "kind": "analytics-new-local-case",
+  "targetFamily": "A02",
+  "caseId": "analytics-golden-26ad8a14-20261005",
+  "status": "prepared_pending_direct_human_approval",
+  "directHumanApproval": false,
+  "borrowW06Budget": false,
+  "maxGenuineCodeLogins": 3,
+  "passwordResets": 0,
+  "newIdentities": 0,
+  "coldAdditionalLogins": 0,
+  "analyticsPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-approval-packet-20261005.json",
+    "sha256": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-current-freeze-20261005.json",
+    "sha256": "6246b3866c65d698130a200d07f9844f0124d35fe4e88bf5eb8920995a8c1cba"
+  },
+  "retainedFixture": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-report-resume-20261005.json",
+    "sha256": "468ff4ba19a842150cf782b94ed0188a9e71ef82948451d514840aafc65ddc03",
+    "reportRunId": "RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906"
+  },
+  "sealedCredentialCheckpoint": {
+    "file": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi",
+    "sha256": "112ab78ee4fb57e3807f12343e9669b096bb9e7ac316933590d7c319030e5b23"
+  },
+  "controlledRuntimeSigningEffect": {
+    "loader": {
+      "sha256": "f4045b12a69e554a5b00525d7fce84adc16dd027254a42c8f6b97ba7c0e9f651",
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-private-signing-env-20261005.ps1"
+    },
+    "authorization": "pending separate direct human approval",
+    "parentOnly": true,
+    "generateMissingKeys": [
+      "FORENSICS_SERVICE_JWT_SECRET",
+      "FORENSICS_DEPENDENCY_JWT_SECRET"
+    ],
+    "bytesPerMissingKey": 48,
+    "random": "CSPRNG",
+    "storage": "parent process environment only; inherited actual native JWT owners and cold",
+    "preserveExistingProcessAndFileReferences": true,
+    "secretFilesCreated": 0,
+    "valuesInArtifact": false,
+    "externalIdentities": 0,
+    "certificates": 0,
+    "enrollments": 0,
+    "machineMtlsClaim": false
+  },
+  "requestedEffects": {
+    "catalogueDefinitions": 12,
+    "siteRoleReadAdditions": 42,
+    "newSiteRoles": 0,
+    "newBindings": 0,
+    "floors": 2,
+    "cameras": 3,
+    "existingSiteMembershipWrites": 0,
+    "businessFixtures": {
+      "floors": [
+        "analytics-golden-26ad8a14-floor-one",
+        "analytics-golden-26ad8a14-floor-two"
+      ],
+      "cameras": [
+        "analytics-golden-26ad8a14-camera-one",
+        "analytics-golden-26ad8a14-camera-two",
+        "analytics-golden-26ad8a14-camera-disabled"
+      ],
+      "frameRows": 3,
+      "draftRows": 3,
+      "publishedVersions": [
+        {
+          "camera": "analytics-golden-26ad8a14-camera-one",
+          "versions": [
+            1,
+            2
+          ]
+        },
+        {
+          "camera": "analytics-golden-26ad8a14-camera-two",
+          "versions": [
+            1
+          ]
+        },
+        {
+          "camera": "analytics-golden-26ad8a14-camera-disabled",
+          "versions": [
+            1
+          ]
+        }
+      ],
+      "readinessRows": 3,
+      "taxonomyKey": "analytics-golden-26ad8a14-custom",
+      "taxonomyFence": "native per-tenant/key fence document for the new custom key; native sync counter/outbox advances are requested derived effects",
+      "measurementEvents": {
+        "initialAi": 7,
+        "legacyFootfall": 2,
+        "freshnessAi": 3
+      },
+      "customAlertIds": [
+        "analytics-golden-26ad8a14-custom-event-one",
+        "analytics-golden-26ad8a14-custom-event-two"
+      ],
+      "lprVisits": [
+        "analytics-golden-26ad8a14-visit-one",
+        "analytics-golden-26ad8a14-visit-two"
+      ],
+      "lprPolicies": [
+        "analytics-golden-26ad8a14-policy-0",
+        "analytics-golden-26ad8a14-policy-1",
+        "analytics-golden-26ad8a14-policy-2",
+        "analytics-golden-26ad8a14-policy-3"
+      ],
+      "lprDecisions": {
+        "insideWindow": 6,
+        "atExcludedTo": 1,
+        "escalation": "Actual native LPR escalation creates its own linked controlled alert/workflow; no fake successful effect or provider dispatch"
+      },
+      "nativeReadDerivedRows": "LPR visit-summary projections; Forensics read/callback transactional audit and actual IAM policy-audit rows in the owned local audit database. These GET side effects are retained, never described as zero-write native reads.",
+      "forensicsSearchTasks": [
+        {
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a01",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01",
+          "label": "analytics-golden-26ad8a14-forensics-with-results"
+        },
+        {
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a02",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02",
+          "label": "analytics-golden-26ad8a14-forensics-empty"
+        },
+        {
+          "searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03",
+          "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03",
+          "label": "analytics-golden-26ad8a14-forensics-failed"
+        }
+      ],
+      "forensicsCallbackIdentity": "retained F06 controlled-worker-client local callback configuration; no registration or human substitution",
+      "deliveryKeys": [
+        "analytics-golden-26ad8a14-delivery-email",
+        "analytics-golden-26ad8a14-delivery-whatsapp"
+      ],
+      "reportRuns": "new native RPT run IDs only; no original report replacement",
+      "existingSiteMembershipChanges": 0,
+      "membershipProof": "Native AgentSchema.siteId and CameraSchema.siteId/agentId preserve membership; native IAM registry maps camera.site to siteId. Five pure schema checks pass; future runtime asserts all42 action/human camera sets against independently read native topology rows.",
+      "startupLegalMetadata": {
+        "collection": "legal_documents",
+        "existingRows": 3,
+        "field": "updatedAt",
+        "source": "services/legal/src/legal.service.ts:297 ensureDefaultDocuments plus timestamps:true LegalDocumentSchema",
+        "requiredSemanticSha256": "f48aff585a02293dde65753cda4d6ab07abd10eab74c6b8dfe713dfdb959081c",
+        "otherExistingFields": "exact; original store and original frozen W06 report exact",
+        "qualification": "Requested source-owned startup metadata effect in same clone; no raw metadata restore or expanded collection ignore"
+      }
+    },
+    "exactBusinessEffects": [
+      {
+        "owner": "Topology",
+        "method": "native models for three synthetic camera rows/two floors in owned-site; actual frame/draft/publication/readiness/configuration owners",
+        "preserveExistingRows": true,
+        "proof": "Versions1→2; independent current geometry membership and disabled-camera exclusion"
+      },
+      {
+        "owner": "Analytics",
+        "method": "analytics.ai_rule_measurements.ingest plus existing native accumulate/flush for labeled legacy deltas; native operator-fact measurement/boundary owners for exact configured sources",
+        "inputs": "four measure intents + second-floor5 + oldversion11/current17 + disabled99 + stale7/fresh27/explicit0; hot12/3,cold2/1",
+        "replayRetainedA02": false
+      },
+      {
+        "owner": "Analytics recovery",
+        "method": "Stop only owned observation producer; cold genuine page; recreate owned Analytics TCP owner/connection; analytics.reset_camera on new golden camera only",
+        "effects": "No change to perimeter/events during pause/reconnect/reset; new27 and explicit0 require actual new owner observations"
+      },
+      {
+        "owner": "Alerts",
+        "method": "native existing custom-type business owner + two controlled muted alerts.create inputs",
+        "scope": "new prefix on new owned-site camera; preserves original W06 match/incident/fixture/report",
+        "notifications": "test-only local delivery outbox leaves; no provider transport"
+      },
+      {
+        "owner": "LPR",
+        "method": "reuse lpr-effects/runtime.cjs lprModels/lprOwner; native recognition/decision/policy owners and LprReadController actual TCP",
+        "effects": "two controlled same-vehicle visits, six decision categories + one at excluded to, four current policies; exact independent BSON/owner reads"
+      },
+      {
+        "owner": "Forensics",
+        "method": "reuse native ForensicsStore/ForensicsDomainService/ForensicsDomainController; new dedicated local PostgreSQL database; source-owned synthetic initial search/tasks then actual local callbacks/store transactions",
+        "effects": "with-results1, completed-empty1, failed1; no AI provider call"
+      },
+      {
+        "owner": "Reports",
+        "method": "reuse W06 ReportsService/Snapshots/PDFKit and actual newly served LPR/Forensics/Alert delivery summary routes",
+        "effects": "new digest-pinned local report runs for golden half-open window; independent cold frozen facts+PDF; no email; original frozen W06 report retained"
+      }
+    ],
+    "externalMessages": 0
+  },
+  "machineProofQualification": "Controlled native fixture producer/JWT guard only; no mTLS/P04/C05 proof",
+  "bounds": {
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "hostMinimumMiB": 1536,
+    "vmMinimumMiB": 1536,
+    "maximumSeconds": 600,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536,
+    "nativeExternalMaximumSeconds": 90
+  },
+  "otherFamilies": {
+    "A03": "OPEN",
+    "A07": "OPEN",
+    "A09": "OPEN"
+  }
+}

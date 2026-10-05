@@ -1,0 +1,25 @@
+{
+  "kind": "actual-pure-native-construction-check",
+  "command": "rtk proxy node --max-old-space-size=128 artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-main-20261005.cjs --construction-check",
+  "exitCode": 0,
+  "passed": true,
+  "actualCompiledConstructorMaps": [
+    {"class": "LprController", "dependencies": ["LprAuthorityRoutingService"]},
+    {"class": "ForensicsController", "dependencies": ["ForensicsService"]},
+    {"class": "ForensicsClientPrincipalGuard", "dependencies": ["PermissionsResolverService"]},
+    {"class": "ForensicsDependencyFacadeController", "dependencies": ["ForensicsDependencyFacadeService"]}
+  ],
+  "nativeSchemaPreservationChecks": 5,
+  "existingSiteMutationRequired": false,
+  "humanCallbackPrincipalRejected": true,
+  "access": {
+    "ready": false,
+    "missingInheritedKeys": ["FORENSICS_SERVICE_JWT_SECRET", "FORENSICS_DEPENDENCY_JWT_SECRET"],
+    "qualification": "Private inherited environment or corresponding _FILE reference; no values printed or persisted"
+  },
+  "ownerStarts": 0,
+  "databaseConnections": 0,
+  "effectsExecuted": 0,
+  "authenticationFlows": 0,
+  "familyAccepted": false
+}

@@ -1,0 +1,309 @@
+VEYVIZ INTELLIGENCE REPORT
+site-a Operations, Security &
+Infrastructure Report
+Automated Video Analytics & Security Summary
+REPORTING WINDOW
+10/04/2026, 08:37 � 10/04/2026, 09:37
+(UTC)
+REPORT ID
+RPT-r09-dbb992c0-f799-4050-b552-
+ceaa7b6b9f7e-bson
+PREPARED FOR
+Mall Stakeholders
+EXECUTIVE SUMMARY
+Source coverage is partial; available counts are not complete
+totals. 0 of 1 configured cameras were confirmed offline.
+Retained camera status snapshot captured at 2026-10-
+04T09:37:22.063Z; available dated source observation times are
+unavailable; missing or invalid source observation times remain
+unknown; historical uptime is unavailable. 0 incidents were
+recorded in the selected window. Reporting-day entry totals are
+unavailable. The people estimate is unavailable.
+DATA QUALITY SNAPSHOT
+CAMERA
+HEALTH
+-
+OFFLINE
+CAMERAS
+0
+FLOORS
+MONITORED
+-
+ACTIVE
+ZONES
+-
+Report Confidence: Partial
+Some report sections were omitted because the window had sparse data. Pre-
+cutover crossing history is sampled, can undercount, and is not auditable.
+50% data
+coverage
+Key Metrics at a Glance
+Metrics valid for the saved report window. CONFIDENTIAL / INTERNAL
+REPORTING-DAY ENTRIES
+Unavailable
+Saved entry total for the reporting
+day shown
+MALL PEOPLE ESTIMATE
+Unavailable
+Opening balance + entries - exits
+TOTAL INCIDENTS
+0
+Grouped incidents with detections in
+the selected window
+CAMERAS ONLINE
+0 / 1
+Partial snapshot: 0 degraded, 0
+confirmed offline, 1 unreported.
+SYSTEM UPTIME
+-
+Unavailable without historical uptime
+data
+Operational Highlights
+Key takeaways before the detailed tables.
+People counts
+No entry/exit boundary is
+configured for this site.
+Alerts
+No alerts were recorded in the
+selected window.
+Infrastructure
+Camera health evidence is
+unavailable.
+Verified people counts
+Current verified snapshot, separate from the selected report trend period. Direct readings, latest movement, and saved totals
+are labelled separately.
+Reporting day: 2026-10-04 � UTC � starts at 00:00
+Owned count area
+PEOPLE HERE NOW
+Stale
+Direct area reading
+FIELD VALUE
+Alerts journal snapshot complete
+Captured at 10/04/2026, 09:37 GMT+00:00
+Report timezone UTC
+Window 10/04/2026, 08:37 GMT+00:00 � 10/04/2026, 09:37 GMT+00:00
+Cameras 1
+Hourly buckets available
+Daily buckets available
+Frozen revisions 0 through 0
+Legacy alert coverage complete
+Projection freshness unavailable
+Checked at unavailable
+Owner revision unavailable
+Recovery reason unavailable
+Hourly incidents and detections (UTC)
+Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the
+distinct window total.
+Daily incidents and detections (UTC)
+Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the
+distinct window total.
+Daily detection forecast
+Forecast unavailable: complete owner history and an accepted backtest are required.
+Site-wide source facts
+Site site-a; camera inventory: 1. Window 2026-10-04T08:37:21.907Z to 2026-10-04T09:37:21.907Z. Captured 2026-10-
+04T09:37:22.070Z.
+Forensics � Unavailable
+Owner read failed or returned invalid scope or facts. Forensics searches created in the half-open report window [from,
+to); owner snapshot capturedAt.
+Notifications � Unavailable
+Owner read failed or returned invalid scope or facts. Alert-owned notification delivery states for source alerts in [from,
+to), captured at report generation.
+Lpr � Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Policies � Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Decisions � Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Actors � Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Lpr Policy Hits � Unavailable
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+to).
+Recordings � Unavailable
+Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from,
+to).
+Recording Media � Unavailable
+Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from,
+to).
+Recording Playback � Unavailable
+Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from,
+to).
+Watchlist � Unavailable
+Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to).
+Watchlist Profiles � Unavailable
+Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to).
+Watchlist Profile Changes � Unavailable
+Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to).
+System Health � Partial
+Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This
+retained snapshot does not establish historical uptime or current connectivity. Retained camera status snapshot captured
+at 2026-10-04T09:37:22.063Z; available dated source observation times are unavailable; missing or invalid source
+observation times remain unknown; historical uptime is unavailable.
+Captured 2026-10-04T09:37:22.063Z; data through not established; basis retained_live_state_observations.
+METRIC VALUE
+Configured Cameras 1
+Online Cameras 0
+Degraded Cameras 0
+Confirmed Offline Cameras 0
+Unreported Cameras 1
+Report coverage
+SOURCE EVIDENCE STATUS
+Report scope Available
+Incidents Complete
+Analytics Available
+Cameras Snapshot
+Forensics Unavailable
+Notifications Unavailable
+LPR Unavailable
+LPR policy inventory Unavailable
+LPR decisions Unavailable
+lprActors Unavailable
+lprPolicyHits Unavailable
+Recordings Unavailable
+Recording media Unavailable
+Recording playback evidence Unavailable
+Watchlist Unavailable
+Watchlist profile inventory Unavailable
+watchlistProfileChanges Unavailable
+System health Partial
+Forecast Unavailable
+Generated Sunday, October 4, 2026 at 9:37 AM (UTC) - Site site-a RPT-r09-dbb992c0-f799-4050-b552-ceaa7b6b9f7e-bson
+Alerts, Anomalies & Infrastructure
+Security and infrastructure findings for this report window.
+Alert Breakdown
+OPERATIONAL
+0
+SUSPICIOUS
+0
+UNCLASSIFIED
+0
+Priority Anomalies
+No priority anomalies were recorded in this
+report window.
+Infrastructure Health
+Captured camera availability and historical evidence.
+Camera Availability Summary
+ONLINE
+0 / 1
+Partial
+snapshot: 0
+degraded,
+0
+confirmed
+offline, 1
+unreported.
+OFFLINE
+0
+Confirmed
+offline in
+the
+captured
+site
+snapshot
+HISTORICAL
+UPTIME
+-
+Unavailable
+without
+historical
+uptime
+data
+Operator Note
+Camera health evidence is unavailable.
+Methodology & Caveats
+Definitions used for the people-count section.
+METRIC SEMANTICS
+People here now = latest valid direct
+reading for one named area.
+Latest movement = most recent entry and
+exit change at one boundary.
+Reporting-day totals = saved entries and
+exits for the site business day.
+Mall people estimate = opening balance +
+reporting-day entries - reporting-day exits.
+RENDERING RULES
+A real zero is shown as 0.
+Missing, invalid, or inaccessible owner data
+is shown as unavailable.
+Changing the viewer display timezone
+does not change the saved reporting-day
+totals.
+Pre-cutover crossing history is sampled,
+can undercount, and is not auditable.
+Legacy crossing fields are excluded from
+verified people-count cards.
+Evidence Appendix
+Source registry and claim ledger for high-value report statements. 1 supported claims
+EVI
+DEN
+CE
+ID
+SOURCE KIN
+D
+RE
+CO
+RD
+S
+SUPPORTS
+E-
+001
+Camera
+health
+snapshot
+aggr
+egat
+e
+1 C-001: 0 of 1 configured cameras were confirmed offline. Retained camera
+status snapshot captured at 2026-10-04T09:37:22.063Z; available dated
+source observation times are unavailable; missing or invalid source
+observation times remain unknown; historical uptime is unavailable.
+C-005: Executive summary is generated from the report fact set.
+E-
+002
+Grouped
+incident
+aggregate
+aggr
+egat
+e
+0 C-002: 0 incidents were recorded in the selected window.
+C-005: Executive summary is generated from the report fact set.
+E-
+003
+Analytics
+owner
+reporting-
+day
+crossings
+aggr
+egat
+e
+0 C-003: Reporting-day entry totals were unavailable from the analytics owner.
+C-005: Executive summary is generated from the report fact set.
+E-
+004
+Analytics
+owner
+people-
+count facts
+aggr
+egat
+e
+1 C-004: The mall people estimate was unavailable from the analytics owner.
+C-005: Executive summary is generated from the report fact set.
+E-
+005
+Report
+summary
+facts
+llm-
+sum
+mar
+y
+1 C-005: Executive summary is generated from the report fact set.
+C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source.
+Generated automatically by Veyviz Edge Analytics Engine RPT-r09-dbb992c0-f799-4050-b552-ceaa7b6b9f7e-bson

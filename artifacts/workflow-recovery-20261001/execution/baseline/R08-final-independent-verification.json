@@ -1,0 +1,37 @@
+{
+  "status": "pass",
+  "at": "2026-10-05T11:13:39.249Z",
+  "family": "R08",
+  "packetSHA256": "67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c",
+  "currentPins": 1147,
+  "states": [
+    "missing_owner",
+    "valid_zero",
+    "stale_owner",
+    "partial_retained_history",
+    "historical_lpr_unavailable"
+  ],
+  "mainAndIndependentCold": true,
+  "outputs": 10,
+  "unknownMetricRejections": 20,
+  "originalGraphsUnchanged": true,
+  "receipts": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-native-web-PDF-parity-20261005-Web-admission-main.json",
+      "sha256": "5087e71bfbe410016c7ba7f2ea4c48530e01f68303b633353a6b490185d16722"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-native-web-PDF-parity-20261005-Web-admission-main.monitor.json",
+      "sha256": "df0d84de79564fa3b62173a8b272c4008d86ea2c022fe5e81be895e808627e3a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-native-web-PDF-parity-20261005-Web-admission-cold.json",
+      "sha256": "f77683729b6a52770c3ffba64b928268dddfdf101cfcfdb14389d72d2040737d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-native-web-PDF-parity-20261005-Web-admission-cold.monitor.json",
+      "sha256": "cb33f69cccbfc8ea25f26c29b9f98a41ecdef49715b51ba27c4dad8ca0f170d2"
+    }
+  ],
+  "qualification": "Local compiled native owner/Gateway/Web/Chromium PDF with existing declared local admin identity/IAM/legal audit seams; no human OIDC/IAM, native device or staging claim. Four persisted native frozen snapshots plus one in-memory render input enriched from an actual native LPR response; no new immutable snapshot/generation claim for the enriched case. Prior failures remain preserved. No database writes, grants, real messages or deployment."
+}

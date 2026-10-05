@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent-o3-local-business-inputs",
+  "scope": {"tenantId": "f06-8c48a3cf", "siteId": "owned-site", "database": "workflow_w06_26ad8a1446c443b1aafeb17999870e63", "prefix": "analytics-golden-26ad8a14"},
+  "execution": "not_applied",
+  "time": {"anchor": "native Date.now at fixture admission; receipt pins exact anchor", "reportWindow": "[anchor-60000,anchor)", "staleObservationOffsetMs": -300001, "freshObservationOffsetMs": -1000},
+  "topology": {
+    "preserveIds": ["owned-site", "owned-camera", "controlled-local-camera", "controlled-agent", "owned-recording"],
+    "newFloors": [{"id": "analytics-golden-26ad8a14-floor-one", "siteId": "owned-site"}, {"id": "analytics-golden-26ad8a14-floor-two", "siteId": "owned-site"}],
+    "newCameras": [
+      {"id": "analytics-golden-26ad8a14-camera-one", "cameraId": "analytics-golden-26ad8a14-video-one", "agentId": "analytics-golden-26ad8a14-floor-one", "siteId": "owned-site", "permitted": true},
+      {"id": "analytics-golden-26ad8a14-camera-two", "cameraId": "analytics-golden-26ad8a14-video-two", "agentId": "analytics-golden-26ad8a14-floor-two", "siteId": "owned-site", "permitted": true},
+      {"id": "analytics-golden-26ad8a14-camera-disabled", "cameraId": "analytics-golden-26ad8a14-video-disabled", "agentId": "analytics-golden-26ad8a14-floor-two", "siteId": "owned-site", "permitted": false}
+    ],
+    "versions": {"cameraOne": [1, 2], "oldVersionReading": 11, "currentVersionReading": 17, "configuredCurrentVersion": 2},
+    "unknownCameraId": "analytics-golden-26ad8a14-camera-never-created",
+    "disabledReadingInput": 99,
+    "noObservationArea": "analytics-golden-26ad8a14-no-observation",
+    "missingSourceArea": "analytics-golden-26ad8a14-missing-source"
+  },
+  "measurements": [
+    {"geometryId": "golden-count", "intent": "count_zone", "kind": "count_data", "objectClass": "person", "occupancy": 17, "subjectCount": 17, "expectedReading": 17, "unit": "people", "capacityClause": {"execution": "unsupported_native_contract", "hypotheticalCapacity": 100, "conditionalUtilizationPercent": 17, "acceptance": false}},
+    {"geometryId": "golden-queue", "intent": "queue_zone", "kind": "queue_data", "objectClass": "person", "queueDepth": 8, "occupancy": 23, "subjectCount": 23, "expectedReading": 8, "unit": "people", "expectedCrowdObservation": 23},
+    {"geometryId": "golden-dwell", "intent": "dwell_zone", "kind": "dwell_data", "objectClass": "person", "dwellSeconds": 90, "subjectCount": 3, "expectedReading": 3, "unit": "people", "dwellUnit": "seconds"},
+    {"geometryId": "golden-restricted", "intent": "restricted_zone", "kind": "restricted_presence_data", "objectClass": "person", "occupancy": 4, "subjectCount": 4, "dwellSeconds": 15, "expectedReading": 4, "unit": "people", "dwellUnit": "seconds"}
+  ],
+  "secondFloorGauge": {"geometryId": "golden-count-two", "intent": "count_zone", "occupancy": 5, "subjectCount": 5, "expectedReading": 5},
+  "crossings": [{"lineId": 1, "name": "golden_hot", "entries": 12, "exits": 3}, {"lineId": 2, "name": "golden_cold", "entries": 2, "exits": 1}],
+  "aggregationOracle": {
+    "metricRules": {"gauge": "last valid observation of configured current geometry/version; old versions and disabled camera do not enter current configured rollup", "crossings": "sum admitted crossing deltas in the exact declared half-open window, never headcount", "dwell": "measured seconds retained per configured source; aggregate unavailable unless native supported exact denominator", "density": "unavailable: no physical area input", "inventory": "current snapshot, independent of report window", "uniqueCounts": "set cardinality across source identities, never sum per-camera unique counts"},
+    "cameraOneMeasuredPeople": 17,
+    "floorOneMeasuredPeople": 17,
+    "floorTwoMeasuredPeople": 5,
+    "siteNamedAreaReadings": [17, 5],
+    "allAllowedSitesNamedAreaReadings": [17, 5],
+    "crossingEntries": 14,
+    "crossingExits": 4,
+    "hotEntries": 12,
+    "coldEntries": 2,
+    "sitePeopleTotal": "only assert22 if native configured authority declares the two distinct areas composable; otherwise retain [17,5] and explicit unavailable total",
+    "legacySampledCrossings": "separate labeled partial historical view; exact operator-fact total requires native boundary configuration/event admission"
+  },
+  "customType": {"key": "analytics-golden-26ad8a14-custom", "category": "operational", "muted": true, "events": [{"id": "analytics-golden-26ad8a14-custom-event-one", "offsetMs": -40000}, {"id": "analytics-golden-26ad8a14-custom-event-two", "offsetMs": -30000}], "expectedDetections": 2, "expectedGroupedIncidentCount": 1},
+  "freshnessSequence": [
+    {"phase": "configured_no_observation", "expectedValue": null, "expectedReason": "direct_reading_missing"},
+    {"phase": "known_stale_observation", "input": 7, "observedAtOffsetMs": -300001, "expectedValue": null, "retainedNativeValue": 7, "expectedReason": "direct_reading_stale", "expectedQuality": "stale"},
+    {"phase": "stream_pause_reload", "writes": 0, "expectedValue": null, "retainedNativeValue": 7, "sameDataThrough": true},
+    {"phase": "native_owner_reconnect", "writes": 0, "expectedValue": null, "retainedNativeValue": 7, "sameDataThrough": true},
+    {"phase": "native_recovery_reset", "expectedPersistenceChange": false, "expectedValue": null, "retainedNativeValue": 7, "sameDataThrough": true},
+    {"phase": "fresh_reconnect_observation", "input": 27, "expectedValue": 27, "expectedQuality": "available"},
+    {"phase": "explicit_zero_observation", "input": 0, "expectedValue": 0, "expectedQuality": "available", "newObservationRequired": true},
+    {"phase": "missing_source", "expectedValue": null, "reasonMustDifferFromKnownEmpty": true},
+    {"phase": "missing_camera", "expectedValue": null, "ownerDenialOrUnavailableRequired": true}
+  ],
+  "a09": {
+    "lpr": {"nativeRecognitionInputs": 2, "visitIds": ["analytics-golden-26ad8a14-visit-one", "analytics-golden-26ad8a14-visit-two"], "syntheticPlate": "GOLD1234", "distinctVehicles": 1, "periodDecisionKinds": ["denied_entry", "authorized_once", "authorized_by_manager", "false_read", "escalated", "resolved"], "decisionEvents": 6, "distinctDecidedVisits": 1, "exactToExcludedDecisionEvents": 1, "policyModes": ["log_only", "monitor", "restrict", "auto_allow"], "currentTenantPolicyInventory": 4, "policyInventoryScope": "tenant-wide native inventory; requires separately authorized tenant-wide human role, never fabricated site filtering"},
+    "watchlist": {"reuseExistingW06ProfileAndMatch": true, "mutations": 0, "profileInventory": 1, "retainedOriginalPeriodMatches": 1, "originalFrom": 1790899200000, "originalTo": 1790899216470},
+    "forensics": {"nativeSearches": 3, "outcomes": [{"searchId": "26ad8a14-46c4-43b1-aafe-b17999870a01", "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b01", "label": "analytics-golden-26ad8a14-forensics-with-results", "taskStatus": "completed", "results": 1}, {"searchId": "26ad8a14-46c4-43b1-aafe-b17999870a02", "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b02", "label": "analytics-golden-26ad8a14-forensics-empty", "taskStatus": "completed", "results": 0}, {"searchId": "26ad8a14-46c4-43b1-aafe-b17999870a03", "taskId": "26ad8a14-46c4-43b1-aafe-b17999870b03", "label": "analytics-golden-26ad8a14-forensics-failed", "taskStatus": "failed", "results": 0}], "searchesCompleted": 2, "searchesFailed": 1, "personTasksCompletedWithResults": 1, "personTasksCompletedWithoutResults": 1, "personTasksFailed": 1, "resultCount": 1, "postgresDatabase": "workflow_analytics_26ad8a1446c443b1aafeb17999870e63", "provider": "controlled local response leaf; actual native callback/store/controller; no inference claim"},
+    "delivery": {"fixtureSourceAlert": "analytics-golden-26ad8a14-custom-event-one", "channels": ["email", "whatsapp"], "enabledExternalTransport": false, "outcomes": [{"channel": "email", "state": "test_only"}, {"channel": "whatsapp", "state": "test_only"}], "expectedJobs": 2, "expectedDelivered": 0, "expectedRead": 0, "expectedSubmitted": 0, "externalMessages": 0},
+    "reports": {"newRunPrefix": "RPT-Analytics-golden-26ad8a14-", "reuseExistingW06Report": true, "emailRequested": false, "sources": ["lpr.report_summary", "watchlist.report_summary", "forensics.report.site-summary", "notification-deliveries.summary"], "frozenOriginalW06ReportMustRemainUnchanged": true, "scopeAndTimeBasisMustMatchEachOwner": true}
+  }
+}

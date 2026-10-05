@@ -32,13 +32,9 @@ Persist phase result, native exit and complete imported-path inventory before su
 
 One owner closes each resource once. Keep phase success separate from cleanup success. Record PID/container identity, context, resource limits and owned changes; do not kill unrelated processes. Missing stopped containers are unexplained until evidence establishes a cause.
 
-## Immediate W06 action
+## W06 closed — no replay
 
-Use an explicit, reviewable helper hook, not in-memory source rewriting. In the existing continuation helper, expose one optional `afterBoundary` callback at the actual boundary result. Keep auth, IAM, owners, browser sessions and fixture in that invocation; enter the existing chain body only on an explicit successful continuation decision. Keep cleanup in the outer `finally`. Do not invoke `main` twice. Default boundary-only behavior still stops safely.
-
-The hook cannot rewrite product code, invent authorization or suppress denials. Capture actual signed HTTP and native camera ACL evidence before any product guard decision. If repair is required, root/Astra review it; restart only affected owned components after verification. Preserve authentication and fixture state where feasible; no hidden replay.
-
-The recorded recreation is complete. Reuse its existing container/image, two realms, three humans, two clients, same clone and six existing binding IDs. The current cap is19, actual16 used. Run three genuine main code sessions; pass their actual in-memory storage states privately to ONE independent cold process and fresh browser contexts. Revalidate native Redis/JWKS/session ownership. Label reused genuine authentication; do not claim new OAuth or server restart recovery. No further recreation, rebinding or persisted session secrets.
+W06 passed connected main and independent cold verification. Current execution state and authentication budgets live only in `context/CURRENT_TASK.md` and `execution/coverage-ledger.json`. Historical launch examples are not authorization for another run. Keep closed D07, AI10 and W06 prefixes intact; execute only the unresolved consumer checks using current source/build evidence.
 
 ## D07 historical preparation — accepted, do not replay
 

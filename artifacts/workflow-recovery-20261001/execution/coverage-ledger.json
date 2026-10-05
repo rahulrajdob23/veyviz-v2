@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-05T09:08:59.238Z",
+  "generatedAt": "2026-10-05T11:14:12.628Z",
   "items": [
     {
       "id": "B01",
@@ -5898,14 +5898,16 @@
       "id": "R08",
       "sequence": "Missing owner, valid zero, stale owner, unsupported metric, partial retained history",
       "requiredOracle": "Unavailable/Partial/Stale/zero clearly different; no invented totals; UI and PDF warnings identical.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Complete stated local sequence, native persistence/authorization/effect observations and independent cold or connected browser reads; each receipt retains its controlled inputs and limits."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 2 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/baseline/R08-final-independent-verification.json"
+      ],
+      "reason": "Complete R08 local metric-state/rendering/rejection oracle passed main and independent cold; identity audit seams and in-memory LPR enrichment limitations retained.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/reports-connected-ui.json",
@@ -5917,8 +5919,34 @@
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R08-root-verification.json",
           "observation": "Two-file shared formatter fix; complete renderer suite8/8; canonicalReports build76pairs; actual retained native English/Arabic main and independent cold preserve stale, unavailable and numeric zero with original warnings/inputs unchanged.",
           "limitations": "Unsupported-metric native path is unreachable; full R08 browser/PDF parity is not established. No fixture states manufactured or deployment/messages."
+        },
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/R08-final-independent-verification.json",
+          "observation": "Native retained missing/zero/stale/partial facts and actual LPR historical-unavailable facts pass five Web iframe/Chromium PDF states in main and independent cold. All warnings match, zero stays complete zero, stale current stays null, no LPR totals invented,20 unsupported metric HTTP400 responses. Root1147 pins and unchanged original graphs pass.",
+          "limitations": "Existing local admin identity/IAM/legal audit seams; not genuine human authentication, native-device or staging proof. Four persisted frozen inputs plus one in-memory native LPR enrichment; no new immutable snapshot or live generation claim for that enrichment. No writes, grants or real sends."
         }
-      ]
+      ],
+      "baselineStatus": "Not run",
+      "acceptanceEnvironment": "Local connected native owners; staging rollout and staging revalidation not performed",
+      "acceptanceVariants": [
+        {
+          "variant": "Missing owner, complete zero, stale current and partial retained history remain distinct in actual native Web preview and PDF",
+          "status": "Pass"
+        },
+        {
+          "variant": "Unknown metrics reject400; historical LPR counts are unavailable without invented totals",
+          "status": "Pass"
+        },
+        {
+          "variant": "Ten actual Web/PDF warning-parity outputs across main and independent cold; native LPR freshness changes only five validated capture timestamps",
+          "status": "Pass"
+        },
+        {
+          "variant": "Current1147 pins, exact persisted inputs and unchanged original graphs; both main/cold and external monitors exit0/closed",
+          "status": "Pass"
+        }
+      ],
+      "acceptanceAudit": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md"
     },
     {
       "id": "R09",

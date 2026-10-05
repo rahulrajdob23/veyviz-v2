@@ -1,0 +1,12 @@
+'use strict';
+// Exact port availability and actual source allowlist, without owner/Web/browser startup.
+const fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),assert=require('node:assert/strict'),ts=require('typescript'),{assertGatewayPortFree}=require('./R08-native-parity-tail.cjs');
+const root=path.resolve(__dirname,'../../../..');
+async function check(){
+ const file=path.join(root,'apps/web/lib/server/upstream-policy.ts'),compiled=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,taskModule=new Module(file,module.parent);taskModule.filename=file;taskModule.paths=Module._nodeModulePaths(path.dirname(file));taskModule._compile(compiled,file);
+ const keys=['APP_HOST','API_BASE_CORE','API_BASE_INTERNAL','NEXT_PUBLIC_API_BASE'],before=Object.fromEntries(keys.map(key=>[key,process.env[key]]));let admitted;
+ try{process.env.APP_HOST='127.0.0.1';process.env.API_BASE_CORE='http://127.0.0.1:3001';delete process.env.API_BASE_INTERNAL;delete process.env.NEXT_PUBLIC_API_BASE;assert.equal(taskModule.exports.resolveCoreApiBase(),'http://127.0.0.1:3001');process.env.API_BASE_CORE='http://127.0.0.1:58322';assert.throws(()=>taskModule.exports.resolveCoreApiBase(),/port.*allowlist/);admitted=await assertGatewayPortFree()}finally{for(const key of keys)if(before[key]===undefined)delete process.env[key];else process.env[key]=before[key]}
+ const local=fs.readFileSync(path.join(root,'apps/web/app/web-api/[...path]/route.ts'),'utf8');assert(local.includes("roles.includes('admin')"));assert(local.includes('REPORT_TEMPLATE_ACCESS,'));assert(local.includes("auth.authMode !== 'local-e2e'"));assert(local.includes('productAccessAllowed: true'));
+ console.log(JSON.stringify({nativeExit:0,actualSourceAllowlist:{accepted:'http://127.0.0.1:3001',rejected:'http://127.0.0.1:58322'},gatewayPort:admitted,authentication:'Existing accepted Reports admin local audit session/IAM/legal leaf; not human OIDC or real IAM proof',publicLegalRequired:false,prerequisitesBeforePreviewWait:['api/auth/session200 exacttenant/admin/local-e2e','web-api/iam/me200 e2e-admin/report.template_data.read','web-api/legal/me200 productAccessAllowed','web-api/reports/template-data200 native reportID/html'],ownersStarted:0,WebStarts:0,browserStarts:0,auth:0,dbWrites:0}));
+}
+check().catch(error=>{console.error(error.stack);process.exitCode=1});

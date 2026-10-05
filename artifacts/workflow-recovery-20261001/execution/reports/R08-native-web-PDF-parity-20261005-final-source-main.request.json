@@ -1,0 +1,14 @@
+{
+  "mode": "business",
+  "pid": 30696,
+  "parentPid": 15068,
+  "nonce": "9810735a-7742-46f2-9af4-0da5423eccd8",
+  "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+  "freezeSHA": "c87400b4cd3a4e5874e76b725d5f31a76bb686f9a53528a9494aa0ee3e1a058c",
+  "wrapperSHA": "a378ae62217db8db4f838dff3b7925cd9210672b8238cd70d247b5579db2d33a",
+  "stdinTTY": true,
+  "streams": {
+    "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-final-source-main.runner.stdout.log",
+    "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-final-source-main.runner.stderr.log"
+  }
+}

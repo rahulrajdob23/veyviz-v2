@@ -1,0 +1,40 @@
+{
+  "kind": "A02-exact-oracle-and-held-product-patch",
+  "at": "2026-10-05T10:04:28.980Z",
+  "pureArithmeticChecksPassed": true,
+  "syntaxPassed": true,
+  "productPatch": "Analytics-A02-measured-card-product-fix-20261005.patch",
+  "productMutationHeldForRootR08": true,
+  "beforeSourceInventory": [
+    {
+      "path": "services/analytics/src/services/analytics-queries.service.ts",
+      "sha256": "0adc94e350a85c8e234d84f6e4276b66964201ee265df00e85bfb1853ee2c6b1"
+    },
+    {
+      "path": "apps/web/components/analytics/camera-analytics-panel.tsx",
+      "sha256": "27f7c6fa22b0bd23d5ebce589b0e740d25b04f2f5a7a5a0aa9466eadd4da5cf4"
+    },
+    {
+      "path": "apps/web/i18n/messages/analytics.ts",
+      "sha256": "f57acd3104f9ed6b05379adcaa86b9f3ec5de499abbe5fb4d3bb8d16af1cde9d"
+    },
+    {
+      "path": "services/analytics/src/services/analytics-queries.service.spec.ts",
+      "sha256": "3c66858bf124ad37a5e27a04c10011ec41d7ee4240185cc062734576fad4c22f"
+    }
+  ],
+  "runnableChecks": [
+    "native raw and camera projection5 measured vectors with exact source time/units",
+    "native directory sum14/4, hot/cold12/2, rankings crossing units",
+    "exact per-line UTC week history/trend bucket and null nonapplicable occupancy",
+    "genuine camera history tooltip14/4 plus hot/cold/rankings/directory rendered sampled labels",
+    "genuine metric cards crowd23/queue8/dwell90seconds3subjects/restricted4/15seconds and ISO source time",
+    "independent cold recomputes vectors from immutable dataset and reads BSON with its own MongoClient; repeats genuine Gateway/DOM checks"
+  ],
+  "productEdits": 0,
+  "ownerStarts": 0,
+  "databaseReads": 0,
+  "authenticationFlows": 0,
+  "effectsExecuted": 0,
+  "familyAccepted": false
+}

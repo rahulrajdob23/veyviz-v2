@@ -1,0 +1,20 @@
+{
+  "status": "prepared-only",
+  "productFilesEdited": false,
+  "testsExecuted": false,
+  "buildExecuted": false,
+  "changes": [
+    {
+      "path": "services/api-gateway/src/api/mobile/mobile-auth.service.ts",
+      "beforeSha256": "09dc4ce53a8d4387d722e211291eb0549a17ba6238cb21c0b72be7314c2f7a0f",
+      "afterSha256": "0ba038ebe47e6b129649b66e4344caf771ba1656a015b7b0fdb39e44970959ec"
+    },
+    {
+      "path": "services/api-gateway/src/api/mobile/mobile-auth.service.spec.ts",
+      "beforeSha256": "8b1c9e15b38b4026f794862812d89497bd9656cefcca5165e29c0f9e29acb4a2",
+      "afterSha256": "943e0734322f5c3ad073394802291777f461930d8983a1d73b3061b3c6ae6a9c"
+    }
+  ],
+  "testCommand": "rtk proxy pnpm --filter @veyviz/api-gateway exec jest src/api/mobile/mobile-auth.service.spec.ts --runInBand",
+  "awaiting": "Root R08 source/heavy lease release; no deployment or extra human sign-in."
+}
