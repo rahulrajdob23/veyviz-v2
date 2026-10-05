@@ -377,12 +377,13 @@ export class AlertsDomainService {
       payload.throughRevision === undefined
         ? undefined
         : this.requireFiniteNumber(payload.throughRevision, 'throughRevision');
-    return this.appService.readIncidentJournalPage(
+    const page = await this.appService.readIncidentJournalPage(
       tenantId,
       afterRevision,
       limit,
       throughRevision,
     );
+    return { ...page, sourceContractVersion: 'alerts.incidents.journal.page.v1' };
   }
 
   async incidentChangePage(payload: IncidentChangePageMessage) {

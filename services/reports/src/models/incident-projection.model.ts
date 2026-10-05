@@ -20,6 +20,10 @@ export class ReportIncidentProjectionCursorEntity {
 
   @Prop()
   snapshotCapturedAt?: string;
+
+  // Missing on legacy rows; their revision basis must be established by an owner snapshot.
+  @Prop()
+  sourceContractVersion?: string;
 }
 
 export const ReportIncidentProjectionCursorSchema = SchemaFactory.createForClass(

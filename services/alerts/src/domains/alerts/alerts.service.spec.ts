@@ -11,6 +11,15 @@ describe('AlertsDomainService media ingest', () => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
   });
 
+  it('advertises the existing v1 journal route without changing its native events or revision basis', async () => {
+    const page = { events: [{ eventId: 'legacy-native', revision: 7 }], afterRevision: 6, nextCursor: 7, highWatermark: 7, retainedFromRevision: 1, hasMore: false, resetRequired: false };
+    const appService = { readIncidentJournalPage: jest.fn(async () => page) };
+    const service = new AlertsDomainService(appService as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    await expect(service.incidentJournalPage({ tenantId: 'tenant-a', internalToken: 'internal-test-token', afterRevision: 6, limit: 1, throughRevision: 7 })).resolves.toEqual({ ...page, sourceContractVersion: 'alerts.incidents.journal.page.v1' });
+    expect(appService.readIncidentJournalPage).toHaveBeenCalledWith('tenant-a', 6, 1, 7);
+    expect(page).not.toHaveProperty('sourceContractVersion');
+  });
+
   it('stores AI severity and category as evidence instead of authoritative policy', async () => {
     const appService = {
       create: jest.fn().mockResolvedValue({ id: 'a-1001' }),

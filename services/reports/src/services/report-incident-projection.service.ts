@@ -78,6 +78,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       throw new Error('Forecast history requires an exact site/camera scope');
     const timezone = normalizeTimezone(scope.timezone);
     const snapshot = AlertsIncidentSnapshotSchema.parse(await owner.readSnapshot(scope.tenantId));
+    this.requireOwnerContract(snapshot.sourceContractVersion);
     if (snapshot.tenantId !== scope.tenantId || snapshot.resetRequired || snapshot.overflow || !snapshot.baselineComplete)
       throw new Error('Forecast source snapshot is incomplete or belongs to another tenant');
     const checkpoint = snapshot.historyCoverage;
@@ -110,24 +111,6 @@ export class ReportIncidentProjectionService implements OnModuleInit {
   ): Promise<ReportIncidentFactsWithSnapshot> {
     if (scope.to <= scope.from) throw new Error('Incident facts require a non-empty time range');
     scope = { ...scope, timezone: normalizeTimezone(scope.timezone) };
-    try {
-      await this.bucketCursorModel
-        .updateOne(
-          { tenantId: scope.tenantId, timezone: scope.timezone },
-          {
-            $setOnInsert: {
-              tenantId: scope.tenantId,
-              timezone: scope.timezone,
-              sourceRevision: -1,
-              sourceContractVersion: SOURCE_CONTRACT_VERSION,
-            },
-          },
-          { upsert: true },
-        )
-        .exec();
-    } catch (error) {
-      if ((error as { code?: number }).code !== 11000) throw error;
-    }
     await this.synchronize(scope.tenantId, owner);
     await this.ensureTimezoneBuckets(scope.tenantId, scope.timezone);
     const snapshot = await this.readProjection(scope);
@@ -185,7 +168,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       let cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
       // ponytail: refresh the owner snapshot while an old/incomplete baseline is reported; use a
       // lightweight completeness endpoint if repeated incomplete tenants make this scan costly.
-      if (!cursor || cursor.resetRequired || cursor.baselineComplete === false) {
+      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired || cursor.baselineComplete === false) {
         const reset = await this.recoverFromSnapshot(tenantId, owner);
         if (!reset) continue;
         cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
@@ -204,6 +187,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
             ...(throughRevision === undefined ? {} : { throughRevision }),
           }),
         );
+        this.requireOwnerContract(page.sourceContractVersion);
         if (page.resetRequired) {
           await this.markResetRequired(tenantId);
           restartFromSnapshot = true;
@@ -272,7 +256,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
   ): Promise<boolean> {
     return this.withTransaction(async (session) => {
       const cursor = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
-      if (!cursor || cursor.ownerRevision !== afterRevision || cursor.resetRequired) return false;
+      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.ownerRevision !== afterRevision || cursor.resetRequired) return false;
       const bucketCursors = await this.bucketCursorModel
         .find({ tenantId })
         .session(session)
@@ -356,6 +340,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
   /** Replaces the projection from an Alerts-owned snapshot pinned to its cursor revision. */
   private async recoverFromSnapshot(tenantId: string, owner: ReportIncidentOwnerReader) {
     const snapshot = AlertsIncidentSnapshotSchema.parse(await owner.readSnapshot(tenantId));
+    this.requireOwnerContract(snapshot.sourceContractVersion);
     if (snapshot.tenantId !== tenantId) {
       throw new Error('Alerts returned an incident snapshot for another tenant');
     }
@@ -365,7 +350,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     }
     const applied = await this.withTransaction(async (session) => {
       const current = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
-      if (current && current.ownerRevision > snapshot.throughRevision) return false;
+      if (current?.sourceContractVersion === SOURCE_CONTRACT_VERSION && current.ownerRevision > snapshot.throughRevision) return false;
       await this.detectionModel.deleteMany({ tenantId }, { session }).exec();
       await this.mutationModel.deleteMany({ tenantId }, { session }).exec();
       await this.bucketModel.deleteMany({ tenantId }, { session }).exec();
@@ -388,6 +373,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
               baselineComplete: snapshot.baselineComplete,
               resetRequired: false,
               snapshotCapturedAt: snapshot.capturedAt,
+              sourceContractVersion: SOURCE_CONTRACT_VERSION,
             },
           },
           { upsert: true, session },
@@ -404,6 +390,10 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       .exec();
   }
 
+  private requireOwnerContract(version: string | undefined) {
+    if (version !== SOURCE_CONTRACT_VERSION) throw new Error('Alerts incident owner contract is unknown or incompatible');
+  }
+
   private async readProjection(scope: IncidentScope) {
     return this.withTransaction(async (session) => {
       const cursor = await this.cursorModel
@@ -411,7 +401,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         .session(session)
         .lean()
         .exec();
-      if (!cursor || cursor.resetRequired) {
+      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
         throw new Error('Reports incident projection is not synchronized');
       }
       const match: Record<string, unknown> = {
@@ -507,7 +497,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
   private async ensureTimezoneBuckets(tenantId: string, timezone: string) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
-      if (!cursor || cursor.resetRequired) {
+      if (!cursor || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
         throw new Error('Reports incident projection is not synchronized');
       }
       const bucketCursor = await this.bucketCursorModel
@@ -522,7 +512,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       }
       await this.withTransaction(async (session) => {
         const current = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
-        if (!current || current.resetRequired) {
+        if (!current || current.sourceContractVersion !== SOURCE_CONTRACT_VERSION || current.resetRequired) {
           throw new Error('Reports incident projection is not synchronized');
         }
         const detections = await this.detectionModel
@@ -570,6 +560,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     const bucketCursor = await this.bucketCursorModel.findOne({ tenantId, timezone }).lean().exec();
     if (
       !cursor ||
+      cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION ||
       cursor.resetRequired ||
       bucketCursor?.sourceRevision !== cursor.ownerRevision ||
       bucketCursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION

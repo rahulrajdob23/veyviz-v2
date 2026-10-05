@@ -5,7 +5,7 @@ import { forecastHistoryWindow } from './report-forecast-owner-adapter';
 
 it.each([0, 1])('uses the existing authenticated native client and refuses changed owner revision%d', async offset => {
   const capturedAt = '2026-10-01T12:00:00.000Z', window = forecastHistoryWindow(capturedAt, 'UTC');
-  const snapshot = { tenantId: 'tenant', throughRevision: 0, capturedAt, detections: [], totalAlerts: 0,
+  const snapshot = { sourceContractVersion: 'alerts.incidents.changes.page.v2', tenantId: 'tenant', throughRevision: 0, capturedAt, detections: [], totalAlerts: 0,
     baselineComplete: true, resetRequired: false, overflow: false, historyCoverage: {
       checkpointId: 'd6ced378-0672-4b1a-910f-c84872f0717f', verifiedFrom: '2026-01-01T00:00:00.000Z',
       retentionFloor: '2026-01-01T00:00:00.000Z', completeThrough: capturedAt, throughRevision: 0, valid: true,

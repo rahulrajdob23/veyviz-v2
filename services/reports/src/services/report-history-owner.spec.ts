@@ -5,7 +5,7 @@ const projection = new ReportIncidentProjectionService({} as any, {} as any, {} 
 function nativeSnapshot(timezone = 'UTC') {
   const capturedAt = '2026-10-01T12:00:00.000Z';
   const scope = { tenantId: 'tenant', siteId: 'site', cameraIds: ['camera'], timezone, ...forecastHistoryWindow(capturedAt, timezone) };
-  return { scope, capturedAt, snapshot: { tenantId: 'tenant', throughRevision: 0, capturedAt, detections: [],
+  return { scope, capturedAt, snapshot: { sourceContractVersion: 'alerts.incidents.changes.page.v2', tenantId: 'tenant', throughRevision: 0, capturedAt, detections: [],
     totalAlerts: 0, baselineComplete: true, overflow: false, resetRequired: false, historyCoverage: {
       checkpointId: 'd6ced378-0672-4b1a-910f-c84872f0717f', verifiedFrom: '2026-01-01T00:00:00.000Z',
       retentionFloor: '2026-01-01T00:00:00.000Z', completeThrough: capturedAt, throughRevision: 0, valid: true,

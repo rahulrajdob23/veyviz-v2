@@ -12,6 +12,9 @@ import {
 } from '../models/alerts-incident-change.model';
 
 const ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE = 250;
+// ponytail: refuse large tenant repairs; add paginated pinned snapshots if owners exceed this bound.
+const ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS = 10_000;
+const SOURCE_CONTRACT_VERSION = 'alerts.incidents.changes.page.v2' as const;
 
 export function alertIncidentDetectionFacts(
   alert: Pick<
@@ -59,6 +62,7 @@ export type AppendAlertsIncidentChangeInput = {
 };
 
 export type AlertsIncidentChangePage = {
+  sourceContractVersion: typeof SOURCE_CONTRACT_VERSION;
   events: AlertsIncidentChangeEntity[];
   afterRevision: number;
   nextCursor: number;
@@ -178,6 +182,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
     const retainedFromRevision = highWatermark > 0 ? 1 : 0;
     if (afterRevision < retainedFromRevision - 1) {
       return {
+        sourceContractVersion: SOURCE_CONTRACT_VERSION,
         events: [],
         afterRevision,
         nextCursor: afterRevision,
@@ -213,6 +218,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
           { $set: { historyValid: false } }).exec();
       }
       return {
+        sourceContractVersion: SOURCE_CONTRACT_VERSION,
         events: [],
         afterRevision,
         nextCursor: afterRevision,
@@ -226,6 +232,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
       };
     }
     return {
+      sourceContractVersion: SOURCE_CONTRACT_VERSION,
       events,
       afterRevision,
       nextCursor: events.at(-1)?.revision ?? afterRevision,
@@ -240,6 +247,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
     const tenantId = this.requireText(tenantIdValue, 'tenantId');
     const session = await this.alertModel.db.startSession();
     let result!: {
+      sourceContractVersion: typeof SOURCE_CONTRACT_VERSION;
       tenantId: string;
       throughRevision: number;
       capturedAt: string;
@@ -267,6 +275,14 @@ export class AlertsIncidentChangesService implements OnModuleInit {
             .countDocuments({ tenantId })
             .session(session)
             .exec();
+          const throughRevision = cursor?.revision ?? 0;
+          const overflowResult = () => ({ sourceContractVersion: SOURCE_CONTRACT_VERSION, tenantId,
+            throughRevision, capturedAt: new Date().toISOString(), detections: [], totalAlerts,
+            baselineComplete: false, overflow: true, resetRequired: true });
+          if (totalAlerts > ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS) {
+            result = overflowResult();
+            return;
+          }
           const linkedAlerts = await this.alertModel
             .countDocuments({
               tenantId,
@@ -281,7 +297,6 @@ export class AlertsIncidentChangesService implements OnModuleInit {
             })
             .session(session)
             .exec();
-          const throughRevision = cursor?.revision ?? 0;
           const detections: AlertIncidentDetectionFacts[] = [];
           const rows = this.alertModel
             .find({
@@ -294,10 +309,15 @@ export class AlertsIncidentChangesService implements OnModuleInit {
               type: 1, category: 1, severity: 1,
             })
             .sort({ ts: 1, _id: 1 })
+            .limit(ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS + 1)
             .session(session)
             .lean()
             .cursor({ batchSize: ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE });
           for await (const row of rows) {
+            if (detections.length >= ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS) {
+              result = overflowResult();
+              return;
+            }
             const sourceEventId =
               (typeof row.id === 'string' && row.id.trim()) ||
               row._id?.toString?.();
@@ -353,6 +373,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
               sourceContractVersion: 'alerts.incidents.changes.page.v2' };
           }
           result = {
+            sourceContractVersion: SOURCE_CONTRACT_VERSION,
             tenantId,
             throughRevision,
             capturedAt,

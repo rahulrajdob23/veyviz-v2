@@ -84,6 +84,7 @@ const incidentChange = z
     }
   });
 export const ReportIncidentJournalPageSchema = z.object({
+  sourceContractVersion: z.string().min(1).optional(),
   events: z.array(incidentJournalEvent),
   afterRevision: z.number().int().nonnegative(),
   nextCursor: z.number().int().nonnegative(),
@@ -94,6 +95,7 @@ export const ReportIncidentJournalPageSchema = z.object({
   baselineComplete: z.boolean().optional(),
 });
 export const ReportIncidentChangePageSchema = z.object({
+  sourceContractVersion: z.string().min(1).optional(),
   events: z.array(incidentChange),
   afterRevision: z.number().int().nonnegative(),
   nextCursor: z.number().int().nonnegative(),
@@ -103,6 +105,7 @@ export const ReportIncidentChangePageSchema = z.object({
   resetRequired: z.boolean(),
 });
 export const AlertsIncidentSnapshotSchema = z.object({
+  sourceContractVersion: z.string().min(1).optional(),
   tenantId: z.string().min(1),
   throughRevision: z.number().int().nonnegative(),
   capturedAt: z.string().datetime(),

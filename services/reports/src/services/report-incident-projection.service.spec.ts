@@ -177,6 +177,7 @@ const after = {
 
 function snapshot(throughRevision: number, detections: Row[], baselineComplete = true) {
   return {
+    sourceContractVersion: 'alerts.incidents.changes.page.v2',
     tenantId: 'tenant-a',
     throughRevision,
     capturedAt: '2026-10-01T12:00:00.000Z',
@@ -187,6 +188,58 @@ function snapshot(throughRevision: number, detections: Row[], baselineComplete =
     resetRequired: false,
   };
 }
+
+const recoveryScope = { tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['cam-1'], from: 0, to: 10_000_000, timezone: 'UTC' };
+function currentPage(afterRevision: number) {
+  return { sourceContractVersion: 'alerts.incidents.changes.page.v2', events: [], afterRevision,
+    nextCursor: afterRevision, highWatermark: afterRevision, retainedFromRevision: 1, hasMore: false, resetRequired: false };
+}
+
+it.each([undefined, 'alerts.incidents.journal.page.v1'])('replaces a controlled legacy checkpoint with unknown or %s identity only from a verified v2 owner snapshot', async sourceContractVersion => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 99, baselineComplete: true, resetRequired: false, sourceContractVersion });
+  h.detections.rows.push({ tenantId: 'tenant-a', ...after });
+  h.mutations.rows.push({ tenantId: 'tenant-a', eventId: 'old', revision: 99 });
+  const owner = { readSnapshot: jest.fn(async () => snapshot(2, [before, second])),
+    readPage: jest.fn(async ({ afterRevision }: { afterRevision: number }) => currentPage(afterRevision)) };
+  const facts = await h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', owner);
+  expect(owner.readSnapshot).toHaveBeenCalledTimes(1);
+  expect(h.cursor.rows[0]).toMatchObject({ ownerRevision: 2, baselineRevision: 2, sourceContractVersion: 'alerts.incidents.changes.page.v2' });
+  expect(h.mutations.rows).toEqual([]);
+  expect(facts.total).toBe(1);
+  expect(facts.hourly[0].detectionCount).toBe(2);
+});
+
+it.each([undefined, 'alerts.incidents.journal.page.v1'])('refuses an unadvertised or wrong snapshot owner contract %s before mutating derived rows', async sourceContractVersion => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 99, baselineComplete: true, resetRequired: false });
+  h.detections.rows.push({ tenantId: 'tenant-a', ...after });
+  const retained = JSON.stringify([h.cursor.rows, h.detections.rows, h.mutations.rows, h.buckets.rows, h.bucketCursors.rows]);
+  const owner = { readSnapshot: async () => ({ ...snapshot(2, [before]), sourceContractVersion }), readPage: jest.fn(async () => currentPage(99)) };
+  await expect(h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', owner)).rejects.toThrow('contract');
+  expect(JSON.stringify([h.cursor.rows, h.detections.rows, h.mutations.rows, h.buckets.rows, h.bucketCursors.rows])).toBe(retained);
+});
+
+it('refuses a wrong advertised change-page contract before applying/resetting an identified cursor', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 1, baselineComplete: true, resetRequired: false, sourceContractVersion: 'alerts.incidents.changes.page.v2' });
+  const retained = JSON.stringify([h.cursor.rows, h.bucketCursors.rows]);
+  const owner = { readSnapshot: jest.fn(), readPage: async () => ({ ...currentPage(1), sourceContractVersion: 'alerts.incidents.journal.page.v1', resetRequired: true }) };
+  await expect(h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', owner)).rejects.toThrow('contract');
+  expect(JSON.stringify([h.cursor.rows, h.bucketCursors.rows])).toBe(retained);
+  expect(owner.readSnapshot).not.toHaveBeenCalled();
+});
+
+it('preserves existing derived rows and refuses a bounded native snapshot overflow', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 1, baselineComplete: true, resetRequired: true, sourceContractVersion: 'alerts.incidents.changes.page.v2' });
+  h.detections.rows.push({ tenantId: 'tenant-a', ...before });
+  h.mutations.rows.push({ tenantId: 'tenant-a', eventId: 'retained', revision: 1 });
+  const retained = JSON.stringify([h.detections.rows, h.mutations.rows, h.buckets.rows, h.bucketCursors.rows]);
+  await expect(h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', { readSnapshot: async () => ({ ...snapshot(2, []), overflow: true, resetRequired: true, baselineComplete: false }), readPage: jest.fn() })).rejects.toThrow('safe recovery bound');
+  expect(JSON.stringify([h.detections.rows, h.mutations.rows, h.buckets.rows, h.bucketCursors.rows])).toBe(retained);
+  expect(h.cursor.rows[0]).toMatchObject({ ownerRevision: 1, resetRequired: true });
+});
 
 it('replays corrections atomically, moves time buckets, and leaves previously materialized facts unchanged', async () => {
   const h = harness();
@@ -207,6 +260,7 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
           (event) => event.revision > afterRevision && event.revision <= high,
         );
         return {
+          sourceContractVersion: 'alerts.incidents.changes.page.v2',
           events,
           afterRevision,
           nextCursor: events.at(-1)?.revision ?? afterRevision,
@@ -362,6 +416,7 @@ it('recovers a cursor gap from an owner snapshot and preserves partial coverage 
       );
     }),
     readPage: jest.fn(async ({ afterRevision }: { afterRevision: number }) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2',
       events: [],
       afterRevision,
       nextCursor: afterRevision,
@@ -416,6 +471,7 @@ it('deduplicates one incident across stored dimension rows while summing detecti
   const owner = {
     readSnapshot: jest.fn(async () => snapshot(1, [queue, crowd])),
     readPage: jest.fn(async ({ afterRevision }: Row) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2',
       events: [],
       afterRevision,
       nextCursor: afterRevision,
@@ -465,6 +521,7 @@ it('keys and rebuilds buckets for the explicit report timezone across a DST-shor
   const owner = {
     readSnapshot: jest.fn(async () => snapshot(1, [event])),
     readPage: jest.fn(async ({ afterRevision }: Row) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2',
       events: [],
       afterRevision,
       nextCursor: afterRevision,
@@ -524,6 +581,7 @@ it('uses persisted summaries for complete buckets and recomputes only a partial 
   const owner = {
     readSnapshot: jest.fn(async () => snapshot(2, [first, second])),
     readPage: jest.fn(async ({ afterRevision }: Row) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2',
       events: [],
       afterRevision,
       nextCursor: afterRevision,
@@ -566,6 +624,7 @@ it('derives summaries from events if the bucket snapshot becomes stale during re
   const owner = {
     readSnapshot: jest.fn(async () => snapshot(2, [first, second])),
     readPage: jest.fn(async ({ afterRevision }: Row) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2',
       events: [],
       afterRevision,
       nextCursor: afterRevision,
@@ -612,6 +671,7 @@ it('refreshes a partial baseline after the owner has repaired the missing histor
   const h = harness();
   h.cursor.rows.push({
     tenantId: 'tenant-a',
+    sourceContractVersion: 'alerts.incidents.changes.page.v2',
     ownerRevision: 1,
     baselineRevision: 1,
     baselineComplete: false,
@@ -621,6 +681,7 @@ it('refreshes a partial baseline after the owner has repaired the missing histor
   const owner = {
     readSnapshot: jest.fn(async () => snapshot(2, [before, second], true)),
     readPage: jest.fn(async ({ afterRevision }: Row) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2',
       events: [],
       afterRevision,
       nextCursor: afterRevision,
@@ -659,6 +720,7 @@ it('includes historical detections from removed cameras in all-site reports with
   const h = harness();
   h.cursor.rows.push({
     tenantId: 'tenant-a',
+    sourceContractVersion: 'alerts.incidents.changes.page.v2',
     ownerRevision: 0,
     baselineRevision: 0,
     baselineComplete: true,
@@ -678,6 +740,7 @@ it('includes historical detections from removed cameras in all-site reports with
   const owner = {
     readSnapshot: jest.fn(),
     readPage: jest.fn(async ({ afterRevision }: Row) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2',
       events: [],
       afterRevision,
       nextCursor: afterRevision,

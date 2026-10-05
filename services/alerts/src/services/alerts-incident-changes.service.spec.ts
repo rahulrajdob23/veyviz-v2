@@ -217,6 +217,7 @@ it('pins snapshot facts and their change cursor in one Mongo snapshot transactio
   const cursorQuery = chain({ revision: 7 });
   const countQueries: any[] = [];
   const alertQuery: any = {
+    limit: jest.fn(() => alertQuery),
     select: jest.fn(() => alertQuery),
     sort: jest.fn(() => alertQuery),
     session: jest.fn(() => alertQuery),
@@ -314,6 +315,7 @@ it('reads snapshots larger than the former cap in bounded cursor batches', async
     severity: 'high',
   }));
   const alertQuery: any = {
+    limit: jest.fn(() => alertQuery),
     select: jest.fn(() => alertQuery),
     sort: jest.fn(() => alertQuery),
     session: jest.fn(() => alertQuery),
@@ -353,4 +355,31 @@ it('reads snapshots larger than the former cap in bounded cursor batches', async
     ]),
   });
   expect(alertQuery.cursor).toHaveBeenCalledTimes(1);
+});
+
+it('refuses total-row overflow before loading facts and preserves the durable history checkpoint', async () => {
+  const owner = historyOwner();
+  await owner.service.beginNewHistoryInSession('tenant-a', owner.session);
+  owner.alerts.push(...Array.from({ length: 10_001 }, () => ({})));
+  const snapshot = await owner.service.readSnapshot('tenant-a');
+  expect(snapshot).toMatchObject({ sourceContractVersion: 'alerts.incidents.changes.page.v2', totalAlerts: 10_001, detections: [], baselineComplete: false, overflow: true, resetRequired: true });
+  expect(snapshot.historyCoverage).toBeUndefined();
+  expect(owner.cursorModel.updateOne).not.toHaveBeenCalled();
+});
+
+it.each([10_000, 10_001])('bounds the cursor with limit+1 and refuses an over-limit stream of %d rows', async rowCount => {
+  const session = { withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: jest.fn() };
+  const query: any = Object.assign(chain(null), { select: () => query, cursor: () => ({
+    async *[Symbol.asyncIterator]() {
+      for (let index = 0; index < rowCount; index++) yield { id: `detection-${index}`, incidentId: 'incident', ts: index, cameraId: 'cam', type: 'queue', severity: 'high' };
+    },
+  }) });
+  const alertModel: any = { db: { startSession: async () => session },
+    countDocuments: jest.fn().mockImplementationOnce(() => chain(10_000)).mockImplementationOnce(() => chain(10_000)).mockImplementationOnce(() => chain(0)), find: () => query };
+  const service = new AlertsIncidentChangesService({} as any, { findOne: () => chain({ revision: 0 }) } as any, alertModel);
+  const snapshot = await service.readSnapshot('tenant-a');
+  expect(query.limit).toHaveBeenCalledWith(10_001);
+  expect(snapshot).toMatchObject({ sourceContractVersion: 'alerts.incidents.changes.page.v2', overflow: rowCount > 10_000, baselineComplete: rowCount === 10_000, resetRequired: rowCount > 10_000 });
+  expect(snapshot.detections).toHaveLength(rowCount > 10_000 ? 0 : 10_000);
+  expect(session.endSession).toHaveBeenCalled();
 });
