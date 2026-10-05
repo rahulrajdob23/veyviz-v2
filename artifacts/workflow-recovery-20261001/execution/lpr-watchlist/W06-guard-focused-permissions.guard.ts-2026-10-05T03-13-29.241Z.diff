@@ -1,0 +1,14 @@
+diff --git a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-focused-before-permissions.guard.ts-2026-10-05T03-03-55.883Z b/E:/vw/veyviz-mobile-app-v2/services/api-gateway/src/auth/permissions.guard.ts
+index 45bdb20e6..0f690b5bb 100644
+--- a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-focused-before-permissions.guard.ts-2026-10-05T03-03-55.883Z
++++ b/E:/vw/veyviz-mobile-app-v2/services/api-gateway/src/auth/permissions.guard.ts
+@@ -306,7 +306,9 @@ export class PermissionsGuard implements CanActivate {
+         path === '/api/alerts' ||
+         path === '/api/alerts/stats' ||
+         path === '/api/alerts/taxonomy' ||
++        /^\/api\/alerts\/incidents\/[^/]+$/.test(path) ||
+         /^\/api\/alerts\/[^/]+\/deliveries$/.test(path) ||
++        /^\/api\/media\/alerts\/[^/]+\/(?:preview|download|clip)$/.test(path) ||
+         /^\/api\/media\/recordings\/[^/]+\/(?:clip|thumbnail)$/.test(path) ||
+         path === '/api/recordings' ||
+         path.startsWith('/api/recordings/') ||

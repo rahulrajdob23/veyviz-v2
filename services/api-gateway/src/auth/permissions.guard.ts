@@ -306,7 +306,9 @@ export class PermissionsGuard implements CanActivate {
         path === '/api/alerts' ||
         path === '/api/alerts/stats' ||
         path === '/api/alerts/taxonomy' ||
+        /^\/api\/alerts\/incidents\/[^/]+$/.test(path) ||
         /^\/api\/alerts\/[^/]+\/deliveries$/.test(path) ||
+        /^\/api\/media\/alerts\/[^/]+\/(?:preview|download|clip)$/.test(path) ||
         /^\/api\/media\/recordings\/[^/]+\/(?:clip|thumbnail)$/.test(path) ||
         path === '/api/recordings' ||
         path.startsWith('/api/recordings/') ||

@@ -1,0 +1,13 @@
+{
+  "model": "typesafe/jev-1.13-20260917",
+  "purpose": "Focused routing only, no permission or acceptance proof",
+  "observations": "Genuine operator signed incident/preview GET403, exact native camera ACL and native owner reads allow; foreign403/native404/empty ACL; existing scoped fallback allowlist omits routes",
+  "choice": "two_exact_routes",
+  "probability": 0.99,
+  "confidence": 0.99,
+  "inputTokens": 684,
+  "outputTokens": 64,
+  "generationId": "gen-dec-1791169160-1tqmbIer6Hq096xX9vnu",
+  "boundary": "Astra reviews callers/security contract; actual focused and complete workflow checks still required. No tenant-wide grants or blind replay.",
+  "sourceVerificationCorrection": "The prompt abbreviated the incident path as /api/incidents/:id; independently verified canonical path is /api/alerts/incidents/:id. Guidance is not literal source proof. Astra also verified download/clip share the same media owner ACL and belong in the bounded sibling fix."
+}

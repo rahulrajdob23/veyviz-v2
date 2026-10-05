@@ -1,0 +1,73 @@
+{
+  "status": "HELD_PLUS3_CODE_LOGIN_APPROVAL_REQUIRED",
+  "sourceRepair": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-focused-repair-2026-10-05T03-13-29.241Z.json",
+    "sha256": "0f3da79ec5afbc6c8b733957ce38c7aa1db289d36bd828e836a24d732d9c7cfe"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-guard-20261005.json",
+    "sha256": "f91c2e6ecba1b14edb317c57829b563e7ae9477b229d8d69ea68916fe29e220c"
+  },
+  "retainedFixture": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-20261005.json",
+    "sha256": "de246eafa57284437119322b6766de2b66f6bf19eaeeb667f43c58ca09d3d45e"
+  },
+  "authorityPreparation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-05T03-16-13.643Z.json",
+    "sha256": "a7435e5cbc44850329f04b5302ebc46d7e658e31480d96fca328fcaf15fa5eca",
+    "nativeExit": 0,
+    "selectedCanonicalPairs": 535,
+    "ownerImports": 0
+  },
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-guard-tail-20261005",
+  "credentialMode": "reuse-sealed",
+  "scope": {
+    "sameClone": true,
+    "sameUsers": 3,
+    "sameBindings": 6,
+    "existingProfileMatchIncident": true,
+    "newProfilesMatchesIncidents": 0,
+    "frozenReport": "first owned report, previously approved workflow",
+    "nativeDefaults": "same clone initialization updates; no fixture reseed; prior taxonomy gap retained",
+    "sandboxSends": 0,
+    "furtherPasswordResets": 0,
+    "newIdentities": 0,
+    "newGrants": 0,
+    "stagingMutation": false
+  },
+  "codeLoginBudget": {
+    "previouslyApprovedMaximum": 9,
+    "consumedMain": 6,
+    "consumedCold": 0,
+    "additionalRequested": 3,
+    "cumulativeRequestedMaximum": 12,
+    "remainingMain": 3,
+    "independentColdAfterMainPass": 3
+  },
+  "bounds": {
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "hostMinimumMiB": 1536,
+    "vmMinimumMiB": 1536,
+    "maximumSeconds": 600,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536
+  },
+  "monitorTool": {
+    "cmd": "rtk proxy powershell -NoProfile -File \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-owned-monitor.ps1\" -Freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-guard-20261005.json\" -FreezeSHA256 f91c2e6ecba1b14edb317c57829b563e7ae9477b229d8d69ea68916fe29e220c -Prefix \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-guard-tail-20261005\" -Mode business",
+    "workdir": "E:\\vw\\veyviz-mobile-app-v2",
+    "yield_time_ms": 1000,
+    "max_output_tokens": 1500
+  },
+  "ptyTool": {
+    "cmd": "$env:W06_RUNTIME_GATE='ready'\n$env:W06_RECREATION_APPROVAL='approved'\nrtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-guard-20261005.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-20261005.json\" f91c2e6ecba1b14edb317c57829b563e7ae9477b229d8d69ea68916fe29e220c \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-guard-tail-20261005\" --reuse-sealed \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi\"",
+    "workdir": "E:\\vw\\veyviz-mobile-app-v2",
+    "tty": true,
+    "yield_time_ms": 1000,
+    "max_output_tokens": 2500
+  },
+  "launch": "ROOT only after specific additional3 code-login approval and fresh host/VM admission; same immutable retained fixture; ONE independent cold after main pass; stop on first failure, preserve original graphs, exit and cleanup evidence."
+}

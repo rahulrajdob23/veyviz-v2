@@ -1,0 +1,14 @@
+{
+  "kind": "Focused Jev routing, not security approval or acceptance",
+  "model": "typesafe/jev-1.13-20260917",
+  "actualFailedBuild": "47fb44ff-8dd7-4d7a-bc95-53040bec0b60",
+  "actualFailure": "Keycloak write-vulnerability-policy step index2 exited1: exceptions expired2026-10-03",
+  "counts": {"submitted":15,"success":14,"failure":1,"notSubmitted":23,"activeOrUnknown":0},
+  "choice": "retain_and_review",
+  "probability": 1,
+  "confidence": 1,
+  "inputTokens": 759,
+  "outputTokens": 61,
+  "generationId": "gen-dec-1791169668-7TUDfG1ZGoz5p09CYJ81",
+  "action": "Preserve successful image digests and failed policy evidence; no full rebuild, silent signing bypass or automatic date extension; obtain security disposition before any release."
+}
