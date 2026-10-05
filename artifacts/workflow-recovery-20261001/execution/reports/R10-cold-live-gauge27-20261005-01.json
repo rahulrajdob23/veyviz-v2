@@ -1,0 +1,374 @@
+{
+  "family": "R10",
+  "acceptedFamily": false,
+  "status": "passed",
+  "stage": "after_custody",
+  "priorReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\summary-admission-real-analytics-2026-10-02T11-11-32.936Z-464a76fb-9c0b-44bf-9b4c-88434e1bdef3.json",
+  "checks": [
+    "Fresh native TCP Analytics/Topology reader returns retained current gauge27, not additive34",
+    "All four native frozen Reports reads remain7 and match original snapshot hashes",
+    "Every retained tenant document raw BSON and all database collection names unchanged"
+  ],
+  "sourceRoot": "E:/vw/veyviz-mobile-app-v2",
+  "sourceCommit": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "freshFreeMiB": 3549,
+  "helperSha": "36d925e1e4d1309eead45fd55f9d7275b945203066a2f26df5bccff5dc4aa4fc",
+  "priorReceiptSha": "d6fce4d4a76976686b7d2abc2e290f11a979d10fc474163669ceb10827a2a74c",
+  "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+  "dbName": "veyviz_prod_analytics",
+  "observationClock": "2026-10-02T11:11:31.000Z",
+  "limitations": [
+    "Native legacy count_zone owner, not AnalyticsV2 or physical sensor accuracy.",
+    "Explicit reader constructor clock at retained synthetic fixture observation time; actual Date constructor/Date.now and BSON types remain intact.",
+    "Internal loopback service token is not a human or machine identity. Literal persisted-v1 predecessor absent; no historical v1 upgrade claim."
+  ],
+  "compiledCustody": {
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\analytics\\dist\\config\\analytics-database.js": "a763a8356fcbfea2556ab4bb26fa91630164612c7641600d12097b0990f72821",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\models\\site.model.js": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\models\\camera.model.js": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\models\\agent.model.js": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\models\\zone.model.js": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\models\\camera-calibration.model.js": "513e276f5cd312ab1ad0ddf69717eede3f9eb20c1fe24d6d7b9661950aece528",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\models\\camera-calibration-readiness.model.js": "536c2749a783207a0862d80269c15dc030b186a66bc5a0d7775f1856826e03fb",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\models\\site-operator-fact-configuration.model.js": "6b35ac560eb4055dd86b8424d7585f4f072c637dde5682552c39c24dd0cf6634",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\services\\derived-measurement-configuration.service.js": "3582932d6724a95c495048da4786cc33a8f8a43869ffccfcf46d61b46efde353",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\services\\site-operator-fact-configuration.service.js": "12f0b33e650c65e7c7a47ba474c358004484977d6eca1681cbebf98f39381597",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\domains\\topology\\topology.service.js": "deb0c49f95ad4810a2ee866ce799c519a4eeed78af54d1509b06250f76451552",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\topology\\dist\\domains\\topology\\site-operator-fact-configuration.controller.js": "089367c091bea4e6465e58bd56722ef10172ae7e7018ba24179a2d61a9df6c56",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\analytics\\dist\\operator-facts\\topology-operator-fact-configuration.owner.js": "c4f4a382deebe8161d408ada143ed6c7194fc1b98a3ea46a8bee4a82a565fd1e",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\analytics\\dist\\operator-facts\\topology-operator-fact-runtime.js": "1b24275e750574fd9d2bb4c4c3f93261320dd46b9870b9b374336cbe7494c06e",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\analytics\\dist\\operator-facts\\operator-fact-site-reader.js": "c2d6802781160e59f0de5b65a6444b5372c8877061e9b02185769831175b036d",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\analytics\\dist\\operator-facts\\operator-fact.controller.js": "83dcb4385470120182112b0f796235b2f20b2a4cf833a26ca01c8d97d169af23",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\reports\\dist\\services\\reports\\src\\models\\report-run.model.js": "1cf2248a7925fcca0388cd1c7d0b43394272485fbf7333162e22426855959814",
+    "E:\\vw\\veyviz-mobile-app-v2\\services\\reports\\dist\\services\\reports\\src\\services\\report-snapshots.service.js": "f971948fce28ba07d063f5b6e19d8403003f74197798a8497f7f5d896f19cbc9"
+  },
+  "before": {
+    "agents": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ai_rule_criteria": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alert_incidents": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alert_types": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts_camera_copies": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts_incident_journal": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "camera_calibration_frames": {
+      "count": 1,
+      "rawBsonSha": "74f623e322d574b33640848d7a68a9f9cf44a57f24787563d575b503f00d888e"
+    },
+    "camera_calibration_readiness": {
+      "count": 1,
+      "rawBsonSha": "7a9fae8f2352d7403da86c036ac20f6c72ea2cb147e62dea3e270afc9f0600e4"
+    },
+    "camera_calibrations": {
+      "count": 2,
+      "rawBsonSha": "726f5f8eea96928bdad1459806b891d8784ca23d337304c566667c2c12d8691a"
+    },
+    "camera_live_states": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cameras": {
+      "count": 1,
+      "rawBsonSha": "bf28abb862bc7395f7553bc191b17cd2b97a2df81291fab099d361f01662ed02"
+    },
+    "fixture_artifact_public_objects": {
+      "count": 1,
+      "rawBsonSha": "03024ec962c2cfc93ac5a76da949161fcc5e5679e71598fb269b6a79b844257a"
+    },
+    "iam_destroyed_principals": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_live_reader_security_outbox": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_permissions": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_principal_bindings": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_role_permissions": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_roles": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lnpr_events": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lpr_vehicle_policies": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lpr_visit_sessions": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "occupancy_corrections": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "occupancy_counts": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "perimeter_events": {
+      "count": 2,
+      "rawBsonSha": "5654305d47823280214ed62d4fc2bd20aa34735d9a9544554725cd055bb07f9f"
+    },
+    "perimeters": {
+      "count": 1,
+      "rawBsonSha": "ce9ed6d609149ce15315778ff7adeba6d80afa6918deff3134b234994a7258d0"
+    },
+    "recordings": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "reportRuns": {
+      "count": 6,
+      "rawBsonSha": "12d1c98860226cd07b6bfedcdd23b2c476834c4f35151c85b7f1d77669525cfd"
+    },
+    "report_settings": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scheduled_report_ticks": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "site_operator_fact_configurations": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sites": {
+      "count": 1,
+      "rawBsonSha": "5742d5deed4fd96d42597f36c376643e319519d03188544cb267ce10202883e1"
+    },
+    "sync_counters": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "topology_sync_events": {
+      "count": 2,
+      "rawBsonSha": "8188b80ccc11fb0d6b96775685ce0bd04bb265ae893b1d1920d3e4946fd05725"
+    },
+    "zones": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "current": {
+    "value": 27,
+    "status": "available",
+    "factSha": "97e46ab257ba79b5ae44aad6b641eb902b5ed831e75c05872f5513aee13d73f4"
+  },
+  "frozen": [
+    {
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-accepted",
+      "value": 7,
+      "snapshotSha": "5149404effb6bf3b64d14146f68875869b2d00a5755878c9359bdc84de2d571a"
+    },
+    {
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-prose-refused",
+      "value": 7,
+      "snapshotSha": "5ecdf4707120c7b73e16505a41ea195b8f0fbe5c9bb351da380ddc2aa9653b49"
+    },
+    {
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-accepted",
+      "value": 7,
+      "snapshotSha": "e14889fd435b393e215523652553522ce4bef9423f5f0c136f9d55a51e94ff41"
+    },
+    {
+      "reportRunId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-prose-refused",
+      "value": 7,
+      "snapshotSha": "bbc3650f2029003cf760dad837b8e98d95ce1963be2a8e3d0630a6809cb16e9e"
+    }
+  ],
+  "peakRssMiB": 128,
+  "after": {
+    "agents": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ai_rule_criteria": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alert_incidents": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alert_types": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts_camera_copies": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts_incident_journal": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "camera_calibration_frames": {
+      "count": 1,
+      "rawBsonSha": "74f623e322d574b33640848d7a68a9f9cf44a57f24787563d575b503f00d888e"
+    },
+    "camera_calibration_readiness": {
+      "count": 1,
+      "rawBsonSha": "7a9fae8f2352d7403da86c036ac20f6c72ea2cb147e62dea3e270afc9f0600e4"
+    },
+    "camera_calibrations": {
+      "count": 2,
+      "rawBsonSha": "726f5f8eea96928bdad1459806b891d8784ca23d337304c566667c2c12d8691a"
+    },
+    "camera_live_states": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cameras": {
+      "count": 1,
+      "rawBsonSha": "bf28abb862bc7395f7553bc191b17cd2b97a2df81291fab099d361f01662ed02"
+    },
+    "fixture_artifact_public_objects": {
+      "count": 1,
+      "rawBsonSha": "03024ec962c2cfc93ac5a76da949161fcc5e5679e71598fb269b6a79b844257a"
+    },
+    "iam_destroyed_principals": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_live_reader_security_outbox": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_permissions": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_principal_bindings": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_role_permissions": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "iam_roles": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lnpr_events": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lpr_vehicle_policies": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lpr_visit_sessions": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "occupancy_corrections": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "occupancy_counts": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "perimeter_events": {
+      "count": 2,
+      "rawBsonSha": "5654305d47823280214ed62d4fc2bd20aa34735d9a9544554725cd055bb07f9f"
+    },
+    "perimeters": {
+      "count": 1,
+      "rawBsonSha": "ce9ed6d609149ce15315778ff7adeba6d80afa6918deff3134b234994a7258d0"
+    },
+    "recordings": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "reportRuns": {
+      "count": 6,
+      "rawBsonSha": "12d1c98860226cd07b6bfedcdd23b2c476834c4f35151c85b7f1d77669525cfd"
+    },
+    "report_settings": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scheduled_report_ticks": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "site_operator_fact_configurations": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sites": {
+      "count": 1,
+      "rawBsonSha": "5742d5deed4fd96d42597f36c376643e319519d03188544cb267ce10202883e1"
+    },
+    "sync_counters": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "topology_sync_events": {
+      "count": 2,
+      "rawBsonSha": "8188b80ccc11fb0d6b96775685ce0bd04bb265ae893b1d1920d3e4946fd05725"
+    },
+    "zones": {
+      "count": 0,
+      "rawBsonSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "cleanup": [
+    "client_closed",
+    "configuration_owner_closed",
+    "native_tcp_closed",
+    "native_tcp_closed",
+    "mongo_connection_closed"
+  ],
+  "cleanupClosed": true,
+  "finishedAt": "2026-10-05T15:06:33.077Z"
+}

@@ -1,0 +1,83 @@
+{
+  "family": "DA06",
+  "kind": "genuine-native-human-Web-stream-owner",
+  "at": "2026-10-05T21:32:22.437Z",
+  "completed": false,
+  "runtimeSequenceCompleted": false,
+  "stage": "admission",
+  "auth": [],
+  "legalResponses": [],
+  "checks": [],
+  "cleanup": [],
+  "cloneDB": "workflow_da06_e99f7100bec1477397bbd3a0ff4eb67e",
+  "cloneReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-clone-copy-2026-10-05T20-13-21.316Z.json",
+    "sha256": "29aee2f962add6adc76ca944c3f30211e576b33ecd94b950f62498b3c2e4e61b"
+  },
+  "prefix": "da06-f4dc4c7b1e2f498fbd34a2c55a22f1d7",
+  "codeFlows": 0,
+  "newIdentities": 0,
+  "passwordResets": 0,
+  "stagingEffects": 0,
+  "realMessages": 0,
+  "limits": [
+    "Synthetic immutable alert inputs; actual native create/persistence/outbox/Redis publisher/Gateway ticket+upgrade/browser consumer.",
+    "Local transparent loopback proxy is transport plumbing; no deployed edge/TLS claim or response substitution.",
+    "Same approved human signs in through a new isolated native code-flow client; no A02 cipher/token reuse.",
+    "Current Alerts detail is modal; filter modification may require user closing and reselecting the same record. Such interaction is recorded separately from reconnect selection stability."
+  ],
+  "resourceGuard": {
+    "bounds": {
+      "hostMinimumMiB": 1536,
+      "vmMinimumMiB": 1536,
+      "maximumSeconds": 600,
+      "sampleSeconds": 2,
+      "hostAbortMiB": 512,
+      "hostConsecutiveSamples": 2,
+      "eachNodeRssMaximumMiB": 850,
+      "aggregateNodeRssMaximumMiB": 1536
+    },
+    "startedAt": "2026-10-05T21:32:22.474Z",
+    "samples": [
+      {
+        "at": "2026-10-05T21:32:25.461Z",
+        "elapsedSeconds": 2.987,
+        "hostFreeMiB": 38.2734375,
+        "vmFreeMiB": 3029.4609375,
+        "nodeRss": [
+          {
+            "pid": 32748,
+            "rssMiB": 64.8828125
+          }
+        ],
+        "aggregateNodeRssMiB": 64.8828125
+      }
+    ],
+    "finished": true,
+    "failure": null,
+    "finishedAt": "2026-10-05T21:32:25.467Z"
+  },
+  "resourceAdmission": {
+    "hostAvailableBytes": 530522112,
+    "memoryBytes": 805306368,
+    "javaHeap": "-Xms384m -Xmx384m"
+  },
+  "failure": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "host_memory_below_1536MiB",
+    "stage": "admission",
+    "frames": [
+      "    at Object.resourceAdmission (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-runtime-human-auth.cjs:10:179)",
+      "    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-native-main.cjs:13:64)",
+      "    at Object.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-native-main.cjs:49:31)"
+    ]
+  },
+  "resourcesClosed": true,
+  "preservation": {
+    "baselineNotCaptured": true,
+    "nativeGraphOpened": false,
+    "proofFromPriorCheckpoint": true
+  },
+  "endedAt": "2026-10-05T21:32:25.467Z"
+}

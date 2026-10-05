@@ -1,0 +1,104 @@
+{
+  "kind": "DA06-D21-finite-missing-tail-readiness",
+  "runtimeExecuted": false,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "acceptedFamiliesChanged": 0,
+  "sourceChanged": false,
+  "existingHelpersChanged": false,
+  "offlineCommand": "rtk proxy node E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA06-D21-parallel-offline.cjs",
+  "offlineReceipt": "DA06-D21-parallel-offline-1791219596416.json",
+  "nativeSessionAdmission": {
+    "path": "DA06-D21-parallel-native-session-admission-1791219289928.json",
+    "sha256": "f707e0ee5909b2dcaa4173d47de7f75f31b579b271bd255b0df629433c06077e",
+    "condition": "observed_native_session_missing",
+    "expiryAttributed": false,
+    "codeFlows": 0
+  },
+  "DA06": {
+    "matrix": "Stream new detection while list/detail open → disconnect → reconnect → delete/modify permitted filter; no duplicate rows, stable selection, staleness/last-updated, reconciled counts",
+    "reuse": "staging-connected.cjs eventBodies/verifyMuted/owner-membership/socket capture and same session browser; local native Alerts/Gateway graph only",
+    "nativeScope": {
+      "tenants": 1,
+      "sites": 1,
+      "cameras": 1,
+      "enabledMutedAlertTypes": 1,
+      "notifications": {
+        "whatsapp": [],
+        "email": [],
+        "notifyOnSeverities": []
+      },
+      "proposedNewOwnedEvents": 2,
+      "exactReplay": 1
+    },
+    "actions": [
+      "list+detail open on first existing public ID",
+      "new native event while both remain open",
+      "actual browser socket network disconnect, new event persisted while disconnected",
+      "actual ticket reconnect and owner catch-up without replacing selection",
+      "permitted filter modification/removal; independent native ID/detail/count oracle",
+      "existing viewer scope and foreign denial; independent cold"
+    ],
+    "UISelectors": [
+      "alert-row-<actual public id>",
+      "dialog count1 + retained registry camera display label",
+      "URL alertId must remain selected actual public id",
+      "visible last-updated/stale/offline marker"
+    ],
+    "qualification": "Controlled offline transport proves actual reducer replay/reconnect only. Actual UI staleness/catch-up path still unproved; no staging writes/logins."
+  },
+  "D21": {
+    "matrix": "Publish → actual worker applies later while editor stays open → valid partial reject → corrected publish → stale acknowledgement; preserve draft, selection, rules and version truth",
+    "reuse": "D21-readiness-poll-regression.cjs source-effect pattern, drawing-ai-rules.spec.ts retained schema only, ai08-connected-browser.cjs actual native worker report/identity/cold shapes",
+    "nativeScope": {
+      "tenants": 1,
+      "cameras": 1,
+      "registryIds": 1,
+      "validRules": 2,
+      "publishes": 2,
+      "partialReports": 1,
+      "correctedApplicationReports": 1,
+      "staleReportAttempts": 1,
+      "newKeys": 0,
+      "newWorkerIdentities": 0
+    },
+    "actions": [
+      "actual editor publishes current valid native draft",
+      "unsaved edit+selection retained while later native worker application arrives via 5s polling; no reload",
+      "real partial blocked/ready rule report with exact issued criteria identity",
+      "correct rejected rule via editor, save and publish N+1",
+      "actual worker applies issued N+1 identity",
+      "stale N report must409 and independent native report hash unchanged",
+      "main and independent cold assert current published/applied versions, partial/stale truth and rule list"
+    ],
+    "UISelectors": [
+      "drawing-interaction-canvas",
+      "measurement-readiness-review",
+      "Rule name exact label",
+      "Publish Calibration and Save Draft exact buttons",
+      "Published version: vN",
+      "Last application receipt: vN or not reported",
+      "application unconfirmed versus application receipt recorded"
+    ],
+    "access": {
+      "humanRole": "admin",
+      "permissions": [
+        "topology.polygons.read",
+        "topology.polygons.write"
+      ],
+      "machinePurpose": "existing real service-client principal with topology.calibration_readiness.write and issued association/criteria identity"
+    },
+    "qualification": "Current A02 observed users all signed viewer role; they cannot satisfy @Roles(admin) publication. No grant/sign-in or worker certificate creation is authorized here. Existing valid admin+worker custody must be supplied by root."
+  },
+  "runtimeEntry": "Use exported da06Page/d21Page assertions directly in the reviewed existing native caller; da06/d21 validate its genuine independently observed results. No new owner orchestration framework or full runtime acceptance command was invented.",
+  "artifacts": [
+    {
+      "file": "DA06-D21-parallel-assertions.cjs",
+      "sha256": "74269e763ebf37fed5d4b6f5f387ca088de8b7b6993a1f8a1dbc9dfffe4e181b"
+    },
+    {
+      "file": "DA06-D21-parallel-offline.cjs",
+      "sha256": "1713a6e01f0c8a3cb38e0cff5a814725d0501239da4741d862f6885c286d47ea"
+    }
+  ]
+}

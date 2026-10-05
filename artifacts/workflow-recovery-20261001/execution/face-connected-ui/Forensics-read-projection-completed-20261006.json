@@ -1,0 +1,58 @@
+{
+  "kind": "Forensics-read-projection-repair-local-verification",
+  "completed": true,
+  "acceptanceFamilyPromoted": false,
+  "deployed": false,
+  "capturedAt": "2026-10-05T20:58:50.145Z",
+  "sourceBeforeSHA256": "69c8930d11ce6878ed5513e9f65c79ccfd3b70d4cbe5a3d844186feb6b15f62a",
+  "sourceAfterSHA256": "f5867bf323198b209061213e1398774ae9d59fe81a637470124d736fe1579530",
+  "specSHA256": "943794e097640985e927b3996c525ced9f4d8636f43fe9fc124ee2d2586c8303",
+  "nativeStoreSHA256": "148b95ce887db17499e4b1841459b90235e6f668efb066e129271215c0471f4d",
+  "patchSHA256": "8f0a9aac6df8b31cb54a285ef76055befe9b412ff7acdf42a14bfecbd3d2febc",
+  "productPaths": [
+    "services/forensics/src/services/forensics.store.ts",
+    "services/forensics/src/services/forensics.store.spec.ts"
+  ],
+  "build": {
+    "command": "pnpm --filter @veyviz/forensics exec nest build",
+    "exitCode": 0,
+    "sharedPrebuild": false,
+    "heapMiB": 512,
+    "hostFreeMiB": 2448,
+    "requiredHostFreeMiB": 1536
+  },
+  "focusedTests": {
+    "command": "pnpm --filter @veyviz/forensics exec jest --runInBand --runTestsByPath src/services/forensics.store.spec.ts src/workers/forensics-dispatch.worker.spec.ts",
+    "exitCode": 0,
+    "suitesPassed": 2,
+    "testsPassed": 22,
+    "heapMiB": 512
+  },
+  "baseline": {
+    "receipt": "artifacts/workflow-recovery-20261001/execution/face-connected-ui/Forensics-read-projection-real-pg-workflow_forensics_read_cbc9d37351e749b2a6b7d909426c9635.json",
+    "expectedFailure": true,
+    "exitCode": 1,
+    "databaseDropped": true
+  },
+  "postpatch": {
+    "receipt": "artifacts/workflow-recovery-20261001/execution/face-connected-ui/Forensics-read-projection-real-pg-workflow_forensics_read_44609c7efb2a4e78af6332bf613f1f78.json",
+    "exitCode": 0,
+    "rawTablesUnchanged": 9,
+    "actualAuditRows": 2,
+    "changedMutationPersisted": true,
+    "deliberateCallbackProcessed": true,
+    "auditFailureRolledBackMutation": true,
+    "foreignTenantUnchanged": true,
+    "databaseDropped": true,
+    "heapMiB": 256
+  },
+  "credentialSource": "E:/Quadbridge/Veyviz/Veyviz_mobile_app/veyviz-mobile-app-v1/.env.local.vm",
+  "privateValuesEmitted": false,
+  "historicalDatabasesTouched": 0,
+  "authenticationFlows": 0,
+  "residualWarnings": [
+    "Existing pg client concurrent-query deprecation from native getSearchTx Promise.all",
+    "Existing ts-jest allowJs warnings for compiled dependency JS"
+  ],
+  "diffCheck": true
+}

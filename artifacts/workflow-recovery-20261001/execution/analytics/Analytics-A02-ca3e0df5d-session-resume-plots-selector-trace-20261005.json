@@ -1,0 +1,92 @@
+{
+  "kind": "all-fixture-derived-accessible-name-trace",
+  "sourceProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-all-labels-actual-2026-10-05T19-49-38.101Z.json",
+    "sha256": "891a6ced923cb2f3c253648310f35a8b543916661610181041ae9b5ce42fb839"
+  },
+  "actualPaneScreenshot": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-UI-failure-1791229774879.png",
+    "sha256": "2c9651f6548b1bf64658cadcea18c92e1d9bf91fd37ac8b72886ea0d406e33e4"
+  },
+  "actualCameraHeading": "Analytics Golden 26ad8a14 Camera One",
+  "oldAuditMiss": "Camera registry name normalization was not covered by previous floor-only audit.",
+  "names": [
+    {
+      "kind": "camera",
+      "count": 3,
+      "normalization": "humanizeCameraLabel(native.name ?? native.cameraId ?? native.id, native site/floor/zone context)",
+      "caller": "useInventoryCameras.fetchRegistry -> Analytics camera row/openEntity -> selectedEntity.name h2",
+      "mainColdTail": "normalized exact visible row text and heading; rawID retained only as API/testID identity",
+      "qualification": "Three approved new fixture cameras; native owned-site inventory has four including the retained F06 camera. Independent prefix admission compares only the three approved fixture IDs.",
+      "nativeNameAuthority": "Analytics-golden-connected-execute-20261005.cjs:83 creates approved camera DTO with name:camera.id; no seed invoked in this continuation."
+    },
+    {
+      "kind": "floor",
+      "count": 2,
+      "normalization": "humanizeLocationLabel(native.name ?? native.id, Agent)",
+      "caller": "useAgents -> floorOptions -> floorLabel -> button",
+      "actualRun07": "operator+viewer buttons passed; foreign owned scope denied"
+    },
+    {
+      "kind": "site",
+      "count": 1,
+      "normalization": "native.name ?? native.id ?? Site",
+      "caller": "useSites -> useGlobalSiteOptionsSync -> filters.sites -> TopBar SelectItem",
+      "actualRun07": "Controlled F06 context site selected"
+    },
+    {
+      "kind": "boundary",
+      "count": 2,
+      "normalization": "Native Analytics directory/hot-cold/leaderboard DTO name rendered directly",
+      "caller": "assert independent immutable crossing names against native DTO first; then exact rendered line.name",
+      "apiOracleUnchanged": true
+    },
+    {
+      "kind": "measurement",
+      "count": 5,
+      "accessibleNames": false,
+      "identity": "native admitted perimeter IDs used in testIDs; same number/unit/timestamp assertions"
+    },
+    {
+      "kind": "Forensics",
+      "count": 3,
+      "accessibleNames": false,
+      "identity": "API search IDs; actual public outcomes API assertions only, Forensics UI parity remains open"
+    },
+    {
+      "kind": "report",
+      "count": 0,
+      "heldOpen": true,
+      "reason": "No report execution or report UI selectors attached; optional native HTTPS helper deferred until A02 proof."
+    }
+  ],
+  "staticEnglishCopyRoles": [
+    "Week button",
+    "Boundary crossings and direct readings heading",
+    "Sampled entries/exits tooltip",
+    "Top entries button",
+    "Boundary lines button",
+    "All floors button",
+    "All sites option"
+  ],
+  "sourceReferences": [
+    "apps/web/hooks/use-mock-data.ts",
+    "apps/web/hooks/use-global-site-options.ts",
+    "apps/web/components/layout/top-bar.tsx",
+    "apps/web/lib/location-label.ts",
+    "apps/web/app/[locale]/analytics/page.tsx",
+    "apps/web/i18n/messages/analytics.ts"
+  ],
+  "runtimeAcceptance": false,
+  "chartLocatorAudit": {
+    "actualFailure": "Generic .recharts-surface matched native main plot609x250 plus4legend iconSVGs14x14.",
+    "plot": "Exact chart heading container -> .recharts-wrapper > svg.recharts-surface, count1",
+    "bars": "Only descendants of admitted plotSVG",
+    "tooltip": "Exact unique chart container -> .recharts-tooltip-wrapper",
+    "legendIcons": "No assertions use legend surface/icons as plot; no blanket first selector",
+    "allBrowserOccurrences": 2,
+    "attachedTailOccurrences": 0,
+    "mainAndColdSameModule": true,
+    "runtimeAcceptance": false
+  }
+}

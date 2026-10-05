@@ -1,0 +1,487 @@
+{
+  "kind": "A02-current-exact-role-CAS-before-approved-three-flows",
+  "approvedPacketSHA": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a",
+  "security": {
+    "iam_roles": [
+      {
+        "_id": "6ac21f9fdc7de3b2ec05de19",
+        "tenantId": "f06-8c48a3cf",
+        "id": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:55.989Z",
+        "name": "W06 isolated operator site reads",
+        "status": "active",
+        "updatedAt": "2026-10-05T19:49:35.342Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1b",
+        "id": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "tenantId": "f06-8c48a3cf",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.054Z",
+        "name": "W06 isolated operator tenant Watchlist Reports",
+        "status": "active",
+        "updatedAt": "2026-10-04T09:42:56.054Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1d",
+        "id": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "tenantId": "f06-8c48a3cf",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.098Z",
+        "name": "W06 isolated viewer site reads",
+        "status": "active",
+        "updatedAt": "2026-10-05T19:49:35.298Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1f",
+        "id": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "tenantId": "f06-8c48a3cf",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.144Z",
+        "name": "W06 isolated viewer tenant Watchlist Reports",
+        "status": "active",
+        "updatedAt": "2026-10-04T09:42:56.144Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de21",
+        "id": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "tenantId": "w06-foreign-26ad8a14",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.196Z",
+        "name": "W06 isolated foreign viewer site reads",
+        "status": "active",
+        "updatedAt": "2026-10-05T19:49:35.233Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de23",
+        "id": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "tenantId": "w06-foreign-26ad8a14",
+        "builtIn": false,
+        "createdAt": "2026-10-04T09:42:56.236Z",
+        "name": "W06 isolated foreign viewer tenant Watchlist Reports",
+        "status": "active",
+        "updatedAt": "2026-10-04T09:42:56.236Z"
+      }
+    ],
+    "iam_role_permissions": [
+      {
+        "_id": "6ac21fa0d62b9cef5122d653",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "watchlist.people.read",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d654",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "watchlist.matches.read",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d655",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "report.summary.read",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d656",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "permissionId": "watchlist.people.write",
+        "createdAt": "2026-10-04T09:42:56.057Z",
+        "updatedAt": "2026-10-04T09:42:56.057Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d67e",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "permissionId": "watchlist.people.read",
+        "createdAt": "2026-10-04T09:42:56.147Z",
+        "updatedAt": "2026-10-04T09:42:56.147Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d67f",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "permissionId": "watchlist.matches.read",
+        "createdAt": "2026-10-04T09:42:56.147Z",
+        "updatedAt": "2026-10-04T09:42:56.147Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d680",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "permissionId": "report.summary.read",
+        "createdAt": "2026-10-04T09:42:56.147Z",
+        "updatedAt": "2026-10-04T09:42:56.147Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d6a8",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "permissionId": "watchlist.people.read",
+        "createdAt": "2026-10-04T09:42:56.238Z",
+        "updatedAt": "2026-10-04T09:42:56.238Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d6a9",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "permissionId": "watchlist.matches.read",
+        "createdAt": "2026-10-04T09:42:56.238Z",
+        "updatedAt": "2026-10-04T09:42:56.238Z"
+      },
+      {
+        "_id": "6ac21fa0d62b9cef5122d6aa",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "permissionId": "report.summary.read",
+        "createdAt": "2026-10-04T09:42:56.238Z",
+        "updatedAt": "2026-10-04T09:42:56.238Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fd9b",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "alerts.alerts.read",
+        "createdAt": "2026-10-05T19:49:35.237Z",
+        "updatedAt": "2026-10-05T19:49:35.237Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fd9c",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "analytics.infrastructure.read",
+        "createdAt": "2026-10-05T19:49:35.237Z",
+        "updatedAt": "2026-10-05T19:49:35.237Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fd9d",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "camera.registry.read",
+        "createdAt": "2026-10-05T19:49:35.237Z",
+        "updatedAt": "2026-10-05T19:49:35.237Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fd9e",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "recording.files.read",
+        "createdAt": "2026-10-05T19:49:35.237Z",
+        "updatedAt": "2026-10-05T19:49:35.237Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fd9f",
+        "tenantId": "w06-foreign-26ad8a14",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "permissionId": "topology.sites.read",
+        "createdAt": "2026-10-05T19:49:35.237Z",
+        "updatedAt": "2026-10-05T19:49:35.237Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdaa",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "alerts.alerts.read",
+        "createdAt": "2026-10-05T19:49:35.303Z",
+        "updatedAt": "2026-10-05T19:49:35.303Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdab",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "analytics.infrastructure.read",
+        "createdAt": "2026-10-05T19:49:35.303Z",
+        "updatedAt": "2026-10-05T19:49:35.303Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdac",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "camera.registry.read",
+        "createdAt": "2026-10-05T19:49:35.303Z",
+        "updatedAt": "2026-10-05T19:49:35.303Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdad",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "recording.files.read",
+        "createdAt": "2026-10-05T19:49:35.303Z",
+        "updatedAt": "2026-10-05T19:49:35.303Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdae",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "permissionId": "topology.sites.read",
+        "createdAt": "2026-10-05T19:49:35.303Z",
+        "updatedAt": "2026-10-05T19:49:35.303Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdb9",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "alerts.alerts.read",
+        "createdAt": "2026-10-05T19:49:35.346Z",
+        "updatedAt": "2026-10-05T19:49:35.346Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdba",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "analytics.infrastructure.read",
+        "createdAt": "2026-10-05T19:49:35.346Z",
+        "updatedAt": "2026-10-05T19:49:35.346Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdbb",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "camera.registry.read",
+        "createdAt": "2026-10-05T19:49:35.346Z",
+        "updatedAt": "2026-10-05T19:49:35.346Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdbc",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "recording.files.read",
+        "createdAt": "2026-10-05T19:49:35.346Z",
+        "updatedAt": "2026-10-05T19:49:35.346Z"
+      },
+      {
+        "_id": "6ac3ff4f30a347a3cad7fdbd",
+        "tenantId": "f06-8c48a3cf",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "permissionId": "topology.sites.read",
+        "createdAt": "2026-10-05T19:49:35.346Z",
+        "updatedAt": "2026-10-05T19:49:35.346Z"
+      }
+    ],
+    "iam_principal_bindings": [
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1a",
+        "id": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.032Z",
+        "principalId": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+        "principalType": "user",
+        "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+        "scope": "site",
+        "scopeId": "owned-site",
+        "updatedAt": "2026-10-04T13:11:35.465Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1c",
+        "id": "35f15049-98a9-414a-a286-074db1d25804",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.079Z",
+        "principalId": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+        "principalType": "user",
+        "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+        "scope": "global",
+        "updatedAt": "2026-10-04T13:11:35.610Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de1e",
+        "id": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.121Z",
+        "principalId": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+        "principalType": "user",
+        "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+        "scope": "site",
+        "scopeId": "owned-site",
+        "updatedAt": "2026-10-04T13:11:35.641Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de20",
+        "id": "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+        "tenantId": "f06-8c48a3cf",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.177Z",
+        "principalId": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+        "principalType": "user",
+        "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+        "scope": "global",
+        "updatedAt": "2026-10-04T13:11:35.673Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de22",
+        "id": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+        "tenantId": "w06-foreign-26ad8a14",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.218Z",
+        "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+        "principalType": "user",
+        "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+        "scope": "site",
+        "scopeId": "W06-foreign-site-26ad8a14",
+        "updatedAt": "2026-10-04T13:11:35.706Z"
+      },
+      {
+        "_id": "6ac21fa0dc7de3b2ec05de24",
+        "id": "ed120b33-516e-495f-97de-70a03a34b62c",
+        "tenantId": "w06-foreign-26ad8a14",
+        "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "createdAt": "2026-10-04T09:42:56.257Z",
+        "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+        "principalType": "user",
+        "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+        "scope": "global",
+        "updatedAt": "2026-10-04T13:11:35.757Z"
+      }
+    ],
+    "iam_permissions": [
+      {
+        "_id": "6ac0a550dc7de3b2ec05db5e",
+        "key": "forensics.searches.read",
+        "action": "read",
+        "createdAt": "2026-10-03T06:48:48.453Z",
+        "resource": "global_kpis",
+        "service": "analytics",
+        "updatedAt": "2026-10-03T06:48:48.453Z"
+      },
+      {
+        "_id": "6ac0a550dc7de3b2ec05db60",
+        "key": "alerts.stats.read",
+        "action": "read",
+        "createdAt": "2026-10-03T06:48:48.795Z",
+        "resource": "stats",
+        "service": "alerts",
+        "updatedAt": "2026-10-03T06:48:48.795Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a33",
+        "key": "analytics.kpis.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.kpis.read",
+        "resource": "kpis",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a34",
+        "key": "analytics.history.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.history.read",
+        "resource": "history",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a35",
+        "key": "analytics.global_kpis.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.global_kpis.read",
+        "resource": "global_kpis",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a36",
+        "key": "analytics.perimeters.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.perimeters.read",
+        "resource": "perimeters",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a37",
+        "key": "analytics.trends.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.trends.read",
+        "resource": "trends",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a38",
+        "key": "analytics.floor_traffic.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.floor_traffic.read",
+        "resource": "floor_traffic",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a39",
+        "key": "analytics.leaderboards.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.leaderboards.read",
+        "resource": "leaderboards",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3a",
+        "key": "analytics.hot_cold_zones.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.hot_cold_zones.read",
+        "resource": "hot_cold_zones",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3b",
+        "key": "analytics.directory.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.directory.read",
+        "resource": "directory",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3c",
+        "key": "analytics.lnpr.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for analytics.lnpr.read",
+        "resource": "lnpr",
+        "service": "analytics",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3d",
+        "key": "topology.agents.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for topology.agents.read",
+        "resource": "agents",
+        "service": "topology",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      },
+      {
+        "_id": "6ac38c25d0314ed39fa37a3e",
+        "key": "topology.zones.read",
+        "action": "read",
+        "createdAt": "2026-10-05T11:38:13.082Z",
+        "description": "Auto-managed permission for topology.zones.read",
+        "resource": "zones",
+        "service": "topology",
+        "updatedAt": "2026-10-05T11:38:13.082Z"
+      }
+    ]
+  }
+}

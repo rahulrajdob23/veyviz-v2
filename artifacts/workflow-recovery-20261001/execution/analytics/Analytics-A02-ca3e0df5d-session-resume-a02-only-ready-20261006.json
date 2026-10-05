@@ -1,0 +1,117 @@
+{
+  "kind": "A02-literal-main-independent-cold-current-native-focus-Web-ready",
+  "mechanicallyReady": true,
+  "runtimeExecuted": false,
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-freeze-20261005.json",
+    "sha256": "6e5b1eaabee07a1f762589b66535717fd36b5e7f6ed90153178ab37c7bbf401a"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-custody-20261005.json",
+    "sha256": "a2f337ba460970db9261324b0df69fd0cc67e498a8b828e07aa829c1b79e0ab9"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-run-packet-20261005.json",
+    "sha256": "58c73041cb09dabbe6077107a3deeb01be774517fcd56867b1502e027c7ac504"
+  },
+  "fullZeroEffectCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-zero-effect-complete-20261006.json",
+    "sha256": "25c937e43b23555904e2f97333eb380ced69241f636fca633f9c0972689d4db6"
+  },
+  "currentNativeAdmission": {
+    "name": "actual_native_session_admission",
+    "passed": true,
+    "valid": true,
+    "sessions": [
+      {
+        "human": "operator",
+        "idleRemainingMs": 643231,
+        "absoluteRemainingMs": 22799657,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "viewer",
+        "idleRemainingMs": 645754,
+        "absoluteRemainingMs": 22801629,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      },
+      {
+        "human": "foreign",
+        "idleRemainingMs": 646170,
+        "absoluteRemainingMs": 22802634,
+        "accessExpired": true,
+        "nativeRefreshSupported": true,
+        "codeFlows": 0
+      }
+    ],
+    "newCodeFlows": 0
+  },
+  "standingHumanAuthorization": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-cycle-human-approval-20261006.json",
+    "sha256": "bbe97250bff255925944b93f8c5263b438bcf81b7b2106d6d0a9213dbe6bfc61"
+  },
+  "expectedCodeFlows": 0,
+  "fallbackOnlyActualMissingOrExpiry": {
+    "maximum": 3,
+    "cumulativeMaximum": 15,
+    "priorCumulative": 12
+  },
+  "effects": {
+    "applyReads": 42,
+    "restoreReads": 42,
+    "signerGeneration": 0,
+    "businessWrites": 0,
+    "reportRuns": 0
+  },
+  "mainColdContract": "Actual provider/agents/registry browser responses and native humanized floor button names; all main requests complete then pages parked, latest observed complete cookies captured and same DPAPI resealed before independent cold input. No shared refresh-token redemption concurrently.",
+  "qualification": "Run10 literal A02 widgets/UTC14/4tooltip/hotcold/rankings/directory passed before optional tail failure. Current built Web native dialog focus/trap/return opener fix pending actual main/cold acceptance. Run11 has ZERO optional tail calls, ZERO Forensics GETs or Reports. All3 humans perform full literal A02 main, then latest complete state parked/captured/resealed to independent cold. A03/A07/A09 not promoted.",
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-ca3e0df5d-session-resume-a02-only-11-main",
+  "command": "rtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-session-resume-a02-only-private-launch-20261005.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-session-resume-a02-only-freeze-20261005.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" 6e5b1eaabee07a1f762589b66535717fd36b5e7f6ed90153178ab37c7bbf401a \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-ca3e0df5d-session-resume-a02-only-11-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\"",
+  "environment": {
+    "ROOT_A02_CANDIDATE_LEASE": "ready",
+    "W06_RUNTIME_GATE": "ready"
+  },
+  "supervision": "Existing hidden monitor paired same call with exact Windows freeze/SHA/prefix/Mode business; root launches only. Disjoint MR01 targets established.",
+  "selectorTrace": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-tooltip-selector-trace-20261005.json",
+    "sha256": "16f1f24c339374d4a840d3771a75632e451f48e9adb5df15ea95e8f4434b4ad6"
+  },
+  "reportHelperAttached": false,
+  "currentWebCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-a02-only-web-custody-20261006.json",
+    "sha256": "4647c4126128d78d7382a783e5a5c2b365af8dcb53f41098ab2301f4108105c5"
+  },
+  "ForensicsLineage": {
+    "original": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-forensics-prefix-20261005.json",
+      "sha256": "c73c685c8e796e97baa15ea8f160632ff4b9a286a2d2eacd37c9be110c32cd41"
+    },
+    "boundedDiff": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-Forensics-prefix-diff-20261006.json",
+      "sha256": "3abe5808f58db8ddc0719b80b9cf925425142817696eda73d5a1e12e19f05843"
+    },
+    "exactCurrentEightTables": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-Forensics-eight-table-custody-20261006.json",
+      "sha256": "00b18b854aacb1968b5f67d5cb6f99138567fb05f7aae86e691471601713a6c2"
+    },
+    "transitionLeaves": 12,
+    "allOriginalCapturedBusinessFieldsExact": true,
+    "peopleDomainAndEightMediaArtifactsDerivedFromOriginalNativePersonResults": true,
+    "historicalUncapturedPeopleEvidenceUUIDPreimageGap": true,
+    "currentEightTablesMustRemainRawExact": true,
+    "ForensicsGETRewriteDefectOpen": "C05/A09",
+    "familyAccepted": false
+  },
+  "nativePreauth": {
+    "runtimePending": true,
+    "originalLegacy23Replayed": false,
+    "ForensicsPublicGET": 0,
+    "ForensicsSummaryAndWrongPurposeChecks": 0,
+    "positiveScope": "actual registry/current camera/site Analytics DTO + original native LPR provider path in same graph before native auth refresh; no mock acceptance"
+  },
+  "runtimeLease": "Root waits for DA06 Keycloak natural cleanup and grants actual paired launch; worker has not launched"
+}

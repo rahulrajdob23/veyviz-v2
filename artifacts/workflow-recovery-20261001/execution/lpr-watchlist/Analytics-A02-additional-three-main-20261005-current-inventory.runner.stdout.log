@@ -1,0 +1,4 @@
+{"type":"w06_business_progress","phase":"supervision_requested","pid":21244,"parentPid":10796,"mode":"business","actualPty":true}
+{"type":"w06_business_progress","phase":"supervision_admitted_before_effects","pid":21244,"mode":"business","creationDate":"2026-10-05T13:50:32.5647400Z","authOwnersStarted":false}
+{"artifact":"W06-continuation-2026-10-05T13-50-35.454Z.json","phaseComplete":false,"completed":false,"stage":"first_failure","failedStage":"same_owned_credential_recovery","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"host_memory_below_1536MiB"},"resourcesClosed":true,"fullW06Accepted":false}
+{"type":"w06_business_final","artifact":"W06-continuation-2026-10-05T13-50-35.454Z.json","completed":false,"phaseComplete":false,"resourcesClosed":true,"coldExit":null,"finalGuardError":null,"fullW06Accepted":false}

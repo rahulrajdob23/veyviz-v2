@@ -1,0 +1,54 @@
+{
+  "kind": "same-approved-candidate-mechanical-admission-fix",
+  "approvedReviewSHA256": "e8a9c6aa30c9f7264d9f3b9d3cee1fd3fe6932bfbea724c36cc031145122b9f2",
+  "approvedFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-freeze-20261005.json",
+    "sha256": "81e5558bae39d37306f1ccd2cce9331213890ec0911d71a2d209ec3bac26fb52"
+  },
+  "currentFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-admission-fix-freeze-20261005.json",
+    "sha256": "477886914ddcd085945e9a7d0d8e1a7dd6987cd3f1925d9f3fc3ffce696b3c18"
+  },
+  "priorCandidateCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-candidate-custody-20261005.json",
+    "sha256": "98bcc32dc071e6e27f927f47f468c5165afad3d2c23e076a4e61db5529b67fc9"
+  },
+  "helperChanges": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-candidate-admission-20261005.cjs",
+      "preimagePath": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-admission-fix-before-Analytics-A02-candidate-admission-20261005.cjs",
+      "beforeSha256": "ebd2dacc23a12018957f32bcd3252a92683834d5294ded1f5ef0630441e6842e",
+      "afterSha256": "d275a0ed2b7743bb355f7fe12fb493f18c0e45271a4f54f930fe3ebab6132e6d"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-candidate-gate-20261005.cjs",
+      "preimagePath": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-admission-fix-before-Analytics-A02-ca3e0df5d-candidate-gate-20261005.cjs",
+      "beforeSha256": "186ddb7fd98c9aed2376a645077aa6acace2c0459c0fc896b4e565327e95624c",
+      "afterSha256": "69ae08ff3e2d4213bafa84e1ce5bec5c0d2cf6d6e3e1942b06547e896fce6b53"
+    }
+  ],
+  "failedAttemptMonitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-ca3e0df5d-main.monitor.json",
+    "sha256": "31def98d1390c24202b5623f1689ff232f6cba6e450259d06a706c4d43cb7eb3"
+  },
+  "scopeChanges": 0,
+  "flowsConsumed": 0,
+  "keysGenerated": 0,
+  "ownersStarted": 0,
+  "generatedWebPinDeltas": [
+    {
+      "path": "apps/web/.next/server/middleware-manifest.json",
+      "beforeSha256": "0ea6625d92d612f638af74e9867264af8fb92afad2744da405a4d0af1d689c78",
+      "afterSha256": "2f8f54b86dce41edda335f182d9188ad2f9674012ac28a841defd849512d08ba"
+    }
+  ],
+  "generatedWebBuild": {
+    "webBuildId": "UfLLlC02Sk1lS57tweJxY",
+    "commit": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+    "canonicalBuildLog": {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/analytics-registry-web-build-20261005.log",
+      "sha256": "4f4da2c136b8946f8099086f0bbb0ccaeaa6a4e69a4a56588a52400b54d0da86"
+    },
+    "qualification": "Root confirmed scope-identical existing generated manifest custody correction for the explicitly approved completed UfLL build; no rebuild or source/provider change."
+  }
+}

@@ -138,6 +138,34 @@ describe('IamController binding revoke route', () => {
 });
 
 describe('IamController current access', () => {
+  it('exposes site-scoped Analytics inventory reads only when IAM grants them, without promoting them to global access', async () => {
+    const reads = ['camera.registry.read', 'topology.agents.read'];
+    const resolver: ResolverMock = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockImplementation(
+        async (tenantId: string, _type: string, _id: string, requested: string[]) =>
+          tenantId === 'tenant-a' ? requested.filter((key) => reads.includes(key)) : [],
+      ),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    };
+    const controller = new IamController({} as never, resolver as never);
+    const request = {
+      headers: {},
+      user: requestUser({ principalType: 'user', principalIds: ['user-1'] }),
+    } as never;
+
+    const allowed = await controller.currentAccess('tenant-a', request);
+    expect(allowed.permissions).toEqual([]);
+    expect(allowed.scopedPermissions).toEqual(reads);
+    expect(allowed.scopedPermissions).not.toContain('camera.streams.read');
+    expect(allowed.scopedPermissions).not.toContain('camera.registry.write');
+
+    const denied = await controller.currentAccess('tenant-b', request);
+    expect(denied.permissions).toEqual([]);
+    expect(denied.scopedPermissions).toEqual([]);
+  });
+
   it('reports the enabled dashboard statistics site separately from permissions', async () => {
     const previousEnabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
     const previousScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
