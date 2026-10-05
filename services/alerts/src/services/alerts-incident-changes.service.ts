@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientSession, Model } from 'mongoose';
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { AlertEntity } from '../models/alert.model';
 import {
   AlertIncidentDetectionFacts,
@@ -82,6 +84,17 @@ export class AlertsIncidentChangesService implements OnModuleInit {
       this.eventModel.createIndexes(),
       this.cursorModel.createIndexes(),
     ]);
+  }
+
+  /** Called before the first source insert in the same owner transaction. */
+  async beginNewHistoryInSession(tenantIdValue: unknown, session: ClientSession) {
+    const tenantId = this.requireText(tenantIdValue, 'tenantId');
+    if (await this.cursorModel.findOne({ tenantId }).session(session).lean().exec()) return;
+    if (await this.alertModel.countDocuments({ tenantId }).session(session).exec()) return;
+    if (await this.eventModel.countDocuments({ tenantId }).session(session).exec()) return;
+    const start = new Date();
+    await this.cursorModel.create([{ tenantId, revision: 0, historyCheckpointId: randomUUID(),
+      historyVerifiedFrom: start, historyRetentionFloor: start, historyValid: true }], { session });
   }
 
   async appendInSession(
@@ -195,6 +208,10 @@ export class AlertsIncidentChangesService implements OnModuleInit {
       missingTail ||
       (!events.length && afterRevision < highWatermark)
     ) {
+      if (cursor?.historyCheckpointId) {
+        await this.cursorModel.updateOne({ tenantId, historyCheckpointId: cursor.historyCheckpointId },
+          { $set: { historyValid: false } }).exec();
+      }
       return {
         events: [],
         afterRevision,
@@ -231,6 +248,11 @@ export class AlertsIncidentChangesService implements OnModuleInit {
       baselineComplete: boolean;
       overflow: boolean;
       resetRequired: boolean;
+      historyCoverage?: {
+        checkpointId: string; verifiedFrom: string; retentionFloor: string;
+        completeThrough: string; throughRevision: number; valid: boolean;
+        sourceContractVersion: 'alerts.incidents.changes.page.v2';
+      };
     };
     try {
       await session.withTransaction(
@@ -304,16 +326,43 @@ export class AlertsIncidentChangesService implements OnModuleInit {
             });
           }
           const overflow = false;
+          const capturedAt = new Date().toISOString();
+          let historyCoverage: typeof result.historyCoverage;
+          if (cursor?.historyCheckpointId && cursor.historyVerifiedFrom instanceof Date && cursor.historyRetentionFloor instanceof Date) {
+            const ownerState = new Map<string, AlertIncidentDetectionFacts>();
+            let revision = 0, continuous = true;
+            // ponytail: replay certified journal to detect unjournaled retention; use a durable
+            // owner state digest if certified snapshot volume makes this scan costly.
+            const changes = this.eventModel.find({ tenantId, revision: { $lte: throughRevision } })
+              .sort({ revision: 1 }).session(session).lean().cursor({ batchSize: ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE });
+            const equal = isDeepStrictEqual;
+            for await (const change of changes) {
+              if (change.revision !== ++revision || !equal(ownerState.get(change.sourceEventId) ?? null, change.before)) continuous = false;
+              if (change.after) ownerState.set(change.sourceEventId, change.after); else ownerState.delete(change.sourceEventId);
+            }
+            const valid = cursor.historyValid === true && continuous && revision === throughRevision &&
+              ownerState.size === detections.length && detections.every(detection => equal(ownerState.get(detection.sourceEventId), detection)) &&
+              linkedAlerts === totalAlerts && unlinkedAlerts === 0;
+            if (!valid && cursor.historyValid === true) {
+              await this.cursorModel.updateOne({ tenantId, historyCheckpointId: cursor.historyCheckpointId },
+                { $set: { historyValid: false } }, { session }).exec();
+            }
+            historyCoverage = { checkpointId: cursor.historyCheckpointId,
+              verifiedFrom: cursor.historyVerifiedFrom.toISOString(), retentionFloor: cursor.historyRetentionFloor.toISOString(),
+              completeThrough: capturedAt, throughRevision, valid,
+              sourceContractVersion: 'alerts.incidents.changes.page.v2' };
+          }
           result = {
             tenantId,
             throughRevision,
-            capturedAt: new Date().toISOString(),
+            capturedAt,
             detections,
             totalAlerts,
             baselineComplete:
               !overflow && linkedAlerts === totalAlerts && unlinkedAlerts === 0,
             overflow,
             resetRequired: overflow,
+            ...(historyCoverage ? { historyCoverage } : {}),
           };
         },
         { readConcern: { level: 'snapshot' }, readPreference: 'primary' },

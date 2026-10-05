@@ -86,7 +86,7 @@ import {
   type TenantReportCatalogReader,
 } from './tenant-report-catalog.reader';
 import { createReportDeliveryFailureMetric } from '../observability/report-delivery-observability';
-import { ReportIncidentProjectionService } from './report-incident-projection.service';
+import { ReportIncidentProjectionService, type ReportIncidentOwnerReader } from './report-incident-projection.service';
 import {readReportIncidentSourceMode,buildIncidentSourceAudit} from './report-source-reconciliation';
 import {adaptDailyDetectionForecast,forecastHistoryWindow,REPORT_FORECAST_HISTORY_READER,type ReportForecastHistoryReader} from './report-forecast-owner-adapter';
 import type {DailyDetectionForecast} from './report-forecast';
@@ -396,34 +396,7 @@ export class ReportsService implements OnModuleDestroy {
       return this.incidentProjection.readFacts(
         { tenantId, siteId: site, cameraIds, from, to, timezone },
         new Date().toISOString(),
-        {
-          readPage: (input) =>
-            firstValueFrom(
-              this.alertsFactsClient!.send(
-                { cmd: 'alerts.incidents.changes.page.v2' },
-                {
-                  ...input,
-                  internalToken: this.resolveSecretEnv(
-                    ['INTERNAL_SERVICE_TOKEN'],
-                    ['INTERNAL_SERVICE_TOKEN_FILE'],
-                  ),
-                },
-              ).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
-            ),
-          readSnapshot: (ownerTenantId) =>
-            firstValueFrom(
-              this.alertsFactsClient!.send(
-                { cmd: 'alerts.incidents.changes.snapshot.v2' },
-                {
-                  tenantId: ownerTenantId,
-                  internalToken: this.resolveSecretEnv(
-                    ['INTERNAL_SERVICE_TOKEN'],
-                    ['INTERNAL_SERVICE_TOKEN_FILE'],
-                  ),
-                },
-              ).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)),
-            ),
-        },
+        this.incidentOwnerReader(),
       );
     }
     // ponytail: replay the full tenant journal per run; persist a Reports cursor and
@@ -538,11 +511,20 @@ export class ReportsService implements OnModuleDestroy {
     return materializeReportIncidentFacts(facts,scope,{identityEvidence:reportIncidentIdentityEvidence(journal.events,scope,'alerts.incidents.journal.page.v1',facts.journalCursor)});
   }
 
+  private incidentOwnerReader(): ReportIncidentOwnerReader {
+    const read = (cmd: string, input: Record<string, unknown>) => firstValueFrom(
+      this.alertsFactsClient!.send({ cmd }, { ...input,
+        internalToken: this.resolveSecretEnv(['INTERNAL_SERVICE_TOKEN'], ['INTERNAL_SERVICE_TOKEN_FILE']),
+      }).pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)));
+    return { readPage: input => read('alerts.incidents.changes.page.v2', input),
+      readSnapshot: tenantId => read('alerts.incidents.changes.snapshot.v2', { tenantId }) };
+  }
+
   private async readDetectionForecast(input:{tenantId:string;siteId:string;cameraIds:string[];timezone:string;capturedAt:string;incidentFacts:ReportIncidentFactsWithSnapshot}):Promise<DailyDetectionForecast>{
     if(!this.forecastHistoryReader)return adaptDailyDetectionForecast(input);
     const window=forecastHistoryWindow(input.capturedAt,input.timezone);
     let history:Awaited<ReturnType<ReportForecastHistoryReader>>;
-    try{history=await this.forecastHistoryReader({tenantId:input.tenantId,siteId:input.siteId,cameraIds:[...input.cameraIds],timezone:input.timezone,...window});}
+    try{history=await this.forecastHistoryReader({tenantId:input.tenantId,siteId:input.siteId,cameraIds:[...input.cameraIds],timezone:input.timezone,...window},this.incidentOwnerReader());}
     catch{return {...adaptDailyDetectionForecast(input),reason:'history_owner_read_failed'};}
     if(input.incidentFacts.sourceAudit?.selected==='owner'&&history.facts.journalCursor.throughRevision!==input.incidentFacts.journalCursor.throughRevision)return {...adaptDailyDetectionForecast(input),reason:'history_revision_changed'};
     return adaptDailyDetectionForecast({...input,history});

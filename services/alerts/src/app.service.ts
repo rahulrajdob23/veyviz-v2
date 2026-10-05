@@ -1103,6 +1103,7 @@ export class AppService {
     let incident: Awaited<ReturnType<AppService['linkAlertToIncident']>>;
     const persistAlertFacts = () =>
       this.withMongoTransaction(async (session) => {
+        if (session && this.incidentChanges) await this.incidentChanges.beginNewHistoryInSession(tenantId, session);
         await doc.save(session ? { session } : undefined);
         await this.alertModel.db.collection('alerts_daily').updateOne(
           { tenantId, cameraId: resolvedCameraId, day: dayUtc },

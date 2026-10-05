@@ -20,6 +20,7 @@ import {
   type ReportIncidentFactsWithSnapshot,
   type ReportIncidentMetricEvent,
 } from './report-incident-facts';
+import type {ReportForecastHistory} from './report-forecast-owner-adapter';
 
 type IncidentScope = {
   tenantId: string;
@@ -70,6 +71,36 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       this.bucketModel.createIndexes(),
       this.bucketCursorModel.createIndexes(),
     ]);
+  }
+
+  async readHistoryFacts(scope: IncidentScope, owner: ReportIncidentOwnerReader): Promise<ReportForecastHistory> {
+    if (!scope.siteId || scope.siteId === 'all' || !scope.cameraIds.length || new Set(scope.cameraIds).size !== scope.cameraIds.length || scope.to <= scope.from)
+      throw new Error('Forecast history requires an exact site/camera scope');
+    const timezone = normalizeTimezone(scope.timezone);
+    const snapshot = AlertsIncidentSnapshotSchema.parse(await owner.readSnapshot(scope.tenantId));
+    if (snapshot.tenantId !== scope.tenantId || snapshot.resetRequired || snapshot.overflow || !snapshot.baselineComplete)
+      throw new Error('Forecast source snapshot is incomplete or belongs to another tenant');
+    const checkpoint = snapshot.historyCoverage;
+    const completeFrom = checkpoint ? Math.max(Date.parse(checkpoint.verifiedFrom), Date.parse(checkpoint.retentionFloor)) : NaN;
+    if (checkpoint?.valid && (checkpoint.throughRevision !== snapshot.throughRevision ||
+      checkpoint.completeThrough !== snapshot.capturedAt || completeFrom > Date.parse(checkpoint.completeThrough)))
+      throw new Error('Forecast owner history coverage revision or interval is inconsistent');
+    // The same native snapshot transaction pins both data and coverage at R. No second source read.
+    const events = snapshot.detections.filter(event => event.siteId === scope.siteId && scope.cameraIds.includes(event.cameraId))
+      .map(event => ({ ...event, tenantId: scope.tenantId }));
+    const normalizedScope = { ...scope, timezone };
+    const journalCursor = { fromRevision: 0, throughRevision: snapshot.throughRevision, baselineComplete: true };
+    const facts = materializeReportIncidentFacts(deriveReportIncidentFacts({ events, scope: normalizedScope,
+      generatedAt: snapshot.capturedAt, journalCursor }), normalizedScope, {
+      source: SOURCE_CONTRACT_VERSION, schemaVersion: 'reports.incident-summary.v2',
+      sourceContractVersion: SOURCE_CONTRACT_VERSION, capturedAt: snapshot.capturedAt,
+      identityEvidence: reportIncidentIdentityEvidence(events, normalizedScope, SOURCE_CONTRACT_VERSION, journalCursor),
+    });
+    if (!checkpoint?.valid) return { facts }; // Explicit missing authority; the adapter returns unavailable.
+    return { facts, coverage: { tenantId: scope.tenantId, siteId: scope.siteId, cameraIds: [...scope.cameraIds],
+      throughRevision: snapshot.throughRevision, sourceContractVersion: SOURCE_CONTRACT_VERSION,
+      completeFrom: new Date(completeFrom).toISOString(), completeThrough: checkpoint.completeThrough,
+      claim: 'as_of_committed_owner_detections', provenance: { kind: 'durable_owner_checkpoint', checkpointId: checkpoint.checkpointId } } };
   }
 
   async readFacts(

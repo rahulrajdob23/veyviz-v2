@@ -22,6 +22,7 @@ import {
 import { TenantCatalogStateEntity } from '../models/tenant-catalog-state.model';
 import { ReportsDeliveryMetricsController } from '../observability/delivery-metrics.controller';
 import { ReportIncidentProjectionService } from '../services/report-incident-projection.service';
+import { REPORT_FORECAST_HISTORY_READER, type ReportForecastHistoryReader } from '../services/report-forecast-owner-adapter';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -29,6 +30,9 @@ import { ReportIncidentProjectionService } from '../services/report-incident-pro
   providers: [
     ReportSnapshotsService,
     ReportIncidentProjectionService,
+    { provide: REPORT_FORECAST_HISTORY_READER, inject: [ReportIncidentProjectionService],
+      useFactory: (projection: ReportIncidentProjectionService): ReportForecastHistoryReader =>
+        (scope, owner) => projection.readHistoryFacts(scope, owner) },
     StorageService,
     ReportSettingsService,
     ReportSummaryLlmService,

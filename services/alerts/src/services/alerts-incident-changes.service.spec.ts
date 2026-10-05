@@ -11,6 +11,69 @@ function chain<T>(value: T) {
   return query;
 }
 
+function historyOwner() {
+  let cursor: any = null;
+  const changes: any[] = [], alerts: any[] = [];
+  const session: any = { withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => undefined };
+  const stream = (rows: any[]) => Object.assign(chain(rows), { select: function () { return this; },
+    cursor: () => ({ async *[Symbol.asyncIterator]() { yield* rows; } }) });
+  const cursorModel: any = {
+    findOne: () => chain(cursor),
+    create: jest.fn(async ([value]) => { cursor = value; return [value]; }),
+    findOneAndUpdate: () => { cursor.revision++; return chain(cursor); },
+    updateOne: jest.fn((_filter, update) => { Object.assign(cursor, update.$set); return chain({}); }),
+  };
+  const eventModel: any = { countDocuments: () => chain(changes.length), find: () => stream(changes),
+    create: async ([value]) => { changes.push(value); return [{ toObject: () => value }]; } };
+  const alertModel: any = { db: { startSession: async () => session },
+    countDocuments: (filter: any) => chain(filter.$nor ? 0 : alerts.length), find: () => stream(alerts) };
+  const service = new AlertsIncidentChangesService(eventModel, cursorModel, alertModel);
+  return { service, session, cursorModel, changes, alerts, setCursor: (value: any) => { cursor = value; } };
+}
+
+it('certifies only an empty owner lifecycle at owner NOW and retains immutable epoch after late corrections', async () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-07-01T00:00:00Z'));
+  try {
+    const owner = historyOwner();
+    await owner.service.beginNewHistoryInSession('tenant-a', owner.session);
+    const checkpoint = (await owner.service.readSnapshot('tenant-a')).historyCoverage!;
+    expect(checkpoint).toMatchObject({ valid: true, throughRevision: 0, verifiedFrom: '2026-07-01T00:00:00.000Z' });
+    const facts = { sourceEventId: 'one', incidentId: 'incident', occurredAt: Date.parse('2026-06-01T00:00:00Z'),
+      cameraId: 'cam', siteId: 'site', type: 'queue', severity: 'high' };
+    await owner.service.appendInSession({ tenantId: 'tenant-a', sourceEventId: 'one', operation: 'create', before: null, after: facts }, owner.session);
+    owner.alerts.push({ id: 'one', incidentId: 'incident', ts: facts.occurredAt, cameraId: 'cam', siteId: 'site', type: 'queue', severity: 'high' });
+    jest.setSystemTime(new Date('2026-10-01T00:00:00Z'));
+    await owner.service.beginNewHistoryInSession('tenant-a', owner.session);
+    const corrected = { ...facts, occurredAt: Date.parse('2026-07-10T00:00:00Z') };
+    await owner.service.appendInSession({ tenantId: 'tenant-a', sourceEventId: 'one', operation: 'correct', before: facts, after: corrected }, owner.session);
+    owner.alerts[0].ts = corrected.occurredAt;
+    expect((await owner.service.readSnapshot('tenant-a')).historyCoverage).toMatchObject({ valid: true, checkpointId: checkpoint.checkpointId,
+      verifiedFrom: checkpoint.verifiedFrom, throughRevision: 2, completeThrough: '2026-10-01T00:00:00.000Z' });
+    expect(owner.cursorModel.create).toHaveBeenCalledTimes(1);
+  } finally { jest.useRealTimers(); }
+});
+
+it('keeps legacy cursors or existing source data unknown instead of inferring old coverage', async () => {
+  for (const legacy of ['cursor', 'source', 'journal']) {
+    const owner = historyOwner();
+    if (legacy === 'cursor') owner.setCursor({ revision: 0 });
+    if (legacy === 'source') owner.alerts.push({});
+    if (legacy === 'journal') owner.changes.push({});
+    await owner.service.beginNewHistoryInSession('tenant-a', owner.session);
+    expect(owner.cursorModel.create).not.toHaveBeenCalled();
+  }
+});
+
+it.each(['journal', 'source'])('invalidates durable history when unjournaled %s retention loses facts', async loss => {
+  const owner = historyOwner(); await owner.service.beginNewHistoryInSession('tenant-a', owner.session);
+  const facts = { sourceEventId: 'one', incidentId: 'incident', occurredAt: 1, cameraId: 'cam', type: 'queue', severity: 'high' };
+  await owner.service.appendInSession({ tenantId: 'tenant-a', sourceEventId: 'one', operation: 'create', before: null, after: facts }, owner.session);
+  owner.alerts.push({ id: 'one', incidentId: 'incident', ts: 1, cameraId: 'cam', type: 'queue', severity: 'high' });
+  if (loss === 'journal') owner.changes.splice(0); else owner.alerts.splice(0);
+  expect((await owner.service.readSnapshot('tenant-a')).historyCoverage?.valid).toBe(false);
+  expect(owner.cursorModel.updateOne).toHaveBeenCalledWith(expect.anything(), { $set: { historyValid: false } }, { session: owner.session });
+});
+
 it('gives a later identical correction a new revision after the state cycles', async () => {
   const events: Array<Record<string, unknown>> = [];
   let revision = 0;

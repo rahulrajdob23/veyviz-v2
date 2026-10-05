@@ -78,6 +78,19 @@ export class AlertsIncidentChangeCursorEntity {
 
   @Prop({ required: true, default: 0 })
   revision!: number;
+
+  /** A new empty owner epoch; never inferred from its oldest event-time. */
+  @Prop({ immutable: true })
+  historyCheckpointId?: string;
+
+  @Prop({ type: Date, immutable: true })
+  historyVerifiedFrom?: Date;
+
+  @Prop({ type: Date })
+  historyRetentionFloor?: Date;
+
+  @Prop()
+  historyValid?: boolean;
 }
 
 export type AlertsIncidentChangeCursorDocument =

@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {buildDailyDetectionForecast,type DailyDetectionForecast} from './report-forecast';
 import type {ReportIncidentFactsWithSnapshot} from './report-incident-facts';
+import type {ReportIncidentOwnerReader} from './report-incident-projection.service';
 
 /** An owner assertion needs a durable baseline/retention/mutation invariant, not the oldest retained row. */
 export const ReportDetectionCoverageSchema=z.object({
@@ -18,7 +19,7 @@ export const ReportDetectionCoverageSchema=z.object({
 });
 export type ReportDetectionCoverage=z.infer<typeof ReportDetectionCoverageSchema>;
 export type ReportForecastHistory={facts:ReportIncidentFactsWithSnapshot;coverage?:ReportDetectionCoverage};
-export type ReportForecastHistoryReader=(scope:{tenantId:string;siteId:string;cameraIds:string[];from:number;to:number;timezone:string})=>Promise<ReportForecastHistory>;
+export type ReportForecastHistoryReader=(scope:{tenantId:string;siteId:string;cameraIds:string[];from:number;to:number;timezone:string},owner:ReportIncidentOwnerReader)=>Promise<ReportForecastHistory>;
 export const REPORT_FORECAST_HISTORY_READER=Symbol('REPORT_FORECAST_HISTORY_READER');
 function day(at:number,timezone:string){
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,calendar:'iso8601',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(at);

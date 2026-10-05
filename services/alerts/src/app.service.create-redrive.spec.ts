@@ -142,6 +142,17 @@ describe('AppService.create re-drives notification for an already-stored alert',
     process.env.NODE_ENV = 'test';
   });
 
+  it('begins the empty owner epoch before saving the source, in the same create transaction', async () => {
+    const session = {}, connection = { transaction: async (fn: (session: unknown) => Promise<unknown>) => fn(session) };
+    const { service, saved } = buildService({ findOneResults: [null], connection });
+    const beginNewHistoryInSession = jest.fn(async (tenantId: string, value: unknown) => {
+      expect(tenantId).toBe('tenant-a'); expect(value).toBe(session); expect(saved).toHaveLength(0);
+    });
+    (service as any).incidentChanges = { beginNewHistoryInSession };
+    await service.create(dto(), 'tenant-a');
+    expect(beginNewHistoryInSession).toHaveBeenCalledTimes(1); expect(saved).toHaveLength(1);
+  });
+
   it('notifies an alert that was stored but never sent, using the stored row', async () => {
     const { service, handleAlert } = buildService({
       findOneResults: [storedAlert()],

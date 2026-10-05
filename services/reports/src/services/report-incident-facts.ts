@@ -111,6 +111,11 @@ export const AlertsIncidentSnapshotSchema = z.object({
   baselineComplete: z.boolean(),
   overflow: z.boolean(),
   resetRequired: z.boolean(),
+  historyCoverage: z.object({
+    checkpointId: z.string().uuid(), verifiedFrom: z.string().datetime(), retentionFloor: z.string().datetime(),
+    completeThrough: z.string().datetime(), throughRevision: z.number().int().nonnegative().safe(), valid: z.boolean(),
+    sourceContractVersion: z.literal('alerts.incidents.changes.page.v2'),
+  }).strict().optional(),
 });
 const journalCursor = z.object({
   fromRevision: z.number().int().nonnegative(),
