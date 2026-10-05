@@ -21,7 +21,7 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { readIncidentPeriod, type IncidentPeriod } from '@/lib/incident-period';
 import { performLogout } from '@/lib/logout';
-import { useAgents, useCameras } from '@/hooks/use-mock-data';
+import { useAgents, useInventoryCameras } from '@/hooks/use-mock-data';
 import type {
   ConversionPoint,
   PanelPoint,
@@ -586,13 +586,27 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
-  const canReadCameras = hasAccess(access, { any: ['camera.streams.read'] });
+  const canReadCameras = hasAccess(access, { any: ['camera.registry.read'] });
   const canUseAnalyticsRealtime = hasAccess(access, ANALYTICS_NAV_ACCESS);
   const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, ALERTS_NAV_ACCESS);
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
   const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
-  const { cameras } = useCameras({ enabled: !accessLoading && canReadCameras });
+  // Registry streamStatus is a placeholder, so metadata-only rows show unknown health.
+  const { cameras: inventoryCameras } = useInventoryCameras({
+    enabled: !accessLoading && canReadCameras,
+    includeLiveStatus: false,
+  });
   const selectedSiteId = useFiltersStore((state) => state.siteId);
+  const cameras = useMemo(
+    () =>
+      !accessLoading && canReadCameras
+        ? inventoryCameras.filter(
+            (camera) =>
+              !selectedSiteId || selectedSiteId === 'all' || camera.site === selectedSiteId,
+          )
+        : [],
+    [accessLoading, canReadCameras, inventoryCameras, selectedSiteId],
+  );
   const operatorFactsSiteId = selectedSiteId === 'all' ? null : selectedSiteId;
   const {
     facts: operatorFacts,
@@ -658,6 +672,14 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       drilldownOpenerRef.current.focus({ preventScroll: true });
     }
   }, [selectedEntity]);
+  useEffect(() => {
+    if (
+      selectedEntity?.type === 'camera' &&
+      !cameras.some((camera) => camera.id === selectedEntity.id)
+    ) {
+      setSelectedEntity(null);
+    }
+  }, [cameras, selectedEntity]);
 
   // ─── Data State ─────────────────────────────────────────────────────
   const [isLoading, setIsLoading] = useState(true);
@@ -1342,12 +1364,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   // they are left exactly as they were; only the word on the control changes.
   const rangeLabel = (range: string) => t(`ranges.${range.toLowerCase()}`);
   const floorLabel = (floor: string) => (floor === 'All Floors' ? t('filters.allFloors') : floor);
-  const cameraStatusLabel = (status: string | undefined) => {
-    if (status === 'online') return t('directory.cameras.statusOnline');
-    if (status === 'offline') return t('directory.cameras.statusOffline');
-    if (!status) return t('directory.cameras.statusUnknown');
-    return humanizeToken(status);
-  };
 
   // ─── Render ────────────────────────────────────────────────────────────
   if (accessDenied) {
@@ -2396,8 +2412,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                               title={c.name || c.id}
                               subtitle={floorName}
                               badge={
-                                <Badge variant={c.status === 'online' ? 'success' : 'danger'}>
-                                  {cameraStatusLabel(c.status)}
+                                <Badge variant="neutral">
+                                  {t('directory.cameras.statusUnknown')}
                                 </Badge>
                               }
                               metrics={[
@@ -2476,8 +2492,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                                     </div>
                                   </td>
                                   <td className="px-4 py-4 text-center">
-                                    <Badge variant={c.status === 'online' ? 'success' : 'danger'}>
-                                      {cameraStatusLabel(c.status)}
+                                    <Badge variant="neutral">
+                                      {t('directory.cameras.statusUnknown')}
                                     </Badge>
                                   </td>
                                   <td className="text-muted-foreground/70 px-4 py-4 text-center font-mono text-[10px]">

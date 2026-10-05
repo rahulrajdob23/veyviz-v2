@@ -857,8 +857,9 @@ export function useAgents(options?: { enabled?: boolean }) {
   return { agents: data.items, ...rest };
 }
 
-export function useInventoryCameras(options?: { enabled?: boolean }) {
+export function useInventoryCameras(options?: { enabled?: boolean; includeLiveStatus?: boolean }) {
   const enabled = options?.enabled ?? true;
+  const includeLiveStatus = options?.includeLiveStatus ?? true;
   type RawCamera = {
     id?: string;
     _id?: string | { toString(): string };
@@ -956,33 +957,42 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
     if (!enabled) {
       return { items: [] as InventoryCamera[] };
     }
-    if (CAMERA_REGISTRY_ENABLED) {
-      try {
-        const registry = await fetchRegistry();
+    try {
+      if (CAMERA_REGISTRY_ENABLED) {
         try {
-          return { items: await applyLiveStatus(registry.items) };
-        } catch {
-          // The registry remains useful if the caller cannot read live status.
-          return registry;
-        }
-      } catch (error) {
-        if (!shouldFallbackToLegacyCameraInventory(error)) {
-          throw error;
-        }
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn('[Inventory] registry fetch failed, falling back to legacy endpoint', error);
+          const registry = await fetchRegistry();
+          if (!includeLiveStatus) return registry;
+          try {
+            return { items: await applyLiveStatus(registry.items) };
+          } catch {
+            // The registry remains useful if the caller cannot read live status.
+            return registry;
+          }
+        } catch (error) {
+          if (!shouldFallbackToLegacyCameraInventory(error)) {
+            throw error;
+          }
+          if (process.env.NODE_ENV !== 'production') {
+            console.warn(
+              '[Inventory] registry fetch failed, falling back to legacy endpoint',
+              error,
+            );
+          }
         }
       }
+      return await fetchLegacy();
+    } catch (error) {
+      const status = fetchErrorStatus(error);
+      if (status === 401 || status === 403) return { items: [] as InventoryCamera[] };
+      throw error;
     }
-
-    return fetchLegacy();
-  }, [applyLiveStatus, enabled, fetchLegacy, fetchRegistry]);
+  }, [applyLiveStatus, enabled, fetchLegacy, fetchRegistry, includeLiveStatus]);
 
   const fallback = { items: [] as InventoryCamera[] };
 
   const { data, ...rest } = useDataLoader<{ items: InventoryCamera[] }>(request, fallback, {
     cacheKey: enabled
-      ? `inventory-cameras:${CAMERA_REGISTRY_ENABLED ? 'registry' : 'legacy'}`
+      ? `inventory-cameras:${CAMERA_REGISTRY_ENABLED ? 'registry' : 'legacy'}${includeLiveStatus ? '' : ':metadata'}`
       : undefined,
     offlineError: 'Offline. Showing the last synchronized camera inventory.',
     staleError: 'Showing the last synchronized camera inventory while the API is unavailable.',
@@ -994,7 +1004,7 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
     }),
   });
 
-  return { cameras: data.items, ...rest };
+  return { cameras: enabled ? data.items : [], ...rest };
 }
 
 export function useWatchlist(options?: { personId?: string | null }) {

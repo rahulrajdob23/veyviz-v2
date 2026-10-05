@@ -1,0 +1,218 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import AnalyticsPage from './page';
+import type { EffectiveAccessSummary } from '@/lib/access-control';
+
+// The shared install also contains mobile's React 19; use the web renderer's React 18.
+jest.mock('react', () =>
+  jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })),
+);
+jest.mock('react/jsx-runtime', () =>
+  jest.requireActual(
+    require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] }),
+  ),
+);
+const mockTranslate = (key: string) => key;
+let mockSiteId = 'site-a';
+let mockAccess: EffectiveAccessSummary = {
+  principalType: 'user',
+  principalIds: ['reader'],
+  roles: [],
+  permissions: [
+    'analytics.directory.read',
+    'analytics.history.read',
+    'camera.registry.read',
+    'topology.agents.read',
+  ],
+};
+jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => mockTranslate }));
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => null }));
+jest.mock('next-auth/react', () => ({
+  useSession: () => ({ data: { tenant: 'registry-test', user: { email: 'reader@example.test' } } }),
+}));
+jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {} }));
+jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: async () => null }));
+jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
+jest.mock('@/hooks/use-effective-access', () => ({
+  useEffectiveAccess: () => ({ access: mockAccess, loading: false }),
+}));
+jest.mock('@/store/filters', () => ({
+  useFiltersStore: (select: (state: { siteId: string }) => unknown) =>
+    select({ siteId: mockSiteId }),
+}));
+jest.mock('@/components/layout/menu-route-gate', () => ({
+  MenuRouteGate: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/components/providers/menu-config-provider', () => ({
+  useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: false, alerts: false } }),
+}));
+jest.mock('@/hooks/use-operator-facts', () => ({
+  useOperatorFacts: () => ({ facts: null, loading: false, error: null, refetch: jest.fn() }),
+}));
+jest.mock('@/hooks/use-lnpr', () => ({
+  useLnprStats: () => ({ stats: {}, loading: false }),
+  useLprVisitSummary: () => ({ loading: false }),
+}));
+jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+
+it('shows registry-only Analytics cameras and opens their history without stream access, respecting scope and denial', async () => {
+  (
+    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  const cameras = [
+    {
+      id: 'registry-a',
+      cameraId: 'local-a',
+      name: 'North Entrance Lens',
+      site: 'site-a',
+      agentId: 'agent-a',
+      streamStatus: 'down',
+    },
+    {
+      id: 'registry-b',
+      cameraId: 'local-b',
+      name: 'South Entrance Lens',
+      site: 'site-b',
+      agentId: 'agent-b',
+      streamStatus: 'down',
+    },
+    {
+      id: 'registry-c',
+      cameraId: 'local-c',
+      name: 'Loading Dock Lens',
+      site: 'site-a',
+      agentId: 'agent-c',
+      streamStatus: 'down',
+    },
+  ];
+  let registryStatus = 200;
+  const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === '/web-api/cameras/registry' && registryStatus !== 200) {
+      return { ok: false, status: registryStatus, json: async () => ({}) } as Response;
+    }
+    const payload =
+      url === '/web-api/cameras/registry'
+        ? { items: cameras }
+        : url.startsWith('/web-api/agents?')
+          ? {
+              data: [
+                { id: 'agent-a', name: 'North Floor' },
+                { id: 'agent-c', name: 'Dock Floor' },
+              ],
+            }
+          : url.startsWith('/web-api/analytics/directory')
+            ? { stores: [], passages: [], perimeters: [] }
+            : url.startsWith('/web-api/analytics/units/')
+              ? { trendData: [], patternData: [] }
+              : null;
+    if (payload === null) throw new Error(`Unexpected endpoint: ${url}`);
+    return { ok: true, status: 200, json: async () => payload } as Response;
+  });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = fetchMock;
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(React.createElement(AnalyticsPage));
+    });
+    expect(mockAccess.permissions).not.toContain('camera.streams.read');
+    expect(container.textContent).toContain('North Entrance Lens');
+    expect(container.textContent).toContain('Loading Dock Lens');
+    expect(container.textContent).not.toContain('South Entrance Lens');
+    expect(container.textContent).toContain('directory.cameras.statusUnknown');
+    expect(container.textContent).not.toContain('directory.cameras.statusOffline');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/live/cameras'))).toBe(false);
+    mockSiteId = 'site-b';
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(container.textContent).toContain('South Entrance Lens');
+    expect(container.textContent).not.toContain('North Entrance Lens');
+    mockSiteId = 'site-a';
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+
+    const floorSelect = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="filters.view"]',
+    )!;
+    await act(async () => {
+      floorSelect.value = 'North Floor';
+      floorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('North Entrance Lens');
+    expect(container.textContent).not.toContain('Loading Dock Lens');
+    const cameraRow = Array.from(container.querySelectorAll('tbody tr')).find((row) =>
+      row.textContent?.includes('North Entrance Lens'),
+    )!;
+    await act(async () => {
+      cameraRow.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(
+      fetchMock.mock.calls.some(
+        ([url]) =>
+          String(url) === '/web-api/analytics/units/registry-a/history?range=day&type=camera',
+      ),
+    ).toBe(true);
+
+    // A cached registry result must not keep directory/selector metadata visible after access is removed.
+    mockAccess = {
+      ...mockAccess,
+      permissions: mockAccess.permissions.filter(
+        (permission) => permission !== 'camera.registry.read',
+      ),
+    };
+    fetchMock.mockClear();
+    await act(async () => {
+      root.render(React.createElement(AnalyticsPage));
+    });
+    expect(container.textContent).not.toContain('North Entrance Lens');
+    expect(container.querySelector('tbody')?.textContent).not.toContain('registry-a');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/cameras'))).toBe(false);
+
+    mockAccess = {
+      ...mockAccess,
+      permissions: [...mockAccess.permissions, 'camera.registry.read'],
+    };
+    for (const status of [401, 403]) {
+      registryStatus = 200;
+      await act(async () => {
+        root.render(React.createElement(AnalyticsPage, { key: `allowed-${status}` }));
+      });
+      expect(container.textContent).toContain('North Entrance Lens');
+      registryStatus = status;
+      fetchMock.mockClear();
+      await act(async () => {
+        root.render(React.createElement(AnalyticsPage, { key: `denied-${status}` }));
+      });
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url) === '/web-api/cameras/registry'),
+      ).toBe(true);
+      expect(container.textContent).not.toContain('North Entrance Lens');
+      expect(container.textContent).not.toContain('registry-a');
+      expect(
+        fetchMock.mock.calls.some(
+          ([url]) =>
+            String(url).includes('/live/cameras') || String(url).startsWith('/web-api/cameras?'),
+        ),
+      ).toBe(false);
+    }
+    // Non-auth failures retain the inventory hook's existing cached-metadata fallback.
+    registryStatus = 200;
+    await act(async () => {
+      root.render(React.createElement(AnalyticsPage, { key: 'before-unavailable' }));
+    });
+    registryStatus = 503;
+    await act(async () => {
+      root.render(React.createElement(AnalyticsPage, { key: 'unavailable' }));
+    });
+    expect(container.textContent).toContain('North Entrance Lens');
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    globalThis.fetch = originalFetch;
+  }
+});
