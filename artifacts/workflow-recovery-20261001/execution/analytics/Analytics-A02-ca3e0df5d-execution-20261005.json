@@ -1,0 +1,274 @@
+{
+  "kind": "A02-ca3e0df5d-mutable-execution-state",
+  "status": "NEEDS_APPROVAL",
+  "preparedAt": "2026-10-05T17:29:11.646Z",
+  "candidate": {
+    "commit": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+    "webBuildId": "UfLLlC02Sk1lS57tweJxY",
+    "buildPassed": true,
+    "nativeBackendPreservedFrom": "f9a4c75787188da33fb32c012a7eed80cc393eea"
+  },
+  "directApproval": {
+    "authorized": true,
+    "reviewSHA256": "e8a9c6aa30c9f7264d9f3b9d3cee1fd3fe6932bfbea724c36cc031145122b9f2",
+    "receipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-human-approval-receipt-20261005.json",
+      "sha256": "3803ec52189c9eb45311b2e62b99e44481c0524318972aeff9334bcf9e2cebd9"
+    },
+    "requestedDelta": "Three new same-human authorization-code sign-ins, cumulative12 maximum; renew exactly two missing local Forensics process signers and retain their custody with observed sessions in one CurrentUser DPAPI file. No identity/client/realm/signing changes for Keycloak; original unused business tail and original42 scope reused."
+  },
+  "freshFlows": {
+    "authorized": true,
+    "previouslyConsumed": 9,
+    "requested": 3,
+    "maximumTotal": 12,
+    "used": 3,
+    "attemptStarted": false,
+    "humans": [
+      "operator",
+      "viewer",
+      "foreign"
+    ],
+    "samePreservedKeycloakContainer": true,
+    "newClient": false,
+    "newRealm": false,
+    "passwordResets": 0,
+    "coldAdditionalCodeFlows": 0,
+    "stopFirstFailure": true
+  },
+  "signerRenewal": {
+    "authorized": true,
+    "directHumanApproval": true,
+    "reason": "Original process-only signer custody lost; all three retained encrypted inputs contain neither key",
+    "custodyReceipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-signing-key-custody-20261005.json",
+      "sha256": "38b94c350b2d564a75a812be7044ab0d4c816902364474b7b9eded1b1ce7faf8"
+    },
+    "exactKeys": [
+      "FORENSICS_SERVICE_JWT_SECRET",
+      "FORENSICS_DEPENDENCY_JWT_SECRET"
+    ],
+    "count": 2,
+    "bytesPerKey": 48,
+    "CSPRNG": true,
+    "parentProcessOnly": true,
+    "encryptedCustody": true,
+    "valuesEmitted": false,
+    "substitutions": false,
+    "KeycloakSigningChange": false,
+    "clientIdentityChange": false,
+    "certificates": 0,
+    "purposes": {
+      "FORENSICS_SERVICE_JWT_SECRET": "HS256 internal-service JWTs Gateway to Forensics, including forensics.callbacks.ingest and genuine authorized public reads; issuer veyviz-api-gateway / audience veyviz-forensics-service / subject api-gateway",
+      "FORENSICS_DEPENDENCY_JWT_SECRET": "HS256 60-second Forensics owner assertions to dependency facade; issuer veyviz-forensics-service / audience veyviz-forensics-dependency-facade / subject forensics-owner; purpose forensics.dependency.<command>"
+    },
+    "retainedDataCompatibility": {
+      "persistedDataEncryption": false,
+      "evidence": [
+        "services/forensics/src/domains/internal-service-jwt.ts",
+        "services/forensics/src/dependencies/dependency-auth.ts",
+        "services/api-gateway/src/common/internal-service-jwt.ts"
+      ],
+      "qualification": "These source contracts sign/verify transient JWTs. No retained records/media re-encryption. Existing expired assertions are not reused; fresh bounded local assertions only."
+    }
+  },
+  "privateCheckpoint": {
+    "authorized": true,
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "currentUserDPAPI": true,
+    "maximumBytes": 65536,
+    "files": 1,
+    "plaintextFiles": 0,
+    "writes": [
+      "after approved signer renewal, before native owner startup: signer custody only",
+      "same encrypted file updated after exactly three actual callbacks: observed native sessions and original signer custody"
+    ],
+    "contents": "Actual observed storageState/callbackProof/native Redis handle/JWKS binding and existing NextAuth config, plus only the two approved local signer values"
+  },
+  "effects": {
+    "sameSiteReadAdditions": 42,
+    "restoreExactCurrentSemanticPermissionSets": true,
+    "currentRawBeforeAfterRequired": true,
+    "newRoles": 0,
+    "newBindings": 0,
+    "newCatalogueDefinitions": 0,
+    "newIdentities": 0,
+    "policyUpserts": 0,
+    "retainedPolicies": 4,
+    "recognitions": 2,
+    "decisions": 7,
+    "decisionsInsideHalfOpenPeriod": 6,
+    "exactUpperBoundaryDecision": 1,
+    "customAlerts": 2,
+    "simulatedDeliveryJobs": 2,
+    "networkCapableDeliveryAdapter": false,
+    "forensicsSearches": 3,
+    "forensicsCompleted": 2,
+    "forensicsFailed": 1,
+    "newReport": 1,
+    "reportEmailRequested": false,
+    "measurementFixtureReplay": 0,
+    "closedW06Replay": 0,
+    "externalMessages": 0,
+    "stagingChanges": 0,
+    "manualTTLChanges": 0,
+    "LegalStartup": {
+      "existingRows": 3,
+      "inherentEnsureDefaultDocuments": true,
+      "exactRawBeforeAfter": true
+    },
+    "taxonomyStartup": {
+      "existingRows": 20,
+      "inherentNativeInitialization": true,
+      "exactRawBeforeAfter": true
+    }
+  },
+  "nativePreauth": {
+    "authorized": true,
+    "completed": true,
+    "codeFlows": 0,
+    "permissionWrites": 42,
+    "businessFixtureWrites": 0,
+    "beforeAnyFreshFlow": true,
+    "currentWebBuildRequired": true,
+    "actualOwnedGraph": [
+      "existing retained Keycloak container",
+      "Topology",
+      "IAM/audit",
+      "Watchlist/Alerts/taxonomy",
+      "Delivery simulated adapters",
+      "Recordings/media",
+      "Analytics",
+      "Legal",
+      "native LPR read/write authority and workflow",
+      "retained Forensics PostgreSQL and dependency facade",
+      "Reports reconstructed after native LPR/Forensics ports",
+      "actual Gateway controllers and Web"
+    ],
+    "checks": [
+      "retain native source/build and private signing configuration",
+      "assert exact four retained policy rows, absence of only the original unused two visits and three Forensics search IDs",
+      "capture actual bounded current C04 profile/match/owned-camera period baseline using raw source fields before report assertions",
+      "actual Gateway AnalyticsController -> LprAuthorityRoutingService -> lpr.lnpr_stats and visit DTOs; legacy analytics.lnprStats is insufficient",
+      "registry-only camera route and concrete DTO consumed by fixed Analytics inventory hook",
+      "native Forensics owner + Gateway service positive route/DTO and correct-purpose local JWT; reject wrong-purpose assertion",
+      "actual Reports source DTO/metric shapes from independent raw period baseline, not previous hardcoded profile/match totals",
+      "original five-vector BSON and crossing membership oracle; both browser processes warmed",
+      "same preserved Keycloak JWKS configuration; no callback or authorization code path in preauth"
+    ],
+    "ownersClosed": false,
+    "receiptSHA256": "ebe1db40f0bf7cc7b68dd593d2d2da05ee933a4dcaa4342fb001289b3c2b2f27",
+    "permissionWritesQualification": "One shared original42-read apply, native preauth, genuine main/cold, and original42-read restore; no second cycle",
+    "sameHeldGraph": true,
+    "requiredSingleCycle": {
+      "applyReadAdditions": 42,
+      "restoreReadAdditions": 42,
+      "extraCycles": 0
+    },
+    "sourceCommit": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+    "webBuildId": "UfLLlC02Sk1lS57tweJxY",
+    "sharedPermissionCycle": true
+  },
+  "retainedScopePacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-approval-packet-20261005.json",
+    "sha256": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a"
+  },
+  "currentSessionBlock": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-D21-parallel-native-session-admission-1791219289928.json",
+    "sha256": "f707e0ee5909b2dcaa4173d47de7f75f31b579b271bd255b0df629433c06077e"
+  },
+  "preservedFailures": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-three-flow-2026-10-05T15-51-51.701Z.json",
+      "sha256": "3d783be9ea3e8aaa188580e39940deff9e4ee8feeb1717b8c46c333a35e517d4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/remaining-readiness-20261005-checkpoint-tail-2026-10-05T16-03-52.492Z.json",
+      "sha256": "99026afac8977294b8ac1815008d77d9d15c6986fd1fef7e221b26fdb27ae6da"
+    }
+  ],
+  "currentC04Baseline": {
+    "joined": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/C04-ed921b8f-qualified-workflow-final-20261005.json",
+      "sha256": "7e6243c0a76601addc5c94713c2a1d06e12f5e1a2aa2049bda7caaae0823b98a"
+    },
+    "profilesInventory": 2,
+    "qualifiedBroadWindowMatches": 4,
+    "otherOutcomes": 0,
+    "ownedSiteCameraCount": 4,
+    "periodCounts": "Recompute only exact current raw owned IDs in the A02 half-open measurement period; broad C04 totals are not assumed to belong to A02 period"
+  },
+  "reuse": {
+    "main": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-three-flow-main-20261005.cjs",
+    "nativeOwners": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-native-owners-20261005.cjs",
+    "http": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-http-20261005.cjs",
+    "actualLprGraph": "artifacts/workflow-recovery-20261001/execution/analytics/remaining-readiness-20261005-native-lpr-read-owner.cjs",
+    "codeBridge": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ready-native-code-bridge-20261005.cjs",
+    "parallelTail": "artifacts/workflow-recovery-20261001/execution/analytics/A03-A07-A09-parallel-tail-20261005.cjs",
+    "privateCustody": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-private-custody-20261005.cjs",
+    "candidateGate": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-candidate-gate-20261005.cjs",
+    "requiredCandidateLeafChanges": [],
+    "standaloneOldRunnerAllowed": false,
+    "candidateMain": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-main-20261005.cjs",
+    "candidateBusiness": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-business-20261005.cjs",
+    "candidateBrowser": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-browser-20261005.cjs",
+    "candidateParallelTail": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-parallel-tail-20261005.cjs",
+    "candidateNativePreauth": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-native-preauth-20261005.cjs",
+    "freeze": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-freeze-20261005.json",
+      "sha256": "81e5558bae39d37306f1ccd2cce9331213890ec0911d71a2d209ec3bac26fb52"
+    },
+    "runPacket": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-run-packet-20261005.json",
+      "sha256": "216712a03ff9b4fd08f63a45ac9029e001b7a8f17524c7c1c658b980919934d9"
+    },
+    "privateLauncher": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-private-launch-20261005.cjs"
+  },
+  "proofLimits": {
+    "familyAccepted": false,
+    "A03A07A09AutomaticPromotion": false,
+    "actualUIRequired": true,
+    "independentColdRequired": true,
+    "reportRawOracleRequired": true,
+    "mockedProductApiAcceptance": false,
+    "remainingClauses": "Existing parallel helper explicit gaps remain; this packet does not prove B03 session expiry or machine certificate identity",
+    "coldReportUiPdfParityIncluded": false,
+    "A09ReportConsumerParityOpen": true
+  },
+  "runtime": {
+    "executed": false,
+    "rootExclusiveLeaseRequired": true,
+    "hostMinimumMiB": 1800,
+    "measureImmediatelyBeforeStart": true,
+    "noBuildOverlap": true,
+    "pairedHiddenMonitorAndTTY": true,
+    "exactWindowsBackslashArgv": true,
+    "monitorRequestExpiresMs": 30000,
+    "privateEnvPreparedBeforeMonitor": true
+  },
+  "readiness": {
+    "reviewComplete": true,
+    "mechanicalCandidateRunnerComplete": true,
+    "nativePreauthPassed": false,
+    "launchAllowed": false,
+    "reason": "Mechanically prepared; actual native preauth is pending explicit two-signer renewal/private-custody approval and root runtime lease. Exactly three fresh codeflows separately remain unauthorized.",
+    "offlineChecks": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-offline-checks-20261005.json",
+      "sha256": "9ece95ec06768c6e950aad02ce3e5ffe769a651a7e8ceb70ec0e0305a25c76a5"
+    }
+  },
+  "invocation": {
+    "environment": "ROOT_A02_CANDIDATE_LEASE=ready only after root lease and direct recorded approval; private launcher admits fresh1800MiB and privately inherits only existing INTERNAL_SERVICE_TOKEN/WS_TICKET_SECRET. Pair hidden monitor with actual TTY launcher in one call; no Tee.",
+    "runner": "rtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-private-launch-20261005.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-freeze-20261005.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" 81e5558bae39d37306f1ccd2cce9331213890ec0911d71a2d209ec3bac26fb52 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-ca3e0df5d-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\"",
+    "monitor": "powershell -NoProfile -WindowStyle Hidden -File \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-owned-monitor.ps1\" -Freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-ca3e0df5d-freeze-20261005.json\" -FreezeSHA256 81e5558bae39d37306f1ccd2cce9331213890ec0911d71a2d209ec3bac26fb52 -Prefix \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-ca3e0df5d-main\" -Mode business",
+    "qualification": "Runnable prepared command; approval flags are deliberately false. Single shared native graph, first actual native rejection stops before consuming a login. No runtime executed during preparation."
+  },
+  "approvalRecording": {
+    "immutableReview": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-candidate-review-20261005.json",
+    "immutablePreparedDescriptor": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-run-packet-20261005.json",
+    "mutableExecution": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-execution-20261005.json",
+    "mutableRunDescriptor": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-execution-run-packet-20261005.json",
+    "method": "Record the actual new direct human tool-call/message in a separate receipt with its SHA. Set authorization markers only in these mutable execution copies. Bind directApproval.reviewSHA256 to the final immutable review SHA and directApproval.receipt to that actual receipt. Set freshFlows.authorized=true only for the three new approved flows; signerRenewal.authorized/directHumanApproval=true for exactly two signer renewals; privateCheckpoint.authorized/nativePreauth.authorized=true; set only mutable run readyThreeFlows.authorized and privateSessionCheckpoint.authorized. Cap starts9 consumed, new used0. No helper/freeze/review edits or pin regeneration at consent.",
+    "preauthCondition": "Native preauth must succeed in the single held graph before the first callback; first failure closes/rolls back the shared42 cycle with0 new login. No separate preauth owner setup or per-tail flow."
+  }
+}
