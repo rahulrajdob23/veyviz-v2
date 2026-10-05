@@ -1,0 +1,16 @@
+{
+  "family": "C04",
+  "kind": "source_only_retained_nonmatch_tail_guard",
+  "passed": true,
+  "positiveFullEligibleScope": 2,
+  "negativeExcludedOriginalProfileRejected": true,
+  "negativeLegalNonTimestampChangeRejected": true,
+  "legalGuardInputIsPureFabricatedUnitInput": true,
+  "generatedSourceParses": true,
+  "createCalls": 0,
+  "nativeOwnersStarted": 0,
+  "businessWrites": 0,
+  "indexWrites": 0,
+  "actualNativeReplySafeFieldsRetained": true,
+  "helperSHA256": "3ce63112245fb279fbc1b35ffa1410f03cbdb6f2c838ac685968b40ebdc774a4"
+}
