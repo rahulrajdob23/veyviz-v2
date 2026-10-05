@@ -1,8 +1,8 @@
 {
   "scope": "Current implementation, tests, plans and recovery evidence; excludes credentials/runtime data/dependencies/raw traces",
-  "changedPaths": 439,
-  "selectedPaths": 6474,
-  "selectedMiB": 231.94,
+  "changedPaths": 58,
+  "selectedPaths": 6150,
+  "selectedMiB": 225.8,
   "findings": [
     {
       "path": "artifacts/workflow-recovery-20261001/execution/drawing/editor-browser-after.json",
@@ -347,6 +347,10 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/git-index-lock-20261002.backup",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/baseline/local-compose-recovery-pg-start.sh",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
@@ -504,6 +508,26 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-focused-runner.ps1.failed-original",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-18-22.118Z-9b9aa11f-ac3a-467b-9757-762bb7d1ad57-original-before.ejson",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-clone-before.ejson",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-original-after-failure.ejson",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-original-before.ejson",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-worker-state/issued-identity.dpapi",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -34835,7 +34859,31 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74192-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-742-1107447631557716453.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74213-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74229-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74243-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74266-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74279-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -34843,7 +34891,79 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74307-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74335-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74355-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74379-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-744-1107447631557716453.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74401-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74420-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74437-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74439-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74443-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74463-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74470-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74472-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74476-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74477-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74482-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74483-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74488-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/collection-74489-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276191,6 +276311,22 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74193-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74194-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74196-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74198-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-742-16183969743019518337.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
@@ -276203,7 +276339,55 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74200-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74202-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74204-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74206-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74208-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7421-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74210-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74214-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74215-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74216-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74217-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74218-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74219-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276211,7 +276395,67 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74220-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74221-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74222-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74223-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74224-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74225-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74226-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74227-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74228-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7423-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74230-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74231-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74233-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74235-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74237-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74239-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276219,7 +276463,47 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74241-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74244-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74245-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74247-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74249-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7425-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74251-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74253-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74255-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74257-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74259-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276227,7 +276511,63 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74261-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74264-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74267-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74268-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74269-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7427-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74270-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74271-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74272-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74273-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74274-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74275-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74276-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74277-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74278-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276235,7 +276575,47 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74280-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74281-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74283-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74285-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74287-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74289-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7429-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74291-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74293-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74295-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74297-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276251,7 +276631,47 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74300-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74302-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74304-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74308-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74309-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7431-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74311-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74313-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74315-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74317-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74319-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276259,7 +276679,43 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74321-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74323-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74326-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74329-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7433-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74331-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74333-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74336-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74337-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74339-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276267,7 +276723,43 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74341-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74343-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74345-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74347-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74349-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7435-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74352-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74356-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74357-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74359-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276275,7 +276767,39 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74361-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74363-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74365-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74367-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74369-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7437-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74371-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74374-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74377-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276283,7 +276807,47 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74380-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74381-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74383-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74385-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74387-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74389-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7439-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74391-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74393-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74395-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74398-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276299,7 +276863,43 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74402-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74403-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74405-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74407-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74409-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7441-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74411-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74413-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74416-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74418-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276307,7 +276907,43 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74421-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74422-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74424-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74426-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74428-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7443-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74430-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74432-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74435-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74438-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276315,7 +276951,47 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74440-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74441-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74444-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74445-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74447-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74449-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7445-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74452-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74454-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74456-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74458-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276323,7 +276999,59 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74460-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74464-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74465-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74466-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74467-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74468-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74469-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7447-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74471-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74473-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74474-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74475-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74478-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74479-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276331,7 +277059,71 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74480-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74481-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74484-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74485-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74486-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74487-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7449-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74490-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74491-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74492-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74493-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74494-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74495-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74496-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74497-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74498-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74499-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -276344,6 +277136,14 @@
     },
     {
       "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-7450-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74500-8985726604871929109.wt",
+      "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/index-74501-8985726604871929109.wt",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -285443,11 +286243,11 @@
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/journal/WiredTigerLog.0000000004",
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/journal/WiredTigerLog.0000000005",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
-      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/journal/WiredTigerPreplog.0000000002",
+      "path": "artifacts/workflow-recovery-20261001/execution/mongo/run-324aa6a949834156a18150e7c5715940/data/journal/WiredTigerPreplog.0000000003",
       "reason": "credential, runtime/binary dependency, raw trace, or oversized artifact"
     },
     {
@@ -285888,88 +286688,6 @@
     }
   ],
   "selected": [
-    ".dockerignore",
-    "apps/web/Dockerfile",
-    "apps/web/app/[locale]/alerts/page.tsx",
-    "apps/web/app/[locale]/analytics/page.tsx",
-    "apps/web/app/[locale]/lnpr/page.tsx",
-    "apps/web/app/[locale]/recordings/page.tsx",
-    "apps/web/app/[locale]/reports/page.tsx",
-    "apps/web/app/[locale]/reports/template/page.tsx",
-    "apps/web/app/[locale]/settings/page.tsx",
-    "apps/web/app/web-api/reports/recipients/route.ts",
-    "apps/web/app/web-api/reports/run/route.spec.ts",
-    "apps/web/app/web-api/reports/run/route.ts",
-    "apps/web/components/alerts/incident-event-history.tsx",
-    "apps/web/components/alerts/incident-summary-details.tsx",
-    "apps/web/components/dashboard/hub-dashboard.spec.ts",
-    "apps/web/components/dashboard/hub-dashboard.tsx",
-    "apps/web/components/drawing/DrawingRuleSetEditor.tsx",
-    "apps/web/components/drawing/VideoCanvasOverlay.tsx",
-    "apps/web/components/forensics/forensics-workspace.tsx",
-    "apps/web/components/layout/app-shell.tsx",
-    "apps/web/hooks/use-report-recipients-offline.ts",
-    "apps/web/i18n/messages/analytics.spec.ts",
-    "apps/web/i18n/messages/analytics.ts",
-    "apps/web/i18n/messages/ar.json",
-    "apps/web/i18n/messages/dashboard.ts",
-    "apps/web/i18n/messages/drawing.ts",
-    "apps/web/i18n/messages/en.json",
-    "apps/web/i18n/messages/reports.ts",
-    "apps/web/i18n/messages/settings.ts",
-    "apps/web/lib/access-control.spec.ts",
-    "apps/web/lib/access-control.ts",
-    "apps/web/lib/calibration/camera-calibration-client.ts",
-    "apps/web/lib/calibration/camera-calibration-mapper.spec.ts",
-    "apps/web/lib/calibration/camera-calibration-mapper.ts",
-    "apps/web/lib/calibration/drawing-rule-set-editor.spec.ts",
-    "apps/web/lib/calibration/drawing-rule-set-editor.ts",
-    "apps/web/lib/delivery-truth.spec.ts",
-    "apps/web/lib/delivery-truth.ts",
-    "apps/web/lib/incident-period.spec.ts",
-    "apps/web/lib/incident-period.ts",
-    "apps/web/lib/pwa/report-recipients.spec.ts",
-    "apps/web/lib/pwa/report-recipients.ts",
-    "apps/web/lib/report-delivery-status.spec.ts",
-    "apps/web/lib/report-delivery-status.ts",
-    "apps/web/lib/report-run.spec.ts",
-    "apps/web/lib/report-run.ts",
-    "apps/web/middleware.spec.ts",
-    "apps/web/middleware.ts",
-    "apps/web/next.config.mjs",
-    "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
-    "apps/web/tests/e2e/alerts-url-state.spec.ts",
-    "apps/web/tests/e2e/analytics-queue-breaches.spec.ts",
-    "apps/web/tests/e2e/dashboard-alerts-journey.spec.ts",
-    "apps/web/tests/e2e/drawing-ai-rules.spec.ts",
-    "apps/web/tests/e2e/drawing-all-inputs-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-clean-publication-inputs-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-coordinate-persistence-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-d09-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-d09-delete-confirmation-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-d10-d11-taxonomy-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-d10-taxonomy-response-finished-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-d10-taxonomy-timeout-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-d14-delayed-owner-response-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-inputs-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-localized-inputs-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-two-editor-conflict-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-valid-publication-inputs-connected-owner.spec.ts",
-    "apps/web/tests/e2e/drawing-validation-locale-inputs-connected-owner.spec.ts",
-    "apps/web/tests/e2e/forensics.spec.ts",
-    "apps/web/tests/e2e/lnpr.spec.ts",
-    "apps/web/tests/e2e/prod-matrix.spec.ts",
-    "apps/web/tests/e2e/recordings-playback-retry.spec.ts",
-    "apps/web/tests/e2e/report-artifact-connected-owner.spec.ts",
-    "apps/web/tests/e2e/report-connected-owner.spec.ts",
-    "apps/web/tests/e2e/report-generation-delivery-connected-owner.spec.ts",
-    "apps/web/tests/e2e/report-preview-generation-chain-connected-owner.spec.ts",
-    "apps/web/tests/e2e/report-preview-generation-output-connected-owner.spec.ts",
-    "apps/web/tests/e2e/report-recipient-sites-connected-owner.spec.ts",
-    "apps/web/tests/e2e/report-template.spec.ts",
-    "artifacts/architecture/latest/architecture-inventory.json",
-    "artifacts/architecture/latest/architecture-inventory.md",
     "artifacts/workflow-recovery-20261001/D07-camera-incomplete-before-correction-20261004/D07-isolated-camera-monitor-failure.json",
     "artifacts/workflow-recovery-20261001/D07-camera-incomplete-before-correction-20261004/D07-isolated-camera-raw-monitor.json",
     "artifacts/workflow-recovery-20261001/D07-camera-incomplete-before-correction-20261004/D07-isolated-camera-result.json",
@@ -287305,6 +288023,7 @@
     "artifacts/workflow-recovery-20261001/execution/baseline/archex-index-refresh-host-20261003.log",
     "artifacts/workflow-recovery-20261001/execution/baseline/archex-lexical-refresh-20261003.log",
     "artifacts/workflow-recovery-20261001/execution/baseline/archex-native-policy-refresh-20261004.json",
+    "artifacts/workflow-recovery-20261001/execution/baseline/astra-remaining40-guidance.json",
     "artifacts/workflow-recovery-20261001/execution/baseline/canonical-local-stack-current-20261003-ps5-compatible.log",
     "artifacts/workflow-recovery-20261001/execution/baseline/canonical-local-stack-current-20261003.log",
     "artifacts/workflow-recovery-20261001/execution/baseline/chatgpt-background-readonly.ps1",
@@ -287327,6 +288046,7 @@
     "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint93-archex-update.log",
     "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint93-astra-selected-review.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint93-bounded-shared-jev.json",
+    "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint93-continuation-20261004.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint93-guided-next-step.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint93-live-execution.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint93-qmd-update.log",
@@ -287342,6 +288062,7 @@
     "artifacts/workflow-recovery-20261001/execution/baseline/current-task-before-compact-60-20261003.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/current-task-before-compact-81-20261004.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/current-task-before-review-2026-10-03T10-00.md",
+    "artifacts/workflow-recovery-20261001/execution/baseline/current-task-before-shortening-20261004.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/current-task-checkpoint89-20261004.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/current-task-checkpoint91-20261004.md",
     "artifacts/workflow-recovery-20261001/execution/baseline/diff-check-after-60.log",
@@ -287392,6 +288113,9 @@
     "artifacts/workflow-recovery-20261001/execution/baseline/docker-serial-build-current.json",
     "artifacts/workflow-recovery-20261001/execution/baseline/docker-serial-build-missing-zod.json",
     "artifacts/workflow-recovery-20261001/execution/baseline/docker-watchlist-current-20261003-cache-cleanup-approved.log",
+    "artifacts/workflow-recovery-20261001/execution/baseline/git-checkpoint-completed-20261004.json",
+    "artifacts/workflow-recovery-20261001/execution/baseline/git-checkpoint-content-custody.json",
+    "artifacts/workflow-recovery-20261001/execution/baseline/git-checkpoint-secondary-findings.json",
     "artifacts/workflow-recovery-20261001/execution/baseline/git-diff-cached.patch",
     "artifacts/workflow-recovery-20261001/execution/baseline/git-diff-head.patch",
     "artifacts/workflow-recovery-20261001/execution/baseline/git-head.txt",
@@ -288017,13 +288741,24 @@
     "artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-retained-seam.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-web-build-result.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-web-build.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody-gate.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody-run.ps1",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.cjs",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.stdout.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-active-config-selfcheck.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-active-config-selfcheck.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-aggregate-monitor-summary-check.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-aggregate-readonly-admission.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-all-frame-contract-issues.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-authority-readonly-admitted.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-authority-readonly.cjs",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-authority-readonly.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-build-admission.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-current-serialization-admission.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-custody-gap-inventory.cjs",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-custody-gap-inventory.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-focused-admission.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-focused-jest.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-focused-result.json",
@@ -288051,28 +288786,59 @@
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils-runner.stderr.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils-runner.stdout.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-owned-abort-handoff.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T140758913.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T140758913.stderr.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T140758913.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T141821995.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T141821995.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T141821995.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T145848415.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T145848415.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T145848415.stdout.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-minimum-source.diff",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-monitor-static-handoff.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-monitor-static-readiness.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-07-59.045Z-12b0129c-0f7f-43b4-9c4e-dcf579ce4a2c.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-18-22.118Z-9b9aa11f-ac3a-467b-9757-762bb7d1ad57.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-worker-state/active-config.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-worker.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-worker.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T133422673-lease.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364-lease.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364.runner.stderr.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364.runner.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141428194-lease.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871-lease.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871.runner.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871.runner.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984-lease.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984.runner.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984.runner.stdout.log",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-owned-monitor.ps1",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-resource-refusal.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-selective-withdrawal.cjs",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-v2-missing-tail.cjs",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-owned-build-monitor.ps1",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-preparation-summary-command-failure.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-readonly-admission.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-restored-authority-readback.cjs",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-restored-authority-readback.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-resume-before-D07-native-owned-monitor.ps1",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-resume-before-D07-native-selective-withdrawal.cjs",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-resumed-main-failure-handoff.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-resumed-main-schema-diagnostic.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-retained-compiled-fixture.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-run-native.ps1",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-runnable-preparation.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-preparation-check.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-preparation-review.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-preparation.diff",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-resume-receipt.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-selfcheck-fd0bca53-1547-4c51-8b55-fa28f6a2b1f9.state.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-shared-monitored-build-result.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-shared-monitored-build.log",
@@ -288103,6 +288869,9 @@
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-test-callback-correction.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-transport-reuse-readonly.cjs",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-transport-reuse-readonly.json",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-before-D07-independent-cold.cjs",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-before-D07-run-native.ps1",
+    "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-frame-before.cjs",
     "artifacts/workflow-recovery-20261001/execution/drawing/D07-verified-shared-handoff.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D08-camera-boundary-2026-10-03T17-20-45.005Z-8e8f762a-8add-4068-afdc-db1338109727-retained-owner-seam.json",
     "artifacts/workflow-recovery-20261001/execution/drawing/D08-camera-boundary-2026-10-03T17-20-45.005Z-8e8f762a-8add-4068-afdc-db1338109727-web.log",
@@ -289427,6 +290196,9 @@
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T11-58-38.155Z.json",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T11-58-38.155Z.stderr.log",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T11-58-38.155Z.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T15-05-02.530Z.json",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T15-05-02.530Z.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-reports-2026-10-04T15-05-02.530Z.stdout.log",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-topology-2026-10-04T11-29-14.660Z.json",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-topology-2026-10-04T11-29-14.660Z.stderr.log",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-monitor-topology-2026-10-04T11-29-14.660Z.stdout.log",
@@ -289442,6 +290214,10 @@
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T11-58-38.374Z.collector.stderr.log",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T11-58-38.374Z.json",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T11-58-38.374Z.log",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.collection.json",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.collector.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.json",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-reports-2026-10-04T15-05-02.714Z.log",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-topology-2026-10-04T11-29-14.856Z.json",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-topology-2026-10-04T11-29-14.856Z.log",
     "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-watchlist-2026-10-04T11-51-44.387Z.collection.json",
@@ -291405,6 +292181,60 @@
     "artifacts/workflow-recovery-20261001/execution/reports/R07-retained-observation-after.cjs",
     "artifacts/workflow-recovery-20261001/execution/reports/R07-retained-observation-runtime-build.log",
     "artifacts/workflow-recovery-20261001/execution/reports/R07-retained-observation-source-freeze.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-availability-prerequisites.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-cold.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-cold.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-cold.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-main.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-main.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-main.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-missing_owner-ar.html",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-missing_owner-en.html",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-stale_owner-ar.html",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-current-native-stale_owner-en.html",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-admission.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-corrected-admission.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-corrected-result.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-corrected.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-corrected.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-final-admission.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-final-result.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-final.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-final.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-result.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-verified-admission.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-verified-result.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-verified.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test-verified.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-focused-test.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-current.cjs",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-missing_owner.html",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale-admitted.cjs",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale-admitted.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale-admitted.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale-admitted.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale-failure-custody.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale.cjs",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale.stderr.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale.stdout.log",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-native-html-stale_owner.html",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-ratio-assertion-before.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-ratio-assertion-before.spec.ts",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-root-verification.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-root-verify.cjs",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-source-awaiting-verification.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-source-awaiting-verification.patch",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-source-before.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-source-before/report-enterprise-html.renderer.ts",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-source-before/report-html.renderer.spec.ts",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-source-custody.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-source-diff.patch",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-suite-failure-review.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-suite-last-failure-review.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-verified-repair.json",
+    "artifacts/workflow-recovery-20261001/execution/reports/R08-verified-source-diff.patch",
     "artifacts/workflow-recovery-20261001/execution/reports/R09-before-regression.cjs",
     "artifacts/workflow-recovery-20261001/execution/reports/R09-before-regression.json",
     "artifacts/workflow-recovery-20261001/execution/reports/R09-before-regression.log",
@@ -292006,361 +292836,7 @@
     "artifacts/workflow-recovery-20261001/jev-inclusion-evaluation.json",
     "artifacts/workflow-recovery-20261001/reports-analytics-analysis.md",
     "context/CURRENT_TASK.md",
-    "deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json",
-    "deploy/helm/veyviz-hub/templates/extracted-owner-services.yaml",
-    "deploy/helm/veyviz-hub/templates/forensics-dependency-facade.yaml",
-    "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
-    "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
-    "deploy/helm/veyviz-hub/templates/taxonomy-owner-coordination.yaml",
-    "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
-    "deploy/helm/veyviz-hub/values.yaml",
-    "deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml",
-    "deploy/k8s/base/forensics/config-secret-bindings.yaml",
-    "deploy/k8s/base/forensics/forensics-service/configmap.yaml",
-    "deploy/k8s/base/forensics/network-policy.yaml",
-    "deploy/k8s/base/forensics/secret-provider-class-placeholders.yaml",
-    "deploy/k8s/base/platform-core/config-secret-bindings.yaml",
-    "deploy/k8s/base/platform-core/device-identity/configmap.yaml",
-    "deploy/k8s/base/platform-core/tenancy/deployment.yaml",
-    "deploy/k8s/base/security/secret-delivery/secret-provider-class-placeholders.yaml",
-    "deploy/terraform/modules/tenant-cell/main.tf",
-    "docker-compose.vm.yml",
-    "libs/contracts/src/api-gateway-commands.ts",
-    "libs/contracts/src/forensics-assignment-validation-v1.ts",
-    "libs/contracts/src/generated/internal-command-catalog.ts",
-    "libs/contracts/src/index.ts",
-    "libs/contracts/src/measurement-v2-commands.contract.test.mjs",
-    "libs/contracts/src/measurement-v2-commands.ts",
-    "libs/contracts/src/report-artifact-access.contract.test.mjs",
-    "libs/contracts/src/report-artifact-access.ts",
-    "libs/contracts/src/report-owner-summary.contract.test.mjs",
-    "libs/contracts/src/report-owner-summary.ts",
-    "libs/contracts/src/report-run-identity.contract.test.mjs",
-    "libs/contracts/src/tenancy-commands.ts",
-    "libs/data-authority/src/database-authority.ts",
-    "libs/shared/src/camera-calibration-publication.contract.test.mjs",
-    "libs/shared/src/delivery-outbox.contract.test.mjs",
-    "libs/shared/src/domain/alert-type.test.mjs",
-    "libs/shared/src/domain/alert-type.ts",
-    "libs/shared/src/domain/camera-calibration.ts",
-    "libs/shared/src/domain/delivery-outbox.ts",
-    "libs/shared/src/domain/measurement-v2.ts",
-    "libs/shared/src/domain/report-owner-scope.test.mjs",
-    "libs/shared/src/domain/report-owner-scope.ts",
-    "libs/shared/src/measurement-v2.contract.test.mjs",
-    "libs/shared/src/types.ts",
-    "pnpm-lock.yaml",
-    "services/alerts/Dockerfile",
-    "services/alerts/src/alert-idempotency.spec.ts",
-    "services/alerts/src/app.service.alert-list.spec.ts",
-    "services/alerts/src/app.service.create-redrive.spec.ts",
-    "services/alerts/src/app.service.incident-analytics.spec.ts",
-    "services/alerts/src/app.service.incident-change.spec.ts",
-    "services/alerts/src/app.service.incidents.spec.ts",
-    "services/alerts/src/app.service.ts",
-    "services/alerts/src/domains/alerts/alerts.controller.ts",
-    "services/alerts/src/domains/alerts/alerts.service.ts",
-    "services/alerts/src/domains/meta-delivery-callback.controller.spec.ts",
-    "services/alerts/src/domains/meta-delivery-callback.controller.ts",
-    "services/alerts/src/dto/rule-episode.dto.spec.ts",
-    "services/alerts/src/dto/rule-episode.dto.ts",
-    "services/alerts/src/models/alert-incident.model.ts",
-    "services/alerts/src/models/alert.model.ts",
-    "services/alerts/src/models/taxonomy-operation.model.ts",
-    "services/alerts/src/modules/alerts-core.module.ts",
-    "services/alerts/src/modules/shared-domain-imports.ts",
-    "services/alerts/src/notification.service.spec.ts",
-    "services/alerts/src/notification.service.ts",
-    "services/alerts/src/services/alert-types-tenant.contract.spec.ts",
-    "services/alerts/src/services/alert-types.service.ts",
-    "services/alerts/src/services/alerts-incident-changes.integration.spec.ts",
-    "services/alerts/src/services/alerts-incident-changes.service.spec.ts",
-    "services/alerts/src/services/alerts-incident-changes.service.ts",
-    "services/alerts/src/services/delivery-outbox.mongo.spec.ts",
-    "services/alerts/src/services/delivery-outbox.service.spec.ts",
-    "services/alerts/src/services/delivery-outbox.service.ts",
-    "services/alerts/src/services/taxonomy-operation.service.spec.ts",
-    "services/alerts/src/services/taxonomy-operation.service.ts",
-    "services/alerts/src/watchlist-alert-notification-journey.spec.ts",
-    "services/analytics/Dockerfile",
-    "services/analytics/package.json",
-    "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
-    "services/analytics/src/models/measurement-v2.model.ts",
-    "services/analytics/src/modules/analytics-runtime.module.ts",
-    "services/analytics/src/operator-facts/operator-fact-site-reader.spec.ts",
-    "services/analytics/src/operator-facts/operator-fact-site-reader.ts",
-    "services/analytics/src/operator-facts/topology-operator-fact-configuration.owner.spec.ts",
-    "services/analytics/src/operator-facts/topology-operator-fact-configuration.owner.ts",
-    "services/analytics/src/services/__fixtures__/measurement-config.fixture.ts",
-    "services/analytics/src/services/analytics-queries.service.spec.ts",
-    "services/analytics/src/services/analytics-queries.service.ts",
-    "services/analytics/src/services/measurement-config-projection.service.spec.ts",
-    "services/analytics/src/services/measurement-config-projection.service.ts",
-    "services/analytics/src/services/measurement-v2-episode.spec.ts",
-    "services/analytics/src/services/measurement-v2-episode.ts",
-    "services/analytics/src/services/measurement-v2-evaluator.spec.ts",
-    "services/analytics/src/services/measurement-v2-evaluator.ts",
-    "services/analytics/src/services/measurement-v2-outbox.service.ts",
-    "services/analytics/src/services/measurement-v2.service.spec.ts",
-    "services/analytics/src/services/measurement-v2.service.ts",
-    "services/api-gateway/Dockerfile",
-    "services/api-gateway/src/api-domain.module.spec.ts",
-    "services/api-gateway/src/api-domain.module.ts",
-    "services/api-gateway/src/api/alerts/alerts.controller.spec.ts",
-    "services/api-gateway/src/api/alerts/alerts.controller.ts",
-    "services/api-gateway/src/api/alerts/alerts.service.spec.ts",
-    "services/api-gateway/src/api/alerts/alerts.service.ts",
-    "services/api-gateway/src/api/analytics/analytics.controller.spec.ts",
-    "services/api-gateway/src/api/analytics/analytics.controller.ts",
-    "services/api-gateway/src/api/analytics/analytics.service.spec.ts",
-    "services/api-gateway/src/api/analytics/analytics.service.ts",
-    "services/api-gateway/src/api/forensics/forensics.controller.spec.ts",
-    "services/api-gateway/src/api/forensics/forensics.controller.ts",
-    "services/api-gateway/src/api/forensics/forensics.service.spec.ts",
-    "services/api-gateway/src/api/forensics/forensics.service.ts",
-    "services/api-gateway/src/api/iam/iam.controller.spec.ts",
-    "services/api-gateway/src/api/iam/iam.controller.ts",
-    "services/api-gateway/src/api/media/media.controller.ts",
-    "services/api-gateway/src/api/media/media.service.spec.ts",
-    "services/api-gateway/src/api/media/media.service.ts",
-    "services/api-gateway/src/api/reports/reports.controller.spec.ts",
-    "services/api-gateway/src/api/reports/reports.controller.ts",
-    "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
-    "services/api-gateway/src/api/topology/ai-rule-measurements.service.spec.ts",
-    "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
-    "services/api-gateway/src/api/topology/camera-calibrations.controller.ts",
-    "services/api-gateway/src/api/topology/camera-calibrations.service.spec.ts",
-    "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
-    "services/api-gateway/src/api/topology/topology-sync.controller.ts",
-    "services/api-gateway/src/api/topology/topology-sync.service.ts",
-    "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.spec.ts",
-    "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
-    "services/api-gateway/src/auth/oidc.guard.ts",
-    "services/api-gateway/src/auth/permissions.guard.spec.ts",
-    "services/api-gateway/src/auth/permissions.guard.ts",
-    "services/api-gateway/src/common/delivery-proof-sanitization.spec.ts",
-    "services/api-gateway/src/common/delivery-proof-sanitization.ts",
-    "services/api-gateway/src/common/problem.filter.spec.ts",
-    "services/api-gateway/src/common/problem.filter.ts",
-    "services/api-gateway/src/common/rpc-http-error.spec.ts",
-    "services/api-gateway/src/common/rpc-http-error.ts",
-    "services/api-gateway/src/common/zod.pipe.spec.ts",
-    "services/api-gateway/src/common/zod.pipe.ts",
-    "services/api-gateway/src/dto/forensics.dto.ts",
-    "services/api-gateway/src/dto/media.dto.ts",
-    "services/api-gateway/src/dto/topology-sync.dto.ts",
-    "services/api-gateway/src/main.ts",
-    "services/api-gateway/src/services/report-settings.service.ts",
-    "services/api-gateway/src/services/reports.service.spec.ts",
-    "services/api-gateway/src/services/reports.service.ts",
-    "services/api-gateway/src/services/storage.service.range.spec.ts",
-    "services/api-gateway/src/services/storage.service.ts",
-    "services/api-gateway/src/ws/dashboard-stats-trial-scope.spec.ts",
-    "services/api-gateway/src/ws/dashboard-stats-trial-scope.ts",
-    "services/api-gateway/src/ws/realtime-ws.service.spec.ts",
-    "services/api-gateway/src/ws/realtime-ws.service.ts",
-    "services/api-gateway/src/ws/ws-ticket-store.spec.ts",
-    "services/api-gateway/src/ws/ws-ticket-store.ts",
-    "services/device-identity/Dockerfile",
-    "services/device-identity/src/device-identity.module.ts",
-    "services/device-identity/src/domain/forensics-assignment-validation.client.spec.ts",
-    "services/device-identity/src/domain/forensics-assignment-validation.client.ts",
-    "services/device-identity/src/domain/service-client-ai-assignment.spec.ts",
-    "services/device-identity/src/domain/service-client-ai-assignment.ts",
-    "services/device-identity/src/domain/topology-identity-dependencies.client.spec.ts",
-    "services/device-identity/src/domain/topology-identity-dependencies.client.ts",
-    "services/forensics/Dockerfile",
-    "services/forensics/src/dependencies/dependency-facade.service.spec.ts",
-    "services/forensics/src/dependencies/dependency-facade.service.ts",
-    "services/forensics/src/domains/forensics/forensics-evidence.spec.ts",
-    "services/forensics/src/domains/forensics/forensics-evidence.ts",
-    "services/forensics/src/domains/forensics/forensics-owner.facade.spec.ts",
-    "services/forensics/src/domains/forensics/forensics-owner.facade.ts",
-    "services/forensics/src/domains/forensics/forensics-request.facade.spec.ts",
-    "services/forensics/src/domains/forensics/forensics-request.facade.ts",
-    "services/forensics/src/domains/forensics/forensics.controller.ts",
-    "services/forensics/src/domains/forensics/forensics.service.ts",
-    "services/forensics/src/modules/forensics.module.ts",
-    "services/forensics/src/orchestrator/forensics-outbox.store.spec.ts",
-    "services/forensics/src/orchestrator/forensics-outbox.store.ts",
-    "services/forensics/src/persistence/forensics-migrations.ts",
-    "services/forensics/src/services/ai-inbox.store.spec.ts",
-    "services/forensics/src/services/ai-inbox.store.ts",
-    "services/forensics/src/services/forensics-ai-execution-config.service.spec.ts",
-    "services/forensics/src/services/forensics-ai-execution-config.service.ts",
-    "services/forensics/src/services/forensics-ai-inbox.owner.spec.ts",
-    "services/forensics/src/services/forensics-ai-inbox.owner.ts",
-    "services/forensics/src/services/forensics-assignment-validation.controller.spec.ts",
-    "services/forensics/src/services/forensics-assignment-validation.controller.ts",
-    "services/forensics/src/services/forensics-site-summary.spec.ts",
-    "services/forensics/src/services/forensics.processor-journey.spec.ts",
-    "services/forensics/src/services/forensics.service.spec.ts",
-    "services/forensics/src/services/forensics.store.spec.ts",
-    "services/forensics/src/services/forensics.store.ts",
-    "services/forensics/src/services/forensics.types.ts",
-    "services/forensics/src/workers/forensics-dispatch.worker.spec.ts",
-    "services/forensics/src/workers/forensics-dispatch.worker.ts",
-    "services/iam/Dockerfile",
-    "services/iam/src/domain/iam.bindings.spec.ts",
-    "services/iam/src/domain/iam.reserved-permissions.spec.ts",
-    "services/iam/src/domain/iam.role-permissions.spec.ts",
-    "services/iam/src/domain/iam.service.ts",
-    "services/iam/src/tenant-client-reconcile.main.spec.ts",
-    "services/iam/src/tenant-client-reconcile.main.ts",
-    "services/integration-dispatcher/Dockerfile",
-    "services/legal/Dockerfile",
-    "services/lpr/Dockerfile",
-    "services/lpr/src/domains/lpr-analytics-summary.dispatcher.spec.ts",
-    "services/lpr/src/domains/lpr-analytics-summary.dispatcher.ts",
-    "services/lpr/src/domains/lpr-authority.service.spec.ts",
-    "services/lpr/src/domains/lpr-authority.service.ts",
-    "services/lpr/src/domains/lpr-outbox.service.spec.ts",
-    "services/lpr/src/domains/lpr-outbox.service.ts",
-    "services/lpr/src/domains/lpr-read.controller.ts",
-    "services/lpr/src/domains/lpr-read.schemas.spec.ts",
-    "services/lpr/src/domains/lpr-read.schemas.ts",
-    "services/lpr/src/domains/lpr-read.service.spec.ts",
-    "services/lpr/src/domains/lpr-read.service.ts",
-    "services/lpr/src/domains/lpr-recognition-materializer.service.spec.ts",
-    "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
-    "services/lpr/src/domains/lpr-write.controller.spec.ts",
-    "services/lpr/src/domains/lpr-write.controller.ts",
-    "services/lpr/src/lpr.module.ts",
-    "services/mobile-experience/Dockerfile",
-    "services/mqtt-bridge/Dockerfile",
-    "services/operations-ledger/Dockerfile",
-    "services/policy-audit/Dockerfile",
-    "services/recordings/Dockerfile",
-    "services/recordings/src/common/internal-tcp-client.ts",
-    "services/recordings/src/domains/recordings/recordings.controller.ts",
-    "services/recordings/src/domains/recordings/recordings.service.spec.ts",
-    "services/recordings/src/domains/recordings/recordings.service.ts",
-    "services/recordings/src/models/recording-export-job.model.spec.ts",
-    "services/recordings/src/models/recording-export-job.model.ts",
-    "services/recordings/src/models/recording.model.spec.ts",
-    "services/recordings/src/models/recording.model.ts",
-    "services/recordings/src/services/recording-export-jobs.service.spec.ts",
-    "services/recordings/src/services/recording-export-jobs.service.ts",
-    "services/recordings/src/services/recording-report-summary.spec.ts",
-    "services/recordings/src/services/recordings.service.spec.ts",
-    "services/recordings/src/services/recordings.service.ts",
-    "services/recordings/src/services/storage.service.spec.ts",
-    "services/recordings/src/services/storage.service.ts",
-    "services/recordings/src/utils/normalize.ts",
-    "services/redis-publisher-bridge/Dockerfile",
-    "services/redis-publisher-lifecycle/Dockerfile",
-    "services/reports/Dockerfile",
-    "services/reports/src/domains/reports/reports.controller.ts",
-    "services/reports/src/domains/reports/reports.service.spec.ts",
-    "services/reports/src/domains/reports/reports.service.ts",
-    "services/reports/src/i18n/ar/report.ts",
-    "services/reports/src/i18n/en/report.ts",
-    "services/reports/src/i18n/report-i18n.ts",
-    "services/reports/src/models/report-run.model.ts",
-    "services/reports/src/models/report-settings.model.ts",
-    "services/reports/src/models/scheduled-report-tick.model.ts",
-    "services/reports/src/services/__fixtures__/report-forecast-owner.fixture.ts",
-    "services/reports/src/services/__fixtures__/report-owner-summary.fixture.ts",
-    "services/reports/src/services/__fixtures__/reports-service.fixture.ts",
-    "services/reports/src/services/delivery-outbox.service.spec.ts",
-    "services/reports/src/services/delivery-outbox.service.ts",
-    "services/reports/src/services/report-alerts-owner.integration.spec.ts",
-    "services/reports/src/services/report-artifact-access.spec.ts",
-    "services/reports/src/services/report-artifact-access.ts",
-    "services/reports/src/services/report-artifact.integration.spec.ts",
-    "services/reports/src/services/report-artifact.ts",
     "services/reports/src/services/report-enterprise-html.renderer.ts",
-    "services/reports/src/services/report-evidence.spec.ts",
-    "services/reports/src/services/report-evidence.ts",
-    "services/reports/src/services/report-forecast-owner-adapter.spec.ts",
-    "services/reports/src/services/report-forecast-owner-adapter.ts",
-    "services/reports/src/services/report-forecast-renderer.spec.ts",
-    "services/reports/src/services/report-forecast-renderer.ts",
-    "services/reports/src/services/report-forecast.spec.ts",
-    "services/reports/src/services/report-forecast.ts",
-    "services/reports/src/services/report-incident-facts.ts",
-    "services/reports/src/services/report-incident-projection.mongo.spec.ts",
-    "services/reports/src/services/report-incident-projection.service.ts",
-    "services/reports/src/services/report-metrics.spec.ts",
-    "services/reports/src/services/report-metrics.ts",
-    "services/reports/src/services/report-pdf.renderer.ts",
-    "services/reports/src/services/report-pdf.spec.ts",
-    "services/reports/src/services/report-pdf.ts",
-    "services/reports/src/services/report-settings.service.spec.ts",
-    "services/reports/src/services/report-settings.service.ts",
-    "services/reports/src/services/report-site-facts.spec.ts",
-    "services/reports/src/services/report-site-facts.ts",
-    "services/reports/src/services/report-snapshots.integration.spec.ts",
-    "services/reports/src/services/report-snapshots.service.spec.ts",
-    "services/reports/src/services/report-snapshots.service.ts",
-    "services/reports/src/services/report-source-reconciliation.spec.ts",
-    "services/reports/src/services/report-source-reconciliation.ts",
-    "services/reports/src/services/report-source-selection.spec.ts",
-    "services/reports/src/services/report-summary-facts.spec.ts",
-    "services/reports/src/services/report-summary-facts.ts",
-    "services/reports/src/services/report-summary-llm.service.spec.ts",
-    "services/reports/src/services/report-summary-llm.service.ts",
-    "services/reports/src/services/reports.service.spec.ts",
-    "services/reports/src/services/reports.service.ts",
-    "services/reports/src/services/storage.service.spec.ts",
-    "services/reports/src/services/storage.service.ts",
-    "services/runtime-config-controller/Dockerfile",
-    "services/signaling/Dockerfile",
-    "services/tenancy/Dockerfile",
-    "services/tenancy/src/iam-identity-provisioner.spec.ts",
-    "services/tenancy/src/iam-identity-provisioner.ts",
-    "services/topology/Dockerfile",
-    "services/topology/src/domains/topology/topology.controller.ts",
-    "services/topology/src/domains/topology/topology.service.spec.ts",
-    "services/topology/src/domains/topology/topology.service.ts",
-    "services/topology/src/models/camera-calibration.model.ts",
-    "services/topology/src/models/drawing-revisions.model.ts",
-    "services/topology/src/models/taxonomy-fence.model.ts",
-    "services/topology/src/modules/shared-domain-imports.ts",
-    "services/topology/src/modules/topology.module.ts",
-    "services/topology/src/services/ai-rule-criteria.service.spec.ts",
-    "services/topology/src/services/ai-rule-criteria.service.ts",
-    "services/topology/src/services/ai-sync-report.service.spec.ts",
-    "services/topology/src/services/ai-sync-report.service.ts",
-    "services/topology/src/services/camera-calibration-acceptance.service.spec.ts",
-    "services/topology/src/services/camera-calibration-readiness.service.spec.ts",
-    "services/topology/src/services/camera-calibration-readiness.service.ts",
-    "services/topology/src/services/camera-calibrations.service.spec.ts",
-    "services/topology/src/services/camera-calibrations.service.ts",
-    "services/topology/src/services/cameras.service.spec.ts",
-    "services/topology/src/services/cameras.service.ts",
-    "services/topology/src/services/drawing-publication-journey.spec.ts",
-    "services/topology/src/services/drawing-revisions.service.spec.ts",
-    "services/topology/src/services/drawing-revisions.service.ts",
-    "services/topology/src/services/measurement-config-delivery.service.spec.ts",
-    "services/topology/src/services/measurement-config-delivery.service.ts",
-    "services/topology/src/services/measurement-workflow.mongo.spec.ts",
-    "services/topology/src/services/site-operator-fact-configuration.service.spec.ts",
-    "services/topology/src/services/site-operator-fact-configuration.service.ts",
-    "services/topology/src/services/taxonomy-fence.service.spec.ts",
-    "services/topology/src/services/taxonomy-fence.service.ts",
-    "services/topology/src/services/tenant-purge.service.ts",
-    "services/topology/src/services/topology-sync-outbox.service.ts",
-    "services/topology/src/services/topology-sync.service.spec.ts",
-    "services/topology/src/services/topology-sync.service.ts",
-    "services/topology/src/services/topology-sync.utils.spec.ts",
-    "services/topology/src/services/topology-sync.utils.ts",
-    "services/watchlist/Dockerfile",
-    "services/watchlist/src/common/internal-tcp-client.ts",
-    "services/watchlist/src/domains/watchlist/watchlist.service.ts",
-    "services/watchlist/src/models/watchlist-person.model.ts",
-    "services/watchlist/src/services/storage.service.spec.ts",
-    "services/watchlist/src/services/storage.service.ts",
-    "services/watchlist/src/services/watchlist.service.spec.ts",
-    "services/watchlist/src/services/watchlist.service.ts",
-    "services/watchlist/src/services/watchlist.store.spec.ts",
-    "services/watchlist/src/services/watchlist.store.ts",
-    "services/watchlist/src/services/watchlist.store.withdrawal.spec.ts",
-    "tools/architecture/generate-architecture-inventory.mjs",
-    "tools/architecture/generate-architecture-inventory.test.mjs",
-    "tools/contracts/internal-command-source-exemptions.json",
-    "tools/deploy/forensics-owner-runtime-helm.test.mjs",
-    "tools/deploy/validate-cloudbuild-images.mjs",
-    "tools/deploy/validate-cloudbuild-images.test.mjs"
+    "services/reports/src/services/report-html.renderer.spec.ts"
   ]
 }

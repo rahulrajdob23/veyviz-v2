@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-05T13:00:07.461Z",
+  "generatedAt": "2026-10-05T15:23:23.933Z",
   "items": [
     {
       "id": "B01",
@@ -6000,14 +6000,20 @@
       "id": "R10",
       "sequence": "Hourly/daily bucket updates, duplicates, late events, corrections, dimension changes, source contract bump",
       "requiredOracle": "Correct delta/recompute by metric family; watermark/dedupe retained; bounded snapshot repairs gaps; no blanket additive gauge/coverage math.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Actual native owners and durable Mongo projections with independent source/count/hash oracles and main/cold; controlled source/clock/storage seams explicit. No mocked product responses or deployment claim."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 4 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-root-qualification-20261005.json",
+          "sha256": "0f00555596476a56b9859ef13582526a6ef392d04f5ad4b5f051064a0f79e658",
+          "observation": "Complete R10 native projection contract, correction/dimension/replay/late event, verified contract identification/refusal, bounded gap repair, non-additive gauge/coverage and independent cold receipts; originals unchanged, cleanup passed."
+        }
+      ],
+      "reason": "All stated local R10 clauses qualified from retained native prefixes plus actual missing main/cold and gauge cold, with supported-contract and controlled input limits explicit.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/r3-r4-real-owner.json",
@@ -6039,14 +6045,20 @@
       "id": "R11",
       "sequence": "Shadow read legacy and owner → reconcile per metric/scope → switch owner → rollback",
       "requiredOracle": "Named divergence table; equal semantics agree; approved corrected semantics documented; output source explicit; legacy data preserved.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Actual native read-mode switching and explicit sourceAudit/divergence table with source-specific raw oracles, independent cold and exact original custody; source coverage difference attributed to retained late event."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 6 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R11-root-qualification-20261005.json",
+          "sha256": "6ca0de505726a0d01ef7d3a630b0f4ba91f56105fecd09903758bb08887495ff",
+          "observation": "Actual implemented incident-family shadow/owner/legacy selection and rollback; eight metrics/two scopes, raw owner-specific oracles, main and independent cold, originals unchanged. Differences are identified source coverage, not an approved semantic-equivalence claim."
+        }
+      ],
+      "reason": "Actual implemented incident-family shadow/owner/legacy selection and rollback; eight metrics/two scopes, raw owner-specific oracles, main and independent cold, originals unchanged. Differences are identified source coverage, not an approved semantic-equivalence claim.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/r3-r4-real-owner.json",
