@@ -425,13 +425,13 @@ const resolveWatchlistPersonIdFromPayload = (
   const watchlistPerson = objectField(payload.watchlistPerson);
   const matchedPerson = objectField(payload.matchedPerson);
   return (
-    normalizeId(stringField(payload.watchlistPersonId)) ??
-    normalizeId(stringField(payload.personId)) ??
-    normalizeId(stringField(payload.matchedPersonId)) ??
-    normalizeId(stringField(watchlist?.personId)) ??
-    normalizeId(stringField(watchlist?.id)) ??
-    normalizeId(stringField(watchlistPerson?.id)) ??
-    normalizeId(stringField(matchedPerson?.id))
+    stringField(payload.watchlistPersonId) ??
+    stringField(payload.personId) ??
+    stringField(payload.matchedPersonId) ??
+    stringField(watchlist?.personId) ??
+    stringField(watchlist?.id) ??
+    stringField(watchlistPerson?.id) ??
+    stringField(matchedPerson?.id)
   );
 };
 
@@ -687,7 +687,7 @@ export class AppService {
     }
     const normalizedWatchlistId =
       resolveWatchlistPersonIdFromPayload(payload) ??
-      normalizeId(dto.watchlistPersonId) ??
+      stringField(dto.watchlistPersonId) ??
       (normalizeId(dto.type) === 'watchlist_match' || payload.watchlistHit === true || payload.watchlist_match === true
         ? resolveWatchlistProjectionPersonIdFromPayload(payload)
         : undefined);
@@ -3536,7 +3536,7 @@ export class AppService {
     const watchlistPayload = toPlainPayload(event.payload);
     const isWatchlist = normalizeId(event.type) === 'watchlist_match' ||
       watchlistPayload.watchlistHit === true || watchlistPayload.watchlist_match === true;
-    const personId = normalizeId(event.watchlistPersonId) ??
+    const personId = stringField(event.watchlistPersonId) ??
       resolveWatchlistPersonIdFromPayload(watchlistPayload) ??
       (isWatchlist ? resolveWatchlistProjectionPersonIdFromPayload(watchlistPayload) : undefined);
     if (personId || isWatchlist) {
@@ -3819,7 +3819,7 @@ export class AppService {
     });
     const payload = toPlainPayload(alert.payload);
     const personId =
-      normalizeId(alert.watchlistPersonId) ??
+      stringField(alert.watchlistPersonId) ??
       resolveWatchlistProjectionPersonIdFromPayload(payload);
     const isWatchlist =
       normalizeId(alert.type) === 'watchlist_match' ||
@@ -3864,7 +3864,7 @@ export class AppService {
   }
   private async recordWatchlistMatch(tenantId: string, event: AlertEvent) {
     const watchlistPersonId =
-      normalizeId(event.watchlistPersonId) ??
+      stringField(event.watchlistPersonId) ??
       resolveWatchlistProjectionPersonIdFromPayload(event.payload);
     const payload = event.payload ?? {};
     const isWatchlistEvent =

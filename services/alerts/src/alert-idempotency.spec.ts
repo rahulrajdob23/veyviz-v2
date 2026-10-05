@@ -1124,7 +1124,18 @@ describe('Alert idempotency key', () => {
     );
   });
 
-  it('bootstraps missing built-in watchlist and LPR taxonomy defaults', async () => {
+  it.each([
+    ['dto', { watchlistPersonId: ' C04-Person-AbC123 ' }, {}],
+    ['dto fallback', { watchlistPersonId: ' C04-Person-AbC123 ' }, { watchlistPersonId: '' }],
+    ['payload.watchlistPersonId', {}, { watchlistPersonId: ' C04-Person-AbC123 ' }],
+    ['payload.personId', {}, { personId: ' C04-Person-AbC123 ' }],
+    ['payload.matchedPersonId', {}, { matchedPersonId: ' C04-Person-AbC123 ' }],
+    ['payload.watchlist.personId', {}, { watchlist: { personId: ' C04-Person-AbC123 ' } }],
+    ['payload.watchlist.id', {}, { watchlist: { id: ' C04-Person-AbC123 ' } }],
+    ['payload.watchlistPerson.id', {}, { watchlistPerson: { id: ' C04-Person-AbC123 ' } }],
+    ['payload.matchedPerson.id', {}, { matchedPerson: { id: ' C04-Person-AbC123 ' } }],
+  ])('preserves exact Watchlist ID from %s through admission and projections while bootstrapping taxonomy', async (_source, identity, identityPayload) => {
+    const personId = 'C04-Person-AbC123';
     const savedDocs: Record<string, unknown>[] = [];
     const AlertModel: any = function AlertModel(
       this: any,
@@ -1179,8 +1190,9 @@ describe('Alert idempotency key', () => {
         thresholdSource: 'person',
       }),
       ingestAlertMatch: jest.fn().mockResolvedValue(undefined),
-      getPerson: jest.fn().mockResolvedValue({
-        id: 'person-1',
+      getPerson: jest.fn().mockImplementation(async (tenantId, id) =>
+        tenantId === 'tenant-a' && id === personId ? {
+        id: personId,
         name: 'Known Person',
         riskLevel: 'high',
         enabled: true,
@@ -1188,8 +1200,10 @@ describe('Alert idempotency key', () => {
         similarityThreshold: 0.45,
         photoCount: 1,
         tags: ['VIP entrance'],
-      }),
+      } : null),
     };
+    const outbox = { ensureEnqueued: jest.fn().mockResolvedValue({ created: true }) };
+    const notifier = { notify: jest.fn().mockResolvedValue(undefined) };
     const service = new AppService(
       AlertModel as any,
       cameraModel as any,
@@ -1201,21 +1215,27 @@ describe('Alert idempotency key', () => {
       } as any,
       alertTypes as any,
       { isEnabled: jest.fn().mockReturnValue(false) } as any,
-      { notify: jest.fn().mockResolvedValue(undefined) } as any,
+      notifier as any,
       watchlistEvents as any,
+      outbox as any,
     );
 
+    const intake = {
+      id: 'watchlist-match-bootstrap',
+      cameraId: 'cam-entry-1',
+      type: 'watchlist_match',
+      ts: Date.parse('2026-05-26T10:00:00.000Z'),
+      ...identity as object,
+      payload: { ...identityPayload as object, score: 0.93 },
+    };
+    expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+      .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+    expect(savedDocs).toHaveLength(0);
+    expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+    expect(notifier.notify).not.toHaveBeenCalled();
+    expect(watchlistEvents.ingestAlertMatch).not.toHaveBeenCalled();
     await service.create(
-      {
-        id: 'watchlist-match-bootstrap',
-        cameraId: 'cam-entry-1',
-        type: 'watchlist_match',
-        ts: Date.parse('2026-05-26T10:00:00.000Z'),
-        watchlistPersonId: 'person-1',
-        payload: {
-          score: 0.93,
-        },
-      },
+      intake,
       'tenant-a',
     );
 
@@ -1230,14 +1250,24 @@ describe('Alert idempotency key', () => {
         type: 'watchlist_match',
         category: 'suspicious',
         severity: 'high',
+        watchlistPersonId: personId,
+        payload: expect.objectContaining({ watchlistPersonId: personId }),
       }),
     );
+    expect(watchlistEvents.getPerson).toHaveBeenCalledTimes(3);
+    expect(watchlistEvents.getPerson.mock.calls).toEqual(Array(3).fill(['tenant-a', personId]));
+    expect(watchlistEvents.resolveMatchThreshold.mock.calls).toEqual(Array(3).fill(['tenant-a', personId]));
+    expect(notifier.notify).toHaveBeenCalledWith(expect.objectContaining({ watchlistPersonId: personId }));
+    expect(outbox.ensureEnqueued).toHaveBeenLastCalledWith(expect.objectContaining({
+      eventType: 'alerts.watchlist.match.requested.v2',
+      payload: expect.objectContaining({ watchlistPersonId: personId, decision: 'matched' }),
+    }));
     expect(watchlistEvents.ingestAlertMatch).toHaveBeenCalledWith(
       'tenant-a',
       expect.objectContaining({
         alertId: 'watchlist-match-bootstrap',
         cameraResourceId: 'cam-entry-1',
-        watchlistPersonId: 'person-1',
+        watchlistPersonId: personId,
         evidenceState: 'none',
       }),
     );
