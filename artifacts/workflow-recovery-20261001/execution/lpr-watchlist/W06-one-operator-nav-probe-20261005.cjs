@@ -2,7 +2,7 @@
 // Node preload for the unchanged supervised resume entrypoint. Defines no startup effects.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),readline=require('node:readline'),c=require('./W06-runtime-common.cjs');
 async function probeMain({freeze,retainedFixture}){
- const receipt={planId:c.packet().planId,mode:'one_operator_navigation_probe',stage:'probe_admission',auth:[],navigationDiagnostics:[],completed:false,phaseComplete:false,fullW06Accepted:false,fixture:retainedFixture,maximumCodeFlows:1,codeFlowsUsedBefore:12,approvedTotalCap:15},cleanup=[];let artifact;
+ const receipt={planId:c.packet().planId,freeze,mode:'one_operator_navigation_probe',stage:'probe_admission',auth:[],navigationDiagnostics:[],completed:false,phaseComplete:false,fullW06Accepted:false,fixture:retainedFixture,maximumCodeFlows:1,codeFlowsUsedBefore:12,approvedTotalCap:15},cleanup=[];let artifact;
  const stage=value=>{receipt.stage=value;process.stdout.write(JSON.stringify({type:'w06_navigation_probe_progress',stage:value,pid:process.pid})+'\n');};
  try{
   assert.equal(process.stdin.isTTY,true);c.admit(freeze,{reportsRequired:true});assert.equal(freeze.d07FinalCustody,true);assert.equal(freeze.reportsCurrentCustody,true);const p=c.packet();assert.equal(retainedFixture.tenantId,p.clone.ownedTenant);

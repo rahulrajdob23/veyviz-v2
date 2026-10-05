@@ -1,0 +1,11 @@
+{
+  "name": "TypeError",
+  "code": null,
+  "message": "Cannot read properties of undefined (reading 'planId')",
+  "frames": [
+    "    at Object.admit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-runtime-common.cjs:12:163)",
+    "    at Object.prepare (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-chain-owners.cjs:6:4)",
+    "    at Object.probeMain [as main] (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-one-operator-nav-probe-20261005.cjs:14:93)",
+    "    at async run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs:41:13)"
+  ]
+}

@@ -3,5 +3,9 @@
   "iamDatabase": "workflow_ai10_iam_20261005",
   "auditDatabase": "workflow_ai10_audit_20261005",
   "allowCloneOnlyDenialWrites": true,
-  "allowExpiredClientNegative": true
+  "allowExpiredClientNegative": true,
+  "retainedPrefixCustody": {
+    "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI10-owned-prefix-custody-20261005T0523.json",
+    "sha256": "35fe3e1a897827ac396dfa6e2f13e672a926bf3c6120333b6091401f7b48e426"
+  }
 }

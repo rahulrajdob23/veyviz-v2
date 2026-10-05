@@ -1,0 +1,7 @@
+﻿{
+    "finishedAt":  "2026-10-05T05:34:50.6957644Z",
+    "command":  "pnpm --filter @veyviz/web build",
+    "nativeExit":  134,
+    "startedAt":  "2026-10-05T05:33:35.5164880Z",
+    "log":  "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-redirect-web-build-20261005.log"
+}

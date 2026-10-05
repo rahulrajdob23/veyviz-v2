@@ -2,9 +2,14 @@ jest.mock('@/lib/auth/nextauth-token', () => ({
   readNextAuthToken: jest.fn(),
 }));
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+// Next's edge sandbox supplies this global before its modules load.
+Object.assign(globalThis, { AsyncLocalStorage });
+
 import { NextRequest } from 'next/server';
 import { middleware } from './middleware';
 import { readNextAuthToken } from '@/lib/auth/nextauth-token';
+import { execFileSync } from 'node:child_process';
 
 /**
  * A middleware loaded against a chosen NEXT_PUBLIC_ALLOW_REGISTRATION, with its own token mock.
@@ -261,6 +266,97 @@ describe('web middleware', () => {
           : `${label}:https://app.example.test/en/login?callbackUrl=%2Fen%2Fregister%3Ftenant%3Ddemo`,
       );
     }
+  });
+});
+
+describe('middleware redirects through the installed Next adapter', () => {
+  const origin = 'http://127.0.0.1:54275';
+  const environment = { ...process.env };
+  let adapter: typeof import('next/dist/server/web/adapter').adapter;
+  let skipNormalization: string;
+
+  beforeAll(() => {
+    adapter = require('next/dist/server/web/adapter').adapter;
+    skipNormalization = execFileSync(process.execPath, [
+      '-e', "import('./next.config.mjs').then(({default: config}) => process.stdout.write(String(config.skipMiddlewareUrlNormalize === true)))",
+    ], { cwd: __dirname, encoding: 'utf8' }).trim();
+  });
+
+  beforeEach(() => {
+    if (skipNormalization === 'true') process.env.__NEXT_NO_MIDDLEWARE_URL_NORMALIZE = 'true';
+    else delete process.env.__NEXT_NO_MIDDLEWARE_URL_NORMALIZE;
+    process.env.NEXTAUTH_URL = origin;
+    delete process.env.PLATFORM_OPERATOR_REALM;
+    (readNextAuthToken as jest.Mock).mockResolvedValue({ tenant: 'demo', sessionHandle: 'session-1' });
+  });
+
+  afterAll(() => {
+    for (const key of ['__NEXT_NO_MIDDLEWARE_URL_NORMALIZE', 'NEXTAUTH_URL', 'PLATFORM_OPERATOR_REALM']) {
+      if (environment[key] === undefined) delete process.env[key];
+      else process.env[key] = environment[key];
+    }
+  });
+
+  const answer = async (path: string, headers: Record<string, string> = {}) => (
+    await adapter({
+      page: '/middleware', handler: middleware,
+      request: {
+        url: origin + path, method: 'GET', headers: { host: '127.0.0.1:54275', ...headers },
+        nextConfig: {}, signal: new AbortController().signal,
+      },
+    })
+  ).response;
+
+  it('enables the supported adapter normalization switch in the actual Next config', () => {
+    expect(skipNormalization).toBe('true');
+  });
+
+  it('preserves the cookie host and alert query across localization', async () => {
+    const response = await answer('/alerts?alertId=retained-match');
+    expect(response.headers.get('location')).toBe(origin + '/en/alerts?alertId=retained-match');
+    expect((await answer('/en/alerts?alertId=retained-match')).headers.get('x-middleware-next')).toBe('1');
+
+    // Negative control: the native adapter's default changes the cookie host.
+    delete process.env.__NEXT_NO_MIDDLEWARE_URL_NORMALIZE;
+    expect((await answer('/alerts?alertId=retained-match')).headers.get('location')).toBe(
+      'http://localhost:54275/en/alerts?alertId=retained-match',
+    );
+  });
+
+  it('retains login enforcement and callback queries for anonymous protected pages', async () => {
+    (readNextAuthToken as jest.Mock).mockResolvedValue(null);
+    expect((await answer('/alerts?alertId=retained-match')).headers.get('location')).toBe(
+      origin + '/en/alerts?alertId=retained-match',
+    );
+    const response = await answer('/en/alerts?alertId=retained-match');
+    const location = new URL(response.headers.get('location') ?? '');
+    expect(location.origin).toBe(origin);
+    expect(location.pathname).toBe('/en/login');
+    expect(location.searchParams.get('callbackUrl')).toBe('/en/alerts?alertId=retained-match');
+    expect((await answer('/en/login')).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('keeps unsupported raw data paths behind login after localization', async () => {
+    (readNextAuthToken as jest.Mock).mockResolvedValue(null);
+    const rawPath = '/_next/data/build/en/alerts.json?alertId=retained-match';
+    const localized = new URL((await answer(rawPath)).headers.get('location') ?? '');
+    expect(localized.origin).toBe(origin);
+    expect(localized.pathname).toBe('/en/_next/data/build/en/alerts.json');
+    const protectedResponse = await answer(localized.pathname + localized.search);
+    expect(new URL(protectedResponse.headers.get('location') ?? '').pathname).toBe('/en/login');
+    expect(protectedResponse.headers.get('x-middleware-next')).toBeNull();
+    const dataResponse = await answer(rawPath, { 'x-nextjs-data': '1' });
+    expect(dataResponse.headers.get('x-middleware-next')).toBeNull();
+    expect(dataResponse.headers.get('x-nextjs-redirect')).toBe(localized.pathname + localized.search);
+    (readNextAuthToken as jest.Mock).mockResolvedValue({ tenant: 'demo', sessionHandle: 'session-1' });
+    expect((await answer(localized.pathname + localized.search)).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('refuses query tokens and keeps the configured origin over forwarded hosts', async () => {
+    expect((await answer('/alerts?access_token=blocked')).status).toBe(400);
+    expect((await answer('/alerts?alertId=retained-match', {
+      'x-forwarded-host': 'untrusted.example', 'x-forwarded-proto': 'https',
+    })).headers.get('location')).toBe(origin + '/en/alerts?alertId=retained-match');
   });
 });
 

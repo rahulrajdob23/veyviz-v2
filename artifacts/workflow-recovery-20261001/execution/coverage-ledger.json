@@ -2,7 +2,7 @@
   "matrix": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
   "matrixScenarioFamilies": 133,
   "baselineCommit": "b275164d7d41117ce8c6681eca31cb682ec16dee",
-  "generatedAt": "2026-10-04T16:10:23.703Z",
+  "generatedAt": "2026-10-05T05:32:59.207Z",
   "items": [
     {
       "id": "B01",
@@ -2505,14 +2505,16 @@
       "id": "AI10",
       "sequence": "Expired/revoked certificate, bad trust, missing capability, 400/401/403/429/5xx/timeout",
       "requiredOracle": "Distinct diagnostic and bounded retry/backoff; no credential leakage; scope denied on every owner endpoint.",
-      "status": "Not run",
+      "status": "Pass",
       "proofLayer": {
         "required": "Complete stated sequence/oracle, actual writes with owner readback and browser cold reload or independent session read, API denials with unchanged state, and bounded asynchronous effects as applicable; declare environment separately.",
-        "demonstrated": "Partial evidence recorded; see each artifact for its actual proof layer and limitations."
+        "demonstrated": "Complete stated local sequence, native persistence/authorization/effect observations and independent cold or connected browser reads; each receipt retains its controlled inputs and limits."
       },
-      "evidence": [],
-      "reason": "Complete family acceptance pending; 2 narrower evidence records exist. Not run refers to the full family, not absence of work.",
-      "executionStatus": "In progress",
+      "evidence": [
+        "artifacts/workflow-recovery-20261001/execution/baseline/AI10-final-independent-verification.json"
+      ],
+      "reason": "Complete stated local certificate/capability/diagnostic/retry family passed through native owners and registered-client TLS with independent cold; declared transport injection and consumer/server diagnostic limits retained.",
+      "executionStatus": "Locally accepted",
       "partialEvidence": [
         {
           "artifact": "artifacts/workflow-recovery-20261001/execution/owners/staging-machine-recording.json",
@@ -2523,8 +2525,38 @@
           "artifact": "artifacts/workflow-recovery-20261001/execution/ai-sync/ai-sync-real-owners.json",
           "observation": "Actual local DeviceIdentity PG bootstrap/certificate, verified HTTPS/Gateway forwarding and Topology Mongo pass12 checks including concurrent snapshot/publication, exact replay, rejection/correction, withdrawal, expired cursor and certificate revocation.",
           "limitations": "Fixture HTTPS edge and received-only checkpoint, no actual external worker application/MQTT/staging ingress proof. Canonical two-rule payload is a single event: multi-event correlation-group pagination remains unproved. Initial harness legacy-criteria/status assumptions preserved separately."
+        },
+        {
+          "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/AI10-final-independent-verification.json",
+          "observation": "Native registered TLS snapshot/delta/association, validation400, measured bounded429/5xx/timeout backoff and exhaustion pass. Bad trust/expired wire, capability403 and fresh revoked-certificate401 deny all five endpoints. Main8 and independent cold4 pass; root392 current source pins, original/owned whole stores, sealed/application state, audit and closed ports agree. Both supervised native exits0.",
+          "limitations": "Transient network faults are declared local mock injections; final success uses actual owner routes. Expiry diagnostic verifies native X509 validity and retained CA issuer/signature; generic server resets remain unknown. No staging rollout, inference, new registered identity/grant or external sends."
         }
-      ]
+      ],
+      "baselineStatus": "Not run",
+      "acceptanceEnvironment": "Local connected native owners; staging rollout and staging revalidation not performed",
+      "acceptanceVariants": [
+        {
+          "variant": "Registered TLS routes and actual terminal query validation400",
+          "status": "Pass"
+        },
+        {
+          "variant": "Measured bounded retry/backoff and exhaustion with native final successes",
+          "status": "Pass"
+        },
+        {
+          "variant": "Distinct verified consumer expiry and native bad trust; expired wire denial on every endpoint",
+          "status": "Pass"
+        },
+        {
+          "variant": "Fresh native revocation401 and capability403 on all five endpoints",
+          "status": "Pass"
+        },
+        {
+          "variant": "Native audit, original/owned whole-store and sealed/application preservation with independent cold and actual0 closed runtimes",
+          "status": "Pass"
+        }
+      ],
+      "acceptanceAudit": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md"
     },
     {
       "id": "AI11",

@@ -7,6 +7,9 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 const nextConfig = {
   ...(isStandalone ? { output: 'standalone' } : {}),
   typedRoutes: true,
+  // Keep middleware's configured origin: Next otherwise rewrites loopback
+  // redirects from 127.0.0.1 to localhost and drops host-only session cookies.
+  skipMiddlewareUrlNormalize: true,
   // `next/dist/server/next.js` statically references its dev pipeline, so the
   // standalone file trace drags the whole build toolchain into the runtime image
   // (~55 MB: swc, esbuild, typescript, webpack, terser). Production `server.js`
