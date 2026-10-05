@@ -1,0 +1,29 @@
+{
+  "readOnly": true,
+  "businessWrites": 0,
+  "collection": "alert_incidents",
+  "id": "6ac3c2ac598441ea79c0fe1a",
+  "incidentId": "83087b15-87ba-484a-944f-40b7534c9be0",
+  "originalSHA256": "384d1eb529f089508b076d81fdb87ea23d2002cc1f944644437de93352dd130d",
+  "currentSHA256": "af04bf7098bee655a91fa21edf6efc99792480a8bbab624005f8a28845bf940f",
+  "exactChangedFields": [
+    "status",
+    "closedAt"
+  ],
+  "before": {
+    "status": "active",
+    "closedAt": null
+  },
+  "after": {
+    "status": "closed",
+    "closedAt": 1791217669496
+  },
+  "oplogInsertAt": "2026-10-05T15:30:52.258Z",
+  "oplogUpdateAt": "2026-10-05T16:27:49.707Z",
+  "exactWholePreimageMatched": true,
+  "exactWholePostimageMatched": true,
+  "nativeClosureDuringRecordedReplacementIntake": true,
+  "source": "services/alerts/src/app.service.ts:1459,1858-1875 closeStaleIncidents native same-tenant expiry during authorized replacement intake",
+  "replacementEventId": "C04-sandbox-replacement-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "replacementIntakeTs": 1791217669347
+}

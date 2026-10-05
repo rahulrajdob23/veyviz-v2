@@ -1,0 +1,32 @@
+{
+  "commit": "5a9e0447a965cee075ee776b9796ee8a702c22e2",
+  "ref": "refs/heads/codex/acceptance-evidence-checkpoint-20261005",
+  "previousCheckpoint": "270b1b4af5e9589ddede8b589ed8a2a065f25fc9",
+  "candidateHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "headAndPrimaryIndexUnchanged": true,
+  "selectedPaths": 8716,
+  "scannerHeld": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/editor-browser-after.json",
+      "rule": "api_key",
+      "line": 113
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/editor-browser-full.json",
+      "rule": "api_key",
+      "line": 113
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/editor-browser-rerun.log",
+      "rule": "api_key",
+      "line": 406
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/history-pointer-after.json",
+      "rule": "api_key",
+      "line": 113
+    }
+  ],
+  "excludedRuntimePaths": 72073,
+  "pushed": false
+}

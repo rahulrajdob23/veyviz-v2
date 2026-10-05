@@ -1,0 +1,134 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  1,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T15:30:48.9541460Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-freeze-20261005.json ea790458f2eb4de6d6c27fa6685d4e9b63a0265fad4386bf57ff1eab1424a8f3 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-cli-20261005",
+                         "pid":  13584,
+                         "name":  "node.exe",
+                         "parentPid":  17196
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T15:30:48.9541460Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-freeze-20261005.json ea790458f2eb4de6d6c27fa6685d4e9b63a0265fad4386bf57ff1eab1424a8f3 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-cli-20261005",
+                      "pid":  13584,
+                      "name":  "node.exe",
+                      "parentPid":  17196
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-05T15:30:49.9841712Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  62.4,
+                                          "pid":  13584,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              13584
+                                          ],
+                        "elapsedSeconds":  0.49,
+                        "hostFreeMiB":  3838,
+                        "aggregateNodeMiB":  62.4
+                    },
+                    {
+                        "at":  "2026-10-05T15:30:52.5295825Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  187.93,
+                                          "pid":  13584,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              13584
+                                          ],
+                        "elapsedSeconds":  3.06,
+                        "hostFreeMiB":  3676,
+                        "aggregateNodeMiB":  187.93
+                    },
+                    {
+                        "at":  "2026-10-05T15:30:55.1223777Z",
+                        "nodes":  [
+
+                                  ],
+                        "liveOwnedPids":  [
+                                              null
+                                          ],
+                        "elapsedSeconds":  5.64,
+                        "hostFreeMiB":  3874,
+                        "aggregateNodeMiB":  0
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  188,
+    "peakAggregateNodeRssMiB":  188,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-freeze-20261005.json",
+    "freezeSHA":  "ea790458f2eb4de6d6c27fa6685d4e9b63a0265fad4386bf57ff1eab1424a8f3",
+    "wrapperSHA":  "4088f7f51a1d64c50fa1fe956f038da6890cd6889611b383cdec3b79fb9a81af",
+    "monitorSHA":  "6d88849d4313a72f1026ef65d0c5d7ba2baa03481d76ae45cc0fc618bb08c65c",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  13584,
+                    "parentPid":  17196,
+                    "nonce":  "37977c79-32fb-4d29-a7bb-ce57f205ee49",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-freeze-20261005.json",
+                    "freezeSHA":  "ea790458f2eb4de6d6c27fa6685d4e9b63a0265fad4386bf57ff1eab1424a8f3",
+                    "wrapperSHA":  "4088f7f51a1d64c50fa1fe956f038da6890cd6889611b383cdec3b79fb9a81af",
+                    "stdinTTY":  true,
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-cli-20261005.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-cli-20261005.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "c04_native_final",
+                          "completed":  false,
+                          "nativeExit":  1,
+                          "resourcesClosed":  false,
+                          "familyAccepted":  false,
+                          "codeFlows":  0,
+                          "newIamGrants":  0,
+                          "newSecurityIdentities":  0,
+                          "signingKeys":  0,
+                          "error":  {
+                                        "name":  "Error",
+                                        "code":  "EEXIST",
+                                        "message":  "EEXIST: file already exists, open \u0027E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-fresh-delivery-tail-main.json\u0027",
+                                        "locations":  [
+                                                          "    at Object.openSync (node:fs:556:18)",
+                                                          "    at Object.writeFileSync (node:fs:2412:35)",
+                                                          "    at Object.save (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-common.cjs:7:96)",
+                                                          "    at Object.main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-fresh-delivery-tail.cjs:24:588)"
+                                                      ]
+                                    }
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-cli-20261005.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-cli-20261005.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  512,
+                   "vmMinimumMiB":  null,
+                   "hostMinimumMiB":  1800
+               },
+    "passed":  false
+}

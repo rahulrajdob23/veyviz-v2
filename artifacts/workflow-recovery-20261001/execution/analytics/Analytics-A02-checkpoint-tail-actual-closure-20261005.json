@@ -1,0 +1,59 @@
+{
+  "kind": "A02-checkpoint-tail-actual-closure",
+  "at": "2026-10-05T14:36:41.461Z",
+  "freezeSHA": "be41ebb6e61b75f746bf319b6cc13ecae6ae3b2d123bf2e92f327579ab874072",
+  "firstFailure": {
+    "stage": "native idle binding rejected before refresh",
+    "human": "operator",
+    "route": "GET /web-api/legal/me",
+    "status": 401
+  },
+  "execution": {
+    "nativeExit": 1,
+    "monitorExit": 1,
+    "monitorAbort": null,
+    "resourcesClosed": true,
+    "remainingOwnedPids": [],
+    "permissionRollbackSemantic": true,
+    "cleanupEntries": 48
+  },
+  "authentication": {
+    "newCodeFlows": 0,
+    "previouslyConsumed": 6,
+    "approvedTotal": 6,
+    "genuineCheckpointPath": "C:/secure/veyviz-A02-genuine-session-20261005.dpapi",
+    "genuineCheckpointSHA": "458d55f8a60869e704caea6e3031269ad189bc5c68268a8f1d161c6b4ce80e54",
+    "checkpointUnchanged": true,
+    "nativeSessionBindingsNowExpired": true
+  },
+  "qualification": {
+    "A02Accepted": false,
+    "mainBrowserCompleted": false,
+    "independentColdCompleted": false,
+    "previousMainNativeHTTP200": 16,
+    "previousMainFiveVectors": true,
+    "A03Accepted": false,
+    "A07Accepted": false,
+    "A09Accepted": false
+  },
+  "lease": {
+    "runtimeReleased": true,
+    "sourceFreezeReleased": true,
+    "parentExplicitReleaseInstruction": true,
+    "sourceChanged": false
+  },
+  "evidence": {
+    "receipt": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-2026-10-05T14-28-28.526Z.json",
+      "sha256": "cf2c89d01ecc31869a766e9c080b828d3089c5ef0d7c268ebf5da10ed7e6fecd"
+    },
+    "monitor": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-checkpoint-tail-20261005-native-refresh.monitor.json",
+      "sha256": "4aeea335b4019b984be659332a45fc43be2f1a0a5b336b67d25cb341d4b42716"
+    },
+    "cause": {
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-native-refresh-refusal-evidence-20261005.json",
+      "sha256": "bf9a747c18fec9f402a644afa137a280d00d0461fa2e741530ca00e61f176d6e"
+    }
+  }
+}
