@@ -45,6 +45,20 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  it('routes contextual IAM references to the native selector with token and tenant checks', async () => {
+    const referenceValidation = { resolvePermissionContext: jest.fn().mockResolvedValue({ data: null }) };
+    const cameras = { registry: jest.fn() };
+    const service = build({ referenceValidation, cameras });
+    const context = { zoneId: 'empty-zone' };
+    await expect(service.topologyIamCameraReferencesList({ ...envelope, context, principalType: 'user' })).resolves.toEqual({ data: null });
+    expect(referenceValidation.resolvePermissionContext).toHaveBeenCalledWith('tenant-a', context, 'user');
+    expect(cameras.registry).not.toHaveBeenCalled();
+    await expect(service.topologyIamCameraReferencesList({ ...envelope, context, internalToken: 'wrong', principalType: 'user' })).rejects.toThrow('invalid internal token');
+    await expect(service.topologyIamCameraReferencesList({ ...envelope, context, principalType: 'invalid' as any })).rejects.toThrow('invalid permission context');
+    await expect(service.topologyIamCameraReferencesList({ ...envelope, context: [] as any, principalType: 'user' })).rejects.toThrow('invalid permission context');
+    expect(referenceValidation.resolvePermissionContext).toHaveBeenCalledTimes(1);
+  });
+
   it('delegates inventory mutations to topology-owned services', async () => {
     const sites = { upsert: jest.fn().mockResolvedValue({ id: 'site-a' }) };
     const zones = { upsert: jest.fn().mockResolvedValue({ id: 'zone-a' }) };

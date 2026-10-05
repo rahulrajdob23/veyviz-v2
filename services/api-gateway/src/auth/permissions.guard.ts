@@ -130,6 +130,9 @@ export class PermissionsGuard implements CanActivate {
     let allowedByAnyScopedBinding = false;
     if (
       !hasRequiredPermission &&
+      !permissionContext?.siteId &&
+      !permissionContext?.zoneId &&
+      !permissionContext?.cameraId &&
       !this.requiresResolvedScopedPermission(path) &&
       this.isScopeAwareRoute(path, requestAudit.method) &&
       principalIds.size > 0
@@ -317,6 +320,11 @@ export class PermissionsGuard implements CanActivate {
         /^\/api\/media\/forensics\/[^/]+\/evidence$/.test(path) ||
         path === '/api/operations-ledger' ||
         path.startsWith('/api/operations-ledger/') ||
+        path === '/api/lpr/lnpr-events' ||
+        path === '/api/lpr/lnpr-stats' ||
+        path === '/api/lpr/visit-sessions' ||
+        path === '/api/lpr/visit-summary' ||
+        /^\/api\/lpr\/visit-sessions\/[^/]+$/.test(path) ||
         path.startsWith('/api/analytics/')
       );
     }

@@ -4126,9 +4126,23 @@
         "demonstrated": "None"
       },
       "evidence": [],
-      "reason": "No execution evidence recorded in this ledger; prior source or mocked checks are not promoted.",
-      "executionStatus": "Not started",
-      "partialEvidence": []
+      "reason": "Complete family blocked by reproduced shared explicit-scope authorization fallback; source repair and genuine main/cold revalidation required.",
+      "executionStatus": "In progress",
+      "partialEvidence": [
+        {
+          "kind": "Genuine three-human main chain; exact explicit-site authorization failure",
+          "artifact": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T07-25-39.341Z.json",
+          "sha256": "f691492b773e1464e27c6a5b85001dbff599d1ba8f669dd28bed27e2ff849ed3",
+          "observation": "Operator and viewer each completed Watchlist/Alert/owned recording, decoded manual5s playback, Analytics and exact frozen PDF. Three actual OIDC codeflows. Foreign profile/incident/recording/media/report404; Analytics infrastructure with guessed owned-site returned200 and failed required denial.",
+          "limitations": "Full W06 fails; independent cold not run. Actual foreign body not captured; native reconstruction empty does not satisfy explicit-scope denial. Cap19 exhausted. All41 native resources and actual PTY/monitor closed1/noabort. No staging/message claim."
+        },
+        {
+          "kind": "Native hierarchy repair and focused integration, no authenticated rerun",
+          "artifact": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-root-verification-20261005.json",
+          "observed": "Actual Topology/IAM TCP13 cases0; original and clone whole graphs unchanged; resources closed;230 focused checks and three canonical builds0.",
+          "limitations": "Genuine main/independent cold pending. Login cap19 exhausted. This proof does not establish full W06 or human authentication."
+        }
+      ]
     },
     {
       "id": "V01",
@@ -5948,6 +5962,20 @@
           "artifact": "artifacts/workflow-recovery-20261001/execution/reports/projection-mutation-real-mongo.log",
           "observation": "Actual Mongo projection handles controlled correction/reassignment/deletion, replay and injected cursor-write failure rollback with cold restart.",
           "limitations": "Controlled source writer proves consumer contract, not a public correction/deletion workflow or complete historical authority."
+        },
+        {
+          "kind": "Actual native late-event main; finite missing observable",
+          "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-main-343d94ca-3a6c-4695-b677-0d06248a8214.json",
+          "sha256": "0ae0dadd9004ed70e110902ec2e6aa1f77ee7629cdae5b6fa24a677c26d7aa7d",
+          "observation": "Later native source revision171 carries earlier event-time; detection count+1, distinct incidents unchanged, four timezone hour/day bucket increments only. Original rows and frozen report prefixes exact; independent cold confirms whole after-custody. Processes exit0/resources closed.",
+          "limitations": "Controlled transactional source writer seam, not public creation/correction or human authentication. Source-contract upgrade and native snapshot-gap recovery remain open; no R10 family acceptance."
+        },
+        {
+          "kind": "Actual native late-event cold; finite missing observable",
+          "artifact": "artifacts/workflow-recovery-20261001/execution/reports/R10-late-tail-cold-343d94ca-3a6c-4695-b677-0d06248a8214.json",
+          "sha256": "7aa873bc2ffe9d7a8256e05c804449430cd1e630134d805aa6a66b395b54a110",
+          "observation": "Later native source revision171 carries earlier event-time; detection count+1, distinct incidents unchanged, four timezone hour/day bucket increments only. Original rows and frozen report prefixes exact; independent cold confirms whole after-custody. Processes exit0/resources closed.",
+          "limitations": "Controlled transactional source writer seam, not public creation/correction or human authentication. Source-contract upgrade and native snapshot-gap recovery remain open; no R10 family acceptance."
         }
       ]
     },

@@ -522,6 +522,9 @@ export class PermissionsResolverService {
   ): Promise<string[]> {
     const cacheEligible =
       this.authorizationCache.isEnabled() &&
+      // Topology reassignment is not part of the IAM revocation stream.
+      command !== 'iam.allowed_cameras.resolve' &&
+      !binding.scopes.some((scope) => /^(site|zone|camera):/.test(scope)) &&
       Boolean(binding.sessionId) &&
       Boolean(binding.sessionKind) &&
       Number.isSafeInteger(binding.sessionVersion);

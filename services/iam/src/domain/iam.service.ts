@@ -24,6 +24,7 @@ import {
   IamPrincipalBindingEntity,
 } from '../models/iam-principal-binding.model';
 import { PolicyAuditClient } from '../clients/policy-audit.client';
+import { TopologyCameraReferencesClient } from '../clients/topology-camera-references.client';
 import { LiveReaderSecurityOutboxService } from './live-reader-security-outbox.service';
 
 const PRINCIPAL_TYPES = new Set(['user', 'client', 'device']);
@@ -763,6 +764,7 @@ export class IamService implements OnModuleInit {
     private readonly destroyedPrincipalModel: Model<IamDestroyedPrincipalEntity>,
     private readonly audit: PolicyAuditClient,
     private readonly securityOutbox?: LiveReaderSecurityOutboxService,
+    private readonly topologyReferences?: TopologyCameraReferencesClient,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -2315,6 +2317,10 @@ export class IamService implements OnModuleInit {
     };
 
     try {
+      const evaluationContexts = context && (context.siteId !== undefined || context.zoneId !== undefined || context.cameraId !== undefined)
+        ? await this.topologyReferences?.resolveContext(tenantId, principalType as 'user' | 'client' | 'device', context) ?? []
+        : [context];
+      if (!evaluationContexts.length) return finish([]);
       const bindingsQueryStartedAt = process.hrtime.bigint();
       const allBindings = (await this.bindingModel
         .find({
@@ -2329,8 +2335,8 @@ export class IamService implements OnModuleInit {
       const bindingFilterStartedAt = process.hrtime.bigint();
       const bindings = allBindings.filter(
         (binding) =>
-          bindingScopeAllows(binding, context) &&
-          constraintsAllowContext(binding.constraints, context),
+          evaluationContexts.some((evaluationContext) => bindingScopeAllows(binding, evaluationContext) &&
+          constraintsAllowContext(binding.constraints, evaluationContext)),
       );
       bindingFilterMs = elapsedDurationMs(bindingFilterStartedAt);
       bindingCount = bindings.length;

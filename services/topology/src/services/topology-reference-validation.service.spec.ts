@@ -29,6 +29,15 @@ function fixture(cameraRows = [{ id: 'camera-a', siteId: 'site-a', zoneId: 'zone
 }
 
 describe('TopologyReferenceValidationService AI camera scope proof', () => {
+  it('refuses malformed permission selectors before looking up native records', async () => {
+    const f = fixture();
+    for (const context of [{ cameraId: '' }, { zoneId: 42 }, { siteId: [] }]) {
+      await expect(f.service.resolvePermissionContext('tenant-a', context as any, 'user')).rejects.toThrow('is required');
+    }
+    expect(f.cameras.find).not.toHaveBeenCalled();
+    expect(f.zones.find).not.toHaveBeenCalled();
+    expect(f.sites.find).not.toHaveBeenCalled();
+  });
   it('accepts only the unique current tenant camera and its existing site', async () => {
     const f = fixture();
     await expect(

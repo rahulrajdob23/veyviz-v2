@@ -1,0 +1,53 @@
+{
+  "recordedAt": "2026-10-05",
+  "scope": "two helper wiring changes only",
+  "changes": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-topology.cjs",
+      "beforeSha256": "a4ce9444d913cdcb5e8314b3cfe570b8a189cdcddb631e53b9e8d29d983e8ddf",
+      "afterSha256": "de4801a5d6abf519c7f500ad1572225a9140a3a230d9d74ddc8a4bbf32927c9d",
+      "change": "Construct native TopologyReferenceValidationService from the existing agents, cameras, sites and zones models; pass it in TopologyDomainService args[8]. Add a constructor metadata length assertion."
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-iam.cjs",
+      "beforeSha256": "a80837e6642f75ae91aeb97d8b64c766bacf6592d756aca68831091ba69bcd74",
+      "afterSha256": "c78044e7ec04abfad723b643287bfc36275bb9764e805a72b208f85bdb566566",
+      "change": "Construct TopologyCameraReferencesClient before IamService and pass it as argument eight; assert reflected constructor arity and type identity."
+    }
+  ],
+  "checks": {
+    "syntax": {
+      "command": "rtk node --check artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-topology.cjs && rtk node --check artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-iam.cjs",
+      "result": "passed"
+    },
+    "nativeConstructorMetadata": {
+      "result": "deferred_stale_compiled_outputs",
+      "sourceMtimeUtc": {
+        "topology": "2026-10-05T08:01:57.452Z",
+        "iam": "2026-10-05T08:01:57.450Z"
+      },
+      "distMtimeUtc": {
+        "topology": "2026-10-04T11:29:33.188Z",
+        "iam": "2026-10-04T11:49:27.358Z"
+      },
+      "observedStaleDistMetadata": {
+        "topologyParamTypes": ["Function", "Function", "Function", "Function"],
+        "iamParamTypeCount": 7
+      },
+      "expectedAfterCanonicalBuild": {
+        "topologyParamTypeCount": 4,
+        "iamParamTypeCount": 8,
+        "iamArgumentEightType": "TopologyCameraReferencesClient"
+      },
+      "notNativeExecution": true,
+      "note": "The two helper assertions read Reflect design:paramtypes from loaded compiled owners and will guard the subsequent run. Dist output predates current TypeScript, so no native owner/controller/TCP proof is claimed here."
+    }
+  },
+  "originalsRetained": {
+    "helperBeforeHashesRecorded": true,
+    "runtimeOrDatabaseAccessPerformed": false,
+    "approvedCloneAndOriginalRetentionLogicChanged": false,
+    "nativeSecurityOrBusinessWritesPerformed": false
+  },
+  "nextOwner": "Root performs canonical Topology/IAM/Gateway builds, then native controller/TCP proof."
+}

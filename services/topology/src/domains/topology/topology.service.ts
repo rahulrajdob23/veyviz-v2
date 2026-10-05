@@ -862,9 +862,19 @@ export class TopologyDomainService {
     return this.features.delete(tenantId, payload.id);
   }
 
-  async topologyIamCameraReferencesList(payload: InternalMessage) {
+  async topologyIamCameraReferencesList(payload: InternalMessage & {
+    context?: { siteId?: string; zoneId?: string; cameraId?: string };
+    principalType?: 'user' | 'client' | 'device';
+  }) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if (payload.context !== undefined) {
+      if (!payload.context || typeof payload.context !== 'object' || Array.isArray(payload.context) ||
+        !['user', 'client', 'device'].includes(payload.principalType ?? '')) {
+        throw new BadRequestException('invalid permission context');
+      }
+      return this.referenceValidation.resolvePermissionContext(tenantId, payload.context, payload.principalType!);
+    }
     const registry = await this.cameras.registry(tenantId);
     return {
       data: (registry.items ?? []).map((camera) => ({
