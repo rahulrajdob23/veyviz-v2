@@ -1,0 +1,101 @@
+{
+  "status": "APPROVED_SAME_SCOPE_ZERO_AUTH_CONSUMED_BY_FAILED_LAUNCH",
+  "sourceRepair": {
+    "helperPaths": [
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-media.cjs",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-fixture.cjs"
+    ],
+    "productBuildChanged": false,
+    "previousPinsUnchanged": 914,
+    "checks": [
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-media-namespace-repaired-closure-2026-10-05T03-54-16.053Z.json",
+      "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-report-context-check-20261005.json"
+    ]
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-native-session-20261005.json",
+    "sha256": "5517d31f98560890bf777e792f4394045c355f1210cfb6ad2134171cacf713fd"
+  },
+  "retainedFixture": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-report-resume-20261005.json",
+    "sha256": "468ff4ba19a842150cf782b94ed0188a9e71ef82948451d514840aafc65ddc03"
+  },
+  "authorityPreparation": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-05T03-56-56.371Z.json",
+    "nativeExit": 0,
+    "selectedCanonicalPairs": 535,
+    "ownerImports": 0
+  },
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-report-tail-native-session-20261005",
+  "credentialMode": "reuse-sealed",
+  "scope": {
+    "sameClone": true,
+    "sameUsers": 3,
+    "sameBindings": 6,
+    "existingProfileMatchIncident": true,
+    "newProfilesMatchesIncidents": 0,
+    "frozenReport": "Resume exact existing frozen report RPT-W06-c13e72f7-34e9-4d75-ac5e-7fd4ad26e906; no new snapshot/run/fixture",
+    "nativeDefaults": "same clone initialization updates; no fixture reseed; prior taxonomy gap retained",
+    "sandboxSends": 0,
+    "furtherPasswordResets": 0,
+    "newIdentities": 0,
+    "newGrants": 0,
+    "stagingMutation": false
+  },
+  "codeLoginBudget": {
+    "previouslyApprovedMaximum": 12,
+    "consumedMain": 9,
+    "consumedCold": 0,
+    "additionalRequested": 3,
+    "cumulativeRequestedMaximum": 15,
+    "remainingMain": 3,
+    "independentColdAfterMainPass": 3
+  },
+  "bounds": {
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "hostMinimumMiB": 1536,
+    "vmMinimumMiB": 1536,
+    "maximumSeconds": 600,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536
+  },
+  "monitorTool": {
+    "cmd": "rtk proxy powershell -NoProfile -File \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-owned-monitor.ps1\" -Freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-native-session-20261005.json\" -FreezeSHA256 5517d31f98560890bf777e792f4394045c355f1210cfb6ad2134171cacf713fd -Prefix \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-report-tail-native-session-20261005\" -Mode business",
+    "workdir": "E:\\vw\\veyviz-mobile-app-v2",
+    "yield_time_ms": 1000,
+    "max_output_tokens": 1500
+  },
+  "ptyTool": {
+    "cmd": "$env:W06_RUNTIME_GATE='ready'\n$env:W06_RECREATION_APPROVAL='approved'\nrtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-native-session-20261005.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" 5517d31f98560890bf777e792f4394045c355f1210cfb6ad2134171cacf713fd \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-report-tail-native-session-20261005\" --reuse-sealed \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi\"",
+    "workdir": "E:\\vw\\veyviz-mobile-app-v2",
+    "tty": true,
+    "yield_time_ms": 1000,
+    "max_output_tokens": 2500
+  },
+  "launch": "ROOT only after specific additional3 code-login approval and fresh host/VM admission; same immutable retained fixture; ONE independent cold after main pass; stop on first failure, preserve original graphs, exit and cleanup evidence.",
+  "authorizationAuthority": {
+    "historicalRetainedFixtureNextFlowSuperseded": true,
+    "consumedMain": 9,
+    "consumedCold": 0,
+    "approvedMaximumBeforeReply": 12,
+    "requestedMaximumAfterReply": 15,
+    "plannedMain": 3,
+    "plannedIndependentCold": 3
+  },
+  "guidance": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-W06-report-tail-disposition-20261005.json",
+    "sha256": "6564afa294f5d47d12cf199f143c0a22267f037a469edfd9832b458f5224c7f4"
+  },
+  "originalApprovedPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-report-tail-approval-packet-20261005.json",
+    "sha256": "38e40dadd64fdb689d903704635f5566184678f5fc8849ca2a995e5804bdb9ce"
+  },
+  "humanApproval": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-report-tail-human-approval-20261005.json",
+    "sha256": "5da330e2eeeff15e6df470247b2d76a28e77f18cb113b205bee33effadd33701"
+  }
+}

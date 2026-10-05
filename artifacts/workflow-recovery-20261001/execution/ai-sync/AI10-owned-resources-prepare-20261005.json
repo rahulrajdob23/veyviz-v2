@@ -1,0 +1,51 @@
+{
+  "source": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+  "denial": "workflow_ai10_denial_20261005",
+  "audit": "workflow_ai10_audit_20261005",
+  "scope": "Exact isolated identity rows copied; no new registered client, grants or original changes",
+  "before": {
+    "device_identity_bootstrap_tokens": {
+      "count": 1,
+      "sha256": "c8816e4a5fb800a08b06c56c8d42ce0513f4a627aca664e7d961b84f285817cc"
+    },
+    "device_identity_certificate_authorities": {
+      "count": 1,
+      "sha256": "8b64746be026694a1e0c27054524af7e2b4818c66fc21e4b5f96be2da4114719"
+    },
+    "device_identity_device_certificates": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_devices": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_integration_subscriptions": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_revocations": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "device_identity_runtime_projection_outbox": {
+      "count": 1,
+      "sha256": "60c1c99d870d2fc1fcd389f868a3093b6de0cbbbcb1d49e2c597c6b40f6ef41f"
+    },
+    "device_identity_service_client_certificates": {
+      "count": 1,
+      "sha256": "125de1643d38c8791aed520cd2b5b9bdc9d4e41994c0712561443813c25fb4f8"
+    },
+    "device_identity_service_clients": {
+      "count": 1,
+      "sha256": "53f48e76a18978ff26d2d55940a91b0ddb47abda7d6fe8cf32665ffa3a5eb4da"
+    },
+    "device_identity_tenant_cutoffs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "denialCreated": true,
+  "auditCreated": true,
+  "completed": true
+}

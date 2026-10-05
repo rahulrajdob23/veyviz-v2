@@ -21,8 +21,7 @@
     "sha256": "468ff4ba19a842150cf782b94ed0188a9e71ef82948451d514840aafc65ddc03"
   },
   "authorityPreparation": {
-    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-05T03-16-13.643Z.json",
-    "sha256": "a7435e5cbc44850329f04b5302ebc46d7e658e31480d96fca328fcaf15fa5eca",
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-05T03-56-56.371Z.json",
     "nativeExit": 0,
     "selectedCanonicalPairs": 535,
     "ownerImports": 0
@@ -77,5 +76,18 @@
     "yield_time_ms": 1000,
     "max_output_tokens": 2500
   },
-  "launch": "ROOT only after specific additional3 code-login approval and fresh host/VM admission; same immutable retained fixture; ONE independent cold after main pass; stop on first failure, preserve original graphs, exit and cleanup evidence."
+  "launch": "ROOT only after specific additional3 code-login approval and fresh host/VM admission; same immutable retained fixture; ONE independent cold after main pass; stop on first failure, preserve original graphs, exit and cleanup evidence.",
+  "authorizationAuthority": {
+    "historicalRetainedFixtureNextFlowSuperseded": true,
+    "consumedMain": 9,
+    "consumedCold": 0,
+    "approvedMaximumBeforeReply": 12,
+    "requestedMaximumAfterReply": 15,
+    "plannedMain": 3,
+    "plannedIndependentCold": 3
+  },
+  "guidance": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-W06-report-tail-disposition-20261005.json",
+    "sha256": "6564afa294f5d47d12cf199f143c0a22267f037a469edfd9832b458f5224c7f4"
+  }
 }

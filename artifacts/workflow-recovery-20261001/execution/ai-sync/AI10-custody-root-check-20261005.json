@@ -1,0 +1,11 @@
+{
+  "actualNativeExit": 0,
+  "scope": "Corrected existing stdlib filesystem custody check only; no owner imports, DPAPI decryption or certificate signing",
+  "command": "rtk proxy node --max-old-space-size=64 artifacts/workflow-recovery-20261001/execution/ai-sync/AI10-custody-check.cjs",
+  "actualStatus": "pass",
+  "retainedClientId": "worker-applying",
+  "retainedBusinessDatabase": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+  "retainedIdentityDatabase": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+  "workerSHA": "df180f05edec6459c298c7098b214138523b2e224871ec4147fd6bc665c760a3",
+  "qualification": "Prior wrong-parent filesystem failure retained. Current source corrected four-level root is checked. This does not prove live certificate validity, registration, owner scopes, retries or AI10 acceptance."
+}

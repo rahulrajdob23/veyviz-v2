@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "qualification": "Pure namespace/ownership contract only; no authentication/JWT verification or acceptance claim",
+  "checks": 14,
+  "sourceSHA256": "e166a6d4dcb20cb266f72a07959a5ff5060d746018c3669b18003ce99d42ff2f",
+  "nativeHandleSource": "apps/web/lib/auth/session-store.ts:127 randomBytes(32).toString(base64url)",
+  "runtime": false
+}

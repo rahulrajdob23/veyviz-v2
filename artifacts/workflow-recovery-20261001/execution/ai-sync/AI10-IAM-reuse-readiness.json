@@ -1,0 +1,8 @@
+{
+  "status": "conditional-native-reuse-ready",
+  "supersedes": "AI10-registered-guard-blocker.json missing-wiring conclusion",
+  "action": "Reuse constructor/model/TCP portions of lpr-watchlist/W06-continuation-iam.cjs only; parameterize AI10-owned Mongo clone and separate AI10 audit PG database. Exclude its human-role validation, packet admission and W06 database selection.",
+  "proofBoundary": "IamService.resolvePrincipalPermissions queries actual tenant/client/principal bindings and returns data:[] when none exist (iam.service.ts:2319-2341). PermissionsGuard unions this true native result with existing certificate-owner permissions; no stub or new grant required.",
+  "condition": "Root clone-write/runtime lease must cover IAM schema/index startup and audit records; Mongo must pass actual transaction-path probe. Preserve original state and W06 audit untouched. Empty binding state is measured at runtime, not assumed.",
+  "effects": "Source inspection/artifact only; no imports, signing, database access or runtime."
+}

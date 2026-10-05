@@ -1,0 +1,59 @@
+{
+  "family": "AI10",
+  "preparedAt": "2026-10-05",
+  "status": "runtime-held",
+  "acceptance": false,
+  "runtimeReleased": false,
+  "scope": "Local mock AI pull client communicating with actual Hub owners; no real AI endpoint required. No deployed external-worker behavior claim.",
+  "retained": {
+    "clientId": "worker-applying",
+    "tenantId": "applying-01e1801c",
+    "mongoDatabase": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+    "postgresDatabase": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "mongoPort": 51469,
+    "postgresPort": 51470,
+    "admissionReceipt": "applying-mock/native-consumer-2026-10-03T16-58-46.535Z-a69ed1d9-e765-4d4c-a9ed-09187636f9ed.json",
+    "mainReceipt": "applying-mock/native-consumer-native-taxonomy-2026-10-03T17-19-57.062Z-cf3f25d4-88ae-470b-acf7-ab09f4bbf925.json",
+    "credentialCustody": "issued-identity.dpapi in the receipt stateDirectory; CurrentUser decrypt only after runtime lease. No plaintext output.",
+    "runtimeStatus": "Not inspected; source/receipt existence is not current registration or certificate proof."
+  },
+  "reuse": {
+    "encryptedCredentialReader": "applying-mock/issued-credentials.cjs credentials(directory), existing file only",
+    "nativeIdentityReader": "applying-mock/identity-retained.cjs prepare/recover pattern; NOT safe to import under current lease: starts native owner/TCP and recover signs new loopback server leaf",
+    "nativeOwnerWiring": "applying-mock/native-consumer-native-taxonomy.cjs owner setup/child lifecycle ONLY; do not run its publication/readiness/410 sequence",
+    "pullClient": "applying-mock/applying-worker.cjs request/pull pattern: one seven-second request; HTTP410 snapshot recovery; no 429/5xx retry scheduler",
+    "redactor": "runtime.cjs safeError scrubs URLs/JWTs but does not establish complete PEM/private-key/body redaction",
+    "stateCapture": "applying-mock/native-consumer-independent-cold.cjs whole Mongo/PG and file hash comparison pattern; do not invoke full cold runner",
+    "guardBoundary": "Existing custom TLS edge checks permissions itself; denial evidence must additionally execute registered Gateway controller guards and actual certificate-status owner."
+  },
+  "finiteTail": [
+    "Fresh actual registered same-client snapshot and delta read only; preserve whole Mongo/PG, DPAPI and applied state hashes; no accepted D07 replay.",
+    "Every applicable owner endpoint: snapshot, changes, association, applied, readiness. Submit denial requests only for POST routes so durable report/readiness state remains unchanged.",
+    "Expired certificate and bad client trust must fail at real TLS before owner invocation. Revoked and missing-capability cases require actual status/permission owner denials, with unchanged durable state.",
+    "Request-body/query validation must yield actual 400 via registered controller validation, not a fabricated HTTP response.",
+    "For 429/5xx/timeout only, a bounded transport fault seam may surround actual Hub reads. Label those faults injected; observe real separate-process client requests. Only successful requests reach native owner. No scripted response alone counts.",
+    "Declared local test-worker bounded retry must be implemented in a NEW AI10-only helper if root approves: unchanged 400/401/403 stop after one attempt; retryable faults max three attempts, measured delays and terminal exhaustion, no fallback bypass. Existing applying-worker is preserved.",
+    "Capture raw attempts privately, emit only route/status/reason/elapsed timing; assert against credential substrings in captured public streams without serializing those secrets. One independent cold validates final state and cleanup only."
+  ],
+  "requiredRuntimeLease": [
+    "Root approval for one exact new AI10 retained-state runner command after source preparation; serialize with W06/heavy owners; finite walltime, process memory cap and one cleanup owner.",
+    "Read retained local Mongo/PG through existing inherited local credentials; DPAPI CurrentUser decrypt in memory; native owner/TCP/loopback HTTPS and one worker child; no browsers/containers/provider/staging/cloud effects.",
+    "Preferred denial-state isolation: clone only retained AI10-owned PG/Mongo state to new AI10-only databases, preserving same existing identity/fingerprint/bindings. Explicit lease covers clone DB writes and certificate revoked/expiry or capability removal ONLY in clone. No new identity/grants; originals whole exact.",
+    "TLS custody gap: inspect retained certificate validity/trust after lease. If no reusable expired negative exists, approval must explicitly include test-only expired certificate material for the same existing identity subject (not registry enrollment), plus ephemeral loopback server leaf if current trust is unusable. Cannot substitute mocked expiry/status for TLS-expiry proof.",
+    "Artifact-only test-client retry/fault helper and runtime receipts under AI10-*; no product/ledger edits. Clone writes and any local certificate signing remain held until approved."
+  ],
+  "existingTests": "No existing test or retained runner found that supplies all missing AI10 clauses without bootstrap/publication/revocation effects. Do not run ai-sync-real-owners.cjs or native-consumer-native-taxonomy.cjs as a missing-tail command.",
+  "qualificationCheck": {
+    "command": "rtk proxy node --max-old-space-size=128 artifacts/workflow-recovery-20261001/execution/ai-sync/AI10-custody-check.cjs",
+    "invocations": 1,
+    "result": "FAIL: state_directory_outside_mock caused by the new check's repository-root path using five parent segments instead of four. No credential reads, owner imports or runtime effects occurred.",
+    "repair": "Corrected root path in source; not rerun because the current lease allowed ONE check invocation. Corrected check remains unverified.",
+    "acceptance": false
+  },
+  "blockedClauses": [
+    "Real TLS expired-certificate rejection: retained negative credential availability unverified.",
+    "Every-endpoint revoked/missing-capability actual guard denial: needs retained-state isolation and exact root runtime lease.",
+    "Actual 400 validation and observed 400/401/403/429/5xx/timeout diagnostics, bounded test-worker retry/backoff and no leakage: no complete retained runner, runtime held.",
+    "No deployed external worker retry proof is claimed; local mock acceptance scope must stay explicit."
+  ]
+}

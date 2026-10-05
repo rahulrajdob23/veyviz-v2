@@ -1,0 +1,7 @@
+{
+  "denialDatabase": "workflow_ai10_denial_20261005",
+  "iamDatabase": "workflow_ai10_iam_20261005",
+  "auditDatabase": "workflow_ai10_audit_20261005",
+  "allowCloneOnlyDenialWrites": true,
+  "allowExpiredClientNegative": true
+}

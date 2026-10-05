@@ -1,0 +1,135 @@
+{
+  "at": "2026-10-05T04:03:16.145Z",
+  "readOnly": true,
+  "database": 15,
+  "keyCount": 12,
+  "allowedCount": 9,
+  "rejectedCount": 3,
+  "approvedTenants": [
+    "f06-8c48a3cf",
+    "w06-foreign-26ad8a14"
+  ],
+  "rows": [
+    {
+      "keySha256": "21c4dd859c97e7614cd9b7a6acde30492daa38fc1916fd53b63a06ec39c44e9b",
+      "accepted": true,
+      "bytes": 50,
+      "prefix": "tenant:f06-8c48a3cf:watchlist",
+      "suffixLength": 20,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "f06-8c48a3cf"
+    },
+    {
+      "keySha256": "a3a121f33181216a1f2a247655e9cbcca723b455c3fb4b53a7cbdacee0726729",
+      "accepted": true,
+      "bytes": 37,
+      "prefix": "tenant:f06-8c48a3cf:watchlist",
+      "suffixLength": 7,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "f06-8c48a3cf"
+    },
+    {
+      "keySha256": "beeb6371ceece6320e986d30681e4bdb0319830f9e283f3159af3077338641ff",
+      "accepted": true,
+      "bytes": 73,
+      "prefix": "tenant:f06-8c48a3cf:watchlist",
+      "suffixLength": 43,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "f06-8c48a3cf"
+    },
+    {
+      "keySha256": "da0987b45017517ca880249054625c6064d8bef90fa4460b0d2509263c630e11",
+      "accepted": false,
+      "bytes": 59,
+      "prefix": "auth:session:v1",
+      "suffixLength": 43,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": true,
+      "approvedTenant": null
+    },
+    {
+      "keySha256": "9d29291ba66dd31760f7005c06af1388a61d76d58fdcaad8d191c903957b6c0d",
+      "accepted": true,
+      "bytes": 51,
+      "prefix": "tenant:w06-foreign-26ad8a14:watchlist",
+      "suffixLength": 13,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "w06-foreign-26ad8a14"
+    },
+    {
+      "keySha256": "9e06aeec2e5b54864ab5f3d5a398d3215cfed4067c125fa7eaec4cb447a33434",
+      "accepted": true,
+      "bytes": 36,
+      "prefix": "tenant:f06-8c48a3cf:watchlist",
+      "suffixLength": 6,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "f06-8c48a3cf"
+    },
+    {
+      "keySha256": "bb64e8f830ee8f76f74eac7f56aa18dac92e6557870714d6fa122d27d1b62f16",
+      "accepted": false,
+      "bytes": 59,
+      "prefix": "auth:session:v1",
+      "suffixLength": 43,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": true,
+      "approvedTenant": null
+    },
+    {
+      "keySha256": "56231a23a72021a857e8bc162ca4f4f68d0e7d3ccac4f3f95a09e96ea8ae61a9",
+      "accepted": true,
+      "bytes": 44,
+      "prefix": "tenant:w06-foreign-26ad8a14:watchlist",
+      "suffixLength": 6,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "w06-foreign-26ad8a14"
+    },
+    {
+      "keySha256": "c1440aee88dd94a480860a6217b313399a4641876000b027bf917d38fec0b34c",
+      "accepted": true,
+      "bytes": 37,
+      "prefix": "tenant:f06-8c48a3cf:watchlist",
+      "suffixLength": 7,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "f06-8c48a3cf"
+    },
+    {
+      "keySha256": "0f56ed78fedcf0dcb03f3245f1f6345510b55f27fb16bc1d10a47f941b0a6642",
+      "accepted": false,
+      "bytes": 59,
+      "prefix": "auth:session:v1",
+      "suffixLength": 43,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": true,
+      "approvedTenant": null
+    },
+    {
+      "keySha256": "67d71c348d514bb6fb02c503799925f11716109487f20c6018432570628d7d96",
+      "accepted": true,
+      "bytes": 43,
+      "prefix": "tenant:f06-8c48a3cf:watchlist",
+      "suffixLength": 13,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "f06-8c48a3cf"
+    },
+    {
+      "keySha256": "18e5d9e024a940cf78f9b74d630fe77c60d41f8c516684bdccc3ee5d3ffa3287",
+      "accepted": true,
+      "bytes": 79,
+      "prefix": "tenant:f06-8c48a3cf:watchlist",
+      "suffixLength": 49,
+      "sessionUuidContract": false,
+      "sessionBase64urlContract": false,
+      "approvedTenant": "f06-8c48a3cf"
+    }
+  ],
+  "qualification": "KEYS only; no GET/value/type/TTL/delete/session use"
+}
