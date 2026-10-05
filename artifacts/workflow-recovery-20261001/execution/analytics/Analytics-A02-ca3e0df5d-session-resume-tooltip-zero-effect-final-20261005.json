@@ -1,0 +1,100 @@
+{
+  "kind": "A02-native-axis-tooltip-consolidated-zero-effect-admission",
+  "at": "2026-10-05T20:09:03.700Z",
+  "passed": true,
+  "ownersStarted": 0,
+  "codeFlows": 0,
+  "keysGenerated": 0,
+  "writes": 0,
+  "checks": [
+    {
+      "name": "six_syntax_no_undef",
+      "passed": true
+    },
+    {
+      "name": "all_labels_exact_native_axis_tooltip_and_atomic_sequential_cold",
+      "passed": true,
+      "runtimeAcceptance": false,
+      "DOMOrValueOverrides": 0
+    },
+    {
+      "name": "common_current_freeze",
+      "passed": true,
+      "sha256": "5744da7de45da11f60b0d07f57243db037d4bd179b82919c05aa9dbc63fcd1e3"
+    },
+    {
+      "name": "all_original_pins_current_custody_direct_approval_consumed_flow_guard",
+      "passed": true
+    },
+    {
+      "name": "standing_authorization_two_current_IAM_pins",
+      "passed": true,
+      "standingAuthorized": true,
+      "additionalCodeFlows": 0,
+      "applyReads": 42,
+      "restoreReads": 42
+    },
+    {
+      "name": "genuine_latest_DPAPI_schema_two_retained_signers",
+      "passed": true,
+      "cipherSha256": "89c461ba42b4f825da57113a3f2ddf1bfe3d48d0aa45a3e957b28e83e90b2d25"
+    },
+    {
+      "name": "strict_five_collection_prefix_three_Forensics",
+      "passed": true,
+      "collections": 5,
+      "recognitions": 2,
+      "visits": 2,
+      "decisions": 7,
+      "customAlerts": 2,
+      "testOnlyJobs": 2,
+      "policies": 4,
+      "writes": 0,
+      "inventorySHA256": "8771caf75356f1141c65b7e070ec033651a20a2e4bf28f08e57d0643b00c3a26",
+      "forensics": {
+        "sha256": "31f57ce76e5d06d45fa8ba61f1c748ba74cbd4d2167d8554fee79377c9807c6d",
+        "searches": 3,
+        "tasks": 3,
+        "results": 1,
+        "writes": 0
+      }
+    },
+    {
+      "name": "actual_native_session_admission",
+      "passed": true,
+      "valid": true,
+      "sessions": [
+        {
+          "human": "operator",
+          "idleRemainingMs": 1317931,
+          "absoluteRemainingMs": 24044361,
+          "accessExpired": true,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "viewer",
+          "idleRemainingMs": 1320401,
+          "absoluteRemainingMs": 24046332,
+          "accessExpired": true,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        },
+        {
+          "human": "foreign",
+          "idleRemainingMs": 1320743,
+          "absoluteRemainingMs": 24047336,
+          "accessExpired": true,
+          "nativeRefreshSupported": true,
+          "codeFlows": 0
+        }
+      ],
+      "newCodeFlows": 0
+    }
+  ],
+  "preservedPriorCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-tooltip-zero-effect-20261005.json",
+    "sha256": "0ce0def8152f5f18fc868b84aaef59e5ac20ebd4d7880972e637360531cf9af3"
+  },
+  "clientsClosed": true
+}

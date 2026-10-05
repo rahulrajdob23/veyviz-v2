@@ -1,0 +1,45 @@
+{
+  "status": "ready_checkpoint_only_zero_flow",
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-run-packet-20261005.json",
+    "sha256": "d067d8d2f58cd9e36fe1636f2a82db89e1311be5ad13f1c96eb50ba52cbb5732"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-freeze-20261005.json",
+    "sha256": "82a80675ac1b997d386d44850089f24be413e9eaa51fcd784281d018966a404c"
+  },
+  "helpers": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-connected-browser-desktop-20261005.cjs",
+      "sha256": "7014bc5581a73482cf62dae25e86ac6f063366e1d7ece521666fd044b9de437b"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-http-20261005.cjs",
+      "sha256": "3eb46d5ae2e6dc51e3ea0e8d85b2c49292582bad80aebe39fff61fbdae337578"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-20261005.cjs",
+      "sha256": "7e19c450047200268f2402017526fdf1cf4501eab598d061fb0bda27f1e4115e"
+    }
+  ],
+  "privateCheckpoint": {
+    "path": "C:/secure/veyviz-A02-genuine-session-20261005.dpapi",
+    "sha256": "458d55f8a60869e704caea6e3031269ad189bc5c68268a8f1d161c6b4ce80e54",
+    "bytes": 21526,
+    "observedCallbacks": 3,
+    "currentUserDPAPI": true,
+    "plaintextFiles": 0,
+    "codeFlows": 0
+  },
+  "guardChecks": 7,
+  "originalSourcePinsUnchanged": true,
+  "codeFlows": 0,
+  "identityRecreation": 0,
+  "secretGeneration": 0,
+  "fixtureReplays": 0,
+  "invocation": {
+    "monitor": "rtk proxy powershell -NoProfile -File \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-owned-monitor.ps1\" -Freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-freeze-20261005.json\" -FreezeSHA256 82a80675ac1b997d386d44850089f24be413e9eaa51fcd784281d018966a404c -Prefix \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-checkpoint-tail-20261005-main\" -Mode business",
+    "runner": "Private parent process must import only INTERNAL_SERVICE_TOKEN and WS_TICKET_SECRET from existing private env without output; ANALYTICS_RUN_PACKET=E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-run-packet-20261005.json; W06_RUNTIME_GATE=ready; rtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-20261005.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-freeze-20261005.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" 82a80675ac1b997d386d44850089f24be413e9eaa51fcd784281d018966a404c \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-checkpoint-tail-20261005-main\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\"",
+    "pairedLaunch": true
+  }
+}

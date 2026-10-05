@@ -1,0 +1,32 @@
+{
+  "kind": "V05-human-tail-preparation-only",
+  "status": "NOT_READY",
+  "candidate": "f9a4c75787188da33fb32c012a7eed80cc393eea",
+  "webBuildId": "o1V4QCdKM3Oo6qxPLWgyH",
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-human-tail-20261005.cjs",
+    "sha256": "58ed1e1bfe9b0dc3445d7d8162cff7cfa6842de7c4268c0d0450c757a1e40ac9"
+  },
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/recordings/V05-HUMAN-TAIL-DEPENDENCY-20261005.md",
+    "sha256": "5dc4575f9b37cf2ef8b54dff6958f63dbd6a86c64f6eef3f74a97b0a2ee72283"
+  },
+  "check": {
+    "passed": true,
+    "adaptedExistingModules": 3,
+    "approvalRefusal": true,
+    "missingCleanupRefusal": true,
+    "ambiguousAdaptationRefusal": true,
+    "runtimeStarts": 0,
+    "credentialReads": 0,
+    "databaseConnections": 0,
+    "authFlows": 0,
+    "securityWrites": 0,
+    "familyAccepted": false
+  },
+  "dependency": "Corrected A02 same-session continuation actual cleanup plus C04 replacement actual cleanup, root-qualified finite exact security lineage, owned-process supervision and separate specific human approval",
+  "finalScopeWritten": false,
+  "authAuthorized": false,
+  "securityEffectsAuthorized": false,
+  "familyAccepted": false
+}

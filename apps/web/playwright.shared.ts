@@ -43,7 +43,6 @@ export function createWebServer(
     command: process.env.E2E_WEB_SERVER_COMMAND?.trim() || defaultWebServerCommand,
     cwd: repoRoot,
     env: {
-      ...process.env,
       ...extraEnv,
       NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET ?? defaultSecret,
       NEXTAUTH_URL: process.env.NEXTAUTH_URL ?? baseURL,

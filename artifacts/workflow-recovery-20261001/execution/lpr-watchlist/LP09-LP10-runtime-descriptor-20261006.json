@@ -1,0 +1,18 @@
+{
+  "kind": "LP09-LP10-exclusive-runtime-lease",
+  "authorizedBy": "root",
+  "authorized": false,
+  "used": false,
+  "latestA02Receipt": null,
+  "latestA02ReceiptSHA256": null,
+  "runPacket": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-run-packet-20261005.json",
+  "runPacketSHA256": null,
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-01-20261006",
+  "maxNewCodeFlows": 5,
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-readiness-20261006.json",
+    "sha256": "c1c8a2e01b7db9b8c143466babb6c4a4ebe8d423c92a69e79211ef519f2bfafb"
+  },
+  "drawing": false,
+  "pending": "Root fills only actual completed A02 receipt/path hashes after resourcesClosed/phaseComplete/cold native exit0, settled descriptor hash, and serialized runtime lease."
+}

@@ -35,7 +35,7 @@
       },
       {
         "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-runner-20261005.cjs",
-        "sha256": "d0c66c69a776cc6399855dff985ab0d00d76c04e3aba1b8be62fab338c97ac39"
+        "sha256": "d8f62af22369926ea460893b9ff269975cd9e2b4b17c533a0edfbfe610513397"
       },
       {
         "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-native-owners-20261005.cjs",
@@ -60,6 +60,26 @@
       {
         "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-read-admission-20261005.cjs",
         "sha256": "a2ea0f0988834ae0904da36dd0715fb6a67929dfd3920b2df8fc9f3571aca616"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-inventory-preflight-20261005.cjs",
+        "sha256": "80fb01c2d427fc9a544e66e9531c90f79eef28192c37f8aac8abc9a154855851"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-connected-browser-desktop-20261005.cjs",
+        "sha256": "7014bc5581a73482cf62dae25e86ac6f063366e1d7ece521666fd044b9de437b"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-http-20261005.cjs",
+        "sha256": "3eb46d5ae2e6dc51e3ea0e8d85b2c49292582bad80aebe39fff61fbdae337578"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-20261005.cjs",
+        "sha256": "6b19f414bc32e9894d8ceeb9ba5b6c8fe74341cc7ec149ccd77e988a31a8f417"
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-refresh-session-bridge-20261005.cjs",
+        "sha256": "0aed0e1a269be0ab3b9a774af44528b07545e389975cc55b74dd60f5c042f27c"
       }
     ],
     "nativeIamCompositionSource": {
@@ -93,5 +113,17 @@
       "sha256": "346fd93009cb81874df932bada2460cdae7bbd1b2b80ea39093ac5f0bc1617d9"
     },
     "qualification": "Native-read-admission is the byte-exact successful preauth query body; no additional assertions or native methods."
+  },
+  "currentProfilePreauthRepair": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-profile-preauth-repair-custody-20261005.json",
+    "sha256": "7d836a20865e39273211f75a14380936b9a1c2c9f18abaaefe23d9f87baec3e9"
+  },
+  "checkpointTailCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-tail-custody-20261005.json",
+    "sha256": "7ac627554f6976b97b74876bb8ab222ab3692c8d63fae05d9548f6f185af12f9"
+  },
+  "nativeRefreshBridgeCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-native-refresh-bridge-custody-20261005.json",
+    "sha256": "92e8fce9eb06868535673f2769680e1d2d8de24333d086f038cc1eb4cb510784"
   }
 }
